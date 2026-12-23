@@ -64,7 +64,9 @@ const wordsOf = async (lang) => ({
   shared: json('packages/messages', lang),
   home: await load('apps/home/src/messages', lang),
   account: await load('packages/account/src/messages', lang),
-  talk: (await import('../../../packages/assistant/src/messages.ts')).assistantMessages(lang),
+  talk: (await import('../../../packages/assistant/src/messages.ts')).assistantTexts(
+    json('packages/messages/assistant', lang),
+  ),
 });
 
 /** Waits until nothing moves any more, and every picture is there. */

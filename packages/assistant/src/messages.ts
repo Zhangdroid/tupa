@@ -1,250 +1,46 @@
-import type { AssistantFailure, AssistantProvider, AssistantTier } from '@tupa/schemas/assistant';
-import type { ChangeItem } from '@tupa/schemas/change-sets';
+import type { Language } from '@tupa/account/languages';
+import type en from '@tupa/messages/assistant/en';
 
-const en = {
-  title: 'Ask Tupa',
-  open: 'Ask Tupa',
-  ask: 'Ask or plan something',
-  send: 'Send',
-  stop: 'Stop',
-  fresh: 'New',
-  earlier: 'Earlier',
-  back: 'Back',
-  loading: 'Loading',
-  you: 'You',
-  intro: 'It knows what you keep in Tupa. Anything it wants to change, it shows you first.',
-  ideas: {
-    trip: ['Plan a trip with me', 'What comes next on my trip?', 'What did we spend so far?'],
-    other: ['What is coming up?', 'Plan a trip with me', 'What do I keep in Tupa?'],
-  },
-  thinking: 'Thinking',
-  seconds: (count: number) => `Thinking, ${count} s`,
-  looking: 'Looking through your records',
-  looked: 'Looked through your records',
-  preparing: 'Preparing the changes',
-  prepared: 'Prepared the changes',
-  notPrepared: 'Tried to prepare changes',
-  stopped: 'Stopped.',
-  again: 'Try again',
-  openSettings: 'Change the model or key',
-  failures: {
-    key_rejected: 'The provider did not accept your key.',
-    no_credit: 'Your account with the provider has no credit left.',
-    busy: 'The provider is busy or your limit is reached. Try again in a minute.',
-    used_up: 'The free allowance for today is used up.',
-    model_missing: 'This model is not available any more. Choose another one.',
-    declined: 'The model declined to answer this.',
-    too_long: 'The answer became too long. Ask for a smaller part.',
-    unreachable: 'The server could not reach the model.',
-    failed: 'Something went wrong. Try again.',
-  } satisfies Record<AssistantFailure, string>,
-  renews: (time: string) => `It starts again at ${time}. With your own key you can go on now.`,
-  offline: 'Could not reach your server. Check your connection.',
-  busyElsewhere: 'This conversation is still being answered in another window.',
-  full: 'This conversation is very long. Start a new one.',
-  limited: 'Too many questions at once. Try again later.',
+/** The texts as they are written. The iPhone apps read the same files. */
+type Written = (typeof en)['assistant'];
 
-  waiting: 'Nothing is saved yet.',
-  action: { create: 'Add', update: 'Change', remove: 'Remove' } satisfies Record<
-    ChangeItem['action'],
-    string
-  >,
-  person: 'Goes along',
-  more: (count: number) => `Show ${count} more`,
-  accept: 'Save all',
-  accepting: 'Saving',
-  accepted: 'Saved',
-  dismiss: 'Dismiss',
-  undo: 'Undo all',
-  undoing: 'Undoing',
-  openApp: (name: string) => `Open ${name}`,
-  status: {
-    applied: 'Saved.',
-    dismissed: 'Dismissed. Nothing was saved.',
-    undone: 'Undone. Everything is as before.',
-    expired: 'This suggestion is more than a day old. Ask again to renew it.',
-  },
-  changedSince: 'Something in it was edited in the meantime. Ask again to get a new suggestion.',
-  changedUndo: 'Something in it was edited in the meantime, so it cannot be undone as a whole.',
-  changeFailed: 'This did not work. Nothing was changed.',
-  gone: 'This suggestion is no longer on the server.',
+const fill = (text: string, values: Record<string, string | number>) =>
+  text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name]));
 
-  noConversations: 'Your conversations will appear here.',
-  remove: 'Delete',
-  removeHold: 'Hold to delete',
-
-  assistant: 'Assistant',
-  off: 'Ask questions about everything you keep in Tupa, and let it prepare plans for you. It uses a model that you choose, with your own key.',
-  on: (model: string, host: string) =>
-    `Uses ${model}. Your questions, the records they need and the lines that fill a form go to ${host}.`,
-  onServer: (host: string) =>
-    `A small model at ${host} answers, and nobody needs a key. Your questions, the records they need and the lines that fill a form go there. The owner of your server turned it on. It has a free allowance for each day.`,
-  reads: (host?: string) =>
-    host
-      ? `A small model at ${host} reads the lines that fill a form. The owner of your server turned it on.`
-      : 'A small model on your server reads the lines that fill a form. They go nowhere else.',
-  where: ' You find it at the top right, next to your picture.',
-  setUp: 'Set up',
-  ownKey: 'Use your own key',
-  change: 'Change',
-  setUpIntro:
-    'Choose who answers. You use your own account there, and Tupa takes nothing in between.',
-  ownKeyIntro:
-    'With your own account at a provider, a stronger model answers and the allowance of this server no longer matters. Tupa takes nothing in between.',
-  provider: 'Who answers',
-  providers: {
-    anthropic: 'Claude',
-    openai: 'OpenAI',
-    deepseek: 'DeepSeek',
-    own: 'Your own',
-  } satisfies Record<AssistantProvider, string>,
-  key: 'API key',
-  keySaved: 'API key (saved)',
-  keyOptional: 'API key, if it needs one',
-  needKey: 'Enter your key.',
-  getKey: 'Get a key',
-  address: 'Address of the model',
-  addressHint:
-    'For Ollama and similar programs. The address is opened by your Tupa server, so it must be on the same computer or use HTTPS. The model must be able to use tools.',
-  needAddress: 'Enter an address.',
-  badAddress: 'Use an address on the same computer as the server, or one with HTTPS.',
-  goesTo: (host: string) =>
-    `Your questions, the records needed to answer them and the lines that fill a form are sent to ${host}. The key is encrypted on your server and never shown again.`,
-  bills: 'The provider bills your account for each question.',
-  check: 'Check and save',
-  checking: 'Checking',
-  model: 'Model',
-  automatic: 'Automatic (recommended)',
-  eachKind: 'One for each task',
-  chosenByTupa: (model: string) => `Auto (${model})`,
-  tiers: {
-    quick: ['Filling in a form', 'Reads one line. The fastest and cheapest model is enough.'],
-    daily: ['Everyday questions', 'Finds things and makes small changes.'],
-    deep: ['Large plans', 'Plans a whole trip. Slower, and costs the most.'],
-  } satisfies Record<AssistantTier, [string, string]>,
-  noModels: 'No model was found there.',
-  turnOff: 'Hold to remove',
-  turnOffHint: 'Removes the key from your server. Your conversations stay.',
-  done: 'Done',
+/** The same texts, with a function for each that needs a value. */
+export const assistantTexts = ({ assistant: words }: { assistant: Written }) => {
+  const { ideas, tiers } = words;
+  return {
+    ...words,
+    open: words.title,
+    ideas: { trip: Object.values(ideas.trip), other: Object.values(ideas.other) },
+    seconds: (count: number) => fill(words.seconds, { count }),
+    renews: (time: string) => fill(words.renews, { time }),
+    more: (count: number) => fill(words.more, { count }),
+    openApp: (name: string) => fill(words.openApp, { name }),
+    on: (model: string, host: string) => fill(words.on, { model, host }),
+    onServer: (host: string) => fill(words.onServer, { host }),
+    reads: (host?: string) => (host ? fill(words.readsHost, { host }) : words.readsServer),
+    goesTo: (host: string) => fill(words.goesTo, { host }),
+    chosenByTupa: (model: string) => fill(words.chosenByTupa, { model }),
+    tiers: {
+      quick: [tiers.quick.name, tiers.quick.hint] as const,
+      daily: [tiers.daily.name, tiers.daily.hint] as const,
+      deep: [tiers.deep.name, tiers.deep.hint] as const,
+    },
+  };
 };
-export type AssistantMessages = typeof en;
+export type AssistantMessages = ReturnType<typeof assistantTexts>;
 
-const zh: AssistantMessages = {
-  title: '问 Tupa',
-  open: '问 Tupa',
-  ask: '问点什么，或一起做计划',
-  send: '发送',
-  stop: '停止',
-  fresh: '新对话',
-  earlier: '以前的',
-  back: '返回',
-  loading: '正在加载',
-  you: '你',
-  intro: '它了解你存在 Tupa 里的内容。想改动什么，都会先给你看。',
-  ideas: {
-    trip: ['和我一起计划一次旅行', '接下来的行程是什么？', '到现在花了多少？'],
-    other: ['最近有什么安排？', '和我一起计划一次旅行', '我在 Tupa 里存了什么？'],
-  },
-  thinking: '正在想',
-  seconds: (count) => `正在想，${count} 秒`,
-  looking: '正在查你的记录',
-  looked: '查过你的记录',
-  preparing: '正在准备改动',
-  prepared: '准备好了改动',
-  notPrepared: '试着准备改动',
-  stopped: '已停止。',
-  again: '再试一次',
-  openSettings: '更换模型或密钥',
-  failures: {
-    key_rejected: '服务商没有接受你的密钥。',
-    no_credit: '你在服务商那里的余额用完了。',
-    busy: '服务商正忙，或者你已达到用量上限。过一分钟再试。',
-    used_up: '今天的免费额度用完了。',
-    model_missing: '这个模型已经不能用了，请换一个。',
-    declined: '模型拒绝回答这个问题。',
-    too_long: '回答太长了，请把问题分小一点。',
-    unreachable: '服务器连不上这个模型。',
-    failed: '出了点问题，请再试一次。',
-  },
-  renews: (time) => `${time} 重新开始。想现在继续，可以用你自己的密钥。`,
-  offline: '连不上你的服务器，请检查网络。',
-  busyElsewhere: '这个对话还在另一个窗口里回答。',
-  full: '这个对话太长了，请开始一个新对话。',
-  limited: '问得太频繁了，请稍后再试。',
-
-  waiting: '还没有保存。',
-  action: { create: '添加', update: '修改', remove: '删除' },
-  person: '同行的人',
-  more: (count) => `再显示 ${count} 项`,
-  accept: '全部保存',
-  accepting: '正在保存',
-  accepted: '已保存',
-  dismiss: '不要',
-  undo: '全部撤销',
-  undoing: '正在撤销',
-  openApp: (name) => `打开 ${name}`,
-  status: {
-    applied: '已保存。',
-    dismissed: '没有采用，什么都没有保存。',
-    undone: '已撤销，一切和之前一样。',
-    expired: '这份建议已经超过一天，需要的话请再问一次。',
-  },
-  changedSince: '其中的内容刚刚被改过，请再问一次，重新生成建议。',
-  changedUndo: '其中的内容后来又被改过，所以不能整批撤销。',
-  changeFailed: '没有成功，什么都没有改动。',
-  gone: '这份建议已经不在服务器上了。',
-
-  noConversations: '你的对话会出现在这里。',
-  remove: '删除',
-  removeHold: '按住删除',
-
-  assistant: '助手',
-  off: '可以问它你存在 Tupa 里的任何内容，也可以让它帮你准备计划。模型由你选择，用你自己的密钥。',
-  on: (model, host) =>
-    `正在使用 ${model}。你的问题、回答所需的记录，以及用来填表的那句话会发给 ${host}。`,
-  onServer: (host) =>
-    `由 ${host} 上的小模型回答，不需要密钥。你的问题、回答所需的记录，以及用来填表的那句话会发到那里。这是服务器的主人开启的，每天有免费额度。`,
-  reads: (host?: string) =>
-    host
-      ? `用来填表的那句话由 ${host} 上的小模型读取。这是服务器的主人开启的。`
-      : '用来填表的那句话由你服务器上的小模型读取，不会发到别处。',
-  where: '点右上角头像旁边的它就能提问。',
-  setUp: '开始设置',
-  ownKey: '用自己的密钥',
-  change: '更改',
-  setUpIntro: '选择由谁来回答。用的是你自己在那里的账号，Tupa 不从中收费。',
-  ownKeyIntro:
-    '用你自己在服务商那里的账号，由更强的模型回答，也不受这台服务器每天额度的限制。Tupa 不从中收费。',
-  provider: '由谁回答',
-  providers: { anthropic: 'Claude', openai: 'OpenAI', deepseek: 'DeepSeek', own: '自己的' },
-  key: 'API 密钥',
-  keySaved: 'API 密钥（已保存）',
-  keyOptional: 'API 密钥（如果需要）',
-  needKey: '请输入密钥。',
-  getKey: '获取密钥',
-  address: '模型的地址',
-  addressHint:
-    '适用于 Ollama 等程序。地址由你的 Tupa 服务器打开，所以要在同一台电脑上，或者使用 HTTPS。模型需要支持工具调用。',
-  needAddress: '请输入地址。',
-  badAddress: '请使用和服务器同一台电脑上的地址，或者 HTTPS 地址。',
-  goesTo: (host) =>
-    `你的问题、回答所需的记录，以及用来填表的那句话会发给 ${host}。密钥加密保存在你的服务器上，不会再显示。`,
-  bills: '每次提问由服务商向你的账号收费。',
-  check: '检查并保存',
-  checking: '正在检查',
-  model: '模型',
-  automatic: '自动（推荐）',
-  eachKind: '按用途分别选择',
-  chosenByTupa: (model) => `自动（${model}）`,
-  tiers: {
-    quick: ['填表', '读懂一句话。用最快、最便宜的模型就够。'],
-    daily: ['日常问题', '查找内容，做小改动。'],
-    deep: ['大计划', '规划整趟旅行。更慢，也最贵。'],
-  },
-  noModels: '那里没有找到模型。',
-  turnOff: '按住移除',
-  turnOffHint: '从你的服务器删除密钥，对话会保留。',
-  done: '完成',
+const files: Record<Language, () => Promise<{ assistant: Written }>> = {
+  en: () => import('@tupa/messages/assistant/en'),
+  'zh-Hans': () => import('@tupa/messages/assistant/zh-Hans'),
+  'zh-Hant': () => import('@tupa/messages/assistant/zh-Hant'),
+  ja: () => import('@tupa/messages/assistant/ja'),
+  ko: () => import('@tupa/messages/assistant/ko'),
+  fr: () => import('@tupa/messages/assistant/fr'),
+  de: () => import('@tupa/messages/assistant/de'),
+  es: () => import('@tupa/messages/assistant/es'),
 };
-
-export const assistantMessages = (language: string) => (language.startsWith('zh') ? zh : en);
+export const loadAssistantMessages = async (language: Language) =>
+  assistantTexts(await files[language]());
