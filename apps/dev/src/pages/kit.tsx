@@ -1,8 +1,8 @@
-import { Ground, Headline, Words } from '@tupa/controls';
+import { Ground, Headline, Segmented, Words } from '@tupa/controls';
 import { type ReactNode, useEffect } from 'react';
-import { COPY, useCopy, useLang } from '../content';
-import type { Summary } from '../report';
-import { hasFailed } from '../report';
+import { CHECKS, COPY, lasted, useCopy, useLang } from '../content';
+import { choosePlatform, usePlatform } from '../platform';
+import { type Check, hasFailed, PLATFORMS, type Summary } from '../report';
 
 export const SOURCE = 'https://github.com/Zhangdroid/tupa';
 
@@ -87,6 +87,49 @@ export const Mark = ({ is }: { is: 'passed' | 'failed' | 'skipped' }) => {
   );
 };
 export const markOf = (run: Summary) => (hasFailed(run) ? 'failed' : 'passed');
+
+/** Goes from the pages in a browser to the iPhone and Android. The choice stays on the next page. */
+export const Platforms = () => {
+  const { platforms } = useCopy();
+  const platform = usePlatform();
+  return (
+    <Segmented
+      aria-label={platforms.name}
+      items={PLATFORMS.map((value) => ({ value, label: value }))}
+      value={platform}
+      onValueChange={choosePlatform}
+    />
+  );
+};
+
+/** Every check under what it is about. A platform without one is not left out. */
+export const Checks = ({ checks, whole }: { checks: Check[]; whole?: boolean }) => {
+  const lang = useLang();
+  const { platforms, run } = useCopy();
+  return (['shared', ...PLATFORMS] as const).map((group) => {
+    const own = checks.filter(({ name }) => (CHECKS[name]?.on ?? 'shared') === group);
+    if (!own.length && (!whole || group === 'shared')) return null;
+    return (
+      <section key={group} className="group">
+        <h3>{group === 'shared' ? platforms.shared : group}</h3>
+        {own.length ? (
+          <ul className="board checks">
+            {own.map(({ name, result, seconds, reason }) => (
+              <li key={name}>
+                <Mark is={result} />
+                <b>{name}</b>
+                <span>{reason ?? CHECKS[name]?.[lang]}</span>
+                <small>{seconds === undefined ? run.skipped : lasted(lang, seconds)}</small>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="none">{platforms.noChecks}</p>
+        )}
+      </section>
+    );
+  });
+};
 
 export const Footer = () => {
   const { foot } = useCopy();

@@ -8,7 +8,7 @@ import type { Example } from '../live/record';
 import { useCopy } from '../content';
 import { iconOfPart } from '../icons';
 import { useRuns } from '../data';
-import { newest } from '../report';
+import { isAbout, newest } from '../report';
 import { ChangeList } from './changes';
 import { Console } from './console';
 import { Page } from './kit';
@@ -96,7 +96,7 @@ export const Home = ({ latest, examples }: { latest: Change[]; examples: Example
   const { history } = useRouter();
   const { home, quality } = useCopy();
   const runs = useRuns();
-  const last = runs ? newest(runs, ({ checks }) => checks.passed > 0) : undefined;
+  const last = runs ? newest(runs, (one) => isAbout(one) && one.checks.passed > 0) : undefined;
   const guides = repository.guides.flatMap((group) => group.guides);
   const ways = {
     app: '/guides/build/new-app',

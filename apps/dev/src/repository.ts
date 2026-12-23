@@ -8,6 +8,7 @@ import { Marked, type Tokens } from 'marked';
 import { highlight, LANGUAGES, refractor } from './highlight';
 import type { Plugin } from 'vite-plus';
 import { parseAllDocuments } from 'yaml';
+import type { Platform } from './report';
 
 // Only the guides use these, and their colors are ready before anyone opens them.
 for (const language of [http, ini, typescript, yaml]) refractor.register(language);
@@ -29,6 +30,8 @@ export interface GuideGroup {
 }
 export interface AppFeatures {
   app: string;
+  /** Where the app exists. */
+  platforms: Platform[];
   /** `flows` is empty when nothing plays the feature yet. */
   features: { name: string; flows: string[] }[];
 }
@@ -88,7 +91,7 @@ export const readGroups = (
     });
 
 /** Reads the tables of docs/testing/covered.md. */
-export const readFeatures = (source: string): AppFeatures[] =>
+export const readFeatures = (source: string): Omit<AppFeatures, 'platforms'>[] =>
   source
     .split(/^## /m)
     .slice(1)
@@ -184,7 +187,11 @@ export const repository = (root: string): Plugin => {
         const head = parseAllDocuments(read(path))[0]!.toJS() as { name: string; tags?: string[] };
         return [
           `${app}/${file!.replace('.yaml', '')}`,
-          { name: head.name, path, needsServer: head.tags?.includes('server') ?? false },
+          {
+            name: head.name,
+            path,
+            needsServer: head.tags?.includes('server') ?? false,
+          },
         ];
       }),
   );
@@ -195,7 +202,18 @@ export const repository = (root: string): Plugin => {
       if (id === '\0virtual:repository') {
         const all: Repository = {
           guides: groups,
-          features: readFeatures(read('docs/testing/covered.md')),
+          features: readFeatures(read('docs/testing/covered.md')).map((one) => {
+            const has = (folder: string) =>
+              existsSync(join(root, 'apps', one.app.toLowerCase(), folder));
+            return {
+              ...one,
+              platforms: [
+                'Web',
+                ...(has('ios') ? ['iOS'] : []),
+                ...(has('android') ? ['Android'] : []),
+              ] as Platform[],
+            };
+          }),
           flows,
         };
         return `export default ${JSON.stringify(all)}`;

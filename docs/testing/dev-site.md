@@ -34,6 +34,8 @@ It appears beside the film of the browser, under the same feature.
 `dist/report/<id>` has one `run.json`, described in [report.ts](../../apps/dev/src/report.ts), next to its films (`.mp4`) and pictures (`.webp`). Everything comes from the same run: the film is the one in which the flow passed or failed.
 
 - **Everyone can read it.** Only made-up data may appear. The flows and pictures use the examples of the demo or a new server. Paths of the computer are taken out.
+- **Each result belongs to one platform.** Web, iOS and Android have apps of their own, which look different. A film and a picture name theirs, without a name it is a page in a browser. The site says “Not tested” for everything a platform has no result for.
+- A run that names `platforms` tested only those, such as one with simulators. It never says how Tupa as a whole is doing.
 - The number for the code counts lines that `vp test` ran. Files without a test count with zero.
 - The last 40 runs are kept, and older ones as long as they hold the newest film of a feature.
 

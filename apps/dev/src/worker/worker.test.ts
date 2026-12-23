@@ -1,5 +1,5 @@
 import { expect, test } from 'vite-plus/test';
-import type { Run, Summary } from '../report';
+import { isAbout, newest, picturesOf, type Run, type Summary } from '../report';
 import worker, { type Bucket, type Env } from './index';
 import { isWorkflow } from './publisher';
 
@@ -119,7 +119,7 @@ test('two runs that finish at once both get in', async () => {
 
 test('old runs go, but the newest film of each feature stays', async () => {
   const site = setUp();
-  const flow = { id: 'trip/a', name: 'A', platform: 'iOS', passed: true };
+  const flow = { id: 'trip/a', name: 'A', platform: 'iOS' as const, passed: true };
   const film = { ...flow, film: 'a.mp4', cover: 'a.webp', steps: [] };
   await publish(site, runOf('film', '2026-01-01T00:00:00Z', { flows: [film] }));
   await publish(site, runOf('old', '2026-01-02T00:00:00Z'));
@@ -130,6 +130,39 @@ test('old runs go, but the newest film of each feature stays', async () => {
   expect(ids).toContain('film');
   expect(ids).not.toContain('old');
   expect(site.files.has('data/runs/old/run.json')).toBe(false);
+});
+
+test('a run of one platform keeps its pictures and says nothing about Tupa as a whole', async () => {
+  const site = setUp();
+  const screen = {
+    app: 'trip',
+    name: 'Trips',
+    size: 'phone',
+    scheme: 'light',
+    picture: 'a.webp',
+  } as const;
+  const checks = [{ name: 'Backend tests', result: 'passed' }] as const;
+  await publish(site, runOf('web', '2026-01-01T00:00:00Z', { checks: [...checks] }));
+  await publish(
+    site,
+    runOf('ios', '2026-01-02T00:00:00Z', {
+      platforms: ['iOS'],
+      checks: [...checks],
+      screens: [{ ...screen, platform: 'iOS' }],
+    }),
+  );
+  for (let i = 0; i < 40; i++)
+    await publish(
+      site,
+      runOf(`n${i}`, new Date(Date.UTC(2026, 5, 1, i)).toISOString(), {
+        checks: [],
+        screens: [screen],
+      }),
+    );
+  const runs = await listed(site);
+  expect(runs.map(({ id }) => id).slice(-2)).toEqual(['ios', 'web']);
+  expect(newest(runs, (run) => picturesOf(run, 'iOS') > 0)?.id).toBe('ios');
+  expect(newest(runs, (run) => isAbout(run) && run.checks.passed > 0)?.id).toBe('web');
 });
 
 test('a film can be asked for in parts', async () => {

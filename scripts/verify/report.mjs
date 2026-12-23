@@ -208,6 +208,10 @@ let report = {
   ...(GITHUB_ACTIONS && {
     url: `https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}`,
   }),
+  // Films from elsewhere say nothing about the rest.
+  ...(values.films && {
+    platforms: [...new Set(flows.map(({ platform }) => platform))].toSorted(),
+  }),
   checks: readJson(join(raw, 'checks.json'), []),
   results: Object.fromEntries(
     readJson(join(raw, 'flows.json'), []).map(({ id, passed }) => [id, passed]),

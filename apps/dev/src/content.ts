@@ -1,3 +1,4 @@
+import type { Platform } from './report';
 import { createContext, use } from 'react';
 
 export type Lang = 'en' | 'zh';
@@ -214,16 +215,28 @@ const en = {
     lead: 'A computer uses Tupa *as a person would*, and films it. Watch what it does, and see what the last run found.',
     good: 'All checks passed',
     bad: 'Something failed',
-    facts: { films: 'features filmed', lines: 'of the code run by tests', checks: 'checks passed' },
+    facts: { lines: 'of the code run by tests', checks: 'checks passed' },
     how: 'How it is *tested*',
     howLead: 'What each check proves, and how long the last one took.',
     watch: 'All features',
   },
+  platforms: {
+    name: 'Platform',
+    title: ['Three apps, *three results*'],
+    lead: 'The web, the iPhone and Android each have *an app of their own*, and they look different. A result of one says nothing about another.',
+    shared: 'Server and shared code',
+    films: (n: number, all: number) => `${n} of ${all} features on film`,
+    pictures: (n: number) => (n === 1 ? '1 picture of a screen' : `${n} pictures of screens`),
+    checks: (passed: number, all: number) => `${passed} of ${all} checks passed`,
+    noFilms: 'No film yet',
+    noPictures: 'No picture of a screen yet',
+    noChecks: 'Nothing is checked by itself yet.',
+    untested: (platform: string) => `Not tested on ${platform} yet`,
+    noApp: (app: string, platform: string) => `${app} has no app for ${platform} yet.`,
+  },
   features: {
     title: 'What Tupa can do, *and the proof*',
     lead: 'Each feature is written down as the steps of a person. *Watch it*, or play it on your own computer.',
-    open: 'No film yet',
-    without: 'Not played in this run',
     count: (filmed: number, all: number) => `${filmed} of ${all} have a film`,
   },
   flow: {
@@ -233,9 +246,8 @@ const en = {
     source: 'The steps as a file',
     before: 'Earlier runs',
     server: 'This one starts a real server of its own.',
-    noFilm: 'There is no film of this feature yet.',
+    noFilm: (platform: string) => `There is no film of this feature on ${platform} yet.`,
     failed: 'This run failed.',
-    phone: 'Platform',
   },
   screens: {
     title: 'Every screen, *light and dark*',
@@ -246,7 +258,7 @@ const en = {
     scheme: 'Colors',
     light: 'Light',
     dark: 'Dark',
-    none: 'No pictures have been published yet.',
+    none: (platform: string) => `The screens on ${platform} are not tested yet.`,
   },
   coverage: {
     title: 'How much code *the tests run*',
@@ -270,11 +282,12 @@ const en = {
     unfinished: 'Unfinished work',
     passed: 'Passed',
     failed: 'Failed',
-    films: (n: number) => (n === 1 ? '1 film' : `${n} films`),
+    films: (n: number, platform: string) =>
+      n === 1 ? `1 film on ${platform}` : `${n} films on ${platform}`,
   },
   run: {
     checks: 'Checks',
-    films: 'Films',
+    films: (platform: string) => `Films on ${platform}`,
     commit: 'Commit',
     where: 'Ran on',
     took: 'Took',
@@ -473,16 +486,28 @@ const zh: Copy = {
     lead: '电脑*像人一样*使用 Tupa，同时录像。这里能看到它做了什么，以及最近一次的结果。',
     good: '全部检查通过',
     bad: '有检查没通过',
-    facts: { films: '个功能有录像', lines: '的代码被测试跑过', checks: '项检查通过' },
+    facts: { lines: '的代码被测试跑过', checks: '项检查通过' },
     how: '怎么*测试*',
     howLead: '每项检查证明什么，最近一次用了多久。',
     watch: '全部功能',
   },
+  platforms: {
+    name: '平台',
+    title: ['三个平台，*三份结果*'],
+    lead: '网页、iPhone 和安卓各有*自己的应用*，长得也不一样。一个平台通过，不代表另外两个也通过。',
+    shared: '服务器和共用代码',
+    films: (n, all) => `${all} 个功能，${n} 个有录像`,
+    pictures: (n) => `${n} 张屏幕截图`,
+    checks: (passed, all) => `${all} 项检查，${passed} 项通过`,
+    noFilms: '还没有录像',
+    noPictures: '还没有屏幕截图',
+    noChecks: '还没有自动检查。',
+    untested: (platform) => `${platform} 上没有测`,
+    noApp: (app, platform) => `${app} 还没有 ${platform} 版。`,
+  },
   features: {
     title: 'Tupa 能做什么，*眼见为实*',
     lead: '每个功能都写成人的操作步骤。可以*直接看录像*，也可以在自己的电脑上重放。',
-    open: '还没有录像',
-    without: '这次没有跑',
     count: (filmed, all) => `${all} 个功能，${filmed} 个有录像`,
   },
   flow: {
@@ -492,9 +517,8 @@ const zh: Copy = {
     source: '步骤文件',
     before: '之前的结果',
     server: '这一条会启动一台真的服务器。',
-    noFilm: '这个功能还没有录像。',
+    noFilm: (platform) => `这个功能在 ${platform} 上还没有录像。`,
     failed: '这次没有通过。',
-    phone: '平台',
   },
   screens: {
     title: '每个屏幕，*浅色和深色*',
@@ -505,7 +529,7 @@ const zh: Copy = {
     scheme: '颜色',
     light: '浅色',
     dark: '深色',
-    none: '还没有发布过截图。',
+    none: (platform) => `${platform} 的屏幕还没有测。`,
   },
   coverage: {
     title: '测试*跑过多少代码*',
@@ -524,11 +548,11 @@ const zh: Copy = {
     unfinished: '未完成的改动',
     passed: '通过',
     failed: '没通过',
-    films: (n) => `${n} 段录像`,
+    films: (n, platform) => `${n} 段 ${platform} 录像`,
   },
   run: {
     checks: '检查',
-    films: '录像',
+    films: (platform) => `${platform} 录像`,
     commit: '提交',
     where: '在哪里跑',
     took: '用时',
@@ -561,7 +585,7 @@ export const useLang = () => use(LangContext);
 export const useCopy = () => COPY[use(LangContext)];
 
 /** What a check proves. The names are those of scripts/verify/changes.mjs. */
-export const CHECKS: Record<string, Record<Lang, string>> = {
+export const CHECKS: Record<string, Record<Lang, string> & { on?: Platform }> = {
   'Format, lint and types': {
     en: 'The code has one style, and its types fit together.',
     zh: '代码风格统一，类型都对得上。',
@@ -631,35 +655,47 @@ export const CHECKS: Record<string, Record<Lang, string>> = {
     zh: '日期、金额、货币、语言和表单都算得对。',
   },
   'Build the web apps and website': {
+    on: 'Web',
     en: 'Every web app and the website build.',
     zh: '所有网页应用和官网都能构建。',
   },
   'Every screen in every size': {
+    on: 'Web',
     en: 'No word is cut off or hard to read, on six sizes from a small phone to a very large screen.',
     zh: '从小手机到超大屏的六种尺寸，没有文字被截断或看不清。',
   },
   'Every flow in a browser': {
+    on: 'Web',
     en: 'Each feature works from beginning to end. The films show it.',
     zh: '每个功能都能从头用到尾，录像里能看到。',
   },
-  'Every button once': { en: 'No button does nothing.', zh: '没有按了没反应的按钮。' },
+  'Every button once': {
+    on: 'Web',
+    en: 'No button does nothing.',
+    zh: '没有按了没反应的按钮。',
+  },
   'Every page in the demo': {
+    on: 'Web',
     en: 'The public demo has every page of the real apps, and each of them works.',
     zh: '公开演示里有真实应用的每一页，而且每页都能用。',
   },
   'Pages at rest draw nothing': {
+    on: 'Web',
     en: 'A page that nobody touches leaves the computer alone.',
     zh: '没人动的页面不再占用电脑。',
   },
   'From page to page on the website': {
+    on: 'Web',
     en: 'Nothing flashes when you go through the website.',
     zh: '在官网各页之间切换不会闪。',
   },
   'From page to page on the developer site': {
+    on: 'Web',
     en: 'The logo and the menus of this site stay while its pages change.',
     zh: '在本站各页之间切换时，logo 和菜单一直不动。',
   },
   'The apps for Android': {
+    on: 'Android',
     en: 'Every Android app, and the start of a new one, builds and passes its tests.',
     zh: '每个安卓应用，以及新应用的起点，都能构建，测试通过。',
   },

@@ -59,7 +59,12 @@ export const targets = {
     origin: 'https://dev.tupa.one',
     run: ['scripts/dev-site.mjs', 'deploy'],
     // Its pages come from the workflow Report.
-    from: ['apps/dev/src/worker/', 'scripts/dev-site.mjs'],
+    from: [
+      'apps/dev/src/worker/',
+      // It says which runs stay.
+      'apps/dev/src/report.ts',
+      'scripts/dev-site.mjs',
+    ],
     pages: [['/data/index.json', 200, '']],
   },
   /** Where reviewers of the App Store sign in. A push during a review must not change it. */
