@@ -38,8 +38,10 @@ import java.time.Instant
 import java.util.Locale
 import kotlinx.coroutines.delay
 import one.tupa.design.FormSheet
+import one.tupa.design.QuietButton
 import one.tupa.design.Tupa
 import one.tupa.design.TupaTokens
+import one.tupa.design.formFill
 import one.tupa.design.tupaText
 import one.tupa.records.RecordStore
 import one.tupa.time.day
@@ -63,7 +65,7 @@ import one.tupa.trip.sentenceContext
  * can be filled in by hand, and what someone chose by hand stays.
  */
 @Composable
-fun AddSheet(plan: TripPlan, store: RecordStore, ask: TripSheet.Add, onClosed: () -> Unit) {
+fun AddSheet(plan: TripPlan, store: RecordStore, ask: TripSheet.Add, onNewTrip: () -> Unit, onClosed: () -> Unit) {
   val formats = LocalFormats.current
   val t = formats.t
   val notices = LocalNotices.current
@@ -96,13 +98,19 @@ fun AddSheet(plan: TripPlan, store: RecordStore, ask: TripSheet.Add, onClosed: (
     onClosed,
     save = { draft.save(plan, store, formats, notices::show) },
     ready = draft.isReady,
-  ) {
+  ) { dismiss ->
     Line(draft, onWrite = { draft = draft.write(it) }, onDone = { focus.clearFocus() }) {
       draft = draft.settle()
     }
     KindGrid(AddKind.all, 4, draft.kind) {
       draft = draft.choose(it)
       focus.clearFocus()
+    }
+    if (ask.isHome && !shown && draft.text.isEmpty()) {
+      QuietButton(t("nav.trip"), Modifier.fillMaxWidth()) {
+        dismiss()
+        onNewTrip()
+      }
     }
     val kind = draft.kind
     AnimatedVisibility(
@@ -198,7 +206,7 @@ private fun Line(
   Column(
     Modifier.fillMaxWidth()
       .background(
-        if (Tupa.standsOnPhoto) colors.field else colors.surface,
+        formFill,
         RoundedCornerShape(TupaTokens.Radius.Card),
       )
       .padding(horizontal = 20.dp, vertical = 14.dp),

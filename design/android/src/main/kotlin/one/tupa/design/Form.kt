@@ -39,6 +39,7 @@ import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +50,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -56,6 +58,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.time.LocalTime
 import kotlinx.coroutines.delay
@@ -78,6 +81,8 @@ fun FormSheet(
   /** Why nothing can be changed, or null if it can. */
   locked: String? = null,
   delete: (() -> Unit)? = null,
+  /** A picture that the form begins with. */
+  cover: (@Composable () -> Unit)? = null,
   content: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
 ) {
   var problem by remember { mutableStateOf<String?>(null) }
@@ -87,11 +92,8 @@ fun FormSheet(
     delay(5000)
     problem = null
   }
-  Sheet(
-    title,
-    labels.cancel,
-    onClosed,
-    action = { dismiss ->
+  val action =
+    @Composable { dismiss: () -> Unit ->
       if (locked == null) {
         SaveButton(labels.save, ready) {
           // A failure to write must not lose what someone typed.
@@ -99,14 +101,13 @@ fun FormSheet(
           if (problem == null) dismiss() else told += 1
         }
       }
-    },
-    foot = { Problem(problem) },
-  ) { dismiss ->
+    }
+  val body: @Composable ColumnScope.(() -> Unit) -> Unit = { dismiss ->
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
       if (locked != null) {
         Text(locked, Modifier.padding(horizontal = 8.dp), style = tupaText(15, color = Tupa.colors.muted))
       }
-      this@Sheet.content(dismiss)
+      content(dismiss)
       if (delete != null && locked == null) {
         // The app offers to take it back, so one tap is enough.
         SoftButton(labels.delete, Modifier.fillMaxWidth(), removes = true) {
@@ -116,10 +117,13 @@ fun FormSheet(
       }
     }
   }
+  val foot = @Composable { Problem(problem) }
+  if (cover == null) Sheet(title, labels.cancel, onClosed, action, foot, body)
+  else CoverSheet(title, labels.cancel, onClosed, cover, action, foot, content = body)
 }
 
 @Composable
-private fun SaveButton(label: String, ready: Boolean, onClick: () -> Unit) {
+internal fun SaveButton(label: String, ready: Boolean, onClick: () -> Unit) {
   val colors = Tupa.colors
   val fill by
     animateFloatAsState(if (ready) 1f else 0.1f, TupaTokens.Motion.lead(), label = "ready")
@@ -136,7 +140,7 @@ private fun SaveButton(label: String, ready: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Problem(text: String?) {
+internal fun Problem(text: String?) {
   // It keeps its words while it leaves.
   var words by remember { mutableStateOf("") }
   if (text != null) words = text
@@ -146,12 +150,27 @@ private fun Problem(text: String?) {
       Modifier.fillMaxWidth()
         .padding(horizontal = 16.dp, vertical = 8.dp)
         .navigationBarsPadding()
-        .background(Tupa.colors.raised, RoundedCornerShape(TupaTokens.Radius.Field))
+        .background(Tupa.colors.floating, RoundedCornerShape(TupaTokens.Radius.Field))
         .padding(horizontal = 20.dp, vertical = 14.dp)
         .semantics { liveRegion = LiveRegionMode.Assertive },
       style = tupaText(15, 600, Tupa.colors.danger),
     )
   }
+}
+
+/** What the parts of a form lie on. */
+val formFill
+  @Composable @ReadOnlyComposable
+  get() = if (Tupa.standsOnPhoto) Tupa.colors.field else Tupa.colors.surface
+
+/**
+ * A strip that scrolls sideways goes from edge to edge of its sheet, and its ends begin where the
+ * other parts begin.
+ */
+fun Modifier.edgeToEdge(margin: Dp = 16.dp) = layout { part, room ->
+  val more = margin.roundToPx() * 2
+  val wide = part.measure(room.copy(minWidth = room.maxWidth + more, maxWidth = room.maxWidth + more))
+  layout(room.maxWidth, wide.height) { wide.place(-more / 2, 0) }
 }
 
 /** Rows of a form that belong together. Rows that come or go move the ones below. */
@@ -165,10 +184,9 @@ fun FormGroup(
     if (title != null) {
       Text(title, Modifier.padding(horizontal = 20.dp), style = tupaText(14, 600, Tupa.colors.muted))
     }
-    val fill = if (Tupa.standsOnPhoto) Tupa.colors.field else Tupa.colors.surface
     Column(
       Modifier.fillMaxWidth()
-        .background(fill, RoundedCornerShape(TupaTokens.Radius.Card))
+        .background(formFill, RoundedCornerShape(TupaTokens.Radius.Card))
         .padding(vertical = 6.dp)
         .animateContentSize(TupaTokens.Motion.morph()),
       content = content,
@@ -294,7 +312,7 @@ fun <T> Choices(
     onClosed,
     Modifier.heightIn(max = 420.dp),
     shape = RoundedCornerShape(TupaTokens.Radius.Field),
-    containerColor = Tupa.colors.raised,
+    containerColor = Tupa.colors.floating,
     tonalElevation = 0.dp,
   ) {
     for ((value, words) in options) {
@@ -314,7 +332,7 @@ fun <T> Choices(
 
 /** What stands in a line of a form, and opens something to change it. */
 @Composable
-private fun ValueRow(label: String, value: String, muted: Boolean, onClick: () -> Unit) {
+fun ValueRow(label: String, value: String, muted: Boolean = false, onClick: () -> Unit) {
   Row(
     Modifier.clickable(role = Role.Button, onClick = onClick).row(),
     Arrangement.spacedBy(16.dp),
@@ -429,7 +447,7 @@ fun KindTile(
   onClick: () -> Unit,
 ) {
   val colors = Tupa.colors
-  val quiet = if (Tupa.standsOnPhoto) colors.field else colors.surface
+  val quiet = formFill
   // A word that changes before its ground cannot be read, so they change at once.
   val words = if (on) colors.onInk else colors.ink
   Column(

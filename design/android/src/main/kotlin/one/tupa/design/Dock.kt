@@ -32,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -107,8 +106,7 @@ fun BoxScope.NoticeBar(notices: Notices) {
     if (notice != null) {
       Row(
         Modifier.shadow(12.dp, CircleShape)
-          // Nothing of the page shows through the words.
-          .background(Tupa.colors.raised.compositeOver(Tupa.colors.page), CircleShape)
+          .background(Tupa.colors.floating, CircleShape)
           .heightIn(min = 52.dp)
           .padding(start = 20.dp, end = if (notice.undoLabel == null) 20.dp else 6.dp)
           .semantics { liveRegion = LiveRegionMode.Polite },

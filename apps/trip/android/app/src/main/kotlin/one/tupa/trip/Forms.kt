@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.LocalTime
-import java.util.Currency
 import java.util.Locale
 import one.tupa.account.homeCurrency
 import one.tupa.app.LocalSpeech
@@ -66,6 +65,9 @@ sealed interface TripSheet {
   /** Everything about one plan, to read. */
   data class View(val stop: String) : TripSheet
 
+  /** The frame of the trip: where, when and with whom. */
+  data object EditTrip : TripSheet
+
   data class EditStop(val stop: String) : TripSheet
 
   data class EditIdea(val idea: String) : TripSheet
@@ -82,12 +84,15 @@ fun TripSheets(
   plan: TripPlan,
   store: RecordStore,
   sheet: TripSheet?,
+  /** Starts another trip, from where one can be started. */
+  onNewTrip: () -> Unit = {},
+  onRemoved: () -> Unit = {},
   onChange: (TripSheet?) -> Unit,
 ) {
   val close = { onChange(null) }
   when (sheet) {
     null -> Unit
-    is TripSheet.Add -> AddSheet(plan, store, sheet, close)
+    is TripSheet.Add -> AddSheet(plan, store, sheet, onNewTrip, close)
     is TripSheet.View ->
       plan.stops.find { it.id == sheet.stop }?.let { stop ->
         StopSheet(
@@ -97,6 +102,7 @@ fun TripSheets(
           onClosed = { onChange(null) },
         )
       } ?: close()
+    TripSheet.EditTrip -> TripForm(plan, store, close, onRemoved = onRemoved)
     is TripSheet.EditStop ->
       plan.stops.find { it.id == sheet.stop }?.let { StopForm(plan, store, it, null, close) } ?: close()
     is TripSheet.EditIdea ->
@@ -168,12 +174,9 @@ fun CurrencyButton(
   val options =
     remember(selected, likely, home, locale) {
       val near = (listOf(selected) + likely.filterNotNull() + listOf(home, "USD", "EUR")).distinct()
-      val others =
-        Currency.getAvailableCurrencies()
-          .filter { it.currencyCode !in near && it.numericCode in 1..998 }
-          .sortedBy { it.currencyCode }
-      near.map { it to it } +
-        others.map { it.currencyCode to it.currencyCode + "   " + it.getDisplayName(locale) }
+      val all = allCurrencies(locale)
+      near.map { code -> all.find { it.first == code } ?: (code to code) } +
+        all.filter { it.first !in near }
     }
   Box(modifier) {
     QuietButton(selected) { open = true }

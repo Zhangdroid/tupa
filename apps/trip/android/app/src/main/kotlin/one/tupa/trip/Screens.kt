@@ -72,6 +72,7 @@ fun TripScreens(store: RecordStore) {
   val pages = listOfNotNull(HomeKey, open?.let(::TripKey))
   // The trip under way, while something is added to it from the first page.
   var adding by remember { mutableStateOf<String?>(null) }
+  var starting by remember { mutableStateOf(false) }
   var settings by rememberSaveable { mutableStateOf(false) }
   val calm = Tupa.reduceMotion
   val length = if (calm) 120 else GROW
@@ -99,16 +100,24 @@ fun TripScreens(store: RecordStore) {
                   now = now,
                   onSettings = { settings = true },
                   onOpen = { open = it.id },
-                  onAdd =
-                    trips
-                      .find { it.phase is Phase.Now && !it.readOnly }
-                      ?.let { trip -> { adding = trip.id } },
+                  onAdd = {
+                    adding = trips.find { it.phase is Phase.Now && !it.readOnly }?.id
+                    starting = adding == null
+                  },
                 )
                 adding?.let { id ->
                   val plan = TripPlan.of(id, content.records, now, viewer)
-                  TripSheets(plan ?: return@let, store, TripSheet.Add(plan.openingDay(now), isHome = true)) {
+                  TripSheets(
+                    plan ?: return@let,
+                    store,
+                    TripSheet.Add(plan.openingDay(now), isHome = true),
+                    onNewTrip = { starting = true },
+                  ) {
                     adding = null
                   }
+                }
+                if (starting) {
+                  TripForm(null, store, onClosed = { starting = false }, onMade = { open = it })
                 }
               }
               entry<TripKey> { key ->

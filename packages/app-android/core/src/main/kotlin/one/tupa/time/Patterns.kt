@@ -54,6 +54,9 @@ class Days(
 
   fun month(day: LocalDate): String = style("LLLL").format(day)
 
+  /** A month with its year, as at the top of a calendar. */
+  fun monthYear(day: LocalDate): String = style("yMMMM").format(day)
+
   fun weekday(day: LocalDate): String = style("EEE").format(day)
 
   fun weekdayLong(day: LocalDate): String = style("EEEE").format(day)

@@ -89,8 +89,8 @@ fun Home(
   now: Instant,
   onSettings: () -> Unit,
   onOpen: (Trip) -> Unit,
-  /** Null while there is no trip to add something to. */
-  onAdd: (() -> Unit)?,
+  /** Adds to the trip under way, or starts one. */
+  onAdd: () -> Unit,
 ) {
   val t = LocalFormats.current.t
   val (past, ahead) = trips.partition { it.phase == Phase.Past }
@@ -105,7 +105,7 @@ fun Home(
         .navigationBarsPadding()
         // Everything stands on the same two edges.
         .padding(start = 20.dp, end = 20.dp, top = 8.dp)
-        .padding(bottom = if (onAdd == null) 12.dp else DockRoom),
+        .padding(bottom = DockRoom),
       Arrangement.spacedBy(16.dp),
     ) {
       Mast(ahead.isNotEmpty(), now, onSettings)
@@ -132,7 +132,7 @@ fun Home(
       } else if (past.isNotEmpty()) Finished(past, onOpen)
       SyncNote(sync, Modifier.padding(top = 12.dp))
     }
-    if (onAdd != null) Plus(t("nav.add"), onClick = onAdd)
+    Plus(t(if (trips.any { it.phase is Phase.Now && !it.readOnly }) "nav.add" else "home.new"), onClick = onAdd)
     NoticeBar(LocalNotices.current)
   }
 }
