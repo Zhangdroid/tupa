@@ -217,7 +217,8 @@ const en = {
     bad: 'Something failed',
     facts: { lines: 'of the code run by tests', checks: 'checks passed' },
     how: 'How it is *tested*',
-    howLead: 'What each check proves, and how long the last one took.',
+    howLead:
+      'What each check proves, and how long the last one took. A change starts only what it can break. *The rest keeps its last result*, and every night all of it runs.',
     watch: 'All features',
   },
   platforms: {
@@ -280,6 +281,8 @@ const en = {
     onGithub: 'on GitHub Actions',
     onComputer: 'on a developer’s computer',
     unfinished: 'Unfinished work',
+    only: (parts: string[]) =>
+      parts.length ? `only ${parts.join(', ')}` : 'only the style of the code',
     passed: 'Passed',
     failed: 'Failed',
     films: (n: number, platform: string) =>
@@ -292,6 +295,8 @@ const en = {
     where: 'Ran on',
     took: 'Took',
     skipped: 'Not run',
+    kept: (commit: string) => `as of ${commit}`,
+    about: 'Checked',
     log: 'Open the log on GitHub',
   },
   guides: {
@@ -488,7 +493,8 @@ const zh: Copy = {
     bad: '有检查没通过',
     facts: { lines: '的代码被测试跑过', checks: '项检查通过' },
     how: '怎么*测试*',
-    howLead: '每项检查证明什么，最近一次用了多久。',
+    howLead:
+      '每项检查证明什么，最近一次用了多久。每次改动只跑可能受影响的检查，*其余沿用上一次的结果*，每晚再全部跑一遍。',
     watch: '全部功能',
   },
   platforms: {
@@ -546,6 +552,7 @@ const zh: Copy = {
     onGithub: '在 GitHub Actions 上',
     onComputer: '在开发者的电脑上',
     unfinished: '未完成的改动',
+    only: (parts) => (parts.length ? `只跑了 ${parts.join('、')}` : '只查了代码风格'),
     passed: '通过',
     failed: '没通过',
     films: (n, platform) => `${n} 段 ${platform} 录像`,
@@ -557,6 +564,8 @@ const zh: Copy = {
     where: '在哪里跑',
     took: '用时',
     skipped: '没有跑',
+    kept: (commit) => `沿用 ${commit}`,
+    about: '检查了',
     log: '在 GitHub 上看日志',
   },
   guides: {
@@ -649,6 +658,10 @@ export const CHECKS: Record<string, Record<Lang, string> & { on?: Platform }> = 
   'Edits from an older SDK': {
     en: 'An app that was not updated does not damage newer data.',
     zh: '没更新的应用不会弄坏新数据。',
+  },
+  'Apps with the real server': {
+    en: 'After a change of the server, the apps still understand it.',
+    zh: '服务器改动之后，各个应用仍然能和它配合。',
   },
   'Frontend tests': {
     en: 'Days, money, currencies, languages and forms add up.',

@@ -114,12 +114,20 @@ export const Checks = ({ checks, whole }: { checks: Check[]; whole?: boolean }) 
         <h3>{group === 'shared' ? platforms.shared : group}</h3>
         {own.length ? (
           <ul className="board checks">
-            {own.map(({ name, result, seconds, reason }) => (
+            {own.map(({ name, result, seconds, reason, kept }) => (
               <li key={name}>
                 <Mark is={result} />
                 <b>{name}</b>
                 <span>{reason ?? CHECKS[name]?.[lang]}</span>
-                <small>{seconds === undefined ? run.skipped : lasted(lang, seconds)}</small>
+                <small>
+                  {kept ? (
+                    <a href={`/runs/${kept.run}`}>{run.kept(kept.commit.slice(0, 7))}</a>
+                  ) : seconds === undefined ? (
+                    run.skipped
+                  ) : (
+                    lasted(lang, seconds)
+                  )}
+                </small>
               </li>
             ))}
           </ul>

@@ -1,9 +1,12 @@
 // Runs the checks that match a change: pnpm verify [--all | --backend | --frontend]
+// Without an option it compares the working tree with origin/main. affected.mjs knows what a file can
+// break. The workflow Report runs this same file with --since <commit>, the last one that was sound.
 // With --report <folder> it also keeps what report.mjs shows to others: every result, also of each flow,
 // and which lines the tests ran.
 // `--group code` leaves out the checks that open pages in a browser, and `--group pages` runs only those.
 // On GitHub each group has a computer of its own: a browser without a graphics card needs all of it.
-// Without an option it compares the working tree with origin/main. CI runs this same file.
+// `--shard 2/3` takes the second third of the apps, once they are too many for one computer.
+// `--list` only prints every check as JSON, and whether it would run.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import {
   closeSync,
@@ -11,6 +14,7 @@ import {
   mkdirSync,
   mkdtempSync,
   openSync,
+  globSync,
   readdirSync,
   readFileSync,
   writeFileSync,
@@ -20,6 +24,7 @@ import { availableParallelism, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, stripVTControlCharacters } from 'node:util';
+import { affected, changedSince, describe, serverPackages } from './affected.mjs';
 import { findBrowser } from './browser.mjs';
 
 process.chdir(fileURLToPath(new URL('../..', import.meta.url)));
@@ -39,6 +44,9 @@ const { values } = parseArgs({
     backend: { type: 'boolean' },
     frontend: { type: 'boolean' },
     group: { type: 'string' },
+    list: { type: 'boolean' },
+    shard: { type: 'string', default: '1/1' },
+    since: { type: 'string' },
     report: { type: 'string' },
   },
 });
@@ -54,65 +62,11 @@ const counted = (name) =>
     ? ` --coverage.enabled --coverage.reporter=json-summary --coverage.reportsDirectory='${reports}/coverage/${name}' --coverage.include='{server,packages,apps,design}/**/*.{ts,tsx}' --coverage.exclude='**/{generated,dist}/**'`
     : '';
 
-// Add a package here when only the frontend uses it.
-const frontendPackages = ['account', 'account-apple', 'app-android', 'assistant'];
-const isFrontendPackage = (path) =>
-  frontendPackages.some((name) => path.startsWith(`packages/${name}/`));
-const shared = [
-  'package.json',
-  'pnpm-lock.yaml',
-  'pnpm-workspace.yaml',
-  'tsconfig.base.json',
-  'vite.config.ts',
-  '.nvmrc',
-  'scripts/verify/changes.mjs',
-  'scripts/verify/browser.mjs',
-  'scripts/verify/abilities.mjs',
-  'scripts/verify/app.mjs',
-  'scripts/verify/assistant.mjs',
-  'scripts/verify/buttons.mjs',
-  'scripts/verify/demo.mjs',
-  'scripts/verify/flows.mjs',
-  'scripts/verify/motion-rules.mjs',
-  'scripts/verify/quiet.mjs',
-  'scripts/verify/screens.mjs',
-  'scripts/verify/serve.mjs',
-  'scripts/verify/screen-rules.mjs',
-];
-const affectsFrontend = (path) =>
-  /^(design|apps|packages|scripts\/new-app)\//.test(path) ||
-  shared.includes(path) ||
-  path.includes('build-web');
-// Anything unknown counts as backend, so a new folder is tested by default.
-const affectsBackend = (path) =>
-  path.startsWith('conformance/') ||
-  !(
-    /^(design|apps|docs|\.github|scripts\/new-app)\//.test(path) ||
-    path.endsWith('.md') ||
-    isFrontendPackage(path)
-  );
-
-// What the apps for Android are built from.
-const affectsAndroid = (path) =>
-  /^((apps\/[^/]+|scripts\/new-app\/template)\/(android|shared)|design\/(android|fonts|icons|tokens)|packages\/(app-android|messages))\//.test(
-    path,
-  );
-
 const works = (name, ...args) => spawnSync(name, args, { stdio: 'ignore' }).status === 0;
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
-function changed() {
-  const base = git('merge-base', 'origin/main', 'HEAD');
-  return [
-    git('diff', '--name-only', '--no-renames', base),
-    git('ls-files', '--others', '--exclude-standard'),
-  ]
-    .flatMap((list) => list.split('\n'))
-    .filter(Boolean);
-}
-
 // The history of main is one straight line. On GitHub a pull request is checked as a merge, and lands
 // as one commit.
-if (!process.env.CI && existsSync('.git')) {
+if (!process.env.CI && !values.list && existsSync('.git')) {
   if (!works('git', 'config', 'core.hooksPath')) git('config', 'core.hooksPath', 'scripts/hooks');
   let merges = '';
   try {
@@ -128,37 +82,42 @@ if (!process.env.CI && existsSync('.git')) {
   }
 }
 
-/** The website, or the controls that it is made of. */
-const affectsWebsite = (path) => /^(apps\/site|design\/web|scripts\/verify\/website)/.test(path);
-/** The developer site, or the controls that it is made of. */
-const affectsDevSite = (path) => /^(apps\/dev|design\/web|scripts\/verify\/dev-pages)/.test(path);
-
-let { all = false, backend = all, frontend = all } = values;
-let android = frontend;
-let website = frontend;
-let devSite = frontend;
-if (!backend && !frontend) {
+const { all, backend, frontend, since } = values;
+let parts;
+if (all || backend || frontend) {
+  parts = affected();
+  if (!all && !frontend)
+    parts = { ...affected(['server']), backend: true, tools: true, unknown: [] };
+  if (!all && !backend) parts = { ...parts, backend: false, tools: false };
+} else {
   let files;
   try {
-    files = changed();
+    files = changedSince(since ?? git('merge-base', 'origin/main', 'HEAD'));
   } catch {
-    console.error('Cannot compare with origin/main. Fetch it, or pass --all.');
+    console.error(`Cannot compare with ${since ?? 'origin/main'}. Fetch it, or pass --all.`);
     process.exit(1);
   }
-  backend = files.some(affectsBackend);
-  frontend = files.some(affectsFrontend);
-  android = files.some(affectsAndroid);
-  website = files.some(affectsWebsite);
-  devSite = files.some(affectsDevSite);
-  console.log(`${files.length} changed files compared with origin/main.`);
+  parts = affected(files);
+  if (!values.list)
+    console.log(
+      `${files.length} changed files compared with ${since?.slice(0, 8) ?? 'origin/main'}.`,
+    );
 }
-console.log(
-  `Checking: ${['format, lint and types', backend && 'backend', frontend && 'frontend', android && 'Android'].filter(Boolean).join(', ')}.`,
-);
+if (!values.list) {
+  // A kind of file that comes to stay needs a rule in affected.mjs.
+  if (parts.unknown.length)
+    console.log(`No rule knows these, so everything is checked: ${parts.unknown.join(', ')}`);
+  console.log(`Checking: ${['format, lint and types', ...describe(parts)].join(', ')}.`);
+}
+const [shard, shards] = values.shard.split('/').map(Number);
+const isFirst = shard === 1;
+const mine = (apps) => apps.filter((_, at) => at % shards === shard - 1);
+const web = mine(parts.web);
+const demo = mine(parts.demo);
+const { site, dev } = isFirst ? parts : { site: false, dev: false };
 
 /** Steps that wait for one another, as the first of them. */
-const inTurn = (...steps) =>
-  steps.filter(Boolean).reduceRight((then, step) => ({ ...step, then }), undefined);
+const inTurn = (...steps) => steps.reduceRight((then, step) => ({ ...step, then }), undefined);
 const portIsFree = (port) =>
   new Promise((done) => {
     const server = createServer()
@@ -173,10 +132,6 @@ const tools = () =>
       : '';
 const history = () =>
   git('rev-parse', '--is-shallow-repository') === 'true' ? 'run git fetch --unshallow' : '';
-const androidApps = [
-  ...readdirSync('apps').map((app) => `apps/${app}/android`),
-  'scripts/new-app/template/android',
-].filter(existsSync);
 const androidTools = () =>
   process.env.ANDROID_HOME || existsSync('apps/trip/android/local.properties')
     ? ''
@@ -192,75 +147,78 @@ const container = async () =>
         : '';
 
 const python = 'python3 -I -B';
-const packages = readdirSync('packages')
-  .map((name) => `packages/${name}/`)
-  .filter((path) => !isFrontendPackage(path));
+const ofServer = serverPackages();
+/** Unit tests of apps and packages that start the real server: a change of it can break them. */
+const withServer = () =>
+  globSync([
+    '{apps,packages}/*/src/**/*.test.ts',
+    'scripts/new-app/template/src/**/*.test.ts',
+  ]).filter(
+    (path) =>
+      !ofServer.some((folder) => path.startsWith(folder)) &&
+      /from '[^']*(\/server\/|records\/testing')/.test(readFileSync(path, 'utf8')),
+  );
+const chrome = () => (findBrowser() ? '' : 'install Chrome');
+/** The home page is needed for every app, and its flows open the others. */
+const built = (apps) => (apps.includes('home') ? '' : ` ${['home', ...apps].join(' ')}`);
 const first = [
   ...(runs('code') ? [{ name: 'Format, lint and types', run: 'vp check' }] : []),
   // Some flows need one, so it is there for a change of the frontend too.
   { name: 'Build the server', run: 'node scripts/build.mjs' },
 ];
-// Longest first. These run side by side, so none may write to a path that another one reads.
-const steps = [
-  ...(backend && runs('code')
-    ? [
-        {
-          name: 'Contract on Workers with S3 files',
-          run: 'node scripts/verify/roundtrip.mjs --conformance --s3',
-        },
-        {
-          name: 'Contract on Node.js and Workers',
-          run: 'node scripts/verify/roundtrip.mjs --conformance',
-        },
-        {
-          name: 'Backend tests',
-          // The demo runs the same server on its examples.
-          run: `vp test server/ apps/demo/ ${packages.join(' ')}${counted('backend')}`,
-        },
-        {
-          name: 'Container',
-          needs: container,
-          env: { COMPOSE_PROJECT_NAME: 'tupa-verify' },
-          run: `trap 'docker compose down --volumes' EXIT
+const tested = parts.tests.filter((folder) => !ofServer.includes(folder));
+const alsoTested = withServer().filter((path) => !tested.some((folder) => path.startsWith(folder)));
+/** Longest first. These run side by side, so none may write to a path that another one reads. */
+const codeSteps = [
+  ...[
+    {
+      name: 'Contract on Workers with S3 files',
+      run: 'node scripts/verify/roundtrip.mjs --conformance --s3',
+    },
+    {
+      name: 'Contract on Node.js and Workers',
+      run: 'node scripts/verify/roundtrip.mjs --conformance',
+    },
+    {
+      name: 'Backend tests',
+      // The demo runs the same server on its examples.
+      run: `vp test server/ apps/demo/ ${ofServer.map((folder) => `${folder}/`).join(' ')}${counted('backend')}`,
+    },
+    {
+      name: 'Container',
+      needs: container,
+      env: { COMPOSE_PROJECT_NAME: 'tupa-verify' },
+      run: `trap 'docker compose down --volumes' EXIT
 node scripts/start.mjs nas --apply
 node scripts/start.mjs nas --check
 TUPA_DISPOSABLE=1 TUPA_BOOTSTRAP="$(docker compose exec -T cloud cat /data/bootstrap)" node scripts/verify/smoke.mjs`,
-        },
-        {
-          name: 'Older contract releases',
-          needs: history,
-          run: `${python} scripts/verify/contract-history.py`,
-        },
-        { name: 'Move from Workers to Node.js', run: 'node scripts/verify/roundtrip.mjs' },
-        { name: 'Recover D1 and R2', run: 'node scripts/verify/roundtrip.mjs --recovery' },
-        { name: 'Move from Workers with S3 files', run: 'node scripts/verify/roundtrip.mjs --s3' },
-        {
-          name: 'Recover and upgrade an older server',
-          needs: history,
-          run: `${python} scripts/verify/recovery-smoke.py --previous`,
-        },
-        {
-          name: 'Operator tools',
-          run: `node --test ${['start', 'ops', 'release', 'verify']
-            .flatMap((folder) =>
-              readdirSync(join('scripts', folder)).map((file) => `scripts/${folder}/${file}`),
-            )
-            .filter((path) => path.endsWith('.test.mjs') && !path.endsWith('vault.test.mjs'))
-            .join(' ')}`,
-        },
-        {
-          name: 'Encrypted backups and PDF text',
-          needs: tools,
-          run: `node --test scripts/ops/vault.test.mjs
+    },
+    {
+      name: 'Older contract releases',
+      needs: history,
+      run: `${python} scripts/verify/contract-history.py`,
+    },
+    { name: 'Move from Workers to Node.js', run: 'node scripts/verify/roundtrip.mjs' },
+    { name: 'Recover D1 and R2', run: 'node scripts/verify/roundtrip.mjs --recovery' },
+    { name: 'Move from Workers with S3 files', run: 'node scripts/verify/roundtrip.mjs --s3' },
+    {
+      name: 'Recover and upgrade an older server',
+      needs: history,
+      run: `${python} scripts/verify/recovery-smoke.py --previous`,
+    },
+    {
+      name: 'Encrypted backups and PDF text',
+      needs: tools,
+      run: `node --test scripts/ops/vault.test.mjs
 node scripts/verify/memory-smoke.mjs --pdf`,
-        },
-        {
-          name: 'Install the last commit from scratch',
-          run: `${python} scripts/verify/install-smoke.py`,
-        },
-        {
-          name: 'Adapters and small runners',
-          run: `${python} conformance/adapters/test_runner.py
+    },
+    {
+      name: 'Install the last commit from scratch',
+      run: `${python} scripts/verify/install-smoke.py`,
+    },
+    {
+      name: 'Adapters and small runners',
+      run: `${python} conformance/adapters/test_runner.py
 for host in node workers; do
   for suite in sqlite objects; do
     ${python} conformance/adapters/run.py --suite "$suite" -- node "$PWD/scripts/verify/adapter-bridge.mjs" "$host"
@@ -272,83 +230,108 @@ done
 ${python} conformance/minimal-server/check.py
 ${python} conformance/test_matrix.py
 ${python} conformance/test_benchmark.py`,
-        },
-        {
-          name: 'Edits from an older SDK',
-          needs: history,
-          run: 'node scripts/verify/mixed-sdk.mjs',
-        },
-      ]
-    : []),
-  ...(frontend && runs('code')
-    ? [
-        {
-          name: 'Frontend tests',
-          run: `node --test scripts/new-app/create.test.mjs
+    },
+    {
+      name: 'Edits from an older SDK',
+      needs: history,
+      run: 'node scripts/verify/mixed-sdk.mjs',
+    },
+  ].map((step) => ({ ...step, when: parts.backend })),
+  {
+    name: 'Operator tools',
+    when: parts.tools,
+    run: `node --test ${['start', 'ops', 'release', 'verify']
+      .flatMap((folder) =>
+        readdirSync(join('scripts', folder)).map((file) => `scripts/${folder}/${file}`),
+      )
+      .filter((path) => path.endsWith('.test.mjs') && !path.endsWith('vault.test.mjs'))
+      .join(' ')}`,
+  },
+  {
+    name: 'Apps with the real server',
+    // The rest of what they do does not change with it.
+    when: parts.backend && alsoTested.length > 0,
+    run: `vp test ${alsoTested.join(' ')} apps/dev/`,
+  },
+  {
+    name: 'Frontend tests',
+    when: tested.length > 0,
+    run: `${parts.web.includes('sample') ? 'node --test scripts/new-app/create.test.mjs' : ''}
 node scripts/verify/app.mjs
-vp test design/ apps/ scripts/new-app/ ${frontendPackages.map((name) => `packages/${name}/`).join(' ')}${counted('frontend')}`,
-        },
-      ]
-    : []),
-  ...(frontend && runs('pages')
-    ? [
-        {
-          name: 'Build the web apps and website',
-          run: `node scripts/build-web.mjs
-node scripts/build-web.mjs --demo
-(cd scripts/new-app/template && VITE_TUPA_DEMO=1 node ../../../node_modules/vite/bin/vite.js build)
-pnpm --filter @tupa/site build
-pnpm --filter @tupa/dev-site build`,
-          // It opens what was just built.
-          then: {
-            name: 'Every page in the demo',
-            needs: () => (findBrowser() ? '' : 'install Chrome'),
-            run: 'node scripts/verify/demo.mjs',
-            then: {
-              name: 'Every screen in every size',
-              needs: () => (findBrowser() ? '' : 'install Chrome'),
-              run: "node scripts/verify/screens.mjs home $(node -p \"JSON.parse(fs.readFileSync('dist/demo/apps.json')).map((app) => app.path).join(' ')\") sample",
-              then: {
-                name: 'Every flow in a browser',
-                needs: () => (findBrowser() ? '' : 'install Chrome'),
-                run: `node scripts/verify/flows.mjs${reports ? ` --results '${reports}/flows.json'` : ''}`,
-                then: {
-                  name: 'Every button once',
-                  run: 'node scripts/verify/buttons.mjs',
-                  then: inTurn(
-                    {
-                      name: 'Pages at rest draw nothing',
-                      run: 'node scripts/verify/quiet.mjs',
-                    },
-                    website && {
-                      name: 'From page to page on the website',
-                      run: 'node scripts/verify/website.mjs',
-                    },
-                    devSite && {
-                      name: 'From page to page on the developer site',
-                      run: 'node scripts/verify/dev-pages.mjs',
-                    },
-                  ),
-                },
-              },
-            },
-          },
-        },
-      ]
-    : []),
-  ...(android && runs('code')
-    ? [
-        {
-          name: 'The apps for Android',
-          needs: androidTools,
-          // One after the other, because they build the shared parts in the same place.
-          run: androidApps
-            .map((folder) => `(cd ${folder} && ./gradlew --console=plain -q test lintDebug)`)
-            .join(' && '),
-        },
-      ]
-    : []),
+vp test ${tested.map((folder) => `${folder}/`).join(' ')}${counted('frontend')}`,
+  },
+  {
+    name: 'The apps for Android',
+    when: parts.android.length > 0,
+    needs: androidTools,
+    // One after the other, because they build the shared parts in the same place.
+    run: parts.android
+      .map((folder) => `(cd ${folder}/android && ./gradlew --console=plain -q test lintDebug)`)
+      .join(' && '),
+  },
 ];
+/** One after the other, because each opens what the first one built. */
+const pageSteps = [
+  {
+    name: 'Build the web apps and website',
+    when: demo.length > 0 || site || dev,
+    run: [
+      web.length && `node scripts/build-web.mjs${built(web)}`,
+      demo.length && `node scripts/build-web.mjs --demo${built(demo)}`,
+      demo.includes('sample') &&
+        '(cd scripts/new-app/template && VITE_TUPA_DEMO=1 node ../../../node_modules/vite/bin/vite.js build)',
+      site && 'pnpm --filter @tupa/site build',
+      dev && 'pnpm --filter @tupa/dev-site build',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+  },
+  {
+    name: 'Every page in the demo',
+    when: demo.length > 0,
+    run: `node scripts/verify/demo.mjs ${demo.join(' ')}`,
+  },
+  {
+    name: 'Every screen in every size',
+    when: web.length > 0,
+    run: `node scripts/verify/screens.mjs ${web.join(' ')}`,
+  },
+  {
+    name: 'Every flow in a browser',
+    when: web.length > 0,
+    run: `node scripts/verify/flows.mjs ${web.join(' ')}${reports ? ` --results '${reports}/flows.json'` : ''}`,
+  },
+  {
+    name: 'Every button once',
+    // It begins at the apps, also when nobody names one.
+    when: web.some((app) => app !== 'home'),
+    run: `node scripts/verify/buttons.mjs ${web.filter((app) => app !== 'home').join(' ')}`,
+  },
+  {
+    name: 'Pages at rest draw nothing',
+    when: web.length > 0 || site || dev,
+    run: `node scripts/verify/quiet.mjs ${[...web, site && 'site', dev && 'dev'].filter(Boolean).join(' ')}`,
+  },
+  {
+    name: 'From page to page on the website',
+    when: site,
+    run: 'node scripts/verify/website.mjs',
+  },
+  {
+    name: 'From page to page on the developer site',
+    when: dev,
+    run: 'node scripts/verify/dev-pages.mjs',
+  },
+].map((step, at) => (at ? { ...step, needs: chrome } : step));
+if (values.list) {
+  const all = [...first.map((step) => ({ ...step, when: true })), ...codeSteps, ...pageSteps];
+  console.log(JSON.stringify(all.map(({ name, when }) => ({ name, runs: when }))));
+  process.exit(0);
+}
+const steps = [
+  ...(runs('code') ? codeSteps.filter(({ when }) => when) : []),
+  ...(runs('pages') ? [inTurn(...pageSteps.filter(({ when }) => when))] : []),
+].filter(Boolean);
 
 const logs = mkdtempSync(join(tmpdir(), 'tupa-verify-'));
 const failed = [];

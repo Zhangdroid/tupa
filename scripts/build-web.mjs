@@ -2,6 +2,7 @@
 // names its path in package.json: "tupa": { "path": "trip", "name": "Trip" }.
 // Optional `names` and `about` hold the name and one sentence for each language.
 // The one without a path answers at the root. `"tupa": false` marks a website that no server serves.
+// With names of folders in apps it builds only these, such as `home trip`.
 // With --demo it builds the public demo into dist/demo instead: the same apps, and a server that runs
 // in the browser of the visitor. See docs/operate/demo.md.
 import { spawnSync } from 'node:child_process';
@@ -19,10 +20,16 @@ import {
 import { join, relative, resolve, sep } from 'node:path';
 
 const demo = process.argv.includes('--demo');
+const chosen = process.argv.slice(2).filter((one) => !one.startsWith('--'));
 const build = String(Date.now());
 const output = resolve(demo ? 'dist/demo' : 'dist/web');
 const apps = readdirSync('apps', { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && existsSync(join('apps', entry.name, 'vite.config.ts')))
+  .filter(
+    (entry) =>
+      entry.isDirectory() &&
+      (!chosen.length || chosen.includes(entry.name)) &&
+      existsSync(join('apps', entry.name, 'vite.config.ts')),
+  )
   .flatMap(({ name }) => {
     const folder = join('apps', name);
     const { tupa } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'));

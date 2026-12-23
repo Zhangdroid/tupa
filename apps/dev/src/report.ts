@@ -17,6 +17,11 @@ export interface Run {
   url?: string;
   /** Only these were tested, such as by a workflow that starts simulators. */
   platforms?: Platform[];
+  /**
+   * What this run was about, such as `trip`, when it left out what its change cannot break. The other
+   * results are then from earlier runs, and say so.
+   */
+  only?: string[];
   checks: Check[];
   flows: Flow[];
   coverage: Area[];
@@ -27,6 +32,8 @@ export interface Check {
   result: 'passed' | 'failed' | 'skipped';
   seconds?: number;
   reason?: string;
+  /** It did not run, and this is still the result of an earlier run. */
+  kept?: { run: string; commit: string };
 }
 export interface Flow {
   /** Such as `trip/new-trip`. */
@@ -54,6 +61,8 @@ export interface Screen {
   size: string;
   scheme: 'light' | 'dark';
   picture: string;
+  /** The run that has the picture, if it is an earlier one. */
+  run?: string;
 }
 
 /** One run in the list of all of them, without what only its own page shows. */
@@ -70,6 +79,7 @@ export interface Summary extends Pick<
   | 'where'
   | 'url'
   | 'platforms'
+  | 'only'
 > {
   checks: { passed: number; failed: number; skipped: number };
   flows: Pick<Flow, 'id' | 'platform' | 'passed' | 'cover'>[];
@@ -77,6 +87,8 @@ export interface Summary extends Pick<
   screens: number;
   /** How many of them are of each platform. Older runs had pages in a browser only. */
   pictures?: Partial<Record<Platform, number>>;
+  /** Earlier runs that have some of its pictures. */
+  uses?: string[];
 }
 
 /** Whether a run says how a platform is doing, or all of Tupa without one. */
@@ -91,7 +103,9 @@ export const summaryOf = (run: Run): Summary => {
     run.checks.filter((check) => check.result === result).length;
   const sum = (key: 'lines' | 'covered') =>
     run.coverage.reduce((total, area) => total + area[key], 0);
-  const { id, at, seconds, commit, subject, branch, main, clean, where, url, platforms } = run;
+  const { id, at, seconds, commit, subject, branch, main, clean, where, url, platforms, only } =
+    run;
+  const uses = [...new Set(run.screens.flatMap((screen) => screen.run ?? []))];
   const pictures: Summary['pictures'] = {};
   for (const { platform = 'Web' } of run.screens)
     pictures[platform] = (pictures[platform] ?? 0) + 1;
@@ -99,6 +113,8 @@ export const summaryOf = (run: Run): Summary => {
     ...{ id, at, seconds, commit, subject, branch, main, clean, where },
     ...(url && { url }),
     ...(platforms && { platforms }),
+    ...(only && { only }),
+    ...(uses.length && { uses }),
     checks: { passed: count('passed'), failed: count('failed'), skipped: count('skipped') },
     flows: run.flows.map(({ id, platform, passed, cover }) => ({ id, platform, passed, cover })),
     ...(run.coverage.length && { lines: { total: sum('lines'), covered: sum('covered') } }),
@@ -139,6 +155,8 @@ export const addRun = (runs: Summary[], run: Summary) => {
           one.flows.some((flow) => flow.id === id && flow.platform === platform),
         ),
       );
-  const kept = all.filter((one, i) => i < KEPT || needed.has(one));
+  const newer = all.filter((one, i) => i < KEPT || needed.has(one));
+  const used = new Set(newer.flatMap(({ uses = [] }) => uses));
+  const kept = all.filter((one) => newer.includes(one) || used.has(one.id));
   return { kept, gone: all.filter((one) => !kept.includes(one)).map(({ id }) => id) };
 };

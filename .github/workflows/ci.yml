@@ -1,4 +1,5 @@
-# Checks each pull request, before it reaches main. After a push to main, report.yml runs everything.
+# Checks each pull request, before it reaches main. After a push to main, report.yml does it
+# again by the same rules, and every night it runs everything.
 # It can also be started for a check that your machine cannot run:
 # Actions > CI > Run workflow, then choose the branch.
 # Only standard runners: they cost nothing in a public repository, larger ones do.

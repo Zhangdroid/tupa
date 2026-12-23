@@ -22,6 +22,8 @@ export const Runs = () => {
                   {[
                     words[run.where],
                     !run.main && words.unfinished,
+                    // A long list would say as little as none.
+                    run.only && run.only.length < 4 && words.only(run.only),
                     ...PLATFORMS.map((platform) => {
                       const films = run.flows.filter((flow) => flow.platform === platform);
                       return films.length > 0 && words.films(films.length, platform);
@@ -73,6 +75,12 @@ export const RunPage = ({ id }: { id: string }) => {
           <dt>{words.where}</dt>
           <dd>{list[run.where]}</dd>
         </div>
+        {run.only && (
+          <div>
+            <dt>{words.about}</dt>
+            <dd>{run.only.join(', ') || list.only([])}</dd>
+          </div>
+        )}
         <div>
           <dt>{words.took}</dt>
           <dd>{lasted(lang, run.seconds)}</dd>

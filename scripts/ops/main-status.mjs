@@ -10,7 +10,7 @@ import { promisify } from 'node:util';
 
 const REPOSITORY = 'repos/Zhangdroid/tupa';
 const ask = promisify(execFile);
-const read = async (path) => {
+export const read = async (path) => {
   const response = await fetch(`https://api.github.com/${REPOSITORY}${path}`, {
     headers: { Accept: 'application/vnd.github+json' },
     signal: AbortSignal.timeout(15000),
@@ -30,6 +30,19 @@ export const judge = (runs) => {
   return { newest: ended[0], sound: ended.find(({ conclusion }) => conclusion === 'success') };
 };
 
+/**
+ * The commit that a push to main is compared with: the last one that passed. What failed since then is
+ * checked again until it passes. When the run of everything failed at night, though each change before
+ * had passed, the rules missed something, or it depends on the hour. Then everything runs until it is
+ * mended, and there is no such commit.
+ */
+export const baseOf = (runs) => {
+  const { sound } = judge(runs);
+  const later = sound ? runs.slice(0, runs.indexOf(sound)) : [];
+  const whole = ({ conclusion, event }) => conclusion === 'failure' && event !== 'push';
+  return later.some(whole) ? undefined : sound?.head_sha;
+};
+
 /** A commit in one line, with the session that wrote it when Claude did. */
 export const describe = ({ sha, commit }) => {
   const [title] = commit.message.split('\n');
@@ -37,10 +50,12 @@ export const describe = ({ sha, commit }) => {
   return `${sha.slice(0, 8)} ${commit.author.name}: ${title}${session ? `\n           ${session}` : ''}`;
 };
 
+export const readRuns = async () =>
+  (await read('/actions/workflows/report.yml/runs?branch=main&status=completed&per_page=100'))
+    .workflow_runs;
+
 export const status = async () => {
-  const { workflow_runs: runs } = await read(
-    '/actions/workflows/report.yml/runs?branch=main&status=completed&per_page=100',
-  );
+  const runs = await readRuns();
   const { newest, sound } = judge(runs);
   if (!newest) return { sound: true, text: 'No run of main has ended yet.' };
   const at = `${newest.head_sha.slice(0, 8)}, ${newest.updated_at}`;

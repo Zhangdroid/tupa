@@ -58,11 +58,11 @@ export const Screens = () => {
           <ul className="gallery" data-size={size === 'phone' ? 'phone' : 'laptop'}>
             {shown
               .filter((one) => one.app === app)
-              .map(({ name, picture }) => (
-                <li key={picture}>
-                  <a href={fileOf(run!.id, picture)} target="_blank" rel="noreferrer">
+              .map(({ name, picture, run: from = run!.id }) => (
+                <li key={from + picture}>
+                  <a href={fileOf(from, picture)} target="_blank" rel="noreferrer">
                     <img
-                      src={fileOf(run!.id, picture)}
+                      src={fileOf(from, picture)}
                       alt=""
                       loading="lazy"
                       width={size === 'phone' ? 390 : 1440}

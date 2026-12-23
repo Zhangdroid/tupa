@@ -557,13 +557,15 @@ await browser.close();
 demo.close();
 // A test browser lacks some abilities and refuses others, so a feature that needs one can be missing
 // or broken without anyone noticing. Therefore each one that an app uses needs a flow.
-if (!positionals.length && !values.clock)
+if (!values.clock)
   for (const [app, place] of places)
-    for (const [ability, inSource] of Object.entries(abilities))
-      if (!used.has(`${app} ${ability}`) && uses(join(place, 'src'), inSource)) {
-        failed++;
-        console.log(
-          `✗ ${app} uses ${ability} in ${uses(join(place, 'src'), inSource)}, and no flow does.`,
-        );
-      }
+    // One flow alone cannot show it.
+    if (!positionals.length || positionals.includes(app))
+      for (const [ability, inSource] of Object.entries(abilities))
+        if (!used.has(`${app} ${ability}`) && uses(join(place, 'src'), inSource)) {
+          failed++;
+          console.log(
+            `✗ ${app} uses ${ability} in ${uses(join(place, 'src'), inSource)}, and no flow does.`,
+          );
+        }
 process.exitCode = failed ? 1 : 0;

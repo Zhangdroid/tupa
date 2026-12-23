@@ -1,8 +1,10 @@
 // Opens built pages, leaves them alone and counts the frames they still draw. A page that keeps
 // drawing makes the whole computer slow and warm, and nobody sees why.
 //
+//   node scripts/verify/quiet.mjs trip site     only these, `dev` is the site for developers
+//
 //   node scripts/build-web.mjs --demo && pnpm --filter @tupa/site build && node scripts/verify/quiet.mjs
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { findBrowser } from './browser.mjs';
 import { serveApps } from './serve.mjs';
@@ -16,19 +18,27 @@ const DRIFT = { frames: 40 };
 const STILL = { rest: 1500 };
 /** Something moves every 2.4 seconds, and nothing in between. Slow drawing makes each move longer. */
 const NOW_AND_THEN = { rest: 500 };
-/** The pages, and what each may do while nobody touches it. */
-const SITES = {
-  'apps/site/dist': {
+/** The pages, and what each may do while nobody touches it. Every app has to be still. */
+const PAGES = [
+  ...Object.entries({
     '/': DRIFT,
     '/#agents': NOW_AND_THEN,
     '/docs.html': STILL,
     '/apps.html': STILL,
     '/privacy.html': STILL,
     '/404.html': STILL,
-  },
-  'apps/dev/dist': { '/': STILL },
-  'dist/demo': { '/': DRIFT, '/settings': STILL, '/trip/': STILL },
-};
+  }).map(([path, allowed]) => ({ name: 'site', folder: 'apps/site/dist', path, allowed })),
+  { name: 'dev', folder: 'apps/dev/dist', path: '/', allowed: STILL },
+  { name: 'home', folder: 'dist/demo', path: '/', allowed: DRIFT },
+  { name: 'home', folder: 'dist/demo', path: '/settings', allowed: STILL },
+  ...(existsSync('dist/demo/apps.json')
+    ? JSON.parse(readFileSync('dist/demo/apps.json', 'utf8')).map(({ path }) => ({
+        ...{ name: path, folder: 'dist/demo', path: `/${path}/`, allowed: STILL },
+      }))
+    : []),
+];
+const names = process.argv.slice(2);
+const chosen = PAGES.filter(({ name }) => !names.length || names.includes(name));
 /** Entrances and films that play once are over by then. */
 const PATIENCE = 20_000;
 
@@ -105,11 +115,11 @@ async function look(origin, path, { frames, rest }, inDemo) {
 }
 
 try {
-  for (const [folder, pages] of Object.entries(SITES)) {
+  for (const folder of new Set(chosen.map((one) => one.folder))) {
     if (!existsSync(folder)) throw Error(`${folder} is not built.`);
     const { origin, close } = await serveApps(folder);
     // One after the other: side by side they would share the processor and draw fewer frames.
-    for (const [path, allowed] of Object.entries(pages))
+    for (const { path, allowed } of chosen.filter((one) => one.folder === folder))
       await look(origin, path, allowed, folder === 'dist/demo');
     close();
   }

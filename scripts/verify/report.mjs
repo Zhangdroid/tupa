@@ -10,7 +10,11 @@
 //   pnpm report --part code        the checks that open no page
 //   pnpm report --part pages       those that do, and the pictures of the screens
 //   pnpm report --part films:2/4   the second quarter of them
+//   pnpm report --part pages:1/2   once the apps are too many for one computer
 //   pnpm report --join <report> <report> …
+//
+// With `--since <commit>` it runs only what the changes since then can break. The join then takes the
+// rest from the report of that commit, and says so.
 //
 // `node scripts/dev-site.mjs publish dist/report/<id>` puts it on the site. Needs ffmpeg and Chrome.
 // Everything here uses made-up data. docs/testing/dev-site.md explains the parts.
@@ -18,7 +22,6 @@ import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import {
   copyFileSync,
   existsSync,
-  globSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -30,6 +33,8 @@ import { availableParallelism, homedir, tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
+import { affected, changedSince, describe, serverPackages } from './affected.mjs';
+import { flowsOf } from './plan.mjs';
 
 process.chdir(fileURLToPath(new URL('../..', import.meta.url)));
 const run = promisify(execFile);
@@ -42,6 +47,7 @@ const { values, positionals } = parseArgs({
     films: { type: 'string' },
     part: { type: 'string' },
     join: { type: 'boolean' },
+    since: { type: 'string' },
   },
 });
 const began = Date.now();
@@ -63,18 +69,29 @@ mkdirSync(output, { recursive: true });
 const raw = mkdtempSync(join(tmpdir(), 'tupa-report-'));
 const node = (...args) => spawnSync(process.execPath, args, { stdio: 'inherit' }).status === 0;
 let pictured = true;
-const [part, shard] = values.part?.split(':') ?? [];
+const [part, shard = '1/1'] = values.part?.split(':') ?? [];
+const parts = affected(values.since && changedSince(values.since));
+const which = values.since ? ['--since', values.since] : ['--all'];
 if (part && !['code', 'pages', 'films'].includes(part))
-  throw Error('--part is code, pages or films:1/4.');
+  throw Error('--part is code, pages:1/2 or films:1/4.');
 if (!values.films && !values.join && part !== 'films') {
   const side = ['backend', 'frontend'].filter((name) => values[name]).map((name) => `--${name}`);
   node(
-    ...['scripts/verify/changes.mjs', ...(side.length ? side : ['--all']), '--report', raw],
-    ...(part ? ['--group', part] : []),
+    ...['scripts/verify/changes.mjs', ...(side.length ? side : which), '--report', raw],
+    ...(part ? ['--group', part, '--shard', shard] : []),
   );
-  if (existsSync('dist/demo/apps.json') && !values.backend && part !== 'code')
+  const [number, of] = shard.split('/').map(Number);
+  const apps = parts.web.filter((app, at) => app !== 'sample' && at % of === number - 1);
+  if (existsSync('dist/demo/apps.json') && !values.backend && part !== 'code' && apps.length)
     pictured = node(
-      ...['scripts/verify/screens.mjs', '--language', 'en-US', '--pictures', join(raw, 'screens')],
+      ...[
+        'scripts/verify/screens.mjs',
+        ...apps,
+        '--language',
+        'en-US',
+        '--pictures',
+        join(raw, 'screens'),
+      ],
       ...['--photo', 'design/preview/src/language/photo-temple.webp'],
     );
 }
@@ -84,18 +101,16 @@ if (!values.films && !values.join && part !== 'films') {
  * flow passes is known from the check, which draws nothing.
  */
 if (!values.films && !values.join && !values.backend && (!part || part === 'films')) {
-  const [number, of] = (shard ?? '1/1').split('/').map(Number);
-  const all = globSync('apps/*/flows/*.yaml')
-    .map((path) => path.replace(/^apps.(.+).flows.(.+)\.yaml$/, '$1/$2'))
-    .toSorted()
-    .filter((_, i) => i % of === number - 1);
+  const [number, of] = shard.split('/').map(Number);
+  const all = flowsOf(parts.web).filter((_, i) => i % of === number - 1);
   const results = join(raw, 'filmed.json');
   const film = (ids, ...more) =>
     node(
       ...['scripts/verify/flows.mjs', ...ids, '--film', join(raw, 'films')],
       ...['--results', results, ...more],
     );
-  film(all);
+  // Without a name it would play all of them.
+  if (all.length) film(all);
   const again = readJson(results, []).filter(({ passed }) => !passed);
   for (const { id } of again)
     rmSync(join(raw, 'films', id.replace('/', '-')), { recursive: true, force: true });
@@ -153,7 +168,7 @@ await each(folders, async (folder) => {
 const screens = [];
 await each(readJson(join(raw, 'screens/pictures.json'), []).entries(), async ([index, shown]) => {
   const { file, screen, size, scheme } = shown;
-  const to = `screen-${index}.webp`;
+  const to = `screen-${shard.replace('/', '-')}-${index}.webp`;
   await picture(join(raw, 'screens', file), join(output, to), 1440);
   // Such as "trip: Kyoto 2027 (en-US)".
   const [, app, name] = /^(\w+): (.*) \(.*\)$/.exec(screen) ?? [null, 'home', screen];
@@ -169,6 +184,10 @@ const areaOf = (file) => {
   if (top === 'apps' && third !== 'src' && third !== 'shared') return undefined;
   return third ? `${top}/${second}` : undefined;
 };
+/** Only the folders whose own tests ran say how much of them is tested. */
+const measured = [...(parts.backend ? ['server', ...serverPackages()] : []), ...parts.tests];
+const isMeasured = (area) =>
+  measured.some((folder) => area === folder || area.startsWith(`${folder}/`));
 const areas = new Map();
 // Both sides count the same files. The one whose tests are about a file ran more of its lines.
 const files = new Map();
@@ -183,7 +202,7 @@ for (const side of values.backend || values.frontend ? [] : ['backend', 'fronten
   }
 for (const [file, { total, covered }] of files) {
   const area = areaOf(file);
-  if (!area || !total) continue;
+  if (!area || !total || !isMeasured(area)) continue;
   const sum = areas.get(area) ?? { area, files: 0, lines: 0, covered: 0 };
   areas.set(area, {
     area,
@@ -191,6 +210,70 @@ for (const [file, { total, covered }] of files) {
     lines: sum.lines + total,
     covered: sum.covered + covered,
   });
+}
+
+/** One entry for each check, in the order of changes.mjs, also when several computers shared it. */
+function joinChecks(found) {
+  const args = ['scripts/verify/changes.mjs', '--list', ...which];
+  const list = JSON.parse(execFileSync(process.execPath, args, { encoding: 'utf8' }));
+  return list.flatMap(({ name, runs }) => {
+    if (!runs) return [];
+    const own = found.filter((check) => check.name === name);
+    // What waits for a check that failed never begins.
+    if (!own.length) return { name, result: 'skipped', reason: 'an earlier check failed' };
+    const worst = ['failed', 'skipped', 'passed'].find((one) =>
+      own.some(({ result }) => result === one),
+    );
+    const shown = own.find(({ result }) => result === worst);
+    const seconds = own.flatMap((check) => check.seconds ?? []);
+    return worst === 'skipped' ? shown : { ...shown, seconds: Math.max(...seconds) };
+  });
+}
+
+/**
+ * What did not run holds since the commit that everything is compared with. Its results come from there,
+ * each with the run it is from, so that nobody takes them for new.
+ */
+async function keepTheRest(report) {
+  report.only = describe(parts);
+  const site = process.env.TUPA_ORIGIN ?? 'https://dev.tupa.one';
+  const read = async (path) => {
+    const answer = await fetch(`${site}/data/${path}`, { signal: AbortSignal.timeout(30_000) });
+    if (!answer.ok) throw Error(`${path}: ${answer.status}`);
+    return answer.json();
+  };
+  let before;
+  try {
+    const { runs } = await read('index.json');
+    const whole = runs.filter((run) => run.main && !run.platforms && run.checks.passed);
+    const found =
+      whole.find((run) => run.commit === values.since) ?? whole.find((run) => !run.checks.failed);
+    before = found && (await read(`runs/${found.id}/run.json`));
+  } catch (error) {
+    // The new results matter more than the old ones.
+    console.log(`The earlier results are missing: ${error.message}`);
+  }
+  if (!before) return;
+  const from = { run: before.id, commit: before.commit };
+  const args = ['scripts/verify/changes.mjs', '--list', '--all'];
+  const names = JSON.parse(execFileSync(process.execPath, args, { encoding: 'utf8' }));
+  report.checks = names.flatMap(({ name }) => {
+    const own = report.checks.find((check) => check.name === name);
+    if (own) return own;
+    const old = before.checks.find((check) => check.name === name);
+    return old ? { ...old, kept: old.kept ?? from } : [];
+  });
+  const areas = new Set(report.coverage.map(({ area }) => area));
+  report.coverage.push(
+    ...before.coverage.filter(({ area }) => !areas.has(area) && existsSync(area)),
+  );
+  report.coverage.sort((a, b) => a.area.localeCompare(b.area));
+  const apps = new Set(report.screens.map(({ app }) => app));
+  report.screens.push(
+    ...before.screens
+      .filter(({ app }) => !apps.has(app) && existsSync(`apps/${app}`))
+      .map((screen) => ({ ...screen, run: screen.run ?? before.id })),
+  );
 }
 
 const { GITHUB_ACTIONS, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_REF_NAME } = process.env;
@@ -232,8 +315,9 @@ if (values.join) {
   for (const { folder } of parts)
     for (const file of readdirSync(folder))
       if (file !== 'run.json') copyFileSync(join(folder, file), join(output, file));
-  const [checks, flows, coverage, screens] = ['checks', 'flows', 'coverage', 'screens'].map(all);
-  report = { ...first, id, checks, flows, coverage, screens };
+  const [flows, coverage, screens] = ['flows', 'coverage', 'screens'].map(all);
+  report = { ...first, id, checks: joinChecks(all('checks')), flows, coverage, screens };
+  if (values.since) await keepTheRest(report);
   report.seconds = Math.max(...parts.map(({ run }) => run.seconds));
   report.results = Object.assign({}, ...parts.map(({ run }) => run.results));
 }

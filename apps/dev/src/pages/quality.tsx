@@ -178,7 +178,9 @@ export const Quality = () => {
       {whole && (
         <section className="wide part">
           <Headline of={quality.how} />
-          <p className="t-lead">{quality.howLead}</p>
+          <p className="t-lead">
+            <Words of={quality.howLead} />
+          </p>
           <Checks checks={whole.checks} whole />
         </section>
       )}

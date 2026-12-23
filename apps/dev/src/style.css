@@ -269,6 +269,14 @@ small {
   color: var(--t-muted);
   text-wrap: pretty;
 }
+.board.checks li {
+  padding: 14px 0;
+}
+.board.checks a {
+  display: inline;
+  padding: 0;
+  color: inherit;
+}
 .checks small {
   min-width: 76px;
   text-align: right;

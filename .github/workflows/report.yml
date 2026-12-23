@@ -1,5 +1,7 @@
-# Runs every check on main and shows the results, films and pictures on https://dev.tupa.one. The guide
-# is docs/testing/dev-site.md. Standard runners cost nothing in a public repository.
+# Checks what is new on main and shows the results, films and pictures on https://dev.tupa.one. A push
+# starts only what it can break, compared with the last commit that passed. Every night, and by hand,
+# everything runs. The rules are in scripts/verify/affected.mjs, the guide is docs/testing/dev-site.md.
+# Standard runners cost nothing in a public repository.
 # When the checks pass, Cloudflare brings the websites up to date: docs/operate/release.md.
 name: Report
 
@@ -20,21 +22,44 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Filming takes the longest, so four computers share it. The checks that open pages in a browser
-  # have one of their own too: beside the others they would get too little of it.
-  run:
-    name: ${{ matrix.part }}
+  # Says what to run, and on how many computers.
+  plan:
+    name: Plan
     if: github.repository == 'Zhangdroid/tupa'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
-      code: ${{ steps.passed.outputs.code }}
-      pages: ${{ steps.passed.outputs.pages }}
+      since: ${{ steps.plan.outputs.since }}
+      checks: ${{ steps.plan.outputs.checks }}
+      films: ${{ steps.plan.outputs.films }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - id: plan
+        run: node scripts/verify/plan.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # The checks that open pages in a browser have a computer of their own: beside the others they would
+  # get too little of it.
+  check:
+    name: ${{ matrix.part }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        part: [code, pages, 'films:1/4', 'films:2/4', 'films:3/4', 'films:4/4']
-    steps:
+        part: ${{ fromJSON(needs.plan.outputs.checks) }}
+    steps: &steps
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -59,7 +84,10 @@ jobs:
           pnpm build:web --demo
       # A failed check is a result too, so it goes out before this job fails.
       - id: report
-        run: pnpm report --part ${{ matrix.part }}
+        run: pnpm report --part "$PART" ${SINCE:+--since "$SINCE"}
+        env:
+          PART: ${{ matrix.part }}
+          SINCE: ${{ needs.plan.outputs.since }}
         continue-on-error: true
       - if: matrix.part == 'code'
         run: |
@@ -67,23 +95,33 @@ jobs:
           mv apps/dev/dist dist/report/site
       - uses: actions/upload-artifact@v7
         with:
-          name: report-${{ strategy.job-index }}
+          name: report-${{ github.job }}-${{ strategy.job-index }}
           path: dist/report
           # The site keeps the results. This only hands them to the job that publishes.
           retention-days: 1
           if-no-files-found: error
       - if: steps.report.outcome == 'failure'
         run: exit 1
-      - id: passed
-        if: matrix.part == 'code' || matrix.part == 'pages'
-        run: echo "${{ matrix.part }}=true" >> "$GITHUB_OUTPUT"
+
+  # Filming takes the longest, so several computers share it.
+  film:
+    name: ${{ matrix.part }}
+    needs: plan
+    if: needs.plan.outputs.films != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.films) }}
+    steps: *steps
 
   # Cloudflare watches the branch `live` and releases what is new on it. A film that failed holds nothing
   # up. This runs no code of the repository, because it is the only job that may write to it.
   release:
     name: Release what passed
-    needs: run
-    if: ${{ !cancelled() && needs.run.outputs.code == 'true' && needs.run.outputs.pages == 'true' && github.repository == 'Zhangdroid/tupa' && github.ref == 'refs/heads/main' }}
+    needs: check
+    if: ${{ needs.check.result == 'success' && github.repository == 'Zhangdroid/tupa' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -104,8 +142,8 @@ jobs:
   # code of a package.
   publish:
     name: Publish on dev.tupa.one
-    needs: run
-    if: ${{ !cancelled() && github.repository == 'Zhangdroid/tupa' && github.ref == 'refs/heads/main' }}
+    needs: [plan, check, film]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && github.repository == 'Zhangdroid/tupa' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -127,5 +165,7 @@ jobs:
       - name: Join the parts and publish them with the pages
         run: |
           mv parts/site apps/dev/dist
-          node scripts/verify/report.mjs --join parts/* || true
+          node scripts/verify/report.mjs --join parts/* ${SINCE:+--since "$SINCE"} || true
           node scripts/dev-site.mjs publish dist/report/* site
+        env:
+          SINCE: ${{ needs.plan.outputs.since }}
