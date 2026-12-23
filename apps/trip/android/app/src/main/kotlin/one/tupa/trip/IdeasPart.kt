@@ -1,0 +1,287 @@
+package one.tupa.trip.app
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.unit.dp
+import java.net.URLEncoder
+import java.time.Instant
+import java.time.LocalDate
+import one.tupa.app.LocalOpen
+import one.tupa.app.WebPicture
+import one.tupa.design.Card
+import one.tupa.design.Icon
+import one.tupa.design.SoftButton
+import one.tupa.design.Tupa
+import one.tupa.design.TupaIcon
+import one.tupa.design.TupaTokens
+import one.tupa.design.arrives
+import one.tupa.design.edgeToEdge
+import one.tupa.design.pressable
+import one.tupa.design.tupaText
+import one.tupa.records.RecordStore
+import one.tupa.time.day
+import one.tupa.trip.Idea
+import one.tupa.trip.Phase
+import one.tupa.trip.StopKind
+import one.tupa.trip.TripPlan
+import one.tupa.trip.sampleSight
+import one.tupa.trip.schedule
+import one.tupa.world.WorldLandmark
+
+/**
+ * Places and plans without a day, one line for each. Opened, a card shows the sight and says enough
+ * to decide on it, and one tap on a day puts it there.
+ */
+@Composable
+fun IdeasPart(plan: TripPlan, store: RecordStore, now: Instant, onSheet: (TripSheet) -> Unit) {
+  val formats = LocalFormats.current
+  val t = formats.t
+  val trip = plan.trip
+  val notices = LocalNotices.current
+  if (plan.ideas.isEmpty()) {
+    if (trip.readOnly) return EmptyNote(t("trip.nothingYet"), null, null) {}
+    return EmptyNote(t("ideas.empty"), t("ideas.emptyBody"), t("ideas.add")) { onSheet(TripSheet.Add()) }
+  }
+  var opened by remember { mutableStateOf<String?>(null) }
+  plan.ideas.forEachIndexed { index, idea ->
+    key(idea.id) {
+      IdeaCard(
+        plan,
+        idea,
+        now,
+        opened == idea.id,
+        Modifier.arrives(minOf(1 + index, 8)),
+        onOpen = { opened = idea.id.takeIf { it != opened } },
+        onEdit = { onSheet(TripSheet.EditIdea(idea.id)) },
+      ) { day ->
+        opened = null
+        val undo = store.schedule(trip, idea, day)
+        val words = t("ideas.scheduled", "title" to idea.name, "day" to formats.days.short(day))
+        notices.show(words, t("common.undo"), undo)
+      }
+    }
+  }
+}
+
+/** What a sight is like. An idea has no position, so the map service looks for it near the trip. */
+@Composable
+private fun sightOf(plan: TripPlan, idea: Idea): WorldLandmark? {
+  val open = LocalOpen.current
+  val language = LocalFormats.current.t.language
+  val near = plan.trip.destinations.firstOrNull()
+  if (idea.kind != StopKind.Activity) return null
+  if (open.isDemo) return sampleSight(idea.name, language)
+  val sight by
+    produceState<WorldLandmark?>(null, idea.name, near, open.world) {
+      val latitude = near?.latitude ?: return@produceState
+      val longitude = near.longitude ?: return@produceState
+      val spot = open.world.places(idea.name, language, latitude, longitude).firstOrNull()
+      value = spot?.let { open.world.landmark(idea.name, it.latitude, it.longitude, language) }
+    }
+  return sight
+}
+
+@Composable
+private fun IdeaCard(
+  plan: TripPlan,
+  idea: Idea,
+  now: Instant,
+  open: Boolean,
+  modifier: Modifier,
+  onOpen: () -> Unit,
+  onEdit: () -> Unit,
+  onSchedule: (LocalDate) -> Unit,
+) {
+  val formats = LocalFormats.current
+  val t = formats.t
+  val links = LocalUriHandler.current
+  val sight = sightOf(plan, idea)
+  Card(modifier, PaddingValues()) {
+    val turn by animateFloatAsState(if (open) 180f else 0f, label = "turn")
+    Row(
+      Modifier.fillMaxWidth()
+        .clickable(role = Role.Button, onClick = onOpen)
+        .heightIn(min = 72.dp)
+        .padding(horizontal = 16.dp, vertical = 12.dp),
+      Arrangement.spacedBy(12.dp),
+      Alignment.CenterVertically,
+    ) {
+      Box(Modifier.size(48.dp), Alignment.Center) {
+        val photo = sight?.photo
+        if (photo == null) KindMark(idea.kind, 48.dp)
+        else {
+          WebPicture(photo.smallUrl, Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)))
+        }
+      }
+      Column(Modifier.weight(1f)) {
+        Text(idea.name, style = tupaText(18, 600))
+        idea.notes?.let { Text(it, style = tupaText(15, color = Tupa.colors.muted)) }
+      }
+      Icon(TupaIcon.Down, Modifier.rotate(turn), size = 20.dp, color = Tupa.colors.muted)
+    }
+    AnimatedVisibility(open, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+      Column(
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 16.dp),
+        Arrangement.spacedBy(14.dp),
+      ) {
+        sight?.photo?.let {
+          WebPicture(it.url, Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(16.dp)))
+        }
+        if (!plan.trip.readOnly) Days(plan, now, onSchedule)
+        sight?.summary?.let { Introduction(it.text) }
+        sight?.let { SightCredit(it) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          if (idea.kind != StopKind.Flight && idea.kind != StopKind.Train) {
+            SoftButton(t("ideas.map")) {
+              val words = listOfNotNull(idea.name, plan.trip.destinations.firstOrNull()?.name)
+              val query = URLEncoder.encode(words.joinToString(", "), "UTF-8")
+              // Whichever map the phone has opens this address.
+              links.openUri("https://www.google.com/maps/search/?api=1&query=$query")
+            }
+          }
+          if (!plan.trip.readOnly) SoftButton(t("common.edit"), onClick = onEdit)
+        }
+      }
+    }
+  }
+}
+
+/** The days of the trip. A dot for each plan, so an open day can be seen. */
+@Composable
+private fun Days(plan: TripPlan, now: Instant, onSchedule: (LocalDate) -> Unit) {
+  val formats = LocalFormats.current
+  val t = formats.t
+  val today = now.day(plan.trip.timeZone)
+  // A day that is over takes no more plans.
+  val days = if (plan.trip.phase is Phase.Now) plan.days.filter { it.day >= today } else plan.days
+  if (days.isEmpty()) return
+  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text(t("ideas.schedule"), style = tupaText(14, color = Tupa.colors.muted))
+    Row(
+      Modifier.edgeToEdge().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+      Arrangement.spacedBy(6.dp),
+    ) {
+      for ((day, stops) in days) {
+        val busy = if (stops.isEmpty()) t("ideas.openDay") else t("ideas.others", "count" to stops.size)
+        val label = formats.days.long(day) + ", " + busy
+        Column(
+          Modifier.pressable(depth = 0.94f) { onSchedule(day) }
+            .background(Tupa.colors.field, RoundedCornerShape(16.dp))
+            .widthIn(min = 52.dp)
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 8.dp)
+            .semantics(mergeDescendants = true) { contentDescription = label },
+          Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
+          Alignment.CenterHorizontally,
+        ) {
+          Text(formats.days.weekday(day), style = tupaText(12, 600, Tupa.colors.muted))
+          Text("${day.dayOfMonth}", style = tupaText(18, 700, digits = true))
+          Row(Modifier.height(5.dp), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {
+            repeat(minOf(stops.size, 4)) { Box(Modifier.size(3.dp).background(Tupa.colors.muted, CircleShape)) }
+          }
+        }
+      }
+    }
+  }
+}
+
+/** A few lines about a sight. A longer text opens with one tap. */
+@Composable
+fun Introduction(text: String) {
+  val t = LocalFormats.current.t
+  var open by remember { mutableStateOf(false) }
+  var long by remember { mutableStateOf(false) }
+  Column(
+    Modifier.clickable(enabled = long, interactionSource = null, indication = null) { open = !open }
+      .animateContentSize(TupaTokens.Motion.morph()),
+    Arrangement.spacedBy(4.dp),
+  ) {
+    Text(
+      text,
+      style = tupaText(15),
+      maxLines = if (open) Int.MAX_VALUE else 4,
+      // The rest is one tap away, and the word below says so.
+      overflow = TextOverflow.Clip,
+      onTextLayout = { if (!open) long = it.hasVisualOverflow },
+    )
+    if (long) {
+      val turn by animateFloatAsState(if (open) 180f else 0f, label = "turn")
+      Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(t(if (open) "ideas.less" else "common.more"), style = tupaText(14, 600, Tupa.colors.muted))
+        Icon(TupaIcon.Down, Modifier.rotate(turn), size = 14.dp, color = Tupa.colors.muted)
+      }
+    }
+  }
+}
+
+/** Whom to thank for the photo and the text. */
+@Composable
+fun SightCredit(sight: WorldLandmark) {
+  val t = LocalFormats.current.t
+  val links = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
+  val text = buildAnnotatedString {
+    sight.photo?.let { photo ->
+      for (piece in t.pieces("stop.photoCredit", mapOf("author" to photo.author, "license" to photo.license))) {
+        val address =
+          when (piece.tag) {
+            null -> null
+            "person" -> photo.sourceUrl
+            else -> photo.licenseUrl
+          }
+        if (address == null) append(piece.text)
+        else withLink(LinkAnnotation.Url(address, links)) { append(piece.text) }
+      }
+    }
+    sight.summary?.let {
+      if (sight.photo != null) append(" · ")
+      withLink(LinkAnnotation.Url(it.url, links)) { append(t("stop.wikipedia")) }
+    }
+  }
+  Text(text, style = tupaText(13, color = Tupa.colors.muted))
+}

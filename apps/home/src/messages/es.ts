@@ -33,6 +33,56 @@ const messages: Messages = {
   codeFailed: 'No se pudo crear el código. Revisa tu conexión.',
   paired: (device) => `${device} ya tiene la sesión iniciada`,
   aDevice: 'Tu dispositivo',
+  server: {
+    title: 'Tu servidor',
+    well: (room) => `Todo funciona. Te quedan ${room}.`,
+    issues: {
+      files_unavailable: {
+        title: 'Algunos archivos no se abren',
+        advice:
+          'El servidor no puede leer sus archivos. Comprueba que su disco o servicio de almacenamiento esté conectado y reinicia Tupa.',
+      },
+      disk_low: {
+        title: 'El disco está casi lleno',
+        advice: 'Libera espacio en el disco del servidor o traslada Tupa a uno más grande.',
+      },
+      account_low: {
+        title: 'Tu espacio está casi lleno',
+        advice:
+          'Borra los archivos que ya no necesites. Lo que hay en la papelera también ocupa espacio.',
+      },
+      records_low: {
+        title: 'La base de datos está casi llena',
+        advice:
+          'Cuando se agote el plan gratuito, no se podrá guardar nada nuevo. Pasa antes al plan de pago.',
+      },
+    },
+    openData: 'Abrir tus datos',
+    runs: 'Dónde funciona',
+    places: { local: 'En una máquina tuya', cloudflare: 'Cloudflare', aws: 'AWS' },
+    disk: 'Disco',
+    free: (free, total) => `${free} libres de ${total}`,
+    yourFiles: 'Tus archivos',
+    used: (used, total) => `${used} usados de ${total}`,
+    allFiles: 'Todos los archivos del servidor',
+    records: 'Base de datos',
+    keptIn: (size, name) => `${size} en ${name}`,
+    included: (size) => `El plan gratuito cubre ${size}`,
+    connected: 'Conectado',
+    canConnect: 'Listo para conectar',
+    services: {
+      photos: 'Fotos de lugares',
+      places: 'Búsqueda de lugares',
+      weather: 'El tiempo',
+      landmarks: 'Lugares de interés',
+      rates: 'Tipos de cambio',
+      flights: 'Vuelos',
+      model: 'IA para frases cortas',
+      assistants: 'ChatGPT y Claude',
+    },
+    missing: (names) =>
+      `Sin configurar: ${names}. El agente de IA que instaló Tupa puede añadirlo.`,
+  },
   sandbox: 'Servidor de pruebas',
   sandboxHint: 'Borra la cuenta, los datos y los archivos, y empieza de nuevo la configuración.',
   erase: 'Mantén pulsado para borrar todo',

@@ -37,6 +37,7 @@ const read = ({ airport, scheduledTime: { local }, terminal }: z.infer<typeof en
 /** Schedules by number and day, with a key from API.Market. Only the number and the day are sent. */
 export function aeroDataBox(key: string, transport: typeof fetch = fetch): FlightSource {
   return {
+    name: 'AeroDataBox',
     async find({ number, day }) {
       const url = new URL(
         `https://prod.api.market/api/v1/aedbx/aerodatabox/flights/number/${encodeURIComponent(number)}/${day}`,

@@ -34,6 +34,57 @@ const messages: Messages = {
   codeFailed: 'Impossible de créer un code. Vérifiez votre connexion.',
   paired: (device) => `${device} : connexion réussie`,
   aDevice: 'Votre appareil',
+  server: {
+    title: 'Votre serveur',
+    well: (room) => `Tout fonctionne. Il reste ${room}.`,
+    issues: {
+      files_unavailable: {
+        title: 'Certains fichiers ne s’ouvrent pas',
+        advice:
+          'Le serveur ne peut pas lire ses fichiers. Vérifiez que son disque ou son service de stockage est connecté, puis redémarrez Tupa.',
+      },
+      disk_low: {
+        title: 'Le disque est presque plein',
+        advice:
+          'Libérez de la place sur le disque du serveur, ou déplacez Tupa sur un disque plus grand.',
+      },
+      account_low: {
+        title: 'Votre espace est presque plein',
+        advice:
+          'Effacez les fichiers dont vous n’avez plus besoin. Ceux de la corbeille prennent encore de la place.',
+      },
+      records_low: {
+        title: 'La base de données est presque pleine',
+        advice:
+          'Une fois l’offre gratuite épuisée, plus rien ne peut être enregistré. Passez à l’offre payante avant.',
+      },
+    },
+    openData: 'Ouvrir vos données',
+    runs: 'Où il tourne',
+    places: { local: 'Une machine à vous', cloudflare: 'Cloudflare', aws: 'AWS' },
+    disk: 'Disque',
+    free: (free, total) => `${free} libres sur ${total}`,
+    yourFiles: 'Vos fichiers',
+    used: (used, total) => `${used} utilisés sur ${total}`,
+    allFiles: 'Tous les fichiers du serveur',
+    records: 'Base de données',
+    keptIn: (size, name) => `${size} dans ${name}`,
+    included: (size) => `L’offre gratuite couvre ${size}`,
+    connected: 'Connecté',
+    canConnect: 'Prêt à être connecté',
+    services: {
+      photos: 'Photos de lieux',
+      places: 'Recherche de lieux',
+      weather: 'Météo',
+      landmarks: 'Sites à voir',
+      rates: 'Taux de change',
+      flights: 'Vols',
+      model: 'IA pour les phrases courtes',
+      assistants: 'ChatGPT et Claude',
+    },
+    missing: (names) =>
+      `Pas encore configuré : ${names}. L’agent IA qui a installé Tupa peut s’en charger.`,
+  },
   sandbox: 'Serveur de test',
   sandboxHint: 'Efface le compte, les données et les fichiers, puis relance la configuration.',
   erase: 'Maintenir pour tout effacer',

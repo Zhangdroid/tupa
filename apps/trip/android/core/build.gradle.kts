@@ -18,7 +18,7 @@ tasks.test { useJUnitPlatform() }
 val shared = tasks.register<Sync>("shared") {
   into(layout.buildDirectory.dir("shared"))
   from("../../shared") {
-    include("messages/*.json", "places.json", "samples.*.json", "sights.*.json")
+    include("messages/*.json", "words.json", "places.json", "samples.*.json", "sights.*.json")
     into("trip")
   }
 }

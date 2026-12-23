@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -50,6 +51,8 @@ class TupaColors(val darkness: Float) {
   /** What a field and a quiet button lie in. */
   val field = mix(TupaTokens.ColorValue.SurfaceSoft)
   val raised = mix(TupaTokens.ColorValue.Raised)
+  /** What floats over the page, such as a menu. Nothing below shows through its words. */
+  val floating = raised.compositeOver(page)
   val lit = mix(TupaTokens.ColorValue.Lit)
   val stone = mix(TupaTokens.ColorValue.Stone)
   val cool = mix(TupaTokens.ColorValue.Cool)

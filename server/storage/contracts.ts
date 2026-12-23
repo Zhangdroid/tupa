@@ -35,11 +35,17 @@ export interface Storage {
 }
 export interface MetadataAdapter {
   protocol: 'tupa.sqlite.v1';
+  /** Shown to the administrator, such as `SQLite`. */
+  name?: string;
+  /** How large the database is, in bytes. */
+  size?(): Promise<number>;
   db: DB;
   close?(): void;
 }
 export interface ObjectAdapter {
   protocol: 'tupa.objects.v1';
+  /** Shown to the administrator, such as `S3`. */
+  name?: string;
   storage: Storage;
   close?(): void;
 }
@@ -63,6 +69,8 @@ export function connectStorage(metadata: MetadataAdapter, objects: ObjectAdapter
   return {
     db: metadata.db,
     storage: objects.storage,
+    names: { records: metadata.name, files: objects.name },
+    recordBytes: metadata.size && (() => metadata.size!()),
     close() {
       try {
         objects.close?.();

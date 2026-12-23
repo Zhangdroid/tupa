@@ -155,6 +155,29 @@ class TripTest {
   }
 
   @Test
+  fun anIdeaGoesToADayAndBack() {
+    store.saveStop(trip, StopInput("Tea house", StopKind.Activity, notes = "Quiet"))
+    val idea = plan.ideas.single { it.name == "Tea house" }
+    val undo = store.schedule(trip, idea, day("2027-04-06"))
+    val stop = plan.stops.single { it.title == "Tea house" }
+    assertEquals(Triple(day("2027-04-06"), true, "Quiet"), Triple(stop.day, stop.anytime, stop.notes))
+    assertTrue(plan.ideas.none { it.name == "Tea house" })
+    undo()
+    assertTrue(plan.stops.none { it.title == "Tea house" })
+    assertEquals("Quiet", plan.ideas.single { it.name == "Tea house" }.notes)
+  }
+
+  @Test
+  fun aTaskKeepsItsNameWhenNothingIsTyped() {
+    store.addTask(trip, "Adapter")
+    fun task() = plan.tasks.single()
+    store.rename(trip, task(), "  ")
+    assertEquals("Adapter", task().title)
+    store.rename(trip, task(), " Two adapters ")
+    assertEquals("Two adapters", task().title)
+  }
+
+  @Test
   fun cancelsDebtsSettlesAndKeepsHistory() {
     val (lin, mia) = trip.people.map { it.id }
     for ((payer, minor) in listOf(lin to 6_001L, mia to 2_000L)) {
@@ -164,8 +187,20 @@ class TripTest {
     assertEquals(Triple(mia, lin, 2), Triple(transfer.from, transfer.to, transfer.debts.size))
     assertTrue(transfer.minor in 2_000..2_001)
     assertEquals(listOf("JPY" to 8_001L), plan.spent)
+    assertEquals(listOf("JPY" to -transfer.minor), standing(plan.owed, mia))
+    assertEquals(4_001L, plan.share(lin, "JPY", { _, _ -> null })?.plus(plan.share(mia, "JPY", { _, _ -> null })!! - 4_000))
+
+    // Paid by mistake: the debt comes back, and the payment is gone from the page.
+    val wrong = store.settle(trip, transfer, day("2027-04-07"))
+    assertEquals(wrong.toSet(), plan.payments.toSet())
+    store.takeBack(trip, wrong, day("2027-04-06"))
+    assertEquals(emptyList(), plan.payments)
+    assertEquals(transfer.minor, plan.owed.single().minor)
+
     store.settle(trip, transfer, day("2027-04-07"))
     assertTrue(plan.owed.isEmpty())
+    val line = repaid(plan.payments).single()
+    assertEquals(Triple(mia, lin, transfer.minor), Triple(line.from, line.to, line.minor))
     assertEquals(listOf(true, true), plan.expenses.map { it.locked })
 
     val undo = store.removeTrip(plan)

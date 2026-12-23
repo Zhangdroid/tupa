@@ -22,11 +22,13 @@
     "check:buttons": "node scripts/verify/buttons.mjs",
     "check:flows": "node scripts/verify/flows.mjs",
     "check:screens": "node scripts/verify/screens.mjs",
+    "report": "node scripts/verify/report.mjs",
     "new-app": "node scripts/new-app/create.mjs",
     "design:tokens": "node design/tokens/build.ts",
     "design:preview": "pnpm --filter @tupa/controls-preview dev"
   },
   "devDependencies": {
+    "@vitest/coverage-v8": "5.1.2",
     "esbuild": "0.28.2",
     "playwright-core": "1.63.0",
     "typescript": "^7.1.2",

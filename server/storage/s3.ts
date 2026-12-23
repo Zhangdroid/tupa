@@ -45,6 +45,7 @@ export function s3(
   }
   return {
     protocol: 'tupa.objects.v1',
+    name: 'S3',
     storage: {
       get: (key) => call('GET', key),
       async put(key, data) {

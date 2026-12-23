@@ -412,7 +412,7 @@ data class TripPlan(
   /** The latest day first. */
   val expenses: List<Expense>,
   /** Payments that were not taken back. */
-  val repayments: List<Repayment>,
+  val payments: List<Payment>,
   val next: Stop?,
 ) {
   data class Date(val day: LocalDate, val stops: List<Stop>)
@@ -434,7 +434,7 @@ data class TripPlan(
   }
 
   val owed: List<Transfer>
-    get() = transfers(bills, repayments)
+    get() = transfers(bills, payments.map { it.repayment })
 
   /** The currencies that need a rate for [currency], and the days they were paid on. */
   fun rateNeeds(currency: String): List<WorldRateNeed> =
@@ -477,6 +477,22 @@ data class TripPlan(
         .map { it.key to it.value.sum() }
         .sortedWith(compareBy({ it.first != trip.details.currency }, { it.first }))
 
+  /**
+   * What of everything was for [person], in one currency. Null while it can't be said in one: the
+   * trip does not settle in it, or a rate is missing.
+   */
+  fun share(person: String, currency: String, found: Rates): Long? =
+    expenses.sumOf { (_, purchase) ->
+      val minor = purchase.shares.find { it.participant == person }?.minor ?: 0
+      val rate =
+        when {
+          minor == 0L || purchase.currency == currency -> 1.0
+          trip.details.settleCurrency != currency -> null
+          else -> trip.details.rates?.get(purchase.currency) ?: found.of(purchase.currency, purchase.day)
+        }
+      convert(minor, purchase.currency, currency, rate ?: return null)
+    }
+
   companion object {
     fun of(
       id: String,
@@ -506,9 +522,9 @@ data class TripPlan(
         }
       val payments =
         all("tupa.repayment").mapNotNull { record ->
-          record.payload["repayment"].decoded<Repayment>()?.let { record.id to it }
+          record.payload["repayment"].decoded<Repayment>()?.let { Payment(record.id, it) }
         }
-      val settled = payments.map { it.second.purchaseId }.toSet()
+      val settled = payments.map { it.repayment.purchaseId }.toSet()
 
       return TripPlan(
         trip = trip,
@@ -530,7 +546,7 @@ data class TripPlan(
               }
             }
             .sortedByDescending { it.purchase.day },
-        repayments = payments.filter { it.first !in reversed }.map { it.second },
+        payments = payments.filter { it.id !in reversed },
         // Someone is on a flight until it lands, but does not wait for a hotel to end.
         next =
           stops.find {

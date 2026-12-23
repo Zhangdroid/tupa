@@ -104,6 +104,16 @@ data class WorldWeather(
   )
 }
 
+/** Somewhere that the map service of the server knows. */
+@Serializable
+data class WorldPlace(
+  val name: String,
+  /** The address or region, in one line. */
+  val detail: String? = null,
+  val latitude: Double,
+  val longitude: Double,
+)
+
 /** A currency to know in another one, for the days from [start] to [end]. */
 data class WorldRateNeed(val from: String, val to: String, val start: Day, val end: Day)
 

@@ -15,6 +15,7 @@ import { createApp } from '../api/app';
 import { webApps } from '../web/apps';
 import { localWebFiles } from './web-files';
 import { environment } from './environment';
+import { machine } from './host';
 import { backupBeforeMigration } from './preflight';
 const env = environment();
 const root = resolve(env.TUPA_DATA || '.tupa-cloud');
@@ -47,6 +48,7 @@ if (!env.TUPA_BOOTSTRAP && !existsSync(path))
 const registration = env.TUPA_REGISTRATION;
 const platform: Platform = {
   ...store,
+  host: machine(root, env.TUPA_PLACE || undefined),
   pepper: env.TUPA_PEPPER,
   shareOrigin: env.TUPA_SHARE_ORIGIN,
   connectPage: env.TUPA_CONNECT_PAGE,

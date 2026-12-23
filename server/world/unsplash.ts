@@ -27,6 +27,7 @@ const credited = (address: string) => {
 export function unsplash(key: string, transport: typeof fetch = fetch): PhotoSource {
   const headers = { Authorization: `Client-ID ${key}`, 'Accept-Version': 'v1' };
   return {
+    name: 'Unsplash',
     async search(query) {
       const url = new URL('https://api.unsplash.com/search/photos');
       url.search = new URLSearchParams({

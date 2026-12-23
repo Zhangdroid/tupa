@@ -1,0 +1,240 @@
+package one.tupa.trip.app
+
+import android.text.format.DateFormat
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import java.time.Instant
+import java.util.Locale
+import kotlinx.coroutines.delay
+import one.tupa.design.FormSheet
+import one.tupa.design.QuietButton
+import one.tupa.design.Tupa
+import one.tupa.design.TupaTokens
+import one.tupa.design.formFill
+import one.tupa.design.tupaText
+import one.tupa.records.RecordStore
+import one.tupa.time.day
+import one.tupa.trip.AddDraft
+import one.tupa.trip.AddKind
+import one.tupa.trip.Checked
+import one.tupa.trip.ExpenseValues
+import one.tupa.trip.Formats
+import one.tupa.trip.Layers
+import one.tupa.trip.StopValues
+import one.tupa.trip.TripPlan
+import one.tupa.trip.addTask
+import one.tupa.trip.input
+import one.tupa.trip.of
+import one.tupa.trip.saveExpense
+import one.tupa.trip.saveStop
+import one.tupa.trip.sentenceContext
+
+/**
+ * Everything that is added to a trip starts here. A line fills in the form below it. The same form
+ * can be filled in by hand, and what someone chose by hand stays.
+ */
+@Composable
+fun AddSheet(plan: TripPlan, store: RecordStore, ask: TripSheet.Add, onNewTrip: () -> Unit, onClosed: () -> Unit) {
+  val formats = LocalFormats.current
+  val t = formats.t
+  val notices = LocalNotices.current
+  val focus = LocalFocusManager.current
+  val home = homeCurrency()
+  var draft by remember {
+    val today = Instant.now().day(plan.trip.timeZone)
+    val start =
+      AddDraft(
+        plan.sentenceContext(home, monthFirst(), today),
+        Layers(StopValues.of(plan, home, ask.day, ask.time)),
+        Layers(ExpenseValues.of(plan, home)),
+        chosen = ask.kind,
+      )
+    mutableStateOf(start)
+  }
+  // The form opens as soon as there is something to put in it.
+  var shown by remember {
+    mutableStateOf(ask.time != null || (ask.kind != null && ask.kind != AddKind.Task))
+  }
+  if (draft.wantsForm) shown = true
+  LaunchedEffect(draft.text) {
+    // Someone who pauses has written something worth a form.
+    delay(700)
+    if (draft.text.isNotBlank() && draft.kind != AddKind.Task) shown = true
+  }
+  FormSheet(
+    if (ask.isHome) plan.trip.title else t("add.title"),
+    formLabels("common.add"),
+    onClosed,
+    save = { draft.save(plan, store, formats, notices::show) },
+    ready = draft.isReady,
+  ) { dismiss ->
+    Line(draft, onWrite = { draft = draft.write(it) }, onDone = { focus.clearFocus() }) {
+      draft = draft.settle()
+    }
+    KindGrid(AddKind.all, 4, draft.kind) {
+      draft = draft.choose(it)
+      focus.clearFocus()
+    }
+    if (ask.isHome && !shown && draft.text.isEmpty()) {
+      QuietButton(t("nav.trip"), Modifier.fillMaxWidth()) {
+        dismiss()
+        onNewTrip()
+      }
+    }
+    val kind = draft.kind
+    AnimatedVisibility(
+      shown && kind != AddKind.Task,
+      enter = fadeIn() + expandVertically(TupaTokens.Motion.morph()),
+      exit = fadeOut() + shrinkVertically(TupaTokens.Motion.morph()),
+    ) {
+      Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (kind == AddKind.Expense) {
+          ExpenseFields(plan, draft.expense, { draft = draft.withExpense(it) })
+        } else {
+          StopFields(
+            plan,
+            draft.stop,
+            { draft = draft.withStop(it) },
+            draft.text,
+            { draft = draft.naming(it) },
+          )
+        }
+      }
+    }
+  }
+}
+
+/** Whether 4/5 is the fifth of April where this person lives. */
+private fun monthFirst() =
+  DateFormat.getBestDateTimePattern(Locale.getDefault(), "Md").firstOrNull { it in "MLd" } != 'd'
+
+private fun AddDraft.save(
+  plan: TripPlan,
+  store: RecordStore,
+  formats: Formats,
+  tell: (String) -> Unit,
+): String? {
+  val t = formats.t
+  if (name.isEmpty()) {
+    val empty = if (kind == AddKind.Expense) "error.expense" else "add.missing"
+    return t(if (text.isBlank()) empty else "add.nameless")
+  }
+  when (kind) {
+    AddKind.Task -> {
+      store.addTask(plan.trip, name)
+      tell(t("add.toList"))
+    }
+    AddKind.Expense ->
+      when (val checked = expense.values.input(name)) {
+        is Checked.Mistake -> return formats.problem(checked)
+        is Checked.Ready -> {
+          store.saveExpense(plan.trip, checked.input)
+          tell(t("add.toMoney"))
+        }
+      }
+    else ->
+      when (val checked = stop.values.input(name, plan)) {
+        is Checked.Mistake -> return formats.problem(checked)
+        is Checked.Ready -> {
+          val _ = store.saveStop(plan.trip, checked.input)
+          val day = checked.input.day
+          tell(if (day == null) t("add.toIdeas") else t("add.toDay", "day" to formats.days.short(day)))
+        }
+      }
+  }
+  return null
+}
+
+/** The line itself, with examples that take turns while it is empty. */
+@Composable
+private fun Line(
+  draft: AddDraft,
+  onWrite: (String) -> Unit,
+  onDone: () -> Unit,
+  onLeft: () -> Unit,
+) {
+  val t = LocalFormats.current.t
+  val colors = Tupa.colors
+  val label = t(if (draft.kind == AddKind.Expense) "form.expenseTitle" else "say.label")
+  val examples = t("say.examples").split('|')
+  var turn by remember { mutableIntStateOf(0) }
+  LaunchedEffect(draft.text.isEmpty()) {
+    while (draft.text.isEmpty()) {
+      delay(3000)
+      turn += 1
+    }
+  }
+  val example =
+    when (val kind = draft.kind) {
+      AddKind.Expense -> t("form.expenseExample")
+      AddKind.Task -> t("add.taskExample")
+      is AddKind.Plan -> t("example." + kind.kind.id)
+      null -> examples[turn % examples.size]
+    }
+  var typing by remember { mutableStateOf(false) }
+  Column(
+    Modifier.fillMaxWidth()
+      .background(
+        formFill,
+        RoundedCornerShape(TupaTokens.Radius.Card),
+      )
+      .padding(horizontal = 20.dp, vertical = 14.dp),
+    Arrangement.spacedBy(4.dp),
+  ) {
+    Text(label, style = tupaText(13, color = colors.muted))
+    BasicTextField(
+      draft.text,
+      onWrite,
+      Modifier.fillMaxWidth()
+        .onFocusChanged {
+          if (typing && !it.isFocused) onLeft()
+          typing = it.isFocused
+        }
+        .semantics { contentDescription = label },
+      textStyle = tupaText(19, 500, colors.ink),
+      keyboardOptions =
+        KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+      keyboardActions = KeyboardActions(onDone = { onDone() }),
+      maxLines = 4,
+      cursorBrush = SolidColor(colors.ink),
+    ) { field ->
+      Box {
+        if (draft.text.isEmpty()) {
+          Crossfade(example, label = "example") { Text(it, style = tupaText(19, color = colors.muted)) }
+        }
+        field()
+      }
+    }
+  }
+}

@@ -40,6 +40,39 @@ data class Repayment(
   val minor: Long,
 )
 
+/** A payment as it is recorded. */
+data class Payment(val id: String, val repayment: Repayment)
+
+/** Money that went from one person to another on a day, with every payment behind it. */
+data class Repaid(
+  val day: LocalDate,
+  val currency: String,
+  val from: String,
+  val to: String,
+  val minor: Long,
+  val payments: List<Payment>,
+)
+
+/** One line for what two people settled on one day. Debts in both directions cancel out. */
+fun repaid(payments: List<Payment>): List<Repaid> =
+  payments
+    .groupBy { (_, row) -> Triple(row.day, row.currency, minOf(row.from, row.to) to maxOf(row.from, row.to)) }
+    .map { (key, rows) ->
+      val (day, currency, pair) = key
+      val net = rows.sumOf { if (it.repayment.from == pair.first) it.repayment.minor else -it.repayment.minor }
+      val (from, to) = if (net < 0) pair.second to pair.first else pair
+      Repaid(day, currency, from, to, abs(net), rows)
+    }
+    .sortedWith(compareByDescending<Repaid> { it.day }.thenByDescending { it.minor })
+
+/** What [person] gets back in each currency. Below zero it is what they owe. */
+fun standing(owed: List<Transfer>, person: String): List<Pair<String, Long>> =
+  owed
+    .filter { it.from == person || it.to == person }
+    .groupBy({ it.currency }) { if (it.to == person) it.minor else -it.minor }
+    .map { it.key to it.value.sum() }
+    .filter { it.second != 0L }
+
 /** What is left to pay for one purchase. */
 data class Debt(
   val currency: String,
