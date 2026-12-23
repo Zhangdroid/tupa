@@ -34,8 +34,37 @@ const messages: Messages = {
   paired: (device) => `${device} ist angemeldet`,
   aDevice: 'Dein Gerät',
   server: {
-    title: 'Dein Server',
+    fine: 'Alles läuft',
     well: (room) => `Alles läuft. Noch ${room} frei für dich.`,
+    left: (status) => `${status}. Noch frei`,
+    grain: (size, count) => `Ein Lichtkorn ist ${size}. ${count} sind deine.`,
+    more: (count) => `${count} Fotos mehr`,
+    photosMore: 'Mehr Fotos',
+    after: (room) => `Danach noch ${room} frei`,
+    each: (size) => `Bei ${size} pro Foto`,
+    setUp: 'Einrichten',
+    setUpTitle: (service) => `Einrichten: ${service}`,
+    setUpHow: 'Gib das dem KI-Agenten, der sich um deinen Server kümmert.',
+    gratis: (size) =>
+      `Speichern kostet nichts. Der Gratis-Tarif von Cloudflare umfasst ${size}, und Tupa hört vorher auf.`,
+    own: () => 'Speichern kostet nichts extra. Alles liegt auf der Festplatte des Servers.',
+    aws: () => 'AWS berechnet dir diesen Server und seinen Speicher.',
+    numbers: 'In Zahlen',
+    ask: (service, address) =>
+      `Richte „${service}“ auf meinem Tupa-Server unter ${address} ein. Lies zuerst https://tupa.one/setup.md. Sag mir, was es braucht und kostet, bevor du etwas änderst.`,
+    again: 'Noch mal prüfen',
+    unreachable: 'Der Server antwortet nicht',
+    retry: 'Prüfe deine Verbindung und versuch es noch mal.',
+    about: {
+      photos: 'Bilder von den Orten deiner Reisen.',
+      places: 'Vorschläge, während du einen Ort tippst.',
+      weather: 'Das Wetter für jeden Reisetag.',
+      landmarks: 'Bilder und ein paar Worte zu Sehenswürdigkeiten.',
+      rates: 'Rechnet Ausgaben in deine Währung um.',
+      flights: 'Findet Zeiten und Gates zur Flugnummer.',
+      model: 'Macht aus einem Satz einen Plan oder eine Ausgabe.',
+      assistants: 'Mit deiner Erlaubnis lesen und schreiben sie in Tupa.',
+    },
     issues: {
       files_unavailable: {
         title: 'Manche Dateien lassen sich nicht öffnen',
@@ -68,8 +97,8 @@ const messages: Messages = {
     records: 'Datenbank',
     keptIn: (size, name) => `${size} in ${name}`,
     included: (size) => `Im Gratis-Tarif enthalten: ${size}`,
-    connected: 'Verbunden',
-    canConnect: 'Kann verbunden werden',
+    connected: 'Verbundene Dienste',
+    canConnect: 'Jederzeit bereit',
     services: {
       photos: 'Fotos von Orten',
       places: 'Ortssuche',
@@ -80,8 +109,6 @@ const messages: Messages = {
       model: 'KI für kurze Sätze',
       assistants: 'ChatGPT und Claude',
     },
-    missing: (names) =>
-      `Nicht eingerichtet: ${names}. Der KI-Agent, der Tupa installiert hat, kann das ergänzen.`,
   },
   sandbox: 'Testserver',
   sandboxHint: 'Löscht Konto, Einträge und Dateien und beginnt die Einrichtung von vorn.',

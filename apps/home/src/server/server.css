@@ -1,0 +1,245 @@
+.ths {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 16px 24px 72px;
+}
+.ths-top {
+  /* The middle of the arch, where its light falls. */
+  --ths-door: 50%;
+  position: relative;
+}
+.ths-head {
+  position: relative;
+  z-index: 1;
+  text-autospace: normal;
+}
+.ths-head p {
+  max-width: 30em;
+  text-wrap: pretty;
+}
+.ths-head > .t-title + * {
+  margin-top: 14px;
+}
+.ths-head > .t-button {
+  margin-top: 16px;
+}
+.ths-room span {
+  display: block;
+  font-size: 21px;
+  font-weight: 660;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.ths-room strong {
+  display: block;
+  margin-left: -0.045em;
+  font-size: clamp(76px, 28vw, 116px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+.ths-room em {
+  font-size: 0.36em;
+  font-style: normal;
+  letter-spacing: -0.02em;
+}
+.ths-issue {
+  margin-top: 10px;
+}
+.ths-head .ths-cost {
+  margin-top: 10px;
+  color: var(--t-muted);
+}
+.ths-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: inherit;
+  font-weight: 640;
+  text-decoration: none;
+}
+.ths-link .t-icon {
+  width: 16px;
+  height: 16px;
+}
+.ths-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 14px;
+}
+.ths-arch {
+  width: min(56vw, 212px);
+  aspect-ratio: 212 / 262;
+  margin: 92px auto 0;
+}
+.ths-top > .t-ground {
+  position: absolute;
+  left: calc(50% - 50vw);
+  width: 100vw;
+}
+.ths-try {
+  display: grid;
+  gap: 14px;
+  padding-top: 40px;
+  position: relative;
+  z-index: 1;
+}
+.ths-try > p {
+  min-height: 1.5em;
+  color: var(--t-muted);
+  font-size: 15px;
+}
+.ths-try > div:not(.t-slider) {
+  /* Always two lines, or the slider would move away from the finger as the words get longer. */
+  display: grid;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.ths-try strong {
+  font-size: 18px;
+  font-weight: 660;
+}
+.ths-try span {
+  color: var(--t-muted);
+  font-size: 15px;
+}
+
+.ths-services,
+.ths-numbers {
+  margin-top: 56px;
+}
+.ths-services ul {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ths-services li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  align-content: center;
+  gap: 0 14px;
+  min-height: 72px;
+  padding: 10px 0;
+}
+.ths-services li > .t-icon {
+  grid-row: 1 / 3;
+  width: 32px;
+  height: 32px;
+}
+.ths-services li > small {
+  grid-area: 2 / 2 / auto / 4;
+}
+/* A button is taller than a name, so it stands beside both lines. */
+.ths-services li > .t-button {
+  grid-area: 1 / 3 / 3 / auto;
+}
+.ths-services li:has(> .t-button) > small {
+  grid-column-end: 3;
+}
+/* The light is off in what is missing. */
+.ths-services li:not([data-on]) > .t-icon {
+  color: var(--t-muted);
+}
+.ths-services li:not([data-on]) > .t-icon .t-lit {
+  fill: none;
+}
+.ths-services strong {
+  font-weight: 640;
+}
+.ths-services small,
+.ths-numbers small {
+  display: block;
+  color: var(--t-muted);
+  font-size: 14px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.ths-services b {
+  max-width: 9.5em;
+  font-weight: 640;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.ths-numbers dl {
+  display: grid;
+  gap: 20px;
+  margin: 18px 0 0;
+}
+.ths-numbers dt {
+  color: var(--t-muted);
+  font-size: 14px;
+}
+.ths-numbers dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 860px) {
+  .ths-top {
+    --ths-door: calc(50% + min(1072px, 100vw - 48px) / 4 + 28px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    column-gap: 56px;
+  }
+  .ths-head {
+    align-self: end;
+  }
+  .ths-room span {
+    font-size: clamp(24px, 2.4vw, 32px);
+  }
+  .ths-room strong {
+    font-size: clamp(120px, 14vw, 200px);
+  }
+  .ths-head p {
+    max-width: 440px;
+    font-size: 17px;
+  }
+  .ths-arch {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: end;
+    width: auto;
+    /* The whole arch and its ground fit into the window of a laptop. */
+    height: clamp(330px, calc(100svh - 300px), 620px);
+    aspect-ratio: 384 / 520;
+    margin: 100px auto 0;
+  }
+  .ths-try {
+    grid-column: 1;
+    /* The loose grains of the arch stay off the words. */
+    max-width: 440px;
+    padding: 24px 0 34px;
+  }
+  .ths-top > .t-ground {
+    bottom: 0;
+  }
+  .ths-services,
+  .ths-numbers {
+    margin-top: 88px;
+  }
+  /* A line is wide enough here for the name beside both lines. */
+  .ths-services li > b {
+    grid-area: 1 / 3 / 3 / auto;
+    max-width: 11em;
+  }
+  .ths-services li > small {
+    grid-column-end: 3;
+  }
+  .ths-services ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 72px;
+  }
+  .ths-numbers dl {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 28px 40px;
+  }
+}
