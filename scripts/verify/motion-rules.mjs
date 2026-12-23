@@ -64,11 +64,13 @@ export function watchMotion() {
             if (Math.abs(step) < FAR) continue;
             // A part that jumps stands still before and after. One that glides is on its way.
             const rests = (value, first, way) => {
-              for (let i = first; Math.abs(frames[i]?.at - frames[first].at) < 90; i += way) {
+              let i = first;
+              for (; Math.abs(frames[i]?.at - frames[first].at) < 90; i += way) {
                 const place = frames[i].places.get(one);
                 if (!place || Math.abs(place[side] - value) > 1) return false;
               }
-              return true;
+              // When the frames end too early, it may just have begun to glide.
+              return way < 0 || !!frames[i];
             };
             if (!rests(before[side], at - 1, -1) || !rests(after[side], at, 1)) continue;
             if (!worst || Math.abs(step) > Math.abs(worst.step)) worst = { one, side, step, at };
