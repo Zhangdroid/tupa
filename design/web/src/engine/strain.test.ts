@@ -38,4 +38,7 @@ it('does not keep the page drawing for an animation that never ends', () => {
   vi.stubGlobal('KeyframeEffect', class {});
   expect(movesGlass(animation(300))).toBe(true);
   expect(movesGlass(animation(Infinity))).toBe(false);
+  // The page of a scroll position is never over.
+  vi.stubGlobal('document', { timeline: {} });
+  expect(movesGlass({ ...animation(300), timeline: {} } as Animation)).toBe(false);
 });

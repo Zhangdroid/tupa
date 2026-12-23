@@ -331,10 +331,12 @@ const describe = (root: HTMLElement, scenes: ReturnType<typeof visibleScenes>): 
 
 /**
  * Whether an animation can move glass, or the text in it. One that never ends, such as a spinner or a
- * waiting sign, turns in its own place. It must not keep the whole page drawing.
+ * waiting sign, turns in its own place. One that follows a scroll position runs for as long as the page
+ * is open, and scrolling draws by itself. Neither may keep the whole page drawing.
  */
-export const movesGlass = ({ playState, effect }: Animation) =>
+export const movesGlass = ({ playState, effect, timeline }: Animation) =>
   playState === 'running' &&
+  (!timeline || timeline === document.timeline) &&
   effect?.getComputedTiming().endTime !== Infinity &&
   // Pages that change are pictures, and the glass in them is already drawn.
   !(effect instanceof KeyframeEffect && effect.pseudoElement?.startsWith('::view-transition'));
