@@ -7,7 +7,7 @@
  *   node apps/site/scripts/shots.mjs trip setup   only these groups
  *   pnpm fix
  *
- * The group `story` takes the two films of the home page and needs ffmpeg.
+ * The group `story` takes the film of the home page and needs ffmpeg.
  *
  * Everything in them is made up. Trip comes from the public demo. What needs a server comes from a
  * new one that starts for this and is erased afterwards. Run it from the root of the repository,
@@ -242,20 +242,8 @@ const addExamples = async (page, examples) => {
   await page.unroute('**/v1/auth/setup', asTest);
 };
 
-/** Someone adds a plan, and the assistant answers with it. The films of the home page. */
-const STORY = {
-  en: {
-    plan: 'Coffee tomorrow at 3 pm',
-    ask: 'What are we doing tomorrow afternoon?',
-    answer:
-      'Coffee at 3:00 PM. You are free from 1:30 PM, and the tea ceremony is not until 7:00 PM.',
-  },
-  zh: {
-    plan: '明天下午三点喝咖啡',
-    ask: '明天下午有什么安排？',
-    answer: '下午三点喝咖啡。一点半吃完汤豆腐就有空，茶道体验要到晚上七点。',
-  },
-};
+/** What someone adds in the film of the home page. */
+const STORY = { en: 'Coffee tomorrow at 3 pm', zh: '明天下午三点喝咖啡' };
 const SAID = {
   en: {
     ask: 'It will rain on our last day. Any idea?',
@@ -278,11 +266,9 @@ const startModel = () =>
   new Promise((done, fail) => {
     const answer = ({ messages }) => {
       const said = SAID[JSON.stringify(messages).includes(SAID.zh.ask) ? 'zh' : 'en'];
-      const story = Object.values(STORY).find(({ ask }) => JSON.stringify(messages).includes(ask));
       const results = messages.filter(({ role }) => role === 'tool').map(({ content }) => content);
       const call = (name, args) => ({ tool_calls: [{ function: { name, arguments: args } }] });
       if (!results.length) return call('list_trips', {});
-      if (story) return { content: story.answer };
       const trips = JSON.parse(results[0]).trips;
       const { id, endDay } = trips.find(({ title }) => /Kyoto|京都/.test(title));
       return results.length > 1
@@ -647,71 +633,40 @@ const GROUPS = {
     });
   }),
   /**
-   * The two films of the home page: someone adds a plan in Trip, and the assistant answers with it.
+   * The film of the home page: someone adds a plan in Trip.
    * The time of the page is stepped by hand, so every frame is sharp and nothing stutters.
    */
-  story: withServer(async ({ context, page, lang, shared, trip, talk }) => {
-    const model = await startModel();
-    try {
-      await addExamples(page, shared.examples);
-      await page.setViewportSize(PHONE);
-      await useModel(page, model, talk);
-      const { plan, ask, answer } = STORY[lang];
-      await context.clock.install({ time: SPRING });
-      const film = async (name, open, acts) => {
-        const own = await context.newPage();
-        await own.setViewportSize(PHONE);
-        await own.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
-        await own.goto(`${ADDRESS}/trip/`);
-        await open(own);
-        await record(own, name, lang, acts(own));
-        // All pages of a browser share one clock, and the next film needs it to run.
-        await own.clock.resume();
-        await own.close();
-      };
-      const enter = async (own) => {
-        await own.locator('a[href*="view=plan"]:not([href*="day="])').first().click();
-        await own.locator('.day[data-today]').waitFor();
-        await settle(own);
-        await own.waitForTimeout(2500);
-        await own
-          .locator('.day[data-today]')
-          .evaluate((day) => scrollBy(0, day.nextElementSibling.getBoundingClientRect().top - 76));
-        await settle(own);
-        await own.waitForTimeout(1500);
-      };
-      const letters = (own, text, from, pace) =>
-        [...text].map((letter, i) => [from + i * pace, () => own.keyboard.insertText(letter)]);
-      const pace = lang === 'zh' ? 0.11 : 0.055;
-      const typed = 1.15 + plan.length * pace;
-      await film('add', enter, (own) => [
-        [0.35, () => button(own, trip.nav.add ?? shared.nav.add).click({ noWaitAfter: true })],
-        ...letters(own, plan, 1.15, pace),
-        [
-          typed + 1.1,
-          () => own.locator('dialog[open] button').filter({ visible: true }).last().click(),
-        ],
-        [typed + 3.2],
-      ]);
-      const asked = 0.5 + ask.length * pace;
-      await film(
-        'ask',
-        async (own) => {
-          await own.locator('a[href*="view=plan"]').first().waitFor({ timeout: 90_000 });
-          await settle(own);
-          await button(own, talk.open).click();
-          await settle(own);
-        },
-        (own) => [
-          [0.1, () => own.getByLabel(talk.ask).focus()],
-          ...letters(own, ask, 0.4, pace),
-          [asked + 0.4, () => button(own, talk.send).click()],
-          [asked + 3.4],
-        ],
-      );
-    } finally {
-      model.close();
-    }
+  story: withServer(async ({ context, page, lang, shared, trip }) => {
+    await addExamples(page, shared.examples);
+    await context.clock.install({ time: SPRING });
+    const own = await context.newPage();
+    await own.setViewportSize(PHONE);
+    await own.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+    await own.goto(`${ADDRESS}/trip/`);
+    await own.locator('a[href*="view=plan"]:not([href*="day="])').first().click();
+    const today = own.locator('.day[data-today]');
+    await today.waitFor();
+    await settle(own);
+    await own.waitForTimeout(2500);
+    await today.evaluate((day) =>
+      scrollBy(0, day.nextElementSibling.getBoundingClientRect().top - 76),
+    );
+    await settle(own);
+    await own.waitForTimeout(1500);
+    const pace = lang === 'zh' ? 0.11 : 0.055;
+    const typed = 1.15 + STORY[lang].length * pace;
+    await record(own, 'add', lang, [
+      [0.35, () => button(own, trip.nav.add ?? shared.nav.add).click({ noWaitAfter: true })],
+      ...[...STORY[lang]].map((letter, i) => [
+        1.15 + i * pace,
+        () => own.keyboard.insertText(letter),
+      ]),
+      [
+        typed + 1.1,
+        () => own.locator('dialog[open] button').filter({ visible: true }).last().click(),
+      ],
+      [typed + 3.2],
+    ]);
   }),
   /** The assistant inside the apps. */
   assistant: withServer(async ({ page, lang, take, shared, talk }) => {

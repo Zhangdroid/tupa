@@ -44,13 +44,7 @@ input[type='radio'] {
   opacity: 0;
   pointer-events: none;
 }
-:is(
-  label:has(:focus-visible),
-  .cabinet button:focus-visible,
-  .wall:focus-visible,
-  footer :focus-visible,
-  .logo:focus-visible
-) {
+:is(label:has(:focus-visible), .wall:focus-visible, footer :focus-visible, .logo:focus-visible) {
   outline: 2px solid var(--t-ink);
   outline-offset: 3px;
 }
@@ -61,7 +55,7 @@ html[data-dusk] :is(.t-dock, .logo) {
   color-scheme: only dark;
   color: var(--t-ink);
 }
-:is(#what, #home, #agents, #start),
+:is(#what, #home, #start),
 html:not([data-dusk]) :is(.t-dock, .logo) {
   color-scheme: only light;
   color: var(--t-ink);
@@ -292,6 +286,11 @@ html {
   visibility: hidden;
 }
 
+/* Someone who starts further down never sees the night of this screen. See arrive.js. */
+html[data-below] .pin {
+  visibility: hidden;
+}
+
 /* ---------- what it is ---------- */
 /* It comes out of the light while the first screen is still behind it. */
 #what {
@@ -339,6 +338,68 @@ html {
   /* design: the frame of a phone is dark in both schemes, as a real one is */
   background: #121614;
   box-shadow: 0 26px 48px -20px color-mix(in srgb, var(--t-shade) 38%, transparent);
+}
+/* Two talks with an AI. They are a drawing, so all of it grows with its width. */
+
+.talks {
+  position: relative;
+  --wide: min(100%, 272px);
+  align-self: center;
+  width: var(--wide);
+  aspect-ratio: 1 / 1.96;
+  container-type: inline-size;
+}
+.talks > span {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 5cqw;
+  height: 100%;
+  font-size: 6.3cqw;
+  line-height: 1.38;
+  text-align: left;
+}
+.talk {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75em;
+  padding: 1em 1.1em;
+  border-radius: 1.6em;
+  background: var(--t-surface);
+  box-shadow: 0 1.6em 2.6em -1.4em color-mix(in srgb, var(--t-shade) 34%, transparent);
+}
+.talk b {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: 1.12em;
+  font-weight: 700;
+}
+.talk .t-icon {
+  width: 1.3em;
+  height: 1.3em;
+}
+.talk .asks {
+  align-self: end;
+  max-width: 92%;
+  padding: 0.5em 0.9em;
+  border-radius: 1.15em 1.15em 0.35em 1.15em;
+  background: var(--t-surface-soft);
+}
+.asks em {
+  font-style: normal;
+  font-weight: 700;
+}
+.talk .says-it {
+  text-wrap: pretty;
+}
+.whole p a {
+  color: var(--t-ink);
+  white-space: nowrap;
+}
+/* Links to the part about AI, which was once further down, lead to where it is told now. */
+#agents {
+  position: absolute;
+  top: 0;
 }
 .phone :is(img, video) {
   display: block;
@@ -422,8 +483,15 @@ html {
     position: relative;
     z-index: 1;
   }
+  #agents {
+    top: 290svh;
+  }
+  /* Until the script knows the place, this would show the last step. */
+  html[data-below] .whole {
+    visibility: hidden;
+  }
   /* As tall as its row, so the width follows. */
-  .phone {
+  :is(.phone, .talks) {
     width: auto;
     height: 100%;
     min-height: 0;
@@ -448,20 +516,29 @@ html {
   }
   .lifted {
     z-index: 2;
-    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 22px 13px 20px;
+    border-radius: 18px;
     opacity: 0;
     transform-origin: 0 0;
+    white-space: nowrap;
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.2;
+    background: var(--t-surface);
     /* It carries the light that its room will have. */
     box-shadow:
-      0 0 calc(var(--up, 0) * 46px)
-        color-mix(in srgb, var(--t-glow) calc(var(--up, 0) * 75%), transparent),
-      0 22px 40px -14px color-mix(in srgb, #000 calc(var(--up, 0) * 45%), transparent);
+      0 0 40px color-mix(in srgb, var(--t-glow) 70%, transparent),
+      0 20px 36px -14px color-mix(in srgb, #000 45%, transparent);
   }
-  .lifted img {
-    max-width: none;
-    /* As a thing of its own it is nearer to the light. */
-    filter: brightness(calc(1 + var(--up, 0) * 0.9));
-    transform-origin: 0 0;
+  .lifted time {
+    color: var(--t-muted);
+  }
+  .lifted .t-icon {
+    width: 24px;
+    height: 24px;
   }
   .grains {
     left: 50%;
@@ -641,73 +718,6 @@ html {
   font-size: 17px;
   color: var(--t-muted);
 }
-
-/* ---------- which AI ---------- */
-#agents {
-  padding-top: clamp(24px, 3vw, 48px);
-  scroll-margin-top: 72px;
-}
-#agents .t-lead {
-  max-width: 37em;
-}
-.agents {
-  display: grid;
-  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
-  align-items: center;
-  gap: clamp(16px, 3vw, 48px);
-  margin-top: clamp(20px, 2.4vw, 36px);
-}
-/* A picture of a cabinet. The doors are buttons that lie over it. */
-.cabinet {
-  position: relative;
-  container-type: inline-size;
-  margin-left: -4%;
-}
-.cabinet canvas {
-  width: 100%;
-  height: auto;
-}
-.cabinet button {
-  position: absolute;
-  left: 17.2%;
-  top: 20%;
-  width: 30%;
-  height: 32.8%;
-  padding: 0;
-  border: 0;
-  border-radius: 15cqw 15cqw 2cqw 2cqw;
-  background: none;
-  cursor: pointer;
-}
-.cabinet button:nth-of-type(even) {
-  left: 53%;
-}
-.cabinet button:nth-of-type(n + 3) {
-  top: 56.4%;
-  height: 31.8%;
-}
-.cabinet button:nth-of-type(n + 3) span {
-  line-height: 1.6;
-}
-.cabinet button:disabled {
-  cursor: default;
-}
-/* One window with the talk in it. */
-.chat {
-  gap: 0;
-  padding: 16px;
-}
-.agent {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.agent .t-icon {
-  flex: none;
-  width: 21px;
-  height: 21px;
-}
 /* Our own icon, tupa.svg. */
 .logo-tupa path {
   /* design: the sky in our icon */
@@ -730,77 +740,6 @@ html {
 :is(.logo-chatgpt, .logo-github) path {
   fill: currentColor;
   stroke: none;
-}
-.talk {
-  display: grid;
-  gap: 22px;
-  padding: 26px clamp(8px, 1.4vw, 18px) 22px;
-}
-.talk li {
-  display: grid;
-  gap: 10px;
-}
-.me {
-  justify-self: end;
-  max-width: 88%;
-  padding: 9px 17px;
-  border-radius: 20px 20px 6px 20px;
-  text-wrap: pretty;
-  font-size: 16px;
-  line-height: 1.45;
-  background: var(--t-surface-soft);
-}
-.it {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 18px;
-  min-height: 52px;
-  color: var(--t-muted);
-  font-size: 17px;
-  line-height: 1.42;
-  animation: settle 0.55s var(--quick) backwards;
-}
-.answers {
-  display: grid;
-}
-.answers > * {
-  grid-area: 1 / 1;
-}
-[data-room] {
-  visibility: hidden;
-  animation: none !important;
-}
-.it p {
-  text-wrap: pretty;
-}
-[data-known].it p {
-  color: var(--t-ink);
-  font-weight: 640;
-}
-.from {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  color: var(--t-muted);
-}
-.it .t-button {
-  flex: none;
-  height: 40px;
-  padding-inline: 14px 18px;
-  font-size: 15px;
-}
-.it .t-button .t-icon {
-  width: 20px;
-  height: 20px;
-}
-.chat > .t-small {
-  margin: 0 clamp(8px, 1.4vw, 18px);
-  padding: 15px 0 20px;
-  border-top: 1px solid var(--t-line);
-  font-size: 14.5px;
 }
 
 /* ---------- the wall of windows ---------- */
@@ -974,30 +913,11 @@ html {
   font-size: 16px;
   color: var(--t-muted);
 }
-
-@media (max-width: 1180px) {
-  .chat .t-segmented button {
-    font-size: 14px;
-  }
-  .agent {
-    gap: 6px;
-  }
-  .agent .t-icon {
-    width: 19px;
-    height: 19px;
-  }
-  .it {
-    flex-direction: column;
-    align-items: start;
-    justify-content: start;
-  }
-}
 @media (max-width: 860px) {
   html {
     --nav: min(340px, 100vw - 84px);
   }
   .hosts,
-  .agents,
   .start {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1014,11 +934,6 @@ html {
   .house {
     max-width: 560px;
     margin-inline: auto;
-  }
-  .cabinet {
-    width: 104%;
-    max-width: 560px;
-    margin-inline: -2%;
   }
   .start canvas {
     max-width: 480px;
@@ -1105,24 +1020,6 @@ html {
   .t-dock-nav a {
     font-size: 14.5px;
   }
-  /* Four names side by side need the logos above them. */
-  .chat .t-segmented {
-    height: 66px;
-    border-radius: 24px;
-  }
-  .chat .t-segmented button {
-    border-radius: 24px;
-    font-size: 12.5px;
-  }
-  .agent {
-    flex-direction: column;
-    gap: 5px;
-    line-height: 1.2;
-  }
-  .agent .t-icon {
-    width: 21px;
-    height: 21px;
-  }
 }
 @media (max-width: 420px) {
   /* Its longer line fits whole. */
@@ -1136,14 +1033,6 @@ html {
   }
   .t-dock-nav a {
     font-size: 13.5px;
-  }
-}
-@media (max-width: 360px) {
-  .chat {
-    padding-inline: 10px;
-  }
-  .chat .t-segmented button {
-    font-size: 11.5px;
   }
 }
 @media (max-width: 700px) {

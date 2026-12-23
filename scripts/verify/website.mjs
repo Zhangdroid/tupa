@@ -47,7 +47,7 @@ const WAYS = [
   ['/', 'install'],
   ['/#start', 'docs'],
   ['/#start', 'reload'],
-  ['/#agents', 'reload'],
+  ['/#what', 'reload'],
 ];
 /** Where each place of the navigation leads. The home page is not one of them, the logo leads there. */
 const LINKS = { apps: '/apps', install: '/install', docs: '/docs' };
@@ -167,7 +167,7 @@ async function story() {
 
 /** The part that says what Tupa is follows the scroll both ways, and stands complete without motion. */
 async function what() {
-  const things = ['.phone', '.small-house', 'li:last-child .phone'];
+  const things = ['.phone', '.small-house', '.talks'];
   const at = (page, part) =>
     page.evaluate((part) => {
       const section = document.querySelector('#what');

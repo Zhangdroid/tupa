@@ -16,13 +16,11 @@ if (!executablePath) throw Error('Install Chrome, or set TUPA_BROWSER to its pat
 const DRIFT = { frames: 40 };
 /** Nothing moves, so no frame is drawn or waited for in this many milliseconds. */
 const STILL = { rest: 1500 };
-/** Something moves every 2.4 seconds, and nothing in between. Slow drawing makes each move longer. */
-const NOW_AND_THEN = { rest: 500 };
 /** The pages, and what each may do while nobody touches it. Every app has to be still. */
 const PAGES = [
   ...Object.entries({
     '/': DRIFT,
-    '/#agents': NOW_AND_THEN,
+    '/#agents': STILL,
     '/docs.html': STILL,
     '/apps.html': STILL,
     '/privacy.html': STILL,

@@ -2,8 +2,6 @@
 import { createContext, useContext } from 'react';
 
 export type Lang = 'en' | 'zh';
-export type Access = 'trips' | 'mail' | 'photos' | 'bills';
-
 /** Which memories belong together. The numbers follow the drawings in scene/atlas.ts. */
 export const GROUPS = [
   [0, 1, 2, 3, 4, 5, 7],
@@ -11,7 +9,6 @@ export const GROUPS = [
   [11, 12, 14],
   [10, 15],
 ];
-export const ACCESS: Access[] = ['trips', 'mail', 'photos', 'bills'];
 /** The memory behind each question on the first screen. */
 export const SOURCES = [2, 3, 7];
 
@@ -40,8 +37,14 @@ export type Copy = {
   what: {
     title: string[];
     lead: string;
-    /** What the two screens show, for people who can't see them. */
-    pictures: string[];
+    /** What the screen shows, for people who can't see it. */
+    picture: string;
+    /** The new plan while it flies. */
+    plan: { time: string; name: string };
+    /** What someone asks in Claude and then in ChatGPT. The words between asterisks call Tupa. */
+    talks: { ask: string; say: string }[];
+    /** Leads to the page about AI in the docs. */
+    connect: string;
     /** The app, the server and the AI. */
     parts: { name: string; text: string }[];
   };
@@ -53,33 +56,6 @@ export type Copy = {
     places: { name: string; note: string; address: string }[];
     address: string;
     facts: { title: string; text: string }[];
-  };
-  agents: {
-    title: string[];
-    lead: string;
-    label: string;
-    /** The last one means no AI. */
-    names: string[];
-    rights: () => string;
-    access: Record<Access, string>;
-    note: string;
-    /** Inside Tupa there are no doors. */
-    noteInside: string;
-    open: string;
-    shut: string;
-    /** On the button that opens a door from the talk. */
-    unlock: (name: string) => string;
-    off: string;
-    from: (name: string) => string;
-    /** The first rule whose data is allowed gives the answer. */
-    talk: {
-      ask: string;
-      /** `shows` is the memory beside the answer, if it is not the usual one behind that door. */
-      rules: { needs: Access; say: string; shows?: number }[];
-      missing: string;
-      /** The answer is a suggestion. It is written only after a press on `add`. */
-      write?: { add: string; done: string; undo: string };
-    }[];
   };
   apps: {
     title: string[];
@@ -142,7 +118,7 @@ const en: Copy = {
     questions: [
       {
         ask: 'When is check-in?',
-        answer: '3:00 PM',
+        answer: '3:00\u00a0PM',
         from: 'April 5, from the hotel’s confirmation email',
       },
       {
@@ -159,11 +135,20 @@ const en: Copy = {
   },
   what: {
     title: ['*Apps* on your phone.', '*Everything* on your server.'],
-    lead: 'Use Trip like any other app. What you add is kept on *your own server*, where your *next app* and your *AI* find it too.',
-    pictures: [
-      'A day of a trip to Kyoto in the app Trip, with coffee just added',
-      'The assistant names the new plan when someone asks about tomorrow afternoon',
+    lead: 'Use Trip like any other app. What you add is kept on *your own server*, where your next app and *Claude or ChatGPT* find it too.',
+    picture: 'A day of a trip to Kyoto in the app Trip, with coffee just added',
+    plan: { time: '3:00\u00a0PM', name: 'Coffee' },
+    talks: [
+      {
+        ask: '*@Tupa* What are we doing tomorrow afternoon?',
+        say: 'Coffee at 3:00\u00a0PM. The tea ceremony is not until 7:00\u00a0PM.',
+      },
+      {
+        ask: '*Use Tupa.* Add dinner at 5:30\u00a0PM tomorrow.',
+        say: 'Done. Dinner is in your trip, tomorrow at 5:30\u00a0PM.',
+      },
     ],
+    connect: 'Connect yours',
     parts: [
       {
         name: 'Your apps',
@@ -171,11 +156,11 @@ const en: Copy = {
       },
       {
         name: 'Your server',
-        text: 'A computer, a small box at home or a rented server. Everything is kept here.',
+        text: 'One place that belongs to you. Everything you add is kept here.',
       },
       {
         name: 'Your AI',
-        text: 'It already knows the trip. In the app, it asks before it saves anything.',
+        text: 'Ask Claude or ChatGPT, or right inside Tupa. You decide what they see and change.',
       },
     ],
   },
@@ -215,54 +200,6 @@ const en: Copy = {
       {
         title: 'No locked rooms',
         text: 'Every feature is included and nothing is sold by the item. You only pay for your own server.',
-      },
-    ],
-  },
-  agents: {
-    title: ['Choose *your AI.*', 'Decide *what it may do.*'],
-    lead: 'Claude and ChatGPT see only what is behind the doors you open. Or ask *inside any Tupa app*, with your own key or your own model. There, *nothing is saved before you agree*.',
-    label: 'Where you ask',
-    names: ['Claude', 'ChatGPT', 'In Tupa', 'No AI'],
-    rights: () => 'What the AI can see',
-    access: { trips: 'Trips', mail: 'Mail', photos: 'Photos', bills: 'Bills' },
-    note: 'We tell Claude and ChatGPT to show you a list before they save. You can undo it all at once.',
-    noteInside: 'It reads what you keep in Tupa and writes nothing before you agree.',
-    open: 'Open',
-    shut: 'Closed',
-    unlock: (name) => `Open ${name.toLowerCase()}`,
-    off: 'AI is off. Search and your apps still work.',
-    from: (name) => `From ${name.toLowerCase()}`,
-    talk: [
-      {
-        ask: 'Where are we staying, and when can we check in?',
-        rules: [
-          { needs: 'mail', say: 'Kamo River Inn, any time after 3:00 PM.' },
-          { needs: 'trips', say: 'Kamo River Inn. The plan does not say when check-in opens.' },
-        ],
-        missing: 'I can’t see your trips or mail, so I don’t know.',
-      },
-      {
-        ask: 'How much should I get back for dinner?',
-        rules: [
-          { needs: 'bills', say: '¥9,000. You paid ¥12,000 for four people.' },
-          {
-            needs: 'photos',
-            say: 'About ¥9,000. A photo of the receipt says ¥12,000 for four.',
-            shows: 3,
-          },
-        ],
-        missing: 'I can’t see your bills or photos, so I don’t know.',
-      },
-      {
-        ask: 'We talked about Nara. Put it in our trip.',
-        rules: [
-          {
-            needs: 'trips',
-            say: 'Sunday: the deer park at 9:30, lunch at noon, Todai-ji at 1:30.',
-          },
-        ],
-        missing: 'I can’t open your trips, so I can’t add it.',
-        write: { add: 'Add to Trip', done: 'Nara is in your trip for Sunday.', undo: 'Undo' },
       },
     ],
   },
@@ -336,15 +273,21 @@ const zh: Copy = {
   },
   what: {
     title: ['*应用*照常用，', '*数据*归你管。'],
-    lead: '旅行和平常的应用一样用。你记下的一切都存在*你自己的服务器*上，*下一个应用*和*你的 AI* 也能接着用。',
-    pictures: [
-      '旅行应用里京都之行的一天，刚加了一条喝咖啡',
-      '有人问明天下午的安排，助手说出了刚加的那一条',
+    lead: '旅行和平常的应用一样用。你记下的一切都存在*你自己的服务器*上，下一个应用和 *Claude、ChatGPT* 也能接着用。',
+    picture: '旅行应用里京都之行的一天，刚加了一条喝咖啡',
+    plan: { time: '15:00', name: '喝咖啡' },
+    talks: [
+      { ask: '*@Tupa* 明天下午有什么安排？', say: '下午三点喝咖啡。茶道体验要到晚上七点。' },
+      { ask: '*用 Tupa* 加一顿晚饭，明天五点半。', say: '加好了，明天 17:30 吃晚饭。' },
     ],
+    connect: '怎么接上',
     parts: [
       { name: '你的应用', text: '旅行已经能用了，排行程、分账单都行。更多应用会陆续加入。' },
-      { name: '你的服务器', text: '一台电脑、家里的小盒子，或者租来的服务器。东西都存在这里。' },
-      { name: '你的 AI', text: '它已经知道这趟旅行。在应用里，你同意之前它什么都不会保存。' },
+      { name: '你的服务器', text: '完全属于你的一个地方。你记下的东西都存在这里。' },
+      {
+        name: '你的 AI',
+        text: '在 Claude 或 ChatGPT 里问，也能在 Tupa 里问。能看什么、能改什么由你定。',
+      },
     ],
   },
   hosts: {
@@ -375,45 +318,6 @@ const zh: Copy = {
       { title: '整份带走', text: '换地方时，记录和原始文件一起导出，搬到新家接着用。' },
       { title: '断网也能用', text: '先存在手机和电脑上，联网后再同步。' },
       { title: '没有上锁的房间', text: '所有功能都能用，也不按数量收费。你只付自己的服务器费用。' },
-    ],
-  },
-  agents: {
-    title: ['*AI* 也由你选，', '*能做什么*你说了算。'],
-    lead: 'Claude 和 ChatGPT 只看得到你打开的那几扇门。也可以*在任何一个 Tupa 应用里*直接问，用你自己的密钥或自己的模型，*你同意之前什么都不会保存*。',
-    label: '在哪里问',
-    names: ['Claude', 'ChatGPT', 'Tupa 里', '先不用'],
-    rights: () => 'AI 能看什么',
-    access: { trips: '行程', mail: '邮件', photos: '照片', bills: '账单' },
-    note: 'Tupa 要求它先列给你看再保存，保存之后也能一次全部撤销。',
-    noteInside: '在 Tupa 里，它能读你存在这里的内容。你同意之前，还是什么都不会写入。',
-    open: '开着',
-    shut: '关着',
-    unlock: (name) => `打开${name}`,
-    off: 'AI 已关闭。搜索和应用照常能用。',
-    from: (name) => `来自${name}`,
-    talk: [
-      {
-        ask: '京都第一晚住哪，几点能入住？',
-        rules: [
-          { needs: 'mail', say: '鸭川旅馆，下午 3 点后可以入住。' },
-          { needs: 'trips', say: '行程里写着住鸭川旅馆，没写几点能入住。' },
-        ],
-        missing: '我看不到行程和邮件，所以不知道。',
-      },
-      {
-        ask: '那天的晚饭，我该收回多少钱？',
-        rules: [
-          { needs: 'bills', say: '¥9,000。你付了 ¥12,000，四个人平分。' },
-          { needs: 'photos', say: '大约 ¥9,000。收据照片上写着四个人 ¥12,000。', shows: 3 },
-        ],
-        missing: '我看不到账单和照片，所以不知道。',
-      },
-      {
-        ask: '刚才聊的奈良，帮我放进行程。',
-        rules: [{ needs: 'trips', say: '周日：9:30 看小鹿，中午吃饭，13:30 去东大寺。' }],
-        missing: '我打不开行程，所以没法添加。',
-        write: { add: '加到 Trip', done: '奈良已经放进周日的行程。', undo: '撤销' },
-      },
     ],
   },
   apps: {

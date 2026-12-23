@@ -50,23 +50,6 @@ html:not(.t-gl) .pin {
   animation: settle 0.5s var(--quick);
 }
 
-.cabinet span {
-  position: absolute;
-  inset: auto 0 0;
-  font-size: 2.6cqw;
-  font-weight: 700;
-  line-height: 1.36;
-  color: #2b2a22;
-}
-
-.from canvas {
-  width: 70px;
-  height: auto;
-  border-radius: 5px;
-  rotate: -3deg;
-  box-shadow: 0 5px 10px -4px rgb(50 36 16/0.45);
-}
-
 html:not(.t-gl) .apps {
   background: #0a1412;
 }

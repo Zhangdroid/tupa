@@ -12,20 +12,19 @@ export interface Box {
   w: number;
   h: number;
 }
+export type Picture = HTMLImageElement | HTMLCanvasElement;
 /** A part of a picture, from 0 to 1. */
 export interface Part extends Box {
-  of: HTMLImageElement;
+  of: Picture;
 }
 
-const VERTEX = `uniform sampler2D first, second; uniform vec4 fromBox, toBox, fromPart, toPart; uniform vec2 size, grain; uniform float t, high, dots, corner; out vec4 tone;
+const VERTEX = `uniform sampler2D first, second; uniform vec4 fromBox, toBox, fromPart, toPart; uniform vec2 size, grain; uniform float t, high, dots; out vec4 tone;
 float hash(float n){ return fract(sin(n*12.9898)*43758.5453); }
 void main(){
   float id=float(gl_VertexID), r=hash(id+.5), q=hash(id+91.7), s=hash(id+17.3);
   vec2 at=fract(vec2(.5)+id*vec2(.7548776662,.5698402910));
   /* The side that is nearer to the goal leaves first. */
   float wait=mix(toBox.x>fromBox.x?1.-at.x:at.x,r,.55), e=clamp(t*1.85-wait*.85,0.,1.); e=e*e*e*(e*(e*6.-15.)+10.);
-  /* No grain comes to lie outside the round corners. */
-  vec2 edge=max(corner-min(at,1.-at)*toBox.zw,0.); if(length(edge)>corner){ gl_PointSize=0.; gl_Position=vec4(2.); return; }
   vec4 a=textureLod(first,fromPart.xy+at*fromPart.zw,0.), b=textureLod(second,toPart.xy+at*toPart.zw,0.);
   vec2 from=fromBox.xy+at*fromBox.zw, to=toBox.xy+at*toBox.zw, way=to-from; float air=sin(3.14159265*e), far=length(way);
   vec2 p=mix(from,to,e);
@@ -43,7 +42,7 @@ const FRAGMENT = `in vec4 tone; out vec4 o; void main(){ float d=length(gl_Point
 export class Pour {
   private readonly gl: WebGL2RenderingContext;
   private readonly program: ReturnType<typeof createProgram>;
-  private readonly textures = new Map<HTMLImageElement, WebGLTexture>();
+  private readonly textures = new Map<Picture, WebGLTexture>();
   private isEmpty = true;
   private lost = false;
 
@@ -58,7 +57,7 @@ export class Pour {
     gl.bindVertexArray(gl.createVertexArray());
     canvas.addEventListener('webglcontextlost', () => (this.lost = true));
   }
-  private texture(image: HTMLImageElement) {
+  private texture(image: Picture) {
     let texture = this.textures.get(image);
     if (texture) return texture;
     const { gl } = this;
@@ -73,7 +72,7 @@ export class Pour {
     return texture;
   }
   /** Takes the pictures over before they are needed, so that no frame waits for them. */
-  learn(images: HTMLImageElement[]) {
+  learn(images: Picture[]) {
     if (!this.lost) for (const image of images) this.texture(image);
   }
   clear() {
@@ -82,8 +81,8 @@ export class Pour {
     this.gl.clearColor(0, 0, 0, 0);
     this.gl.clear(this.gl.COLOR_BUFFER_BIT);
   }
-  /** `high` is how far they rise on the way, as a part of it. The second picture has round corners. */
-  draw(t: number, from: Box, first: Part, to: Box, second: Part, high: number, corner = 0) {
+  /** `high` is how far they rise on the way, as a part of it. */
+  draw(t: number, from: Box, first: Part, to: Box, second: Part, high: number) {
     const { gl, canvas, program: p, count } = this;
     if (this.lost) return;
     const w = canvas.clientWidth;
@@ -118,7 +117,6 @@ export class Pour {
     gl.uniform2f(p.at('size'), w, h);
     gl.uniform1f(p.at('t'), t);
     gl.uniform1f(p.at('high'), high);
-    gl.uniform1f(p.at('corner'), corner);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.POINTS, 0, count);

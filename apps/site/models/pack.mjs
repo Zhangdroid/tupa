@@ -12,11 +12,7 @@ const from = process.env.OUT ?? out;
 const FILMS = {
   phone: { count: 12, rest: 11, areas: [[0, 0, 1, 1]] },
   padlock: { count: 16, rest: 15, areas: [[0, 0, 1, 1]] },
-  cabinet: {
-    count: 24, rest: 0,
-    areas: [[0, 0, 0.5, 0.545], [0.5, 0, 0.5, 0.545], [0, 0.545, 0.5, 0.455], [0.5, 0.545, 0.5, 0.455]],
-  },
-}; // prettier-ignore
+};
 
 const picture = async (name) =>
   `data:image/png;base64,${(await readFile(new URL(`${from}${name}.png`))).toString('base64')}`;

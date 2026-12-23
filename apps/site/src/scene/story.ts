@@ -47,10 +47,12 @@ interface Things {
   canvas: HTMLCanvasElement;
   /** The new plan, as it leaves the first phone. */
   card: HTMLElement;
-  /** Someone adds a plan, and someone asks about it. */
-  films: HTMLVideoElement[];
-  /** How these two begin. */
-  starts: readonly string[];
+  /** Someone adds a plan. */
+  film: HTMLVideoElement;
+  /** How that begins. */
+  first: string;
+  /** Two talks about it with an AI. */
+  talks: HTMLElement;
   house: HTMLElement;
   /** Where the plan is on the first phone, as a part of its picture. */
   plan: Box;
@@ -120,14 +122,32 @@ class Reel {
   }
 }
 
+/** The two talks as empty sheets, for the grains that build them. */
+const sheets = (talks: HTMLElement) => {
+  const canvas = document.createElement('canvas');
+  [canvas.width, canvas.height] = [talks.offsetWidth, talks.offsetHeight];
+  const paint = canvas.getContext('2d')!;
+  for (const sheet of talks.querySelectorAll<HTMLElement>('.talk')) {
+    const { backgroundColor, borderRadius } = getComputedStyle(sheet);
+    paint.fillStyle = backgroundColor;
+    paint.beginPath();
+    const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = sheet;
+    paint.roundRect(x, y, w, h, parseFloat(borderRadius));
+    paint.fill();
+  }
+  return canvas;
+};
+
 export class Story {
   private readonly stop = new AbortController();
   private readonly watcher: ResizeObserver;
   private readonly near: IntersectionObserver;
-  private readonly reels: Reel[];
+  private readonly reel: Reel;
   private readonly parts: HTMLElement[];
   private readonly words: HTMLElement[];
   private readonly pictures: HTMLImageElement[];
+  private readonly lines: HTMLElement[];
+  private paper: HTMLCanvasElement | undefined;
   private readonly heading: HTMLElement;
   private pour: Pour | undefined;
   private frame = 0;
@@ -138,6 +158,7 @@ export class Story {
   private says: Box = this.list;
   private titleBox: Box = this.list;
   private leadBox: Box = this.list;
+  private cardBox: Box = this.list;
   /** How much room the words under the pictures take on a phone. */
   private slot = 0;
   /** A window that is taller than wide shows one thing after the other, as large as it can. */
@@ -146,13 +167,14 @@ export class Story {
   private stage = 0;
 
   constructor(private readonly on: Things) {
-    const { section, card, films, starts, house } = on;
+    const { section, film, first, talks, house } = on;
     section.dataset.story = '';
     this.stageElement = section.firstElementChild as HTMLElement;
-    this.reels = films.map((film) => new Reel(film));
-    this.parts = [films[0]!.parentElement!, house, films[1]!.parentElement!];
+    this.reel = new Reel(film);
+    this.parts = [film.parentElement!, house, talks];
     this.words = this.parts.map((one) => one.closest('li')!.lastElementChild as HTMLElement);
-    this.pictures = [card.querySelector('img')!, ...house.querySelectorAll('img'), new Image()];
+    this.pictures = [film.nextElementSibling as HTMLImageElement, ...house.querySelectorAll('img')];
+    this.lines = [...talks.querySelectorAll<HTMLElement>('.asks, .says-it')];
     this.heading = this.stageElement.querySelector('.says')!;
     const { signal } = this.stop;
     addEventListener('scroll', this.wake, { passive: true, signal });
@@ -168,11 +190,8 @@ export class Story {
         if (!entry?.isIntersecting) return;
         this.near.disconnect();
         for (const picture of this.pictures) picture.loading = 'eager';
-        this.pictures[3]!.src = starts[1]!;
-        films.forEach((film, i) => {
-          film.poster = starts[i]!;
-          void this.reels[i]!.load(film.dataset.src!);
-        });
+        film.poster = first;
+        void this.reel.load(film.dataset.src!);
         try {
           this.pour = new Pour(on.canvas, GRAINS[innerWidth < 700 ? 1 : 0]);
         } catch {
@@ -180,7 +199,8 @@ export class Story {
         }
         void Promise.all(this.pictures.map((picture) => picture.decode()))
           .then(() => {
-            this.pour?.learn(this.pictures);
+            this.paper = sheets(talks);
+            this.pour?.learn([...this.pictures, this.paper]);
             this.isReady = true;
             this.at = -1;
             this.wake();
@@ -215,6 +235,7 @@ export class Story {
     this.says = place(this.heading);
     this.titleBox = place(this.heading.children[0] as HTMLElement);
     this.leadBox = place(this.heading.children[1] as HTMLElement);
+    this.cardBox = place(this.on.card);
     this.slot = Math.max(...this.words.map((one) => one.offsetHeight)) + 14;
     this.stage = stage.offsetHeight;
     this.room = this.on.section.offsetHeight - this.stage;
@@ -229,7 +250,7 @@ export class Story {
     const { top } = this.on.section.getBoundingClientRect();
     // Not in sight, and it does not have to catch up when it comes back.
     if (top > this.stage || top < -this.room - this.stage) {
-      for (const reel of this.reels) reel.show(top > 0 ? 'before' : 'over');
+      this.reel.show(top > 0 ? 'before' : 'over');
       if (top > 0) this.show(0);
       return;
     }
@@ -240,9 +261,7 @@ export class Story {
     const next = this.at < 0 ? wanted : lerp(this.at, wanted, 1 - Math.exp(-dt * 11));
     const isThere = Math.abs(next - wanted) < 0.0004;
     this.show(isThere ? wanted : next);
-    const [first, second] = this.reels;
-    first!.show(top > this.stage * 0.2 ? 'before' : this.at < ASIDE[0] + 0.03 ? 'on' : 'over');
-    second!.show(this.at < AI[1] ? 'before' : 'on');
+    this.reel.show(top > this.stage * 0.2 ? 'before' : this.at < ASIDE[0] + 0.03 ? 'on' : 'over');
     if (!isThere) this.frame = requestAnimationFrame(this.tick);
   };
 
@@ -340,6 +359,13 @@ export class Story {
       element.style.opacity = String(says[i]);
       if (i < 2) element.style.transform = `translateX(${this.pair(at)}px)`;
     });
+    // Someone asks, and then it answers, once after the other.
+    this.lines.forEach((line, i) => {
+      const from = AI[1] - 0.025 + i * 0.024;
+      const shown = soft([from, from + 0.02], at);
+      line.style.opacity = String(shown);
+      line.style.translate = `0 ${(1 - shown) * 0.6}em`;
+    });
     ORDER.forEach((room, i) => {
       const from = i ? lerp(LAMPS[0] + 0.035, LAMPS[1] - 0.03, i / (ORDER.length - 1)) : LAMPS[0];
       house.style.setProperty(`--lamp-${room}`, String(soft([from, from + 0.03], at)));
@@ -349,7 +375,7 @@ export class Story {
 
     const phone = this.inside(0, poses[0]!);
     const home = this.boxAt(1, poses[1]!);
-    const answer = this.inside(2, poses[2]!);
+    const answer = this.boxAt(2, poses[2]!);
     const roomOf = ({ x, y, w, h }: Box): Box => ({
       ...{ x: home.x + x * home.w, y: home.y + y * home.h },
       ...{ w: w * home.w, h: h * home.h },
@@ -360,7 +386,7 @@ export class Story {
     // The grains may fly beyond the column, so their canvas is as wide as the window.
     const beside = (this.on.canvas.clientWidth - this.stageElement.offsetWidth) / 2;
     const wide = (box: Box): Box => ({ ...box, x: box.x + beside });
-    const [added, dark, lit, asking] = this.pictures;
+    const [added, dark, lit] = this.pictures;
     const all = { x: 0, y: 0, w: 1, h: 1 };
     const [building, answering] = [part(TO_HOUSE, at), part(TO_AI, at)];
     const { canvas } = this.on;
@@ -376,18 +402,18 @@ export class Story {
       canvas.style.opacity = String(1 - soft([AI[0] + 0.03, AI[1]], at));
       const [from, to] = [wide(roomOf(ASSISTANT)), wide(answer)];
       const first = { of: lit!, ...ASSISTANT };
-      this.pour.draw(answering, from, first, to, { of: asking!, ...all }, 0.05, to.w * 0.14);
+      this.pour.draw(answering, from, first, to, { of: this.paper!, ...all }, 0.05);
     } else this.pour.clear();
   }
   /** The new plan leaves the phone, goes to its room, and comes back with the assistant. */
   private fly(at: number, phone: Box, room: Box, door: Box, answer: Box) {
     const { card, plan } = this.on;
+    const { list, cardBox } = this;
     const middle = ({ x, y, w, h }: Box) => ({ x: x + w / 2, y: y + h / 2, w });
     const isBack = at > (FLIGHT[1] + BACK[0]) / 2;
     const t = part(isBack ? BACK : FLIGHT, at);
-    const { list } = this;
     // In the air it is large enough to be read.
-    const large = clamp(phone.w * 1.05, 220, list.w * 0.62);
+    const large = clamp(phone.w, 210, list.w * 0.62);
     const row = middle({
       ...{ x: phone.x + plan.x * phone.w, y: phone.y + plan.y * phone.h },
       ...{ w: plan.w * phone.w, h: plan.h * phone.h },
@@ -402,20 +428,13 @@ export class Story {
         ? lerp(isBack ? from.w * 0.5 : from.w, large, step(0, isBack ? 0.5 : 0.28, t))
         : lerp(large, isBack ? to.w : to.w * 0.95, step(0.6, 1, t));
     const w = size;
-    const h = (w * plan.h * phone.h) / (plan.w * phone.w);
+    const scale = w / cardBox.w;
+    const h = cardBox.h * scale;
     const x = lerp(from.x, to.x, away) - w / 2;
     const y = lerp(from.y, to.y, away) - Math.sin(Math.PI * away) * list.h * 0.12 - h / 2;
-    const shown = t <= 0 || t >= 1 ? 0 : (isBack ? step(0, 0.15, t) : 1) * (1 - step(0.92, 1, t));
-    Object.assign(card.style, {
-      ...{ width: `${w}px`, height: `${h}px`, borderRadius: `${h * 0.28}px` },
-      ...{ transform: `translate(${x}px, ${y}px)`, opacity: String(shown) },
-    });
-    card.style.setProperty('--up', String(step(0, 0.25, t)));
-    const [wide, tall] = [w / plan.w, h / plan.h];
-    Object.assign((card.firstElementChild as HTMLElement).style, {
-      ...{ width: `${wide}px`, height: `${tall}px` },
-      transform: `translate(${-plan.x * wide}px, ${-plan.y * tall}px)`,
-    });
+    const shown = t <= 0 || t >= 1 ? 0 : step(0, 0.12, t) * (1 - step(0.92, 1, t));
+    card.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+    card.style.opacity = String(shown);
   }
   dispose() {
     this.stop.abort();
@@ -423,9 +442,15 @@ export class Story {
     this.near.disconnect();
     cancelAnimationFrame(this.frame);
     this.pour?.clear();
-    for (const reel of this.reels) reel.dispose();
+    this.reel.dispose();
     delete this.on.section.dataset.story;
-    for (const element of [...this.parts, ...this.words, ...this.heading.children, this.on.card])
+    for (const element of [
+      ...this.parts,
+      ...this.words,
+      ...this.heading.children,
+      ...this.lines,
+      this.on.card,
+    ])
       element.removeAttribute('style');
   }
 }
