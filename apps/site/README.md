@@ -22,6 +22,8 @@ pnpm --filter @tupa/site build   # writes dist/, which runs at any address
 
 Someone who has never heard of Tupa should know what it is before they read what is good about it: things lie scattered, then one sentence says what Tupa is, with the demo and Install. Then the real app, the server and the AI stand side by side. Only after that come where it lives, which AI, and more apps. The first screen has no buttons, because nobody can want something that has not been named yet.
 
+Nothing on the first screen says that the page goes on. Someone who arrives and does nothing for a moment is taken to the second screen, once. The other way was a sign that points down, which the owner did not want. Whoever scrolls, touches, presses a key, comes back or wants less motion is never moved. `src/scene/lead.ts` does this.
+
 ## The navigation
 
 Every page has the same one, `src/sections/Nav.tsx`: Apps, Install, Docs and the mark of GitHub. It marks the page someone is on, and nothing on the home page. On a phone it is at the bottom.

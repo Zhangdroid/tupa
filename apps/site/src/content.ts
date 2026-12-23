@@ -127,7 +127,7 @@ const en: Copy = {
   },
   demo: 'Try the demo',
   hero: {
-    before: ['*Photos* in one cloud.', '*Mail* in another.', '*Bills* in a third.'],
+    before: ['Your life,', 'scattered across', '*other people’s apps.*'],
     title: ['Your life,', 'under *your*', '*own roof.*'],
     lead: 'Tupa is *one place you own*, for all your apps and your AI. It runs on *your own server*.',
     ask: 'Try a question',
@@ -312,7 +312,7 @@ const zh: Copy = {
   },
   demo: '先试试演示',
   hero: {
-    before: ['*照片*在一个云里，', '*邮件*在另一个，', '*账单*又在第三个。'],
+    before: ['你的生活，', '散落在*别人的应用里。*'],
     title: ['你的生活，', '住进*自己的家。*'],
     lead: 'Tupa 是*属于你自己的地方*，应用和 AI 共用同一份数据，就装在*你自己的服务器*上。',
     ask: '试着问一句',

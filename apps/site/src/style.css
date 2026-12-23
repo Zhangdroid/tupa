@@ -187,13 +187,13 @@ html {
 .words > * {
   grid-column: 1;
 }
-/* First only a few words. What Tupa is comes next, with what to do about it. */
+/* First only a few words, in the middle of what lies around. `scatter` keeps their place free. */
 .before {
-  grid-row: 1 / 4;
-  align-self: center;
-}
-.after {
-  grid-row: 1;
+  position: absolute;
+  inset: 50svh 0 auto;
+  translate: 0 -50%;
+  text-align: center;
+  pointer-events: none;
 }
 .before,
 .after,
@@ -210,9 +210,9 @@ html {
 }
 .before {
   white-space: nowrap;
-  font-size: clamp(30px, 3.7vw, 58px);
-  line-height: 1.36;
-  letter-spacing: -0.025em;
+  font-size: clamp(30px, min(4.7vw, 9.4svh), 116px);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
 }
 .after > *,
 :is(.actions, .ask) > div {
@@ -863,10 +863,7 @@ html {
     right: var(--side);
     translate: none;
   }
-  /* The buttons stand at the bottom, by the thumb, where the first text was. */
-  .before {
-    align-self: end;
-  }
+  /* The buttons stand at the bottom, by the thumb. */
   .actions {
     grid-row: 3;
   }
@@ -881,7 +878,7 @@ html {
     max-width: 34em;
   }
   .before {
-    font-size: min(8.4vw, 54px);
+    font-size: min(8.4vw, 66px);
   }
   /* Here the words stand in front of the arch and its light. */
   .t-display {
@@ -1080,9 +1077,6 @@ html[data-awaits] {
   }
   html[lang='en'] h1 br:nth-of-type(2) {
     display: none;
-  }
-  .before {
-    font-size: 32px;
   }
   .after > p {
     margin-top: 10px;

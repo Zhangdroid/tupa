@@ -6,6 +6,7 @@ import { Headline } from './Headline';
 import { Lines, Words } from './Lines';
 import { expose } from '../scene/expose';
 import { Hero } from '../scene/hero';
+import { leadOn } from '../scene/lead';
 import { clamp, step } from '../scene/math';
 
 type Shown = { group: number } | { asked: number } | null;
@@ -47,17 +48,21 @@ export const HeroSection = () => {
   };
 
   useEffect(() => {
+    // Not `innerHeight`: it changes in the middle of a scroll when a phone hides its bars.
+    const screenHeight = () => (section.current!.offsetHeight - pin.current!.offsetHeight) / WAY;
+    // Halfway between the finished arch and the way in.
+    const lead = leadOn(() => ((BUILD[1] + ENTER) / 2) * screenHeight());
     const scene = new Hero(pin.current!, lang, {
       onPhase: setPhase,
       onDrawn: () => document.documentElement.setAttribute('data-drawn', ''),
+      onShown: () => lead.start(),
     });
     hero.current = scene;
     const remove = addScene(pin.current!, scene, scene.isLive);
     expose('__hero', scene);
     let night: boolean | undefined;
     const onScroll = () => {
-      // Not `innerHeight`: it changes in the middle of a scroll when a phone hides its bars.
-      const screen = (section.current!.offsetHeight - pin.current!.offsetHeight) / WAY;
+      const screen = screenHeight();
       const screens = Math.max(0, -section.current!.getBoundingClientRect().top / screen);
       const p = clamp((screens - ENTER) / INSIDE);
       scene.setScroll(clamp((screens - BUILD[0]) / (BUILD[1] - BUILD[0])), p);
@@ -92,6 +97,7 @@ export const HeroSection = () => {
     };
     addEventListener('keydown', onKey);
     return () => {
+      lead.end();
       removeEventListener('scroll', onScroll);
       removeEventListener('resize', onScroll);
       removeEventListener('pageswap', onLeave);
@@ -124,11 +130,11 @@ export const HeroSection = () => {
             if (hit) openMemory(hit.memory, hit.index);
           }}
         />
-        {/* Both texts are always here, so they only fade. The buttons below them never move. */}
+        {/* Both texts are always here, so they only fade. */}
+        <p className="before" inert={phase === 1}>
+          <Lines of={words.before} />
+        </p>
         <div className="words">
-          <p className="before" inert={phase === 1}>
-            <Lines of={words.before} />
-          </p>
           <div className="after" data-fades inert={phase === 0}>
             <Headline as="h1" of={words.title} shown={phase === 1} />
             <p>

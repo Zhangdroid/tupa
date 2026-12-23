@@ -165,6 +165,24 @@ async function story() {
   await page.close();
 }
 
+/** Someone who does nothing is taken to the second screen, and whoever does something is not. */
+async function lead(press) {
+  const page = await browser.newPage({ viewport: { width: 700, height: 420 } });
+  await page.goto(origin);
+  await page.waitForSelector('html[data-drawn]', { state: 'attached' });
+  if (press) await page.keyboard.press('Shift');
+  const moved = page.waitForFunction(() => scrollY > innerHeight * 0.9, null, {
+    timeout: press ? 12_000 : 40_000,
+  });
+  const gone = await moved.then(
+    () => true,
+    () => false,
+  );
+  if (gone && press) problems.push('The first screen moves on although someone does something');
+  if (!gone && !press) problems.push('The first screen does not lead on to the second');
+  await page.close();
+}
+
 async function go({ from, press, colorScheme, slow }) {
   const where = `${from} to ${press}, ${colorScheme}${slow ? ', slow network' : ''}`;
   const context = await browser.newContext({
@@ -255,6 +273,8 @@ async function turns() {
 
 try {
   await story();
+  await lead(false);
+  await lead(true);
   await turns();
   for (const [from, press] of WAYS) await go({ from, press, colorScheme: 'light' });
   await stay('light');
