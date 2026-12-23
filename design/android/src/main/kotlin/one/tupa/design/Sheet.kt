@@ -29,6 +29,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -41,12 +42,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
 import kotlinx.coroutines.launch
+
+/** The system would lay a bar of its own color behind its three buttons. The sheet goes on there. */
+@Composable
+private fun ReachesTheEnd() {
+  val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+  SideEffect { window?.isNavigationBarContrastEnforced = false }
+}
 
 /**
  * A sheet to read or to change small things in at once. A pull, a tap beside it or back close it.
@@ -85,6 +95,7 @@ fun Sheet(
     },
   ) {
     OnGlass {
+      ReachesTheEnd()
       Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
         RoundButton(TupaIcon.Close, close, onClick = dismiss)
         Text(
@@ -149,6 +160,7 @@ fun CoverSheet(
     dragHandle = null,
   ) {
     OnGlass {
+      ReachesTheEnd()
       var height by remember { mutableIntStateOf(0) }
       val bar = with(LocalDensity.current) { 72.dp.roundToPx() }
       val gone by remember { derivedStateOf { height > 0 && scroll.value > height - bar } }
@@ -232,6 +244,7 @@ fun <T> LongChoice(
     dragHandle = null,
   ) {
     OnGlass {
+      ReachesTheEnd()
       Column(Modifier.fillMaxHeight(0.9f).imePadding()) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 10.dp)) {
           RoundButton(TupaIcon.Close, close, onClick = dismiss)

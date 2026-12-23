@@ -135,16 +135,30 @@ async function look({ app, locale, photos, colors }) {
   /** Waits until nothing moves or changes its size any more. */
   const settle = () =>
     page.evaluate(async () => {
+      // A busy computer draws a frame now and then. Between two of them everything stands still, also a
+      // button on its way to its place, so time alone says nothing: frames have to pass as well.
+      const frame = () => new Promise((done) => requestAnimationFrame(done));
+      const isMoving = () =>
+        document
+          .getAnimations()
+          .some(
+            ({ playState, effect, timeline }) =>
+              playState === 'running' &&
+              timeline === document.timeline &&
+              Number.isFinite(effect.getComputedTiming().endTime),
+          );
+      const until = performance.now() + 15000;
       let last = '';
-      for (let turn = 0, same = 0; turn < 25 && same < 2; turn++) {
+      for (let same = 0; same < 2 && performance.now() < until;) {
         await new Promise((done) => setTimeout(done, 80));
+        for (let i = 0; i < 3; i++) await frame();
         const now = [...document.querySelectorAll('body *')]
           .map((element) => {
             const { x, y, width, height } = element.getBoundingClientRect();
             return [x, y, width, height].map(Math.round).join();
           })
           .join(';');
-        same = now === last ? same + 1 : 0;
+        same = now === last && !isMoving() ? same + 1 : 0;
         last = now;
       }
     });
@@ -382,7 +396,7 @@ const seconds = Math.round((performance.now() - began) / 1000);
 console.log(`Looked at ${seen.size} screens in ${sizes.length} sizes, ${seconds} s.`);
 for (const { rule, text, detail, places } of found.values()) {
   const [first, ...rest] = places;
-  console.log(`\n${rule}: “${text}”${detail ? `, ${detail}` : ''}`);
+  console.log(`\n${rule}: “${text}”${detail ? `. ${detail}` : ''}`);
   console.log(`  ${first}${rest.length ? ` and ${rest.length} more` : ''}`);
 }
 if (found.size) {

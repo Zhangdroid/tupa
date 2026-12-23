@@ -69,7 +69,7 @@ export const Quality = () => {
   ).length;
   return (
     <>
-      <Page title={quality.title} lead={quality.lead} tab={quality.parts} lit part="quality">
+      <Page title={quality.title} lead={quality.lead} tab={quality.parts} lit>
         {last ? <State run={last} /> : !runs?.length && <Waiting of={runs} none={none} />}
         {runs && <FilmRow runs={runs} />}
         {last && (

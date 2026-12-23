@@ -1,12 +1,13 @@
 import { IconButton, SearchField, Sheet } from '@tupa/controls';
+import { useRouter } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, repository } from '../built';
 import { useCopy } from '../content';
 import { entriesOf, find } from '../find';
-import { go } from '../router';
 
 export const Search = () => {
   const { search: words } = useCopy();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [asked, setAsked] = useState('');
   const field = useRef<HTMLInputElement>(null);
@@ -31,7 +32,7 @@ export const Search = () => {
   }, [open]);
   const leave = (href: string) => {
     setOpen(false);
-    go(href);
+    router.history.push(href);
   };
   return (
     <>

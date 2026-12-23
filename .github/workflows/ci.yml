@@ -1,9 +1,11 @@
-# Runs only on demand. Run `pnpm verify` before each push. report.yml runs by itself on main.
-# Start this for a release, or for a check that your machine cannot run:
+# Checks each pull request, before it reaches main. After a push to main, report.yml runs everything.
+# It can also be started for a check that your machine cannot run:
 # Actions > CI > Run workflow, then choose the branch.
+# Only standard runners: they cost nothing in a public repository, larger ones do.
 name: CI
 
 on:
+  pull_request:
   workflow_dispatch:
     inputs:
       scope:
@@ -15,16 +17,17 @@ on:
 permissions:
   contents: read
 
+# A newer commit takes the place of the one before.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  # One job, because GitHub rounds every job up to a full minute and each one repeats the setup.
+  # One job, because each one repeats the setup.
   verify:
     name: Verify
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,4 +41,4 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y restic poppler-utils
-      - run: pnpm verify ${{ inputs.scope != 'changed' && format('--{0}', inputs.scope) || '' }}
+      - run: pnpm verify ${{ inputs.scope && inputs.scope != 'changed' && format('--{0}', inputs.scope) || '' }}

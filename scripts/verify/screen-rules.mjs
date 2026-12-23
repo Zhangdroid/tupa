@@ -241,7 +241,14 @@ export function findProblems({ end = false } = {}) {
       if (!over || over.contains(element) || element.contains(over)) continue;
       const cover = pinned(parents(over));
       if (cover && !cover.contains(element)) {
-        add('Hidden under what floats, at the end of the page', element);
+        const { scrollY, innerHeight } = window;
+        const left = document.documentElement.scrollHeight - scrollY - innerHeight;
+        const by = `${over.tagName.toLowerCase()}.${over.getAttribute('class') ?? ''}`;
+        add(
+          'Hidden under what floats, at the end of the page',
+          element,
+          `By ${by} at ${Math.round(x)}, ${Math.round(y)}, with ${Math.round(left)} pixels left to scroll`,
+        );
         break;
       }
     }

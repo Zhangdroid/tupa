@@ -8,7 +8,7 @@ export const Runs = () => {
   const { runs: words, none, quality } = useCopy();
   const runs = useRuns();
   return (
-    <Page title={words.title} lead={words.lead} tab={quality.runs} part="runs">
+    <Page title={words.title} lead={words.lead} tab={quality.runs}>
       {runs?.length ? (
         <ul className="board runs">
           {runs.map((run) => (

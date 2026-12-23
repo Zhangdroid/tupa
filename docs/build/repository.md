@@ -54,7 +54,7 @@ The `compose*.yaml` files and the `Dockerfile` run the service in a container. [
 
 ## Check a change
 
-Run this before every push. GitHub does the same on its own after each push to `main` and shows the result on [dev.tupa.one](../testing/dev-site.md). A pull request starts nothing there.
+Run this before every push. GitHub does the same on its own after each push to `main` and shows the result on [dev.tupa.one](../testing/dev-site.md). A pull request gets the checks that match it from [CI](../../.github/workflows/ci.yml).
 
 ```sh
 pnpm verify                  # the checks that match the change
@@ -66,7 +66,9 @@ It compares the working tree with `origin/main`, so fetch first. Every change ge
 
 The last lines name the checks that could not run, with the reason. They need Docker, `restic`, `poppler-utils`, Chrome or the full Git history. The installer check uses the last commit, so commit before the final run.
 
-[CI](../../.github/workflows/ci.yml) runs the same command when someone starts it: Actions, CI, Run workflow. Use it for a release, or when a check that matters could not run locally.
+To run one side or everything on GitHub, start CI by hand: Actions, CI, Run workflow. Use it for a release, or when a check that matters could not run locally. Use only standard runners in a workflow. They cost nothing in a public repository, larger ones do.
+
+`pnpm main-status` says whether `main` is sound. When it is not, it names what failed and every commit since everything passed. Whoever pushes looks about half an hour later, and mends or takes back what they broke. Nothing is released before.
 
 ## Develop and deploy
 

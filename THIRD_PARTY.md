@@ -22,4 +22,4 @@ The Android apps use libraries from Google, JetBrains, Square and Coil, all unde
 
 Packages from npm keep their own licenses. Nearly all are MIT, Apache 2.0, BSD or ISC. One is LGPL 3.0: [libheif-js](https://www.npmjs.com/package/libheif-js), which reads HEIC photos in the browser. It is used unchanged and loads as a separate worker.
 
-Maps are drawn by [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) in the browser, under BSD 3-Clause, and by [MapLibre Native](https://github.com/maplibre/maplibre-native) on iPhone, under BSD 2-Clause.
+Maps are drawn by [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) in the browser, under BSD 3-Clause, and by [MapLibre Native](https://github.com/maplibre/maplibre-native) on iPhone and Android, under BSD 2-Clause.

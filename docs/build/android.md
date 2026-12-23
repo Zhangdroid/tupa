@@ -15,11 +15,28 @@ Android apps are native: Kotlin and Jetpack Compose, for Android 11 and later. T
 
 ## What works so far
 
-All of Trip except speech, a model that reads along, exact weather for days beyond the forecast, "People on this server" for administrators, and links and files that carry a trip. `pnpm new-app` does not make an Android app yet.
+All of Trip except speech, a model that reads along, exact weather for days beyond the forecast, "People on this server" for administrators, and links and files that carry a trip.
 
 An invitation opens the app with `tupa-trip://join`. The page `/join` offers this on an iPhone only, until people can install the Android app.
 
 The map needs the engine of MapLibre, which exists on a phone and an emulator only. In the tests the signs lie on plain paper.
+
+## Start another app
+
+`pnpm new-app` writes one, in `android/` beside `ios/`: first pages, sign-in, a list, a form, settings, samples and tests. It works at once. Android allows no hyphens in names, so `daily-notes` is `one.tupa.dailynotes` there, and its records keep the names of the web. Replace the icon in `app/src/main/res/drawable`, which is `icon_arch.xml` in color and `icon_outline.xml` in one color.
+
+| Need                                                | From `:tupa-ui` and `:tupa-design`                                  |
+| --------------------------------------------------- | ------------------------------------------------------------------- |
+| The frame, records of whoever is signed in, samples | `AppFrame`, `AppSession`, `AppInfo`                                 |
+| First pages, then the sign-in and the scanner       | `Onboarding`                                                        |
+| The mark, the avatar, all settings                  | `Brand`, `AccountButton`, `SettingsSheet`                           |
+| Words, days and hours in the language of the person | `LocalSpeech`                                                       |
+| Forms, sheets, the plus, a notice with Undo         | `FormSheet`, `FormGroup`, `DayRow`, `Sheet`, `Plus`, `LocalNotices` |
+| Cities, places, photos, weather, sights and rates   | `World`, in `LocalOpen.current.world`                               |
+| Inviting people, and joining                        | `InvitationSheet`, `JoinSheet`                                      |
+| A map                                               | `TupaMap`, in `:tupa-map`                                           |
+
+A page over a photo stands inside `OnPhoto`. Several pages use Navigation 3, as [Screens.kt](../../apps/trip/android/app/src/main/kotlin/one/tupa/trip/Screens.kt) does.
 
 ## Build and test
 

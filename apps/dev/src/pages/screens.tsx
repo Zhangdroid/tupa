@@ -18,7 +18,7 @@ export const Screens = () => {
   const shown = run?.screens.filter((one) => one.size === size && one.scheme === scheme) ?? [];
   const apps = [...new Set(shown.map(({ app }) => app))];
   return (
-    <Page title={words.title} lead={words.lead} tab={quality.screens} part="screens">
+    <Page title={words.title} lead={words.lead} tab={quality.screens}>
       <div className="choices">
         <Segmented
           aria-label={words.size}

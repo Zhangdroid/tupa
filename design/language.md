@@ -33,6 +33,7 @@ If a screen needs something that is not here, first try to do without it. If it 
 - **Owner.** Light mode is a warm gray page, not white.
 - Materials are page, ink, stone and light. Use the tokens. `cool` and `warm` are only for a value that is cold or hot, see [small details](#small-details). A color outside them needs a reason written next to it.
 - **Owner.** Two things bring colors of their own, because the color says which one it is. A card for a flight or a train has the sky of the hour it leaves. Each person has one soft color behind their face, the same on every screen. Neither goes on text or controls, and nothing else takes them.
+- **Owner.** Code is in color wherever it is shown: names in the green of the stone, text in the warm of the lamp, and numbers and words of the language in two quiet colors of their own. Signs and comments step back. The same four stand for the same things in every language of code.
 - Every text reaches 4.5:1 in light and dark, also when it is faded. Check dark mode with the system set to light, and the other way round.
 
 ## Decoration

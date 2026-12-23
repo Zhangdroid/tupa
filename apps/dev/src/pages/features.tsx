@@ -14,7 +14,7 @@ export const Features = () => {
   const { features: words, quality } = useCopy();
   const runs = useRuns();
   return (
-    <Page title={words.title} lead={words.lead} tab={quality.features} part="features">
+    <Page title={words.title} lead={words.lead} tab={quality.features}>
       {!runs && <Waiting of={runs} />}
       {runs &&
         repository.features.map(({ app, features }) => {

@@ -31,13 +31,14 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlin.math.abs
 import one.tupa.app.Face
+import one.tupa.app.LocalNotices
 import one.tupa.app.LocalOpen
 import one.tupa.app.PersonLook
 import one.tupa.design.Card
 import one.tupa.design.FittingText
 import one.tupa.design.Icon
-import one.tupa.design.SoftButton
 import one.tupa.design.Smooth
+import one.tupa.design.SoftButton
 import one.tupa.design.Tupa
 import one.tupa.design.TupaIcon
 import one.tupa.design.TupaTokens
