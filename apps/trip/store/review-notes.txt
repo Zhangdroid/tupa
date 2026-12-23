@@ -3,7 +3,7 @@ WHAT CHANGED IN 2.0.1
 - New and optional: "Ask Tupa", an assistant.
 
 THE ASSISTANT (optional, off until someone sets it up)
-The person chooses the provider in the settings and enters their own key. Before they save it, the same page names the address that receives data and says what is sent: their questions, the records needed to answer them and the lines that fill a form. Holding the button to remove it turns it off. The developer receives nothing and sells nothing. The assistant only suggests changes, and nothing is saved before the person agrees. The test server has no assistant set up.
+The person chooses the provider in the settings and enters their own key. Before they save it, the same page names the address that receives data and says what is sent: their questions, the records needed to answer them and the lines that fill a form. Holding the button to remove it turns it off. The developer receives nothing and sells nothing. The assistant only suggests changes, and nothing is saved before the person agrees. Whoever runs a server can also turn on a small model from Cloudflare for its users. The app then names Cloudflare, says what is sent and asks for consent before the first question, and the settings can turn it off again. The test server has no model, so the home page shows no assistant there. The setup page can be seen in the settings under "Ask Tupa".
 
 WHY THE APP ASKS FOR A SERVER AND AN ACCOUNT
 Tupa is free, open-source software (https://github.com/Zhangdroid/tupa) that people run on their own server. We host no user data and have no central account. Signing in connects the app to the place where this person's trips are stored. Without it there is nothing to sync, share or restore. No purchase is needed or offered.
@@ -21,7 +21,7 @@ THINGS TO TRY
 - Open the Kyoto trip and scroll through the days. Tap a plan for its details and directions.
 - Tap the plus and type: dinner tomorrow at 7 pm. Saying it asks for the microphone and speech recognition. Speech becomes text on the iPhone.
 - Turn on airplane mode, change a plan, and turn it off again. The change is sent.
-- Delete the account: tap the picture at the top right, then "Your data", then "Delete account". Please try this last, because it removes the test account.
+- Delete the account: tap the picture at the top right, then "Copy or delete", then "Delete account". Please try this last, because it removes the test account.
 
 PERMISSIONS
 Camera: only to scan a sign-in code shown on a computer. Microphone and speech: only for adding by voice.

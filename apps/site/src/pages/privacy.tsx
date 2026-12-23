@@ -73,7 +73,9 @@ const en: Text = {
               DeepSeek or a model of your own in the settings. It can read everything you keep in
               Tupa. Your question and the records it needs go to the model you chose. It saves
               nothing until you agree. Your key is stored encrypted, and conversations stay on your
-              server until you delete them.
+              server until you delete them. Whoever runs the server can also turn on a small model
+              from Cloudflare for everyone on it. Then the app says what Cloudflare gets and asks
+              you before it sends anything.
             </li>
             <li>
               <b>Claude, ChatGPT and other assistants</b> can use only what you allow when you
@@ -355,7 +357,8 @@ const zh: Text = {
             <li>
               <b>应用里的助手</b>：你在设置里选好 Anthropic、OpenAI、DeepSeek
               或自己的模型后才会开启。它能读到你存在 Tupa
-              里的全部内容。你的问题和回答需要的记录会发给你选的模型。你同意之前，它什么都不会保存。你的密钥加密存放，对话留在你的服务器上，直到你删除。
+              里的全部内容。你的问题和回答需要的记录会发给你选的模型。你同意之前，它什么都不会保存。你的密钥加密存放，对话留在你的服务器上，直到你删除。运行服务器的人也可以为所有人打开
+              Cloudflare 的一个小模型。这时应用会先说明 Cloudflare 会收到什么，征得你同意后才发送。
             </li>
             <li>
               <b>Claude、ChatGPT 等助手</b>

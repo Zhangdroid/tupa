@@ -1,3 +1,3 @@
 NSCameraUsageDescription = "Escanea el código de tu ordenador para iniciar sesión.";
 NSMicrophoneUsageDescription = "Di un plan o un gasto en lugar de escribirlo.";
-NSSpeechRecognitionUsageDescription = "Lo que dices se convierte en texto en este iPhone. No se envía a ningún sitio.";
+NSSpeechRecognitionUsageDescription = "Tu voz se convierte en texto en este iPhone. El sonido no se envía a ningún sitio.";

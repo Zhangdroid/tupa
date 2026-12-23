@@ -1,3 +1,3 @@
 CFBundleDisplayName = "Tupa";
 NSCameraUsageDescription = "扫描电脑上的二维码来登录。";
-NSSpeechRecognitionUsageDescription = "你说的话在这台 iPhone 上变成文字，不会发送到别处。";
+NSSpeechRecognitionUsageDescription = "语音在这台 iPhone 上变成文字，声音不会发送到别处。";
