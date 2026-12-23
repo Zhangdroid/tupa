@@ -59,7 +59,7 @@ The metadata protocol is deliberately narrower. Version 1 needs SQLite-compatibl
 
 ## What a host says about itself
 
-The administrator sees [how the server is doing](../operate/server-status.md). An entry point adds what only it knows as `host` of its [Platform](../../server/core/platform.ts): the name of the `place`, `disk()` where a disk can fill up, and `included`, the bytes a free plan covers. An adapter for metadata or files may carry a `name`, and one for metadata a `size()`. All of it is optional.
+The administrator sees [how the server is doing](../operate/server-status.md). An entry point adds what only it knows as `host` of its [Platform](../../server/core/platform.ts): the name of the `place`, and `disk()` where a disk can fill up. An adapter for metadata or files may carry a `name` and `included`, the bytes a free plan covers. One for metadata may have a `size()`, and one for files a [`limit()`](#installation-policy). All of it is optional.
 
 ## Models
 
@@ -95,7 +95,7 @@ Run `pnpm check`, `pnpm test`, `node --test scripts/start/start.test.mjs scripts
 
 Each installation supplies its own storage and credentials. A zone controls sharing within that installation. See the [isolation tests](../../server/core/extensions.test.ts).
 
-The optional host policy sets `initialQuotaBytes` for new users (default 1 GiB). Existing users retain their quotas. The `authorizeTask` hook can reject a model call based on the task, profile alias and whether the call is remote without seeing the prompt, assets or credentials.
+New users get a quota of 1 GiB, and those who joined by an invitation 200 MiB. The administrator is held back only by the storage, as far as its adapter knows a `limit()`: the free space of a local disk less 2 GB, or 9 GB in R2, which stays below the free amount. An S3 store has no such answer, so the quota applies there. The optional host policy sets `initialQuotaBytes` for new users instead. It then holds for the administrator too. Existing users retain their quotas. The `authorizeTask` hook can reject a model call based on the task, profile alias and whether the call is remote without seeing the prompt, assets or credentials.
 
 ## Local vector index
 
