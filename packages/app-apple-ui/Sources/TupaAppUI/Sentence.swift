@@ -110,7 +110,9 @@
         var x = line.width
         if let last = line.items.last {
           x += gap(after: last.index)
-          if x + whole > width {
+          // The width of the widest line comes back here, and adding it up in another order may give
+          // a hair more.
+          if x + whole > width + 0.5 {
             result.append(Line())
             (line, x) = (Line(), 0)
           }
