@@ -23,6 +23,10 @@ tags:
 - assertVisible:
     text: 5 added
     label: Everything is there
+# The page counts again a moment later, and each new kind gets its button and its window then.
+- assertVisible:
+    text: All 5
+    label: Each kind has its button with a number
 - tapOn:
     text: Videos.*
     label: Look only at the films
