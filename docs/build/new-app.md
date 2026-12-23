@@ -89,6 +89,7 @@ Follow the [design language](../../design/language.md). It is the only place for
 - Decoration comes from `Ground`, `Niche` and `Trail` in `@tupa/controls`. Text sizes come from the classes `t-display` to `t-small`.
 - A form asks for as little as possible and guesses the rest. Guesses can be changed.
 - Pages change as described under [Change pages](../../design/README.md#change-pages). Put `data-page` on the words of each screen, and use `useArrival` for content that changes inside one. The picture keeps moving by itself.
+- Every page that matters answers its question at a glance, with a picture that carries the answer. Before you build one, write down what people come to see on it. If they would have to open a line or a sheet to know it, choose another form. `/data`, `/server` and `/settings` of the home app are examples.
 - An empty screen says what belongs there and offers to add it.
 - What scrolls fades out behind the dock. `Dock` does this on both platforms.
 

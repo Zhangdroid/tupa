@@ -64,6 +64,18 @@ const en = {
         city: 'City',
       },
     },
+    glance: {
+      title: 'Readable at a glance',
+      text: 'The picture carries what people came to see. How a thing stands never waits behind a tap.',
+      yes: 'Each small light is one thing, and the open window is lit.',
+      no: 'Every line has to be opened to learn how it stands.',
+      windows: [
+        ['Devices', '3 signed in'],
+        ['Keys', '2 in use'],
+        ['Assistants', 'None yet'],
+        ['People', 'You and Mia'],
+      ],
+    },
     details: {
       title: 'A small detail that makes you smile',
       text: 'Every app has one or two. It says something true about this place or this moment, in the words of a friend. It moves once, and again when you reach for it.',
@@ -264,6 +276,18 @@ const zhHans: Words = {
         coast: '海岸',
         city: '城市',
       },
+    },
+    glance: {
+      title: '一眼就能看懂',
+      text: '画面本身就说出人们想知道的事。一样东西现在怎么样，不用点开才知道。',
+      yes: '一点光就是一样东西，打开的那扇窗亮着。',
+      no: '每一行都要点开，才知道现在怎么样。',
+      windows: [
+        ['设备', '3 台已登录'],
+        ['钥匙', '2 把在用'],
+        ['助手', '还没有'],
+        ['成员', '你和 Mia'],
+      ],
     },
     details: {
       title: '让人会心一笑的小细节',

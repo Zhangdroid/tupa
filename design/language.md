@@ -60,6 +60,8 @@ A page should not look bare, and its decoration must come from the house. There 
 - The light of a scene comes from the upper right. Edges catch it, corners stay dark, and a lamp or the low sun warms what is near. The shared code does this, so a new scene only says what its surfaces are made of.
 - A surface is closed. The page never shines through it, and only its rim crumbles into finer grain.
 - A picture may measure something, such as the space that is used. Then every grain counts the same and the number stands beside it in words. `Heap` does this on the page of the server.
+- When people count or choose among things that belong to them, such as what is kept, what an assistant may see or who has a key, show them as the windows of a house. `Wall` does this: a window is lit when it is chosen or open, each thing behind it is one small light, and its state stands below in words. With `door` it is the entrance that opens as someone comes nearer to being let in. The words and buttons on it are real ones. One wall on a page, and none where a photo is.
+- **Owner.** A strong picture never makes a page slow. It draws only while something changes and it is in sight, and it rests with reduced motion. `node scripts/verify/quiet.mjs` finds a page that keeps drawing.
 - One picture on a screen. It stands on the ground, with its light falling forward.
 - No grain lies below the ground, so the picture never covers the words under it. Pass the line to `Scene` as `ground`. The picture and the line move together when the page grows.
 - **Owner.** The light on the ground leans towards a mouse that comes near, and returns when it leaves. `Ground` does this by itself. It stays still with reduced motion and on touch screens.
@@ -124,6 +126,8 @@ A map shows the way through someone's days. It is paper that carries our signs, 
 ## Layout
 
 - **Owner.** Every page is finished, also setup and sign-in: the logo, a footer, and something worth looking at.
+- **Owner.** Every page that matters is as good as the first screen of the website and the page of the server. What people came to see is readable at a glance: how each thing stands, how much there is, and who can open it. None of it waits behind a tap or a sheet. The picture carries this information and is not a decoration beside it.
+- **Owner.** Both halves of a wide window have something to say. Words stand on one side and the picture on the other, or two columns of the same weight, and no half stays empty.
 - One main thing on a screen, with generous space around it. Prefer things on the page over boxes. A card is for something you act on or that moves as one.
 - **Owner.** Cards in a list that lead somewhere, such as the apps on the home page, all have the same height on every screen. The longest words set it. The names stand on one line across a row, and so do the icons. `pnpm check:screens` finds a card that differs.
 - **Owner.** A long list reads like the board of a station: one line for each thing, in the same columns, with the fact people look for first, such as the time, at the start. Notes, addresses and links wait one tap away. What is over keeps only its name.
@@ -231,8 +235,9 @@ One font, Tupa Rounded (our smaller version of WenYuan Rounded SC), for all lang
 4. Is every screen finished in light and dark, in English and Chinese, with a photo and without one, at each size under [Layout](#layout)? On a MacBook, are the title and the main cards in full view?
 5. Does moving in and out of it feel natural, and still work with reduced motion?
 6. Cover each note and hint. If the screen is as clear without it, delete it. Does any word touch a field, or a short name take two lines?
-7. Which small detail would make someone smile, and is it true?
-8. Read only the strong words. Do they carry the message?
-9. Put it next to the website and the home page. Do they look like one house?
+7. Look for three seconds, then look away. Can you say how things stand, without having opened anything?
+8. Which small detail would make someone smile, and is it true?
+9. Read only the strong words. Do they carry the message?
+10. Put it next to the website and the home page. Do they look like one house?
 
 Attach light and dark screenshots to the pull request, and name anything that is not covered here.
