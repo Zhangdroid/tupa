@@ -98,16 +98,25 @@ const watch = (stays) => {
   };
 };
 
-const isWhole = () =>
-  [...document.querySelectorAll('[data-view]')].every(
-    (view) => getComputedStyle(view).opacity === '1',
-  );
+/** What the page says. The address changes first, and the page once its code has arrived. */
+const wordsOf = () =>
+  [...document.querySelectorAll('[data-view]')].map((view) => view.textContent).join();
+const isWhole = () => {
+  const views = [...document.querySelectorAll('[data-view]')];
+  return views.length > 0 && views.every((view) => getComputedStyle(view).opacity === '1');
+};
+const isOther = (before) => {
+  const views = [...document.querySelectorAll('[data-view]')];
+  const words = views.map((view) => view.textContent).join();
+  return Boolean(words) && words !== before;
+};
 
 await page.goto(`${origin}/api/records`);
 await page.waitForSelector('.side [aria-current]');
 await page.waitForTimeout(800);
 for (const [press, to, ...stays] of STEPS) {
   const from = new URL(page.url()).pathname;
+  const before = await page.evaluate(wordsOf);
   await page.evaluate(watch, stays);
   if (press === 'back') await page.goBack();
   // Not with the pointer: it would scroll the page first.
@@ -117,6 +126,7 @@ for (const [press, to, ...stays] of STEPS) {
       .first()
       .evaluate((link) => link.click());
   await page.waitForFunction((from) => location.pathname !== from, from);
+  await page.waitForFunction(isOther, before, { timeout: 15_000 }).catch(() => {});
   await page.waitForTimeout(700);
   // A busy computer may take longer. A page that stays pale is reported below.
   await page.waitForFunction(isWhole, undefined, { timeout: 5000 }).catch(() => {});
