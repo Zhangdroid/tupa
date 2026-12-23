@@ -321,6 +321,23 @@ extension Record { fileprivate var fields: Payload { (try? JSON(encoding: self).
     #expect(uploads.added == 0)
   }
 
+  @Test func takesBackExactlyWhatARoundHasAdded() async throws {
+    let uploads = try uploads()
+    try uploads.add(file("%PDF-1"), name: "Old.pdf")
+    try await settle(uploads) { uploads.waiting == 0 }
+    let old = uploads.fresh
+    uploads.begin()
+    try uploads.add(file("%PDF-1"), name: "Old.pdf")
+    try uploads.add(file("%PDF-2"), name: "New.pdf")
+    try await settle(uploads) { uploads.waiting == 0 }
+    #expect(uploads.known == 1 && uploads.fresh.count == 1)
+    try await uploads.undo(uploads.fresh)
+    let left = server.state.withLock { state in
+      state.records.filter { $0.value["deleted"]?.bool != true }.map(\.key)
+    }
+    #expect(left == old)
+  }
+
   @Test func bringsADeletedFileBack() async throws {
     let uploads = try uploads()
     try uploads.add(file("%PDF-1"), name: "Ticket.pdf")

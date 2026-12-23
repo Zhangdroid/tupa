@@ -25,7 +25,7 @@ struct HomeScreen: View {
           VStack(spacing: 0) {
             header
             ServerNotice()
-            UploadCard(preparing: preparing)
+            UploadCard(preparing: preparing) { path.append(.bin) }
           }
           .transition(.opacity)
         }

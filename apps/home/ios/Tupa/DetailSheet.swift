@@ -456,6 +456,9 @@ private struct StateCard: View {
           name: t(record.deleted ? "item.deleted" : "item.changed"), value: words.moment(changed))
       }
       FactRow(name: t("item.versions"), value: versions ?? " ")
+      if item.record.fileType != nil, let folder = item.record.payload["folder"]?.string {
+        FactRow(name: t("item.folder"), value: folder)
+      }
       if let bytes = item.bytes { FactRow(name: t("item.size"), value: words.bytes(bytes)) }
     }
     .card()

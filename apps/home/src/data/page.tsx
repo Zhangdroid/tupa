@@ -64,6 +64,12 @@ export const DataPage = ({
 }) => {
   const { queue, uploads } = useUploads();
   const [edits, setEdits] = useState(0);
+  // Erasing makes room, so files that wait for it try again.
+  const isFull = useRef(false);
+  isFull.current = uploads.stopped === 'full';
+  useEffect(() => {
+    if (edits && isFull.current) queue?.resume();
+  }, [edits, queue]);
   const version = useSteady(uploads.changes, 2500) + edits;
   const onChange = useCallback(() => setEdits((count) => count + 1), []);
   const { overview, failed, retry } = useOverview(user, version);
@@ -180,7 +186,10 @@ export const DataPage = ({
           ))}
         {!filter.bin && <Ground />}
       </section>
-      <UploadPanel words={words} />
+      <UploadPanel
+        words={words}
+        {...(filter.bin ? {} : { onBin: () => onFilter({ bin: true }) })}
+      />
       {overview && filter.bin ? (
         <Bin
           overview={overview}

@@ -35,6 +35,8 @@ import TupaRecords
   public private(set) var added = 0
   /// Files that were on the server before.
   public private(set) var known = 0
+  /// The records of the added ones, to take exactly those back.
+  public private(set) var fresh: [String] = []
   public private(set) var failures: [Failure] = []
   public private(set) var stopped: Stop?
   /// Counts everything that has changed on the server, for the lists beside it.
@@ -93,7 +95,7 @@ import TupaRecords
   /// Starts a new count, unless files of the last round still wait. Call it once for everything that
   /// was chosen together: the first file can be on the server before the second one is read.
   public func begin() {
-    if open.isEmpty { (added, known) = (0, 0) }
+    if open.isEmpty { (added, known, fresh) = (0, 0, []) }
   }
 
   /// Takes a file over. It is moved when it can be, so give a copy of what must stay.
@@ -144,6 +146,15 @@ import TupaRecords
     (refused, failures) = ([:], [])
   }
 
+  /// Puts what a round has added into the bin. What was there before stays.
+  public func undo(_ records: [String]) async throws {
+    defer { changes += 1 }
+    for id in records {
+      try await server.create(
+        ["op": .string(uuid7()), "id": .string(id), "deleted": true], zone: zone)
+    }
+  }
+
   private func erase(_ item: Waiting) {
     try? FileManager.default.removeItem(at: note(item))
     try? FileManager.default.removeItem(at: file(item))
@@ -152,10 +163,15 @@ import TupaRecords
     tries[item.id] = nil
     open.removeAll { $0.id == item.id }
   }
-  private func finish(_ item: Waiting, isNew: Bool) {
+  private func finish(_ item: Waiting, fresh record: String?) {
     erase(item)
     leave(item)
-    if isNew { (added, changes) = (added + 1, changes + 1) } else { known += 1 }
+    guard let record else {
+      known += 1
+      return
+    }
+    fresh.append(record)
+    (added, changes) = (added + 1, changes + 1)
   }
   private func fail(_ item: Waiting, _ reason: Reason) {
     if reason == .refused {
@@ -239,7 +255,7 @@ import TupaRecords
         try await server.create(
           ["op": .string(item.op), "id": .string(before.id), "deleted": false], zone: zone)
       }
-      return finish(item, isNew: before.deleted)
+      return finish(item, fresh: before.deleted ? before.id : nil)
     }
     guard !isClosed else { throw CancellationError() }
     try await server.upload(data, as: hash, zone: zone)
@@ -261,7 +277,7 @@ import TupaRecords
         "op": .string(item.op), "id": .string(item.id), "type": .string(type.rawValue),
         "source": .string(source), "patch": .object(payload),
       ], zone: zone)
-    finish(item, isNew: true)
+    finish(item, fresh: item.id)
   }
 }
 

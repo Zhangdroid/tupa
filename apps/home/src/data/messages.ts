@@ -64,6 +64,7 @@ function build(language: string, own: typeof en) {
     waitsHint: web.offlineBody,
     isFull: strong('upload.full'),
     fullHint: (count: number) => say('web.fullBody', { count }),
+    binToo: upload.binToo,
     signedOut: upload.signedOut,
     addedToast: (added: number, known: number) =>
       !known
@@ -142,6 +143,7 @@ function build(language: string, own: typeof en) {
     versions: item.versions,
     versionCount: (count: string) => say('web.versions', { count }),
     size: item.size,
+    folder: item.folder,
     isPrivate: who.private,
     isPrivateButAssistant: who.privateButAssistant,
     can: { edit: who.edit, view: who.view, suggest: who.suggest, fields: who.part },

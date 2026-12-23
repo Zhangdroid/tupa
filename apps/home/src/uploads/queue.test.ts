@@ -105,6 +105,34 @@ describe('uploads', () => {
     expect(uploads.getSnapshot().added).toBe(1);
   });
 
+  it('takes back exactly what a round has added', async () => {
+    const { server, records } = fakeServer();
+    const uploads = open(server, memory().store);
+    await uploads.add([file('old')]);
+    await done(uploads);
+    await uploads.add([file('old'), file('new'), file('newer')]);
+    await done(uploads);
+    await uploads.undo(uploads.getSnapshot().fresh);
+    expect([...records].map(([source, { deleted }]) => [source, deleted])).toEqual([
+      ['upload:old', false],
+      ['upload:new', true],
+      ['upload:newer', true],
+    ]);
+  });
+
+  it('keeps the name of the folder that a file lay in', async () => {
+    const fake = fakeServer();
+    const push = vi.fn(fake.server.push);
+    const uploads = open({ ...fake.server, push }, memory().store);
+    await uploads.add([{ ...file('scan 1'), folder: 'House papers' }, file('alone')]);
+    await done(uploads);
+    const patches = push.mock.calls.map(([{ patch }]) => patch);
+    expect(patches.find((patch) => patch?.assetId === 'scan 1')).toMatchObject({
+      folder: 'House papers',
+    });
+    expect(patches.find((patch) => patch?.assetId === 'alone')).not.toHaveProperty('folder');
+  });
+
   it('waits for a connection and goes on with the same IDs after a restart', async () => {
     let online = false;
     const fake = fakeServer();

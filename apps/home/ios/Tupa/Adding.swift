@@ -132,8 +132,11 @@ private struct PhotoLibrary: UIViewControllerRepresentable {
     picker.delegate = context.coordinator
     let plain = UIViewController()
     plain.addChild(picker)
-    // Its check marks are white, so they need a color that is dark enough by day and by night.
-    picker.view.tintColor = UIColor(Color.stone)
+    // Its check marks are white and lie on this color, and its links are written in it.
+    picker.view.tintColor = UIColor { traits in
+      let stone = Color.stone
+      return UIColor(traits.userInterfaceStyle == .dark ? stone.mix(with: .white, by: 0.35) : stone)
+    }
     picker.view.frame = plain.view.bounds
     picker.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     plain.view.addSubview(picker.view)
@@ -187,6 +190,7 @@ nonisolated private enum PickedFile {
 /// How far the files are, and what became of those that did not make it.
 struct UploadCard: View {
   let preparing: Bool
+  let onBin: () -> Void
   @Environment(Uploads.self) private var uploads
   @Environment(Library.self) private var library
   @Environment(Toasts.self) private var toasts
@@ -201,7 +205,11 @@ struct UploadCard: View {
         VStack(alignment: .leading, spacing: 14) {
           if isBusy { status }
           if uploads.stopped == .full {
-            Button(t("home.retry")) { uploads.resume() }.buttonStyle(SoftButton())
+            HStack(spacing: 10) {
+              Button(t("nav.bin"), action: onBin)
+              Button(t("home.retry")) { uploads.resume() }
+            }
+            .buttonStyle(SoftButton())
           }
           if !uploads.failures.isEmpty { failures }
         }
@@ -212,17 +220,29 @@ struct UploadCard: View {
     }
     .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: isBusy)
     .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: uploads.failures)
+    // Erasing makes room, so files that wait for it try again.
+    .onChange(of: library.version) {
+      if uploads.stopped == .full { uploads.resume() }
+    }
     .onChange(of: isBusy) {
       guard !isBusy else { return }
       // The numbers of the page follow at once, together with the words that say it is done.
       library.changed()
       let (added, known) = (uploads.added, uploads.known)
-      if known == 0, added > 0 {
-        toasts.show(t("upload.done", ["count": added]))
-      } else if added == 0, known > 0 {
-        toasts.show(t("upload.known", ["count": known]))
-      } else if added > 0 {
-        toasts.show(t("upload.doneKnown", ["added": added, "known": known]))
+      if added == 0 {
+        if known > 0 { toasts.show(t("upload.known", ["count": known])) }
+        return
+      }
+      let done =
+        known == 0
+        ? t("upload.done", ["count": added])
+        : t("upload.doneKnown", ["added": added, "known": known])
+      let (uploads, library, toasts, fresh) = (uploads, library, toasts, uploads.fresh)
+      toasts.show(done, undoLabel: t("common.undo")) {
+        Task {
+          do { try await uploads.undo(fresh) } catch { toasts.show(t("bin.notMoved")) }
+          library.changed()
+        }
       }
     }
   }
@@ -233,7 +253,8 @@ struct UploadCard: View {
     let (title, detail) =
       switch uploads.stopped {
       case .offline: (t.pieces("upload.offline", count), t("upload.offlineBody"))
-      case .full: (t.pieces("upload.full"), t("upload.fullBody", count))
+      case .full:
+        (t.pieces("upload.full"), t("upload.fullBody", count) + words.gap + t("upload.binToo"))
       case .signedOut: (t.pieces("upload.signedOut"), t("upload.kept"))
       case nil:
         uploads.waiting == 0

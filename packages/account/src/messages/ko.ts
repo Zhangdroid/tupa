@@ -69,7 +69,7 @@ const messages: AccountMessages = {
   monday: '월요일',
   saturday: '토요일',
   sunday: '일요일',
-  data: '내 데이터',
+  data: '사본과 삭제',
   dataSummary: '사본을 저장하거나 모두 지우기',
   copyOfAll: '전체 사본',
   dataHint: '원본 파일도 들어 있고, 암호화되지 않아요.',

@@ -1,6 +1,8 @@
 export interface Picked {
   name: string;
   file: File;
+  /** The one it lay in, when a whole folder was dropped. Search finds it by this name. */
+  folder?: string;
 }
 
 /** Asks for any number of files. Has to run in a click. */
@@ -29,17 +31,17 @@ const readAll = async (folder: FileSystemDirectoryReader) => {
   }
 };
 
-async function filesIn(entry: FileSystemEntry): Promise<Picked[]> {
+async function filesIn(entry: FileSystemEntry, folder?: string): Promise<Picked[]> {
   // Such as .DS_Store, which nobody means to keep.
   if (entry.name.startsWith('.')) return [];
   if (entry.isDirectory) {
     const entries = await readAll((entry as FileSystemDirectoryEntry).createReader());
-    return (await Promise.all(entries.map(filesIn))).flat();
+    return (await Promise.all(entries.map((inner) => filesIn(inner, entry.name)))).flat();
   }
   const file = await new Promise<File>((resolve, reject) =>
     (entry as FileSystemFileEntry).file(resolve, reject),
   );
-  return [{ name: file.name, file }];
+  return [{ name: file.name, file, ...(folder ? { folder } : {}) }];
 }
 
 /** Everything that was dropped, also from inside folders. */

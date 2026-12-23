@@ -16,6 +16,7 @@ import { useEffect, useState } from 'react';
 import { factsOf, opensInBrowser, sniff } from './facts';
 import { fileTypes, type FileType } from './formats';
 import { readyPicture, saveAs } from './files';
+import { isFile } from '../uploads/refile';
 import { describeType, type Kind } from './kinds';
 import type { Reader } from './readers';
 import type { Words } from './words';
@@ -359,6 +360,9 @@ const Readable = ({
         <h3 className="t-heading">{text.state}</h3>
         <dl className="thd-facts">
           <Line label={text.where}>{location.host}</Line>
+          {isFile(record) && typeof record.payload.folder === 'string' && (
+            <Line label={text.folder}>{record.payload.folder}</Line>
+          )}
           <Line label={text.added}>{words.moment(record.createdAt)}</Line>
           <Line label={isDeleted ? text.deletedOn : text.changed}>
             {words.moment(Number(record.updatedAt.slice(0, 13)))}

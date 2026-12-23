@@ -69,7 +69,7 @@ const messages: AccountMessages = {
   monday: '星期一',
   saturday: '星期六',
   sunday: '星期日',
-  data: '你的資料',
+  data: '備份或刪除',
   dataSummary: '儲存一份，或者全部清除',
   copyOfAll: '全部內容的副本',
   dataHint: '包括原始檔案，沒有加密。',

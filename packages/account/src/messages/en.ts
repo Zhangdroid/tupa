@@ -67,7 +67,7 @@ const en = {
   monday: 'Monday',
   saturday: 'Saturday',
   sunday: 'Sunday',
-  data: 'Your data',
+  data: 'Copy or delete',
   dataSummary: 'Keep a copy, or erase it all',
   copyOfAll: 'A copy of everything',
   dataHint: 'With your original files, not encrypted.',
