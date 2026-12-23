@@ -1,14 +1,31 @@
-import { existsSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+/** What `respond` in server/web/apps.ts says about every file, for those that go out without it. */
+const headers = [
+  '/*',
+  '  X-Content-Type-Options: nosniff',
+  '  Referrer-Policy: no-referrer',
+  "  Content-Security-Policy: frame-ancestors 'none'",
+  ...['/assets/*', '/:app/assets/*'].flatMap((files) => [
+    files,
+    '  Cache-Control: public, max-age=31536000, immutable',
+  ]),
+  '',
+].join('\n');
 
 /** Adds the web apps built by build-web.mjs to a Wrangler configuration in server/. */
 export function addWebApps(config, root = '.', folder = 'dist/web') {
   if (!existsSync(join(root, folder, 'index.html'))) return;
+  writeFileSync(join(root, folder, '_headers'), headers);
   config.assets = {
     directory: `../${folder}`,
     binding: 'WEB',
-    // The Worker decides which file answers.
-    run_worker_first: true,
+    // Cloudflare hands out a file by its name, for free. Each question to a Worker counts, and all
+    // sites of an account share what its plan allows in a day. The Worker answers what is no file:
+    // the API, and an address inside an app.
+    run_worker_first: false,
+    // The offline worker keeps `/trip/index.html`. A redirect there could not open a page later.
     html_handling: 'none',
     not_found_handling: 'none',
   };

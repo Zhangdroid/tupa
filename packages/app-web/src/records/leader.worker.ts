@@ -8,6 +8,8 @@ import type { RecordStore, Snapshot } from './types';
 
 export type Request =
   | { kind: 'hello' }
+  /** Someone looks at this tab. It says so again and again, because a tab can vanish without a word. */
+  | { kind: 'watching' }
   | {
       kind: 'call';
       tab: string;
@@ -56,6 +58,9 @@ async function openDatabase(name: string): Promise<OfflineSQLite> {
   };
 }
 
+/** How long it holds that someone looks at a tab. The tabs say it every 20 seconds, see `browser.ts`. */
+const holds = 50_000;
+
 async function lead({ name, directory, types, user }: Start, channel: BroadcastChannel) {
   const leader = crypto.randomUUID();
   // The sign-in is a cookie shared by every Tupa app on this server.
@@ -70,18 +75,21 @@ async function lead({ name, directory, types, user }: Start, channel: BroadcastC
       return session;
     },
   );
+  let watched = Date.now();
   const store: RecordStore = replicaStore({
     db: await openDatabase(name),
     client,
     account: { origin: location.origin, accountId: user.id },
     directory,
     types,
+    isWatched: () => Date.now() - watched < holds,
   });
   const reply = (message: Reply) => channel.postMessage(message);
   const publish = () => reply({ kind: 'snapshot', leader, snapshot: store.getSnapshot() });
 
   channel.onmessage = async ({ data }: MessageEvent<Request>) => {
     if (data.kind === 'hello') return publish();
+    if (data.kind === 'watching') watched = Date.now();
     if (data.kind !== 'call') return;
     const { tab, id, method, args } = data;
     try {

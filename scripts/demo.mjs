@@ -29,22 +29,8 @@ if (action === 'deploy') {
 }
 execFileSync(process.execPath, ['scripts/build-web.mjs', '--demo'], { stdio: 'inherit' });
 addWebApps(config, '.', 'dist/demo');
-// Files go out without the Worker: each one would count as a request, and all sites of an account
-// share what its plan allows in a day. The Worker answers what is no file, such as the page of a trip.
-Object.assign(config.assets, { run_worker_first: false, html_handling: 'auto-trailing-slash' });
-// What `respond` in server/web/apps.ts says about every file.
-const lasts = '  Cache-Control: public, max-age=31536000, immutable';
-writeFileSync(
-  'dist/demo/_headers',
-  [
-    '/*',
-    '  X-Content-Type-Options: nosniff',
-    '  Referrer-Policy: no-referrer',
-    "  Content-Security-Policy: frame-ancestors 'none'",
-    ...['/assets/*', '/:app/assets/*'].flatMap((files) => [files, lasts]),
-    '',
-  ].join('\n'),
-);
+// Nothing here keeps pages for a time without a connection, so even they need no Worker.
+config.assets.html_handling = 'auto-trailing-slash';
 // Its own name, so that the settings of a real server stay as they are.
 const file = 'demo.wrangler.generated.json';
 writeFileSync(`server/${file}`, JSON.stringify(config));

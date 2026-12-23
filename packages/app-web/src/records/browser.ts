@@ -52,7 +52,13 @@ export function browserStore(options: {
       waiting.set(id, { resolve, reject });
       send({ kind: 'call', tab, id, method, args });
     });
+  // The leading tab may be another one, which cannot see whether anyone looks at this one.
+  const watch = () => {
+    if (document.visibilityState === 'visible') send({ kind: 'watching' });
+  };
+  const watcher = setInterval(watch, 20_000);
   const poke = () => {
+    watch();
     if (document.visibilityState === 'visible' && leader) void call('sync').catch(() => {});
   };
   addEventListener('online', poke);
@@ -78,6 +84,7 @@ export function browserStore(options: {
     file: (...args) => call('file', ...args),
     sync: () => call('sync'),
     async close() {
+      clearInterval(watcher);
       removeEventListener('online', poke);
       document.removeEventListener('visibilitychange', poke);
       listeners.clear();

@@ -19,8 +19,12 @@ const titles = (store: RecordStore) =>
 async function replica(types?: AppDeclarationInput['types']) {
   const { platform, client, transport } = await fixture();
   let online = true;
-  const flaky: typeof fetch = (url, init) =>
-    online ? transport(url, init) : Promise.reject(new TypeError('Failed to fetch'));
+  const asked: string[] = [];
+  const flaky: typeof fetch = (url, init) => {
+    if (!online) return Promise.reject(new TypeError('Failed to fetch'));
+    asked.push(new URL(url instanceof Request ? url.url : url).pathname);
+    return transport(url, init);
+  };
   const account = { origin: platform.origin, accountId: (await client.account()).id };
   const device = (db = sqliteDriver(new DatabaseSync(':memory:'))) =>
     replicaStore({
@@ -31,7 +35,7 @@ async function replica(types?: AppDeclarationInput['types']) {
       types,
       interval: 0,
     });
-  return { device, connect: (value: boolean) => (online = value) };
+  return { device, asked, connect: (value: boolean) => (online = value) };
 }
 
 describe.each([
@@ -111,6 +115,31 @@ describe('replica store', () => {
     await laptop.sync();
     await phone.sync();
     expect(titles(phone)).toEqual(['Kyoto', 'Pack']);
+    await Promise.all([phone.close(), laptop.close()]);
+  });
+
+  it('asks once when nothing is new, and then only for the zone with news', async () => {
+    const { device, asked } = await replica();
+    const [phone, laptop] = [device(), device()];
+    const { zoneId } = await phone.createZone('Trip', header);
+    const gone = await phone.createZone('Trip', header);
+    await phone.createZone('Trip', header);
+    await phone.write(gone.zoneId, [{ kind: 'remove', id: gone.id }]);
+    await phone.sync();
+    await laptop.sync();
+    await phone.sync();
+
+    asked.length = 0;
+    await phone.sync();
+    expect(asked).toEqual(['/v1/me/records']);
+    expect(phone.getSnapshot()).toMatchObject({ sync: 'synced', pending: 0 });
+
+    await laptop.write(zoneId, [{ kind: 'create', type: 'tupa.task', payload: { title: 'Pack' } }]);
+    await laptop.sync();
+    asked.length = 0;
+    await phone.sync();
+    expect(asked).toEqual(['/v1/me/records', '/v1/sync']);
+    expect(titles(phone)).toContain('Pack');
     await Promise.all([phone.close(), laptop.close()]);
   });
 

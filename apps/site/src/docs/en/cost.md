@@ -33,6 +33,7 @@ The free plan fits a person or a family. This is what it allows, and what we mea
 
 - **A payment method is needed** to turn on R2, the part that keeps files, also when you pay nothing.
 - **Files stay free.** Tupa stops taking files at 9 GB, before Cloudflare charges for them. If you use R2 for something else too, both count together.
+- **Requests are far from the limit.** Tupa itself uses 1,440 a day, once a minute, to keep the search up to date. Opening Trip took 11 in our test on the web, looking at a trip 4, adding something 5, and an hour with the page open about 180. Ten visits, ten new things and an hour of looking come to about 380. The phone apps ask more often while they are open.
 - **At the daily limits** nothing is charged. Tupa answers with errors until midnight UTC and then goes on.
 - **It may become $5 a month.** The free plan allows little computing time for each request, and Tupa sometimes takes more. In our tests Cloudflare let that pass. If it stops doing so, you need its paid plan.
 

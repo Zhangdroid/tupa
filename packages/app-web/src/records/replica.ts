@@ -22,6 +22,8 @@ export interface ReplicaOptions {
   types?: AppDeclarationInput['types'] | undefined;
   /** Milliseconds between background syncs. 0 turns them off. */
   interval?: number;
+  /** Whether someone looks at the records. Without anyone it asks for no news. */
+  isWatched?: () => boolean;
 }
 
 /** Which zones belong to someone else, kept on the device for a start without a connection. */
@@ -67,6 +69,7 @@ export function replicaStore({
   directory,
   types,
   interval = 30_000,
+  isWatched = () => true,
 }: ReplicaOptions): RecordStore {
   const zones = new Map<string, OfflineReplica>();
   const listeners = new Set<() => void>();
@@ -144,8 +147,12 @@ export function replicaStore({
     for (const listener of listeners) listener();
   };
 
+  /** Zones whose last sync did not get through. */
+  const troubled = new Set<string>();
+  /** Finds the zones of this app, and says where the server has got to in each. */
   const discover = async () => {
     let after: string | undefined;
+    let latest: Record<string, number> = {};
     do {
       const page = await client.ownedRecords(directory, {
         limit: 30,
@@ -154,6 +161,7 @@ export function replicaStore({
       });
       // Kept before the first record arrives, so that it never looks like a zone of this person.
       joined.add(page.zones ?? {});
+      latest = { ...latest, ...page.latest };
       for (const { zoneId } of page.items) {
         const scope = { ...account, zoneId };
         // They were removed and joined again.
@@ -164,6 +172,12 @@ export function replicaStore({
       }
       after = page.next ?? undefined;
     } while (after !== undefined);
+    return latest;
+  };
+  /** A zone that the server does not name was taken away, or is not there yet. */
+  const hasNews = (zoneId: string, replica: OfflineReplica, latest: Record<string, number>) => {
+    const { cursor, pending } = replica.status();
+    return pending > 0 || troubled.has(zoneId) || latest[zoneId] !== cursor;
   };
   /** The copy leaves the screen, with its photos. Edits that were not sent stay in the database, locked. */
   const lose = async (zoneId: string) => {
@@ -181,11 +195,14 @@ export function replicaStore({
   const pass = async () => {
     let state: SyncState = 'synced';
     try {
-      await discover();
+      const latest = await discover();
       for (const [zoneId, replica] of [...zones]) {
         if (closed) return;
+        if (!hasNews(zoneId, replica, latest)) continue;
         try {
+          troubled.add(zoneId);
           await replica.sync();
+          troubled.delete(zoneId);
         } catch (error) {
           if (
             joined.has(zoneId) &&
@@ -222,7 +239,14 @@ export function replicaStore({
       if (!interval || closed) return;
       // Browsers do not always say that the connection is back, and something waits to be sent.
       const waits = snapshot.sync === 'offline' && snapshot.pending > 0;
-      timer = setTimeout(() => void sync(), waits ? Math.min(interval, soon) : interval);
+      const look = () => {
+        if (isWatched() || snapshot.pending > 0) void sync();
+        else wait();
+      };
+      const wait = () => {
+        timer = setTimeout(look, waits ? Math.min(interval, soon) : interval);
+      };
+      wait();
     });
     return running;
   };

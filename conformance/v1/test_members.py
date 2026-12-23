@@ -46,6 +46,12 @@ class Members(Case):
         found = joiner.get("me/records?type=tupa.trip&shared=1")
         self.assertEqual([item["id"] for item in found["items"]], [self.header["id"]])
         self.assertEqual(found["zones"][self.zone]["role"], "edit")
+        # The last change of each zone that this person can open, and of no other.
+        self.assertEqual(found["latest"][self.zone],
+                         joiner.in_zone(self.zone).get("sync?limit=100")["cursor"])
+        self.assertNotIn(private, found["latest"])
+        self.assertNotIn(self.personal, found["latest"])
+        self.assertNotIn("latest", joiner.get("me/records?type=tupa.trip"))
         self.assertNotIn(self.zone, [zone["id"] for zone in joiner.get("zones")["items"]])
         joiner.in_zone(private).get("records", 404)
         joiner.in_zone(private).get("records/" + hidden["id"], 404)
@@ -54,6 +60,8 @@ class Members(Case):
         shared = joiner.in_zone(self.zone)
         added = shared.create("tupa.note", {"title": "Bring a map", "content": "Paper"})
         self.assertEqual(self.api.get("records/" + added["id"]), added)
+        news = joiner.get("me/records?type=tupa.trip&shared=1")["latest"][self.zone]
+        self.assertGreater(news, found["latest"][self.zone])
         shared.delete("records/" + self.header["id"], 403)
         for method, path, body in (("GET", "memory/status", None), ("GET", "export", None),
                                    ("POST", "zones/" + self.zone + "/invites",

@@ -580,16 +580,20 @@ export class TupaClient implements SyncProvider {
   }
   /**
    * Records of one type in every zone of this person. With `shared` also in the zones of others
-   * that they joined. `zones` then says which those are.
+   * that they joined. `zones` then says which those are. The first page also has `latest`, the last
+   * change of every zone, so that a device syncs only those with news. An older server leaves it out.
    */
   ownedRecords(type: string, page: { after?: string; limit?: number; shared?: boolean } = {}) {
     const params = new URLSearchParams({ type });
     if (page.after !== undefined) params.set('after', page.after);
     if (page.limit !== undefined) params.set('limit', String(page.limit));
     if (page.shared) params.set('shared', '1');
-    return this.json<{ items: CloudRecord[]; next: string | null; zones?: JoinedZones }>(
-      'me/records?' + params.toString(),
-    );
+    return this.json<{
+      items: CloudRecord[];
+      next: string | null;
+      zones?: JoinedZones;
+      latest?: Record<string, number>;
+    }>('me/records?' + params.toString());
   }
   /** Every zone of this account in numbers: what it holds, how much, and who else can open it. */
   async inventory() {

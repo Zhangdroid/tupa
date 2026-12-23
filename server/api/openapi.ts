@@ -704,6 +704,10 @@ export function openapi(app: CloudApp) {
                         items: { type: 'array', items: record },
                         next: { type: ['string', 'null'] },
                         zones: schema(joinedZones),
+                        latest: {
+                          type: 'object',
+                          additionalProperties: { type: 'integer', minimum: 0 },
+                        },
                       },
                     },
                   },

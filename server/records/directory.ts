@@ -26,6 +26,18 @@ export function ownerDirectory(me: CloudApp, db: DB) {
     requireThat(Object.values(c.req.queries()).every((values) => values?.length === 1));
     const { type, limit, after, shared } = query.parse(c.req.query());
     const { space, user } = c.get('principal');
+    // Read first: what is written after it only shows as news the next time. A device then asks for
+    // the zones that have some, instead of all of them.
+    const latest =
+      shared &&
+      !after &&
+      (await db.all<{ zone: string; seq: number | null }>(
+        `WITH joined AS (${joinedZone})
+         SELECT z.id AS zone,(SELECT max(seq) FROM changes WHERE zone=z.id) AS seq FROM zones z
+         WHERE z.space=? OR z.id IN (SELECT zone FROM joined)`,
+        user,
+        space,
+      ));
     // The page and its ownership labels must describe the same snapshot, even if
     // someone leaves during a read. A missing label means the reader owns the zone.
     const rows = await db.all<{
@@ -55,6 +67,9 @@ export function ownerDirectory(me: CloudApp, db: DB) {
     const last = items.at(-1);
     return c.json({
       ...(zones ? { zones } : {}),
+      ...(latest
+        ? { latest: Object.fromEntries(latest.map(({ zone, seq }) => [zone, seq ?? 0])) }
+        : {}),
       items,
       next: rows.length > limit && last ? last.zoneId + '.' + last.id : null,
     });
