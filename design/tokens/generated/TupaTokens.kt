@@ -35,6 +35,12 @@ object TupaTokens {
     val Shade = Pair(light = Color(0xFF0F1312), dark = Color(0xFF0F1312))
     val OnPhoto = Pair(light = Color(0xFFFBF9F3), dark = Color(0xFFFBF9F3))
     val Outline = Pair(light = Color(0x8016211E), dark = Color(0x66FFFFFF))
+    val MapPaper = Pair(light = Color(0xFFF5F0E5), dark = Color(0xFF1A211F))
+    val MapPanel = Pair(light = Color(0xFFFFFDF8), dark = Color(0xFF303A36))
+    val MapSign = Pair(light = Color(0xFF274A42), dark = Color(0xFFF3F1E9))
+    val OnMapSign = Pair(light = Color(0xFFFFFDF8), dark = Color(0xFF17201D))
+    val MapQuiet = Pair(light = Color(0xFFA9B0A4), dark = Color(0xFF4A5651))
+    val MapText = Pair(light = Color(0xFF5F5A4D), dark = Color(0xFFB5BEB8))
   }
 
   object Radius {

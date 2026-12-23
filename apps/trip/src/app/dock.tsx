@@ -7,6 +7,9 @@ import { useTrip, useTrips } from './trips';
 import { dayInView, DayRail } from '../plan/day-rail';
 
 export const tripViews = ['plan', 'ideas', 'money', 'list'] as const;
+/** The map lies over the plan. */
+export const pages = [...tripViews, 'map'] as const;
+export type PageName = (typeof pages)[number];
 export type TripViewName = (typeof tripViews)[number];
 
 /** One button to add things. It knows which trip and which part of it is open. On a trip, its days float beside it. */
@@ -41,6 +44,8 @@ export function AppDock() {
     },
   };
 
+  // The map takes the whole screen. The glass of the button would lie over it.
+  if (match?.search.view === 'map') return null;
   return (
     <>
       {inside && match?.search.view === 'plan' && <DayRail key={inside.record.id} trip={inside} />}

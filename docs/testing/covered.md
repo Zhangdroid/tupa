@@ -6,36 +6,37 @@ Two more checks need no list. `pnpm check:buttons` presses every button of the d
 
 ## Trip
 
-| Feature                                                              | Flow                   |
-| -------------------------------------------------------------------- | ---------------------- |
-| Start a trip with a place only                                       | new-trip               |
-| Add a plan, add an expense and split it                              | plan-and-split         |
-| Add a plan or an expense in one line, by hand or both                | add-in-one-sheet       |
-| Find a trip on a long home page                                      | find-a-trip            |
-| Say it instead, on a browser that has to get ready first             | say-it                 |
-| The microphone is refused                                            | say-refused            |
-| The browser never gets ready to listen                               | say-stuck              |
-| Rename a plan, copy a booking, delete                                | change-a-plan          |
-| Close a form by mistake and get the changes back                     | keep-an-edit           |
-| See the weather of each day, also of far and past days               | weather                |
-| Put an idea on a day, use the list, undo                             | ideas-and-list         |
-| Pay back what is owed                                                | settle-up              |
-| Take back a payment that was recorded by mistake                     | take-back-a-payment    |
-| Give a trip a photo of your own                                      | own-photo              |
-| Invite someone, who joins with an account of their own               | invite                 |
-| Send a copy                                                          | send-a-copy            |
-| Open and use it without a connection, find it on another phone later | offline                |
-| Change the language                                                  | language               |
-| Delete a trip, undo                                                  | delete-a-trip          |
-| Take a plan off its day, back to the ideas                           | move-a-plan            |
-| Move a plan straight to another day                                  | none                   |
-| Change the dates and the people of a trip                            | change-a-trip          |
-| Settle in one currency, type a rate                                  | settle-in-one-currency |
-| Open a copy that someone sent                                        | open-a-copy            |
-| Paste a link from an assistant                                       | paste-a-link           |
-| Look but not edit, leave a trip                                      | look-only              |
-| Take someone out of a trip                                           | take-someone-out       |
-| Look up a flight, search a photo                                     | none, needs keys       |
+| Feature                                                               | Flow                   |
+| --------------------------------------------------------------------- | ---------------------- |
+| Start a trip with a place only                                        | new-trip               |
+| Add a plan, add an expense and split it                               | plan-and-split         |
+| Add a plan or an expense in one line, by hand or both                 | add-in-one-sheet       |
+| Find a trip on a long home page                                       | find-a-trip            |
+| Say it instead, on a browser that has to get ready first              | say-it                 |
+| The microphone is refused                                             | say-refused            |
+| The browser never gets ready to listen                                | say-stuck              |
+| Rename a plan, copy a booking, delete                                 | change-a-plan          |
+| Close a form by mistake and get the changes back                      | keep-an-edit           |
+| See the weather of each day, also of far and past days                | weather                |
+| See the trip on a map by day, also plans and trips without a position | map                    |
+| Put an idea on a day, use the list, undo                              | ideas-and-list         |
+| Pay back what is owed                                                 | settle-up              |
+| Take back a payment that was recorded by mistake                      | take-back-a-payment    |
+| Give a trip a photo of your own                                       | own-photo              |
+| Invite someone, who joins with an account of their own                | invite                 |
+| Send a copy                                                           | send-a-copy            |
+| Open and use it without a connection, find it on another phone later  | offline                |
+| Change the language                                                   | language               |
+| Delete a trip, undo                                                   | delete-a-trip          |
+| Take a plan off its day, back to the ideas                            | move-a-plan            |
+| Move a plan straight to another day                                   | none                   |
+| Change the dates and the people of a trip                             | change-a-trip          |
+| Settle in one currency, type a rate                                   | settle-in-one-currency |
+| Open a copy that someone sent                                         | open-a-copy            |
+| Paste a link from an assistant                                        | paste-a-link           |
+| Look but not edit, leave a trip                                       | look-only              |
+| Take someone out of a trip                                            | take-someone-out       |
+| Look up a flight, search a photo                                      | none, needs keys       |
 
 ## Home
 

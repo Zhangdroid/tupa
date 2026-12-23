@@ -83,6 +83,18 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 - **Owner.** Name the photographer and the source in small text, with links, at the very end of the page that the photo belongs to. A home page with a card for each of them names nobody.
 - The place of a photo is reserved before it loads, and it fades in. **Owner.** It shifts a few pixels when the person tilts the phone, and stays still with reduced motion.
 
+## Maps
+
+A map shows the way through someone's days. It is paper that carries our signs, so it stays quieter than what lies on it.
+
+- One style for all apps, in `design/map`: warm paper by day, dark green at night, with parks and water as the only colors. Never the colors of a map service. It follows the phone also on a photo page, because it is a picture and no surface.
+- A sign is a green disc with the icon of the entry, above a dot at the exact place. The chosen one is larger and orange. Several in one place share a disc with their number.
+- A dotted line joins the entries of one day in their order. It never runs from one day to the next.
+- A page shows a still map as a card, with the number of places in words. A tap opens the whole map, with the days above and the entries as cards below.
+- The card never goes away because a position is missing. The app looks for the place by its name and says how many entries it could not find. Each of them opens to be completed. When it knows no place at all, the card is a line that says so, never an empty map.
+- Without a connection the signs and the line stay on plain paper.
+- Name OpenStreetMap on every map, and OpenFreeMap and OpenMapTiles on the whole one.
+
 ## Small details
 
 **Owner.** Every app has a few small human details that surprise a little. Plan them with the app, not at the end. In Trip these are a greeting that knows the hour of the place, the days that are left, the local time, and the temperature in a color from cold to warm.

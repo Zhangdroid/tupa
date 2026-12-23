@@ -97,7 +97,8 @@ extension StopInput {
     (details.people, details.status) = (draft.people, draft.status)
     self.init(
       title: draft.title, kind: draft.kind, day: day,
-      time: draft.time ?? (stays ? "15:00" : nil), endTime: draft.endTime ?? (stays ? "11:00" : nil),
+      time: draft.time ?? (stays ? "15:00" : nil),
+      endTime: draft.endTime ?? (stays ? "11:00" : nil),
       endDay: stays ? day?.adding(draft.nights ?? 1) : nil, place: draft.place, details: details)
   }
 }
@@ -234,6 +235,11 @@ extension RecordStore {
       ]
       payload["notes"] = filled(
         [input.place, input.notes].map(trimmed).filter { !$0.isEmpty }.joined(separator: "\n"))
+      let details = input.details ?? stop?.details
+      if let latitude = details?.latitude, let longitude = details?.longitude {
+        payload["location"] = ["lat": .double(latitude), "lng": .double(longitude)]
+      }
+      payload["address"] = filled(details?.address)
       if let idea {
         let unset = payload["notes"] == nil && idea.notes != nil ? ["notes"] : []
         try write(trip.zoneId, [.update(id: idea.id, payload, unset: unset)])
@@ -244,7 +250,17 @@ extension RecordStore {
       }
       return nil
     }
-    let payload = try Self.payload(input, day: day, trip.timeZone, before: stop)
+    var payload = try Self.payload(input, day: day, trip.timeZone, before: stop)
+    // An idea may know where it is. That still holds while it has its name and no other place.
+    if let idea, let latitude = idea.latitude, let longitude = idea.longitude,
+      filled(input.place) == nil, trimmed(input.title) == trimmed(idea.name),
+      var details = payload["itineraryV1"]?.object, details["latitude"] == nil
+    {
+      details["latitude"] = .double(latitude)
+      details["longitude"] = .double(longitude)
+      details["address"] = details["address"] ?? filled(idea.address)
+      payload["itineraryV1"] = .object(details)
+    }
     if let stop {
       let unset = ["end", "anytime"].filter {
         stop.record.payload[$0] != nil && payload[$0] == nil

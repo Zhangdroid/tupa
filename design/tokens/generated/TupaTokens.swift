@@ -35,6 +35,12 @@ public enum TupaTokens {
     public static let shade = Pair(light: 0xFF0F1312, dark: 0xFF0F1312)
     public static let onPhoto = Pair(light: 0xFFFBF9F3, dark: 0xFFFBF9F3)
     public static let outline = Pair(light: 0x8016211E, dark: 0x66FFFFFF)
+    public static let mapPaper = Pair(light: 0xFFF5F0E5, dark: 0xFF1A211F)
+    public static let mapPanel = Pair(light: 0xFFFFFDF8, dark: 0xFF303A36)
+    public static let mapSign = Pair(light: 0xFF274A42, dark: 0xFFF3F1E9)
+    public static let onMapSign = Pair(light: 0xFFFFFDF8, dark: 0xFF17201D)
+    public static let mapQuiet = Pair(light: 0xFFA9B0A4, dark: 0xFF4A5651)
+    public static let mapText = Pair(light: 0xFF5F5A4D, dark: 0xFFB5BEB8)
   }
 
   public enum Radius {

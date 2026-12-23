@@ -15,6 +15,7 @@ icons/
 fonts/          Tupa Rounded for the web and for native apps, the license and the scripts
 brand/          App icons: Tupa (light and dark) and Trip
 scenes/         Grain illustrations: six scenes for the web, and the same in C and Metal in scenes/native
+map/            Our map style by day and night, for the web and as the Swift package TupaMapStyle
 web/            The package @tupa/controls: React controls and the WebGL glass renderer
 android/        The Kotlin module :tupa-design: theme, buttons, fields, cards, sheets and motion
 apple/          The Swift package TupaUI: buttons, dock, forms and the place of a scene

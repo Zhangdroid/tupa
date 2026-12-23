@@ -39,7 +39,14 @@ export type StopRecord = Typed<{
   anytime?: boolean;
 }>;
 /** Somewhere to go or something to do without a day yet. */
-export type IdeaRecord = Typed<{ name: string; kind?: string; notes?: string }>;
+export type IdeaRecord = Typed<{
+  name: string;
+  kind?: string;
+  notes?: string;
+  /** Where it is, when an assistant knew. */
+  location?: { lat: number; lng: number };
+  address?: string;
+}>;
 export type PersonRecord = Typed<{
   name: string;
   emoji?: string;

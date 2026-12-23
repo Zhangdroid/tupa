@@ -41,10 +41,10 @@ struct Screens: View {
     .overlay(alignment: .bottomTrailing) {
       if !typing, plan?.readOnly != true {
         PlusButton(t("nav.add")) { router.form = addition(to: plan, among: trips) }
-        .environment(\.colorScheme, plan == nil ? scheme : .dark)
-        .environment(\.standsOnPhoto, plan != nil)
-        .padding(.trailing, plan == nil ? 20 : 16).padding(.bottom, 4)
-        .transition(reduceMotion ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
+          .environment(\.colorScheme, plan == nil ? scheme : .dark)
+          .environment(\.standsOnPhoto, plan != nil)
+          .padding(.trailing, plan == nil ? 20 : 16).padding(.bottom, 4)
+          .transition(reduceMotion ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
       }
     }
     .modifier(Dress(trips: trips.filter { !$0.readOnly }))
@@ -60,30 +60,7 @@ struct Screens: View {
     }
     .sheet(isPresented: $router.showsSettings) { TripSettings() }
     .sheet(item: $router.opened) { ImportSheet(link: $0) }
-    .sheet(item: $router.form) { form in
-      Group {
-        switch form {
-        case .trip(let plan): TripForm(plan: plan)
-        // A plan or an expense that is not there yet is added in the one sheet for that.
-        case .stop(let plan, let day, nil, nil, let time):
-          AddSheet(plan: plan, day: day, time: time)
-        case .stop(let plan, let day, let stop, let idea, _):
-          StopForm(plan: plan, day: day, stop: stop, idea: idea)
-        case .expense(let plan, nil, nil): AddSheet(plan: plan, day: nil, as: .expense)
-        case .expense(let plan, let expense, let about):
-          ExpenseForm(plan: plan, expense: expense, about: about)
-        case .add(let plan, let day, let kind, let isHome):
-          AddSheet(plan: plan, day: day, as: kind, isHome: isHome)
-        case .view(let plan, let stop): StopSheet(plan: plan, stop: stop)
-        // It changes the trip while it is open.
-        case .people(let plan): PeopleSheet(plan: store.plan(plan.id) ?? plan)
-        case .settle(let plan): SettleSheet(plan: store.plan(plan.id) ?? plan)
-        case .who(let plan): WhoSheet(trip: (store.plan(plan.id) ?? plan).trip)
-        }
-      }
-      // A trip is dark, because it lies on a photo. Its sheets belong to it.
-      .preferredColorScheme(router.open == nil ? nil : .dark)
-    }
+    .modifier(Forms(overMap: false))
   }
 
   /// One sheet adds everything, so there is nothing to choose before it opens.
@@ -103,6 +80,45 @@ struct Screens: View {
     case .ideas: .add(plan, day: nil)
     case .money: .add(plan, day: day, as: .expense)
     case .list: .add(plan, day: day, as: .task)
+    }
+  }
+}
+
+/// The forms and what there is to read. The map covers everything, so they open from it while it is
+/// there.
+struct Forms: ViewModifier {
+  let overMap: Bool
+  @Environment(Router.self) private var router
+  @Environment(RecordStore.self) private var store
+
+  func body(content: Content) -> some View {
+    let item = Binding<FormRequest?>(
+      get: { router.showsMap == overMap ? router.form : nil },
+      set: { if router.showsMap == overMap { router.form = $0 } })
+    content.sheet(item: item) { form in
+      Group {
+        switch form {
+        case .trip(let plan): TripForm(plan: plan)
+        // A plan or an expense that is not there yet is added in the one sheet for that.
+        case .stop(let plan, let day, nil, nil, let time):
+          AddSheet(plan: plan, day: day, time: time)
+        case .stop(let plan, let day, let stop, let idea, _):
+          StopForm(plan: plan, day: day, stop: stop, idea: idea)
+        case .expense(let plan, nil, nil): AddSheet(plan: plan, day: nil, as: .expense)
+        case .expense(let plan, let expense, let about):
+          ExpenseForm(plan: plan, expense: expense, about: about)
+        case .add(let plan, let day, let kind, let isHome):
+          AddSheet(plan: plan, day: day, as: kind, isHome: isHome)
+        case .view(let plan, let stop):
+          StopSheet(plan: plan, stop: stop).environment(\.destinations, plan.destinations)
+        // It changes the trip while it is open.
+        case .people(let plan): PeopleSheet(plan: store.plan(plan.id) ?? plan)
+        case .settle(let plan): SettleSheet(plan: store.plan(plan.id) ?? plan)
+        case .who(let plan): WhoSheet(trip: (store.plan(plan.id) ?? plan).trip)
+        }
+      }
+      // A trip is dark, because it lies on a photo. Its sheets belong to it. The map does not.
+      .preferredColorScheme(router.open == nil || overMap ? nil : .dark)
     }
   }
 }

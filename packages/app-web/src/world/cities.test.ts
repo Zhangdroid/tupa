@@ -11,8 +11,9 @@ it.each([
   // Everything in one field, as an assistant may write it.
   [{ name: 'San Diego, California, USA', timeZone: LA }, 32.72],
   [{ name: '圣地亚哥', country: 'CL' }, -33.46],
-  // In Chinese it has the name of the capital of Chile. Its weather would be wrong.
-  [{ name: '圣地亚哥', country: 'US', timeZone: LA }, undefined],
+  // In Chinese it has the name of the capital of Chile.
+  [{ name: '圣地亚哥', country: 'US', timeZone: LA }, 32.72],
+  [{ name: '圣地亚哥', country: 'US', timeZone: 'America/New_York' }, undefined],
   [{ name: '京都', timeZone: 'Asia/Tokyo' }, 35.02],
   [{ name: 'Nowhere at all' }, undefined],
 ])('finds the position of %o', (place, latitude) => {
