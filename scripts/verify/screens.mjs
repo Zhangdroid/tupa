@@ -16,6 +16,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
+import { harmless } from './abilities.mjs';
 import { findBrowser } from './browser.mjs';
 import { serveApps } from './serve.mjs';
 import { findProblems, readableText } from './screen-rules.mjs';
@@ -98,10 +99,7 @@ const manyApps = [
   ['Money', 'Where it goes, month by month.'],
 ].map(([name, about]) => ({ path: 'trip', name, about: about && { en: about } }));
 
-/** Rounds in which a page change took longer than the four seconds that Chrome waits for one. */
-const slow = new Set();
-async function look(round, alone = false) {
-  const { app, locale, photos, colors } = round;
+async function look({ app, locale, photos, colors }) {
   const browser = await launch();
   const context = await browser.newContext({ locale, viewport: sizes[1], reducedMotion: 'reduce' });
   // Nothing depends on the network: each photo is pale, or missing as it is without a connection.
@@ -119,10 +117,11 @@ async function look(round, alone = false) {
   if (app === 'home' && !values.photo)
     await context.route('**/apps.json', (route) => route.fulfill({ json: manyApps }));
   const page = await context.newPage();
-  page.on('pageerror', (error) => {
-    // The page does change then, only without its transition.
-    if (!alone && /aborted because of timeout in DOM update/.test(error.message)) slow.add(round);
-    else report(`${app} ${locale}`, 'any size', [{ rule: 'The page failed', text: error.message }]);
+  page.on('pageerror', ({ message }) => {
+    // Chrome gives up a transition after four seconds, which drawing without a graphics card can take.
+    // The page still changes, and whether it does is checked below.
+    if (!harmless(message))
+      report(`${app} ${locale}`, 'any size', [{ rule: 'The page failed', text: message }]);
   });
   await page.addInitScript((colors) => {
     // Words take the same place without the drawn surfaces, and much less time.
@@ -257,6 +256,7 @@ async function look(round, alone = false) {
       const way = `${kind} to ${kindOf(next)}`;
       if (!colors && !moved.has(way) && kind !== kindOf(next)) {
         moved.add(way);
+        const before = await page.evaluate(() => document.body.innerText);
         const clicked = await page.evaluate((href) => {
           // The logo loads another document, and the browser fades between those itself.
           const link = [
@@ -265,6 +265,18 @@ async function look(round, alone = false) {
           link?.click();
           return !!link;
         }, href);
+        if (clicked)
+          await page
+            .waitForFunction(
+              ([href, before]) => location.href === href && document.body.innerText !== before,
+              [href, before],
+              { polling: 100, timeout: 60_000 },
+            )
+            .catch(() =>
+              report(name, 'any size', [
+                { rule: 'Does not lead to its page', text: next.search || next.pathname },
+              ]),
+            );
         await settle();
         if (clicked && !(await page.evaluate(() => window.pageChanges)))
           report(name, 'any size', [
@@ -405,13 +417,6 @@ await Promise.all(
     }
   }),
 );
-// Beside others a page may be slow because they are. By itself it has no excuse.
-for (const round of slow) {
-  console.log(
-    `${round.app} ${round.locale} was slow to change pages. Looking again, one at a time.`,
-  );
-  await look(round, true);
-}
 close();
 
 if (values.pictures)
