@@ -41,6 +41,35 @@ if (new Set(paths).size !== paths.length) throw Error('Two web apps use the same
 if (!paths.every((path) => /^([a-z][a-z0-9-]*)?$/.test(path)))
   throw Error('Use lowercase letters, digits and hyphens in the path of a web app.');
 
+/**
+ * Runs first in every page. For some seconds after a release a page can be there before its files, and
+ * would stay bare. It loads again a few times, as the website does in arrive.js.
+ */
+function untilComplete() {
+  let isBare = false;
+  const name = 'tupa.incomplete';
+  const onFail = ({ target }) => {
+    const file = target?.src || target?.href;
+    if (isBare || !/^(LINK|SCRIPT)$/.test(target?.tagName) || !file?.includes('/assets/')) return;
+    isBare = true;
+    try {
+      const again = Number(sessionStorage.getItem(name));
+      if (again >= 5 || !navigator.onLine) return;
+      sessionStorage.setItem(name, String(again + 1));
+      setTimeout(() => location.reload(), 700 * (again + 1));
+    } catch {
+      // Without a memory it could go on forever.
+    }
+  };
+  addEventListener('error', onFail, true);
+  addEventListener('load', () => {
+    removeEventListener('error', onFail, true);
+    try {
+      if (!isBare) sessionStorage.removeItem(name);
+    } catch {}
+  });
+}
+
 rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
 for (const { folder, path = '', name = 'Tupa' } of apps) {
@@ -73,10 +102,9 @@ for (const { folder, path = '', name = 'Tupa' } of apps) {
   const page = join(output, path, 'index.html');
   writeFileSync(
     page,
-    readFileSync(page, 'utf8').replace(
-      '</title>',
-      () => `</title><meta name="tupa-version" content="${version()}"/>`,
-    ),
+    readFileSync(page, 'utf8')
+      .replace('</title>', () => `</title><meta name="tupa-version" content="${version()}"/>`)
+      .replace('<head>', () => `<head><script>(${untilComplete})()</script>`),
   );
   // Lets a phone keep the app on its home screen, where it opens without the bars of the browser.
   // Signing in and the start page belong to every app, so none leaves its window for them.

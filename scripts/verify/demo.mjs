@@ -176,6 +176,23 @@ for (const app of chosen)
       problems.add(`Nothing in the demo leads to ${one}.`);
 for (const host of outside) problems.add(`The demo asks ${host}, so it is not all made up.`);
 
+// Right after a release the files of a page can be missing for a moment. It comes back by itself.
+for (const kind of ['stylesheet', 'script']) {
+  const bare = await context.newPage();
+  let loads = 0;
+  bare.on('request', (request) => (loads += request.isNavigationRequest() ? 1 : 0));
+  await bare.route('**/assets/**', (route) =>
+    route.request().resourceType() === kind && loads < 3
+      ? route.fulfill({ status: 404, contentType: 'text/html', body: '' })
+      : route.fallback(),
+  );
+  await bare.goto(site.origin);
+  await bare.waitForTimeout(6000);
+  if (loads !== 3 || !(await bare.locator('h1').count()))
+    problems.add(`Without a ${kind} the page loads ${loads} times, not 3.`);
+  await bare.close();
+}
+
 await browser.close();
 site.close();
 for (const problem of problems) console.log(`✗ ${problem}`);
