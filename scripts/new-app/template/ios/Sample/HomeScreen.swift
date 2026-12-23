@@ -39,16 +39,12 @@ struct HomeScreen: View {
   }
 
   private var header: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      HStack {
-        Brand(t("home.title"))
-        Spacer()
-        SettingsButton(t)
-      }
+    HStack {
       TimelineView(.everyMinute) { _ in
-        Text(days.long(.today))
-          .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+        Brand(t("home.title"), note: days.long(.today))
       }
+      Spacer()
+      SettingsButton(t)
     }
   }
 
