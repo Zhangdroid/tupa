@@ -209,7 +209,7 @@ import Testing
   }
 
   @Test func modelsFormatALittle() {
-    let blocks = textBlocks("## Today\nTwo things:\n\n1. **Zoo**\n\n2. Lunch\n- Water\n\nBye")
+    let blocks = textBlocks("## Today\nTwo things:\n\n1. **Zoo**\n\n2. Lunch\n- Water\n\nBye\n3.")
     #expect(blocks.map(\.lines) == [["**Today**", "Two things:"], ["**Zoo**", "Lunch"], ["Water"], ["Bye"]])
     #expect(blocks.map(\.start) == [nil, 1, nil, nil])
     #expect(blocks.map(\.isList) == [false, true, true, false])

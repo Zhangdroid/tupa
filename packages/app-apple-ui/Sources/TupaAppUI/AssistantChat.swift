@@ -33,7 +33,10 @@
         }
       }
       .animation(TupaTokens.Motion.morph, value: assistant?.isReady)
-      .sheet(isPresented: $isOpen) { AssistantSheet(t, onSaved: onSaved) }
+      .sheet(isPresented: $isOpen) {
+        // The page below may be full of photos.
+        AssistantSheet(t, onSaved: onSaved).coversPicture()
+      }
     }
   }
 
@@ -50,6 +53,7 @@
     @State private var asked = 0
     /// Until someone scrolls away from the end to read something else.
     @State private var follows = true
+    @FocusState private var writes: Bool
 
     init(_ messages: Messages, onSaved: @escaping @MainActor () -> Void) {
       (t, self.onSaved) = (messages, onSaved)
@@ -74,11 +78,9 @@
           .scrollPosition($position)
           // It follows the answer while someone reads its end, and stays where they scrolled to.
           .defaultScrollAnchor(.top, for: .alignment)
-          .defaultScrollAnchor(.bottom, for: .initialOffset)
-          .defaultScrollAnchor(.bottom, for: .sizeChanges)
+          .defaultScrollAnchor(assistant.messages.isEmpty ? .top : .bottom, for: .initialOffset)
+          .defaultScrollAnchor(assistant.messages.isEmpty ? .top : .bottom, for: .sizeChanges)
           .scrollDismissesKeyboard(.interactively)
-          .scrollEdgeEffectStyle(.soft, for: .bottom)
-          .safeAreaBar(edge: .bottom, spacing: 0) { composer(assistant) }
           // The anchors above do not follow an answer that fits at first and then grows longer.
           .onScrollPhaseChange { before, now, context in
             guard now == .idle, before == .interacting || before == .decelerating else { return }
@@ -89,10 +91,17 @@
           .onScrollGeometryChange(for: CGFloat.self) {
             $0.contentSize.height
           } action: { before, now in
-            if now > before, assistant.isRunning { toEnd() }
+            if now > before, !assistant.messages.isEmpty { toEnd() }
+          }
+          // The keyboard takes room from the end, also from the ideas of the first page.
+          .onScrollGeometryChange(for: CGFloat.self) {
+            $0.containerSize.height
+          } action: { before, now in
+            if now < before, writes { toEnd() }
           }
           .onChange(of: assistant.messages.count) { toEnd() }
           .onChange(of: assistant.isRunning) { toEnd() }
+          .scrolls(above: composer(assistant))
         }
       }
       .task { await assistant?.update() }
@@ -124,7 +133,15 @@
         let place = assistant?.app == "trip" ? "trip" : "other"
         ForEach(["one", "two", "three"], id: \.self) { number in
           let idea = t("assistant.ideas.\(place).\(number)")
-          Button(idea) { ask(idea) }.buttonStyle(SoftButton())
+          Button {
+            // Nobody writes now, so the answer gets the whole page.
+            writes = false
+            ask(idea)
+          } label: {
+            // Large text takes two lines, which keep away from the edge.
+            Text(idea).multilineTextAlignment(.leading).padding(.vertical, 8)
+          }
+          .buttonStyle(SoftButton())
         }
       }
       .padding(.top, 12)
@@ -170,6 +187,7 @@
             prompt: Text(t("assistant.ask")).foregroundStyle(Color.muted), axis: .vertical
           )
           .lineLimit(1...6)
+          .focused($writes)
           .padding(.vertical, 13).padding(.leading, 20)
           .accessibilityLabel(t("assistant.ask"))
           Group {
@@ -209,15 +227,21 @@
 
     /// The other conversations, a new one, and who answers, as on the web.
     private func below(_ assistant: Assistant) -> some View {
-      HStack(spacing: 22) {
-        Button(t("assistant.earlier")) { showsEarlier = true }
+      HStack(spacing: 0) {
+        // These two stay whole. A long name of a model gives way.
+        Button(t("assistant.earlier")) {
+          follows = true
+          showsEarlier = true
+        }
+        .fixedSize().padding(.trailing, 22)
         Button(t("assistant.fresh")) {
           follows = true
           withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { assistant.startAgain() }
         }
         .disabled(assistant.messages.isEmpty)
         .opacity(assistant.messages.isEmpty ? 0.4 : 1)
-        Spacer(minLength: 0)
+        .fixedSize()
+        Spacer(minLength: 16)
         if let who = assistant.state?.settings?.model ?? assistant.state?.server?.host {
           Button {
             showsSettings = true
@@ -411,12 +435,15 @@
     @Environment(Assistant.self) private var assistant: Assistant?
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var set: ChangeSet?
     @State private var problem: String?
     @State private var busy: Assistant.Decision?
     @State private var showsAll = false
     @State private var decided = 0
     private let few = 5
+    /// What leaves makes room at once, so that no words lie on other words.
+    private let turn = AnyTransition.asymmetric(insertion: .opacity, removal: .identity)
 
     var body: some View {
       VStack(spacing: 0) {
@@ -445,7 +472,7 @@
       // New lines wait inside the card until it has grown.
       .clipShape(Rectangle().inset(by: -16))
       .card()
-      .animation(TupaTokens.Motion.morph, value: set)
+      .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: set)
       .sensoryFeedback(.success, trigger: decided)
     }
 
@@ -471,9 +498,10 @@
         }
         if shown.count < set.items.count {
           Button(t("assistant.more", ["count": set.items.count - shown.count])) {
-            withAnimation(TupaTokens.Motion.morph) { showsAll = true }
+            withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { showsAll = true }
           }
           .buttonStyle(QuietButton())
+          .transition(turn)
         }
       }
       .foregroundStyle(["proposed", "applied"].contains(set.status) ? .ink : .muted)
@@ -512,17 +540,21 @@
           Button {
             decide(.dismiss)
           } label: {
-            // As high as the button beside it.
-            Text(t("assistant.dismiss")).frame(minHeight: TupaTokens.Size.control + 4)
+            // As high as the button beside it, and as wide as the one below it.
+            Text(t("assistant.dismiss"))
+              .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil)
+              .frame(minHeight: TupaTokens.Size.control + 4)
           }
           .buttonStyle(SoftButton())
           Button(t(busy == .apply ? "assistant.accepting" : "assistant.accept")) { decide(.apply) }
             .buttonStyle(PrimaryButton())
         }
         .disabled(busy != nil)
+        .transition(turn)
       case "applied":
         Button(t(busy == .undo ? "assistant.undoing" : "assistant.undo")) { decide(.undo) }
           .buttonStyle(SoftButton()).disabled(busy != nil)
+          .transition(turn)
       default: EmptyView()
       }
     }

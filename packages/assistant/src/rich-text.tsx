@@ -45,6 +45,8 @@ export function blocks(text: string): Block[] {
       if (!open?.list) open = undefined;
       continue;
     }
+    // A mark whose words are still on their way.
+    if (/^(?:[-*•]|#{1,6}|\d{1,3}[.)])$/.test(line)) continue;
     const item = /^(?:[-*•]|(\d{1,3})[.)])\s+(.*)$/.exec(line);
     const list = item ? (item[1] ? 'ol' : 'ul') : undefined;
     const words = item ? item[2]! : line.replace(/^#{1,6}\s+(.*)$/, '**$1**');

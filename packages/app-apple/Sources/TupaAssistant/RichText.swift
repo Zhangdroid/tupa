@@ -18,6 +18,8 @@ public func textBlocks(_ text: String) -> [TextBlock] {
       if blocks.last?.isList != true { open = false }
       continue
     }
+    // A mark whose words are still on their way.
+    if line.wholeMatch(of: /[-*•]|#{1,6}|\d{1,3}[.)]/) != nil { continue }
     var (words, start, isList) = (line, Int?.none, false)
     if let item = line.wholeMatch(of: /(?:[-*•]|(\d{1,3})[.)])\s+(.*)/) {
       (words, start, isList) = (String(item.2), item.1.flatMap { Int($0) }, true)
