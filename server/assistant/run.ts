@@ -84,6 +84,7 @@ export async function run(
   question: Question,
   emit: (event: AssistantEvent) => void,
   signal: AbortSignal,
+  current: () => Promise<boolean>,
   onStep: (parts: readonly AssistantPart[]) => Promise<void> = async () => {},
 ): Promise<Outcome> {
   const { provider, protocol, endpoint, model, key } = choice;
@@ -163,6 +164,7 @@ export async function run(
   try {
     for (let step = 0; step < maximumSteps; step++) {
       signal.throwIfAborted();
+      if (!(await current())) return end('stopped');
       const response = await send(transport, endpoint, {
         method: 'POST',
         headers: authorization(provider, key),
@@ -197,6 +199,7 @@ export async function run(
       const results: WireResult[] = [];
       for (const wanted of answer.calls) {
         signal.throwIfAborted();
+        if (!(await current())) return end('stopped');
         show({ type: 'tool', name: wanted.name });
         const result = await call(wanted);
         show({ type: 'tool-done', ok: result.ok });

@@ -119,9 +119,13 @@ export async function hostedModels(
   ).filter((id) => chats.test(id) && !others.test(id));
 }
 
+export function providerBase(address: string) {
+  return checkedEndpoint(address).href.replace(/\/+$/, '').replace(/\/v1$/, '');
+}
+
 /** Finds out what answers at an address: Ollama, or any server that speaks chat completions. */
 export async function ownModels(transport: typeof fetch, address: string, key?: string) {
-  const base = checkedEndpoint(address).href.replace(/\/+$/, '').replace(/\/v1$/, '');
+  const base = providerBase(address);
   try {
     const { models } = await get(transport, 'own', base + '/api/tags', key);
     if (Array.isArray(models))

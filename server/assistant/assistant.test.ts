@@ -111,7 +111,7 @@ async function assistant(
     for await (const event of client.assistant.ask(question, signal)) events.push(event);
     return events;
   };
-  return { ...base, ask, sent, judged };
+  return { ...base, platform, ask, sent, judged };
 }
 const started = (events: AssistantEvent[]) => {
   const [first] = events;
@@ -769,4 +769,58 @@ it('uses the small model at Cloudflare last, and never beyond what a day allows'
 
   await client.assistant.save({ provider: 'anthropic', key });
   expect((await client.assistant.understanding()).reader).toMatchObject({ by: 'person' });
+});
+
+it('keeps a custom key at its configured base even across paths on the same host', async () => {
+  const { client, platform } = await assistant();
+  const auth: (string | null)[] = [];
+  platform.assistantFetch = async (_url, init) => {
+    auth.push(new Headers(init?.headers).get('authorization'));
+    return Response.json({ models: [{ name: 'local' }] });
+  };
+  const base = 'https://example.test/api/team-a';
+  const profile = await client.assistant.save({ provider: 'own', endpoint: base, key });
+  await client.assistant.save({ provider: 'own', endpoint: base + '/' });
+  const changed = await client.assistant.save({
+    provider: 'own',
+    endpoint: 'https://example.test/api/team-b',
+  });
+  expect(auth).toEqual(['Bearer ' + key, 'Bearer ' + key, null]);
+  expect(profile.endpoint).toBe(base);
+  expect(changed.hasKey).toBe(false);
+});
+
+it('leaves the assistant off when a settings change finishes after turn-off', async () => {
+  const { client, platform } = await assistant();
+  await client.assistant.save({ provider: 'anthropic', key });
+  const transport = platform.assistantFetch!;
+  platform.assistantFetch = async (url, init) => {
+    await client.assistant.turnOff();
+    return transport(url, init);
+  };
+  await expect(
+    client.assistant.save({ provider: 'anthropic', model: 'claude-sonnet-5-6' }),
+  ).rejects.toMatchObject({ status: 409 });
+  expect((await client.assistant.state()).settings).toBeNull();
+});
+
+it('stops tool use and follow-up sends after the provider is disconnected', async () => {
+  const { client, platform, ask, sent } = await assistant([
+    claude(
+      [{ type: 'tool_use', id: 'read', name: 'find_records', input: { words: 'passport' } }],
+      'tool_use',
+    ),
+    claude([{ type: 'text', text: 'Done.' }]),
+  ]);
+  await client.assistant.save({ provider: 'anthropic', key });
+  const transport = platform.assistantFetch!;
+  platform.assistantFetch = async (url, init) => {
+    const answer = await transport(url, init);
+    if (sent.length === 1) await client.assistant.turnOff();
+    return answer;
+  };
+  const events = await ask({ text: 'Where is my passport?' });
+  expect(sent).toHaveLength(1);
+  expect(events.some((e) => e.type === 'tool')).toBe(false);
+  expect(events.at(-1)).toMatchObject({ type: 'end', state: 'stopped' });
 });
