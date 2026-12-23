@@ -48,10 +48,14 @@ function respond(file: Response | undefined, path: string) {
   headers.set('Referrer-Policy', 'no-referrer');
   // Another site must not be able to disguise an approval or sign-in button.
   headers.set('Content-Security-Policy', "frame-ancestors 'none'");
+  // Cloudflare can add a script that counts visits to every page of a domain. It leaves pages alone
+  // that say `no-transform`, so a server of one's own never reports who opens it.
   // Build tools put a content hash in the names of files under assets.
   headers.set(
     'Cache-Control',
-    /\/assets\/[^/]+$/.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache',
+    /\/assets\/[^/]+$/.test(path)
+      ? 'public, max-age=31536000, immutable'
+      : 'no-cache, no-transform',
   );
   return new Response(file.body, { status: file.status, headers });
 }

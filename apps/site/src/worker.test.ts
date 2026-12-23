@@ -1,5 +1,5 @@
 import { expect, it } from 'vite-plus/test';
-import { headersFile, WORKER_FIRST } from './headers';
+import { headersFile, NOTHING_LEAVES, WORKER_FIRST } from './headers';
 import worker from './worker';
 
 const answers = (name: string) => ({
@@ -38,12 +38,19 @@ it('sends other addresses on', async () => {
   expect([setup.status, setup.headers.get('Location')]).toEqual([302, 'https://tupa.one/setup.md']);
 });
 
-it('lets only the home page fetch, and shows the guide as text', async () => {
+it('lets a page send only to itself and to the counts, and shows the guide as text', async () => {
   const policy = async (path: string) =>
     (await ask(`https://tupa.one${path}`)).headers.get('Content-Security-Policy');
-  expect(await policy('/')).toContain("connect-src 'self'");
-  expect(await policy('/i')).toContain("connect-src 'none'");
-  expect(await policy('/lost')).toContain("connect-src 'none'");
+  for (const path of ['/', '/install', '/lost']) {
+    const rules = (await policy(path))!.split('; ');
+    expect(rules).toContain("connect-src 'self' https://counts.tupa.one");
+    // Only the script that Cloudflare adds, not all that lies at its address.
+    expect(rules).toContain(
+      "script-src 'self' https://static.cloudflareinsights.com/beacon.min.js/",
+    );
+  }
+  // Both rules hold on the page for import links, so the stricter one counts.
+  expect(NOTHING_LEAVES).toContain("script-src 'self'; connect-src 'none'");
   const guide = await ask('https://tupa.one/setup.md');
   expect(guide.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
   const file = await ask('https://tupa.one/assets/lost');

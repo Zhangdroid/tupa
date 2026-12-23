@@ -73,6 +73,8 @@ const RULES = [
   ],
   // The public demo is a server for all of them.
   [/^apps\/demo\//, { web: 'apps' }],
+  // The website and the demo count with it.
+  [/^apps\/counts\/src\/client\.ts$/, { web: 'all' }],
   // The site for developers lists them.
   [/^(apps\/[^/]+)\/flows\//, (app) => ({ web: [app, 'apps/dev'] })],
   // The website lists every app with its icon.
@@ -93,7 +95,7 @@ const RULES = [
   [/^(Dockerfile|\.dockerignore|\.env\.example|compose[\w.]*\.yaml)$/, { backend: true }],
   [/^scripts\/site\.mjs$/, { web: ['apps/site'] }],
   [/^scripts\/dev-site\.mjs$/, { web: ['apps/dev'] }],
-  [/^scripts\/(demo|release|review|sandbox)(\/|\.mjs)/, { tools: true }],
+  [/^scripts\/(counts|demo|release|review|sandbox)(\/|\.mjs)/, { tools: true }],
   [/^scripts\/ops\/(app-status|app-store|main-status)\b/, { tools: true }],
   [/^scripts\/(ops|start|app-kit)\//, { backend: true }],
   [/^scripts\/(deploy|setup|start|tupa|web-assets)\.mjs$/, { backend: true }],

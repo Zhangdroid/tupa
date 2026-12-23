@@ -10,6 +10,7 @@ import {
 } from '@tupa/account/demo';
 import { follow } from './clock';
 import { type Engine, startEngine, warmEngine } from './engine';
+import { featuresOf, featuresOfDemo } from './features';
 import { visit } from './people';
 import { libraryName, moveIn, preparedAddress, unpack } from './prepared';
 import { bootstrap, fixed, type Library, situations } from './situations';
@@ -305,6 +306,14 @@ self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim(
 // A page that was loaded past this worker asks to be taken in.
 self.addEventListener('message', (event) => event.waitUntil(self.clients.claim()));
 
+/** Tells the page what was used, which counts it, see apps/counts. A request may come from a worker of the page. */
+const tell = async (id: string, used: string[]) => {
+  if (!used.length) return;
+  const pages = await self.clients.matchAll({ type: 'window' });
+  const page = pages.find((one) => one.id === id) ?? pages.find((one) => one.focused) ?? pages[0];
+  page?.postMessage({ used });
+};
+
 /** One after the other, so that nobody asks a library that is being replaced. */
 let turn: Promise<unknown> = Promise.resolve();
 
@@ -317,6 +326,7 @@ self.addEventListener('fetch', (event) => {
       await remember();
       if (url.pathname === demoAddress) {
         const asked = (await request.json()) as DemoRequest;
+        event.waitUntil(tell(event.clientId, featuresOfDemo(asked)));
         const result = turn.then(() => control(asked));
         turn = result.catch(() => {});
         try {
@@ -328,8 +338,13 @@ self.addEventListener('fetch', (event) => {
       }
       await turn;
       if (!state.connected) return Response.error();
+      const { method } = request;
+      const isSync = method === 'POST' && url.pathname === '/v1/sync';
+      const body = isSync ? await request.clone().text() : undefined;
       const response = await answer(request);
-      if (request.method === 'GET') return response;
+      if (method === 'GET') return response;
+      if (response.ok)
+        event.waitUntil(tell(event.clientId, featuresOf(method, url.pathname, body)));
       event.waitUntil(keep());
       if (!/event-stream/.test(response.headers.get('Content-Type') ?? '')) return response;
       // An answer of the assistant is written down when it ends.

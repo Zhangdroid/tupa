@@ -2,9 +2,16 @@ import { AsyncButton } from '@tupa/controls';
 import { useRef } from 'react';
 import { logoHref } from '../address';
 import { useCopy } from '../content';
+import { count } from '../count';
 
-/** What a person hands to their AI. */
-export const Letter = ({ children }: { children: string }) => {
+/** What a person hands to their AI. `place` is the one it names, if someone chose it. */
+export const Letter = ({
+  children,
+  place = 'any',
+}: {
+  children: string;
+  place?: string | undefined;
+}) => {
   const { start } = useCopy();
   const prompt = useRef<HTMLParagraphElement>(null);
   return (
@@ -18,7 +25,10 @@ export const Letter = ({ children }: { children: string }) => {
         variant="primary"
         busy={start.copy}
         done={start.copied}
-        action={() => navigator.clipboard.writeText(children)}
+        action={() => {
+          count(`copy:${place}`);
+          return navigator.clipboard.writeText(children);
+        }}
         onError={() => getSelection()?.selectAllChildren(prompt.current!)}
       >
         {start.copy}

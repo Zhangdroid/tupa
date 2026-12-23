@@ -1,6 +1,7 @@
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import type { PageName } from '../address';
 import { arrive } from '../arrive';
+import { countHere } from '../count';
 import { Page } from './Page';
 import '@tupa/controls/styles.css';
 import '@tupa/controls/site.css';
@@ -15,6 +16,8 @@ import './install.css';
 const { documentElement: html } = document;
 const root = document.getElementById('root')!;
 const page = html.dataset['page'] as PageName;
+// The address of an import link holds a trip, so nothing on that page may send anything.
+if (page !== 'i') countHere();
 /** The page of the docs that this address stands for. */
 const doc = /\/docs\/([a-z-]+)(\.html)?$/.exec(location.pathname)?.[1] ?? 'index';
 const docs = page === 'docs' ? (await import('../docs')).open(doc) : undefined;

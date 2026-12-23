@@ -12,6 +12,11 @@ const headers = [
     files,
     '  Cache-Control: public, max-age=31536000, immutable',
   ]),
+  // The offline worker keeps the pages by these names. `respond` says why nobody may change them.
+  ...['/index.html', '/:app/index.html'].flatMap((page) => [
+    page,
+    '  Cache-Control: no-cache, no-transform',
+  ]),
   '',
 ].join('\n');
 

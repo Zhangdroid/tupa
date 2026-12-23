@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { docHref } from '../address';
 import type { Lang } from '../content';
+import { count } from '../count';
 import still from '../models/house.webp';
 import { Headline } from '../sections/Headline';
 import { Letter } from '../sections/Letter';
@@ -151,7 +152,7 @@ export const Install = ({ lang }: { lang: Lang }) => {
           <p className="t-lead">
             <Words of={words.lead} />
           </p>
-          <Letter>{place?.prompt ?? words.prompt}</Letter>
+          <Letter place={PLACES[at]?.icon}>{place?.prompt ?? words.prompt}</Letter>
           <p className="free">
             <Words of={words.free} />
           </p>
@@ -174,6 +175,7 @@ export const Install = ({ lang }: { lang: Lang }) => {
           value={at}
           onChange={(next) => {
             setAt(next);
+            count(`place:${PLACES[next]!.icon}`);
             model.show(PLACES[next]!.shape);
           }}
           {...model.near}

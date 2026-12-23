@@ -204,6 +204,25 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
 
+  apps/counts:
+    dependencies:
+      '@tupa/controls':
+        specifier: workspace:*
+        version: link:../../design/web
+      react:
+        specifier: ^19.2.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.2.0
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^19.2.0
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19.2.0
+        version: 19.3.0(@types/react@19.3.4)
+
   apps/demo:
     dependencies:
       '@sqlite.org/sqlite-wasm':
@@ -218,6 +237,9 @@ importers:
       '@tupa/assistant':
         specifier: workspace:*
         version: link:../../packages/assistant
+      '@tupa/counts':
+        specifier: workspace:*
+        version: link:../counts
       '@tupa/messages':
         specifier: workspace:*
         version: link:../../packages/messages
@@ -328,6 +350,9 @@ importers:
       '@tupa/controls':
         specifier: workspace:*
         version: link:../../design/web
+      '@tupa/counts':
+        specifier: workspace:*
+        version: link:../counts
       '@tupa/scenes':
         specifier: workspace:*
         version: link:../../design/scenes

@@ -79,6 +79,10 @@ https://tupa.one/docs explains Tupa to the people who use it. The [guides in thi
 - Never take a screen by hand. `scripts/shots.mjs` takes all of them with made-up data, in both languages, light and dark, and says at its top how to run it. Run its group again whenever such a screen changes, look at the result, and commit the files in `src/docs/shots` with the change.
 - Write only what already works, and change the page in the same release as the feature.
 
+## What is counted
+
+Cloudflare counts visits with a script that it adds to every page, and [apps/counts](../counts/README.md) counts visitors and which buttons people press. Neither uses a cookie or knows who someone is. Links are counted by themselves. For another button that matters, call `count` from `src/count.ts` with a name. The page for import links has neither, because its address holds a trip.
+
 ## Put it on tupa.one
 
 It [goes out by itself](../../docs/operate/release.md) after a push to `main`. The Worker is `tupa-site`, in `src/worker.ts`. `node scripts/site.mjs start` runs it on this computer after a build.

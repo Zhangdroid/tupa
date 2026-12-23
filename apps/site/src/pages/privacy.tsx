@@ -12,7 +12,7 @@ const en: Text = {
     points: [
       'Tupa keeps your data on a server that you choose. The first Trip app for iPhone keeps it on your devices and in your own iCloud.',
       'We have no accounts and no copy of your trips.',
-      'No tracking, no ads, and nothing is sold.',
+      'No ads, no cookies, and nothing is sold. On this website and in the demo we count visitors and pressed buttons, never who it was.',
       'Some features ask another service, for the weather for example. All of them are listed here.',
     ],
   },
@@ -246,16 +246,47 @@ const en: Text = {
     },
     {
       id: 'website',
-      title: 'This website',
+      title: 'This website and the demo',
       body: (
-        <p>
-          It sets no cookies and loads nothing from other sites. Cloudflare delivers the website and
-          the connector, and may log details of a request, such as your IP address, the time and
-          your browser, under{' '}
-          <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a>. We
-          turned off the logs that we could see, which leaves us totals such as the number of
-          requests.
-        </p>
+        <>
+          <p>
+            They set no cookies. We want to know whether they are of use, so we count three things.
+            None of it exists on your own server or in the apps.
+          </p>
+          <ul>
+            <li>
+              <b>Which buttons are pressed.</b> We add up the name of the button or of the feature
+              used in the demo, the page, the language, the site you came from, such as x.com, and
+              the hour. These sums hold no IP address, no browser and nothing that stands for you,
+              and never what you type. Your tab remembers this until it is sent, and the site you
+              came from until you close it. If your browser asks not to be tracked (Do Not Track or
+              Global Privacy Control), we send none of this.{' '}
+            </li>
+            <li>
+              <b>How many people come in a day.</b> To count you once, your IP address and the name
+              of your browser are mixed with a random number into a code that nobody can turn back.
+              We keep only the code. After at most a day the random number and all codes are
+              deleted, so nobody can tell that you came again.
+            </li>
+            <li>
+              <b>How many visits there are.</b> Cloudflare Web Analytics counts them, with the page,
+              the site someone came from, the country, the kind of browser and how fast the page
+              was. It uses no cookies and doesn’t recognize you later. A script from Cloudflare does
+              this.
+            </li>
+          </ul>
+          <p>
+            Only the page that opens import links has none of this, because its address holds a
+            trip.
+          </p>
+          <p>
+            Cloudflare delivers the websites and the connector, and may log details of a request,
+            such as your IP address, the time and your browser, under{' '}
+            <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a>. To
+            prevent abuse, it holds your IP address for up to a minute when a count arrives. We
+            turned off the logs that we could see, which leaves us totals.
+          </p>
+        </>
       ),
     },
     {
@@ -306,7 +337,7 @@ const zh: Text = {
     points: [
       'Tupa 把数据存在你选的服务器上。第一版 iPhone Trip 把数据存在你的设备和你自己的 iCloud 里。',
       '我们没有账号系统，也没有你行程的副本。',
-      '没有跟踪，没有广告，也不出售任何东西。',
+      '没有广告，不用 Cookie，也不出售任何东西。在这个网站和演示站上，我们只统计有多少人来、哪些按钮被按过，不知道是谁。',
       '有些功能要向别的服务查询，比如天气。这里列出了全部。',
     ],
   },
@@ -515,14 +546,40 @@ const zh: Text = {
     },
     {
       id: 'website',
-      title: '这个网站',
+      title: '这个网站和演示站',
       body: (
-        <p>
-          网站不使用 Cookie，也不从其他网站加载内容。网站和连接器由 Cloudflare 提供，它可能按{' '}
-          <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare 的隐私政策</a>
-          记录请求信息，比如你的 IP
-          地址、时间和浏览器。我们关掉了自己能看到的日志，只剩请求数量这样的总数。
-        </p>
+        <>
+          <p>
+            它们不使用
+            Cookie。我们想知道它们有没有用，所以统计三样东西。你自己的服务器和应用里都没有这些统计。
+          </p>
+          <ul>
+            <li>
+              <b>哪些按钮被按过。</b>
+              我们只累加次数：按钮的名字或演示站里用到的功能名、页面、语言、你从哪个网站来（比如
+              x.com），以及是哪个小时。这些总数里没有你的 IP
+              地址、浏览器或任何代表你的编号，也绝不包括你输入的内容。发送之前，这些只记在当前标签页里；你从哪个网站来，关掉标签页就忘了。如果你的浏览器要求不被跟踪（Do
+              Not Track 或 Global Privacy Control），就什么都不发送。
+            </li>
+            <li>
+              <b>一天有多少人来。</b>
+              为了一天只算你一次，我们把你的 IP
+              地址和浏览器名称跟一个随机数混在一起，算成一个谁也还原不了的代码，只保存这个代码。最多一天后，随机数和所有代码都会删掉，谁也看不出你又来过。
+            </li>
+            <li>
+              <b>有多少次访问。</b>由 Cloudflare Web Analytics
+              统计，包括页面、来源网站、国家、浏览器种类和打开的快慢。它不用
+              Cookie，之后也认不出你。这项统计用的是 Cloudflare 的脚本。
+            </li>
+          </ul>
+          <p>只有打开导入链接的页面这些都没有，因为它的地址里有行程内容。</p>
+          <p>
+            网站和连接器由 Cloudflare 提供，它可能按{' '}
+            <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare 的隐私政策</a>
+            记录请求信息，比如你的 IP 地址、时间和浏览器。收到统计时，它会把你的 IP
+            地址最多保留一分钟，用来防止滥用。我们关掉了自己能看到的日志，只剩总数。
+          </p>
+        </>
       ),
     },
     {

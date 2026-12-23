@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { CONNECTOR, DEV, docHref, homeHref, pageHref, type PageName, SOURCE } from '../address';
 import { COPY, type Lang } from '../content';
+import { count } from '../count';
 import { Lines, Words } from '../sections/Lines';
 import { ChatGPT, Claude } from '../sections/Logos';
 import { Model, type ThingName } from '../sections/Model';
@@ -96,7 +97,10 @@ const Copyable = ({ of, label, lang }: { of: string; label?: string; lang: Lang 
       <AsyncButton
         busy={copy}
         done={copied}
-        action={() => navigator.clipboard.writeText(of)}
+        action={() => {
+          count('copy-step');
+          return navigator.clipboard.writeText(of);
+        }}
         onError={() => getSelection()?.selectAllChildren(code.current!)}
       >
         {copy}

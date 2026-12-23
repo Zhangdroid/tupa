@@ -1,4 +1,4 @@
-import { HEADERS, HOME_POLICY, LASTS, PLAIN } from './headers';
+import { HEADERS, LASTS, PLAIN } from './headers';
 
 /*
  * The Worker of tupa.one, `tupa-site`. It serves the built pages. The first Trip app still asks this
@@ -78,7 +78,6 @@ export default {
     if (response.ok) {
       if (pathname.startsWith('/assets/')) headers.set('Cache-Control', LASTS);
       if (pathname === '/setup.md') headers.set('Content-Type', PLAIN);
-      if (pathname === '/') headers.set('Content-Security-Policy', HOME_POLICY);
     }
     return new Response(response.body, { status: response.status, headers });
   },

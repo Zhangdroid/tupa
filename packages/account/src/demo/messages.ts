@@ -26,7 +26,7 @@ interface DemoMessages {
 const en: DemoMessages = {
   open: 'Demo, all made up',
   title: 'This is a demo',
-  body: 'Every person, trip, photo and number here is made up. The weather, the places and the AI answers are samples too. What you change stays in this browser and reaches nobody.',
+  body: 'Every person, trip, photo and number here is made up. The weather, the places and the AI answers are samples too. What you change stays in this browser and reaches nobody. We only count visitors and used features, never who it was.',
   situation: 'What the server is going through',
   situations: {
     everyday: 'An ordinary day',
@@ -63,7 +63,7 @@ const all: Record<string, DemoMessages> = {
   'zh-Hans': {
     open: '演示，内容全是假的',
     title: '这是演示',
-    body: '这里的人、旅行、照片和数字全是编的，天气、地点和 AI 的回答也只是示例。你的改动只留在这个浏览器里，谁也收不到。',
+    body: '这里的人、旅行、照片和数字全是编的，天气、地点和 AI 的回答也只是示例。你的改动只留在这个浏览器里，谁也收不到。我们只统计有多少人来、哪些功能被用过，不知道是谁。',
     situation: '服务器现在的情况',
     situations: {
       everyday: '平常的一天',
@@ -97,7 +97,7 @@ const all: Record<string, DemoMessages> = {
   'zh-Hant': {
     open: '展示版，內容全是假的',
     title: '這是展示版',
-    body: '這裡的人、旅行、照片和數字全是編的，天氣、地點和 AI 的回答也只是範例。你的改動只留在這個瀏覽器裡，誰也收不到。',
+    body: '這裡的人、旅行、照片和數字全是編的，天氣、地點和 AI 的回答也只是範例。你的改動只留在這個瀏覽器裡，誰也收不到。我們只統計有多少人來、哪些功能被用過，不知道是誰。',
     situation: '伺服器現在的情況',
     situations: {
       everyday: '平常的一天',
@@ -131,7 +131,7 @@ const all: Record<string, DemoMessages> = {
   ja: {
     open: 'デモ：すべて架空です',
     title: 'これはデモです',
-    body: 'ここに出てくる人、旅行、写真、数字はすべて架空です。天気、場所、AI の答えもサンプルです。変更はこのブラウザにだけ残り、誰にも届きません。',
+    body: 'ここに出てくる人、旅行、写真、数字はすべて架空です。天気、場所、AI の答えもサンプルです。変更はこのブラウザにだけ残り、誰にも届きません。数えるのは訪れた人数と使われた機能だけで、誰かは分かりません。',
     situation: 'サーバーの状態',
     situations: {
       everyday: 'いつもの日',
@@ -165,7 +165,7 @@ const all: Record<string, DemoMessages> = {
   ko: {
     open: '데모, 모두 지어낸 내용',
     title: '데모예요',
-    body: '여기 있는 사람, 여행, 사진, 숫자는 모두 지어낸 것이에요. 날씨와 장소, AI의 답도 예시예요. 바꾼 내용은 이 브라우저에만 남고 아무에게도 가지 않아요.',
+    body: '여기 있는 사람, 여행, 사진, 숫자는 모두 지어낸 것이에요. 날씨와 장소, AI의 답도 예시예요. 바꾼 내용은 이 브라우저에만 남고 아무에게도 가지 않아요. 방문자 수와 쓰인 기능만 세고, 누구인지는 알 수 없어요.',
     situation: '서버의 상태',
     situations: {
       everyday: '평범한 하루',
@@ -199,7 +199,7 @@ const all: Record<string, DemoMessages> = {
   fr: {
     open: 'Démo, tout est inventé',
     title: 'Ceci est une démo',
-    body: 'Les personnes, les voyages, les photos et les chiffres sont inventés. La météo, les lieux et les réponses de l’IA sont aussi des exemples. Vos modifications restent dans ce navigateur et n’arrivent chez personne.',
+    body: 'Les personnes, les voyages, les photos et les chiffres sont inventés. La météo, les lieux et les réponses de l’IA sont aussi des exemples. Vos modifications restent dans ce navigateur et n’arrivent chez personne. Nous comptons seulement les visiteurs et les fonctions utilisées, sans savoir qui c’était.',
     situation: 'Ce que vit le serveur',
     situations: {
       everyday: 'Un jour ordinaire',
@@ -233,7 +233,7 @@ const all: Record<string, DemoMessages> = {
   de: {
     open: 'Demo, alles erfunden',
     title: 'Das ist eine Demo',
-    body: 'Alle Personen, Reisen, Fotos und Zahlen sind erfunden. Auch Wetter, Orte und Antworten der KI sind Beispiele. Was du änderst, bleibt in diesem Browser und erreicht niemanden.',
+    body: 'Alle Personen, Reisen, Fotos und Zahlen sind erfunden. Auch Wetter, Orte und Antworten der KI sind Beispiele. Was du änderst, bleibt in diesem Browser und erreicht niemanden. Gezählt werden nur Besucher und genutzte Funktionen, nie wer es war.',
     situation: 'Wie es dem Server geht',
     situations: {
       everyday: 'Ein gewöhnlicher Tag',
@@ -267,7 +267,7 @@ const all: Record<string, DemoMessages> = {
   es: {
     open: 'Demo, todo inventado',
     title: 'Esto es una demo',
-    body: 'Las personas, los viajes, las fotos y las cifras son inventados. El tiempo, los lugares y las respuestas de la IA también son ejemplos. Lo que cambies se queda en este navegador y no llega a nadie.',
+    body: 'Las personas, los viajes, las fotos y las cifras son inventados. El tiempo, los lugares y las respuestas de la IA también son ejemplos. Lo que cambies se queda en este navegador y no llega a nadie. Solo se cuentan los visitantes y las funciones usadas, nunca quién era.',
     situation: 'Cómo está el servidor',
     situations: {
       everyday: 'Un día cualquiera',

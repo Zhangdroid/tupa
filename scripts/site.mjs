@@ -1,9 +1,9 @@
 // Puts the built website on tupa.one: pnpm --filter @tupa/site build && node scripts/site.mjs deploy
 // `start` runs the same Worker on this computer. See apps/site/README.md.
 import { execFileSync } from 'node:child_process';
-import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { headersFile, NOTHING_CONNECTS, WORKER_FIRST } from '../apps/site/src/headers.ts';
+import { headersFile, NOTHING_LEAVES, WORKER_FIRST } from '../apps/site/src/headers.ts';
 import { note } from './release/note.mjs';
 
 const [action] = process.argv.slice(2);
@@ -16,15 +16,13 @@ if (readFileSync(`${pages}/404.html`, 'utf8').includes('"./'))
 
 const { compatibility_date } = JSON.parse(readFileSync('server/wrangler.json', 'utf8'));
 writeFileSync(`${pages}/_headers`, headersFile());
-for (const name of globSync('**/*.html', { cwd: pages }).filter((one) => one !== 'index.html')) {
-  const page = readFileSync(`${pages}/${name}`, 'utf8');
-  if (page.includes(NOTHING_CONNECTS)) continue;
-  if (!page.includes('<head>')) throw Error(`${name} has no head.`);
+const links = readFileSync(`${pages}/i.html`, 'utf8');
+if (!links.includes('<head>')) throw Error('i.html has no head.');
+if (!links.includes(NOTHING_LEAVES))
   writeFileSync(
-    `${pages}/${name}`,
-    page.replace('<head>', () => `<head>${NOTHING_CONNECTS}`),
+    `${pages}/i.html`,
+    links.replace('<head>', () => `<head>${NOTHING_LEAVES}`),
   );
-}
 const file = 'site.wrangler.generated.json';
 writeFileSync(
   `server/${file}`,

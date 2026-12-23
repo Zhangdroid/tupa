@@ -1,6 +1,7 @@
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { App } from './App';
 import { arrive } from './arrive';
+import { countHere } from './count';
 import '@tupa/controls/styles.css';
 import '@tupa/controls/site.css';
 import './drawn.css';
@@ -8,6 +9,7 @@ import './style.css';
 import './sections/model.css';
 import './door.css';
 
+countHere();
 const root = document.getElementById('root')!;
 // The file holds the English page, as in pages/main.tsx.
 if (root.firstElementChild) hydrateRoot(root, <App first={() => 'en'} />);

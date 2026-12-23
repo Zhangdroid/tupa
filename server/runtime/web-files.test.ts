@@ -58,7 +58,7 @@ it('leaves the API, missing files and unsafe paths alone', async () => {
 it('protects pages from framing and revalidates everything without a hash', async () => {
   const page = await get('/trip/');
   expect(page?.headers.get('Content-Security-Policy')).toBe("frame-ancestors 'none'");
-  expect(page?.headers.get('Cache-Control')).toBe('no-cache');
+  expect(page?.headers.get('Cache-Control')).toBe('no-cache, no-transform');
   expect(page?.headers.get('Content-Type')).toContain('text/html');
   const etag = page!.headers.get('ETag')!;
   expect((await get('/trip/', { headers: { 'If-None-Match': etag } }))?.status).toBe(304);

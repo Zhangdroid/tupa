@@ -16,7 +16,7 @@ demo.tupa.one [goes out by itself](release.md) after a push to `main`. For a dem
 The code of the real server runs in the browser of the visitor, as the service worker of the site, with SQLite in memory. The apps are the same ones that every server has and ask it as they would ask any other. So a new page, table or tool appears in the demo without any work, and nothing can be left behind.
 
 - The site is only files. Cloudflare hands them out for free, and the Worker `tupa-demo` answers just the addresses that are no file, such as the page of one trip. There is no API, database, account or key behind it, so many visitors at once cost and slow down nothing.
-- What a visitor changes is kept in their browser with IndexedDB, survives a reload and is never sent anywhere. Until they change something, the examples come anew each day, because they are planned around today.
+- What a visitor changes is kept in their browser with IndexedDB, survives a reload and is never sent anywhere. On demo.tupa.one visitors and the names of used features, such as `invite`, are [counted](../../apps/counts/README.md). Until they change something, the examples come anew each day, because they are planned around today.
 - Weather, places, exchange rates and the answers of the assistant are made up in [world.ts](../../apps/demo/src/world.ts) and [answers.ts](../../apps/demo/src/answers.ts). Every answer says that it was written in advance. No shared quota is used and no model runs. Only some photos of the example trips load from Unsplash and Wikipedia.
 - The server needs a service worker. A private window of some browsers has none, and the page then says so.
 
@@ -24,6 +24,7 @@ The code of the real server runs in the browser of the visitor, as the service w
 | --------------------------------------------------- | --------------------------------------------------------------------------------- |
 | [engine.ts](../../apps/demo/src/engine.ts)          | The server without a host. The developer site runs its examples on it too         |
 | [worker.ts](../../apps/demo/src/worker.ts)          | Answers the pages, keeps the library, signs the visitor in                        |
+| [features.ts](../../apps/demo/src/features.ts)      | Names what was used, for the counts on demo.tupa.one                              |
 | [prepare.ts](../../apps/demo/src/prepare.ts)        | Writes the examples during the build, one library for each language               |
 | [prepared.ts](../../apps/demo/src/prepared.ts)      | Moves such a library to the day and the browser of the visitor                    |
 | [welcome.ts](../../apps/demo/src/welcome.ts)        | The first words, and what starts before the code of the app                       |

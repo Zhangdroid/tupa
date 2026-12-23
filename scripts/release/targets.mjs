@@ -1,13 +1,16 @@
 // The sites of Tupa, in the order in which they go out, and which files change each of them.
 const SHARED = ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.nvmrc'];
+/** What the website and the demo count with. */
+const COUNTING = 'apps/counts/src/client.ts';
 const WEB_APPS = ['design/', 'packages/', 'server/web/', 'scripts/build-web.mjs'];
 
 /** Files that never reach a site: tests, guides, the apps for phones and tools of the design. */
 const ELSEWHERE =
   /\.(test\.tsx?|swift|kt|kts)$|^(apps\/[^/]+|design)\/(ios|android|flows)\/|^design\/(preview\/|store\/|scenes\/native\/|.*\.md$)/;
-const isWebApp = (path) => path.startsWith('apps/') && !/^apps\/(site|dev)\//.test(path);
+const isWebApp = (path) => path.startsWith('apps/') && !/^apps\/(site|dev|counts)\//.test(path);
 /** The list of apps on the website names every app and shows its icon. */
-const isInList = (path) => /^apps\/(?!demo\/)[^/]+\/(package\.json|public\/icon\.svg)$/.test(path);
+const isInList = (path) =>
+  /^apps\/(?!(?:demo|counts)\/)[^/]+\/(package\.json|public\/icon\.svg)$/.test(path);
 const server = (path) => path.startsWith('server/') || path === 'scripts/deploy.mjs';
 
 export const targets = {
@@ -15,7 +18,10 @@ export const targets = {
     worker: 'tupa-site',
     origin: 'https://tupa.one',
     run: ['scripts/site.mjs', 'deploy'],
-    from: [...SHARED, 'apps/site/', 'design/', 'docs/operate/agent-setup.md', 'scripts/site.mjs'],
+    from: [
+      ...SHARED,
+      ...['apps/site/', 'design/', COUNTING, 'docs/operate/agent-setup.md', 'scripts/site.mjs'],
+    ],
     alsoFrom: isInList,
     // `shell` is the start page of the build. The site has to show it after the release.
     build: ['pnpm', '--filter', '@tupa/site', 'build'],
@@ -40,7 +46,10 @@ export const targets = {
     // It builds the apps itself.
     run: ['scripts/demo.mjs', 'deploy'],
     // The code of the server runs in it, in the browser of the visitor.
-    from: [...SHARED, ...WEB_APPS, 'server/', 'scripts/demo.mjs', 'scripts/demo-libraries.mjs'],
+    from: [
+      ...[...SHARED, ...WEB_APPS, 'server/', COUNTING],
+      ...['scripts/demo.mjs', 'scripts/demo-libraries.mjs'],
+    ],
     alsoFrom: isWebApp,
     shell: 'dist/demo/index.html',
     pages: [
@@ -78,6 +87,20 @@ export const targets = {
       'scripts/dev-site.mjs',
     ],
     pages: [['/data/index.json', 200, '']],
+  },
+  /** Adds up what visitors press on the website and in the demo. */
+  counts: {
+    worker: 'tupa-counts',
+    origin: 'https://counts.tupa.one',
+    run: ['scripts/counts.mjs', 'deploy'],
+    from: ['apps/counts/', 'scripts/counts.mjs'],
+    build: ['pnpm', '--filter', '@tupa/counts', 'build'],
+    shell: 'apps/counts/dist/index.html',
+    pages: [
+      ['/count', 404, ''],
+      // The sums are for the owner only.
+      ['/data', 401, ''],
+    ],
   },
   /** Where reviewers of the App Store sign in. A push during a review must not change it. */
   review: {

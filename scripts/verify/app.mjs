@@ -77,7 +77,7 @@ export function unfinished(folder, covered) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const apps = join(repository, 'apps');
   // Trip is older than the template, and the others are pages of Tupa itself.
-  const older = ['demo', 'dev', 'home', 'site', 'trip'];
+  const older = ['counts', 'demo', 'dev', 'home', 'site', 'trip'];
   const chosen = process.argv.slice(2);
   const all = readdirSync(apps).filter(
     (app) => !older.includes(app) && existsSync(join(apps, app, 'package.json')),

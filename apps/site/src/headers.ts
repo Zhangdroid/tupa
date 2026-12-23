@@ -1,14 +1,18 @@
+import { COUNTS } from '@tupa/counts';
+
 /** What every answer of tupa.one says. `scripts/site.mjs` writes it down for the files, too. */
 export const HEADERS = {
   'Content-Security-Policy': [
     "default-src 'none'",
-    "script-src 'self'",
+    // Cloudflare adds its own script for visits to every page, see "What is counted" in README.md.
+    "script-src 'self' https://static.cloudflareinsights.com/beacon.min.js/",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     'media-src blob:',
     "font-src 'self'",
     "manifest-src 'self'",
-    "connect-src 'none'",
+    // The films of the home page, the visits that Cloudflare counts, and what was pressed.
+    `connect-src 'self' ${COUNTS}`,
     "base-uri 'none'",
     "form-action 'none'",
     "frame-ancestors 'none'",
@@ -28,11 +32,6 @@ export const HEADERS = {
   'Cross-Origin-Resource-Policy': 'same-origin',
   'Strict-Transport-Security': 'max-age=31536000',
 };
-/** The home page fetches its own films. The other pages keep the rule that nothing may connect. */
-export const HOME_POLICY = HEADERS['Content-Security-Policy'].replace(
-  "connect-src 'none'",
-  "connect-src 'self'",
-);
 /** The build puts a hash of the content into every name in `assets`. */
 export const LASTS = 'public, max-age=31536000, immutable';
 /** Some browsers download Markdown instead of showing it. */
@@ -47,8 +46,11 @@ export const WORKER_FIRST = [
   '/apps',
 ];
 
-/** For every page but the home page, right at its start. */
-export const NOTHING_CONNECTS = `<meta http-equiv="Content-Security-Policy" content="connect-src 'none'" />`;
+/**
+ * Right at the start of the page for import links. Its address holds a trip, so nothing there may send
+ * anything, and no script from elsewhere may run.
+ */
+export const NOTHING_LEAVES = `<meta http-equiv="Content-Security-Policy" content="script-src 'self'; connect-src 'none'" />`;
 
 /** The same rules for the files that go out without the Worker. */
 export const headersFile = () => {
@@ -56,8 +58,7 @@ export const headersFile = () => {
     Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`);
   return [
     '/*',
-    // Two rules for one address would both hold, so the other pages say the stricter part themselves.
-    ...list({ ...HEADERS, 'Content-Security-Policy': HOME_POLICY }),
+    ...list(HEADERS),
     '/assets/*',
     ...list({ 'Cache-Control': LASTS }),
     '/setup.md',

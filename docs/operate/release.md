@@ -20,6 +20,7 @@ The runs of this workflow follow one another, both branches only move ahead, and
 | tupa.one         | `tupa-site`      | by itself                                                        |
 | demo.tupa.one    | `tupa-demo`      | by itself                                                        |
 | sandbox.tupa.one | `tupa-sandbox`   | by itself. Accounts, records and keys stay                       |
+| counts.tupa.one  | `tupa-counts`    | by itself. What it has counted stays                             |
 | dev.tupa.one     | `tupa-dev`       | by itself. Its pages and results come from the workflow directly |
 | review.tupa.one  | `tupa-review`    | only when someone names it, so it stays the same during a review |
 | my.tupa.one      | `tupa-cloud-dev` | only when someone names it, because it holds real records        |

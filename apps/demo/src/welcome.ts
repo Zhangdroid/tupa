@@ -1,5 +1,6 @@
 import { demoMessages } from '@tupa/account/demo/messages';
 import { languages, matchLanguage } from '@tupa/account/languages';
+import { type Count, COUNTS, SITES, startCounting } from '@tupa/counts';
 
 /*
  * What a visitor reads while the server starts in their browser for the first time. It stands in the
@@ -57,6 +58,14 @@ function show({ texts, files, libraries }: Welcome, match: typeof matchLanguage)
   look.observe(root, { childList: true, subtree: true });
 }
 
+/** The server in this browser says which feature was used, only by its name. */
+function listen(count: Count) {
+  navigator.serviceWorker?.addEventListener('message', ({ data }) => {
+    for (const name of (data as { used?: string[] } | null)?.used ?? []) count(name);
+  });
+  navigator.serviceWorker?.startMessages();
+}
+
 export const welcomeScript = (files: string[], libraries: Record<string, string>) => {
   const texts = Object.fromEntries(
     languages.map((language) => {
@@ -65,5 +74,6 @@ export const welcomeScript = (files: string[], libraries: Record<string, string>
     }),
   );
   const words = JSON.stringify({ texts, files, libraries } satisfies Welcome);
-  return `(()=>{const languages=${JSON.stringify(languages)};${matchLanguage};(${show})(${words},matchLanguage)})()`;
+  const counting = `(${listen})((${startCounting})(${JSON.stringify(COUNTS)},${JSON.stringify(SITES)}))`;
+  return `(()=>{const languages=${JSON.stringify(languages)};${matchLanguage};(${show})(${words},matchLanguage);${counting}})()`;
 };
