@@ -68,10 +68,12 @@ const shared = [
   'scripts/verify/changes.mjs',
   'scripts/verify/browser.mjs',
   'scripts/verify/abilities.mjs',
+  'scripts/verify/app.mjs',
   'scripts/verify/assistant.mjs',
   'scripts/verify/buttons.mjs',
   'scripts/verify/demo.mjs',
   'scripts/verify/flows.mjs',
+  'scripts/verify/motion-rules.mjs',
   'scripts/verify/quiet.mjs',
   'scripts/verify/screens.mjs',
   'scripts/verify/serve.mjs',
@@ -283,6 +285,7 @@ ${python} conformance/test_benchmark.py`,
         {
           name: 'Frontend tests',
           run: `node --test scripts/new-app/create.test.mjs
+node scripts/verify/app.mjs
 vp test design/ apps/ scripts/new-app/ ${frontendPackages.map((name) => `packages/${name}/`).join(' ')}${counted('frontend')}`,
         },
       ]

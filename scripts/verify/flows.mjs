@@ -6,6 +6,7 @@
 //   pnpm check:flows trip/new-trip         one flow
 //   pnpm check:flows trip --film /tmp/films
 //   pnpm check:flows --results /tmp/flows.json   also writes which ones passed
+//   pnpm check:flows trip --motion    also says where something jumps instead of gliding
 //   pnpm check:flows trip --clock 2026-12-23T16:00Z   at another time, without those that need a server
 import {
   existsSync,
@@ -24,6 +25,7 @@ import { parseAllDocuments } from 'yaml';
 import { assistant } from './assistant.mjs';
 import { abilities, harmless, notice, setClock, standIns, withoutDrawing } from './abilities.mjs';
 import { findBrowser } from './browser.mjs';
+import { watchMotion } from './motion-rules.mjs';
 import { serveApps, startServer } from './serve.mjs';
 
 const { values, positionals } = parseArgs({
@@ -31,6 +33,7 @@ const { values, positionals } = parseArgs({
   options: {
     film: { type: 'string' },
     plain: { type: 'boolean' },
+    motion: { type: 'boolean' },
     clock: { type: 'string' },
     results: { type: 'string' },
     root: { type: 'string', default: 'dist/demo' },
@@ -384,7 +387,10 @@ async function pairLink({ origin, person }) {
   const { accessToken } = await post('login', undefined, person);
   return `${origin}/pair#${(await post('device/pair', accessToken, {})).code}`;
 }
-async function play({ app, id, name, steps, folder: from, tags }) {
+/** A busy computer can make a glide look like a jump, so these are played again, alone. */
+const doubts = [];
+async function play(flow, alone = false) {
+  const { app, id, name, steps, folder: from, tags } = flow;
   const needsServer = tags.includes('server');
   const server = needsServer
     ? await startServer(tags.includes('no-owner') ? { name: '' } : {})
@@ -395,6 +401,9 @@ async function play({ app, id, name, steps, folder: from, tags }) {
   const frames = [];
   if (folder) mkdirSync(join(folder, 'frames'), { recursive: true });
   const stage = { origin, app, folder: from, person: server.person };
+  // Taking pictures of the screen makes the frames too long to tell a glide from a jump.
+  // The lists of the two older apps still jump, so only `--motion` looks at them.
+  const watches = !folder && (values.motion || !['home', 'trip'].includes(app));
   const helper = needsServer && (await assistant(origin));
   /** What a flow cannot know, such as an address with a secret in it. */
   stage.given = {
@@ -453,6 +462,7 @@ async function play({ app, id, name, steps, folder: from, tags }) {
     await page.addInitScript(standIns);
     // Only a film shows how it looks, and drawing it takes long without a graphics card.
     if (!folder || values.plain) await page.addInitScript(withoutDrawing);
+    if (watches) await page.addInitScript(watchMotion);
     const devtools = await context.newCDPSession(page);
     await devtools.send('WebAuthn.enable');
     await devtools.send('WebAuthn.addVirtualAuthenticator', {
@@ -485,11 +495,26 @@ async function play({ app, id, name, steps, folder: from, tags }) {
   );
   const report = { id, name, platform: 'Web', steps: [], frames, problems };
   const list = flatten(steps);
+  /** What jumped since the last touch. A page that has been left in between says nothing. */
+  let touched;
+  let jumped = 0;
+  const readJumps = async () => {
+    if (!touched) return;
+    const jumps = await stage.page.evaluate(() => window.tupaMotion.stop()).catch(() => []);
+    jumped += jumps.length;
+    for (const jump of jumps) problems.push(`${touched}: jumps ${jump}`);
+    touched = undefined;
+  };
   for (const [at, { command, value, label }] of list.entries()) {
     const step = { label, command, from: Date.now() };
     report.steps.push(step);
     try {
       if (!commands[command]) throw Error(`The browser cannot play “${command}”.`);
+      if (/^(tapOn|longPressOn|launchApp|clearState|back)$/.test(command)) await readJumps();
+      if (watches && /^(tapOn|longPressOn)$/.test(command)) {
+        await stage.page.evaluate(() => window.tupaMotion.start());
+        touched = label ?? textOf(value);
+      }
       await commands[command](stage, fill(value, stage));
     } catch (error) {
       step.error = error.message.split('\n')[0];
@@ -504,12 +529,17 @@ async function play({ app, id, name, steps, folder: from, tags }) {
     step.to = Date.now();
     if (step.error) break;
   }
+  await readJumps();
   if (folder) {
     await wait(600);
     writeFileSync(join(folder, 'report.json'), JSON.stringify(report, null, 1));
   }
   await stage.end();
   if (needsServer) server.close();
+  if (jumped && jumped === problems.length && !alone) {
+    doubts.push(flow);
+    return;
+  }
   if (problems.length) failed++;
   results.push({ id, passed: !problems.length });
   console.log(`${problems.length ? '✗' : '✓'} ${id}: ${name}`);
@@ -522,6 +552,7 @@ await Promise.all(
     for (let flow = waiting.shift(); flow; flow = waiting.shift()) await play(flow);
   }),
 );
+for (const flow of doubts) await play(flow, true);
 if (values.results) writeFileSync(values.results, JSON.stringify(results));
 await browser.close();
 demo.close();

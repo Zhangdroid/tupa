@@ -39,6 +39,7 @@ A flow with two people starts as Dana. `clearState` then hands over to someone w
 ## What the player notices by itself
 
 - A touch after which nothing changes for 2.5 seconds fails: no word, no state that a screen reader hears, no other address, no new place of the cursor. `retryTapIfNoChange: false` allows it, for example for a short touch on a button that has to be held.
+- A part that jumps to its new place instead of gliding fails, in every app that began from the template. For Trip and Home `--motion` turns this on.
 - An error in the console, a page that fails and an answer 500 of the server fail.
 - The built files come with the headers of a real server, because the code of the server sends them.
 - A test browser has no speech recognition and cannot share, and a feature hides itself where its ability is missing. [abilities.mjs](../../scripts/verify/abilities.mjs) stands in for these. When you use a new ability of the browser, add it there first.

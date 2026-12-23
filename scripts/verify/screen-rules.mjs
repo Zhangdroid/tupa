@@ -215,6 +215,49 @@ export function findProblems({ end = false } = {}) {
     }
   }
 
+  // The first thing to open is in full view, however small the window. A picture gives way to it.
+  const firstCard = home?.querySelector('main .t-card');
+  if (firstCard && !end && !scrollY) {
+    const over = Math.round(firstCard.getBoundingClientRect().bottom - height);
+    if (over > 0 && firstCard.offsetHeight < height * 0.6)
+      add('The first card is out of view', firstCard, `${over} pixels below the window`);
+  }
+
+  // The browser draws these in its own style, which is another one in each browser.
+  for (const one of scope.querySelectorAll(
+    'select, input:is([type=date], [type=time], [type=datetime-local], [type=month], [type=week], [type=color], [type=number])',
+  ))
+    if (one.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+      problems.push({
+        rule: 'A control of the browser, not ours',
+        text: one.getAttribute('aria-label') ?? one.closest('label')?.innerText ?? one.name,
+        detail: `Use the one of @tupa/controls instead of <${one.tagName.toLowerCase()}>`,
+      });
+
+  // An elastic edge pulls words, cards and pictures apart.
+  for (const one of [document.documentElement, ...scope.querySelectorAll('*')]) {
+    const { overflowX, overflowY, overscrollBehaviorX, overscrollBehaviorY } = style(one);
+    const isPage = one === document.documentElement;
+    const moves = (overflow, size, room) =>
+      size > room + 1 && (isPage || /auto|scroll/.test(overflow));
+    if (
+      (moves(overflowY, one.scrollHeight, one.clientHeight) && overscrollBehaviorY !== 'none') ||
+      (!isPage &&
+        moves(overflowX, one.scrollWidth, one.clientWidth) &&
+        overscrollBehaviorX !== 'none')
+    )
+      add('Bounces at its edge', one, 'Set overscroll-behavior: none');
+  }
+
+  // One screen says a thing once. Of the headings only the innermost words count.
+  const said = new Map();
+  for (const one of scope.querySelectorAll('h1:not(.a-unseen), h2, h3')) {
+    const text = one.innerText.trim().toLowerCase();
+    if (!text || !words.some(({ element }) => one.contains(element))) continue;
+    if (said.has(text)) add('The same title twice', one, '');
+    said.set(text, one);
+  }
+
   // A picture in grains needs air. Its grains fly a little beyond its place.
   for (const picture of scope.querySelectorAll('[data-scene]')) {
     const box = picture.getBoundingClientRect();

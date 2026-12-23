@@ -230,8 +230,13 @@ const elementGlass = (element: HTMLElement, kind: GlassKind): GlassItem | null =
 const isItem = (item: GlassItem | null): item is GlassItem => item !== null;
 /** The browser cuts off content that scrolls or grows into view, so its glass must be too. */
 const cutOff = (element: HTMLElement, item: GlassItem | null): GlassItem | null => {
-  const body = item && element.parentElement?.closest('.t-sheet-body,.t-grow,[data-grows]');
-  return body ? { ...item, clip: shapeOf(body) } : item;
+  const body = item && element.parentElement?.closest('.t-sheet-body,[data-grows]');
+  if (!body) return item;
+  const [x, y, width, height, radius] = shapeOf(body);
+  // A part without a surface of its own hides only what does not fit yet. The shadows of its cards go on
+  // to the sides.
+  const beside = body.matches('.t-grow') ? 60 : 0;
+  return { ...item, clip: [x - beside, y, width + 2 * beside, height, radius] };
 };
 /** Whether an element belongs to `sheet` itself, not to one above or below it. */
 const isIn = (element: Element, sheet: Element | undefined) =>

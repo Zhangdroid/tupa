@@ -3,6 +3,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import { unfinished } from '../verify/app.mjs';
 import { createApp } from './create.mjs';
 
 const apps = mkdtempSync(join(tmpdir(), 'tupa-new-app-'));
@@ -66,6 +67,14 @@ void test('gives the Android app a name that Android can use', () => {
   const jar = 'gradle/wrapper/gradle-wrapper.jar';
   const template = new URL('template/android/' + jar, import.meta.url);
   assert.deepEqual(readFileSync(join(folder, 'android', jar)), readFileSync(template));
+});
+
+void test('says what a new app still has of the template', () => {
+  const folder = createApp({ path: 'garden', name: 'Garden', apps });
+  const found = unfinished(folder, '').join('\n');
+  for (const part of ['APP.md', 'icon.svg', 'package.json', 'intro.one.body', 'samples', 'flows/'])
+    assert.ok(found.includes(part), part);
+  assert.doesNotMatch(found, /intro\.two\.body/);
 });
 
 void test('refuses names that would not work', () => {

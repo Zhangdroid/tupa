@@ -288,7 +288,10 @@ html:not(.t-gl) .t-droplet {
   margin: -10px;
   padding: 10px;
   box-sizing: border-box;
-  overflow: clip;
+}
+/* At rest nothing is cut, or the shadow of a card would end in a line. */
+.t-grow[data-grows] {
+  overflow-y: clip;
 }
 /* While its height changes, what does not fit yet stays inside. */
 .t-card[data-grows] {

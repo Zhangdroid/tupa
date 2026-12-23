@@ -21,7 +21,7 @@ owner-approved memory and assistant drafts without registering server code.
 
 | Need                                                                              | Web                                                                                                                                                                                         | iPhone                                                                                                     |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| First screen: the Tupa mark, the title and the person                             | `HomePage` in `@tupa/app-web/home`                                                                                                                                                          | `Brand` in `packages/account-apple`, `SettingsButton`                                                      |
+| First screen: the Tupa mark, the day and the person                               | `HomePage` in `@tupa/app-web/home`                                                                                                                                                          | `Brand` in `packages/account-apple`, `SettingsButton`                                                      |
 | Offline records, sync between devices, samples in memory                          | `@tupa/app-web/records`                                                                                                                                                                     | `TupaRecords` in [app-apple](../../packages/app-apple). `homeZone` is there too                            |
 | Sign-in for all Tupa apps                                                         | `@tupa/app-web/session`                                                                                                                                                                     | `TupaAccount` in [account-apple](../../packages/account-apple)                                             |
 | First pages, sign-in page, footer                                                 | `Welcome` in `@tupa/app-web/front`                                                                                                                                                          | `Onboarding` in `packages/app-apple-ui`, with `SignInView` inside. A page can hold an example to try       |
@@ -48,17 +48,17 @@ owner-approved memory and assistant drafts without registering server code.
 
 Do them in this order. Each ends with something to look at, so a mistake shows before the next step builds on it.
 
-1. **Write down what the app is for.** One sentence for the person, the main screens, and the one thing that matters on each. List what every screen shows in its five states: full, empty, a fact or photo missing, very long words, and no connection. Decide what a small phone and a MacBook must show at once, and give a picture the height that is left. Look at the best apps for the same task, and at an earlier version if there is one. Its details must not get lost.
+1. **Fill in `APP.md`**, which the command put beside the code: the sentence for the person, what each screen answers at a glance, its states, what moves, the surprise, and what the best app for this task or an earlier version does well. Look at those apps first, because details that nobody lists get lost. Decide what a small phone and a MacBook must show at once, and give a picture the height that is left. `pnpm check:app reading` fails until every answer is there.
 2. **Choose the records.** Look for a built-in type in [packages/schemas](../../packages/schemas) first. A type of the app's own is named `app.reading.item`, and needs no change on the server. List it in `types` in `src/core/model.ts` with the field that is its title, so that search and the assistant can find it.
 3. **Choose the zones.** One zone holds one thing that people may share later, such as a trip, and its first record is the header. Then [a link brings people in](../access/zone-members.md). An app with a single list for each person uses `homeZone`, as the template does.
 4. **Write the logic without screens** in `src/core`: read records into what a screen shows, and one function for each change. Test it with `memoryStore()`, and with `serverStore()` from `@tupa/app-web/records/testing`, which runs the real server code. The server is stricter.
 5. **Write samples** in English and Simplified Chinese. The other languages show the English ones. They fill the first look, the tests, the screenshots, the [public demo](../operate/demo.md) and the check of the screens, so what is not in the samples is never looked at, and never shown to a visitor. Include every state of step 1: an entry without a photo, one without dates, one in the past, a long name. Replace the icon in `public/icon.svg`, its pictures for the home screen of a phone (`icon-180.png` and `icon-512.png`, in those sizes and without transparency), and the sentence in the `tupa` part of `package.json`.
-6. **Plan the small surprises** before the screens, see [below](#small-surprises).
-7. **Build the screens**, one at a time. Finish each on a phone, a MacBook and a very large screen before the next one starts, and run `pnpm check:screens reading` after each. Write the [flow](../testing/flows.md) of a feature before you build it, add it to the [list](../testing/covered.md), and play it when the screen is done. A feature without a flow is not finished. Run `pnpm check:buttons reading` as well, which presses every button once.
+6. **Write the sentence that greets** before the screens, see [below](#small-surprises).
+7. **Build the screens**, one at a time. Finish each on a phone, a MacBook and a very large screen before the next one starts, and run `pnpm check:screens reading` after each. Write the [flow](../testing/flows.md) of a feature before you build it, add it to the [list](../testing/covered.md), and play it when the screen is done. A feature without a flow is not finished. Run `pnpm check:buttons reading` as well. It presses every button once and says what does nothing and what jumps. The flows of a new app fail too when something jumps to its place instead of gliding.
 8. **Build the iPhone app.** Keep texts, samples and tables in `shared/`, which is both a web folder and a Swift package. The Swift logic has the same tests as the web.
 9. **Build the Android app** when the iPhone app is right, from the same `shared/`. See [its guide](android.md#start-another-app).
-10. **Check it** as described [below](#before-you-show-it), fix what you find and check again. Run `pnpm check:demo`, which opens every page of the app in the [public demo](../operate/demo.md) and fails when one is missing there. Film every new or changed [flow](../testing/flows.md), look at its pictures yourself, and hand over the films. They are what the project owner checks.
-11. **Leave the next app better off.** Move what a second app needs into the shared packages, add a new mistake to a check or, if no check can see it, to the lists here.
+10. **Check it** as described [below](#before-you-show-it): the computer, your eyes, your hands, then a [critic](../testing/critic.md) who has not seen the work. Two rounds. Hand over the films with what is still weak, because they are what the project owner checks.
+11. **Leave the next app better off.** Move what a second app needs into the shared packages, turn a new mistake into a check or, if no check can see it, add it to the questions of the [critic](../testing/critic.md). When the owner points something out, look for it on every screen of every app, not only on the one that was named.
 
 The iPhone app has the same parts: `ios` holds the screens and `shared/Core` the logic. Its icon is `icon.png` in `ios/Reading/Assets.xcassets/AppIcon.appiconset`, 1024 pixels wide and without transparency. Make it from `public/icon.svg` on a Mac. The step through JPEG removes the transparency, which the App Store refuses:
 
@@ -88,10 +88,8 @@ Follow the [design language](../../design/language.md). It is the only place for
 - Mark the text next to a picture with `data-quiet`, so that grains stay away from it.
 - Decoration comes from `Ground`, `Niche` and `Trail` in `@tupa/controls`. Text sizes come from the classes `t-display` to `t-small`.
 - A form asks for as little as possible and guesses the rest. Guesses can be changed.
+- A list whose entries come and go stands in `Grow`, as in the template. `Card` and `Sheet` do the same by themselves.
 - Pages change as described under [Change pages](../../design/README.md#change-pages). Put `data-page` on the words of each screen, and use `useArrival` for content that changes inside one. The picture keeps moving by itself.
-- Every page that matters answers its question at a glance, with a picture that carries the answer. Before you build one, write down what people come to see on it. If they would have to open a line or a sheet to know it, choose another form. `/data`, `/server` and `/settings` of the home app are examples.
-- An empty screen says what belongs there and offers to add it.
-- What scrolls fades out behind the dock. `Dock` does this on both platforms.
 
 ## Pitfalls
 
@@ -100,7 +98,6 @@ Follow the [design language](../../design/language.md). It is the only place for
 - Write many records in one `store.write`. Each write is stored and sent on its own, so twenty of them take seconds.
 - A sheet may open another one. The lower one hides until it closes, without help from the app.
 - `[data-move]` and `[data-photo]` are used by shared code. Give styles of an app a class as well.
-
 - An expense is frozen once a payment for it exists. The server refuses to change or delete it, and to delete the people in it. One refused edit stops the sync of its zone, so do not offer such an edit.
 - Delete expenses before people, and the header of a zone last.
 - Use `vite` inside an app, not `vp dev`. TanStack Start answers 404 under the latter.
@@ -117,7 +114,7 @@ node scripts/build-web.mjs --demo
 pnpm check:screens reading --pictures /tmp/reading
 ```
 
-It finds words that are cut off, too pale, on top of each other or under the plus, pages wider than the screen, a pinned part taller than the window, and a page that changes without a transition. `pnpm verify` runs it for every app and for the template. Text that may be cut on purpose, such as a preview of a long note, carries `data-may-cut` with a comment that says why.
+It finds what can be measured, from words that are cut off or too pale to an elastic edge and a control of the browser. `pnpm verify` runs it for every app and for the template. Text that may be cut on purpose, such as a preview of a long note, carries `data-may-cut` with a comment that says why.
 
 Then look through the pictures it saved, all of them, and go through the [checklist of the design language](../../design/language.md#before-you-show-it). A computer does not see that a screen is empty, dull or crooked. Look for these:
 
@@ -136,7 +133,7 @@ What moves needs hands, and a picture of the end state proves nothing. Record ea
 - Leave with the pointer before a motion is over, and turn back in the middle. Nothing starts again from the beginning.
 - Reload with a slow connection. The shade comes with its photo, and nothing moves when the rest arrives.
 
-Last, with real sign-in on a disposable server:
+Then, with real sign-in on a disposable server:
 
 - Dark chosen on a light system, and the other way round
 - Without a connection: edit, reload, connect again
@@ -144,8 +141,10 @@ Last, with real sign-in on a disposable server:
 - Keyboard only, and with reduced motion
 - Delete something, undo it, and check that the settings still say Synced
 
-If an earlier version of the app exists, record both and put the frames next to each other. The new one may be different, never worse. List what the old one did on each screen, from its code, before you start, because details that nobody lists get lost.
+If an earlier version of the app exists, record both and put the frames next to each other. The new one may be different, never worse, and every line under “What must not get lost” in `APP.md` is still there.
 
 The app speaks every language of [languages.ts](../../packages/account/src/languages.ts), so write each text in all of them. A test names what is missing. `pnpm check:screens <path> --language de --language ja` looks for words that do not fit.
 
-On iPhone look at every screen on the smallest and the largest phone, in light and dark, in the longest languages (German, French), and with the text size XXL of accessibility. Say in the pull request what you looked at and what nobody has seen yet.
+On iPhone look at every screen on the smallest and the largest phone, in light and dark, in the longest languages (German, French), and with the text size XXL of accessibility. Say in `APP.md` and in your report what you looked at and what nobody has seen yet.
+
+Last, give the pictures and films to a [critic](../testing/critic.md).

@@ -2,7 +2,7 @@
 
 Each feature of an app and the [flow](flows.md) that plays it. A feature without a flow is not finished. Change this list together with the feature.
 
-Three more checks need no list. `pnpm check:demo` opens every page in the public demo and fails when one is missing there. `pnpm check:buttons` presses every button of the demo once and fails when one does nothing. `pnpm check:flows` fails when an app uses the microphone, the clipboard, sharing, files, the location or notifications and no flow of that app does.
+More checks need no list. `pnpm check:demo` opens every page in the public demo and fails when one is missing there. `pnpm check:buttons` presses every button of the demo once and fails when one does nothing or makes something jump. `pnpm check:app` fails when an app still holds words, samples or the icon of the template. `pnpm check:flows` fails when an app uses the microphone, the clipboard, sharing, files, the location or notifications and no flow of that app does.
 
 ## Trip
 
