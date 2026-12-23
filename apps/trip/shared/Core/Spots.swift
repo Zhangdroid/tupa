@@ -22,16 +22,27 @@ public struct Unplaced: Hashable, Sendable {
       loose: stop.place == nil)
   }
 
-  /// "Ueno Park" and "Ueno Park, Tokyo" are one place. "Lunch" and "Lunch Box Deli" are not.
+  /// "Ueno Park" and "Ueno Park, Tokyo" are one place. "Lunch" and "Lunch Box Deli" are not, and
+  /// "Sleep in" is no "Sleep Inn", so whole words have to match where a language has them.
   public func fits(_ found: String) -> Bool {
-    func fold(_ text: String) -> String {
+    func words(_ text: String) -> [Substring] {
       text.folding(
         options: [.diacriticInsensitive, .caseInsensitive, .widthInsensitive], locale: nil
       )
-      .filter { $0.isLetter || $0.isNumber }
+      .split { !$0.isLetter && !$0.isNumber }
     }
-    let (a, b) = (fold(name), fold(found))
-    guard loose, !a.isEmpty, !b.isEmpty else { return !loose }
-    return a == b || (min(a.count, b.count) > 5 && (a.contains(b) || b.contains(a)))
+    let (a, b) = (words(name), words(found))
+    let (x, y) = (a.joined(), b.joined())
+    guard loose, !x.isEmpty, !y.isEmpty else { return !loose }
+    if x == y { return true }
+    guard min(x.count, y.count) > 5 else { return false }
+    // Chinese, Japanese and Thai write no spaces.
+    let spaced = !(x + y).unicodeScalars.contains {
+      (0x0E00...0x0E7F).contains($0.value) || (0x3040...0x30FF).contains($0.value)
+        || (0x3400...0x9FFF).contains($0.value)
+    }
+    let (one, other) =
+      spaced ? (" \(a.joined(separator: " ")) ", " \(b.joined(separator: " ")) ") : (x, y)
+    return one.contains(other) || other.contains(one)
   }
 }

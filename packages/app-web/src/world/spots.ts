@@ -29,16 +29,26 @@ export function distance(a: Point, b: Point) {
   return 12_742 * Math.asin(Math.sqrt(Math.min(1, h)));
 }
 
-const fold = (text: string) =>
+const words = (text: string) =>
   text
     .normalize('NFKD')
-    .replace(/[^\p{L}\p{N}]/gu, '')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
     .toLowerCase();
-/** "Ueno Park" and "Ueno Park, Tokyo" are one place. "Lunch" and "Lunch Box Deli" are not. */
+/**
+ * "Ueno Park" and "Ueno Park, Tokyo" are one place. "Lunch" and "Lunch Box Deli" are not, and
+ * "Sleep in" is no "Sleep Inn", so whole words have to match where a language has them.
+ */
 export function sameName(asked: string, found: string) {
-  const [a, b] = [fold(asked), fold(found)];
-  if (!a || !b) return false;
-  return a === b || (Math.min(a.length, b.length) > 5 && (a.includes(b) || b.includes(a)));
+  const [a, b] = [words(asked), words(found)];
+  const [x, y] = [a.replaceAll(' ', ''), b.replaceAll(' ', '')];
+  if (!x || !y) return false;
+  if (x === y) return true;
+  if (Math.min(x.length, y.length) <= 5) return false;
+  const spaced = !/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}]/u.test(x + y);
+  const [one, other] = spaced ? [` ${a} `, ` ${b} `] : [x, y];
+  return one.includes(other) || other.includes(one);
 }
 
 /**

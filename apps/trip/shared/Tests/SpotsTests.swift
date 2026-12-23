@@ -37,7 +37,9 @@ struct SpotsTests {
     }
     #expect(fits("Ueno Park", "Ueno Park, Tokyo"))
     #expect(fits("故宫博物院", "故宫博物院"))
+    #expect(fits("东京国立博物馆", "东京国立博物馆本馆"))
     #expect(!fits("Lunch", "Lunch Box Deli"))
+    #expect(!fits("Sleep in", "Sleep Inn Tokyo"))
     // Someone named the place, so the map may write it in its own way.
     #expect(Unplaced(id: "a", name: "The zoo", loose: false).fits("Ueno Zoo"))
   }

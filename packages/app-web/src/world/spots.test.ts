@@ -36,5 +36,8 @@ it('compares names and distances', () => {
   expect(sameName('Ueno Park', 'Ueno Park, Tokyo')).toBe(true);
   expect(sameName('故宫博物院', '故宫博物院')).toBe(true);
   expect(sameName('Rest', 'Restaurant')).toBe(false);
+  expect(sameName('Sleep in', 'Sleep Inn Tokyo')).toBe(false);
+  expect(sameName('Café de Flore', 'Cafe de Flore, Paris')).toBe(true);
+  expect(sameName('东京国立博物馆', '东京国立博物馆本馆')).toBe(true);
   expect(distance(tokyo, { latitude: 35.01, longitude: 135.77 })).toBeCloseTo(364, -1);
 });
