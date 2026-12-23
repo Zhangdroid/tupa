@@ -26,7 +26,7 @@ struct WallPlan: Equatable, Sendable {
 /// Where each light stands. They are small windows in even rows, from the sill up, in the middle of
 /// the opening. Few are large, many are fine, and each is one thing.
 struct WallLights: Equatable, Sendable {
-  /// The part of the opening that they may fill. The thing above them stands on it.
+  /// The part of the opening that they may fill. The view above them stays free.
   static let room = 0.31
   var width = 0.0
   var height = 0.0
@@ -52,6 +52,16 @@ struct WallLights: Equatable, Sendable {
       return CGPoint(
         x: opening.x + (Double(at % line) - Double(inRow - 1) / 2) * step,
         y: opening.bottom - max(2, step * 0.5) - Double(row) * step * rise)
+    }
+  }
+
+  /// How much of each opening the step takes that holds the lights. It is the same everywhere on a
+  /// wall, and no higher than the most lights need.
+  static func step(in openings: [WallPlan.Opening], counts: [Int]) -> Double {
+    zip(openings, counts).reduce(0) { most, one in
+      let lights = WallLights(in: one.0, count: one.1)
+      guard let last = lights.places.last else { return most }
+      return max(most, (one.0.bottom - last.y + lights.height + 3) / one.0.height)
     }
   }
 }

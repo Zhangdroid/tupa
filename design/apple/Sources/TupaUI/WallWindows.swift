@@ -4,7 +4,7 @@
   @_exported import TupaScenes
   import TupaTokens
 
-  /// One window of a `Wall`: a thing or someone in an arched opening, and below it on quiet stone a
+  /// One window of a `Wall`: a scene or someone in an arched opening, and below it on quiet stone a
   /// name and one line about it. The wall draws what is in the opening, in its own grain. Put it in a
   /// button with `WindowButton`.
   public struct WallWindow: View {
@@ -19,9 +19,7 @@
       (self.view, self.name, self.detail, self.tall) = (view, name, detail, tall)
     }
     public init(_ icon: TupaIcon, _ name: String, detail: String, tall: CGFloat = 84) {
-      self.init(
-        icon.shapes.map { .thing(icon.rawValue, solid: $0.solid, lit: $0.lit) }, name,
-        detail: detail, tall: tall)
+      self.init(.scene(icon.rawValue), name, detail: detail, tall: tall)
     }
 
     public var body: some View {
@@ -48,7 +46,7 @@
     }
   }
 
-  /// The thing in the window lifts a little under the finger. The wall stands still.
+  /// The view in the window comes a little closer under the finger. The wall stands still.
   public struct WindowButton: ButtonStyle {
     public init() {}
     public func makeBody(configuration: Configuration) -> some View {

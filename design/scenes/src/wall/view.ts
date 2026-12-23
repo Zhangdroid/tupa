@@ -43,8 +43,28 @@ const face = (text: string, font: string) =>
     pen.drawImage(pen.canvas, 0, below);
   });
 
-/** What stands in an opening, or lies behind it. The element stays for people without WebGL. */
-export function viewIn(opening: Element): View | undefined {
+/** The scenes in `design/scenes/views`, one for each icon that has been in a window. */
+const scenes = import.meta.glob<string>('../../views/*.svg', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+});
+const loading = new Map<string, HTMLImageElement>();
+const scene = (name: string, onReady: () => void): View | undefined => {
+  const drawing = scenes[`../../views/${name}.svg`];
+  if (!drawing) return undefined;
+  const image = loading.get(name) ?? new Image();
+  if (!loading.has(name)) {
+    loading.set(name, image);
+    image.src = `data:image/svg+xml,${encodeURIComponent(drawing)}`;
+  }
+  if (isLoaded(image)) return once(name, () => ({ kind: 'sight', from: image }));
+  image.addEventListener('load', onReady, { once: true });
+  return undefined;
+};
+
+/** What one sees in an opening. `onReady` is called when a picture for it has arrived. */
+export function viewIn(opening: Element, onReady: () => void): View | undefined {
   const outside = opening.querySelector<HTMLImageElement>('img[data-view]');
   if (outside)
     return isLoaded(outside)
@@ -57,12 +77,6 @@ export function viewIn(opening: Element): View | undefined {
     const text = avatar.textContent.trim();
     if (text) return once(text, () => face(text, getComputedStyle(avatar).fontFamily));
   }
-  const path = (part: string) => opening.querySelector(`.t-icon ${part}`)?.getAttribute('d');
-  const solid = path('.t-solid');
-  if (!solid) return undefined;
-  const lit = path('.t-lit') ?? '';
-  return once(solid, () => ({
-    kind: 'thing',
-    from: { solid: new Path2D(solid), lit: new Path2D(lit) },
-  }));
+  const icon = opening.querySelector<SVGElement>('.t-icon');
+  return icon?.dataset.icon ? scene(icon.dataset.icon, onReady) : undefined;
 }

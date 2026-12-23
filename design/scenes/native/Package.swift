@@ -7,6 +7,6 @@ let package = Package(
   products: [.library(name: "TupaScenes", targets: ["TupaScenes"])],
   targets: [
     .target(name: "CScenes"),
-    .target(name: "TupaScenes", dependencies: ["CScenes"]),
+    .target(name: "TupaScenes", dependencies: ["CScenes"], resources: [.copy("Views")]),
     .testTarget(name: "TupaScenesTests", dependencies: ["CScenes", "TupaScenes"], path: "Tests"),
   ])

@@ -25,9 +25,9 @@ export interface WallProps {
   className?: string;
   /**
    * The words and buttons on the wall. Mark each opening with `data-opening`, and each line of words
-   * with `data-band`, so that quiet stone lies behind it. What is in an opening is drawn by the wall, in its own
-   * grain: an `Icon` becomes a thing of stone, an `Avatar` someone at the window, and an `img` with
-   * `data-view`, 1.5 times as tall as wide, the world outside.
+   * with `data-band`, so that quiet stone lies behind it. What is in an opening is drawn by the wall, in
+   * its own grain: an `Icon` becomes its scene from `design/scenes/views`, an `Avatar` someone at
+   * the window, and an `img` with `data-view`, 1.5 times as tall as wide, the view through it.
    */
   children: ReactNode;
 }
@@ -106,7 +106,11 @@ export function Wall({
           ).values(),
         ],
       };
-      const views = [...box.querySelectorAll('[data-opening]')].map(viewIn);
+      const views = [...box.querySelectorAll('[data-opening]')].map((opening) => {
+        const view = viewIn(opening, build);
+        opening.toggleAttribute('data-seen', Boolean(view));
+        return view;
+      });
       const next = JSON.stringify(plan) + counts;
       if (next === shape && views.every((view, at) => view === seen[at])) return;
       [shape, seen] = [next, views];
@@ -119,7 +123,7 @@ export function Wall({
     const changes = new MutationObserver(build);
     changes.observe(box, {
       ...{ subtree: true, childList: true, characterData: true },
-      attributeFilter: ['src', 'd'],
+      attributeFilter: ['src', 'data-icon'],
     });
     box.addEventListener('load', build, true);
     return () => {

@@ -132,7 +132,12 @@ const Thing = ({ name }: { name: IconName }) => {
 export const Icon = ({ name, className = '' }: { name: IconName; className?: string }) => {
   const icon = icons[name];
   return (
-    <svg className={`t-icon ${className}`.trim()} viewBox="0 0 24 24" aria-hidden="true">
+    <svg
+      className={`t-icon ${className}`.trim()}
+      data-icon={name}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
       {'line' in icon ? <path d={icon.line} /> : <Thing name={name} />}
     </svg>
   );

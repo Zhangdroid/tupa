@@ -25,7 +25,7 @@
     #define box(i) u[\(Row.boxes)+i]
     #define state(i) u[\(Row.states)+i]
     #define band(i) u[\(Row.bands)+i]
-    /// What is in an opening: its place on the sheet, or that plus 100 for someone. And how far it is lifted.
+    /// What is in an opening: its place on the sheet, or that plus 100 for someone. And how close it is.
     #define view(i) u[\(Row.views)+i]
 
     struct Stone { float4 position [[position]]; };
@@ -51,9 +51,8 @@
       float r = b.z * .5, spring = b.y - b.w + r, dx = abs(p.x - b.x);
       return p.y < spring ? length(float2(dx, p.y - spring)) - r : max(dx - r, p.y - b.y);
     }
-    /// A thing in a window. Red says how thick it is, green where its light comes through, blue where it is.
-    static float4 thing(texture2d<float> views, float2 at, float slot) {
-      if (at.x < 0. || at.x > 1. || at.y < 0. || at.y > 1.) return float4(0.);
+    /// A place on the sheet. It stays clear of the pictures beside it.
+    static float4 sheet(texture2d<float> views, float slot, float2 at) {
       constexpr sampler smooth(filter::linear);
       float2 size = float2(\(WallSheet.columns), \(WallSheet.rows));
       return views.sample(smooth, (float2(fmod(slot, size.x), floor(slot / size.x)) + clamp(at, .004, .996)) / size);
@@ -103,21 +102,20 @@
           warm = lamp * light + (1. - lamp) * heap * (.15 * exp(-up * 8. - side * side * 1.6) + .09 * exp(-up * 3.));
           if (slot >= 100.) {
             float size = min(b.z - deepness * 2.4, b.w * .62); float2 at = float2(p.x - b.x, p.y - b.y) / size + float2(.5, .99);
-            float4 it = thing(views, at, slot - 100.);
+            float4 it = at.x < 0. || at.x > 1. || at.y < 0. || at.y > 1. ? float4(0.) : sheet(views, slot - 100., float2(at.x, at.y / 1.5));
             sight = it.rgb / max(it.a, .01) * mix(float3(.5), mix(float3(.94, .97, 1.), float3(1.1, .94, .76), smoothstep(.3, 1., at.y)), lamp);
             open = it.a * seen;
           } else if (slot >= 0.) {
-            // A step of stone holds the lights, and the thing stands on it.
-            float ledge = view(who).w, foot = ledge * b.w + view(who).y * 3., size = min((b.z - deepness * 1.5) * 1.12, (b.w - foot) * .84);
+            // A step of stone holds the lights, so that they never cover what is behind them.
+            float ledge = view(who).w, foot = b.y - ledge * b.w;
             if (up < ledge) { tone = .2 + .06 * (1. - side * side) + (up > ledge - 2.4 / b.w ? .2 : 0.); warm *= .8; }
-            // Sharper than the stone, so that a small thing is known at once.
-            float2 at = (mix(here, p, .55) - float2(b.x, b.y - foot)) / size + float2(.5, .8438); float e = 1.6 / size;
-            float4 it = thing(views, at, slot) * step(ledge, up + .5 / b.w);
-            float body = it.b * seen, high = clamp((thing(views, at + float2(e, 0.), slot).r - thing(views, at - float2(e, 0.), slot).r) * .82
-              - (thing(views, at + float2(0., e), slot).r - thing(views, at - float2(0., e), slot).r) * 1.12, -1., 1.);
-            tone = mix(tone, .66 + .3 * high + .08 * (.5 - at.y), body);
-            warm = mix(warm, lamp * (.13 + .3 * smoothstep(.45, .9, at.y) * (1. - max(high, 0.))), body);
-            tone = mix(tone, .5, it.g * seen); warm = mix(warm, .4 + .55 * lamp, it.g * seen);
+            // It fits between the two sides and under the arch, so that nothing is lost. What is beside it goes on.
+            float wide = min(b.z - deepness * 1.6, (b.w * (1. - ledge) - deepness) / 1.41) * (1. + .07 * max(view(who).y, smoothstep(.8, 1., lamp)));
+            float2 from = mix(here, p, .55), at = clamp(float2((from.x - b.x) / wide + .5, 1. - (foot - from.y) / wide / 1.5), .01, .99);
+            // Where things are counted, all of them can be told apart without a lamp.
+            sight = sheet(views, slot, at).rgb * mix(ledge > 0. ? .9 : .3, 1.04, smoothstep(0., .8, lamp)) * (1. - .1 * night)
+              * mix(.7, 1., smoothstep(0., 7., depth - deepness * (.55 + .45 * abs(side))));
+            open = up < ledge ? 0. : seen;
           }
           if (hangs > .5) {
             // The door turns on its left hinge. The wider it stands open, the narrower it looks.
@@ -199,6 +197,7 @@
     private var lamps = [Glide](repeating: Glide(), count: WallPlan.mostOpenings)
     private var bright = [Glide](repeating: Glide(), count: WallPlan.mostOpenings)
     private var ajar = Glide()
+    private var step = 0.0
     private var lifts = [Glide](repeating: Glide(), count: WallPlan.mostOpenings)
     private var views: [WallView?] = []
     private var sheet: (any MTLTexture)?
@@ -232,6 +231,7 @@
         }
       }
       (self.plan, self.counts, lights, time) = (plan, counts, all.count, 0)
+      step = WallLights.step(in: plan.openings, counts: counts)
       slips =
         all.isEmpty
         ? nil
@@ -309,7 +309,6 @@
       for (index, band) in bands.enumerated() {
         u[Row.bands + index] = [Float(band.lowerBound), Float(band.upperBound), 0, 0]
       }
-      let step = counts.contains { $0 > 0 } ? WallLights.room + 0.03 : 0
       for index in 0..<WallPlan.mostOpenings {
         let view = index < views.count ? views[index] : nil
         let slot = view.map { $0.isPerson ? index + 100 : index } ?? -1
@@ -418,7 +417,7 @@
   }
   extension View {
     /// An arched opening in the `Wall` around it. The wall draws the `view` in it, in its own grain,
-    /// and raises it a little while it is pressed.
+    /// and brings it a little closer while it is pressed.
     public func wallOpening(_ view: WallView? = nil, isPressed: Bool = false) -> some View {
       anchorPreference(key: WallParts.self, value: .bounds) {
         [WallPart(isBand: false, bounds: $0, view: view, isPressed: isPressed)]

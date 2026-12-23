@@ -2,22 +2,30 @@
   import MetalKit
   import SwiftUI
 
-  /// What stands in an opening of a `Wall`, as `design/scenes/src/wall/view.ts` has it. Two with the
+  /// What one sees in an opening of a `Wall`, as `design/scenes/src/wall/view.ts` has it. Two with the
   /// same name are the same.
   public struct WallView: Equatable {
-    fileprivate enum Look {
-      case thing(solid: CGPath, lit: CGPath)
-      case figure(CGImage)
-    }
     let name: String
-    fileprivate let look: Look
-    var isPerson: Bool { if case .figure = look { true } else { false } }
+    let isPerson: Bool
+    fileprivate let image: CGImage
     public static func == (one: Self, other: Self) -> Bool { one.name == other.name }
 
-    /// A thing of stone with a light in it. Its shapes are drawn on a grid of 24 by 24.
-    public static func thing(_ name: String, solid: CGPath, lit: CGPath) -> Self {
-      Self(name: "thing " + name, look: .thing(solid: solid, lit: lit))
+    /// The scene in `design/scenes/views` that has the name of an icon.
+    @MainActor public static func scene(_ name: String) -> Self? {
+      if let known = scenes[name] { return known }
+      guard
+        let file = Bundle.module.url(
+          forResource: name, withExtension: "webp", subdirectory: "Views"),
+        let image = UIImage(contentsOfFile: file.path)?.cgImage
+      else {
+        assertionFailure("There is no scene for \(name) in design/scenes/views.")
+        return nil
+      }
+      let view = Self(name: "scene " + name, isPerson: false, image: image)
+      scenes[name] = view
+      return view
     }
+    @MainActor private static var scenes: [String: Self] = [:]
 
     /// Someone who is an emoji. Their own colors stay.
     @MainActor public static func face(_ text: String) -> Self? {
@@ -56,7 +64,7 @@
     @MainActor private static func figure(_ name: String, _ draw: () -> UIImage?) -> Self? {
       if let known, known.name == name { return known.view }
       guard let image = draw()?.cgImage else { return nil }
-      let view = Self(name: name, look: .figure(image))
+      let view = Self(name: name, isPerson: true, image: image)
       known = (name, view)
       return view
     }
@@ -81,10 +89,12 @@
     }
   }
 
-  /// All that stands in the openings of one wall, side by side, for the shader.
+  /// What is in the openings of one wall, side by side, for the shader. Each place is 1.5 times as tall
+  /// as wide, and someone stands in the upper part of theirs.
   enum WallSheet {
     static let columns = 5
     static let rows = 4
+    /// The width of a place, in pixels.
     static let side: CGFloat = 320
 
     static func canvas(_ width: Int, _ height: Int) -> CGContext? {
@@ -96,19 +106,16 @@
 
     static func texture(of views: [WallView?], device: any MTLDevice) -> (any MTLTexture)? {
       guard views.contains(where: { $0 != nil }) else { return nil }
-      let side = Int(side)
-      let texture = make(device, side * columns, side * rows)
+      let (width, height) = (Int(side), Int(side * 1.5))
+      let texture = make(device, width * columns, height * rows)
       for (index, view) in views.prefix(columns * rows).enumerated() {
-        guard let view, let canvas = canvas(side, side) else { continue }
-        switch view.look {
-        case .figure(let image):
-          canvas.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
-        case .thing(let solid, let lit): relief(of: solid, lit, on: canvas)
-        }
+        let tall = view?.isPerson == true ? width : height
+        guard let view, let canvas = canvas(width, tall) else { continue }
+        canvas.draw(view.image, in: CGRect(x: 0, y: 0, width: width, height: tall))
         guard let data = canvas.data else { continue }
         texture?.replace(
-          region: MTLRegionMake2D(index % columns * side, index / columns * side, side, side),
-          mipmapLevel: 0, withBytes: data, bytesPerRow: side * 4)
+          region: MTLRegionMake2D(index % columns * width, index / columns * height, width, tall),
+          mipmapLevel: 0, withBytes: data, bytesPerRow: width * 4)
       }
       return texture
     }
@@ -126,58 +133,6 @@
       device.makeTexture(
         descriptor: .texture2DDescriptor(
           pixelFormat: .rgba8Unorm, width: width, height: height, mipmapped: false))
-    }
-
-    /// Red says how thick the thing is, green where its light comes through, blue where it is at all.
-    private static func relief(of solid: CGPath, _ lit: CGPath, on canvas: CGContext) {
-      let side = canvas.width
-      guard let light = self.canvas(side, side) else { return }
-      for (context, path) in [(canvas, solid), (light, lit)] {
-        // The grid begins at the top.
-        context.translateBy(x: 0, y: CGFloat(side))
-        context.scaleBy(x: CGFloat(side) / 24, y: -CGFloat(side) / 24)
-        context.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
-        context.addPath(path)
-        context.fillPath()
-      }
-      guard let body = canvas.data?.assumingMemoryBound(to: UInt8.self),
-        let shine = light.data?.assumingMemoryBound(to: UInt8.self)
-      else { return }
-      let far = depths(side) { body[$0 * 4 + 3] > 127 }
-      // How far in from its edge a shape gets thicker, on the grid.
-      let round = Float(side) / 24 * 2.2
-      for at in 0..<side * side {
-        let near = min(1, far[at] / round)
-        body[at * 4 + 2] = body[at * 4 + 3]
-        body[at * 4] = UInt8(255 * (1 - (1 - near) * (1 - near)).squareRoot())
-        body[at * 4 + 1] = shine[at * 4 + 3]
-        body[at * 4 + 3] = 255
-      }
-    }
-
-    /// How far each pixel lies inside, by walking over the picture twice.
-    static func depths(_ side: Int, isInside: (Int) -> Bool) -> [Float] {
-      var far = (0..<side * side).map { isInside($0) ? Float(1000) : 0 }
-      let slant = Float(2).squareRoot()
-      far.withUnsafeMutableBufferPointer { far in
-        for y in 1..<side - 1 {
-          for x in 1..<side - 1 {
-            let at = y * side + x
-            far[at] = min(
-              far[at], far[at - 1] + 1, far[at - side] + 1, far[at - side - 1] + slant,
-              far[at - side + 1] + slant)
-          }
-        }
-        for y in (1..<side - 1).reversed() {
-          for x in (1..<side - 1).reversed() {
-            let at = y * side + x
-            far[at] = min(
-              far[at], far[at + 1] + 1, far[at + side] + 1, far[at + side + 1] + slant,
-              far[at + side - 1] + slant)
-          }
-        }
-      }
-      return far
     }
   }
 #endif

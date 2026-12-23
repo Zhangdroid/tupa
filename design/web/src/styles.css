@@ -2678,7 +2678,7 @@ div.t-arches > div {
   transition: translate 0.4s var(--t-ease-out);
 }
 /* The wall draws it in its own grain. Without WebGL it is there as usual. */
-[data-drawn] .t-opening :is(.t-icon, .t-avatar) {
+[data-drawn] .t-opening[data-seen] :is(.t-icon, .t-avatar) {
   visibility: hidden;
 }
 .t-arches .t-lit {
