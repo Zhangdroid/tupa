@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import java.io.File
 import one.tupa.messages.Messages
@@ -150,7 +151,7 @@ class ScreensTest(private val name: String, private val device: String) {
     line.performTextInput(if (t.language.startsWith("zh")) "明天晚上7点和小林吃饭" else "Dinner tomorrow at 7:30 PM")
     pass(2600)
     keep("8-add-plan")
-    rule.onNode(hasText(t("nav.expense"))).performClick()
+    rule.onAllNodes(hasText(t("nav.expense"))).onLast().performClick()
     pass(1200)
     keep("9-add-expense")
     rule.onNode(hasText(t("kind.meal"))).performClick()
@@ -158,5 +159,29 @@ class ScreensTest(private val name: String, private val device: String) {
     rule.onAllNodes(hasContentDescription(t("common.add"))).onLast().performClick()
     pass(1200)
     keep("10-added")
+    rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeDown(endY = 9000f) }
+    pass(1800)
+    rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(startY = 1000f, endY = 500f) }
+    pass(1800)
+    keep("11-tiles")
+    val back = hasContentDescription(t("trip.backToPlan"))
+    rule.onAllNodes(hasText(t("trip.money"))).onFirst().performClick()
+    pass(2400)
+    keep("12-money")
+    rule.onAllNodes(hasText(t("money.settle"))).onFirst().performClick()
+    pass(900)
+    keep("13-settled")
+    rule.onNode(back).performClick()
+    pass(1200)
+    rule.onAllNodes(hasText(t("trip.ideas"))).onFirst().performClick()
+    pass(2400)
+    rule.onAllNodes(hasText(plan.ideas.first().name)).onFirst().performClick()
+    pass(1200)
+    keep("14-ideas")
+    rule.onNode(back).performClick()
+    pass(1200)
+    rule.onAllNodes(hasText(t("trip.list"))).onFirst().performClick()
+    pass(2400)
+    keep("15-list")
   }
 }

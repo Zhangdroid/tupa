@@ -48,6 +48,8 @@ private data object HomeKey : NavKey
 
 private data class TripKey(val id: String) : NavKey
 
+private data class PartKey(val id: String, val part: TripPart) : NavKey
+
 val LocalFormats = staticCompositionLocalOf<Formats> { error("Outside of TripScreens") }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -69,7 +71,14 @@ fun TripScreens(store: RecordStore) {
   val trips = remember(content.records, viewer, now) { Trip.all(content.records, now, viewer) }
   // Only the names of the open pages are kept while the system stops the app.
   var open by rememberSaveable { mutableStateOf<String?>(null) }
-  val pages = listOfNotNull(HomeKey, open?.let(::TripKey))
+  var part by rememberSaveable { mutableStateOf<TripPart?>(null) }
+  val pages = buildList {
+    add(HomeKey)
+    open?.let { trip ->
+      add(TripKey(trip))
+      part?.let { add(PartKey(trip, it)) }
+    }
+  }
   // The trip under way, while something is added to it from the first page.
   var adding by remember { mutableStateOf<String?>(null) }
   var starting by remember { mutableStateOf(false) }
@@ -86,7 +95,7 @@ fun TripScreens(store: RecordStore) {
       CompositionLocalProvider(LocalShared provides this.takeUnless { calm }) {
         NavDisplay(
           backStack = pages,
-          onBack = { open = null },
+          onBack = { if (part != null) part = null else open = null },
           transitionSpec = { change },
           popTransitionSpec = { change },
           predictivePopTransitionSpec = { change },
@@ -127,7 +136,19 @@ fun TripScreens(store: RecordStore) {
                   }
                 // Someone may delete it on another device.
                 if (plan == null) MissingTrip { open = null }
-                else TripPage(plan, store, content.sync, now) { open = null }
+                else TripPage(plan, store, content.sync, now, { open = null }) { part = it }
+              }
+              entry<PartKey> { (id, page) ->
+                val plan =
+                  remember(content.records, viewer, now) {
+                    TripPlan.of(id, content.records, now, viewer)
+                  }
+                if (plan == null) {
+                  MissingTrip {
+                    part = null
+                    open = null
+                  }
+                } else PartPage(plan, page, store, content.sync, now) { part = null }
               }
             },
         )

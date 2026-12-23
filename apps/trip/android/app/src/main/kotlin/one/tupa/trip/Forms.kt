@@ -68,6 +68,9 @@ sealed interface TripSheet {
   /** The frame of the trip: where, when and with whom. */
   data object EditTrip : TripSheet
 
+  /** How the money is settled, and what it is worth. */
+  data object Settle : TripSheet
+
   data class EditStop(val stop: String) : TripSheet
 
   data class EditIdea(val idea: String) : TripSheet
@@ -103,6 +106,7 @@ fun TripSheets(
         )
       } ?: close()
     TripSheet.EditTrip -> TripForm(plan, store, close, onRemoved = onRemoved)
+    TripSheet.Settle -> SettleSheet(plan, store, close)
     is TripSheet.EditStop ->
       plan.stops.find { it.id == sheet.stop }?.let { StopForm(plan, store, it, null, close) } ?: close()
     is TripSheet.EditIdea ->

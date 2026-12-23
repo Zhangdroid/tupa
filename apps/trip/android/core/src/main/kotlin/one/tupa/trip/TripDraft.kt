@@ -5,10 +5,7 @@ import java.time.ZoneId
 import one.tupa.time.zoneOf
 import one.tupa.world.City
 import one.tupa.world.WorldPhoto
-
-/** Of several photos the one that suits a wide card best: the first that is wider than tall. */
-val List<WorldPhoto>.widest: WorldPhoto?
-  get() = find { it.width > it.height } ?: firstOrNull()
+import one.tupa.world.widest
 
 val City.destination
   get() =

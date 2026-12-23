@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.time.Duration
 import java.time.Instant
@@ -80,6 +81,7 @@ import one.tupa.app.degrees
 import one.tupa.app.skyOf
 import one.tupa.design.Card
 import one.tupa.design.DockRoom
+import one.tupa.design.FormGroup
 import one.tupa.design.Icon
 import one.tupa.design.NoticeBar
 import one.tupa.design.OnPhoto
@@ -124,6 +126,7 @@ fun TripPage(
   sync: SyncState,
   now: Instant,
   onBack: () -> Unit,
+  onPart: (TripPart) -> Unit,
 ) = OnPhoto {
   val trip = plan.trip
   val formats = LocalFormats.current
@@ -167,13 +170,14 @@ fun TripPage(
     ) {
       Greeting(plan, now, weather, scroll::value, view)
       if (trip.phase is Phase.Upcoming) First(plan, now, view)
+      Tiles(plan, Modifier.arrives(6), onPart)
       Stream(plan, now, weather, view, add, { sheet = TripSheet.EditTrip }.takeUnless { trip.readOnly })
       Column(
         Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 12.dp),
         Arrangement.spacedBy(6.dp),
         Alignment.CenterHorizontally,
       ) {
-        SyncNote(sync)
+        SyncNote(sync, align = TextAlign.Center)
         if (trip.assetId == null) trip.photo?.let { PhotoCredit(it) }
       }
     }
@@ -247,7 +251,7 @@ private fun Bar(plan: TripPlan, scrolled: () -> Int, onBack: () -> Unit, onEdit:
           .graphicsLayer {
             val along = (scrolled() / 72.dp.toPx()).coerceIn(0f, 1f)
             // Between the button and the faces.
-            val fits = (room - (76 + 164).dp.toPx()) / wide.coerceAtLeast(1)
+            val fits = (room - (76 + 176).dp.toPx()) / wide.coerceAtLeast(1)
             val small = 1 + (minOf(0.6f, fits) - 1) * along
             scaleX = small
             scaleY = small
@@ -612,9 +616,8 @@ private fun StopRow(stop: Stop, over: Boolean, lined: Boolean, onOpen: () -> Uni
     Arrangement.spacedBy(Board.Gap),
   ) {
     Column(Modifier.width(Board.Time).padding(top = 9.dp)) {
-      if (stop.anytime) {
-        Text(formats.t("trip.anytime"), style = tupaText(12, 600, muted))
-      } else {
+      // "Anytime" is too long for this column in most languages, so it stands below the name.
+      if (!stop.anytime) {
         // The half of the day is small print: 6:30, and AM below it.
         val parts =
           formats.days.clock(stop.start.clock(stop.timeZone)).split(Regex("[\\s\u00A0\u202F]"), limit = 2)
@@ -628,7 +631,7 @@ private fun StopRow(stop: Stop, over: Boolean, lined: Boolean, onOpen: () -> Uni
     }
     Column(Modifier.weight(1f).padding(top = 8.dp, bottom = 6.dp)) {
       Text(stop.title, style = tupaText(17, 600))
-      val facts = formats.about(stop)
+      val facts = listOfNotNull(formats.t("trip.anytime").takeIf { stop.anytime }) + formats.about(stop)
       if (!over && facts.isNotEmpty()) {
         Text(facts.joinToString(" · "), style = tupaText(14, color = muted))
       }
@@ -741,8 +744,11 @@ fun StopSheet(plan: TripPlan, stop: Stop, onEdit: (() -> Unit)?, onClosed: () ->
           stop.notes?.let { t("form.notes") to it },
         )
       if (facts.isNotEmpty()) {
-        Card {
-          Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        FormGroup {
+          Column(
+            Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            Arrangement.spacedBy(14.dp),
+          ) {
             for ((name, value) in facts) {
               Column {
                 Text(name, style = tupaText(13, color = Tupa.colors.muted))

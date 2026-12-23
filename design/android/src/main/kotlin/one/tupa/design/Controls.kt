@@ -40,6 +40,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -100,6 +107,19 @@ fun PrimaryButton(
     )
     if (busy) CircularProgressIndicator(Modifier.size(24.dp), colors.onInk, strokeWidth = 2.5.dp)
   }
+}
+
+/** One line that gets smaller, down to [least], before any of it would be cut off. */
+@Composable
+fun FittingText(text: String, style: TextStyle, modifier: Modifier = Modifier, least: TextUnit = 12.sp) {
+  BasicText(
+    text,
+    modifier,
+    style.merge(color = if (style.color.isSpecified) style.color else LocalContentColor.current),
+    maxLines = 1,
+    softWrap = false,
+    autoSize = TextAutoSize.StepBased(minFontSize = least, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+  )
 }
 
 /** A small action that belongs to the words beside it. */

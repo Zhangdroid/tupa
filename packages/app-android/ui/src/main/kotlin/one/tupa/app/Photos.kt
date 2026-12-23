@@ -51,6 +51,17 @@ fun PhotoPicture(photo: WorldPhoto?, modifier: Modifier = Modifier, fallback: @C
   )
 }
 
+/** A picture at an address. Its place stays empty until it is here. */
+@Composable
+fun WebPicture(address: String, modifier: Modifier = Modifier) {
+  AsyncImage(
+    ImageRequest.Builder(LocalContext.current).data(address).crossfade(true).build(),
+    contentDescription = null,
+    modifier = modifier.background(Tupa.colors.field),
+    contentScale = ContentScale.Crop,
+  )
+}
+
 /** Whom to thank for a photo, at the very end of its page. */
 @Composable
 fun PhotoCredit(photo: WorldPhoto, modifier: Modifier = Modifier) {
