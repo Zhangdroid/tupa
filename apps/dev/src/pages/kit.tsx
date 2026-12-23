@@ -8,12 +8,16 @@ export const SOURCE = 'https://github.com/Zhangdroid/tupa';
 
 const PARTS = ['quality', 'features', 'screens', 'coverage', 'runs'] as const;
 /** The pages about tests belong together. */
-const Parts = ({ open }: { open: (typeof PARTS)[number] }) => {
+export const Parts = ({ path }: { path: string }) => {
   const { quality } = useCopy();
   return (
-    <nav className="parts" aria-label={quality.parts}>
+    <nav className="wide parts" aria-label={quality.parts}>
       {PARTS.map((part) => (
-        <a key={part} href={`/${part}`} aria-current={part === open ? 'page' : undefined}>
+        <a
+          key={part}
+          href={`/${part}`}
+          aria-current={part === path.split('/')[1] ? 'page' : undefined}
+        >
           {part === 'quality' ? quality.name : quality[part]}
         </a>
       ))}
@@ -27,7 +31,6 @@ export const Page = ({
   lead,
   lit = false,
   tab,
-  part,
   over,
   children,
 }: {
@@ -36,8 +39,6 @@ export const Page = ({
   lit?: boolean;
   /** The name of the browser tab, if it is not that of the site. */
   tab?: string;
-  /** Which of the pages about tests this is. */
-  part?: (typeof PARTS)[number];
   /** A line above the title that leads back. */
   over?: ReactNode;
   children?: ReactNode;
@@ -47,9 +48,8 @@ export const Page = ({
     document.title = tab ? `${tab} · Tupa` : COPY[lang].name;
   }, [tab, lang]);
   return (
-    <article className="wide page" data-page>
+    <article className="wide page">
       <header>
-        {part && <Parts open={part} />}
         {over && <p className="over">{over}</p>}
         <Headline as="h1" of={title} lit={lit} />
         {lead && (

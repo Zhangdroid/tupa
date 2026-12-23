@@ -1,10 +1,10 @@
 import type { ToolEntry } from '../api';
-import { api, details } from '../built';
+import { api } from '../built';
+import type { Example } from '../live/record';
 import { useCopy } from '../content';
-import { useLater } from '../later';
 import { Console } from './console';
 import { Page } from './kit';
-import { Fields } from './reference';
+import { Fields, Told } from './reference';
 
 const Tools = ({ title, of }: { title: string; of: ToolEntry[] }) => {
   const { tools: words, api: api_ } = useCopy();
@@ -16,7 +16,9 @@ const Tools = ({ title, of }: { title: string; of: ToolEntry[] }) => {
           <li key={name} id={name}>
             <code>{name}</code>
             <div>
-              <p>{about}</p>
+              <p>
+                <Told text={about} />
+              </p>
               {takes.length ? (
                 <details>
                   <summary>{api_.inside(takes.length)}</summary>
@@ -33,10 +35,8 @@ const Tools = ({ title, of }: { title: string; of: ToolEntry[] }) => {
   );
 };
 
-export const ToolsPage = () => {
+export const ToolsPage = ({ example }: { example: Example | undefined }) => {
   const { tools: words, nav } = useCopy();
-  const call = api.groups.find(({ requests }) => requests.some(({ path }) => path === '/mcp'));
-  const example = useLater(details[call?.slug ?? ''])?.['POST /mcp']?.example;
   return (
     <Page title={words.title} lead={words.lead} tab={nav.tools}>
       <div className="request">

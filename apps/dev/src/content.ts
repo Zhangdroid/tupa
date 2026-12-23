@@ -22,7 +22,7 @@ const en = {
   none: 'No run has been published yet.',
   offline: 'The results could not be loaded. Try again in a moment.',
   lost: { title: 'This page *does not exist*', home: 'Go to the first page' },
-  code: { label: 'Code', copy: 'Copy', copied: 'Copied' },
+  code: { label: 'Code', copy: 'Copy', copied: 'Copied', fold: 'Fold or unfold' },
   console: {
     request: 'Request',
     answer: 'Answer',
@@ -158,7 +158,7 @@ const en = {
     required: 'required',
     inside: (n: number) => (n === 1 ? '1 value' : `${n} values`),
     guides: 'Read more',
-    count: (n: number) => `${n} requests`,
+    next: 'Next',
   },
   types: {
     name: 'Record types',
@@ -272,6 +272,8 @@ const en = {
     lead: 'The technical guides of the repository, *as they are today*. To learn how to use Tupa, read the docs on tupa.one.',
     all: 'All guides',
     here: 'On this page',
+    next: 'Next',
+    menu: 'All guides',
     source: 'Read or change it on GitHub',
   },
   foot: {
@@ -300,7 +302,7 @@ const zh: Copy = {
   none: '还没有发布过测试结果。',
   offline: '没能读到测试结果，请稍后再试。',
   lost: { title: '*没有*这个页面', home: '回到首页' },
-  code: { label: '代码', copy: '复制', copied: '已复制' },
+  code: { label: '代码', copy: '复制', copied: '已复制', fold: '折叠或展开' },
   console: {
     request: '请求',
     answer: '返回',
@@ -401,7 +403,7 @@ const zh: Copy = {
     required: '必填',
     inside: (n) => `${n} 个值`,
     guides: '延伸阅读',
-    count: (n) => `${n} 个请求`,
+    next: '下一个',
   },
   types: {
     name: '记录类型',
@@ -510,6 +512,8 @@ const zh: Copy = {
     lead: '仓库里的技术指南，*和现在的代码一致*，只有英文。想知道怎么使用 Tupa，请看 tupa.one 上的文档。',
     all: '全部指南',
     here: '本页内容',
+    next: '下一篇',
+    menu: '全部指南',
     source: '在 GitHub 上查看或修改',
   },
   foot: {
@@ -614,6 +618,10 @@ export const CHECKS: Record<string, Record<Lang, string>> = {
   'From page to page on the website': {
     en: 'Nothing flashes when you go through the website.',
     zh: '在官网各页之间切换不会闪。',
+  },
+  'From page to page on the developer site': {
+    en: 'The logo and the menus of this site stay while its pages change.',
+    zh: '在本站各页之间切换时，logo 和菜单一直不动。',
   },
   'Trip for Android': {
     en: 'The Android app builds and its tests pass.',

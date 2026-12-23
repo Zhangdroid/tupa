@@ -11,7 +11,7 @@ export const Coverage = () => {
   const last = runs ? newest(runs, ({ lines }) => !!lines) : undefined;
   const run = useRun(last?.id);
   return (
-    <Page title={words.title} lead={words.lead} tab={quality.coverage} part="coverage">
+    <Page title={words.title} lead={words.lead} tab={quality.coverage}>
       {!run && <Waiting of={last ? run : runs} none={words.none} />}
       {run &&
         Object.entries(words.groups).map(([group, title]) => {

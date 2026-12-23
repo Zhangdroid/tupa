@@ -1,8 +1,21 @@
+import http from 'refractor/http';
+import ini from 'refractor/ini';
+import typescript from 'refractor/typescript';
+import yaml from 'refractor/yaml';
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 import { Marked, type Tokens } from 'marked';
+import { highlight, LANGUAGES, refractor } from './highlight';
 import type { Plugin } from 'vite-plus';
 import { parseAllDocuments } from 'yaml';
+
+// Only the guides use these, and their colors are ready before anyone opens them.
+for (const language of [http, ini, typescript, yaml]) refractor.register(language);
+refractor.alias('ini', ['dotenv']);
+// Prism leaves names in objects plain in TypeScript, but not in JavaScript.
+Object.assign(refractor.languages.typescript!, {
+  'literal-property': Reflect.get(refractor.languages.javascript!, 'literal-property'),
+});
 
 /** What the site takes from the repository while it is built. */
 export interface Repository {
@@ -115,7 +128,9 @@ export const readGuide = (source: string, path: string, known: ReadonlySet<strin
         if (depth === 1) return '';
         const id = idOf(text);
         if (depth === 2) parts.push({ id, title: text.replaceAll(/[`*]/g, '') });
-        return `<h${depth} id="${id}">${words}</h${depth}>`;
+        // Pressing a title puts its address into the bar, to be passed on. A link inside it stays one.
+        const title = words.includes('<a ') ? words : `<a href="#${id}">${words}</a>`;
+        return `<h${depth} id="${id}">${title}</h${depth}>`;
       },
       link({ href, tokens }: Tokens.Link) {
         return `<a href="${escape(leadTo(href))}">${this.parser.parseInline(tokens)}</a>`;
@@ -123,6 +138,15 @@ export const readGuide = (source: string, path: string, known: ReadonlySet<strin
       image({ href, text }: Tokens.Image) {
         const file = normalize(join(dirname(path), href));
         return `<img src="${file === 'docs/architecture.svg' ? '/architecture.svg' : `${SOURCE}/raw/main/${file}`}" alt="${escape(text)}">`;
+      },
+      // The button gets its word in the language of the reader.
+      code({ text, lang = '' }: Tokens.Code) {
+        const pieces = highlight(text, lang)
+          .map(({ text, is }) =>
+            is ? `<span data-is="${is}">${escape(text)}</span>` : escape(text),
+          )
+          .join('');
+        return `<figure class="code"><figcaption><span>${LANGUAGES[lang] ?? ''}</span><button type="button" data-copy></button></figcaption><pre tabindex="0"><code>${pieces}</code></pre></figure>`;
       },
       // Wide ones scroll by themselves on a phone.
       table(token: Tokens.Table) {

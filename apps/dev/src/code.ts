@@ -12,6 +12,9 @@ const python = (json: string) =>
     (part) => ({ true: 'True', false: 'False', null: 'None' })[part] ?? part,
   );
 
+/** JSON as people write it in JavaScript. */
+const script = (json: string) => json.replace(/^(\s*)"([a-zA-Z_]\w*)":/gm, '$1$2:');
+
 /** A request as people would write it in their own program. */
 export const writeCode = (
   language: Language,
@@ -43,7 +46,7 @@ export const writeCode = (
             '},',
           ]
         : []),
-      ...(body ? [`body: JSON.stringify(${indent(body, '  ')}),`] : []),
+      ...(body ? [`body: JSON.stringify(${indent(script(body), '  ')}),`] : []),
       ...(file ? ['body: photo,'] : []),
     ];
     const options = lines.length ? `, {\n  ${lines.join('\n  ')}\n}` : '';
@@ -68,25 +71,4 @@ export const writeCode = (
     ...(file ? [`data=open('photo.png', 'rb')`] : []),
   ];
   return `import requests\n\nresponse = requests.${method.toLowerCase()}(\n    ${values.join(',\n    ')},\n)\nanswer = response.json()`;
-};
-
-export interface Piece {
-  text: string;
-  /** Names step back, values stand out. Everything else is in between. */
-  is?: 'name' | 'value' | 'note';
-}
-/** Just enough structure to find a value at a glance, in ink alone. */
-export const readCode = (code: string): Piece[] => {
-  const pieces: Piece[] = [];
-  let from = 0;
-  const parts =
-    /(?<note>^\s*(?:#|\/\/).*$)|(?<name>"(?:[^"\\]|\\.)*"(?=\s*:))|(?<value>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`|\b\d[\d.]*\b)/gm;
-  for (const found of code.matchAll(parts)) {
-    if (found.index > from) pieces.push({ text: code.slice(from, found.index) });
-    const { note, name } = found.groups ?? {};
-    pieces.push({ text: found[0], is: note ? 'note' : name ? 'name' : 'value' });
-    from = found.index + found[0].length;
-  }
-  if (from < code.length) pieces.push({ text: code.slice(from) });
-  return pieces;
 };
