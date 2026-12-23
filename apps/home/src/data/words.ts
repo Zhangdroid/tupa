@@ -5,7 +5,7 @@ import type { InventoryItem } from '@tupa/schemas/inventory';
 import { dateFormat, numberFormat } from '@tupa/schemas/formats';
 import { useMemo } from 'react';
 import { readable, titleOf, type Fact } from './facts';
-import type { Kind } from './kinds';
+import { appOf, type Kind } from './kinds';
 import { useDataMessages } from './messages';
 import type { Reader } from './readers';
 
@@ -62,7 +62,12 @@ export function useWords(apps: readonly InstalledApp[]) {
         hour: 'numeric',
         minute: '2-digit',
       }).format(new Date(at));
-    const typeName = (type: string) => word(type.split('.').at(-1)!);
+    // An app of someone else may call it "item". The name of the app says more.
+    const typeName = (type: string) => {
+      const name = type.split('.').at(-1)!;
+      const app = common[name] ? undefined : appOf(type);
+      return app ? appName(app) : word(name);
+    };
     const plainDay = (value: string) =>
       dateFormat(region, { year: 'numeric', month, day: 'numeric', timeZone: 'UTC' }).format(
         new Date(value),

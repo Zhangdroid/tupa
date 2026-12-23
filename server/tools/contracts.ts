@@ -30,6 +30,8 @@ export interface Plan {
   /** Every effect, in words a person understands. */
   items: ChangeItem[];
   writes: Write[];
+  /** What the app knows already and `review` compares with. It is not stored. */
+  known?: unknown;
 }
 
 interface Definition {
@@ -48,6 +50,13 @@ export interface ProposeTool extends Definition {
   plan(owner: Owner, input: unknown): Promise<Plan>;
 }
 
+/** Adds facts to a proposal that nobody has decided about yet. The person sees the same items. */
+export interface CompleteTool extends Definition {
+  effect: 'complete';
+  input: z.ZodObject<{ id: z.ZodType<string> }>;
+  complete(plan: Pick<Plan, 'writes' | 'items'>, input: unknown): Write[];
+}
+
 export interface AppToolSet {
   /** The name in a permission, such as `trip`. Never change it. */
   app: string;
@@ -57,7 +66,9 @@ export interface AppToolSet {
   label: string;
   /** The only record types these tools may write. */
   types: readonly string[];
-  tools: readonly (ReadTool | ProposeTool)[];
+  tools: readonly (ReadTool | ProposeTool | CompleteTool)[];
+  /** What an assistant should still add. It comes with the proposal, and never holds it up. */
+  review?(plan: Pick<Plan, 'writes' | 'items' | 'known'>, again: boolean): object;
 }
 
 export function readTool<Input extends z.ZodObject>(tool: {
@@ -82,5 +93,17 @@ export function proposeTool<Input extends z.ZodObject>(tool: {
     ...tool,
     effect: 'propose',
     plan: (owner, input) => tool.plan(owner, tool.input.parse(input)),
+  };
+}
+export function completeTool<Input extends z.ZodObject<{ id: z.ZodType<string> }>>(tool: {
+  name: string;
+  description: string;
+  input: Input;
+  complete(plan: Pick<Plan, 'writes' | 'items'>, input: z.output<Input>): Write[];
+}): CompleteTool {
+  return {
+    ...tool,
+    effect: 'complete',
+    complete: (plan, input) => tool.complete(plan, tool.input.parse(input)),
   };
 }

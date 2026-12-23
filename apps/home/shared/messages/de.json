@@ -12,7 +12,7 @@
   "home": {
     "title": "Tupa",
     "headline": "*Alles*, was du aufhebst",
-    "total": "{count, plural, one {<b># Sache</b>} other {<b># Sachen</b>}}, {size}.",
+    "total": "{count, plural, one {# Sache} other {# Sachen}}, {size}.",
     "onlyYou": "Nur <b>du</b> kannst sie öffnen.",
     "openTo": "Zugriff auf <b>{count}</b> davon: <b>{names}</b>.",
     "more": "{first} und {count} weitere",
@@ -35,7 +35,7 @@
     "bin": "Papierkorb",
     "search": "Suchen",
     "all": "Alle",
-    "people": "Personen",
+    "people": "Geteilt",
     "apps": "KI und Apps",
     "kinds": "Arten von Sachen"
   },

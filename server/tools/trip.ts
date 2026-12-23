@@ -14,6 +14,7 @@ import {
   tripDestination,
   tripDetails,
   type ItineraryDetails,
+  type TripDestination,
   type TripDetails,
 } from '@tupa/schemas/trip';
 import { addDays, localClock, toInstant } from '@tupa/schemas/wall-time';
@@ -21,6 +22,7 @@ import { z } from 'zod';
 import { id, requireThat } from '../core/platform';
 import { orderedJson } from '../records/records';
 import {
+  completeTool,
   proposeTool,
   readTool,
   type AppToolSet,
@@ -28,6 +30,7 @@ import {
   type Plan,
   type Write,
 } from './contracts';
+import { findGaps, type Gap, type Position, type Spot } from './positions';
 
 const kinds = ['activity', 'meal', 'stay', 'flight', 'train', 'transport'] as const;
 // Trip keeps what is usually booked apart from other plans.
@@ -36,12 +39,34 @@ const booked = new Set<string>(['stay', 'flight', 'train']);
 const words = z.string().trim().min(1).max(300);
 const date = z.iso.date();
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
-const { timeZone, notes, latitude, longitude, status, link } = itineraryDetails.shape;
+const { timeZone, notes, status, link } = itineraryDetails.shape;
 const zone = timeZone.describe('IANA name, such as America/Los_Angeles');
+const latitude = itineraryDetails.shape.latitude.describe(
+  'Decimal degrees of this place, south negative, such as 32.8504. The map and the weather need it',
+);
+const longitude = itineraryDetails.shape.longitude.describe(
+  'Decimal degrees of this place, west negative, such as -117.2729. Give it with latitude',
+);
+const address = words
+  .describe('Full street address with city and country, such as 1100 Coast Blvd, La Jolla, CA, USA')
+  .optional();
+const country = tripDestination.shape.country.describe(
+  'ISO 3166-1 code of two letters, such as US',
+);
 const currency = z
   .string()
   .regex(/^[A-Z]{3}$/)
   .describe('ISO 4217 code, such as USD');
+const destination = z.strictObject({
+  name: words.describe('City or area alone, in the language of the user, such as San Diego'),
+  detail: words.describe('Region and country, such as California, United States').optional(),
+  country,
+  timeZone: zone.optional(),
+  currency: currency.optional(),
+  latitude,
+  longitude,
+});
+const destinations = z.array(destination).min(1).max(40);
 
 const plan = z.strictObject({
   title: words,
@@ -56,19 +81,41 @@ const plan = z.strictObject({
     ),
   timeZone: zone.optional().describe('Only if it differs from the time zone of the trip'),
   endTimeZone: zone.optional().describe('For a flight or train that ends in another time zone'),
-  place: words.optional().describe('Name of the place, or the route'),
-  address: words.optional(),
-  latitude,
+  place: words
+    .optional()
+    .describe(
+      'Name of the place as a map knows it. For a flight or train the route, such as SFO – SAN',
+    ),
+  address,
+  latitude: latitude.describe(
+    'Decimal degrees of this very place, south negative, such as 32.8504. The map, directions and the weather need it. For a flight or train, of where it departs. Not the middle of the city or another place: leave both out if you do not know them',
+  ),
   longitude,
   status: status.describe('booked only if the user said so. maybe if undecided'),
   confirmation: words.optional().describe('Booking reference'),
-  link,
-  number: words.optional().describe('Flight or train number'),
+  link: link.describe('Booking page, ticket or official website'),
+  carrier: words.optional().describe('Airline or railway'),
+  number: words.optional().describe('Flight or train number, such as UA 1234'),
   seat: words.optional(),
-  notes,
+  provider: words.optional().describe('Whom it was booked with, such as Booking.com'),
+  room: words.optional().describe('Room of a stay'),
+  price: z
+    .strictObject({ amount: z.number().nonnegative().describe('Total, such as 42.5'), currency })
+    .optional()
+    .describe('Price of a booking. What was already paid is an expense'),
+  notes: notes.describe(
+    'What the user wants to remember, such as opening hours, tickets to book or tips you gave',
+  ),
 });
 type PlanInput = z.output<typeof plan>;
-const idea = z.strictObject({ title: words, kind: z.enum(kinds).default('activity'), notes });
+const idea = z.strictObject({
+  title: words,
+  kind: z.enum(kinds).default('activity'),
+  address,
+  latitude,
+  longitude,
+  notes,
+});
 const names = z.array(words).max(30);
 
 /** `undefined` is not JSON, and what is stored has either a value or no field. */
@@ -137,8 +184,7 @@ function readPlan({ payload }: CloudRecord): PlanInput {
   const day = localDay(start, timeZone);
   const endZone = endTimeZone ?? timeZone;
   const endDay = end && localDay(end, endZone);
-  const { place, address, latitude, longitude, status, confirmation, link, number, seat, notes } =
-    details;
+  const { people: _, price, ...rest } = details;
   return compact({
     title,
     kind: kinds.find((known) => known === kind) ?? 'activity',
@@ -148,16 +194,11 @@ function readPlan({ payload }: CloudRecord): PlanInput {
     endDay: endDay === day ? undefined : endDay,
     timeZone,
     endTimeZone,
-    place,
-    address,
-    latitude,
-    longitude,
-    status,
-    confirmation,
-    link,
-    number,
-    seat,
-    notes,
+    ...rest,
+    price: price && {
+      amount: Number(amountText(price.minor, price.currency)),
+      currency: price.currency,
+    },
   }) as PlanInput;
 }
 
@@ -167,7 +208,7 @@ function planPayload(
   tripZone: string | undefined,
   before?: CloudRecord,
 ): Payload {
-  const { title, day, time, endTime, endDay, timeZone = tripZone, ...details } = input;
+  const { title, day, time, endTime, endDay, timeZone = tripZone, price, ...details } = input;
   requireThat(timeZone, 422, 'time_zone_required');
   requireThat(!endTime || time, 422, 'end_needs_a_start_time');
   requireThat(!endDay || endTime, 422, 'end_day_needs_times');
@@ -186,7 +227,15 @@ function planPayload(
     title,
     start,
     end,
-    itineraryV1: compact({ ...details, timeZone, people }),
+    itineraryV1: compact({
+      ...details,
+      timeZone,
+      people,
+      price: price && {
+        minor: minorUnits(price.amount, price.currency),
+        currency: price.currency,
+      },
+    }),
     anytime: time ? undefined : true,
   });
 }
@@ -196,8 +245,79 @@ function planLine({ day, time, endTime, endDay, place, status }: PlanInput) {
   const when = [day, time].filter(Boolean).join(' ') + (until ? ` – ${until}` : '');
   return [when, place, status === 'maybe' ? '?' : undefined].filter(Boolean).join(' · ');
 }
-const ideaPayload = ({ title, kind, notes }: z.output<typeof idea>) =>
-  compact({ name: title, kind, notes });
+const ideaPayload = ({
+  title,
+  kind,
+  notes,
+  address,
+  latitude: lat,
+  longitude: lng,
+}: z.output<typeof idea>) =>
+  compact({
+    name: title,
+    kind,
+    notes,
+    address,
+    location: lat === undefined || lng === undefined ? undefined : { lat, lng },
+  });
+function readIdea({ payload }: CloudRecord) {
+  const { name: title, kind, notes, address, location } = payload;
+  const { lat, lng } = (location ?? {}) as { lat?: number; lng?: number };
+  return idea.parse(
+    compact({
+      title,
+      kind: kinds.find((one) => one === kind) ?? 'activity',
+      notes,
+      address,
+      latitude: lat,
+      longitude: lng,
+    }),
+  );
+}
+const positionText = ({ latitude, longitude }: Position) =>
+  latitude === undefined || longitude === undefined ? undefined : `${latitude}, ${longitude}`;
+
+const destinationSpots = ({ destinations = [], timeZone }: TripDetails): Spot[] =>
+  destinations.map((one, i) => ({
+    ref: `d${i + 1}`,
+    title: one.name,
+    kind: 'destination',
+    // The time zone of a trip is the one of its first destination.
+    destination: compact({
+      ...one,
+      timeZone: one.timeZone ?? (i ? undefined : timeZone),
+    }) as unknown as TripDestination,
+    details: {},
+  }));
+
+/** The places in a proposal. A reference stays the same for as long as the proposal exists. */
+function proposedSpots(writes: readonly Write[], items: readonly ChangeItem[]): Spot[] {
+  return writes.flatMap((write, i): Spot[] => {
+    if (write.kind === 'remove') return [];
+    const payload = write.kind === 'create' ? write.payload : write.patch;
+    const { type, title } = items[i]!;
+    if (type === 'tupa.trip')
+      return payload.tripV1 ? destinationSpots(payload.tripV1 as TripDetails) : [];
+    const ref = `p${i + 1}`;
+    if (type === 'tupa.place' && write.kind === 'create') {
+      const { kind, ...details } = readIdea({ payload } as CloudRecord);
+      return [{ ref, title, kind, details }];
+    }
+    if (!payload.itineraryV1) return [];
+    const details = payload.itineraryV1 as ItineraryDetails;
+    const day = payload.start ? localDay(payload.start as string, details.timeZone) : undefined;
+    return [{ ref, title, day, kind: details.kind, details }];
+  });
+}
+
+const factsRule =
+  'Fill in facts about real places yourself, even if the user did not say them: country, time zone, full address, and latitude and longitude of every destination and place. Look them up if you can search.';
+const fillIn =
+  'These places lack something, or their position cannot be right. Before you ask the user to save, call complete_proposal once with what you know or can look up. Leave out what has no fixed place or what you do not know. Never repeat the position of the city or of another place. It can be saved without them.';
+const stillOpen =
+  'Added. These are still open. Go on without them unless you know them now. It can be saved like this.';
+const gapsOf = (note: string, gaps: readonly Gap[]) =>
+  gaps.length ? { incomplete: { note, places: gaps } } : {};
 
 function days({ startDay, endDay }: TripDetails) {
   return [startDay, endDay === startDay ? undefined : endDay].filter(Boolean).join(' – ');
@@ -296,13 +416,22 @@ const getTrip = readTool({
   async run(owner, { trip: key }) {
     const { title, details, people, plans, ideas, purchases } = await load(owner, key);
     const name = (id: string) => people.find((person) => person.id === id)?.name ?? '?';
+    const gaps = findGaps([
+      ...destinationSpots(details),
+      ...plans.map((record): Spot => {
+        const { title, day, kind, ...rest } = readPlan(record);
+        return { ref: record.id, title, day, kind, details: rest };
+      }),
+      ...ideas.map((record): Spot => {
+        const { title, kind, ...rest } = readIdea(record);
+        return { ref: record.id, title, kind, details: rest };
+      }),
+    ]);
     return {
       trip: { id: key, title, ...details },
       people: people.map((person, i) => ({ ...person, ...(i ? {} : { isUser: true }) })),
       plans: plans.map((record) => ({ id: record.id, ...readPlan(record) })),
-      ideas: ideas.map(({ id, payload }) =>
-        compact({ id, title: payload.name, kind: payload.kind, notes: payload.notes }),
-      ),
+      ideas: ideas.map((record) => ({ id: record.id, ...readIdea(record) })),
       expenses: purchases.map(({ id, payload }) => {
         const purchase = payload.purchase as Purchase;
         return compact({
@@ -315,24 +444,22 @@ const getTrip = readTool({
           sharedBy: purchase.shares.map((row) => name(row.participant)),
         });
       }),
+      ...gapsOf(
+        'Only if the user asks to complete or fix the trip: propose_trip_changes takes these, with destinations and change.',
+        gaps,
+      ),
     };
   },
 });
 
 const proposeTrip = proposeTool({
   name: 'propose_trip',
-  description: `Propose a new trip in the user's Trip app, with everything already discussed: destinations, dates, plans and ideas. ${nothingSaved} Put things without a day in ideas. Leave out what the user did not decide, and do not invent bookings, times or addresses. For a trip that exists, use propose_trip_changes.`,
+  description: `Propose a new trip in the user's Trip app, with everything already discussed: destinations, dates, plans and ideas. ${nothingSaved} Put things without a day in ideas. ${factsRule} Never invent what only the user knows, such as a booking, a price or a time. For a trip that exists, use propose_trip_changes.`,
   input: z.strictObject({
     title: words.describe('Short name in the language of the user, such as San Diego 2027'),
-    destinations: z
-      .array(
-        tripDestination
-          .extend({ name: words, detail: words.optional().describe('Region and country') })
-          .strict(),
-      )
-      .min(1)
-      .max(40)
-      .describe('In the order of the visit. Add country (ISO 3166 code) and coordinates if known'),
+    destinations: destinations.describe(
+      'In the order of the visit. Each with detail, country, timeZone, latitude and longitude. The app shows weather, map and local time from them',
+    ),
     startDay: date.optional(),
     endDay: date.optional(),
     timeZone: zone.describe('Time zone of the first destination, as an IANA name'),
@@ -368,6 +495,12 @@ const proposeTrip = proposeTool({
     return { title, items: changes.items, writes: changes.writes };
   },
 });
+
+/** Where something is now, if that changed. The person who accepts it should see that. */
+function moved(before: Position, next: Position) {
+  const now = positionText(next);
+  return now === positionText(before) ? undefined : now;
+}
 
 // A model may state a field again without a change. `null` takes a field away.
 const planChange = z.strictObject({
@@ -406,32 +539,44 @@ function changePlan(
       planPayload(next, trip.details.timeZone, record),
       ['end', 'anytime'],
       next.title,
-      was === now ? now : `${was} → ${now}`,
+      was === now
+        ? [now, ...[next.address !== before.address && next.address, moved(before, next)]]
+            .filter(Boolean)
+            .join(' · ')
+        : `${was} → ${now}`,
     );
     return;
   }
   const place = trip.ideas.find((one) => one.id === key);
   requireThat(place, 404, 'plan_not_found');
-  const { name: title, kind, notes } = place.payload;
-  const known = compact({ title, kind: kinds.find((one) => one === kind) ?? 'activity', notes });
+  const known = readIdea(place);
   if (edits.day === undefined) {
     const next = idea.parse(compact({ ...known, ...edits }));
-    changes.update(place, ideaPayload(next), ['notes'], next.title, next.notes);
+    changes.update(
+      place,
+      ideaPayload(next),
+      ['notes', 'address', 'location'],
+      next.title,
+      [next.notes, moved(known, next)].filter(Boolean).join(' · ') || undefined,
+    );
     return;
   }
   // An idea that gets a day becomes a plan, as in the app.
-  changes.remove(place, title as string);
+  changes.remove(place, known.title);
   changes.plan(plan.parse(compact({ ...known, ...edits })), trip.details.timeZone);
 }
 
 const proposeTripChanges = proposeTool({
   name: 'propose_trip_changes',
-  description: `Propose changes to a trip the user already has: add plans, ideas or people, change or remove plans and ideas, rename it or set its dates. ${nothingSaved} Read the trip with get_trip first, and send only what should differ. To give an idea a day, change it and set day. New dates do not move the plans.`,
+  description: `Propose changes to a trip the user already has: add plans, ideas or people, change or remove plans and ideas, rename it or set its dates. ${nothingSaved} Read the trip with get_trip first, and send only what should differ. ${factsRule} To give an idea a day, change it and set day. New dates do not move the plans.`,
   input: z.strictObject({
     trip: uuid.describe('ID from list_trips'),
     title: words.optional(),
     startDay: date.optional(),
     endDay: date.optional(),
+    destinations: destinations
+      .optional()
+      .describe('All destinations in order, if one is added, removed or completed'),
     addPlans: z.array(plan).max(100).default([]),
     addIdeas: z.array(idea).max(100).default([]),
     addPeople: names.default([]),
@@ -442,9 +587,20 @@ const proposeTripChanges = proposeTool({
     const trip = await load(owner, input.trip);
     const changes = draft();
     const { title = trip.title, startDay, endDay } = input;
-    if (input.title ?? startDay ?? endDay) {
+    if (input.title ?? startDay ?? endDay ?? input.destinations) {
+      const [first] = input.destinations ?? [];
       const details = compact({
         ...trip.details,
+        ...(first && {
+          destination: [first.name, first.detail].filter(Boolean).join(', '),
+          // What is known about a destination stays when it is only named again.
+          destinations: input.destinations!.map((one) =>
+            compact({
+              ...trip.details.destinations?.find(({ name }) => name === one.name),
+              ...one,
+            }),
+          ),
+        }),
         startDay: startDay ?? trip.details.startDay,
         endDay: endDay ?? trip.details.endDay,
       });
@@ -454,7 +610,9 @@ const proposeTripChanges = proposeTool({
         { title, tripV1: details },
         [],
         title,
-        days(details as TripDetails),
+        [input.destinations?.map(({ name }) => name).join(', '), days(details as TripDetails)]
+          .filter(Boolean)
+          .join(' · '),
       );
     }
     for (const key of input.remove) {
@@ -467,7 +625,13 @@ const proposeTripChanges = proposeTool({
     for (const name of input.addPeople) changes.person(name);
     for (const one of input.addPlans) changes.plan(one, trip.details.timeZone);
     for (const one of input.addIdeas) changes.idea(one);
-    return { title, zoneId: trip.zoneId, items: changes.items, writes: changes.writes };
+    return {
+      title,
+      zoneId: trip.zoneId,
+      items: changes.items,
+      writes: changes.writes,
+      known: trip.details.destinations,
+    };
   },
 });
 
@@ -543,10 +707,69 @@ const proposeExpenses = proposeTool({
   },
 });
 
+const completeProposal = completeTool({
+  name: 'complete_proposal',
+  description:
+    'Add positions, addresses, countries and time zones to places of a trip proposal that is not saved yet. Use it after propose_trip or propose_trip_changes listed places as incomplete. It changes nothing else in the proposal and saves nothing.',
+  input: z.strictObject({
+    id: uuid.describe('ID of the change set'),
+    places: z
+      .array(
+        z
+          .strictObject({
+            ref: z.string().describe('ref from the list of incomplete places'),
+            latitude,
+            longitude,
+            address,
+            country: country.describe('Only for a destination. ISO 3166-1 code, such as US'),
+            timeZone: zone.optional().describe('Only for a destination. IANA name'),
+          })
+          .refine((one) => (one.latitude === undefined) === (one.longitude === undefined), {
+            message: 'Give latitude and longitude together',
+          }),
+      )
+      .min(1)
+      .max(250),
+  }),
+  complete({ writes, items }, { places }) {
+    const next = structuredClone(writes) as Write[];
+    const spots = proposedSpots(next, items);
+    for (const { ref, latitude, longitude, address, country, timeZone } of places) {
+      const spot = spots.find((one) => one.ref === ref);
+      requireThat(spot, 422, 'unknown_ref');
+      const index = spot.destination
+        ? items.findIndex(({ type }) => type === 'tupa.trip')
+        : Number(ref.slice(1)) - 1;
+      const write = next[index]!;
+      if (write.kind === 'remove') continue;
+      const payload = write.kind === 'create' ? write.payload : write.patch;
+      if (spot.destination) {
+        const { destinations } = payload.tripV1 as { destinations: TripDestination[] };
+        const at = Number(ref.slice(1)) - 1;
+        const facts = compact({ latitude, longitude, country, timeZone });
+        destinations[at] = { ...destinations[at]!, ...facts };
+      } else if (items[index]!.type === 'tupa.place')
+        Object.assign(
+          payload,
+          compact({
+            address,
+            location: latitude === undefined ? undefined : { lat: latitude, lng: longitude },
+          }),
+        );
+      else Object.assign(payload.itineraryV1!, compact({ latitude, longitude, address }));
+    }
+    return next;
+  },
+});
+
 export const tripTools: AppToolSet = {
   app: 'trip',
   header: 'tupa.trip',
   label: 'Trip',
   types,
-  tools: [listTrips, getTrip, proposeTrip, proposeTripChanges, proposeExpenses],
+  tools: [listTrips, getTrip, proposeTrip, proposeTripChanges, completeProposal, proposeExpenses],
+  review({ writes, items, known }, again) {
+    const gaps = findGaps(proposedSpots(writes, items), known as TripDestination[] | undefined);
+    return gapsOf(again ? stillOpen : fillIn, gaps);
+  },
 };

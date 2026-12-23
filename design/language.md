@@ -112,7 +112,7 @@ A map shows the way through someone's days. It is paper that carries our signs, 
 ## Icons
 
 - **Owner.** A thing is a solid shape with one lit opening. A plain control, such as search or close, is a line without light.
-- Rounded top, flat base. Icons in a row share one ground.
+- Rounded top, flat base. Icons in a row stand at one height. **Owner.** No line runs under them: the ground line is for a picture or a footer.
 - Use the [icon set](README.md#icons). Do not borrow from a library. Draw a missing one in `icons/draw.py`.
 - **Owner.** Show another company's product, such as Claude or ChatGPT, with its own logo. Do not redraw it in the Tupa style.
 - **Owner.** The Tupa app icon is a lit door in an arch, and Trip keeps its arch. Design any other app icon only when that app is built.

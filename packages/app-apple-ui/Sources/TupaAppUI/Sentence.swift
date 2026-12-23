@@ -19,17 +19,19 @@
     let words: [Messages.Word]
     let spoken: String
     let arrival: Arrival
+    let leading: CGFloat?
     let detail: (String) -> Detail
     // It only scales in a view, not in a layout.
     @ScaledMetric(relativeTo: .body) private var gap = 6
 
+    /// `leading` is the room between two lines. A short summary holds together with less of it.
     public init(
-      _ pieces: [Messages.Piece], arrival: Arrival = .init(shown: true),
+      _ pieces: [Messages.Piece], arrival: Arrival = .init(shown: true), leading: CGFloat? = nil,
       spoken: (String) -> String = { _ in "" },
       @ViewBuilder detail: @escaping (_ tag: String) -> Detail
     ) {
       words = Messages.words(pieces)
-      self.arrival = arrival
+      (self.arrival, self.leading) = (arrival, leading)
       self.spoken = pieces.map {
         switch $0 {
         case .text(let text): text
@@ -40,7 +42,7 @@
     }
 
     public var body: some View {
-      Lines(space: gap, leading: gap) {
+      Lines(space: gap, leading: leading ?? gap) {
         // A last sign, such as an emoji, never stands alone on a line.
         let held = words.last?.text.isEmpty == true ? words.count - 2 : -1
         ForEach(Array(words.enumerated()), id: \.offset) { index, word in

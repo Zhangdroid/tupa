@@ -25,8 +25,7 @@ const en: Text = {
           <p>There are two ways to use Tupa, and they keep your data in different places.</p>
           <ul>
             <li>
-              <b>Tupa on your own server</b>, with apps that share one memory. It is still being
-              prepared for release.
+              <b>Tupa on your own server</b>, with apps that share one memory.
             </li>
             <li>
               <b>The first Trip app for iPhone</b>, which works without a server and uses your
@@ -305,7 +304,7 @@ const zh: Text = {
           <p>使用 Tupa 有两种方式，数据存放的地方不同。</p>
           <ul>
             <li>
-              <b>装在你自己服务器上的 Tupa</b>，各个应用共用一份记忆。它还在为发布做准备。
+              <b>装在你自己服务器上的 Tupa</b>，各个应用共用一份记忆。
             </li>
             <li>
               <b>第一版 iPhone Trip</b>，不需要服务器，使用你的 iCloud。

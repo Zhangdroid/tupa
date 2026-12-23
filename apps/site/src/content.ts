@@ -260,7 +260,7 @@ const en: Copy = {
   },
   footer: {
     line: ['Your life,', 'under *your own roof.*'],
-    source: 'The source is being prepared for release. You can install Tupa once it is open.',
+    source: 'Tupa is open source. Read it, change it and run it yourself.',
     explore: 'Explore',
     more: 'More',
     support: 'Support',
@@ -401,7 +401,7 @@ const zh: Copy = {
   },
   footer: {
     line: ['你的生活，', '住进*自己的家。*'],
-    source: '代码正在为开源做准备，开放后就可以安装 Tupa。',
+    source: 'Tupa 是开源的，可以看，可以改，也可以自己运行。',
     explore: '看看',
     more: '更多',
     support: '支持',

@@ -39,6 +39,7 @@ it('offers tools only to credentials that may reach every space', async () => {
     'get_trip',
     'propose_trip',
     'propose_trip_changes',
+    'complete_proposal',
     'propose_expenses',
   ]);
   const { zoneId } = await client.account();

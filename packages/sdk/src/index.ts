@@ -34,6 +34,11 @@ import {
   assistantState,
 } from '@tupa/schemas/assistant';
 import {
+  understandingState,
+  understandOutput,
+  type UnderstandInput,
+} from '@tupa/schemas/understanding';
+import {
   eraseResult,
   inventory,
   inventoryPage,
@@ -489,7 +494,23 @@ export class TupaClient implements SyncProvider {
     turnOff: async () => {
       await this.send('assistant/settings', 'DELETE');
     },
-    models: async () => assistantModels.parse(await this.json('assistant/models')).items,
+    /** What the saved key can use, and what Tupa would take for each kind of work. */
+    models: async () => assistantModels.parse(await this.json('assistant/models')),
+    /** Who would read a few words now, such as a line that fills a form. */
+    understanding: async () => understandingState.parse(await this.json('assistant/understanding')),
+    /** Reads a few words into the object that the schema describes. Check it before you use it. */
+    understand: async (input: UnderstandInput, signal?: AbortSignal) => {
+      const response = await this.send(
+        'assistant/understanding',
+        'POST',
+        input,
+        true,
+        this.session(),
+        this.credentials.zoneId,
+        signal,
+      );
+      return understandOutput.parse(await response.json());
+    },
     conversations: async () =>
       assistantConversations.parse(await this.json('assistant/conversations')).items,
     conversation: async (id: string) =>

@@ -81,6 +81,7 @@ async function go({ from, press, colorScheme, slow }) {
   await page.goto(origin + from);
   await page.waitForSelector('[data-arrived]', { state: 'attached' });
   await page.waitForTimeout(900);
+  await page.evaluate(() => (window.wasHere = true));
   const session = await context.newCDPSession(page);
   if (slow)
     await context.route('**/assets/**', async (route) => {
@@ -95,7 +96,11 @@ async function go({ from, press, colorScheme, slow }) {
   await session.send('Page.startScreencast', { format: 'png', maxWidth: 250, maxHeight: 160 });
   if (press === 'reload') await page.reload();
   else await page.click(`.t-dock-nav a:nth-child(${LINKS[press]})`);
-  await page.waitForTimeout(slow ? 6000 : 4500);
+  // A busy computer takes its time, so this waits for the new page and then for what fades in.
+  await page.waitForFunction(
+    () => window.wasHere === undefined && 'arrived' in document.documentElement.dataset,
+  );
+  await page.waitForTimeout(2500);
   await session.send('Page.stopScreencast');
 
   const colors = [];

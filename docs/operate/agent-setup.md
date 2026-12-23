@@ -44,7 +44,7 @@ git clone https://github.com/Zhangdroid/tupa.git ~/tupa
 cd ~/tupa
 ```
 
-If GitHub answers that the repository does not exist, or asks for a password, the source is not public yet. Tell the person and stop. Do not look for another copy.
+The repository is public, so this needs no account. If it fails, tell the person what GitHub answered and stop. Do not look for another copy.
 
 Run every command below in this folder. If it has a `docs/operate/agent-setup.md` that differs from this page, follow that one.
 

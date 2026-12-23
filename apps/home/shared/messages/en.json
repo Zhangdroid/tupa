@@ -12,7 +12,7 @@
   "home": {
     "title": "Tupa",
     "headline": "*Everything* you keep",
-    "total": "{count, plural, one {<b># thing</b>} other {<b># things</b>}}, {size}.",
+    "total": "{count, plural, one {# thing} other {# things}}, {size}.",
     "onlyYou": "Only <b>you</b> can open them.",
     "openTo": "<b>{names}</b> can open <b>{count}</b> of them.",
     "more": "{first} and {count} more",
@@ -35,7 +35,7 @@
     "bin": "Bin",
     "search": "Search",
     "all": "All",
-    "people": "People",
+    "people": "Shared",
     "apps": "AI and apps",
     "kinds": "Kinds of things"
   },
