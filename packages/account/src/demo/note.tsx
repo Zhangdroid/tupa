@@ -13,7 +13,7 @@ export const DemoNote = ({ language }: { language: string }) => {
   const state = useSyncExternalStore(demoState.subscribe, demoState.get, () => undefined);
   const [isOpen, setIsOpen] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
-  if (state === 'failed')
+  if (state && 'reason' in state)
     return (
       <Card className="ta-demo-failed">
         <p role="alert">{text.failed}</p>
@@ -27,6 +27,7 @@ export const DemoNote = ({ language }: { language: string }) => {
             {copy}
           </AsyncButton>
         </div>
+        <small>{state.reason}</small>
       </Card>
     );
   const ask = async (request: DemoRequest, reload = true) => {

@@ -931,6 +931,13 @@ body:has(.ta-demo) .ta-page {
   gap: 16px;
   margin-top: 12px;
 }
+/* For whoever reports it to us. */
+.ta-demo-failed small {
+  display: block;
+  margin-top: 12px;
+  color: var(--t-muted);
+  overflow-wrap: anywhere;
+}
 /* Where nothing may be copied for them, people can still pick it by hand. */
 .ta-demo-failed strong {
   user-select: all;
