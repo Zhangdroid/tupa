@@ -1,6 +1,6 @@
 # tupa.one
 
-The website of Tupa: the home page, the [docs](#the-docs), support, the policies and the page that shows import links. React and TypeScript. The home page has the first scene, the server models and the wall of windows drawn in WebGL2.
+The website of Tupa: the home page, the [list of apps](#the-list-of-apps), the [docs](#the-docs), support, the policies and the page that shows import links. React and TypeScript. The home page has the first scene, the server models and the wall of windows drawn in WebGL2.
 
 ```sh
 pnpm install
@@ -23,7 +23,7 @@ pnpm --filter @tupa/site build   # writes dist/, which runs at any address
 Every page has the same one, `src/sections/Nav.tsx`: Product, Apps, Install, Docs and the mark of GitHub. It only marks where someone is. On a phone it is at the bottom.
 
 - These five places are the most it may have, each one that many people look for.
-- A new app goes under Apps, first as a window of the home page and later as a page of its own at `/apps/<name>`. It never gets a place in the navigation.
+- Apps leads to the [list of apps](#the-list-of-apps). A new app appears there by itself, may get a page of its own at `/apps/<name>` later, and never gets a place in the navigation.
 - The demo has its place on the first screen, next to Install, and in the Apps part. It is not in the navigation.
 - News, such as a blog and a list of changes, shares one page and starts in the footer.
 - dev.tupa.one, the site for developers, is in the footer, in the overview of the docs and on their page for developers. Details for developers belong there, so the docs keep them short.
@@ -32,6 +32,17 @@ Every page has the same one, `src/sections/Nav.tsx`: Product, Apps, Install, Doc
 - Between two pages the navigation stays where it is. `public/arrive.js` keeps the page before on the screen until the new one is drawn, for 1.4 seconds at most. It also starts a part of the home page, such as `/#start`, in the light of the day.
 - From page to page of the docs only the words change. The logo, the navigation and the list of pages stay where they are.
 - `node scripts/verify/website.mjs` goes from page to page and fails when one flashes in another color or the navigation cannot be read. `pnpm verify` runs it.
+
+## The list of apps
+
+https://tupa.one/apps shows every app and where it runs. Nobody keeps it by hand:
+
+- **Which apps there are** comes from the `tupa` part of each `apps/*/package.json`, with the name, the sentence and `public/icon.svg`. `src/apps/plugin.ts` reads them when the site is built. Each of them has a web app.
+- **The version in the App Store** and what comes next come from [app-status.mjs](../../scripts/ops/app-status.mjs), which the workflow [App status](../../.github/workflows/app-status.yml) runs every hour. It leaves the result at `dev.tupa.one/data/apps.json`, and the Worker writes that into the page. When a store gives no answer, the last result stays. When nothing is known, the page says so.
+- **Android** is in the making as soon as an app has a folder `android`. Google Play is not read yet: add it to `app-status.mjs`, and the page shows it.
+- The review of Apple shows with a key that [can only read](../../docs/build/app-store.md#show-the-review-on-the-website).
+
+Run `python3 scripts/font.py` after adding an app, so that the font has the characters of its name and sentence.
 
 ## The docs
 

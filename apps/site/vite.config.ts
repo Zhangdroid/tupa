@@ -2,10 +2,11 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin, type Rolldown, runnerImport } from 'vite-plus';
 import type { PageName } from './src/address';
+import { apps } from './src/apps/plugin';
 import { markdown } from './src/docs/markdown';
 import type * as Write from './src/pages/write';
 
-const PAGES = ['docs', 'support', 'privacy', 'terms', 'i', '404'] satisfies PageName[];
+const PAGES = ['apps', 'docs', 'support', 'privacy', 'terms', 'i', '404'] satisfies PageName[];
 const file = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 /** One built page becomes the start page of the docs and a file for each of the others. */
@@ -48,7 +49,7 @@ const written = (): Plugin => {
         mode,
         root: file('.'),
         configFile: false,
-        plugins: [markdown()],
+        plugins: [markdown(), apps()],
       });
       writer = module;
     },
@@ -110,7 +111,7 @@ const docsInDev = (): Plugin => ({
 /* Relative paths, so the same build runs at any address. */
 export default defineConfig({
   base: './',
-  plugins: [markdown(), written(), docsInDev()],
+  plugins: [markdown(), apps(), written(), docsInDev()],
   /* Keeps light-dark(), which the controls use. A replacement for it would ignore setScheme(). */
   build: {
     target: 'es2022',

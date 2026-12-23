@@ -8,6 +8,8 @@ The workflow [Report](../../.github/workflows/report.yml) starts after each push
 
 Nothing has to be kept secret in the repository. GitHub signs a ticket that says which repository, branch and event the workflow belongs to, and the site checks it. It accepts `push`, `schedule` and `workflow_dispatch` on `main`, and never a pull request.
 
+The workflow [App status](../../.github/workflows/app-status.yml) uses the same ticket to leave `data/apps.json` here every hour. The [list of apps](../../apps/site/README.md#the-list-of-apps) on tupa.one reads it.
+
 ## Publish a run of your own computer
 
 ```sh

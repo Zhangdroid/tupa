@@ -686,8 +686,13 @@ html[data-logo='inside'] {
   max-width: 54em;
   text-wrap: pretty;
 }
-.note a {
+.note span {
   flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+.note a {
   color: var(--t-ink);
   font-weight: 640;
 }

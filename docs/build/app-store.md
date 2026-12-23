@@ -43,3 +43,13 @@ node scripts/ops/app-store.mjs submit one.tupa.trip --version 2.0 --build 20
 - Publish the privacy answers on the website too. The owner of the account confirms that they are true.
 - Set the category, the age rating, the content rights, the price and the countries on the website or through the API.
 - Leave out `## What's new` in the texts, because the store refuses it, and pass `--contact-from` with the bundle ID of another app to take over the contact for App Review.
+
+## Show the review on the website
+
+[tupa.one/apps](https://tupa.one/apps) reads the version for sale from the public search of the App Store every hour, and calls a newer one in the repository "in the making". To show that Apple is reviewing it, the workflow [App status](../../.github/workflows/app-status.yml) needs a key of its own:
+
+1. Make a team key in [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api) with the role Developer, which cannot submit an app. Never use the key that releases apps.
+2. In the settings of the repository, open Environments, choose `app-status` and allow only the branch `main`.
+3. Add the secrets `TUPA_ASC_KEY` (the text of the .p8 file), `TUPA_ASC_KEY_ID` and `TUPA_ASC_ISSUER`.
+
+Only the version and one of four steps go public: in the making, waiting, in review and approved. A refused version is in the making, and the reason stays in App Store Connect.

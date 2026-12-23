@@ -32,7 +32,11 @@ writeFileSync(
       html_handling: 'auto-trailing-slash',
       not_found_handling: '404-page',
     },
-    services: [{ binding: 'EARLIER', service: 'tupa-web' }],
+    services: [
+      { binding: 'EARLIER', service: 'tupa-web' },
+      // Holds where each app can be used, see scripts/ops/app-status.mjs.
+      { binding: 'STATUS', service: 'tupa-dev' },
+    ],
     ...(action === 'deploy' && {
       routes: ['tupa.one', 'www.tupa.one'].map((pattern) => ({ pattern, custom_domain: true })),
     }),

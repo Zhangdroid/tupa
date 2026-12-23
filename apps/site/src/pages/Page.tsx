@@ -6,6 +6,7 @@ import { spoken, useSpoken } from '../language';
 import { Footer } from '../sections/Footer';
 import { Lines, Words } from '../sections/Lines';
 import { Nav } from '../sections/Nav';
+import { Apps, APPS } from './apps';
 import { Import, IMPORT } from './import';
 import type { Text } from './kit';
 import { Lost, LOST } from './lost';
@@ -77,7 +78,7 @@ export const Page = ({
   const lang = useSpoken(first);
   const tab =
     docs?.tab(lang) ??
-    (isText(page) ? TEXTS[page][lang] : (page === 'i' ? IMPORT : LOST)[lang]).tab;
+    (isText(page) ? TEXTS[page] : page === 'apps' ? APPS : page === 'i' ? IMPORT : LOST)[lang].tab;
   useEffect(() => {
     document.title = tab;
   }, [tab]);
@@ -90,11 +91,13 @@ export const Page = ({
   }, []);
   return (
     <LangContext value={lang}>
-      <Stage dock={<Nav value={page === 'docs' ? 'docs' : undefined} />}>
+      <Stage dock={<Nav value={page === 'docs' || page === 'apps' ? page : undefined} />}>
         {docs ? (
           docs.body(lang)
         ) : isText(page) ? (
           <TextPage of={TEXTS[page][lang]} lang={lang} />
+        ) : page === 'apps' ? (
+          <Apps lang={lang} />
         ) : page === 'i' ? (
           <Import lang={lang} />
         ) : (

@@ -6,6 +6,7 @@ import '@tupa/controls/styles.css';
 import '../drawn.css';
 import '../style.css';
 import './pages.css';
+import './apps.css';
 
 const { documentElement: html } = document;
 const root = document.getElementById('root')!;

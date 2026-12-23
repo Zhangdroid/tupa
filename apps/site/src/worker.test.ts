@@ -8,8 +8,13 @@ const answers = (name: string) => ({
       headers: { 'Content-Type': 'text/markdown' },
     }),
 });
-const ask = (url: string) =>
-  worker.fetch(new Request(url), { ASSETS: answers('pages'), EARLIER: answers('earlier') });
+const ask = (url: string, more = {}) =>
+  worker.fetch(new Request(url), {
+    ASSETS: answers('pages'),
+    EARLIER: answers('earlier'),
+    STATUS: { fetch: async () => new Response('', { status: 404 }) },
+    ...more,
+  });
 
 it('serves the pages and lets the earlier Worker answer the first Trip app', async () => {
   for (const [path, from] of [
@@ -41,4 +46,36 @@ it('lets only the home page fetch, and shows the guide as text', async () => {
   expect(guide.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
   const file = await ask('https://tupa.one/assets/lost');
   expect([file.status, file.headers.get('Cache-Control')]).toEqual([404, null]);
+});
+
+it('writes into the list of apps where each one can be used', async () => {
+  const page = { fetch: async () => new Response('<head></head>', { headers: { ETag: '"1"' } }) };
+  const status = (answer: () => Response) => ({
+    ASSETS: page,
+    STATUS: { fetch: async () => answer() },
+  });
+  const none = await ask('https://tupa.one/apps', { ASSETS: page });
+  expect(await none.text()).toBe('<head></head>');
+
+  const data = { apps: { trip: '</script><b>' } };
+  const known = await ask(
+    'https://tupa.one/apps',
+    status(() => Response.json(data)),
+  );
+  expect([known.headers.get('ETag'), known.headers.get('Cache-Control')]).toEqual([
+    null,
+    'no-cache',
+  ]);
+  expect(known.headers.get('Content-Security-Policy')).toContain("script-src 'self'");
+  const html = await known.text();
+  const [, written = ''] = /<script type="application\/json" id="status">(.*?)<\/script>/.exec(
+    html,
+  )!;
+  expect(JSON.parse(written)).toEqual(data);
+
+  const broken = await ask(
+    'https://tupa.one/apps',
+    status(() => new Response('oops')),
+  );
+  expect(await broken.text()).toBe(html);
 });

@@ -15,6 +15,8 @@ from fontTools.ttLib import TTFont
 HERE = Path(__file__).resolve().parent.parent
 FONTS = HERE.parent.parent / "design" / "fonts"
 texts = [*HERE.glob("src/**/*.ts*"), *HERE.glob("src/**/*.md")]
+# The names of the apps and what they say about themselves.
+texts += HERE.parent.glob("*/package.json")
 text = {ord(c) for path in texts for c in path.read_text()}
 text |= set(range(0x20, 0x7F)) | {0xA5}
 

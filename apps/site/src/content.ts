@@ -76,6 +76,8 @@ export type Copy = {
   apps: {
     title: string[];
     lead: string;
+    /** Leads to the page with all apps. */
+    all: string;
     first: string;
     rest: string;
     wall: string;
@@ -235,6 +237,7 @@ const en: Copy = {
   apps: {
     title: ['*One window* lit.', '*A hundred* to go.'],
     lead: 'Each window is an app. They work alike and share *one memory*, so a new app *knows you* from the day it moves in.',
+    all: 'Where each app runs',
     first: 'Trip works today.',
     rest: 'The others are ideas, and there are many more. You can also ask your AI to build one just for you on the same foundation.',
     wall: 'Apps we would like to build',
@@ -381,6 +384,7 @@ const zh: Copy = {
   apps: {
     title: ['先亮*一扇窗*，', '再亮*一百扇*。'],
     lead: '每扇窗是一个应用。它们用起来像一家人，也共用*同一份记忆*，所以新应用搬进来的第一天，就*认识你*了。',
+    all: '各应用在哪儿能用',
     first: 'Trip 已经能用了。',
     rest: '其他是我们想做的，还没开始，后面还有很多。你也可以让 AI 照着同一套基础，做一个只给自己用的。',
     wall: '我们想做的应用',

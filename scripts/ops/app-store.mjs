@@ -119,14 +119,15 @@ export async function findApp(api, bundle) {
   return app;
 }
 
-const versions = (api, app) =>
+export const versionsOf = (api, app) =>
   api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=20`);
 
-const stateOf = (item) => item.attributes.appVersionState ?? item.attributes.appStoreState;
+/** Reads both the new name of this field and the one before. */
+export const stateOf = (item) => item.attributes.appVersionState ?? item.attributes.appStoreState;
 
 async function status(api, app) {
   console.log(`${app.attributes.name} (${app.id})`);
-  for (const version of await versions(api, app))
+  for (const version of await versionsOf(api, app))
     console.log(
       `version ${version.attributes.versionString}: ${stateOf(version)}, release ${version.attributes.releaseType}`,
     );
@@ -139,7 +140,7 @@ async function status(api, app) {
 
 /** Finds the version, or makes it. Never touches one that is live or with Apple. */
 export async function openVersion(api, app, name) {
-  const all = await versions(api, app);
+  const all = await versionsOf(api, app);
   const found = all.find((version) => version.attributes.versionString === name);
   if (found && !EDITABLE.includes(stateOf(found)))
     throw Error(`Version ${name} is ${stateOf(found)}, so it can't be changed`);
@@ -245,7 +246,7 @@ async function fill(
       if (!existsSync(join(pictures, pictureLanguage(locale))))
         throw Error(`No pictures for ${locale}`);
 
-  const before = await versions(api, app);
+  const before = await versionsOf(api, app);
   const isFirst = before.every((item) => item.attributes.versionString === name);
   const filled = Object.entries(texts).map(([locale, text]) => [
     locale,
@@ -286,7 +287,7 @@ async function fill(
 
   const current = await reviewDetail(api, version);
   let last = before.find((item) => item.id !== version.id);
-  if (!last && contactFrom) [last] = await versions(api, await findApp(api, contactFrom));
+  if (!last && contactFrom) [last] = await versionsOf(api, await findApp(api, contactFrom));
   const contact = current?.attributes.contactEmail
     ? current
     : last && (await reviewDetail(api, last));
@@ -320,7 +321,9 @@ async function fill(
 }
 
 export async function submit(api, app, { version: name, build: number }) {
-  const version = (await versions(api, app)).find((item) => item.attributes.versionString === name);
+  const version = (await versionsOf(api, app)).find(
+    (item) => item.attributes.versionString === name,
+  );
   if (!version || !EDITABLE.includes(stateOf(version)))
     throw Error(`Version ${name} is not ready to submit`);
   if (version.attributes.releaseType !== 'MANUAL')

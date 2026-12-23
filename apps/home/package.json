@@ -29,5 +29,18 @@
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.3.1",
     "vite": "^8.4.4"
+  },
+  "tupa": {
+    "name": "Tupa",
+    "about": {
+      "en": "Your start page. See what you keep, who can open it, and how your server is doing.",
+      "zh-Hans": "你的首页。看看存了什么、谁能打开、服务器好不好。",
+      "zh-Hant": "你的首頁。看看存了什麼、誰能打開、伺服器好不好。",
+      "ja": "最初に開くページです。保存したもの、見られる人、サーバーの様子がわかります。",
+      "ko": "시작 페이지예요. 무엇을 보관하는지, 누가 볼 수 있는지, 서버가 잘 있는지 보여요.",
+      "fr": "Votre page d’accueil : ce que vous gardez, qui peut l’ouvrir et l’état de votre serveur.",
+      "de": "Deine Startseite. Sieh, was du aufbewahrst, wer es öffnen kann und wie es deinem Server geht.",
+      "es": "Tu página de inicio. Mira lo que guardas, quién puede abrirlo y cómo está tu servidor."
+    }
   }
 }

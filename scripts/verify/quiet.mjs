@@ -22,6 +22,7 @@ const SITES = {
     '/': DRIFT,
     '/#agents': NOW_AND_THEN,
     '/docs.html': STILL,
+    '/apps.html': STILL,
     '/privacy.html': STILL,
     '/404.html': STILL,
   },

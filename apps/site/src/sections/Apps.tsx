@@ -1,6 +1,6 @@
 import { addScene } from '@tupa/controls';
 import { useEffect, useRef } from 'react';
-import { DEMO } from '../address';
+import { DEMO, pageHref } from '../address';
 import { useCopy } from '../content';
 import { expose } from '../scene/expose';
 import { WindowWall } from '../scene/windows';
@@ -114,7 +114,10 @@ export const Apps = () => {
         <p>
           <b>{apps.first}</b> {apps.rest}
         </p>
-        <a href={DEMO}>{demo}</a>
+        <span>
+          <a href={pageHref('apps')}>{apps.all}</a>
+          <a href={DEMO}>{demo}</a>
+        </span>
       </div>
     </section>
   );

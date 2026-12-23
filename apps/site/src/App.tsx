@@ -58,7 +58,7 @@ const PLACE: Record<Part, HomePlace> = {
   top: 'product',
   home: 'product',
   agents: 'product',
-  apps: 'apps',
+  apps: 'product',
   start: 'start',
 };
 

@@ -10,7 +10,7 @@ pnpm install
 pnpm --filter @tupa/reading dev
 ```
 
-This writes `apps/reading`, a small app for the web, for iPhone and [for Android](android.md#start-another-app) that works at once: first pages, sign-in, records that work offline and sync, one list, one form, settings, samples, English and Chinese, tests, and a flow to play. The web app shows up on the home page and in the public demo by itself. For the iPhone app, open `ios/Reading.xcodeproj` in Xcode and choose your team under Signing. For the Android app, open `android` in Android Studio. The [template](../../scripts/new-app/template) is itself such an app, under the name Sample, and `pnpm verify` checks and builds it.
+This writes `apps/reading`, a small app for the web, for iPhone and [for Android](android.md#start-another-app) that works at once: first pages, sign-in, records that work offline and sync, one list, one form, settings, samples, English and Chinese, tests, and a flow to play. The web app shows up on the home page, in the public demo and in the [list on tupa.one](../../apps/site/README.md#the-list-of-apps) by itself. For the iPhone app, open `ios/Reading.xcodeproj` in Xcode and choose your team under Signing. For the Android app, open `android` in Android Studio. The [template](../../scripts/new-app/template) is itself such an app, under the name Sample, and `pnpm verify` checks and builds it.
 
 After defining your records, [check the backend integration](app-kit.md#check-a-generated-app-against-a-disposable-server)
 with `pnpm build` and `node scripts/tupa.mjs app test-types apps/reading`.

@@ -99,6 +99,16 @@ test('only known kinds of files in their own folder are kept', async () => {
   expect(site.files.size).toBe(0);
 });
 
+test('keeps where each app can be used', async () => {
+  const site = setUp();
+  expect((await site.ask('/data/apps.json')).status).toBe(404);
+  expect((await site.send('PUT', '/data/apps.json', '{}', 'wrong')).status).toBe(401);
+  expect((await site.send('PUT', '/data/apps.json', '{"apps":{}}')).status).toBe(201);
+  const answer = await site.ask('/data/apps.json');
+  expect(answer.headers.get('Cache-Control')).toBe('no-cache');
+  expect(await answer.json()).toEqual({ apps: {} });
+});
+
 test('a run is listed once it is complete, newest first', async () => {
   const site = setUp();
   expect(await listed(site)).toEqual([]);

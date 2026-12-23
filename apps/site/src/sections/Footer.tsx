@@ -45,11 +45,12 @@ export const Footer = ({ onOpen }: { onOpen?: (part: Part) => void }) => {
           </p>
           <nav aria-label={footer.explore}>
             <h3>{footer.explore}</h3>
-            {(['home', 'agents', 'apps', 'start'] as const).map((part) => (
+            {(['home', 'agents', 'start'] as const).map((part) => (
               <a key={part} href={homeHref(part)} onClick={go(part)}>
                 {part === 'start' ? nav.install : nav[part]}
               </a>
             ))}
+            <a href={pageHref('apps')}>{nav.apps}</a>
           </nav>
           <nav aria-label={footer.more}>
             <h3>{footer.more}</h3>
