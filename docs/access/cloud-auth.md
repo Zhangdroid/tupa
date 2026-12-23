@@ -88,6 +88,8 @@ All account management endpoints require a session bearer.
 | `GET /v1/me/audit`          | Optional `?before=<seq>`                 | `200`, `{events}` with up to 100 entries containing `seq`, `action`, `at`, and `device`, newest first |
 | `DELETE /v1/me`             | `{password}`                             | `204`, owned cloud data and account removed                                                           |
 
+`quota` is the fixed quota of the account. An administrator [may keep more](../build/extensions.md#installation-policy), which `GET /v1/storage` tells.
+
 `photo` is `null` or an ID that changes with every new photo, so a client knows when to load it again. Send photos cropped to a square. They take no storage quota. People in a [shared zone](zone-members.md#show-joined-zones) see each other's.
 
 Settings are texts that all apps and devices of a person share. A missing key follows the device, and `null` removes one. The shared keys are `language`, `colors` (`light`, `dark`), `temperature` (`celsius`, `fahrenheit`), `clock` (`12`, `24`), `weekStart` (`monday`, `saturday`, `sunday`), `currency` (such as `USD`) and `sights` (`hidden` stops looking up sights). An app puts its name in front of its own, such as `trip.map`. Apps must ignore a value that they do not know. The change that reaches the server last wins.

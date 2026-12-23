@@ -176,7 +176,8 @@ it('isolates two installations with separate storage, accounts and inference pol
       headers: { Authorization: 'Bearer ' + a.client.credentials.accessToken },
     });
     expect(response.status).toBe(401);
-    expect((await a.client.storage()).account?.quota).toBe(1024 ** 3);
+    // The administrator is held back by the storage only, unless the operator chose a quota.
+    expect((await a.client.storage()).account?.quota).toBeGreaterThanOrEqual(1024 ** 3);
     expect((await b.client.storage()).account?.quota).toBe(2);
     const bytes = new Uint8Array([1, 2, 3]).buffer,
       hash = await digest(bytes);

@@ -5,11 +5,11 @@ The home page tells the administrator how the server is doing. While all is well
 | It says                      | When                                                                                    | What helps                                             |
 | ---------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | Some files can’t be opened   | The storage did not return a small stored file within five seconds                      | Connect the disk or storage service, then restart Tupa |
-| The disk is almost full      | Less than 2 GB is free, or less than a tenth of a disk under 20 GB                      | Make room, or move to a larger disk                    |
-| Your space is almost used up | The administrator's own files reached 90% of what the account may keep                  | Erase files, also from the bin                         |
+| The disk is almost full      | Less than 4 GB is free, or less than a tenth of a disk under 40 GB                      | Make room, or move to a larger disk                    |
+| Your space is almost used up | Less than 2 GB, or a tenth of what the account may keep, is left                        | Erase files, also from the bin                         |
 | The database is almost full  | The records reached 90% of what the free plan of the host covers, and are not beyond it | Change to a paid plan                                  |
 
-The room that is left is what the account may still keep, or the free space of the disk if that is less.
+The room that is left is what the administrator's account [may still keep](../build/extensions.md#installation-policy). On a machine of your own that is the free space of the disk less 2 GB, and on Cloudflare 9 GB for everyone together. Accounts of other people have a smaller fixed quota.
 
 The details also list the services that are set up, such as weather or photos. Tupa does not ask them whether they answer, so a wrong key still looks connected. It does not know of backups either: [check them](recovery.md) yourself.
 
