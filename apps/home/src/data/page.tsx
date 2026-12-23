@@ -1,6 +1,5 @@
 import {
   Button,
-  Ground,
   Headline,
   HoldButton,
   Icon,
@@ -190,7 +189,6 @@ const Kinds = ({
   words: Words;
 }) => {
   const wall = useRef<HTMLDivElement>(null);
-  const [light, setLight] = useState<number>();
   const items = [
     { id: undefined, icon: 'arch' as const, name: words.text.all, count: total },
     ...kinds.map((kind) => ({ ...kind, name: words.kind(kind) })),
@@ -199,17 +197,6 @@ const Kinds = ({
     0,
     items.findIndex(({ id }) => id === chosen),
   );
-  useEffect(() => {
-    const element = wall.current!;
-    const measure = () => {
-      const button = element.querySelector<HTMLElement>('[aria-checked="true"]');
-      if (button) setLight(button.offsetLeft + button.offsetWidth / 2);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [at, items.length]);
   const onKeyDown = (event: KeyboardEvent) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     if (!step) return;
@@ -244,7 +231,6 @@ const Kinds = ({
           </button>
         ))}
       </div>
-      <Ground {...(light === undefined ? {} : { light: `${light}px` })} />
     </div>
   );
 };
