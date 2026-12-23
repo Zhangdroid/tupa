@@ -29,16 +29,30 @@ async function use<Result>(
   });
 }
 
+/** A browser that keeps nothing forgets the changes with the page, and the demo still works. */
+const forgetful = new Map<string, unknown>();
+
 export const kept = {
   read: <Value>(key: string, place: Place = 'state') =>
-    use<Value | undefined>(place, 'readonly', (store) => store.get(key)),
+    use<Value | undefined>(place, 'readonly', (store) => store.get(key)).catch(
+      () => forgetful.get(`${place} ${key}`) as Value | undefined,
+    ),
   write: (key: string, value: unknown, place: Place = 'state') =>
-    use(place, 'readwrite', (store) => store.put(value, key)),
+    use(place, 'readwrite', (store) => store.put(value, key)).catch(
+      () => void forgetful.set(`${place} ${key}`, value),
+    ),
   remove: (key: string, place: Place = 'state') =>
-    use(place, 'readwrite', (store) => store.delete(key)),
+    use(place, 'readwrite', (store) => store.delete(key)).catch(
+      () => void forgetful.delete(`${place} ${key}`),
+    ),
   /** Everything whose name starts like this. */
   removeAll: (start: string, place: Place = 'files') =>
-    use(place, 'readwrite', (store) => store.delete(IDBKeyRange.bound(start, `${start}\uffff`))),
+    use(place, 'readwrite', (store) =>
+      store.delete(IDBKeyRange.bound(start, `${start}\uffff`)),
+    ).catch(() => {
+      for (const key of forgetful.keys())
+        if (key.startsWith(`${place} ${start}`)) forgetful.delete(key);
+    }),
 };
 
 /**

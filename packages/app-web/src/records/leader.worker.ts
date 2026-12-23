@@ -1,4 +1,5 @@
 import { isDemo } from '@tupa/account/demo';
+import { askStandIn } from '@tupa/account/demo/stand-in';
 import type { AppDeclarationInput } from '@tupa/schemas/apps';
 import { TupaClient } from '@tupa/sdk';
 import type { OfflineSQLite } from '@tupa/sdk/offline';
@@ -27,7 +28,12 @@ interface Start {
   directory: string;
   types?: AppDeclarationInput['types'];
   user: { id: string; zoneId: string };
+  /** The demo in a browser without service workers has its server in another worker. */
+  hasStandIn?: boolean;
 }
+
+const keepsFiles = () =>
+  Promise.resolve(navigator.storage?.getDirectory?.()).then(Boolean, () => false);
 
 async function openDatabase(name: string): Promise<OfflineSQLite> {
   const sqlite = await sqlite3InitModule();
@@ -41,8 +47,9 @@ async function openDatabase(name: string): Promise<OfflineSQLite> {
       db.exec('PRAGMA locking_mode=EXCLUSIVE; PRAGMA journal_mode=PERSIST;');
       break;
     } catch (error) {
-      // A tab that has just closed can hold its files for a moment.
-      if (attempt >= 5) {
+      // A tab that has just closed can hold its files for a moment. A browser that keeps none says so
+      // at once.
+      if (attempt >= 5 || (isDemo && !(await keepsFiles()))) {
         if (!isDemo) throw error;
         // A private window may refuse files. The demo then forgets this copy with the tab.
         db = new sqlite.oo1.DB(':memory:');
@@ -105,6 +112,7 @@ async function lead({ name, directory, types, user }: Start, channel: BroadcastC
 }
 
 self.onmessage = ({ data }: MessageEvent<Start>) => {
+  if (isDemo && data.hasStandIn) void askStandIn();
   const channel = new BroadcastChannel(data.name);
   // Held until this tab closes. The browser then hands it to the next tab in line.
   void navigator.locks.request(data.name, async () => {

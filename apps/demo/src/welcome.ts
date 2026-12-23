@@ -19,14 +19,24 @@ interface Welcome {
 function show({ texts, files, libraries }: Welcome, match: typeof matchLanguage) {
   const root = document.documentElement;
   const workers = navigator.serviceWorker;
-  const isFirst = !workers?.controller;
+  /** Where a browser has no service workers, or refuses one, the page has the server in a worker. */
+  const standIn = () => {
+    globalThis.tupaDemoServer ??= new Worker('/sw.js');
+  };
+  let isFirst = !workers?.controller;
   let language: string | null = null;
   try {
     language = localStorage.getItem('tupa.language');
   } catch {}
   if (!language || !texts[language]) language = match(navigator.languages);
-  if (workers && isFirst) {
-    workers.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});
+  if (isFirst) {
+    if (workers) workers.register('/sw.js', { updateViaCache: 'none' }).catch(standIn);
+    else standIn();
+    try {
+      // Such a worker starts again on each page, but its files are in the cache by then.
+      isFirst = !sessionStorage.getItem('tupa.demo');
+      sessionStorage.setItem('tupa.demo', '1');
+    } catch {}
     for (const file of [...files, libraries[language]!]) fetch(file).catch(() => {});
   }
   const { title, body } = texts[language]!;
