@@ -310,7 +310,7 @@
         return words
       }
       let time = renews.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale))
-      return words + " " + t("assistant.renews", ["time": time])
+      return words + t("assistant.renews", ["time": time])
     }
   }
 

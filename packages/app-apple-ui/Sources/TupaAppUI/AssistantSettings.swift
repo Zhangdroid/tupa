@@ -146,7 +146,7 @@
     }
     private var explanation: String {
       guard let host = provider.host else { return t("assistant.addressHint") }
-      return t("assistant.goesTo", ["host": host]) + " " + t("assistant.bills")
+      return t("assistant.goesTo", ["host": host]) + t("assistant.bills")
     }
     private func clean(_ text: String) -> String {
       text.trimmingCharacters(in: .whitespacesAndNewlines)

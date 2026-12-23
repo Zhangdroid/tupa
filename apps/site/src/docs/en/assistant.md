@@ -12,7 +12,7 @@ about: The assistant in every web app, with your own key or a small free model
 
 In the settings of any web app, open **Assistant** and choose who answers. Claude, OpenAI and DeepSeek need **an API key**. A model of your own needs its address.
 
-Then it appears at the top right, next to your picture. Until then no app shows it. The iPhone app doesn’t have it yet.
+Then it appears at the top right, next to your picture. Until then no app shows it. It is the same on the iPhone.
 
 An API key is not the same as a subscription to Claude or ChatGPT. The provider charges your account for each question.
 

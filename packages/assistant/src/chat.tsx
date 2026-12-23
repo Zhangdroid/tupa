@@ -342,7 +342,7 @@ const Answer = ({
         <div className="ts-failure" role="alert">
           <p>
             {text.failures[failure ?? 'failed']}
-            {failure === 'used_up' && renewsAt && onAgain && ` ${text.renews(clock(renewsAt))}`}
+            {failure === 'used_up' && renewsAt && onAgain && text.renews(clock(renewsAt))}
           </p>
           {onAgain && failure !== 'declined' && (
             <Button onClick={inSettings ? onSettings : onAgain}>

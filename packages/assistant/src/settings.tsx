@@ -161,7 +161,7 @@ export const SetUp = ({
           {...key.props}
         />
         <p className="ts-quiet">
-          {own ? text.addressHint : `${text.goesTo(providers[provider].host)} ${text.bills}`}{' '}
+          {own ? text.addressHint : `${text.goesTo(providers[provider].host)}${text.bills}`}{' '}
           {!own && (
             <a href={providers[provider].keys} target="_blank" rel="noreferrer noopener">
               {text.getKey}

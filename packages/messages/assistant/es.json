@@ -100,7 +100,7 @@
     "needAddress": "Escribe una dirección.",
     "badAddress": "Usa una dirección en el mismo ordenador que el servidor, o una con HTTPS.",
     "goesTo": "Tus preguntas, los datos necesarios y las frases que rellenan un formulario se envían a {host}. La clave se cifra en tu servidor y no se vuelve a mostrar.",
-    "bills": "El proveedor cobra cada pregunta a tu cuenta.",
+    "bills": " El proveedor cobra cada pregunta a tu cuenta.",
     "check": "Comprobar y guardar",
     "checking": "Comprobando",
     "model": "Modelo",
@@ -125,10 +125,10 @@
     "turnOff": "Mantén para quitar",
     "turnOffHint": "Quita la clave de tu servidor. Tus conversaciones se quedan.",
     "done": "Listo",
-    "onServer": "Un modelo pequeño en {host} responde, y nadie necesita una clave. Tus preguntas y los datos necesarios van allí. Lo activó quien lleva tu servidor. Cada día hay una cantidad gratuita.",
+    "onServer": "Un modelo pequeño en {host} responde, y nadie necesita una clave. Tus preguntas, los datos necesarios y las frases que rellenan un formulario van allí. Lo activó quien lleva tu servidor. Cada día hay una cantidad gratuita.",
     "ownKey": "Usar mi clave",
     "ownKeyIntro": "Con tu propia cuenta responde un modelo más potente y el límite de este servidor ya no importa. Tupa no se queda con nada.",
-    "renews": "Vuelve a empezar a las {time}. Con tu propia clave puedes seguir ahora.",
+    "renews": " Vuelve a empezar a las {time}. Con tu propia clave puedes seguir ahora.",
     "assistant": "Asistente"
   }
 }

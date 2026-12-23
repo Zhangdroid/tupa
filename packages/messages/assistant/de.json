@@ -100,7 +100,7 @@
     "needAddress": "Gib eine Adresse ein.",
     "badAddress": "Nimm eine Adresse auf demselben Computer wie der Server oder eine mit HTTPS.",
     "goesTo": "Deine Fragen, die nötigen Einträge und die Sätze für ein Formular gehen an {host}. Der Schlüssel liegt verschlüsselt auf deinem Server und wird nie wieder gezeigt.",
-    "bills": "Der Anbieter berechnet deinem Konto jede Frage.",
+    "bills": " Der Anbieter berechnet deinem Konto jede Frage.",
     "check": "Prüfen und speichern",
     "checking": "Wird geprüft",
     "model": "Modell",
@@ -125,10 +125,10 @@
     "turnOff": "Zum Entfernen halten",
     "turnOffHint": "Entfernt den Schlüssel von deinem Server. Deine Gespräche bleiben.",
     "done": "Fertig",
-    "onServer": "Ein kleines Modell bei {host} antwortet, ganz ohne Schlüssel. Deine Fragen und die nötigen Einträge gehen dorthin. Eingeschaltet hat es, wem dein Server gehört. Für jeden Tag gibt es eine freie Menge.",
+    "onServer": "Ein kleines Modell bei {host} antwortet, ganz ohne Schlüssel. Deine Fragen, die nötigen Einträge und die Sätze für ein Formular gehen dorthin. Eingeschaltet hat es, wem dein Server gehört. Für jeden Tag gibt es eine freie Menge.",
     "ownKey": "Eigenen Schlüssel nutzen",
     "ownKeyIntro": "Mit deinem eigenen Konto antwortet ein stärkeres Modell, und die Menge dieses Servers spielt keine Rolle mehr. Tupa verdient nichts daran.",
-    "renews": "Um {time} geht es weiter. Mit deinem eigenen Schlüssel geht es sofort.",
+    "renews": " Um {time} geht es weiter. Mit deinem eigenen Schlüssel geht es sofort.",
     "assistant": "Assistent"
   }
 }

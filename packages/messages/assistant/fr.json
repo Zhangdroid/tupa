@@ -17,9 +17,9 @@
         "three": "Combien avons-nous dépensé ?"
       },
       "other": {
-        "one": "Qu’est-ce qui est prévu bientôt ?",
+        "one": "Quoi de prévu bientôt ?",
         "two": "Planifie un voyage avec moi",
-        "three": "Qu’est-ce que je garde dans Tupa ?"
+        "three": "Que contient mon Tupa ?"
       }
     },
     "thinking": "Réflexion",
@@ -100,7 +100,7 @@
     "needAddress": "Saisissez une adresse.",
     "badAddress": "Utilisez une adresse sur le même ordinateur que le serveur, ou en HTTPS.",
     "goesTo": "Vos questions, les données nécessaires et les phrases qui remplissent un formulaire sont envoyées à {host}. La clé est chiffrée sur votre serveur et n’est plus jamais affichée.",
-    "bills": "Le fournisseur facture chaque question à votre compte.",
+    "bills": " Le fournisseur facture chaque question à votre compte.",
     "check": "Vérifier et enregistrer",
     "checking": "Vérification",
     "model": "Modèle",
@@ -125,10 +125,10 @@
     "turnOff": "Maintenir pour retirer",
     "turnOffHint": "Retire la clé de votre serveur. Vos conversations restent.",
     "done": "Terminé",
-    "onServer": "Un petit modèle chez {host} répond, sans clé. Vos questions et les données nécessaires y sont envoyées. Le propriétaire de votre serveur l’a activé. Il a une part gratuite chaque jour.",
+    "onServer": "Un petit modèle chez {host} répond, sans clé. Vos questions, les données nécessaires et les phrases qui remplissent un formulaire y sont envoyées. Le propriétaire de votre serveur l’a activé. Il a une part gratuite chaque jour.",
     "ownKey": "Utiliser ma clé",
     "ownKeyIntro": "Avec votre propre compte, un modèle plus puissant répond et la limite de ce serveur ne compte plus. Tupa ne prend rien au passage.",
-    "renews": "Il reprend à {time}. Avec votre propre clé, vous pouvez continuer maintenant.",
+    "renews": " Il reprend à {time}. Avec votre propre clé, vous pouvez continuer maintenant.",
     "assistant": "Assistant"
   }
 }
