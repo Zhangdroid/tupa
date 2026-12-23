@@ -59,6 +59,7 @@ A page should not look bare, and its decoration must come from the house. There 
 - **Owner.** One look in every app: the same green stone, the same warm light, the same size of grain. No app chooses a color of its own. `@tupa/scenes` holds the scenes, the colors and the light, and takes no color from outside. The website draws its own models.
 - The light of a scene comes from the upper right. Edges catch it, corners stay dark, and a lamp or the low sun warms what is near. The shared code does this, so a new scene only says what its surfaces are made of.
 - A surface is closed. The page never shines through it, and only its rim crumbles into finer grain.
+- A picture may measure something, such as the space that is used. Then every grain counts the same and the number stands beside it in words. `Heap` does this on the page of the server.
 - One picture on a screen. It stands on the ground, with its light falling forward.
 - No grain lies below the ground, so the picture never covers the words under it. Pass the line to `Scene` as `ground`. The picture and the line move together when the page grows.
 - **Owner.** The light on the ground leans towards a mouse that comes near, and returns when it leaves. `Ground` does this by itself. It stays still with reduced motion and on touch screens.

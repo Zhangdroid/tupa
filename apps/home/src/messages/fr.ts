@@ -35,8 +35,37 @@ const messages: Messages = {
   paired: (device) => `${device} : connexion réussie`,
   aDevice: 'Votre appareil',
   server: {
-    title: 'Votre serveur',
+    fine: 'Tout fonctionne',
     well: (room) => `Tout fonctionne. Il reste ${room}.`,
+    left: (status) => `${status}. Il reste`,
+    grain: (size, count) => `Un grain de lumière vaut ${size}. ${count} sont à vous.`,
+    more: (count) => `${count} photos de plus`,
+    photosMore: 'Photos de plus',
+    after: (room) => `Il resterait ${room}`,
+    each: (size) => `À ${size} par photo`,
+    setUp: 'Configurer',
+    setUpTitle: (service) => `Configurer : ${service}`,
+    setUpHow: 'Donnez ceci à l’agent IA qui s’occupe de votre serveur.',
+    gratis: (size) =>
+      `Le stockage ne coûte rien. L’offre gratuite de Cloudflare couvre ${size}, et Tupa s’arrête avant.`,
+    own: () => 'Le stockage ne coûte rien de plus. Tout est sur le disque du serveur.',
+    aws: () => 'AWS vous facture ce serveur et son stockage.',
+    numbers: 'En chiffres',
+    ask: (service, address) =>
+      `Configure « ${service} » sur mon serveur Tupa à l’adresse ${address}. Lis d’abord https://tupa.one/setup.md. Dis-moi ce qu’il faut et ce que ça coûte avant de changer quoi que ce soit.`,
+    again: 'Vérifier à nouveau',
+    unreachable: 'Le serveur ne répond pas',
+    retry: 'Vérifiez votre connexion, puis réessayez.',
+    about: {
+      photos: 'Des photos des lieux de vos voyages.',
+      places: 'Des suggestions quand vous tapez un lieu.',
+      weather: 'La météo de chaque jour du voyage.',
+      landmarks: 'Des photos et quelques mots sur les sites.',
+      rates: 'Convertit les dépenses dans votre devise.',
+      flights: 'Trouve horaires et portes par numéro de vol.',
+      model: 'Change une phrase en étape ou en dépense.',
+      assistants: 'Ils peuvent lire et écrire dans Tupa avec votre accord.',
+    },
     issues: {
       files_unavailable: {
         title: 'Certains fichiers ne s’ouvrent pas',
@@ -70,7 +99,7 @@ const messages: Messages = {
     records: 'Base de données',
     keptIn: (size, name) => `${size} dans ${name}`,
     included: (size) => `L’offre gratuite couvre ${size}`,
-    connected: 'Connecté',
+    connected: 'Services connectés',
     canConnect: 'Prêt à être connecté',
     services: {
       photos: 'Photos de lieux',
@@ -82,8 +111,6 @@ const messages: Messages = {
       model: 'IA pour les phrases courtes',
       assistants: 'ChatGPT et Claude',
     },
-    missing: (names) =>
-      `Pas encore configuré : ${names}. L’agent IA qui a installé Tupa peut s’en charger.`,
   },
   sandbox: 'Serveur de test',
   sandboxHint: 'Efface le compte, les données et les fichiers, puis relance la configuration.',

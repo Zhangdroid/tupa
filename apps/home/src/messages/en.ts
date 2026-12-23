@@ -34,8 +34,37 @@ const en = {
   paired: (device: string) => `${device} is signed in`,
   aDevice: 'Your device',
   server: {
-    title: 'Your server',
+    fine: 'Everything works',
     well: (room: string) => `Everything works. Room for ${room} more.`,
+    left: (status: string) => `${status}. Room left`,
+    grain: (size: string, count: string) => `One grain of light is ${size}. ${count} are yours.`,
+    more: (count: string) => `${count} more photos`,
+    photosMore: 'More photos',
+    after: (room: string) => `${room} left after that`,
+    each: (size: string) => `At ${size} for each photo`,
+    setUp: 'Set up',
+    setUpTitle: (service: string) => `Set up: ${service}`,
+    setUpHow: 'Give this to the AI agent that looks after your server.',
+    gratis: (size: string) =>
+      `Storage costs nothing. Cloudflare’s free plan covers ${size}, and Tupa stops before that.`,
+    own: (_size: string) => 'Storage costs nothing extra. Everything is on the server’s own disk.',
+    aws: (_size: string) => 'AWS bills you for this server and its storage.',
+    numbers: 'In numbers',
+    ask: (service: string, address: string) =>
+      `Please set up “${service}” on my Tupa server at ${address}. Read https://tupa.one/setup.md first. Tell me what it needs and what it costs before you change anything.`,
+    again: 'Check again',
+    unreachable: 'The server doesn’t answer',
+    retry: 'Check your connection, then try again.',
+    about: {
+      photos: 'Pictures of the places in your trips.',
+      places: 'Suggestions while you type a place.',
+      weather: 'The weather for each day of a trip.',
+      landmarks: 'Pictures and a few words about sights.',
+      rates: 'Turns foreign costs into your currency.',
+      flights: 'Finds times and gates by flight number.',
+      model: 'Turns a sentence into a plan or a cost.',
+      assistants: 'They can read and write in Tupa once you allow it.',
+    },
     issues: {
       files_unavailable: {
         title: 'Some files can’t be opened',
@@ -67,7 +96,7 @@ const en = {
     records: 'Database',
     keptIn: (size: string, name: string) => `${size} in ${name}`,
     included: (size: string) => `The free plan covers ${size}`,
-    connected: 'Connected',
+    connected: 'Connected services',
     canConnect: 'Ready to connect',
     services: {
       photos: 'Photos of places',
@@ -79,8 +108,6 @@ const en = {
       model: 'AI for short sentences',
       assistants: 'ChatGPT and Claude',
     },
-    missing: (names: string) =>
-      `Not set up: ${names}. The AI agent that installed Tupa can add them.`,
   },
   sandbox: 'Test server',
   sandboxHint: 'Erases the account, records and files, then starts the setup again.',

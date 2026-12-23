@@ -59,6 +59,12 @@ Give the box a size with CSS. To add a scene, write its surfaces in `scenes/src/
 
 All colors are in `scenes/src/palettes.ts`, and `scenes/src/light.ts` lights every scene in the same way, so apps pass neither. The C and Metal code in `scenes/native` draws the same picture on iPhone: port each change to it. Then run `node design/scenes/covers.mjs` to take the still pictures again.
 
+`@tupa/scenes/heap` draws a stone arch with a heap of light that measures something: each grain is an equal share of the whole. Its box is the opening of the arch. It draws only while something changes, and not out of sight.
+
+```tsx
+<Heap real={0.14} shown={0.3} className="arch" />
+```
+
 ## Icons
 
 The [design language](language.md#icons) explains how icons look. A thing has `solid` and `lit` paths, and a control has one `line`.
