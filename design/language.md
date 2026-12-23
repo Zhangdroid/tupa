@@ -111,6 +111,7 @@ A map shows the way through someone's days. It is paper that carries our signs, 
 - Write it as one sentence that a friend would say: “Kyoto is 12 days away. It’s 7:40 PM there, 9°C and clear 🌙.”
 - System emoji are welcome in these sentences, at most one for each fact. They are not interface icons, so none on buttons, in menus, on tabs or in titles.
 - An emoji moves as the thing does: a hand waves, the sun turns, snow falls, a plane floats. **Owner.** The way is one slow, smooth curve that starts and ends at rest where it began. It never stops between two poses, jumps back or steps from pixel to pixel. Use `Living`, whose moves are tested for this. It plays once, and again when it is touched, when the pointer reaches it, or when the phone is tilted. **Owner.** On iPhone, one in view may play again after a rest of five seconds. It never loops without that rest.
+- **Owner.** The eyes of the assistant live a little on a phone, where no mouse moves: they stay with the person while the phone turns in the hand, and glance aside or blink after a rest of five to nine seconds, never by the clock. `WatchfulFace` and `Face` do this by themselves.
 - Color carries the value. A temperature is `cool` below 18°C, `warm` from 26°C, and plain ink in between. The number is always there, so color is never the only sign.
 - When a fact is missing, such as the weather while offline, the sentence is shorter. No gap, placeholder or guess.
 - With reduced motion everything stands still and says the same.

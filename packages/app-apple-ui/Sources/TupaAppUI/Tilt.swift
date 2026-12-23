@@ -1,6 +1,7 @@
 #if os(iOS)
   import CoreMotion
   import SwiftUI
+  import TupaUI
 
   /// How far the phone is turned away from where it is usually held. It comes back by itself,
   /// because it only counts what turns now, and never says where the phone points.
@@ -9,6 +10,8 @@
     private var target = CGPoint.zero
     /// From -1 to 1 on each axis.
     private(set) var point = CGPoint.zero
+    /// Seconds in which it finds back when the phone stays as it is. Nil if it waits for the phone.
+    var settles: Double?
 
     mutating func update(time: TimeInterval, pitch: Double, yaw: Double, roll: Double) {
       defer { last = time }
@@ -18,6 +21,10 @@
       func advance(_ value: Double, _ rate: Double) -> Double {
         // The sensor never rests completely.
         min(1, max(-1, value + (abs(rate) < 0.009 ? 0 : rate) * passed / 0.28))
+      }
+      if let settles {
+        let left = exp(-passed / settles)
+        target = CGPoint(x: target.x * left, y: target.y * left)
       }
       target.x = advance(target.x, yaw - 0.7 * roll)
       target.y = advance(target.y, pitch)
@@ -33,7 +40,9 @@
     public static let shared = Tilt()
     /// From -1 to 1 on each axis.
     public private(set) var point = CGPoint.zero
-    /// The same, for a drawing that has its own clock and should not be drawn once more.
+    /// Where eyes look that stay with the person in front of the phone. They come back after a while.
+    public private(set) var gaze = CGPoint.zero
+    /// The same as `point`, for a drawing that has its own clock and should not be drawn once more.
     @ObservationIgnored private(set) var now = CGPoint.zero
     /// Degrees, for something small that swings along.
     private(set) var angle = 0.0
@@ -41,6 +50,7 @@
     private(set) var turns = 0
     @ObservationIgnored private let motion = CMMotionManager()
     @ObservationIgnored private var parallax = Parallax()
+    @ObservationIgnored private var eyes = Parallax(settles: 1.6)
     @ObservationIgnored private var listeners: Set<UUID> = []
     @ObservationIgnored private var rest: Task<Void, Never>?
     @ObservationIgnored private var turned = Date.distantPast
@@ -49,8 +59,8 @@
       if on { listeners.insert(id) } else { listeners.remove(id) }
       if listeners.isEmpty {
         motion.stopDeviceMotionUpdates()
-        parallax = Parallax()
-        (point, now) = (.zero, .zero)
+        (parallax, eyes) = (Parallax(), Parallax(settles: 1.6))
+        (point, now, gaze) = (.zero, .zero, .zero)
         return
       }
       guard motion.isDeviceMotionAvailable, !motion.isDeviceMotionActive else { return }
@@ -67,6 +77,10 @@
       if listeners.isEmpty { return }
       parallax.update(time: time, pitch: pitch, yaw: yaw, roll: roll)
       now = parallax.point
+      eyes.update(time: time, pitch: pitch, yaw: yaw, roll: roll)
+      // The phone turns away to one side, and the person is on the other.
+      let next = CGPoint(x: -eyes.point.x, y: -eyes.point.y)
+      if abs(next.x - gaze.x) + abs(next.y - gaze.y) > 0.004 { gaze = next }
       if abs(now.x - point.x) + abs(now.y - point.y) > 0.002 { point = now }
       if abs(yaw) > 0.15 { lean(yaw * 14) }
       if abs(yaw) + abs(roll) > 2.6, turned.timeIntervalSinceNow < -1.5 {
@@ -109,6 +123,17 @@
           here = false
           Tilt.shared.listen(id, false)
         }
+    }
+  }
+
+  /// The assistant, whose eyes stay with the person while the phone turns in the hand.
+  struct WatchfulFace: View {
+    var lit = true
+    var size: CGFloat = 44
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var body: some View {
+      AssistantFace(lit: lit, size: size, look: reduceMotion || !lit ? .zero : Tilt.shared.gaze)
+        .listensToTilt(lit)
     }
   }
 
