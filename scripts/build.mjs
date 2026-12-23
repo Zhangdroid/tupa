@@ -28,6 +28,15 @@ await build({
     js: "import { createRequire as tupaRequire } from 'node:module'; const require=tupaRequire(import.meta.url)",
   },
 });
+// The Docker image makes the setup link with it.
+await build({
+  entryPoints: ['scripts/setup.mjs'],
+  platform: 'node',
+  format: 'esm',
+  target: 'node24',
+  bundle: true,
+  outfile: 'dist/setup.mjs',
+});
 await build({
   entryPoints: ['server/storage/s3.ts'],
   platform: 'node',

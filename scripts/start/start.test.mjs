@@ -115,6 +115,8 @@ await test('new Cloudflare install provisions only its own bindings and gates se
   assert.equal(config.r2_buckets[0].bucket_name, 'tupa-files');
   assert.equal(config.vars.TUPA_ORIGIN, spec.origin);
   assert.equal(config.account_id, 'owner');
+  // Without it nothing fills the search index, and assistants find nothing.
+  assert.deepEqual(config.triggers, { crons: ['* * * * *'] });
   const file = join(root, 'server/.wrangler/install-secrets.json');
   const secrets = JSON.parse(readFileSync(file, 'utf8'));
   if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o777, 0o600);

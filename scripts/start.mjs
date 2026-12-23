@@ -1,6 +1,7 @@
 import { objectPlan } from '../server/storage/config.ts';
 import { parseArgs } from 'node:util';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { plan, targets, select } from './start/targets.mjs';
@@ -49,6 +50,12 @@ async function verify(origin, retries) {
     if (i < retries) await delay(1000);
   }
   throw Error('Tupa did not answer at ' + origin + '. Check the host and retry with --check.');
+}
+async function hasNoOwner(origin) {
+  const setup = await fetch(origin + '/v1/auth/setup', { signal: AbortSignal.timeout(5000) })
+    .then((response) => response.json())
+    .catch(() => null);
+  return setup?.open === true;
 }
 async function main() {
   const { values, positionals } = parseArgs({
@@ -143,11 +150,12 @@ async function main() {
   const driver = select(target);
   await driver.apply(spec, { install, execute, bindings: modelBindings(env) });
   await verify(origin, driver.retries ?? 4);
-  if (driver.ownerArgs)
-    console.log(
-      'First account only — run privately: ' +
-        ['node', 'scripts/setup.mjs', ...driver.ownerArgs].join(' '),
-    );
+  if (driver.ownerArgs && (await hasNoOwner(origin))) {
+    const setup = ['scripts/setup.mjs', ...driver.ownerArgs, '--link'];
+    // A local server answers from this process, so do not block it.
+    await once(spawn(process.execPath, setup, { stdio: 'inherit' }), 'close');
+    console.log('The link belongs to the owner alone. For a new one: node ' + setup.join(' '));
+  }
   if (driver.hint) console.log(driver.hint);
 }
 try {

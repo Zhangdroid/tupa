@@ -97,7 +97,7 @@ acting. Other pages remain searchable when the renderer fails.
 
 ## Operations and current limits
 
-SQL triggers enqueue inserts, invalidate stale edits and remove deleted projections. The [worker](../../server/memory/jobs.ts) uses leases and revision guards to handle concurrent requests. Node polls automatically. On Workers configure a Cron Trigger for the exported scheduled handler or call `POST /v1/memory/process` with `{"limit":2}` from a session. Workers do not run Node binaries.
+SQL triggers enqueue inserts, invalidate stale edits and remove deleted projections. The [worker](../../server/memory/jobs.ts) uses leases and revision guards to handle concurrent requests. Node polls automatically. On Workers a Cron Trigger in [wrangler.json](../../server/wrangler.json) calls the scheduled handler every minute, which indexes up to eight records. With a configuration of your own, add that trigger or call `POST /v1/memory/process` with `{"limit":2}` from a session. Workers do not run Node binaries.
 
 Check `GET /v1/memory/status` for pending, failed and indexed counts. Incomplete jobs retry up to four attempts. Search coverage separates `pending` from `failed` across the selected zones. Dated answers report `indexing` while work is pending. If retries are exhausted and a current email, event, booking or reminder has no projection, the answer stays `unverified` because a missing update could change the answer. A failed note or photo alone does not block a date. An indexed row can have partial evidence. `POST /v1/memory/reindex` with `{}` queues the current zone again, including older records. Run it after changing a model or extractor. Preserve the original files. Rotate the model ID when replacing weights.
 

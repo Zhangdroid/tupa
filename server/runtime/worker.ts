@@ -53,7 +53,8 @@ export function createWorker(configure?: (env: Env) => Extensions) {
   }
   return {
     async scheduled(_event: unknown, env: Env) {
-      await processJobs(platform(env), 2);
+      // Once a minute. A free account allows 50 database calls in one run, and a record needs three.
+      await processJobs(platform(env), 8);
     },
     async fetch(
       request: Request,
