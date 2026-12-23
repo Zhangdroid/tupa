@@ -6,8 +6,11 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import java.io.File
 import one.tupa.messages.Messages
@@ -75,6 +78,41 @@ class ScreensTest(private val name: String, private val device: String) {
     rule.runOnUiThread { session.openSamples(t.language) }
     pass(3000)
     keep("2-home")
+    rule.onNode(hasContentDescription(t("nav.add"))).performClick()
+    pass(1200)
+    keep("2b-add-at-home")
+    rule.onNode(hasText(t("nav.trip"))).performClick()
+    pass(1800)
+    keep("2c-new-trip")
+    rule.onNode(hasContentDescription(t("form.destination"))).performTextInput(if (t.language.startsWith("zh")) "里斯" else "Lis")
+    val lisbon = rule.onAllNodes(hasText(if (t.language.startsWith("zh")) "里斯本" else "Lisbon"))
+    // Reading the list of cities takes real time, more on a busy computer.
+    for (turn in 1..20) if (lisbon.fetchSemanticsNodes().isEmpty()) pass(600)
+    pass(900)
+    keep("2d-places")
+    lisbon.onFirst().performClick()
+    pass(900)
+    rule.onNode(hasText(t("form.arrive"))).performClick()
+    pass(900)
+    // The top of the calendar is in sight, and a finger pulls the rest up.
+    rule.onNode(hasText(t("form.dates"))).performTouchInput { swipeUp(endY = -600f) }
+    pass(900)
+    keep("2e-dates")
+    val last = java.time.YearMonth.now().atEndOfMonth()
+    val written = one.tupa.time.Days(t, one.tupa.app.AndroidPatterns, false).long(last)
+    rule.onNode(hasContentDescription(written)).performClick()
+    pass(400)
+    keep("2e2-chosen")
+    rule.onNode(hasContentDescription(t("common.save"))).performClick()
+    pass(3000)
+    keep("2f-new-trip-page")
+    rule.onNode(hasContentDescription(t("trip.edit"))).performClick()
+    pass(1800)
+    keep("2g-edit-trip")
+    rule.onNode(hasContentDescription(t("common.close"))).performClick()
+    pass(1200)
+    rule.onNode(hasContentDescription(t("trip.back"))).performClick()
+    pass(1800)
     rule.onNode(hasContentDescription(t("settings.title"))).performClick()
     pass(1200)
     keep("3-settings")
@@ -88,10 +126,74 @@ class ScreensTest(private val name: String, private val device: String) {
     rule.onNode(hasContentDescription(plan.next!!.title, substring = true)).performClick()
     pass(1200)
     keep("5-plan")
-    rule.onNode(hasContentDescription(t("common.close"))).performClick()
-    pass(1200)
+    rule.onNode(hasContentDescription(t("common.edit"))).performClick()
+    pass(1600)
+    keep("5b-edit")
+    // The form is the last thing on the screen that scrolls.
+    val form = rule.onAllNodes(hasScrollAction()).onLast()
+    form.performTouchInput { swipeUp() }
+    pass(900)
+    rule.onNode(hasText(t("form.details"))).performClick()
+    pass(900)
+    form.performTouchInput { swipeUp() }
+    pass(900)
+    keep("5c-edit-details")
+    rule.onNode(hasText(t("common.delete"))).performClick()
+    pass(1500)
+    keep("5d-deleted")
+    rule.onNode(hasText(t("common.undo"))).performClick()
+    pass(900)
+    keep("5e-back")
     rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
     pass(1800)
     keep("6-days")
+    rule.onNode(hasContentDescription(t("nav.add"))).performClick()
+    pass(1200)
+    keep("7-add")
+    val line = rule.onNode(hasContentDescription(t("say.label")))
+    line.performTextInput(if (t.language.startsWith("zh")) "明天晚上7点和小林吃饭" else "Dinner tomorrow at 7:30 PM")
+    pass(2600)
+    keep("8-add-plan")
+    rule.onAllNodes(hasText(t("nav.expense"))).onLast().performClick()
+    pass(1200)
+    keep("9-add-expense")
+    rule.onNode(hasText(t("kind.meal"))).performClick()
+    pass(600)
+    rule.onAllNodes(hasContentDescription(t("common.add"))).onLast().performClick()
+    pass(1200)
+    keep("10-added")
+    rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeDown(endY = 9000f) }
+    pass(1800)
+    rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(startY = 1000f, endY = 500f) }
+    pass(1800)
+    keep("11-tiles")
+    val back = hasContentDescription(t("trip.backToPlan"))
+    rule.onAllNodes(hasText(t("trip.money"))).onFirst().performClick()
+    pass(2400)
+    keep("12-money")
+    rule.onAllNodes(hasText(t("money.settle"))).onFirst().performClick()
+    pass(900)
+    keep("13-settled")
+    rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(startY = 1000f, endY = 700f) }
+    pass(1200)
+    rule.onNode(hasText(t("money.converter"))).performClick()
+    pass(1500)
+    rule.onNode(hasText(t("settle.one"))).performClick()
+    pass(1200)
+    keep("13b-rates")
+    rule.onNode(hasContentDescription(t("common.close"))).performClick()
+    pass(1200)
+    rule.onNode(back).performClick()
+    pass(1200)
+    rule.onAllNodes(hasText(t("trip.ideas"))).onFirst().performClick()
+    pass(2400)
+    rule.onAllNodes(hasText(plan.ideas.first().name)).onFirst().performClick()
+    pass(1200)
+    keep("14-ideas")
+    rule.onNode(back).performClick()
+    pass(1200)
+    rule.onAllNodes(hasText(t("trip.list"))).onFirst().performClick()
+    pass(2400)
+    keep("15-list")
   }
 }

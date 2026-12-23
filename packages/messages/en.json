@@ -45,7 +45,13 @@
     "light": "Light",
     "dark": "Dark",
     "sync": "Sync",
-    "me": "Me"
+    "me": "Me",
+    "reads": {
+      "title": "Sentences that fill a form",
+      "device": "The model on this device reads them. They go nowhere else.",
+      "server": "A small model on your server reads them. They go nowhere else.",
+      "host": "A model at {host} reads them."
+    }
   },
   "front": {
     "signIn": "Sign in",

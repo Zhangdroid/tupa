@@ -56,6 +56,7 @@ import {
   deviceSignInInput,
 } from '@tupa/schemas/device-sign-in';
 import { serverPeople } from '@tupa/schemas/people';
+import { serverStatus } from '@tupa/schemas/server-status';
 import { loginSessions, authorizationImpact } from '@tupa/schemas/sessions';
 import {
   proposalPreviewInput,
@@ -396,6 +397,7 @@ const responses: Record<string, z.ZodType> = {
   'POST /v1/auth/setup': setupTicket,
   'POST /v1/auth/sandbox/reset': setupTicket,
   'GET /v1/me/people': serverPeople,
+  'GET /v1/me/server': serverStatus,
   'GET /v1/me/sessions': loginSessions,
   'POST /v1/me/authorizations/impact': authorizationImpact,
   'GET /v1/me/authorizations': authorizations,

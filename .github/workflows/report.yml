@@ -1,0 +1,96 @@
+# Runs every check on main and shows the results, films and pictures on https://dev.tupa.one. The guide
+# is docs/testing/dev-site.md. Standard runners cost nothing in a public repository.
+name: Report
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # At night in America, when the day of the examples is another one than at noon.
+    - cron: '17 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# The newest commit counts. A run that has begun ends, so that days with many commits have results too.
+concurrency:
+  group: report
+  cancel-in-progress: false
+
+jobs:
+  # Filming takes the longest, so four computers share it beside the one that runs the checks.
+  run:
+    name: ${{ matrix.part }}
+    if: github.repository == 'Zhangdroid/tupa'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [checks, 'films:1/4', 'films:2/4', 'films:3/4', 'films:4/4']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@5ef9acc4995a418c8dec961f84c08261e79c1012 # v1.23.1
+        with:
+          node-version-file: .nvmrc
+          cache: true
+      - name: Install the backup, PDF and film tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y restic poppler-utils ffmpeg
+      - if: matrix.part != 'checks'
+        name: Build what the films show
+        run: |
+          pnpm build
+          pnpm build:web
+          pnpm build:web --demo
+      # A failed check is a result too, so it goes out before this job fails.
+      - id: report
+        run: pnpm report --part ${{ matrix.part }}
+        continue-on-error: true
+      - if: matrix.part == 'checks'
+        run: |
+          pnpm --filter @tupa/dev-site build
+          mv apps/dev/dist dist/report/site
+      - uses: actions/upload-artifact@v7
+        with:
+          name: report-${{ strategy.job-index }}
+          path: dist/report
+          retention-days: 7
+          if-no-files-found: error
+      - if: steps.report.outcome == 'failure'
+        run: exit 1
+
+  # Apart from the jobs above, because only this one may say to dev.tupa.one who it is. It runs no
+  # code of a package.
+  publish:
+    name: Publish on dev.tupa.one
+    needs: run
+    if: ${{ !cancelled() && github.repository == 'Zhangdroid/tupa' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: report-*
+          path: parts
+          merge-multiple: true
+      - name: Join the parts and publish them with the pages
+        run: |
+          mv parts/site apps/dev/dist
+          node scripts/verify/report.mjs --join parts/* || true
+          node scripts/dev-site.mjs publish dist/report/* site

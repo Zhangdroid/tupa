@@ -19,6 +19,7 @@ import { z } from 'zod';
 import { audit, hashPassword, rateLimit, sessionPrincipal } from './credentials';
 import { confirmOwner, eraseFiles } from './ownership';
 import { peopleRoutes } from './people';
+import { serverStatusRoutes } from '../core/server-status';
 import { photoBodyLimit, profileRoutes } from './profile';
 import { displayName, input, newPassword, passwordInput } from './validation';
 import type { CloudApp } from '../api/types';
@@ -80,6 +81,7 @@ export function accountRoutes(app: CloudApp, platform: Platform) {
   projectionManagement(me, platform);
   profileRoutes(me, platform);
   peopleRoutes(me, platform);
+  serverStatusRoutes(me, platform);
 
   me.get('/', async (c) => c.json(await profile(platform, c.get('principal'))));
 

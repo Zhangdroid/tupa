@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
@@ -121,8 +122,8 @@ val SyncState.isWell
 
 /** Quiet while all is well. Says so when changes are waiting or the records are samples. */
 @Composable
-fun SyncNote(state: SyncState, modifier: Modifier = Modifier) {
+fun SyncNote(state: SyncState, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Start) {
   if (state.isWell) return
   val text = LocalSpeech.current.t("sync." + state.id)
-  Text(text, modifier, style = tupaText(14, color = Tupa.colors.muted))
+  Text(text, modifier, style = tupaText(14, color = Tupa.colors.muted), textAlign = align)
 }

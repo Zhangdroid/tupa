@@ -57,6 +57,10 @@ This sketch assumes a client supplied by the operator. Preserve every key exactl
 
 The metadata protocol is deliberately narrower. Version 1 needs SQLite-compatible SQL, positional bindings, foreign keys, JSON, FTS5, math functions, RETURNING and transactional triggers. The driver must apply [migrations](../../server/storage/migrations), return affected-row counts, and roll back a whole batch on failure. The record and its change event commit together. PostgreSQL or a document database would need a separate repository implementation and transaction tests. Swapping a connection string is insufficient.
 
+## What a host says about itself
+
+The administrator sees [how the server is doing](../operate/server-status.md). An entry point adds what only it knows as `host` of its [Platform](../../server/core/platform.ts): the name of the `place`, `disk()` where a disk can fill up, and `included`, the bytes a free plan covers. An adapter for metadata or files may carry a `name`, and one for metadata a `size()`. All of it is optional.
+
 ## Models
 
 A task defines its input and output. An adapter implements one or more tasks. An installation binds a public alias to one model, adapter, exact destination and enabled tasks. Several aliases can share a protocol, and an unsupported task fails before the handler runs. See [AI examples](../memory/cloud-ai.md). The [extension tests](../../server/core/extensions.test.ts) exercise a custom type, model and object store together through the HTTP API.

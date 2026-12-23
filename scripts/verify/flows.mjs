@@ -5,6 +5,7 @@
 //   pnpm check:flows                       every flow of every app, without a film
 //   pnpm check:flows trip/new-trip         one flow
 //   pnpm check:flows trip --film /tmp/films
+//   pnpm check:flows --results /tmp/flows.json   also writes which ones passed
 //   pnpm check:flows trip --clock 2026-12-23T16:00Z   at another time, without those that need a server
 import {
   existsSync,
@@ -31,6 +32,7 @@ const { values, positionals } = parseArgs({
     film: { type: 'string' },
     plain: { type: 'boolean' },
     clock: { type: 'string' },
+    results: { type: 'string' },
     root: { type: 'string', default: 'dist/demo' },
   },
 });
@@ -322,6 +324,7 @@ const uses = (folder, words) =>
     .find((file) => words.test(readFileSync(file, 'utf8')));
 const folderOf = (id) => values.film && join(values.film, id.replace('/', '-'));
 let failed = 0;
+const results = [];
 const pictures = mkdtempSync(join(tmpdir(), 'tupa-flows-'));
 /** What the pages asked of the browser, such as `trip clipboard`. */
 const used = new Set();
@@ -432,7 +435,7 @@ async function play({ app, id, name, steps, folder: from, tags }) {
   await stage.next(
     tags.includes('signed-out') || tags.includes('no-owner') ? undefined : server.person,
   );
-  const report = { name, platform: 'Web', steps: [], frames, problems };
+  const report = { id, name, platform: 'Web', steps: [], frames, problems };
   const list = flatten(steps);
   for (const [at, { command, value, label }] of list.entries()) {
     const step = { label, command, from: Date.now() };
@@ -460,6 +463,7 @@ async function play({ app, id, name, steps, folder: from, tags }) {
   await stage.end();
   if (needsServer) server.close();
   if (problems.length) failed++;
+  results.push({ id, passed: !problems.length });
   console.log(`${problems.length ? '✗' : '✓'} ${id}: ${name}`);
   for (const problem of problems) console.log(`    ${problem}`);
 }
@@ -470,6 +474,7 @@ await Promise.all(
     for (let flow = waiting.shift(); flow; flow = waiting.shift()) await play(flow);
   }),
 );
+if (values.results) writeFileSync(values.results, JSON.stringify(results));
 await browser.close();
 demo.close();
 // A test browser lacks some abilities and refuses others, so a feature that needs one can be missing

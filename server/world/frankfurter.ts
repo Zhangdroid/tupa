@@ -7,6 +7,7 @@ const found = z.array(z.object({ date: z.iso.date(), rate: z.number().positive()
 /** Rates of central banks, without a key. It is open source, so a server can also run its own. */
 export function frankfurter(transport: typeof fetch = fetch): RateSource {
   return {
+    name: 'Frankfurter',
     async between({ from, to, start, end }): Promise<WorldRates> {
       const url = new URL('https://api.frankfurter.dev/v2/rates');
       url.search = new URLSearchParams({
