@@ -1,0 +1,140 @@
+name: Windows trial
+on:
+  push:
+    branches: [claude/project-thread-icy6ha]
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  BRANCH: ${{ github.ref_name }}
+jobs:
+  powershell:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults: { run: { shell: powershell } }
+    steps:
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, package-manager-cache: false }
+      - name: Tools
+        run: |
+          $PSVersionTable.PSVersion.ToString(); git --version; git config --get core.autocrlf; node --version
+          npm install --global pnpm@12.30.1
+          pnpm --version
+      - name: What the default policy of Windows says to npm and pnpm
+        continue-on-error: true
+        run: |
+          powershell -NoProfile -ExecutionPolicy Restricted -Command "npm --version; pnpm --version; npm.cmd --version; pnpm.cmd --version"
+          exit 0
+      - name: Clone
+        run: git clone --branch $env:BRANCH https://github.com/Zhangdroid/tupa.git "$HOME\tupa"
+      - name: Plan
+        run: |
+          cd "$HOME\tupa"
+          node scripts/start.mjs local --plan --json
+          node scripts/start.mjs nas --plan --json
+          node scripts/start.mjs cloudflare --worker tupa --plan --json
+      - name: Install and start
+        run: |
+          cd "$HOME\tupa"
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          $p = Start-Process node -ArgumentList 'scripts/start.mjs','local','--apply' -RedirectStandardOutput tupa.log -RedirectStandardError tupa-errors.log -WindowStyle Hidden -PassThru
+          $p.Id | Set-Content tupa.pid
+          while (-not (Select-String -Quiet 'Verified Tupa' tupa.log)) {
+            if ($p.HasExited -or $watch.Elapsed.TotalMinutes -gt 12) { Get-Content tupa.log -Tail 60; Get-Content tupa-errors.log -Tail 60; exit 1 }
+            Start-Sleep 1
+          }
+          "Ready after $($watch.Elapsed.TotalSeconds) s"
+          Start-Sleep 4
+          Get-Content tupa.log -Tail 25; '--- errors'; Get-Content tupa-errors.log -Tail 40
+      - name: Check, account, restart
+        run: |
+          cd "$HOME\tupa"
+          node scripts/start.mjs local --check
+          if ($LASTEXITCODE) { exit 1 }
+          node scripts/setup.mjs --link
+          if ($LASTEXITCODE) { exit 1 }
+          "owner@example.test`nwindows-trial-password`n" | node scripts/setup.mjs
+          if ($LASTEXITCODE) { exit 1 }
+          foreach ($path in '/', '/trip', '/setup', '/data') { "$path $((Invoke-WebRequest -UseBasicParsing "http://localhost:8787$path").StatusCode)" }
+          Stop-Process -Id (Get-Content tupa.pid)
+          Start-Sleep 2
+          $p = Start-Process node -ArgumentList 'scripts/start.mjs','local','--apply' -RedirectStandardOutput tupa.log -RedirectStandardError tupa-errors.log -WindowStyle Hidden -PassThru
+          for ($i = 0; $i -lt 300 -and -not (Select-String -Quiet 'Verified Tupa' tupa.log); $i++) { Start-Sleep 1 }
+          "Restarted after $i s"
+          $body = @{ email = 'owner@example.test'; password = 'windows-trial-password' } | ConvertTo-Json
+          (Invoke-WebRequest -UseBasicParsing -Method Post -ContentType 'application/json' -Body $body http://localhost:8787/v1/auth/login).StatusCode
+          Stop-Process -Id $p.Id
+          node scripts/tupa.mjs doctor --agent --data .tupa-cloud
+          exit $LASTEXITCODE
+  bash-and-tests:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, package-manager-cache: false }
+      - run: |
+          npm install --global pnpm@12.30.1
+          git clone --branch $BRANCH https://github.com/Zhangdroid/tupa.git ~/tupa
+      - name: The commands of the guide in Git Bash
+        run: |
+          cd ~/tupa
+          nohup node scripts/start.mjs local --apply > tupa.log 2>&1 &
+          echo $! > tupa.pid
+          for i in $(seq 700); do grep -q 'Verified Tupa' tupa.log && break; sleep 1; done
+          sleep 4; tail -20 tupa.log
+          node scripts/start.mjs local --check
+          kill "$(cat tupa.pid)"; sleep 2
+          if node scripts/start.mjs local --check; then echo STILL RUNNING; else echo stopped; fi
+      - name: Cloudflare until the sign-in
+        if: always()
+        run: |
+          cd ~/tupa
+          node scripts/start.mjs cloudflare --worker tupa-windows-trial --apply 2>&1 | tail -8
+          timeout 20 pnpm exec wrangler login 2>&1 | cut -c1-120 | head -8
+          cd server
+          npx wrangler deploy --config wrangler.json --dry-run --outdir "$RUNNER_TEMP/worker" 2>&1 | tail -40
+          npx wrangler d1 migrations apply tupa-cloud --local --config wrangler.json 2>&1 | tail -8
+      - name: Tests of the installers
+        if: always()
+        run: cd ~/tupa && node --test scripts/start/start.test.mjs 2>&1 | tail -120
+      - name: Backend tests
+        if: always()
+        run: cd ~/tupa && node_modules/.bin/vp test server/ packages/ 2>&1 | grep -v '✓' | tail -400
+      - name: Operator tests
+        if: always()
+        run: cd ~/tupa && node --test scripts/ops/recovery.test.mjs scripts/ops/archive.test.mjs scripts/ops/doctor.test.mjs scripts/ops/check-integrity.test.mjs scripts/ops/portable-export.test.mjs 2>&1 | grep -v '^✔' | tail -200
+      - name: Flows in Chrome
+        if: always()
+        run: |
+          cd ~/tupa
+          node scripts/build-web.mjs --demo > /dev/null
+          TUPA_BROWSER='C:\Program Files\Google\Chrome\Application\chrome.exe' node scripts/verify/flows.mjs home trip 2>&1 | tail -80
+  docker:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - run: docker version; docker info --format '{{.OSType}}'; docker compose version; wsl --version; wsl --status; exit 0
+      - run: git clone --branch $env:BRANCH https://github.com/Zhangdroid/tupa.git "$HOME\tupa"
+      - name: Linux engine in WSL 2
+        run: |
+          wsl --install -d Ubuntu-24.04 --no-launch
+          wsl -d Ubuntu-24.04 -u root -- bash -c "uname -a; apt-get update -qq && apt-get install -y -qq docker.io >/dev/null && docker --version"
+          if ($LASTEXITCODE) { exit 1 }
+          Start-Process wsl -ArgumentList '-d','Ubuntu-24.04','-u','root','--','dockerd','-H','tcp://127.0.0.1:2375','-H','unix:///var/run/docker.sock' -WindowStyle Hidden
+          Start-Sleep 15
+          $env:DOCKER_HOST = 'tcp://127.0.0.1:2375'
+          docker info --format '{{.OSType}} {{.KernelVersion}}'
+          exit $LASTEXITCODE
+      - name: Compose from Windows
+        run: |
+          $env:DOCKER_HOST = 'tcp://127.0.0.1:2375'
+          cd "$HOME\tupa"
+          docker compose up -d --build --wait 2>&1 | Select-Object -Last 40
+          docker compose ps
+          docker compose exec -T cloud node setup.mjs --here --link
+          node scripts/start.mjs nas --check
+          exit $LASTEXITCODE
