@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
+import { spoken, type Spoken } from '@tupa/spoken-language';
 import { Dictation, recognizer, spokenTags, type SpeechBrowser } from './dictation';
 
 type Found = 'unavailable' | 'downloadable' | 'available';
@@ -61,7 +62,7 @@ function chrome(
 function dictate(browser: ReturnType<typeof chrome>, language = 'en-US') {
   const states: string[] = [];
   const texts: string[] = [];
-  const dictation = new Dictation(browser.Speech, language, {
+  const dictation = new Dictation(browser.Speech, [language], {
     state: (state) => states.push(state),
     text: (text) => texts.push(text),
   });
@@ -94,8 +95,9 @@ it('listens on this device as soon as the language is there', async () => {
   expect(states).toEqual(['fetching', 'asking', 'listening']);
   browser.last().hear('Dinner at 7');
   dictation.stop();
+  await wait();
   expect(texts).toEqual(['Dinner at 7']);
-  expect(states.at(-1)).toBe('idle');
+  expect(states.slice(-2)).toEqual(['finishing', 'idle']);
 });
 
 it('does not start to listen by surprise after a long download', async () => {
@@ -118,7 +120,7 @@ it('sends the voice to the maker of the browser only after someone chose it', as
   await wait();
   expect(states).toEqual(['fetching', 'missing']);
   expect(browser.log.join()).not.toContain('online');
-  dictation.startOnline();
+  void dictation.startOnline();
   expect(browser.log.at(-1)).toBe('start en-US online');
   expect(states.at(-1)).toBe('listeningOnline');
   dictation.stop();
@@ -170,9 +172,182 @@ it('forgets a download that someone did not wait for', async () => {
   const { dictation, states } = dictate(browser);
   void dictation.start();
   await wait(500);
-  dictation.startOnline();
+  void dictation.startOnline();
   await wait(5000);
   expect(states).toEqual(['fetching', 'asking', 'listeningOnline']);
+});
+
+/** Chrome with a microphone of its own and a model that says `spoken`. */
+function listenTo(options: {
+  has: string[];
+  tags: string[];
+  spoken?: Spoken;
+  mayFetch?: () => boolean;
+}) {
+  const log: string[] = [];
+  const all: { lang: string; track: string; hear: (text: string) => void }[] = [];
+  const has = new Set(options.has);
+  class Fake extends EventTarget {
+    static available = async ({ langs }: { langs: string[] }) =>
+      has.has(langs[0]!) ? 'available' : 'downloadable';
+    static install = async ({ langs }: { langs: string[] }) => {
+      log.push(`install ${langs[0]}`);
+      if (options.mayFetch?.() === false) throw new DOMException('', 'NotAllowedError');
+      has.add(langs[0]!);
+      return true;
+    };
+    lang = '';
+    start(track: unknown) {
+      log.push(`start ${this.lang} ${track as string}`);
+      all.push({
+        lang: this.lang,
+        track: track as string,
+        hear: (transcript) =>
+          this.dispatchEvent(Object.assign(new Event('result'), { results: [[{ transcript }]] })),
+      });
+      this.dispatchEvent(new Event('audiostart'));
+    }
+    stop() {
+      log.push(`stop ${this.lang}`);
+      this.dispatchEvent(new Event('end'));
+    }
+    abort() {
+      this.dispatchEvent(new Event('end'));
+    }
+  }
+  let piece: (sound: Float32Array) => void = () => {};
+  let played = () => {};
+  const model: { spoken: Spoken } = { spoken: options.spoken ?? 'zh' };
+  const texts: string[] = [];
+  const states: string[] = [];
+  const languages: string[] = [];
+  const dictation = new Dictation(
+    Fake,
+    options.tags,
+    {
+      state: (state) => states.push(state),
+      text: (text) => texts.push(text),
+      language: (language, missing) => languages.push(missing ? `${language}?` : language),
+    },
+    async (onPiece) => {
+      piece = onPiece;
+      return {
+        live: () => 'live' as unknown as MediaStreamTrack,
+        again: () => ({
+          track: 'again' as unknown as MediaStreamTrack,
+          over: new Promise<void>((done) => (played = done)),
+        }),
+        rest: () => log.push('rest'),
+        close: () => {},
+      };
+    },
+    { scores: async () => spoken.map((one) => (one === model.spoken ? -0.01 : -6)) },
+  );
+  return {
+    dictation,
+    log,
+    model,
+    texts,
+    states,
+    languages,
+    played: () => played(),
+    /** The recognizer that runs last for a language. */
+    by: (lang: string) => all.findLast((one) => one.lang === lang)!,
+    say: async (seconds: number) => {
+      for (let at = 0; at < seconds * 10; at++) piece(new Float32Array(1600).fill(0.1));
+      await wait();
+    },
+  };
+}
+
+it('shows Chinese to someone whose app is in English', async () => {
+  const it = listenTo({ has: ['en-US', 'zh-CN'], tags: ['en-US', 'zh-CN'] });
+  void it.dictation.start();
+  await wait();
+  expect(it.log).toEqual(['start en-US live', 'start zh-CN live']);
+  it.by('en-US').hear('Loo sing');
+  it.by('zh-CN').hear('旅行');
+  // Nobody knows yet which of them is right.
+  expect(it.texts).toEqual([]);
+  await it.say(1.1);
+  expect(it.texts).toEqual(['旅行']);
+  it.by('en-US').hear('Loo sing d are ten');
+  it.by('zh-CN').hear('旅行第二天');
+  expect(it.texts).toEqual(['旅行', '旅行第二天']);
+  it.dictation.stop();
+  await wait();
+  expect(it.states).toEqual(['fetching', 'asking', 'listening', 'finishing', 'idle']);
+});
+
+it('reads everything again for a language that nobody expected', async () => {
+  const it = listenTo({ has: ['en-US', 'ja-JP'], tags: ['en-US'], spoken: 'ja' });
+  void it.dictation.start();
+  await wait();
+  it.by('en-US').hear('Ashita');
+  await it.say(1.1);
+  expect(it.log).toEqual(['start en-US live', 'start ja-JP again']);
+  it.by('ja-JP').hear('明日は');
+  it.dictation.stop();
+  await wait();
+  // It hears the past at the speed of speech, so the end comes later.
+  expect(it.states.at(-1)).toBe('finishing');
+  it.by('ja-JP').hear('明日は動物園');
+  it.played();
+  await wait();
+  expect(it.texts.at(-1)).toBe('明日は動物園');
+  expect(it.states.at(-1)).toBe('idle');
+});
+
+it('asks for a press when the browser may not fetch the language', async () => {
+  let press = false;
+  const it = listenTo({ has: ['en-US'], tags: ['en-US'], mayFetch: () => press });
+  void it.dictation.start();
+  await wait();
+  await it.say(1.1);
+  expect(it.languages).toEqual(['en', 'zh?']);
+  press = true;
+  it.dictation.choose('zh');
+  await wait();
+  expect(it.log.at(-1)).toBe('start zh-CN again');
+  expect(it.languages.at(-1)).toBe('zh');
+});
+
+it('fetches a second language of the person while the first one already listens', async () => {
+  const it = listenTo({ has: ['en-US'], tags: ['en-US', 'zh-TW'] });
+  void it.dictation.start();
+  await wait();
+  expect(it.log).toEqual(['install zh-TW', 'start en-US live']);
+  await it.say(1.1);
+  expect(it.log.at(-1)).toBe('start zh-TW again');
+});
+
+it('believes the whole sentence more than its beginning, and a person more than the model', async () => {
+  const it = listenTo({ has: ['en-US', 'zh-CN'], tags: ['en-US', 'zh-CN'], spoken: 'en' });
+  void it.dictation.start();
+  await wait();
+  it.by('en-US').hear('Any');
+  it.by('zh-CN').hear('安宁的早晨');
+  await it.say(1.1);
+  expect(it.texts).toEqual(['Any']);
+  it.model.spoken = 'zh';
+  it.dictation.stop();
+  await wait();
+  expect(it.texts.at(-1)).toBe('安宁的早晨');
+
+  void it.dictation.start();
+  await wait();
+  it.dictation.choose('en');
+  await it.say(3.1);
+  expect(it.languages.at(-1)).toBe('en');
+});
+
+it('does not wait for a slow model to show something', async () => {
+  const it = listenTo({ has: ['en-US'], tags: ['en-US'] });
+  void it.dictation.start();
+  await wait();
+  it.by('en-US').hear('Dinner');
+  await wait(1300);
+  expect(it.texts).toEqual(['Dinner']);
 });
 
 it('takes out the spaces that Chrome puts between Chinese characters', async () => {

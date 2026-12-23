@@ -14,6 +14,7 @@ Two more checks need no list. `pnpm check:buttons` presses every button of the d
 | A model finds in a line what the rules miss                           | read-by-a-model        |
 | Find a trip on a long home page                                       | find-a-trip            |
 | Say it instead, on a browser that has to get ready first              | say-it                 |
+| Speak another language than the one of the app                        | say-in-chinese         |
 | The microphone is refused                                             | say-refused            |
 | The browser never gets ready to listen                                | say-stuck              |
 | Rename a plan, copy a booking, delete                                 | change-a-plan          |
