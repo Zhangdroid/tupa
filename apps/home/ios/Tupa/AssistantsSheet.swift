@@ -117,6 +117,8 @@ struct AssistantsSheet: View {
           t("connect.modes." + (can == nil ? "none" : can == .edit ? "write" : "read")))
       }
     }
+    // A band that ends just beyond the edges of the sheet, so only its upper edge crumbles.
+    .padding(.horizontal, -16)
   }
 
   @ViewBuilder private func end(_ one: Assistant) -> some View {

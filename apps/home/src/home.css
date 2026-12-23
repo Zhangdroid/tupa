@@ -391,6 +391,12 @@
   .th-house {
     display: contents;
   }
+  /* On a small screen the wall is a band from edge to edge, so only its upper edge crumbles. */
+  .th-facade,
+  .th-windows {
+    margin-inline: -24px;
+    padding-inline: 20px;
+  }
   .th-house > :is(.ta-server-card, .ta-sign-out) {
     order: 1;
   }

@@ -286,7 +286,7 @@
     /// `door` hangs a door in the first opening, from 0 (shut) to 1 (wide open).
     public init(
       lamps: [Double], things: [Int] = [], bright: [Double]? = nil, door: Double? = nil,
-      rim: CGFloat = 40, @ViewBuilder content: () -> Content
+      rim: CGFloat = 12, @ViewBuilder content: () -> Content
     ) {
       (self.lamps, self.things, self.bright, self.door) = (lamps, things, bright, door)
       (self.rim, self.content) = (rim, content())

@@ -60,6 +60,7 @@ A page should not look bare, and its decoration must come from the house. There 
 - **Owner.** One look in every app: the same green stone, the same warm light, the same size of grain. No app chooses a color of its own. `@tupa/scenes` holds the scenes, the colors and the light, and takes no color from outside. The website draws its own models.
 - The light of a scene comes from the upper right. Edges catch it, corners stay dark, and a lamp or the low sun warms what is near. The shared code does this, so a new scene only says what its surfaces are made of.
 - A surface is closed. The page never shines through it, and only its rim crumbles into finer grain.
+- **Owner.** The rim is tight. Grains that fly far from the edge look untidy, above all on a phone. A wall and an arch crumble over 12 to 28 pixels and no more, and on a phone a wall is a band from edge to edge, so that only its upper edge crumbles.
 - A picture may measure something, such as the space that is used. Then every grain counts the same and the number stands beside it in words. `Heap` does this on the page of the server.
 - When people count or choose among things that belong to them, such as what is kept, what an assistant may see or who has a key, show them as the windows of a house. `Wall` does this: a window is lit when it is chosen or open, each thing behind it is one small lit window in even rows, and its state stands below in words. With `door` it is the entrance that opens as someone comes nearer to being let in. The words and buttons on it are real ones. One wall on a page, and none where a photo is.
 - **Owner.** A strong picture never makes a page slow. It draws only while something changes and it is in sight, and it rests with reduced motion. `node scripts/verify/quiet.mjs` finds a page that keeps drawing.
@@ -126,6 +127,7 @@ A map shows the way through someone's days. It is paper that carries our signs, 
 
 ## Layout
 
+- **Owner.** Whoever opens an app sees at once which one it is. The first screen of every app, also on a phone, has the mark of Tupa with the name of the app at the top left, and the person at the top right. `Brand` does this on the web and on iPhone. The main app is only called Tupa.
 - **Owner.** Every page is finished, also setup and sign-in: the logo, a footer, and something worth looking at.
 - **Owner.** Every page that matters is as good as the first screen of the website and the page of the server. What people came to see is readable at a glance: how each thing stands, how much there is, and who can open it. None of it waits behind a tap or a sheet. The picture carries this information and is not a decoration beside it.
 - **Owner.** Both halves of a wide window have something to say. Words stand on one side and the picture on the other, or two columns of the same weight, and no half stays empty.

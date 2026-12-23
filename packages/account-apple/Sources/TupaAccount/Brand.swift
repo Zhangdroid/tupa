@@ -3,12 +3,13 @@
   import TupaTokens
 
   /// The Tupa mark and name with the name of the app, at the top left of its first screen. The house is
-  /// strong, and the room in it steps back. A note, such as the day, stands below the name.
+  /// strong, and the room in it steps back. The main app is the house
+  /// itself, so it names no room. A note, such as the day, stands below the name.
   public struct Brand: View {
-    let app: String
+    let app: String?
     let note: String?
     @Environment(\.colorScheme) private var scheme
-    public init(_ app: String, note: String? = nil) { (self.app, self.note) = (app, note) }
+    public init(_ app: String? = nil, note: String? = nil) { (self.app, self.note) = (app, note) }
 
     public var body: some View {
       HStack(spacing: 12) {
@@ -16,7 +17,8 @@
           .clipShape(.rect(cornerRadius: 11, style: .continuous))
           .shadow(color: .shade.opacity(0.12), radius: 6, y: 3)
         VStack(alignment: .leading, spacing: 0) {
-          Text("\(Text(verbatim: "Tupa").font(tupaFont(21, .bold, relativeTo: .title3))) \(app)")
+          let tupa = Text(verbatim: "Tupa").font(tupaFont(21, .bold, relativeTo: .title3))
+          (app.map { Text("\(tupa) \($0)") } ?? tupa)
             .font(tupaFont(21, relativeTo: .title3)).tracking(-0.4)
           if let note {
             Text(verbatim: note).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
@@ -25,9 +27,11 @@
       }
       .foregroundStyle(.ink)
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel(Text(verbatim: ["Tupa \(app)", note].compactMap(\.self).joined(separator: ", ")))
+      .accessibilityLabel(Text(verbatim: [name, note].compactMap(\.self).joined(separator: ", ")))
       .accessibilityAddTraits(.isHeader)
     }
+
+    private var name: String { ["Tupa", app].compactMap(\.self).joined(separator: " ") }
 
     private var mark: Image {
       let image = UIImage(

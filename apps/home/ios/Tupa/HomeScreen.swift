@@ -1,5 +1,6 @@
 import HomeCore
 import SwiftUI
+import TupaAccount
 import TupaAppUI
 import TupaMessages
 import TupaTokens
@@ -61,13 +62,15 @@ struct HomeScreen: View {
 
   private var header: some View {
     VStack(alignment: .leading, spacing: 10) {
-      HStack(alignment: .top, spacing: 16) {
-        // It is large already. Any larger, and its longest word would break.
-        Headline(t("home.headline"), size: 38)
-          .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+      HStack(spacing: 16) {
+        Brand()
         Spacer(minLength: 0)
         SettingsButton(t, house: AnyView(HouseWall()))
       }
+      .padding(.bottom, 14)
+      // It is large already. Any larger, and its longest word would break.
+      Headline(t("home.headline"), size: 38)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
       if let overview = library.overview, overview.things > 0 {
         Sentence(summary(overview), leading: 0) { _ in EmptyView() }
           .font(tupaFont(18, relativeTo: .title3)).foregroundStyle(.muted)

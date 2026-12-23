@@ -43,7 +43,7 @@ export function Wall({
   things = none,
   bright: given,
   door,
-  rim = 44,
+  rim = 16,
   dark,
   className = '',
   children,

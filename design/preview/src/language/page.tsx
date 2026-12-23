@@ -353,7 +353,7 @@ const Glance = ({ t }: { t: Words }) => {
       t={t}
       rule={rule}
       yes={
-        <Wall className="l-wall" dark={dark} lamps={lamps} things={behind} rim={28}>
+        <Wall className="l-wall" dark={dark} lamps={lamps} things={behind}>
           <div className="t-arches">
             {rule.windows.map(([name, state], i) => (
               <button

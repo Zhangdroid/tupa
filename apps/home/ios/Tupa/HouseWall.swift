@@ -54,9 +54,11 @@ struct HouseWall: View {
       }
       // The person's window is as tall as the two rows beside it.
       .fixedSize(horizontal: false, vertical: true)
-      .padding(.top, 18).padding(.horizontal, 6)
+      .padding(.top, 18).padding(.horizontal, 18)
       .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
+    // A band that ends just beyond the edges of the sheet, so only its upper edge crumbles.
+    .padding(.horizontal, -16)
     .padding(.top, 26).padding(.bottom, 6)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(t("house.title"))

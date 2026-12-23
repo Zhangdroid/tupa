@@ -13,7 +13,7 @@ struct HeapPlan: Equatable, Sendable {
 
   /// How far the stone reaches around the opening: the arch itself, and what crumbles into the page.
   static func reach(_ width: Double) -> (wall: Double, fade: Double) {
-    (min(42, width * 0.12), min(120, width * 0.29))
+    (min(42, width * 0.12), min(28, width * 0.08))
   }
 }
 

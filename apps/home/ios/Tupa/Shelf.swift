@@ -149,7 +149,9 @@ struct Shelf: View {
         }
       }
       // A page that is scrolled down would jump if its end came up at once.
-      .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.height
+      } action: { height in
         withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { room = height }
       }
       .frame(minHeight: room, alignment: .top)
@@ -216,8 +218,8 @@ private struct KindWall: View {
       }
     }
     .frame(maxWidth: 600).frame(maxWidth: .infinity)
-    // Wider than the words of the page. The stones crumble at the edges of the screen.
-    .padding(.horizontal, -10)
+    // A band that ends just beyond the edges of the screen, so only its upper edge crumbles.
+    .padding(.horizontal, -22)
     .sensoryFeedback(.selection, trigger: chosen)
     .animation(.easeOut(duration: 0.2), value: who)
     .accessibilityElement(children: .contain)

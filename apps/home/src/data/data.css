@@ -99,6 +99,13 @@
   align-self: end;
   padding: 18px 10px 0;
 }
+/* On a small screen the wall is a band from edge to edge, so only its upper edge crumbles. */
+@media (max-width: 959px) {
+  .thd-wall {
+    margin-inline: -24px;
+    padding-inline: 20px;
+  }
+}
 .thd-list button:focus-visible,
 .thd-photos button:focus-visible,
 .thd-json:focus-visible {
