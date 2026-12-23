@@ -1,0 +1,22 @@
+appId: one.tupa.home
+name: See how the server is doing
+tags:
+  - server
+---
+- launchApp:
+    label: Open Tupa on your own server
+- tapOn:
+    text: Everything works\. Room for .* more\.
+    label: One quiet line says that all is well
+- assertVisible:
+    text: A machine of your own
+    label: It names the place it runs
+- assertVisible:
+    text: .* of .* free
+    label: And how much room the disk has
+- assertVisible:
+    text: Open-Meteo
+    label: Weather is connected
+- assertVisible:
+    text: Not set up. .*Flights.*
+    label: What is missing, and who can add it

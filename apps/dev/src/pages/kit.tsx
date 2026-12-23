@@ -1,0 +1,82 @@
+import { Ground, Headline, Words } from '@tupa/controls';
+import { type ReactNode, useEffect } from 'react';
+import { COPY, useCopy, useLang } from '../content';
+import type { Summary } from '../report';
+import { hasFailed } from '../report';
+
+export const SOURCE = 'https://github.com/Zhangdroid/tupa';
+
+/** The frame of every page. `aside` stands at the right of the title. */
+export const Page = ({
+  title,
+  lead,
+  lit = false,
+  tab,
+  children,
+}: {
+  title: string | string[];
+  lead?: string;
+  lit?: boolean;
+  /** The name of the browser tab, if it is not that of the site. */
+  tab?: string;
+  children?: ReactNode;
+}) => {
+  const lang = useLang();
+  useEffect(() => {
+    document.title = tab ? `${tab} · Tupa` : COPY[lang].name;
+  }, [tab, lang]);
+  return (
+    <article className="wide page" data-page>
+      <header>
+        <Headline as="h1" of={title} lit={lit} />
+        {lead && (
+          <p className="t-lead">
+            <Words of={lead} />
+          </p>
+        )}
+      </header>
+      {children}
+    </article>
+  );
+};
+
+/** Takes the place of what is not there yet or cannot be. */
+export const Waiting = ({ of, none }: { of: unknown; none?: string }) => {
+  const { loading, offline } = useCopy();
+  return (
+    <p className="waiting" role="status">
+      {of === undefined ? loading : of === null ? offline : none}
+    </p>
+  );
+};
+
+/** Passed, failed or not run, in a shape and in words, so that it needs no color. */
+export const Mark = ({ is }: { is: 'passed' | 'failed' | 'skipped' }) => {
+  const { runs, run } = useCopy();
+  const words = { passed: runs.passed, failed: runs.failed, skipped: run.skipped };
+  return (
+    <svg className="mark" data-is={is} viewBox="0 0 24 24" role="img" aria-label={words[is]}>
+      <circle cx="12" cy="12" r="11" />
+      <path
+        d={{ passed: 'M7 12.4l3.4 3.4L17 9', failed: 'M8 8l8 8M16 8l-8 8', skipped: 'M8 12h8' }[is]}
+      />
+    </svg>
+  );
+};
+export const markOf = (run: Summary) => (hasFailed(run) ? 'failed' : 'passed');
+
+export const Footer = () => {
+  const { foot, home } = useCopy();
+  return (
+    <footer className="wide">
+      <p>{foot.line}</p>
+      <nav>
+        <a href="/runs">{home.runs}</a>
+        <a href={SOURCE}>{foot.source}</a>
+        <a href="https://tupa.one">{foot.site}</a>
+        <a href="https://demo.tupa.one">{foot.demo}</a>
+      </nav>
+      <Ground light="50%" stones />
+    </footer>
+  );
+};

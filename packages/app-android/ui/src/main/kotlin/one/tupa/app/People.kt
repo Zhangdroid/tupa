@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.semantics.heading
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -96,10 +98,13 @@ fun AccountButton(onClick: () -> Unit) {
  * is strong, and the room in it steps back.
  */
 @Composable
-fun Brand(modifier: Modifier = Modifier) {
+fun Brand(modifier: Modifier = Modifier, note: String? = null) {
   val app = LocalSession.current.app.name
   Row(
-    modifier.clearAndSetSemantics { contentDescription = "Tupa $app" },
+    modifier.clearAndSetSemantics {
+      contentDescription = listOfNotNull("Tupa $app", note).joinToString()
+      heading()
+    },
     Arrangement.spacedBy(12.dp),
     Alignment.CenterVertically,
   ) {
@@ -109,13 +114,16 @@ fun Brand(modifier: Modifier = Modifier) {
       null,
       Modifier.shadow(3.dp, shape).size(40.dp).clip(shape),
     )
-    Text(
-      buildAnnotatedString {
-        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Tupa") }
-        append(" $app")
-      },
-      style = tupaText(21, tight = true),
-    )
+    Column {
+      Text(
+        buildAnnotatedString {
+          withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Tupa") }
+          append(" $app")
+        },
+        style = tupaText(21, tight = true),
+      )
+      if (note != null) Text(note, style = tupaText(14, color = Tupa.colors.muted))
+    }
   }
 }
 

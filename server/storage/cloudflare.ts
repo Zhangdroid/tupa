@@ -24,7 +24,15 @@ export function d1(database: D1Database): MetadataAdapter {
       if (queries.length) await database.batch(queries.map(([sql, ...args]) => stmt(sql, args)));
     },
   };
-  return { protocol: 'tupa.sqlite.v1', db };
+  return {
+    protocol: 'tupa.sqlite.v1',
+    name: 'D1',
+    db,
+    async size() {
+      const { meta } = await database.prepare('SELECT 1').all();
+      return meta.size_after;
+    },
+  };
 }
 export function r2(bucket: R2Bucket): ObjectAdapter {
   const storage: Storage = {
@@ -38,5 +46,5 @@ export function r2(bucket: R2Bucket): ObjectAdapter {
       await bucket.delete(key);
     },
   };
-  return { protocol: 'tupa.objects.v1', storage };
+  return { protocol: 'tupa.objects.v1', name: 'R2', storage };
 }

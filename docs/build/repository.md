@@ -24,7 +24,7 @@ scripts/        Commands to set up, run, back up and verify an installation. `ne
 conformance/    Black-box tests that any implementation of the protocol must pass
 examples/       Small samples: a custom record type and an AI SDK client
 design/         Shared design tokens and basic controls, with a web preview, and grain illustrations
-apps/           One folder for each app. Trip is the example to copy for a new one
+apps/           One folder for each app. Trip is the example to copy for a new one. `site` is tupa.one, `dev` is dev.tupa.one
 docs/           Guides, grouped by topic
 ```
 
@@ -54,7 +54,7 @@ The `compose*.yaml` files and the `Dockerfile` run the service in a container. [
 
 ## Check a change
 
-Run this before every push. GitHub Actions minutes are limited, so nothing runs there on its own.
+Run this before every push. GitHub does the same on its own after each push to `main` and shows the result on [dev.tupa.one](../testing/dev-site.md). A pull request starts nothing there.
 
 ```sh
 pnpm verify                  # the checks that match the change

@@ -40,7 +40,10 @@ class World(
     // Older servers do not know these.
     val landmarks: Boolean = false,
     val rates: Boolean = false,
+    val places: Boolean = false,
   )
+
+  @Serializable private class Spots(val items: List<WorldPlace>)
 
   @Serializable private class Sight(val item: WorldLandmark? = null)
 
@@ -127,6 +130,22 @@ class World(
     val name = place.trim()
     if (name.isEmpty()) return emptyList()
     return ask<Found>("world/photos?" + query(mapOf("q" to name))) { photos }?.items.orEmpty()
+  }
+
+  /** Hotels, restaurants, sights and addresses with this name, those near a point first. */
+  suspend fun places(
+    name: String,
+    language: String,
+    latitude: Double? = null,
+    longitude: Double? = null,
+  ): List<WorldPlace> {
+    val words = name.trim()
+    if (words.length < 2) return emptyList()
+    val near =
+      if (latitude == null || longitude == null) emptyMap()
+      else mapOf("latitude" to "$latitude", "longitude" to "$longitude")
+    val asked = query(mapOf("q" to words, "language" to language) + near)
+    return ask<Spots>("world/places?$asked") { places }?.items.orEmpty()
   }
 
   /** Tells the source of the photo that someone kept it. */

@@ -11,12 +11,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -43,8 +39,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -60,8 +54,11 @@ import one.tupa.app.Living
 import one.tupa.app.SyncNote
 import one.tupa.app.SystemBars
 import one.tupa.app.skyOf
+import one.tupa.design.DockRoom
 import one.tupa.design.Icon
+import one.tupa.design.NoticeBar
 import one.tupa.design.OnPhoto
+import one.tupa.design.Plus
 import one.tupa.design.SceneCover
 import one.tupa.design.Tupa
 import one.tupa.design.TupaIcon
@@ -86,6 +83,8 @@ fun Home(
   now: Instant,
   onSettings: () -> Unit,
   onOpen: (Trip) -> Unit,
+  /** Adds to the trip under way, or starts one. */
+  onAdd: () -> Unit,
 ) {
   val t = LocalFormats.current.t
   val (past, ahead) = trips.partition { it.phase == Phase.Past }
@@ -99,10 +98,11 @@ fun Home(
         .statusBarsPadding()
         .navigationBarsPadding()
         // Everything stands on the same two edges.
-        .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp),
+        .padding(start = 20.dp, end = 20.dp, top = 8.dp)
+        .padding(bottom = DockRoom),
       Arrangement.spacedBy(16.dp),
     ) {
-      Mast(ahead.isNotEmpty(), now, onSettings)
+      Mast(now, onSettings)
       if (trips.isEmpty()) {
         SceneCover(
           "arch",
@@ -126,35 +126,17 @@ fun Home(
       } else if (past.isNotEmpty()) Finished(past, onOpen)
       SyncNote(sync, Modifier.padding(top = 12.dp))
     }
+    Plus(t(if (trips.any { it.phase is Phase.Now && !it.readOnly }) "nav.add" else "home.new"), onClick = onAdd)
+    NoticeBar(LocalNotices.current)
   }
 }
 
-/** The mark and the person above, what the page is and the day below. */
-@OptIn(ExperimentalLayoutApi::class)
+/** The mark with the day, and the person. */
 @Composable
-private fun Mast(titled: Boolean, now: Instant, onSettings: () -> Unit) {
-  val formats = LocalFormats.current
-  Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-      Brand()
-      Spacer(Modifier.weight(1f))
-      AccountButton(onSettings)
-    }
-    if (titled) {
-      // Large text takes a line for each.
-      FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-        Text(
-          formats.t("home.title"),
-          Modifier.alignByBaseline().semantics { heading() },
-          style = tupaText(34, 700, tight = true),
-        )
-        Text(
-          formats.days.long(now.day(ZoneId.systemDefault())),
-          Modifier.alignByBaseline(),
-          style = tupaText(15, color = Tupa.colors.muted),
-        )
-      }
-    }
+private fun Mast(now: Instant, onSettings: () -> Unit) {
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    Brand(Modifier.weight(1f), LocalFormats.current.days.long(now.day(ZoneId.systemDefault())))
+    AccountButton(onSettings)
   }
 }
 
