@@ -48,7 +48,7 @@ float stones(vec2 p, vec2 size) {
   float row = floor(p.y / size.y), shift = mod(row, 2.) * .5, col = floor(p.x / size.x + shift);
   vec2 f = vec2((p.x / size.x + shift - col) * size.x, p.y - row * size.y);
   float seam = min(min(f.x, size.x - f.x), min(f.y, size.y - f.y));
-  return (rand(vec2(row, col) + 5.).x - .5) * .15 + (seam < .9 ? -.17 : seam < 2. && f.y > size.y * .5 ? .1 : 0.);
+  return (rand(vec2(row, col) + 5.).x - .5) * .07 + (seam < .8 ? -.1 : seam < 1.8 && f.y > size.y * .5 ? .045 : 0.);
 }
 /** Below zero inside. */
 float arch(vec4 b, vec2 p) {
@@ -64,32 +64,37 @@ void main() {
   }
   vec2 off = vec2(max(wall.x - p.x, p.x - wall.y), wall.z - p.y);
   float out_ = max(off.x, off.y) > 0. ? length(max(off, 0.)) : 0.;
-  float keep = pow(1. - clamp(out_ / rim, 0., 1.), 1.7);
+  float keep = pow(1. - clamp(out_ / rim, 0., 1.), 2.1);
   if (r.z > keep || p.y > wall.w || (keep < 1. && best > .62 + keep * .5)) discard;
   float near = 1e4; int who = 0;
   for (int i = 0; i < count; i++) { float d = arch(box[i], p); if (d < near) { near = d; who = i; } }
   vec4 b = box[who]; float lamp = state[who].x, heap = state[who].y;
   float tone, warm = 0., up = (b.y - p.y) / b.w, side = (p.x - b.x) / (b.z * .5);
-  float ring = clamp(b.z * .09, 5., 12.), deepness = clamp(b.z * .11, 6., 24.);
+  float ring = clamp(b.z * .055, 3.5, 9.), deepness = clamp(b.z * .11, 6., 24.);
   if (near > 0.) {
-    tone = .4 + .1 * smoothstep(wall.w, wall.z, p.y);
-    bool quiet = false; float line = 0.;
+    tone = .31 + .09 * smoothstep(wall.w, wall.z, p.y);
+    bool quiet = false; float line = 0., ends = smoothstep(0., 36., min(p.x - wall.x, wall.y - p.x));
     for (int i = 0; i < courses; i++) if (p.y > band[i].x && p.y < band[i].x + band[i].y) {
       quiet = true; line = min(p.y - band[i].x, band[i].x + band[i].y - p.y);
     }
-    if (near < ring) tone += .16 + (near < 1.4 ? .2 : 0.) - (near > ring - 1.5 ? .22 : 0.);
-    else if (quiet) tone = line < 1.6 ? .5 : .17;
-    else tone += stones(vec2(p.x - wall.x + 400., wall.w - p.y), vec2(46., 22.));
-    warm = lamp * .3 * exp(-near / 16.) * (quiet && near > ring ? .25 : 1.);
+    if (near < ring) tone += .15 + (near < 1.3 && p.y < b.y - 1. ? .16 : 0.) - (near > ring - 1.2 ? .16 : 0.);
+    else {
+      tone += stones(vec2(p.x - wall.x + 400., wall.w - p.y), vec2(46., 22.));
+      if (quiet) tone = mix(tone, .2, ends * smoothstep(0., 3., line));
+    }
+    warm = lamp * .3 * exp(-near / 16.) * (hangs > .5 ? 1. : .3 + .7 * exp(-max(up, 0.) * 2.2)) * (quiet && near > ring ? .25 : 1.);
   } else {
     // The thickness of the wall shows on the side that looks at us from the middle of the page.
-    float depth = -near;
-    if (depth < deepness * (.55 + .45 * abs(side)) && p.y < b.y - 1.) {
+    float depth = p.y < b.y - b.w + b.z * .5 ? -near : b.z * .5 - abs(p.x - b.x);
+    if (depth < deepness * (.55 + .45 * abs(side)) ) {
       float k = depth / deepness; tone = .34 - .16 * k + (depth < 1.2 ? .24 : 0.);
-      warm = lamp * (.3 + .34 * k) + heap * .3 * exp(-up * 4.);
+      warm = lamp * (.3 + .34 * k) * (hangs > .5 ? 1. : .25 + .75 * exp(-up * 2.6)) + heap * .16 * exp(-up * 5.);
     } else {
-      float light = .95 - .4 * up - .12 * side * side; tone = .07 + .05 * (1. - up);
-      warm = lamp * light + (1. - lamp) * heap * (.34 * exp(-up * 9.) + .1 * exp(-up * 3.));
+      // Behind a lit one stands green stone, darker to the upper right, with the light on its ground.
+      float pool = pow(max(0., 1. - length(vec2(side * .6, up * 1.25))), 1.35);
+      float light = hangs > .5 ? .95 - .4 * up - .12 * side * side : .5 * pool;
+      tone = .07 + .05 * (1. - up) + (hangs > .5 ? 0. : lamp * (.3 - .13 * up - .06 * side));
+      warm = lamp * light + (1. - lamp) * heap * (.15 * exp(-up * 8. - side * side * 1.6) + .09 * exp(-up * 3.));
       if (hangs > .5) {
         // The door turns on its left hinge. The wider it stands open, the narrower it looks.
         float inner = b.z * .5 - deepness * .9, x = p.x - b.x + inner, turn = ajar * 1.36;
@@ -107,61 +112,68 @@ void main() {
     }
   }
   tone -= night * .05;
-  float grain = (r.y - .5) * mix(.17, .08, smoothstep(.1, .6, warm));
-  float glint = step(.978, r.x) * (1. - warm) * .22 * smoothstep(.12, .5, tone);
+  float grain = (r.y - .5) * mix(.12, .07, smoothstep(.1, .6, warm));
+  float glint = step(.988, r.x) * (1. - warm) * .13 * smoothstep(.12, .5, tone);
   o = vec4(shade(clamp(tone + glint, 0., 1.), clamp(warm, 0., 1.)) * (1. + grain), 1.);
 }`;
 
 const LIGHT_VERTEX = `#version 300 es
-in vec4 at; in vec4 way; uniform vec2 page; uniform float dpr, time; uniform vec2 state[${MOST}];
-uniform float bright[${MOST}]; out float glows; out float width;
+in vec4 at; in vec2 way; in float tall; uniform vec2 page; uniform float dpr, time;
+uniform float bright[${MOST}];
+out float glows, box; out vec2 half_;
 void main() {
-  int id = int(way.x); float t = clamp((time - way.y) / .85, 0., 1.);
-  float y = mix(way.z, at.y, t * t) - (t < 1. ? 0. : 0.);
-  gl_Position = vec4(vec2(mix(way.w, at.x, t), y) / page * vec2(2., -2.) + vec2(-1., 1.), 0., 1.);
-  glows = step(.0001, t) * mix(.1, 1., smoothstep(0., .08, bright[id] - at.w));
-  gl_PointSize = width = at.z * dpr * 2.6;
+  int id = int(way.x); float t = clamp((time - way.y) / .7, 0., 1.), rise = 1. - pow(1. - t, 3.);
+  // It grows out of the sill.
+  float high = max(.001, tall * rise);
+  half_ = vec2(at.z, high) * .5 * dpr; box = high * dpr + 14. * dpr;
+  vec2 middle = vec2(at.x, at.y - high * .5);
+  gl_Position = vec4(middle / page * vec2(2., -2.) + vec2(-1., 1.), 0., 1.);
+  glows = step(.0001, t) * mix(.22, 1., smoothstep(0., .08, bright[id] * 1.08 - at.w));
+  gl_PointSize = box;
 }`;
+// A slip of light with a round top, like the door of the house, and a soft halo around it.
 const LIGHT = `#version 300 es
-precision mediump float; in float glows; in float width; uniform vec3 ember, glow; out vec4 o;
+precision highp float; in float glows, box; in vec2 half_;
+uniform vec3 ember, glow; uniform float dpr; out vec4 o;
 void main() {
-  float d = length(gl_PointCoord - .5) * 2.6, core = clamp((.5 - d) * width / 2.6 + .5, 0., 1.);
-  float halo = .3 * pow(max(0., 1. - d / 1.3), 2.);
-  float a = max(core, halo) * glows; o = vec4(mix(ember, glow, core) * a, a);
+  vec2 p = (gl_PointCoord - .5) * box; float r = half_.x;
+  float top = p.y + half_.y - r;
+  float d = top < 0. ? length(vec2(p.x, top)) - r : max(abs(p.x) - r, p.y - half_.y);
+  float core = clamp(.5 - d, 0., 1.), up = clamp(.5 - p.y / (2. * half_.y), 0., 1.);
+  float halo = .2 * pow(max(0., 1. - max(d, 0.) / (7. * dpr)), 3.);
+  vec3 tint = mix(mix(ember, glow, .78), glow, smoothstep(0., .8, 1. - up));
+  float a = max(core, halo) * glows; o = vec4(mix(ember, tint, core) * a, a);
 }`;
 
 const rgb = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
 
-/** Always the same numbers, so that a grain stays where it was when the page is opened again. */
-const numbers = (start: number) => {
-  let state = start;
-  return () => (state = (state * 16807) % 2147483647) / 2147483647;
-};
+/** The part of an opening that the lights may fill, so that the icon above them stays free. */
+const FULL = 0.31;
 
-/** The part of an opening that a heap may fill, so that the icon above it stays free. */
-const FULL = 0.36;
-
-/** Where each light lies. A heap grows from the middle of the floor, one light on top of another. */
-export function heapOf({ x, bottom, width, height }: Opening, count: number, seed = 7) {
-  if (!count) return { size: 0, lights: [] };
-  const next = numbers(seed);
-  const inner = width * 0.8;
-  const room = inner * height * FULL;
-  // Few lights are large. Many become fine grain, and still each is one thing.
-  const size = Math.max(1, Math.min(4.6, Math.sqrt(room / count) * 0.8));
-  const step = size * 1.12;
-  const places: { x: number; y: number; order: number }[] = [];
-  for (let row = 0; row * step < height * 0.5; row++)
-    for (let at = -inner / 2 + step / 2 + (row % 2) * (step / 2); at < inner / 2; at += step) {
-      const up = row * step + size / 2 + 1;
-      places.push({
-        x: x + at + (next() - 0.5) * step * 0.5,
-        y: bottom - up - next() * step * 0.3,
-        order: up + Math.abs(at) * 0.42 + next() * step * 1.6,
-      });
-    }
-  places.sort((a, b) => a.order - b.order);
-  return { size, lights: places.slice(0, count) };
+/**
+ * Where each light stands. They are small windows in even rows, from the sill up, in the middle of
+ * the opening. Few are large, many are fine, and each is one thing.
+ */
+export function lightsOf({ x, bottom, width, height }: Opening, count: number) {
+  if (!count) return { size: 0, tall: 0, lights: [] };
+  const inner = width * 0.64;
+  const room = height * FULL;
+  const rise = 1.3;
+  let step = 7.5;
+  const inLine = () => Math.max(1, Math.floor(inner / step));
+  while (step > 1 && Math.ceil(count / inLine()) * step * rise > room) step *= 0.96;
+  // No line holds a single light at its end: the lines share them.
+  const rows = Math.ceil(count / inLine());
+  const line = Math.ceil(count / rows);
+  const lights = Array.from({ length: count }, (_, at) => {
+    const row = Math.floor(at / line);
+    const inRow = Math.min(line, count - row * line);
+    return {
+      x: x + ((at % line) - (inRow - 1) / 2) * step,
+      y: bottom - Math.max(2, step * 0.5) - row * step * rise,
+    };
+  });
+  return { size: step * 0.54, tall: step * 0.8, lights };
 }
 
 export interface Look {
@@ -321,7 +333,7 @@ export function createWall(canvas: HTMLCanvasElement, calm: () => boolean) {
   };
 
   return {
-    /** Lays out the wall. Lights that were there before stay in place, and new ones fall. */
+    /** Lays out the wall. Lights that were there before stay in place, and new ones grow. */
     build(next: Plan, counts: readonly number[]) {
       plan = next;
       const data: number[] = [];
@@ -329,27 +341,25 @@ export function createWall(canvas: HTMLCanvasElement, calm: () => boolean) {
       falls = 0;
       next.openings.forEach((opening, index) => {
         const amount = counts[index] ?? 0;
-        const { size, lights } = heapOf(opening, amount, 7 + index * 13);
+        const { size, tall, lights } = lightsOf(opening, amount);
         const known = Math.min(before[index] ?? 0, lights.length);
-        const next = numbers(31 + index);
         lights.forEach(({ x, y }, at) => {
-          const isNew = at >= known;
-          const start = isNew
-            ? 0.12 + index * 0.05 + ((at - known) / Math.max(12, lights.length)) * 0.9
-            : -1;
-          falls = Math.max(falls, start + 0.86);
-          const top = opening.bottom - opening.height * (0.82 + next() * 0.1);
-          data.push(x, y, size, at / Math.max(1, lights.length));
-          data.push(index, start, top, opening.x + (next() - 0.5) * opening.width * 0.3);
+          const start =
+            at < known
+              ? -1
+              : 0.12 + index * 0.05 + ((at - known) / Math.max(12, lights.length)) * 0.7;
+          falls = Math.max(falls, start + 0.72);
+          data.push(x, y, size, at / Math.max(1, lights.length), index, start, tall);
         });
       });
       heaps = next.openings.map((_, index) => counts[index] ?? 0);
-      count = data.length / 8;
+      count = data.length / 7;
       time = 0;
       gl.bindVertexArray(lights);
       buffer(new Float32Array(data));
-      read(light.program, 'at', 4, 32);
-      read(light.program, 'way', 4, 32, 16);
+      read(light.program, 'at', 4, 28);
+      read(light.program, 'way', 2, 28, 16);
+      read(light.program, 'tall', 1, 28, 24);
       if (calm()) time = falls;
       draw();
       wake();
