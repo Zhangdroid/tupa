@@ -185,33 +185,13 @@ struct MoneyView: View {
         }
         .font(tupaFont(20, .bold, relativeTo: .title3)).accessibilityAddTraits(.isHeader)
       }
-      ForEach(transfers) { transfer in
-        HStack(spacing: 14) {
-          HStack(spacing: -10) {
-            face(transfer.from)
-            face(transfer.to)
-          }
-          VStack(alignment: .leading, spacing: 4) {
-            Text(
-              between(
-                transfer.from, transfer.to, ["money.owes", "money.youOwe", "money.owesYou"])
-            )
-            .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
-            Text(formats.money(transfer.minor, transfer.currency))
-              .font(tupaFont(20, .bold, relativeTo: .title3)).monospacedDigit()
-          }
-          Spacer()
-          if !plan.readOnly {
-            Button {
-              settle(transfer)
-            } label: {
-              Text(t("money.settle")).lineLimit(1).fixedSize()
-            }
-              .font(tupaFont(15, .semibold, relativeTo: .subheadline))
-              .buttonStyle(.glass).buttonBorderShape(.capsule)
+      // One choice for all rows, so their buttons stay in line.
+      ViewThatFits(in: .horizontal) {
+        ForEach(SettleButton.allCases, id: \.self) { button in
+          VStack(alignment: .leading, spacing: 14) {
+            ForEach(transfers) { debt($0, button).transition(.opacity) }
           }
         }
-        .transition(.opacity)
       }
       if !settled.unknown.isEmpty {
         Text(t("money.needRate", ["currencies": settled.unknown.joined(separator: ", ")]))
@@ -234,6 +214,54 @@ struct MoneyView: View {
         }
         .buttonStyle(RowButton())
       }
+    }
+  }
+
+  /// Where the button goes, from a wide card to large words on a narrow one. An amount and a button
+  /// never break.
+  private enum SettleButton: CaseIterable { case besideBoth, besideAmount, below }
+
+  private func debt(_ transfer: Transfer, _ place: SettleButton) -> some View {
+    let names = Text(
+      between(transfer.from, transfer.to, ["money.owes", "money.youOwe", "money.owesYou"])
+    )
+    .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+    let amount = Text(formats.money(transfer.minor, transfer.currency))
+      .font(tupaFont(20, .bold, relativeTo: .title3)).monospacedDigit()
+      .lineLimit(1).minimumScaleFactor(0.6)
+    return HStack(spacing: 14) {
+      HStack(spacing: -10) {
+        face(transfer.from)
+        face(transfer.to)
+      }
+      VStack(alignment: .leading, spacing: 4) {
+        names
+        if place == .besideAmount {
+          HStack(spacing: 8) {
+            amount
+            Spacer(minLength: 0)
+            settleButton(transfer)
+          }
+        } else {
+          amount
+        }
+        if place == .below { settleButton(transfer).padding(.top, 4) }
+      }
+      if place == .besideBoth {
+        Spacer(minLength: 0)
+        settleButton(transfer)
+      }
+    }
+  }
+  @ViewBuilder private func settleButton(_ transfer: Transfer) -> some View {
+    if !plan.readOnly {
+      Button {
+        settle(transfer)
+      } label: {
+        Text(t("money.settle")).lineLimit(1).fixedSize()
+      }
+      .font(tupaFont(15, .semibold, relativeTo: .subheadline))
+      .buttonStyle(.glass).buttonBorderShape(.capsule)
     }
   }
 
