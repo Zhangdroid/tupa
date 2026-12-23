@@ -43,6 +43,7 @@ const { values } = parseArgs({
     all: { type: 'boolean' },
     backend: { type: 'boolean' },
     frontend: { type: 'boolean' },
+    site: { type: 'boolean' },
     group: { type: 'string' },
     list: { type: 'boolean' },
     shard: { type: 'string', default: '1/1' },
@@ -84,7 +85,9 @@ if (!process.env.CI && !values.list && existsSync('.git')) {
 
 const { all, backend, frontend, since } = values;
 let parts;
-if (all || backend || frontend) {
+// Every check that looks at the website, whatever changed: the workflow Website releases it after these.
+if (values.site) parts = affected(['apps/site/index.html']);
+else if (all || backend || frontend) {
   parts = affected();
   if (!all && !frontend)
     parts = { ...affected(['server']), backend: true, tools: true, unknown: [] };

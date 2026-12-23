@@ -4,6 +4,7 @@
 //   node scripts/release.mjs                 every site that changed
 //   node scripts/release.mjs demo sandbox    these, changed or not
 //   node scripts/release.mjs --plan          says what it would do
+//   node scripts/release.mjs --only site     this one, if it changed. `--but site` means all others
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -14,9 +15,14 @@ import { affects, targets } from './release/targets.mjs';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { plan: { type: 'boolean' } },
+  options: {
+    plan: { type: 'boolean' },
+    only: { type: 'string', multiple: true, default: [] },
+    but: { type: 'string', multiple: true, default: [] },
+  },
 });
-for (const name of positionals) if (!targets[name]) throw Error(`There is no site ${name}.`);
+for (const name of [...positionals, ...values.only, ...values.but])
+  if (!targets[name]) throw Error(`There is no site ${name}.`);
 
 // Cloudflare builds every site in one go, and would give each the name of the Worker it builds for.
 const env = Object.fromEntries(
@@ -129,6 +135,7 @@ const built = new Set();
 for (const [name, target] of Object.entries(targets)) {
   const named = positionals.includes(name);
   if (!named && (positionals.length || target.byName)) continue;
+  if (values.but.includes(name) || (values.only.length && !values.only.includes(name))) continue;
   try {
     const before = live(target);
     const { older, files } = named ? {} : since(before.commit);

@@ -165,6 +165,8 @@ jobs:
           else
             gh api -X POST "$REFS" -f ref=refs/heads/live -f sha="$GITHUB_SHA" --silent
           fi
+          # The website mostly goes ahead by itself (site.yml), and is then newer already.
+          gh api -X PATCH "$REFS/heads/live-site" -f sha="$GITHUB_SHA" -F force=false --silent || true
 
   # Apart from the jobs above, because only this one may say to dev.tupa.one who it is. It runs no
   # code of a package.

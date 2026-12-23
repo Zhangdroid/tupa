@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { commitIn, note } from './note.mjs';
+import { execFileSync } from 'node:child_process';
+import { affected } from '../verify/affected.mjs';
 import { affects, targets } from './targets.mjs';
 
 const changed = (...files) =>
@@ -19,6 +21,16 @@ void test('A change reaches the sites that show it', () => {
   assert.deepEqual(changed('server/runtime/demo.ts'), ['demo', 'sandbox']);
   assert.deepEqual(changed('apps/dev/src/worker/index.ts'), ['dev']);
   assert.deepEqual(changed('pnpm-lock.yaml'), ['site', 'demo', 'sandbox']);
+});
+
+void test('Whatever changes the website starts its checks', () => {
+  const files = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).trim().split('\n');
+  const ofSite = files.filter((file) => affects(targets.site, [file]));
+  assert.ok(ofSite.length > 100);
+  assert.deepEqual(
+    ofSite.filter((file) => !affected([file]).site),
+    [],
+  );
 });
 
 void test('Guides, tests and the apps for phones reach none', () => {

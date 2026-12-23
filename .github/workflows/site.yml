@@ -1,0 +1,64 @@
+# The short way for the website. A push to main that changes it runs every check that looks at it, and
+# then releases it, without waiting for the apps, the server or the run before. Report still checks
+# everything. The guide is docs/operate/release.md.
+name: Website
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One after the other, so that an older commit never comes last. Only the newest one waits.
+concurrency:
+  group: website
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the website
+    if: github.repository == 'Zhangdroid/tupa'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      changed: ${{ steps.plan.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # Compared with the last commit that went out, so what failed before is checked again.
+      - id: plan
+        run: node scripts/verify/plan.mjs --site
+      - if: steps.plan.outputs.changed == 'true'
+        uses: voidzero-dev/setup-vp@5ef9acc4995a418c8dec961f84c08261e79c1012 # v1.23.1
+        with:
+          node-version-file: .nvmrc
+          cache: true
+      - if: steps.plan.outputs.changed == 'true'
+        run: pnpm verify --site
+
+  # Cloudflare watches `live-site`. This runs no code of the repository, because it may write to it.
+  release:
+    name: Release the website
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REFS: repos/${{ github.repository }}/git/refs
+    steps:
+      # Without force, so it only ever moves ahead.
+      - run: |
+          if gh api "$REFS/heads/live-site" --silent; then
+            gh api -X PATCH "$REFS/heads/live-site" -f sha="$GITHUB_SHA" -F force=false --silent
+          else
+            gh api -X POST "$REFS" -f ref=refs/heads/live-site -f sha="$GITHUB_SHA" --silent
+          fi

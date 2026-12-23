@@ -3,11 +3,17 @@
 A push to `main` releases itself. Nobody has to deploy anything, and the repository holds no key.
 
 1. The workflow [Report](../../.github/workflows/report.yml) runs [every check that the push can break](../build/repository.md#check-a-change). When one fails, nothing is released, and the next push has to pass it too. A film that failed holds nothing up.
-2. When they pass, it moves the branch `live` ahead to that commit. Never push to `live` yourself.
-3. Cloudflare watches `live`, builds it and runs [release.mjs](../../scripts/release.mjs). For each site it compares the commit that is live with the new one, and deploys only what changed. A site that someone brought to a newer commit by hand stays as it is.
+2. When they pass, it moves the branch `live` ahead to that commit. Never push to `live` or `live-site` yourself.
+3. Cloudflare watches both, builds what is new and runs [release.mjs](../../scripts/release.mjs). For each site it compares the commit that is live with the new one, and deploys only what changed. A site that someone brought to a newer commit by hand stays as it is.
 4. It opens the site and looks at a few pages. If one is wrong after two minutes, the version before comes back and the build fails.
 
 This takes about 10 minutes for a change of the server and 25 for one of all apps. While a run is under way, only the newest commit waits for the next.
+
+## The short way for the website
+
+tupa.one does not wait for the apps and the server. The workflow [Website](../../.github/workflows/site.yml) starts with each push too. If the website or a part of the design that it uses changed since it last went out, it runs `pnpm verify --site`: every check that looks at the website, and none of the others. Then it moves the branch `live-site`, from which only tupa.one is released. That takes about 6 minutes, and up to 10 when the push before is still being checked.
+
+The runs of this workflow follow one another, both branches only move ahead, and release.mjs leaves a newer website alone. So an older commit never replaces a newer one. The other way would have been one run for all sites that waits for less. But a branch stands for one commit, and `live` may only say that a commit passed when all of it did.
 
 | Site             | Worker           | Goes out                                                         |
 | ---------------- | ---------------- | ---------------------------------------------------------------- |
@@ -52,14 +58,16 @@ Open the Worker in the Cloudflare dashboard, then Deployments, and choose the ve
 
 ## How Cloudflare is set up
 
-One Worker, `tupa-site`, is connected to the repository under Settings, Builds. It releases all sites, so they share one build and one set of settings:
+Two Workers are connected to the repository under Settings, Builds, because each can watch one branch. `tupa-demo` releases every site except the website, so these share one build:
 
-| Setting                        | Value                      |
-| ------------------------------ | -------------------------- |
-| Branch                         | `live`                     |
-| Builds for other branches      | off                        |
-| Build command                  | none                       |
-| Deploy command                 | `node scripts/release.mjs` |
-| Permissions added to its token | D1: Edit                   |
+| Setting                        | `tupa-site`                            | `tupa-demo`                           |
+| ------------------------------ | -------------------------------------- | ------------------------------------- |
+| Branch                         | `live-site`                            | `live`                                |
+| Builds for other branches      | off                                    | off                                   |
+| Build command                  | none                                   | none                                  |
+| Deploy command                 | `node scripts/release.mjs --only site` | `node scripts/release.mjs --but site` |
+| Permissions added to its token | D1: Edit                               | the same token                        |
+
+Leave the builds for other branches off. They would run the code of any branch with a token that may deploy.
 
 Cloudflare makes and keeps the token. The one it makes by itself cannot change databases, which the sandbox needs. A pull request never starts a build here.

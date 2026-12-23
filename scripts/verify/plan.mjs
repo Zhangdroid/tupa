@@ -3,6 +3,7 @@
 //
 //   node scripts/verify/plan.mjs            in the workflow
 //   node scripts/verify/plan.mjs <commit>   what a change since then would start
+//   node scripts/verify/plan.mjs --site     whether the website changed since it last went out
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, globSync } from 'node:fs';
 import { sep } from 'node:path';
@@ -33,7 +34,25 @@ export const partsOf = ({ web, demo, site, dev }) => ({
   films: share('films', flowsOf(web).length, 11, 12),
 });
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+/** The branch of the website, or the one of all sites while that is ahead or the only one. */
+const siteBase = () => {
+  const known = ['origin/live-site', 'origin/live'].filter(
+    (ref) => spawnSync('git', ['rev-parse', '--verify', '--quiet', ref]).status === 0,
+  );
+  return known.find((ref) =>
+    known.every(
+      (other) => spawnSync('git', ['merge-base', '--is-ancestor', other, ref]).status === 0,
+    ),
+  );
+};
+
+const isAsked = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isAsked && process.argv[2] === '--site') {
+  const since = siteBase();
+  const changed = affected(since && changedSince(since)).site;
+  console.log(`changed=${changed}, compared with ${since ?? 'nothing'}`);
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\n`);
+} else if (isAsked) {
   let since = process.argv[2];
   // At night and by hand everything runs.
   if (!since && process.env.GITHUB_EVENT_NAME === 'push') since = baseOf(await readRuns());

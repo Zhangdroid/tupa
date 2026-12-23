@@ -2,11 +2,12 @@
 const SHARED = ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.nvmrc'];
 const WEB_APPS = ['design/', 'packages/', 'server/web/', 'scripts/build-web.mjs'];
 
-/** Files that never reach a site: tests, guides and the apps for phones. */
-const ELSEWHERE = /\.(test\.tsx?|swift|kt|kts)$|^(apps\/[^/]+|design)\/(ios|android|flows)\//;
+/** Files that never reach a site: tests, guides, the apps for phones and tools of the design. */
+const ELSEWHERE =
+  /\.(test\.tsx?|swift|kt|kts)$|^(apps\/[^/]+|design)\/(ios|android|flows)\/|^design\/(preview\/|store\/|scenes\/native\/|.*\.md$)/;
 const isWebApp = (path) => path.startsWith('apps/') && !/^apps\/(site|dev)\//.test(path);
 /** The list of apps on the website names every app and shows its icon. */
-const isInList = (path) => /^apps\/[^/]+\/(package\.json|public\/icon\.svg)$/.test(path);
+const isInList = (path) => /^apps\/(?!demo\/)[^/]+\/(package\.json|public\/icon\.svg)$/.test(path);
 const server = (path) => path.startsWith('server/') || path === 'scripts/deploy.mjs';
 
 export const targets = {

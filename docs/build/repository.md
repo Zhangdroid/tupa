@@ -77,7 +77,7 @@ It compares the working tree with `origin/main`, so fetch first. Every change ge
 
 Each change of an app or of the backend also builds the container, which is what people install.
 
-The rules are in [affected.mjs](../../scripts/verify/affected.mjs), for this command and for GitHub. A new app needs no entry: its folder says what it is, and its `package.json` what it is built from. A new kind of file in another place needs a rule. Until then it starts everything, and `pnpm verify` says so. Rules can miss something, so once a day [everything runs](../testing/dev-site.md). `--backend` and `--frontend` choose a side.
+The rules are in [affected.mjs](../../scripts/verify/affected.mjs), for this command and for GitHub. A new app needs no entry: its folder says what it is, and its `package.json` what it is built from. A new kind of file in another place needs a rule. Until then it starts everything, and `pnpm verify` says so. Rules can miss something, so once a day [everything runs](../testing/dev-site.md). `--backend` and `--frontend` choose a side, and `--site` everything that looks at the website.
 
 The last lines name the checks that could not run, with the reason. They need Docker, `restic`, `poppler-utils`, Chrome or the full Git history. The installer check uses the last commit, so commit before the final run.
 
