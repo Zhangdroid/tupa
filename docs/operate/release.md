@@ -4,7 +4,7 @@ A push to `main` releases itself. Nobody has to deploy anything, and the reposit
 
 1. The workflow [Report](../../.github/workflows/report.yml) runs every check. When one fails, nothing is released. A film that failed holds nothing up.
 2. When they pass, it moves the branch `live` ahead to that commit. Never push to `live` yourself.
-3. Cloudflare watches `live`, builds it and runs [release.mjs](../../scripts/release.mjs). For each site it compares the commit that is live with the new one, and deploys only what changed.
+3. Cloudflare watches `live`, builds it and runs [release.mjs](../../scripts/release.mjs). For each site it compares the commit that is live with the new one, and deploys only what changed. A site that someone brought to a newer commit by hand stays as it is.
 4. It opens the site and looks at a few pages. If one is wrong after two minutes, the version before comes back and the build fails.
 
 This takes about 20 minutes. While a run is under way, only the newest commit waits for the next.
