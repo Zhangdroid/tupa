@@ -152,6 +152,9 @@ struct Shelf: View {
       .onGeometryChange(for: CGFloat.self) {
         $0.size.height
       } action: { height in
+        // A lazy list guesses its height anew whenever its room changes. Following every guess upwards
+        // never ends, and the app stands still.
+        guard height < room || height > room * 1.05 else { return }
         withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { room = height }
       }
       .frame(minHeight: room, alignment: .top)
