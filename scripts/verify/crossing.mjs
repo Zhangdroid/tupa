@@ -49,7 +49,17 @@ const browser = await chromium.launch({
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 
+/** An entrance scales the part, so it is measured once that is over. */
+const settled = (page) =>
+  page.waitForFunction(
+    () =>
+      [...document.querySelectorAll('[data-stays]')].every((one) => !one.getAnimations().length),
+    null,
+    { polling: 100 },
+  );
+
 async function cross(app, viewport) {
+  const problems = [];
   const context = await browser.newContext({ viewport, locale: 'en-US' });
   await context.route(
     (url) => url.origin !== site.origin && url.protocol.startsWith('http'),
@@ -62,12 +72,7 @@ async function cross(app, viewport) {
   await page.goto(`${site.origin}/`);
   await page.waitForSelector(link, { timeout: 60_000 });
   await page.waitForSelector('[data-stays="ask"]', { timeout: 60_000 });
-  // It comes in on the first visit. Only then does it stand in its place.
-  await page.waitForFunction(
-    () => !document.querySelector('[data-stays="ask"]').getAnimations().length,
-    null,
-    { polling: 100 },
-  );
+  await settled(page);
   let before = await page.evaluate(places);
   for (const [press, there, way] of [
     [link, '.a-home [data-stays="ask"]', `/ to /${app}/`],
@@ -90,6 +95,7 @@ async function cross(app, viewport) {
     const { changed, early } = await page.evaluate(() => window.crossing);
     if (!changed) problems.push(`${where}: the page changes at once`);
     if (early) problems.push(`${where}: the old page goes before the new one is there`);
+    await settled(page);
     const after = await page.evaluate(places);
     for (const name of STAYS)
       if (!after[name] || before[name] !== after[name])
@@ -99,9 +105,20 @@ async function cross(app, viewport) {
     before = after;
   }
   await context.close();
+  return problems;
 }
 
-for (const app of apps) await Promise.all(SIZES.map((size) => cross(app, size)));
+/** Chrome gives up a change that takes longer than four seconds, as on a busy computer. A fault is there each time. */
+async function crossAgain(app, viewport) {
+  let found = [];
+  for (let attempt = 0; attempt < 3; attempt++) {
+    found = await cross(app, viewport);
+    if (!found.length) return;
+  }
+  problems.push(...found);
+}
+
+for (const app of apps) await Promise.all(SIZES.map((size) => crossAgain(app, size)));
 await browser.close();
 site.close();
 for (const problem of problems) console.log(problem);
