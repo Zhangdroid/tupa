@@ -4,7 +4,7 @@
 
 ## What runs by itself
 
-The workflow [Report](../../.github/workflows/report.yml) starts after each push to `main` and once a night. It runs `pnpm report`, builds the pages from the same commit and publishes both. A failed check is published too. While one run is under way, only the newest commit waits for the next.
+The workflow [Report](../../.github/workflows/report.yml) starts after each push to `main` and once a night. It runs `pnpm report`, builds the pages from the same commit and publishes both. A failed check is published too, and holds back the [release of the websites](../operate/release.md). While one run is under way, only the newest commit waits for the next.
 
 Nothing has to be kept secret in the repository. GitHub signs a ticket that says which repository, branch and event the workflow belongs to, and the site checks it. It accepts `push`, `schedule` and `workflow_dispatch` on `main`, and never a pull request.
 
@@ -60,7 +60,7 @@ A new route needs one line in [reference.ts](../../server/api/reference.ts), and
 
 The pages are in [apps/dev](../../apps/dev). The build takes the guides from [docs/README.md](../README.md), the features from [covered.md](covered.md) and the flows from `apps/*/flows`, so there is nothing to copy. A test fails when a flow is missing in the list, or when a check of `pnpm verify` has no sentence in `apps/dev/src/content.ts`.
 
-A small Worker, `tupa-dev`, serves the pages and reports from one R2 bucket. Only a change of `apps/dev/src/worker` needs a deployment, from a computer where Wrangler is signed in:
+A small Worker, `tupa-dev`, serves the pages and reports from one R2 bucket. Only a change of `apps/dev/src/worker` needs a deployment, which [happens by itself](../operate/release.md) too. By hand, from a computer where Wrangler is signed in:
 
 ```sh
 node scripts/dev-site.mjs deploy

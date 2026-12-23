@@ -1,0 +1,162 @@
+// Brings the sites up to date with this commit: only those that it changes, and the version before
+// comes back when a site does not answer as it should. See docs/operate/release.md.
+//
+//   node scripts/release.mjs                 every site that changed
+//   node scripts/release.mjs demo sandbox    these, changed or not
+//   node scripts/release.mjs --plan          says what it would do
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
+import { parseArgs } from 'node:util';
+import { commitIn } from './release/note.mjs';
+import { affects, targets } from './release/targets.mjs';
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: { plan: { type: 'boolean' } },
+});
+for (const name of positionals) if (!targets[name]) throw Error(`There is no site ${name}.`);
+
+// Cloudflare builds every site in one go, and would give each the name of the Worker it builds for.
+const env = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !name.startsWith('WRANGLER_CI_')),
+);
+const capture = (command, ...args) =>
+  execFileSync(command, args, { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const show = (more, [command, ...args]) =>
+  execFileSync(command, args, {
+    env: { ...env, ...more },
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+const wrangler = resolve('node_modules/.bin/wrangler');
+
+const commit = capture('git', 'rev-parse', 'HEAD');
+if (process.env.WORKERS_CI) {
+  // Two builds may overlap. The newer one brings everything that is missing, so this one can stop.
+  const [newest] = capture(
+    'git',
+    'ls-remote',
+    'origin',
+    `refs/heads/${process.env.WORKERS_CI_BRANCH}`,
+  ).split('\t');
+  if (newest && newest !== commit) {
+    console.log(`${newest.slice(0, 7)} is newer and has its own release.`);
+    process.exit();
+  }
+} else if (!values.plan && capture('git', 'status', '--porcelain'))
+  throw Error('Commit your changes first. A release is always a commit.');
+
+/** What is live: the version, and the commit that it was made from. */
+function live({ worker }) {
+  let list;
+  try {
+    list = JSON.parse(capture(wrangler, 'deployments', 'list', '--name', worker, '--json'));
+  } catch (error) {
+    // Without this Worker there is nothing to compare with or to go back to.
+    if (/\b10007\b/.test(`${error.stdout}${error.stderr}`)) return {};
+    throw Error(`Cannot see what is live of ${worker}: ${error.stderr}`, { cause: error });
+  }
+  const newest = list.toSorted((a, b) => b.created_on.localeCompare(a.created_on))[0];
+  return {
+    version: newest?.versions[0]?.version_id,
+    commit: commitIn(newest?.annotations?.['workers/message']),
+  };
+}
+
+/** The files that differ from that commit, or nothing when it cannot be told. */
+function changedSince(before) {
+  if (!before) return;
+  try {
+    // The clone of a build holds only its own commit.
+    capture('git', 'fetch', '--quiet', '--depth=1', 'origin', before);
+    return capture('git', 'diff', '--name-only', '--no-renames', before, commit).split('\n');
+  } catch {
+    return;
+  }
+}
+
+/** Opens the site until it shows this build. Cloudflare needs a while to bring it everywhere. */
+async function check({ origin, shell, pages }) {
+  const files = shell
+    ? [...readFileSync(shell, 'utf8').matchAll(/(?:src|href)="[^"]*?(assets\/[^"]+)"/g)].map(
+        ([, path]) => path,
+      )
+    : [];
+  if (shell && !files.length) throw Error(`${shell} names no files.`);
+  const expected = [
+    ...(shell
+      ? [
+          ['/', 200, files[0]],
+          [`/${files[0]}`, 200, ''],
+        ]
+      : []),
+    ...pages,
+  ];
+  let wrong;
+  for (let attempt = 1; attempt <= 12; attempt++) {
+    if (attempt > 1) await wait(10_000);
+    wrong = [];
+    for (const [path, status, words] of expected) {
+      try {
+        const answer = await fetch(origin + path, {
+          headers: { 'Cache-Control': 'no-cache' },
+          signal: AbortSignal.timeout(20_000),
+        });
+        const text = await answer.text();
+        if (answer.status !== status) wrong.push(`${path} answers ${answer.status}`);
+        else if (!text.includes(words)) wrong.push(`${path} lacks ${words}`);
+      } catch (error) {
+        wrong.push(`${path}: ${error.cause?.code ?? error.message}`);
+      }
+    }
+    if (!wrong.length) return;
+  }
+  throw Error(`${origin} is not right: ${wrong.join(', ')}.`);
+}
+
+const failed = [];
+const built = new Set();
+for (const [name, target] of Object.entries(targets)) {
+  const named = positionals.includes(name);
+  if (!named && (positionals.length || target.byName)) continue;
+  try {
+    const before = live(target);
+    const files = named ? undefined : changedSince(before.commit);
+    if (files && !affects(target, files)) {
+      console.log(`${name}: nothing new since ${before.commit.slice(0, 7)}.`);
+      continue;
+    }
+    const from = before.commit?.slice(0, 7) ?? before.version ?? 'nothing';
+    console.log(`${name}: ${from} → ${commit.slice(0, 7)}`);
+    if (values.plan) continue;
+
+    if (target.build && !built.has(target.shell)) show({}, target.build);
+    built.add(target.shell);
+    show({ ...target.env, TUPA_ORIGIN: target.origin, TUPA_RELEASE_COMMIT: commit }, [
+      process.execPath,
+      ...target.run,
+    ]);
+    try {
+      await check(target);
+    } catch (error) {
+      if (!before.version) throw error;
+      // The database keeps its new columns. They are only ever added, so the older version can live
+      // with them.
+      const message = `Went back from ${commit.slice(0, 7)}`;
+      show({}, [
+        ...[wrangler, 'rollback', before.version],
+        ...['--name', target.worker, '--message', message, '--yes'],
+      ]);
+      throw Error(`${error.message} The version before is back.`, { cause: error });
+    }
+    console.log(`${name}: ${target.origin} shows ${commit.slice(0, 7)}.`);
+  } catch (error) {
+    failed.push(name);
+    console.error(`${name}: ${error.message}`);
+  }
+}
+if (failed.length) {
+  console.error(`Not released: ${failed.join(', ')}`);
+  process.exitCode = 1;
+}

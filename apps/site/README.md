@@ -47,17 +47,6 @@ https://tupa.one/docs explains Tupa to the people who use it. The [guides in thi
 
 ## Put it on tupa.one
 
-The Worker `tupa-web` serves the website. The earlier site, whose source is kept outside this repository, still holds the services of the first Trip app and the files that let links open it, so the new pages are laid over a build of it:
+It [goes out by itself](../../docs/operate/release.md) after a push to `main`. The Worker is `tupa-site`, in `src/worker.ts`. `node scripts/site.mjs start` runs it on this computer after a build.
 
-```sh
-pnpm --filter @tupa/site build
-# In the source of the earlier site, in apps/web:
-TUPA_APPLE_TEAM_ID=<team> pnpm build
-# Back here:
-node scripts/ops/site.mjs <that apps/web>
-# In that apps/web again. Note the current version first, so you can go back to it.
-wrangler deployments list
-wrangler deploy src/site-worker.mjs --keep-vars
-```
-
-Afterwards open the home page, `/setup.md`, `/docs`, `/docs/install`, `/docs#claude` (it leads to the Trip connector), `/privacy`, `/terms`, `/support`, an import link and an address that does not exist. To go back, run `wrangler rollback <version>`.
+The first Trip app still asks tupa.one for photos, flights and weather, and phones for the files that let links open it. `tupa-site` hands `/api`, `/.well-known` and two pictures to the earlier Worker, `tupa-web`, which has no address of its own any more. Do not deploy or delete `tupa-web`: it holds the keys of these services, and its source is kept outside this repository.

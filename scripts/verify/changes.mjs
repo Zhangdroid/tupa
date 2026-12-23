@@ -200,7 +200,7 @@ TUPA_DISPOSABLE=1 TUPA_BOOTSTRAP="$(docker compose exec -T cloud cat /data/boots
         },
         {
           name: 'Operator tools',
-          run: `node --test ${['start', 'ops', 'verify']
+          run: `node --test ${['start', 'ops', 'release', 'verify']
             .flatMap((folder) =>
               readdirSync(join('scripts', folder)).map((file) => `scripts/${folder}/${file}`),
             )
