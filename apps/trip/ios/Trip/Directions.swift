@@ -21,6 +21,7 @@ struct Directions: View {
           HStack(spacing: 8) {
             TupaIconView(.directions).frame(width: 21, height: 21)
             Text(t("trip.route")).font(tupaFont(15, .semibold, relativeTo: .subheadline))
+              .lineLimit(1).minimumScaleFactor(0.6)
           }
           .foregroundStyle(.onInk).padding(.horizontal, 6).frame(minHeight: 32)
         }

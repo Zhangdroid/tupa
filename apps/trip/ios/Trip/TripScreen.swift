@@ -19,13 +19,9 @@ struct TripScreen: View {
   @State private var entrance = Entrance()
   /// How tall the greeting, the next plan and the tiles are together.
   @State private var opening: CGFloat = 0
-  /// Something lies under the toolbar, or under the plus.
-  @State private var scrolled = false
+  @State private var edges = Edges()
   /// A card is under the plus, on the page with the days.
   @State private var covered = false
-  /// The pages with more below. Each speaks for itself, because a new one tells before the old has left.
-  @State private var longer: Set<TripPage> = []
-  private var goesOn: Bool { longer.contains(router.tripPage) }
   /// The words are here. They wait until the card has given its own away, and they leave before the
   /// page shrinks back into it, so that no name ever stands there twice.
   @State private var present = false
@@ -54,22 +50,14 @@ struct TripScreen: View {
     .overlay(alignment: .bottom) {
       // The plus floats over a page. The band is higher than the plus, so a line is either whole or
       // on its way out, and never loses its end behind the plus.
-      EdgeBand(edge: .bottom).frame(height: 144)
-        .frame(maxHeight: .infinity, alignment: .bottom).opacity(!main && goesOn && present ? 1 : 0)
-        .ignoresSafeArea()
-        .animation(.easeInOut(duration: reduceMotion ? 0.15 : 0.24), value: goesOn)
+      BottomBand(edges: edges, page: router.tripPage, shows: !main && present)
         .allowsHitTesting(false)
     }
     .overlay(alignment: .top) {
-      GeometryReader { area in
-        EdgeBand(edge: .top).frame(height: area.safeAreaInsets.top + 26)
-          .opacity(scrolled && present ? 1 : 0).ignoresSafeArea()
-      }
-      .animation(.easeInOut(duration: reduceMotion ? 0.15 : 0.24), value: scrolled)
-      .allowsHitTesting(false)
+      TopBand(edges: edges, shows: present)
     }
     .onChange(of: router.tripPage) {
-      scrolled = false
+      edges.scrolled = false
       // What was said about one page would lie over the next.
       toasts.hide()
     }
@@ -146,7 +134,7 @@ struct TripScreen: View {
         Tilt.shared.scroll(now[0] - before[0])
         place.top = now[0]
         // From here on the first card comes near the name.
-        if router.tripPage == .plan { scrolled = now[0] > words(area.size.height) - 24 }
+        if router.tripPage == .plan { edges.scrolled = now[0] > words(area.size.height) - 24 }
         reading.read(plan.days.map(\.day), height: area.size.height, rest: now[1])
         // At rest the tiles may end just above the plus. Then nothing has to fade yet.
         let below = area.size.height - words(area.size.height) - opening
@@ -247,7 +235,7 @@ struct TripScreen: View {
             IdeasView(plan: plan) { idea, height in
               withAnimation(reduceMotion ? nil : .smooth(duration: 0.38)) {
                 // A card that is taller than the page shows its beginning.
-                reader.scrollTo(idea, anchor: height > pageHeight ? .top : nil)
+                reader.scrollTo(IdeasView.room(idea), anchor: height > pageHeight ? .top : nil)
               }
             }
           case .money: MoneyView(plan: plan)
@@ -274,8 +262,8 @@ struct TripScreen: View {
             - $0.containerSize.height > 28,
         ]
       } action: { _, now in
-        if router.tripPage == page { scrolled = now[0] }
-        if now[1] { longer.insert(page) } else { longer.remove(page) }
+        if router.tripPage == page { edges.scrolled = now[0] }
+        if now[1] { edges.longer.insert(page) } else { edges.longer.remove(page) }
       }
       .scrollDismissesKeyboard(.interactively)
     }
@@ -344,6 +332,43 @@ struct TripScreen: View {
 private struct SwipesRows: ViewModifier {
   func body(content: Content) -> some View {
     if #available(iOS 27, *) { content.swipeActionsContainer() } else { content }
+  }
+}
+
+/// What lies under the toolbar and under the plus. Only the bands read it. As state of the screen it
+/// built every page again in the middle of a scroll, and the scroll stood still for that long.
+@Observable private final class Edges {
+  /// Something lies under the toolbar.
+  var scrolled = false
+  /// The pages with more below. Each speaks for itself, because a new one tells before the old has left.
+  var longer: Set<TripPage> = []
+}
+
+private struct TopBand: View {
+  let edges: Edges
+  let shows: Bool
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  var body: some View {
+    GeometryReader { area in
+      EdgeBand(edge: .top).frame(height: area.safeAreaInsets.top + 26)
+        .opacity(edges.scrolled && shows ? 1 : 0).ignoresSafeArea()
+    }
+    .animation(.easeInOut(duration: reduceMotion ? 0.15 : 0.24), value: edges.scrolled)
+    .allowsHitTesting(false)
+  }
+}
+
+private struct BottomBand: View {
+  let edges: Edges
+  let page: TripPage
+  let shows: Bool
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  var body: some View {
+    let goesOn = edges.longer.contains(page)
+    EdgeBand(edge: .bottom).frame(height: 144)
+      .frame(maxHeight: .infinity, alignment: .bottom).opacity(goesOn && shows ? 1 : 0)
+      .ignoresSafeArea()
+      .animation(.easeInOut(duration: reduceMotion ? 0.15 : 0.24), value: goesOn)
   }
 }
 

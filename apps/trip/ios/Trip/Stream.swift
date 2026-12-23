@@ -202,7 +202,7 @@ private struct DayCard: View {
     let start = plan.details.startDay
     let last = plan.details.endDay ?? start ?? ""
     let position = start.flatMap { day >= $0 && day <= last ? $0.days(until: day) + 1 : nil }
-    return HStack(spacing: 14) {
+    let names = HStack(spacing: 14) {
       Text(String(Int(day.suffix(2)) ?? 0))
         .font(tupaFont(38, .bold, relativeTo: .largeTitle)).tracking(-1.2).monospacedDigit()
         .frame(minWidth: 44, alignment: .leading)
@@ -217,30 +217,43 @@ private struct DayCard: View {
           Text(place)
         }
         .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+        // It has a shorter form, so only the name of the day decides what fits.
+        .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
       }
       .multilineTextAlignment(.leading)
-      Spacer(minLength: 0)
-      if let weather {
-        let (emoji, move) = skyOf(weather.condition, daylight: true)
-        VStack(alignment: .trailing, spacing: 1) {
-          HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Living(emoji, move, size: 17)
-            Degrees(weather.high, size: 17)
-            Text(degreesText(weather.low, fahrenheit: preferences.usesFahrenheit))
-              .font(tupaFont(14, relativeTo: .footnote))
-              .foregroundStyle(.muted).monospacedDigit()
-          }
-          // What the time of the year brings is no forecast, so it says so.
-          if weather.kind == .usual {
-            Text(t("trip.usual")).font(tupaFont(13, relativeTo: .caption)).foregroundStyle(.muted)
-          }
-        }
-        .fixedSize()
+    }
+    // Large words would break beside the weather, so it goes below them.
+    return ViewThatFits(in: .horizontal) {
+      HStack(spacing: 14) {
+        names
+        if let weather { forecast(weather) }
+      }
+      VStack(alignment: .leading, spacing: 4) {
+        names
+        if let weather { forecast(weather) }
       }
     }
     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isHeader)
+  }
+
+  private func forecast(_ weather: WorldWeatherDays.Day) -> some View {
+    let (emoji, move) = skyOf(weather.condition, daylight: true)
+    return VStack(alignment: .trailing, spacing: 1) {
+      HStack(alignment: .firstTextBaseline, spacing: 6) {
+        Living(emoji, move, size: 17)
+        Degrees(weather.high, size: 17)
+        Text(degreesText(weather.low, fahrenheit: preferences.usesFahrenheit))
+          .font(tupaFont(14, relativeTo: .footnote))
+          .foregroundStyle(.muted).monospacedDigit()
+      }
+      // What the time of the year brings is no forecast, so it says so.
+      if weather.kind == .usual {
+        Text(t("trip.usual")).font(tupaFont(13, relativeTo: .caption)).foregroundStyle(.muted)
+      }
+    }
+    .fixedSize()
   }
 
   /// A day that is over takes no more plans.

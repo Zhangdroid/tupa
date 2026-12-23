@@ -245,7 +245,7 @@ struct MoneyView: View {
         } else {
           amount
         }
-        if place == .below { settleButton(transfer).padding(.top, 4) }
+        if place == .below { settleButton(transfer, shrinks: true).padding(.top, 4) }
       }
       if place == .besideBoth {
         Spacer(minLength: 0)
@@ -253,12 +253,14 @@ struct MoneyView: View {
       }
     }
   }
-  @ViewBuilder private func settleButton(_ transfer: Transfer) -> some View {
+  /// On a line of its own it gets smaller before it is wider than the page.
+  @ViewBuilder private func settleButton(_ transfer: Transfer, shrinks: Bool = false) -> some View {
     if !plan.readOnly {
       Button {
         settle(transfer)
       } label: {
-        Text(t("money.settle")).lineLimit(1).fixedSize()
+        Text(t("money.settle")).lineLimit(1).minimumScaleFactor(0.6)
+          .fixedSize(horizontal: !shrinks, vertical: true)
       }
       .font(tupaFont(15, .semibold, relativeTo: .subheadline))
       .buttonStyle(.glass).buttonBorderShape(.capsule)
@@ -362,6 +364,8 @@ struct MoneyView: View {
           ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) { ForEach(detail, id: \.self) { Text($0) } }
             VStack(alignment: .leading, spacing: 4) { ForEach(detail, id: \.self) { Text($0) } }
+              // Or a long amount would be cut off instead of taking the next line.
+              .fixedSize(horizontal: false, vertical: true)
           }
           .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
         }
@@ -369,6 +373,8 @@ struct MoneyView: View {
         Spacer()
         Text(formats.money(purchase.totalMinor, purchase.currency))
           .fontWeight(.semibold).monospacedDigit()
+          // An amount never breaks. The words beside it can.
+          .lineLimit(1).minimumScaleFactor(0.6).layoutPriority(1)
       }
       .padding(.vertical, 7).frame(minHeight: 58)
     }

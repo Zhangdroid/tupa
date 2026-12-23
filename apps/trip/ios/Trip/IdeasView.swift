@@ -17,6 +17,9 @@ struct IdeasView: View {
   @State private var opened: String?
   @State private var heights: [String: CGFloat] = [:]
 
+  /// What to scroll to for an idea: its card and the room for the plus below it.
+  static func room(_ idea: String) -> String { "room.\(idea)" }
+
   var body: some View {
     if plan.ideas.isEmpty {
       EmptyNote(
@@ -45,7 +48,8 @@ struct IdeasView: View {
                 } action: {
                   heights[idea.id] = $0
                 }
-                .id(idea.id).padding(.bottom, -88)
+                // The card itself already answers to the plain id, because of `ForEach`.
+                .id(Self.room(idea.id)).padding(.bottom, -88)
             }
             .transition(
               reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
