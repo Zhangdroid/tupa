@@ -10,7 +10,7 @@ import type { z } from 'zod';
 import { AIError, streamAI } from '../ai/providers';
 import { Failure, type Platform, type Principal } from '../core/platform';
 import { candidates } from './models';
-import { currentChoice, readChoice, type Choice } from './settings';
+import { currentChoice, readChoice, smallModelFor, type Choice } from './settings';
 
 /** Someone waits with a form open. After this long the answer would only be in the way. */
 const longest = 20_000;
@@ -64,7 +64,7 @@ export async function understandingOf(
   }
   const profile = localModel(platform.models);
   if (profile) return { reader: { by: 'server', model: profile.model } };
-  const small = platform.smallModel;
+  const small = await smallModelFor(platform, user, choice);
   return { reader: small ? { by: 'server', model: small.model, host: small.host } : null };
 }
 
@@ -178,8 +178,8 @@ export async function understand(
   const input = inOrder(understandInput.parse(raw));
   const choice = await readChoice(platform, user);
   const own = choice && usable(choice) ? choice : undefined;
-  if (!own && !localModel(platform.models) && !platform.smallModel)
-    throw new Failure(409, 'understanding_off');
+  const small = await smallModelFor(platform, user, choice);
+  if (!own && !localModel(platform.models) && !small) throw new Failure(409, 'understanding_off');
   const signal = AbortSignal.any([leaves, AbortSignal.timeout(longest)]);
   let value;
   try {

@@ -6,6 +6,13 @@ import { createContext, use } from 'react';
 import type { Conversation } from './conversation';
 import type { AssistantMessages } from './messages';
 
+/** Someone who chose a model never gets the one of the server without knowing. */
+export const canAnswer = ({ settings, server }: AssistantState) =>
+  settings ? settings.hasKey || settings.provider === 'own' : Boolean(server?.agreedAt);
+/** The model of the server waits for a yes. */
+export const offerOf = (state: AssistantState | undefined) =>
+  (state && !state.settings && state.offer) || undefined;
+
 export type OpenRecord = NonNullable<AssistantContext['open']>;
 
 export interface Assistant {
@@ -16,7 +23,10 @@ export interface Assistant {
   conversation: Conversation;
   /** `undefined` until the server has answered. */
   state: AssistantState | undefined;
-  /** Set up, so it can answer. Remembered from the last visit until the server has answered. */
+  /**
+   * It can answer, or it can once the person agrees to who receives what they ask. Remembered from
+   * the last visit until the server has answered.
+   */
   isReady: boolean;
   setState: (state: AssistantState) => void;
   /** Who reads a line that fills a form. `null` when nobody can, `undefined` until it is known. */

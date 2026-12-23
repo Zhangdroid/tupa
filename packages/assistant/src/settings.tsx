@@ -18,56 +18,96 @@ import {
 import { CloudError } from '@tupa/sdk';
 import { use, useEffect, useState } from 'react';
 import type { AssistantMessages } from './messages';
-import { Context, useAssistantContext } from './context';
+import { Agree } from './agree';
+import { canAnswer, Context, offerOf, useAssistantContext } from './context';
 import { Face } from './face';
 
 /** Where a person gets a key, and who receives what they ask. */
 const providers = {
-  anthropic: { host: 'api.anthropic.com', keys: 'https://platform.claude.com/settings/keys' },
-  openai: { host: 'api.openai.com', keys: 'https://platform.openai.com/api-keys' },
-  deepseek: { host: 'api.deepseek.com', keys: 'https://platform.deepseek.com/api_keys' },
+  anthropic: {
+    company: 'Anthropic',
+    host: 'api.anthropic.com',
+    keys: 'https://platform.claude.com/settings/keys',
+  },
+  openai: {
+    company: 'OpenAI',
+    host: 'api.openai.com',
+    keys: 'https://platform.openai.com/api-keys',
+  },
+  deepseek: {
+    company: 'DeepSeek',
+    host: 'api.deepseek.com',
+    keys: 'https://platform.deepseek.com/api_keys',
+  },
 };
+
+/** A person knows the name of a company better than its address. */
+const companyOf = ({ provider, host }: NonNullable<AssistantState['settings']>) =>
+  provider === 'own' ? host : providers[provider].company;
 
 /** The card for the settings of every app. */
 export const AssistantSection = () => {
   const assistant = use(Context);
   const { state: account } = useAccount();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<'key' | 'agree'>();
+  const [problem, setProblem] = useState('');
   const online = account.status === 'signed-in' && !account.offline;
   const { client, setState } = assistant ?? {};
   useEffect(() => {
     if (online && client && setState) client.assistant.state().then(setState, () => {});
   }, [client, online, setState]);
   if (!assistant) return null;
-  const { state, isReady, reader, text } = assistant;
+  const { state, reader, text } = assistant;
   const settings = state?.settings;
   // It answers until the person chooses another one, and reads the lines of forms as well.
-  const server = settings ? undefined : state?.server;
+  const server = settings || !state?.server?.agreedAt ? undefined : state.server;
+  const offer = offerOf(state);
+  const close = () => setOpen(undefined);
   return (
     <Card as="section" className="ts-section">
       <header>
-        <Face lit={isReady} />
+        <Face lit={state !== undefined && canAnswer(state)} />
         <h2 className="t-heading">{text.title}</h2>
       </header>
       {/* In place, because a settings sheet cannot open a second sheet over itself. */}
-      {open ? (
-        <SetUp onDone={() => setOpen(false)} onBack={() => setOpen(false)} />
+      {open === 'agree' && offer ? (
+        <Agree titled offer={offer} onAgreed={close} onLater={close} />
+      ) : open === 'key' ? (
+        <SetUp onDone={close} onBack={close} />
       ) : (
         <>
           <p>
             {settings
-              ? `${text.on(settings.model, settings.host)}${text.where}`
+              ? `${text.on(settings.model, companyOf(settings))}${text.where}`
               : server
-                ? `${text.onServer(server.host)}${text.where}`
-                : text.off}
+                ? `${text.onServer(server.company ?? server.host)}${text.where}`
+                : offer
+                  ? text.offered(offer.company)
+                  : text.off}
           </p>
-          {reader?.by === 'server' && !server && (
-            <p className="ts-quiet">{text.reads(reader.host)}</p>
+          {reader?.by === 'server' && !reader.host && (
+            <p className="ts-quiet">{text.readsServer}</p>
           )}
-          <div>
-            <Button disabled={!state} onClick={() => setOpen(true)}>
-              {settings ? text.change : server ? text.ownKey : text.setUp}
+          <p className="ts-refusal" role="alert">
+            {problem}
+          </p>
+          <div className="ts-ways">
+            {offer && <Button onClick={() => setOpen('agree')}>{text.turnOn}</Button>}
+            <Button disabled={!state} onClick={() => setOpen('key')}>
+              {settings ? text.change : server || offer ? text.ownKey : text.setUp}
             </Button>
+            {server && (
+              <Button
+                onClick={() => {
+                  setProblem('');
+                  assistant.client.assistant
+                    .agree({ host: server.host, agreed: false })
+                    .then(assistant.setState, (error: unknown) => setProblem(explain(error, text)));
+                }}
+              >
+                {text.stopServer}
+              </Button>
+            )}
           </div>
         </>
       )}
@@ -107,7 +147,7 @@ export const SetUp = ({
     value.trim() ? null : text.needAddress,
   );
   const show = (settings: AssistantState['settings']) =>
-    setState({ ownAddress: false, server: null, ...state, settings });
+    setState({ ownAddress: false, server: null, offer: null, ...state, settings });
 
   const save = async () => {
     setProblem('');
@@ -125,7 +165,7 @@ export const SetUp = ({
   );
   return (
     <div className="ts-setup">
-      <p>{state?.server ? text.ownKeyIntro : text.setUpIntro}</p>
+      <p>{state?.server || state?.offer ? text.ownKeyIntro : text.setUpIntro}</p>
       <SelectField
         label={text.provider}
         value={provider}
@@ -161,7 +201,9 @@ export const SetUp = ({
           {...key.props}
         />
         <p className="ts-quiet">
-          {own ? text.addressHint : `${text.goesTo(providers[provider].host)}${text.bills}`}{' '}
+          {own
+            ? text.addressHint
+            : `${text.goesTo(providers[provider].company, providers[provider].host)}${text.bills}`}{' '}
           {!own && (
             <a href={providers[provider].keys} target="_blank" rel="noreferrer noopener">
               {text.getKey}
@@ -181,7 +223,7 @@ export const SetUp = ({
           busy={text.checking}
           done={text.accepted}
         >
-          {text.check}
+          {own ? text.check : text.agreeKey}
         </AsyncButton>
       </form>
       {!saved && onBack && (

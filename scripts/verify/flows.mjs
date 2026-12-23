@@ -22,6 +22,7 @@ import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 import { parseAllDocuments } from 'yaml';
 import { assistant } from './assistant.mjs';
+import { serverModel } from './server-model.mjs';
 import { abilities, harmless, notice, setClock, standIns, withoutDrawing } from './abilities.mjs';
 import { findBrowser } from './browser.mjs';
 import { watchMotion } from './motion-rules.mjs';
@@ -436,6 +437,7 @@ async function play(flow, alone = false) {
       }),
     );
     if (helper) await context.route(`${helper.origin}/**`, helper.answer);
+    if (tags.includes('server-model')) await serverModel(context, origin);
     if (person) await signIn(context, origin, person);
     const page = await context.newPage();
     page.on('crash', () => problems.push('The page crashed.'));

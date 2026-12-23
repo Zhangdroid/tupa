@@ -25,6 +25,7 @@ import {
 } from '@tupa/schemas/world';
 import { changeSetPage, changeSetResult } from '@tupa/schemas/change-sets';
 import {
+  type AssistantAgreement,
   assistantConversation,
   assistantConversations,
   assistantEvent,
@@ -497,6 +498,9 @@ export class TupaClient implements SyncProvider {
     turnOff: async () => {
       await this.send('assistant/settings', 'DELETE');
     },
+    /** Whether the model that the server brings along may receive what this person asks. */
+    agree: async (agreement: AssistantAgreement) =>
+      assistantState.parse(await this.json('assistant/agreement', 'PUT', agreement)),
     /** What the saved key can use, and what Tupa would take for each kind of work. */
     models: async () => assistantModels.parse(await this.json('assistant/models')),
     /** Who would read a few words now, such as a line that fills a form. */

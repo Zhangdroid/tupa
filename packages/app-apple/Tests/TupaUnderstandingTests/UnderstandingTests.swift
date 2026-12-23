@@ -10,9 +10,14 @@ import TupaRecords
     var reader: String
     init(_ reader: String) { self.reader = reader }
     func say(_ reader: String) { self.reader = reader }
-    func answer(_ method: String) throws -> Data {
+    var agreed = true
+    func takeBack() { agreed = false }
+    func answer(_ path: String, _ method: String) throws -> Data {
       asked.append(method)
       if reader.isEmpty { throw URLError(.notConnectedToInternet) }
+      if path == "assistant" {
+        return Data((agreed ? #"{"server":{"agreedAt":"2026-12-23"}}"# : #"{"server":{}}"#).utf8)
+      }
       return Data((method == "GET" ? #"{"reader":\#(reader)}"# : #"{"value":{"day":2},"by":"person"}"#).utf8)
     }
   }
@@ -24,7 +29,7 @@ import TupaRecords
     let server = Server(reader)
     let model: Understanding.Device = { _ in ["day": 1] }
     let understanding = Understanding(
-      { _, method, _ in try await server.answer(method) }, device: device ? model : nil)
+      { path, method, _ in try await server.answer(path, method) }, device: device ? model : nil)
     return (understanding, server)
   }
   private let own = #"{"by":"person","model":"m","host":"api.example.com"}"#
@@ -61,6 +66,15 @@ import TupaRecords
     await understanding.update()
     #expect(understanding.reader == .server(host: "cloudflare.com"))
     #expect(await understanding.read(question) == nil)
+  }
+
+  @Test func nothingGoesToAnotherCompanyWithoutAYes() async {
+    let (understanding, server) = open(small, device: false)
+    await server.takeBack()
+    await understanding.update()
+    #expect(understanding.reader == nil)
+    #expect(await understanding.read(question) == nil)
+    #expect(await server.asked == ["GET", "GET"])
   }
 
   @Test func samplesStayOnTheDevice() async {

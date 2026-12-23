@@ -77,7 +77,6 @@
     "removeHold": "Hold to delete",
     "off": "Ask questions about everything you keep in Tupa, and let it prepare plans for you. It uses a model that you choose, with your own key.",
     "on": "Uses {model}. Your questions, the records they need and the lines that fill a form go to {host}.",
-    "readsHost": "A small model at {host} reads the lines that fill a form. The owner of your server turned it on.",
     "readsServer": "A small model on your server reads the lines that fill a form. They go nowhere else.",
     "where": " You find it at the top right, next to your picture.",
     "setUp": "Set up",
@@ -99,7 +98,7 @@
     "addressHint": "For Ollama and similar programs. The address is opened by your Tupa server, so it must be on the same computer or use HTTPS. The model must be able to use tools.",
     "needAddress": "Enter an address.",
     "badAddress": "Use an address on the same computer as the server, or one with HTTPS.",
-    "goesTo": "Your questions, the records needed to answer them and the lines that fill a form are sent to {host}. The key is encrypted on your server and never shown again.",
+    "goesTo": "Your questions, the records needed to answer them and the lines that fill a form are sent to {company} ({host}). The key is encrypted on your server and never shown again.",
     "bills": " The provider bills your account for each question.",
     "check": "Check and save",
     "checking": "Checking",
@@ -125,9 +124,26 @@
     "turnOff": "Hold to remove",
     "turnOffHint": "Removes the key from your server. Your conversations stay.",
     "done": "Done",
-    "onServer": "A small model at {host} answers, and nobody needs a key. Your questions, the records they need and the lines that fill a form go there. The owner of your server turned it on. It has a free allowance for each day.",
+    "onServer": "A small model at {company} answers, without a key. Your questions and the records they need go there. So do sentences that fill a form, unless your device reads them itself. It has a free allowance for each day.",
     "ownKey": "Use your own key",
     "ownKeyIntro": "With your own account at a provider, a stronger model answers and the allowance of this server no longer matters. Tupa takes nothing in between.",
-    "renews": " It starts again at {time}. With your own key you can go on now."
+    "renews": " It starts again at {time}. With your own key you can go on now.",
+    "offered": "A small model at {company} can answer here, without a key. Nothing goes there before you agree.",
+    "turnOn": "Turn on",
+    "stopServer": "Turn off",
+    "agreeKey": "Agree and save",
+    "agree": {
+      "title": "Let {company} answer?",
+      "intro": "The owner of your server turned on a small model that {company} runs. To answer you, it receives:",
+      "what": {
+        "questions": "What you ask, with the conversation so far",
+        "records": "The records it needs for that, such as trips, notes and people",
+        "lines": "Sentences that fill a form, unless your device reads them itself"
+      },
+      "terms": "How {company} treats this",
+      "later": "You can turn it off in the settings at any time.",
+      "yes": "Agree",
+      "no": "Not now"
+    }
   }
 }

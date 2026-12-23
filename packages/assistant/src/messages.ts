@@ -9,7 +9,7 @@ const fill = (text: string, values: Record<string, string | number>) =>
 
 /** The same texts, with a function for each that needs a value. */
 export const assistantTexts = ({ assistant: words }: { assistant: Written }) => {
-  const { ideas, tiers } = words;
+  const { agree, ideas, tiers } = words;
   return {
     ...words,
     open: words.title,
@@ -19,9 +19,16 @@ export const assistantTexts = ({ assistant: words }: { assistant: Written }) => 
     more: (count: number) => fill(words.more, { count }),
     openApp: (name: string) => fill(words.openApp, { name }),
     on: (model: string, host: string) => fill(words.on, { model, host }),
-    onServer: (host: string) => fill(words.onServer, { host }),
-    reads: (host?: string) => (host ? fill(words.readsHost, { host }) : words.readsServer),
-    goesTo: (host: string) => fill(words.goesTo, { host }),
+    onServer: (company: string) => fill(words.onServer, { company }),
+    offered: (company: string) => fill(words.offered, { company }),
+    agree: (company: string) => ({
+      ...agree,
+      title: fill(agree.title, { company }),
+      intro: fill(agree.intro, { company }),
+      what: Object.values(agree.what),
+      terms: fill(agree.terms, { company }),
+    }),
+    goesTo: (company: string, host: string) => fill(words.goesTo, { company, host }),
     chosenByTupa: (model: string) => fill(words.chosenByTupa, { model }),
     tiers: {
       quick: [tiers.quick.name, tiers.quick.hint] as const,

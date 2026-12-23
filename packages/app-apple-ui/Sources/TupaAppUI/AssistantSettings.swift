@@ -11,41 +11,71 @@
     let t: Messages
     @Environment(Assistant.self) private var assistant: Assistant?
     @State private var isOpen = false
+    @State private var offer: AssistantOffer?
+    @State private var problem: String?
 
     var body: some View {
       if let assistant {
         VStack(alignment: .leading, spacing: 14) {
           HStack(spacing: 12) {
-            WatchfulFace(lit: assistant.isReady)
+            WatchfulFace(lit: assistant.state?.canAnswer == true)
             Text(t("assistant.title")).font(tupaFont(20, .bold, relativeTo: .title3))
               .accessibilityAddTraits(.isHeader)
           }
           Text(detail(assistant.state)).font(tupaFont(15, relativeTo: .subheadline))
             .foregroundStyle(.muted).fixedSize(horizontal: false, vertical: true)
             .contentTransition(.opacity)
+          if let problem {
+            Text(problem).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.danger)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          if let asks = assistant.state?.asks {
+            Button(t("assistant.turnOn")) { offer = asks }.buttonStyle(SoftButton())
+          }
           Button(t(action(assistant.state))) { isOpen = true }
             .buttonStyle(SoftButton()).disabled(assistant.state == nil)
+          if assistant.state?.settings == nil, let server = assistant.state?.server,
+            server.agreedAt != nil
+          {
+            Button(t("assistant.stopServer")) { stop(server.host) }.buttonStyle(SoftButton())
+          }
         }
         .card()
         .animation(TupaTokens.Motion.morph, value: assistant.state)
         .task { await assistant.update() }
+        .animation(TupaTokens.Motion.morph, value: problem)
         .sheet(isPresented: $isOpen) { AssistantSetUp(t: t) }
+        .sheet(item: $offer) { AgreementSheet(t: t, offer: $0) }
+      }
+    }
+
+    private func stop(_ host: String) {
+      problem = nil
+      Task {
+        do { try await assistant?.agree(false, host: host) } catch {
+          problem = t(
+            error is AssistantRefusal ? "assistant.failures.failed" : "assistant.offline")
+        }
       }
     }
 
     private func detail(_ state: AssistantState?) -> String {
       if let settings = state?.settings {
-        return t("assistant.on", ["model": settings.model, "host": settings.host])
+        let company = settings.provider.company ?? settings.host
+        return t("assistant.on", ["model": settings.model, "host": company])
           + t("assistant.where")
       }
-      if let server = state?.server {
-        return t("assistant.onServer", ["host": server.host]) + t("assistant.where")
+      if let server = state?.server, server.agreedAt != nil {
+        return t("assistant.onServer", ["company": server.company ?? server.host])
+          + t("assistant.where")
       }
+      if let offer = state?.asks { return t("assistant.offered", ["company": offer.company]) }
       return t("assistant.off")
     }
     private func action(_ state: AssistantState?) -> String {
       if state?.settings != nil { return "assistant.change" }
-      return state?.server == nil ? "assistant.setUp" : "assistant.ownKey"
+      return state?.server?.agreedAt == nil && state?.offer == nil
+        ? "assistant.setUp" : "assistant.ownKey"
     }
   }
 
@@ -86,7 +116,9 @@
               .accessibilityLabel(keyLabel)
           } header: {
             Text(
-              t(assistant?.state?.server == nil ? "assistant.setUpIntro" : "assistant.ownKeyIntro")
+              t(
+                assistant?.state?.server == nil && assistant?.state?.offer == nil
+                  ? "assistant.setUpIntro" : "assistant.ownKeyIntro")
             )
             .font(tupaFont(16, relativeTo: .callout)).foregroundStyle(.muted).textCase(nil)
             .padding(.bottom, 14)
@@ -106,7 +138,7 @@
           .textInputAutocapitalization(.never).autocorrectionDisabled()
 
           Section {
-            Button(t(checking ? "assistant.checking" : "assistant.check"), action: check)
+            Button(t(checking ? "assistant.checking" : checks), action: check)
               .buttonStyle(PrimaryButton())
               .disabled(checking || !isComplete)
               .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
@@ -145,9 +177,12 @@
       return t(isOwn ? "assistant.keyOptional" : "assistant.key")
     }
     private var explanation: String {
-      guard let host = provider.host else { return t("assistant.addressHint") }
-      return t("assistant.goesTo", ["host": host]) + t("assistant.bills")
+      guard let host = provider.host, let company = provider.company else {
+        return t("assistant.addressHint")
+      }
+      return t("assistant.goesTo", ["company": company, "host": host]) + t("assistant.bills")
     }
+    private var checks: String { isOwn ? "assistant.check" : "assistant.agreeKey" }
     private func clean(_ text: String) -> String {
       text.trimmingCharacters(in: .whitespacesAndNewlines)
     }

@@ -18,7 +18,7 @@ An API key is not the same as a subscription to Claude or ChatGPT. The provider 
 
 ## Without a key {#small}
 
-A server on Cloudflare can bring a small model along. The owner turns it on, and then the assistant answers everyone there without a key. It is free for about 35 questions a day. After that it says when it goes on.
+A server on Cloudflare can bring a small model along. The owner turns it on, and then the assistant answers everyone there without a key. Before your first question it says what Cloudflare receives, and nothing goes there until you agree. You can turn it off in the settings. It is free for about 35 questions a day. After that it says when it goes on.
 
 It is fine for finding things and for small changes. For planning a whole trip, a model with your own key does better.
 
@@ -44,4 +44,4 @@ It reads what it needs from everything you keep. When it wants to change a trip,
 
 ![A question goes through your server to the provider you chose. With your own model it stays at home](draw:question)
 
-Your questions, and the records needed to answer them, go to the provider that you chose, or to Cloudflare if your server uses its small model. Tupa gets nothing. The key is encrypted on your server and is never shown again. Your conversations stay on your server until you delete them, and nobody else there can read them.
+Your questions, and the records needed to answer them, go to the provider that you chose, or to Cloudflare if you agreed to the small model of your server. Tupa gets nothing. The key is encrypted on your server and is never shown again. Your conversations stay on your server until you delete them, and nobody else there can read them.

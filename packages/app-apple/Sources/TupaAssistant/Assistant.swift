@@ -33,7 +33,8 @@ public struct OpenRecord: Hashable, Codable, Sendable {
 
   /// Nil until the server has answered.
   public private(set) var state: AssistantState?
-  /// It can answer. Remembered from the last visit until the server has answered.
+  /// It can answer, or it can once the person agrees to who receives what they ask. Remembered from
+  /// the last visit until the server has answered.
   public private(set) var isReady: Bool
   public private(set) var conversation: String?
   public private(set) var messages: [AssistantMessage] = []
@@ -76,7 +77,7 @@ public struct OpenRecord: Hashable, Codable, Sendable {
   }
   private func adopt(_ now: AssistantState) {
     state = now
-    isReady = now.canAnswer
+    isReady = now.isThere
     guard let (defaults, key) = remembered else { return }
     if isReady {
       defaults.set(user, forKey: key)
@@ -110,6 +111,17 @@ public struct OpenRecord: Hashable, Codable, Sendable {
     guard var now = state else { return }
     now.settings = nil
     adopt(now)
+  }
+  private struct Agreement: Encodable {
+    let host: String
+    let agreed: Bool
+  }
+  /// Whether the company at `host` may receive what this person asks.
+  public func agree(_ agreed: Bool, host: String) async throws {
+    adopt(
+      try await read(
+        AssistantState.self, "assistant/agreement", "PUT", Agreement(host: host, agreed: agreed)))
+    if refusal == .off { refusal = nil }
   }
   public func models() async throws -> AssistantModels {
     try await read(AssistantModels.self, "assistant/models")
@@ -163,6 +175,12 @@ public struct OpenRecord: Hashable, Codable, Sendable {
   @discardableResult public func ask(_ words: String) async -> Bool {
     guard !isRunning, !isLoading else { return false }
     refusal = nil
+    // Nothing leaves before it is known who receives it and that the person agreed.
+    if state == nil { await update() }
+    guard state?.canAnswer == true, !isRunning else {
+      if !isRunning { refusal = state == nil ? .offline : .off }
+      return false
+    }
     let before = messages
     let mine = turn
     messages =

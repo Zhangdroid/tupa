@@ -6,7 +6,9 @@ import Testing
 @MainActor struct AssistantTests {
   /// Answers requests by their method and path. A path without an answer cannot be reached.
   private final class Server: @unchecked Sendable {
-    var answers: [String: String] = [:]
+    let agreed =
+      #"{"settings":null,"ownAddress":false,"server":{"model":"m","host":"h","renewsAt":"","agreedAt":"2026-12-23"}}"#
+    lazy var answers = ["GET assistant": agreed]
     var refusals: [String: AssistantRefusal] = [:]
     var lines: [String] = []
     /// The connection breaks after the lines instead of ending.
@@ -48,7 +50,7 @@ import Testing
     let assistant = open()
     #expect(!assistant.isReady)
     server.answers["GET assistant"] =
-      #"{"settings":null,"ownAddress":true,"server":{"model":"m","host":"cloudflare.com","renewsAt":"2026-12-24T00:00:00.000Z"}}"#
+      #"{"settings":null,"ownAddress":true,"server":{"model":"m","host":"cloudflare.com","renewsAt":"2026-12-24T00:00:00.000Z","agreedAt":"2026-12-23"}}"#
     await assistant.update()
     #expect(assistant.isReady)
     #expect(assistant.state?.server?.renews == Date(timeIntervalSince1970: 1_798_070_400))
@@ -59,9 +61,39 @@ import Testing
     #expect(assistant.state?.server != nil)
     // A key that was lost does not bring the other one back without a word.
     server.answers["GET assistant"] =
-      #"{"settings":{"provider":"anthropic","model":"m","hasKey":false,"host":"h"},"ownAddress":true,"server":{"model":"m","host":"h","renewsAt":""}}"#
+      #"{"settings":{"provider":"anthropic","model":"m","hasKey":false,"host":"h"},"ownAddress":true,"server":{"model":"m","host":"h","renewsAt":"","agreedAt":"2026-12-23"}}"#
     await assistant.update()
     #expect(!assistant.isReady)
+  }
+
+  @Test func nothingIsSentBeforeThePersonAgrees() async throws {
+    let assistant = open()
+    server.answers["GET assistant"] =
+      #"{"settings":null,"ownAddress":false,"server":null,"offer":{"model":"m","host":"cloudflare.com","company":"Cloudflare","terms":"https://example.com","refused":false}}"#
+    #expect(await assistant.ask("Hello") == false)
+    #expect(assistant.refusal == .off)
+    #expect(assistant.isReady)
+    #expect(assistant.state?.asks?.company == "Cloudflare")
+    #expect(!server.sent.contains { $0.0.hasPrefix("STREAM") })
+    server.answers["PUT assistant/agreement"] = server.agreed
+    try await assistant.agree(true, host: "cloudflare.com")
+    #expect(try #require(server.sent.last?.1).contains("cloudflare.com"))
+    #expect(assistant.refusal == nil)
+    #expect(assistant.state?.canAnswer == true)
+    // Whoever turned it off no longer sees its button.
+    server.answers["PUT assistant/agreement"] = server.answers["GET assistant"]?
+      .replacingOccurrences(of: #""refused":false"#, with: #""refused":true"#)
+    try await assistant.agree(false, host: "cloudflare.com")
+    #expect(!assistant.isReady)
+  }
+
+  @Test func aServerThatNeverAskedIsNotUsed() async {
+    let assistant = open()
+    server.answers["GET assistant"] =
+      #"{"settings":null,"ownAddress":false,"server":{"model":"m","host":"cloudflare.com","renewsAt":""}}"#
+    #expect(await assistant.ask("Hello") == false)
+    #expect(!assistant.isReady)
+    #expect(!server.sent.contains { $0.0.hasPrefix("STREAM") })
   }
 
   @Test func anOlderServerHasNoModelOfItsOwn() async {
@@ -77,7 +109,7 @@ import Testing
     let defaults = try #require(UserDefaults(suiteName: name))
     defer { defaults.removePersistentDomain(forName: name) }
     server.answers["GET assistant"] =
-      #"{"settings":null,"ownAddress":false,"server":{"model":"m","host":"h","renewsAt":""}}"#
+      #"{"settings":null,"ownAddress":false,"server":{"model":"m","host":"h","renewsAt":"","agreedAt":"2026-12-23"}}"#
     await open(user: "one", defaults: defaults).update()
     #expect(open(user: "one", defaults: defaults).isReady)
     #expect(!open(user: "two", defaults: defaults).isReady)

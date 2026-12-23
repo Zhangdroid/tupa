@@ -269,6 +269,10 @@ export const reference: ReferenceGroup[] = [
     guides: ['memory/assistant', 'memory/cloud-ai'],
     requests: {
       'GET /v1/assistant': 'See whether the assistant is set up',
+      'PUT /v1/assistant/agreement': [
+        'Agree to the model of the server, or refuse it',
+        'A server can bring along a model that another company runs. Nothing is sent there before the person agrees.',
+      ],
       'PUT /v1/assistant/settings': 'Choose a provider and a model',
       'DELETE /v1/assistant/settings': 'Turn the assistant off and forget the key',
       'GET /v1/assistant/models': 'List models to choose from',

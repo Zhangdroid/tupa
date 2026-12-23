@@ -1,6 +1,6 @@
 // Shared by the setup planner, which runs without dependencies, and the Worker.
 export const smallModelQuestion =
-  'May Tupa use a small model at Cloudflare to answer questions about what people keep, and to read the sentence that fills a form? Both go to Cloudflare, with the records a question needs.';
+  'May Tupa use a small model at Cloudflare to answer questions about what people keep, and to read the sentence that fills a form? Both go to Cloudflare, with the records a question needs. Each person is asked before anything of theirs goes there.';
 
 /** An account has 10,000 free neurons a day. The rest is room for other uses of the same account. */
 const usual = 8000;

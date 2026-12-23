@@ -12,12 +12,18 @@ class Assistant(Case):
         self.assertFalse(state["ownAddress"])
         self.assertTrue(self.owner.get("assistant")["ownAddress"])
         self.other.get("assistant/models", 409)
-        # A server may bring a model of its own along. It names the host, and is not asked here.
-        server = state.get("server")
-        if server:
-            self.assertLessEqual({"model", "host", "renewsAt"}, set(server))
-        else:
-            self.other.post("assistant/questions", {"text": "Hello"}, 409)
+        # A server may bring a model of its own along. It names who receives the words, and sends
+        # nothing there before this person agreed.
+        self.assertIsNone(state.get("server"))
+        offer = state.get("offer")
+        if offer:
+            self.assertLessEqual({"model", "host", "company", "terms"}, set(offer))
+            self.assertFalse(offer["refused"])
+        self.other.post("assistant/questions", {"text": "Hello"}, 409)
+        self.other.call("PUT", "assistant/agreement",
+                        {"host": "another.invalid", "agreed": True}, 409)
+        for invalid in ({}, {"agreed": True}, {"host": "another.invalid", "agreed": "yes"}):
+            self.other.call("PUT", "assistant/agreement", invalid, 400)
         self.assertEqual(self.other.get("assistant/conversations"), {"items": []})
         self.other.get("assistant/conversations/" + str(uuid.uuid4()), 404)
         self.other.delete("assistant/conversations/" + str(uuid.uuid4()), 404)
@@ -52,6 +58,7 @@ class Assistant(Case):
         program.post("assistant/questions", {"text": "Hello"}, 403)
         program.call("PUT", "assistant/settings", {"provider": "openai", "key": "disposable"}, 403)
         program.post("assistant/understanding", {}, 403)
+        program.call("PUT", "assistant/agreement", {"host": "a.invalid", "agreed": True}, 403)
 
     def test_reading_a_line_needs_a_model(self):
         line = {"text": "Dinner on day two", "instructions": "Say which day.",

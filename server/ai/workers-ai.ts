@@ -142,6 +142,8 @@ export function workersAI(ai: WorkersAI, db: DB, setting?: string): SmallModel {
   return {
     model: reader.model.split('/').at(-1)!,
     host: 'cloudflare.com',
+    company: 'Cloudflare',
+    terms: 'https://developers.cloudflare.com/workers-ai/platform/data-usage/',
     renews: () => new Date((today() + 1) * day),
     async read({ messages, schema, maxTokens }, signal) {
       signal.throwIfAborted();

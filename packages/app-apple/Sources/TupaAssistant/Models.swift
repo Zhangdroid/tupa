@@ -16,6 +16,15 @@ public enum AssistantProvider: String, CaseIterable, Codable, Hashable, Sendable
     case .own: nil
     }
   }
+  /// The name that people know. Nil for an own address.
+  public var company: String? {
+    switch self {
+    case .anthropic: "Anthropic"
+    case .openai: "OpenAI"
+    case .deepseek: "DeepSeek"
+    case .own: nil
+    }
+  }
   /// Where a person gets a key.
   public var keys: URL? {
     switch self {
@@ -57,18 +66,38 @@ public struct AssistantSettings: Decodable, Hashable, Sendable {
 public struct AssistantServerModel: Decodable, Hashable, Sendable {
   public let model: String
   public let host: String
+  /// Who runs it.
+  public let company: String?
   public let renewsAt: String
+  /// When the person agreed that this company receives what they ask. A server from before that
+  /// question leaves it out, and then its model is not used.
+  public let agreedAt: String?
   public var renews: Date? { date(renewsAt) }
+}
+
+/// The same model before the person agreed.
+public struct AssistantOffer: Decodable, Hashable, Identifiable, Sendable {
+  public var id: String { host }
+  public let model, host, company: String
+  /// Where the company says how it treats what it receives.
+  public let terms: String
+  /// The person turned it off.
+  public let refused: Bool
 }
 
 public struct AssistantState: Decodable, Hashable, Sendable {
   public var settings: AssistantSettings?
   public let ownAddress: Bool
   public let server: AssistantServerModel?
+  public let offer: AssistantOffer?
 
+  /// The model of the server waits for a yes.
+  public var asks: AssistantOffer? { settings == nil ? offer : nil }
+  /// Whoever turned the model of the server off sees no button, like anyone without a model.
+  public var isThere: Bool { canAnswer || asks?.refused == false }
   /// Someone who chose a model never gets the one of the server without knowing.
   public var canAnswer: Bool {
-    guard let settings else { return server != nil }
+    guard let settings else { return server?.agreedAt != nil }
     return settings.hasKey || settings.provider == .own
   }
 }
