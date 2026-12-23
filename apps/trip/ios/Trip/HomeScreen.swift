@@ -319,15 +319,28 @@ private struct Poster: View {
 
   /// How far along the trip is, and what the clock and the sky say there.
   private var chip: some View {
-    // Large text takes a second line, so that the card never grows wider than the page.
+    // Where one line has no room for everything, the time there goes first: the page of the trip has it
+    // too. Only large text takes a second line, so that the card never grows wider than the page.
     ViewThatFits(in: .horizontal) {
       Line(spacing: 10) {
         phase
-        if height != nil { conditions }
+        if height != nil {
+          localTime
+          weather
+        }
+      }
+      Line(spacing: 10) {
+        phase
+        if height != nil { weather }
       }
       VStack(alignment: .leading, spacing: 0) {
         phase
-        if height != nil { Line(spacing: 10) { conditions } }
+        if height != nil {
+          Line(spacing: 10) {
+            localTime
+            weather
+          }
+        }
       }
     }
     .font(tupaFont(14, relativeTo: .footnote))
@@ -336,9 +349,9 @@ private struct Poster: View {
   }
   private var phase: some View {
     Text(trip.phase == .upcoming(days: 0) ? t("common.today") : formats.phase(trip.phase))
-      .fontWeight(.bold)
+      .fontWeight(.bold).lineLimit(1)
   }
-  @ViewBuilder private var conditions: some View {
+  private var localTime: some View {
     TimelineView(.everyMinute) { clock in
       let elsewhere =
         trip.timeZone.secondsFromGMT(for: clock.date)
@@ -347,6 +360,8 @@ private struct Poster: View {
         Text(formats.clock(clock.date.clock(in: trip.timeZone))).monospacedDigit()
       }
     }
+  }
+  private var weather: some View {
     WithWeather(trip: trip) { weather in
       if let now = weather?.now {
         let (emoji, move) = skyOf(now.condition, daylight: now.daylight)

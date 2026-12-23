@@ -75,7 +75,10 @@
       let shown = sizes(subviews).filter { $0.width > 0 }
       let gaps = spacing * CGFloat(max(0, shown.count - 1))
       return CGSize(
-        width: shown.reduce(gaps) { $0 + $1.width }, height: shown.map(\.height).max() ?? 0)
+        // A whole number comes back unchanged from the padding around it. A fraction may come back a
+        // hair smaller, and then `ViewThatFits` measures one line and shows two.
+        width: shown.reduce(gaps) { $0 + $1.width }.rounded(.up),
+        height: shown.map(\.height).max() ?? 0)
     }
     public func placeSubviews(
       in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
