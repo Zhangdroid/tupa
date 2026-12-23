@@ -148,11 +148,7 @@ const Summary = ({ overview, words }: { overview: Overview; words: Words }) => {
   const things = zones.reduce((sum, zone) => sum + thingsIn(zone), 0);
   const bytes = zones.reduce((sum, zone) => sum + zone.bytes, 0);
   const { count, readers } = openThings(zones, overview.doors);
-  // Links come last, where their words stand inside the sentence.
-  const links = readers.some(({ kind }) => kind === 'link');
-  const known = readers.filter(({ kind }) => kind !== 'link').map(words.reader);
-  const link = known.length ? text.link.charAt(0).toLowerCase() + text.link.slice(1) : text.link;
-  const names = [...new Set(known), ...(links ? [link] : [])];
+  const names = words.readers(readers);
   const changed = Math.max(...zones.map(({ changedAt }) => changedAt ?? 0));
   if (!things) return '\u00a0';
   return (
