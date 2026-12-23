@@ -14,6 +14,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { registerHooks } from 'node:module';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { findBrowser } from '../../../scripts/verify/browser.mjs';
@@ -47,6 +48,14 @@ const morning = () => {
   return ahead ? `Etc/GMT${ahead > 0 ? '-' : '+'}${Math.abs(ahead)}` : 'UTC';
 };
 
+// The messages of the home app import files the way that a bundler reads them.
+registerHooks({
+  resolve: (specifier, context, next) => {
+    const isBare = specifier.startsWith('.') && !/\.\w+$/.test(specifier);
+    const found = next(isBare ? `${specifier}.ts` : specifier, context);
+    return found.url.endsWith('.json') ? { ...found, importAttributes: { type: 'json' } } : found;
+  },
+});
 const json = (path, lang) => JSON.parse(readFileSync(`${path}/${LANGS[lang].file}.json`, 'utf8'));
 const load = async (path, lang) =>
   (await import(new URL(`../../../${path}/${LANGS[lang].file}.ts`, import.meta.url))).default;
@@ -83,19 +92,48 @@ const settle = async (page) => {
   await page.waitForTimeout(hasScene ? 3000 : 500);
 };
 
+/** The lowest line on the screen that cuts through no words, buttons or cards. */
+const lowestGap = (page) =>
+  page.evaluate(() => {
+    const room = 14;
+    const parts = [...document.querySelectorAll('button, a, img, svg, input, .t-card, canvas')]
+      .filter((part) => part.checkVisibility({ opacityProperty: true }))
+      .map((part) => part.getBoundingClientRect());
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    while (texts.nextNode()) {
+      if (!texts.currentNode.data.trim() || !texts.currentNode.parentElement.checkVisibility())
+        continue;
+      range.selectNodeContents(texts.currentNode);
+      parts.push(range.getBoundingClientRect());
+    }
+    const cut = (y) =>
+      parts.some(
+        ({ top, bottom, height }) =>
+          // What fills the screen, such as the glass, is always cut.
+          height && height < innerHeight * 0.7 && top < y + 2 && bottom > y - room,
+      );
+    let y = innerHeight;
+    while (y > innerHeight / 2 && cut(y)) y -= 1;
+    return y > innerHeight / 2 ? y : innerHeight;
+  });
+
 /**
  * One picture in both colors. `marks` are the things to press, and the page draws a ring around
- * them. `of` cuts out one thing with some room around it.
+ * them. `of` cuts out one thing with some room around it, and `whole` ends the picture where
+ * nothing is cut in half.
  */
 const camera =
   (page, lang) =>
-  async (name, { marks = [], of, room = 24 } = {}) => {
+  async (name, { marks = [], of, room = 24, whole = false } = {}) => {
     const { width, height: full } = page.viewportSize();
     let light;
+    let end;
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
       await settle(page);
-      let clip = { x: 0, y: 0, width, height: full };
+      end ??= whole ? await lowestGap(page) : full;
+      let clip = { x: 0, y: 0, width, height: end };
       if (of) {
         const box = await of.boundingBox();
         const x = Math.max(0, box.x - room);
@@ -103,7 +141,8 @@ const camera =
         clip = {
           ...{ x, y },
           width: Math.min(width, box.x + box.width + room) - x,
-          height: Math.min(full, box.y + box.height + room) - y,
+          // Below the edge of a sheet the page behind it shows.
+          height: Math.min(full, box.y + box.height + (room || -8)) - y,
         };
       }
       const cdp = await page.context().newCDPSession(page);
@@ -138,7 +177,7 @@ const camera =
       known[name] ??= {};
       known[name][lang] = {
         size: [clip.width, clip.height].map(Math.round),
-        frame: of ? 'piece' : width === PHONE.width ? 'phone' : 'window',
+        frame: of ? (room ? 'piece' : 'sheet') : width < WINDOW.width ? 'phone' : 'window',
         marks: at,
       };
     }
@@ -175,6 +214,14 @@ const signIn = async (page, { email, password }) => {
   await page.locator('input[name=email]').fill(email);
   await page.locator('input[name=password]').fill(password);
   await page.locator('input[name=password]').press('Enter');
+  await page.locator('.th-home').waitFor();
+  // Without a choice every new server gives Alex another face.
+  await page.goto(`${ADDRESS}/settings`);
+  await page.locator('[data-window="you"], .t-arches [data-first]').first().click();
+  // Its picture lies over the field.
+  await page.getByRole('radio', { name: '🐧' }).click({ force: true });
+  await page.waitForTimeout(1500);
+  await page.goto(ADDRESS);
   await page.locator('.th-home').waitFor();
 };
 /** Puts the example trips on a real server, with the button that test servers have. */
@@ -244,10 +291,12 @@ const withServer = (work) => async (lang) => {
     settings: { TUPA_CONNECT_PAGE: `${ADDRESS}/connect` },
   });
   const opened = await open(lang, {
-    ...{ port: server.port, timezoneId: morning(), viewport: WINDOW },
+    ...{ port: server.port, timezoneId: 'Europe/London', viewport: WINDOW },
   });
   const { browser, page } = opened;
   try {
+    // The same day as in the pictures of Trip.
+    await page.clock.setFixedTime(SPRING);
     await signIn(page, server.person);
     await work({
       ...opened,
@@ -277,8 +326,8 @@ const GROUPS = {
           body: JSON.stringify({ bootstrap: server.bootstrap }),
         })
       ).json();
-      // The button is below the edge of a shorter phone.
-      await page.setViewportSize({ width: 390, height: 844 });
+      // Every button is in view on a large phone.
+      await page.setViewportSize({ width: 440, height: 956 });
       await page.goto(`${ADDRESS}/setup#${ticket}`);
       await page.locator('input[name=name]').fill('Alex');
       await page.locator('input[name=email]').fill('alex@example.com');
@@ -377,7 +426,7 @@ const GROUPS = {
   home: withServer(async ({ page, port, take, home, shared }) => {
     await addExamples(page, shared.examples);
     await page.goto(ADDRESS);
-    await take('home', { marks: [page.locator('.th-apps a').first()] });
+    await take('home', { marks: [page.locator('.th-apps a').first()], whole: true });
     const [phone, connect] = [home.showCode, home.showAddress];
     const tool = page.locator('.th-tools > div').first();
     await page.setViewportSize(PHONE);
@@ -387,11 +436,13 @@ const GROUPS = {
       const url = route.request().url().replace(OUTSIDE, `http://localhost:${port}`);
       await route.fulfill({ response: await route.fetch({ url }) });
     });
+    // The server sets the end of a code, and the day of a file, by its own clock.
+    await page.clock.setFixedTime(new Date());
     // The session comes along, because the requests above carry the cookie of the server.
     await page.goto(OUTSIDE);
     await button(page, phone).click();
     await take('home-code', { of: page.locator('dialog[open] .t-sheet'), room: 0 });
-    await page.goto(ADDRESS);
+    await page.goto(OUTSIDE);
     await button(page, connect).click();
     await take('home-address', { of: page.locator('dialog[open] .t-sheet'), room: 0 });
 
@@ -404,7 +455,7 @@ const GROUPS = {
     await (await chooser).setFiles(files.map((file) => `apps/home/flows/media/${file}`));
     await page.waitForTimeout(4000);
     await page.goto(`${ADDRESS}/data`);
-    await take('data');
+    await take('data', { whole: true });
   }),
   /** Bringing someone into a trip. */
   share: withServer(async ({ browser, page, lang, take, trip, shared }) => {
@@ -436,7 +487,7 @@ const GROUPS = {
   ai: withServer(async ({ context, page, take, home }) => {
     await page.setViewportSize(PHONE);
     await page.goto(`${ADDRESS}/settings`);
-    await take('settings');
+    await take('settings', { whole: true });
     const callback = 'https://claude.ai/api/mcp/auth_callback';
     const registered = await page.evaluate(async (address) => {
       const response = await fetch('/oauth/register', {
@@ -464,7 +515,7 @@ const GROUPS = {
     await page.getByText(home.connectTripModes.write, { exact: true }).first().click();
     for (const at of [1, 3]) await windows.nth(at).click();
     await page.evaluate(() => scrollTo(0, 0));
-    await take('connect', { marks: [windows.first()] });
+    await take('connect', { marks: [windows.first()], whole: true });
     await button(page, home.connectAllow).click();
     await page.waitForURL('https://claude.ai/**');
     const code = new URL(page.url()).searchParams.get('code');

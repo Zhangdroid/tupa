@@ -4,6 +4,7 @@ import {
   Ground,
   Icon,
   type IconName,
+  Niche,
   PathFold,
   PathNav,
 } from '@tupa/controls';
@@ -203,10 +204,10 @@ const pathOf = (lang: Lang) =>
     icon,
     label: title[lang],
     pages: pages.map((page) => {
-      const { name, short, parts } = docOf(lang, page);
+      const { name, parts } = docOf(lang, page);
       return {
         href: docHref(page),
-        label: short ?? name,
+        label: name,
         parts: parts.map(({ id, title }) => ({ id, label: title })),
       };
     }),
@@ -319,13 +320,16 @@ export const Guide = ({ name: first, lang }: { name: DocName; lang: Lang }) => {
         {doc.parts.map((part) => (
           <Part key={part.id} of={part} lang={lang} />
         ))}
-        {following && !start && <Ground light="22%" />}
         {following && !start && (
-          <a className="next" href={docHref(following)}>
-            <span className="t-small">{words.next}</span>
-            <b>{docOf(lang, following).name}</b>
-            <span>{docOf(lang, following).about}</span>
-          </a>
+          <div className="onward">
+            <a className="next" href={docHref(following)}>
+              <Niche icon={ICONS[following as keyof typeof ICONS]} lit />
+              <span className="t-small">{words.next}</span>
+              <b>{docOf(lang, following).name}</b>
+              <span>{docOf(lang, following).about}</span>
+            </a>
+            <Ground light="38px" />
+          </div>
         )}
       </div>
     </article>

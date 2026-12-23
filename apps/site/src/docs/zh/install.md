@@ -9,7 +9,7 @@ about: 装在电脑、NAS 或 Cloudflare 上
 
 ![Tupa 可以装在自己的电脑、家里的 NAS 或 Cloudflare 上](draw:places)
 
-以后可以搬家。三个地方运行的都是同一个 Tupa，对大多数人来说[几乎不花钱](docs:cost)。想先看看，可以[先试试演示](https://demo.tupa.one)。
+以后可以搬家。装在哪里都是同一个 Tupa，对大多数人来说[几乎不花钱](docs:cost)。想先看看，可以[先试试演示](https://demo.tupa.one)。
 
 ## 让 AI 来安装 {#ai}
 
@@ -85,7 +85,7 @@ node scripts/start.mjs cloudflare --worker tupa --apply
 
 ## 装在 AWS 上 {#aws}
 
-这种方式刚做好，还没有在真实的 AWS 账号里跑过。它会租一台小机器，[每月价格固定](docs:cost#aws)，另外需要一个你自己的域名。步骤写在 [AWS 指南](repo:docs/operate/aws.md)里。
+这种方式刚做好，还没有在真实的 AWS 账号里试过。它会租一台小机器，[每月价格固定](docs:cost#aws)，另外需要一个你自己的域名。步骤写在 [AWS 指南](repo:docs/operate/aws.md)里。
 
 ## 从外面连接 {#outside}
 

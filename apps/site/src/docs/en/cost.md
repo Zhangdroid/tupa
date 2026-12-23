@@ -14,7 +14,7 @@ about: What each place costs a month
 | Cloudflare                    | $0          | Nothing                              |
 | Mac mini, always on           | About $0.50 | Electricity                          |
 | NAS with two disks, always on | About $2    | Electricity                          |
-| AWS                           | About $8    | A small machine and its daily copies |
+| AWS, not yet tested           | About $8    | A small machine and its daily copies |
 
 There is no paid version of Tupa. The prices are those of the United States on December 22, 2026.
 
@@ -40,7 +40,7 @@ A [budget alert](https://developers.cloudflare.com/billing/manage/budget-alerts/
 
 Your own computer or NAS costs only its electricity, however much you keep. A Mac mini at rest uses about 4 watts and a NAS with two disks about 17, at 18.6 cents per kWh. [Tailscale](https://tailscale.com/pricing), which lets your phone reach it, is free for up to six people.
 
-Think of a second disk for [your copies](docs:backup).
+Keep [your backups](docs:backup) on a second disk.
 
 ## AWS {#aws}
 
@@ -54,7 +54,7 @@ The machine is $7 a month with 40 GB, and the daily copies add up to about a dol
 ## What fits today {#limits}
 
 - **On your own machine**, you can fill the disk except for the last 2 GB.
-- **On Cloudflare**, everybody together can keep 9 GB of files. That is enough for trips, tickets and receipts, but not for all your photos. For those, choose a machine at home, or let Cloudflare keep the files [at Backblaze](repo:docs/operate/file-stores.md): $0.28 a month for 50 GB, $1.32 for 200 GB and about $7 for 1 TB. That way is new too, and you choose it before you install.
+- **On Cloudflare**, everybody together can keep 9 GB of files. That is enough for trips, tickets and receipts, but not for all your photos. For those, choose a machine at home, or let Cloudflare keep the files [at Backblaze](repo:docs/operate/file-stores.md): $0.28 a month for 50 GB, $1.32 for 200 GB and about $7 for 1 TB. This way is new, and you choose it before you install.
 - **People you invite** get 200 MB each.
 
 ## The sources {#sources}

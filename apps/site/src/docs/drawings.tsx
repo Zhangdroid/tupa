@@ -90,13 +90,6 @@ const WAYS: Record<string, Way[]> = {
       { model: 'cloud', name: said('Cloudflare', 'Cloudflare') },
     ],
   ],
-  pair: [
-    [
-      { model: 'computer', name: said('Show the code', '电脑上显示二维码') },
-      said('scan', '扫一下'),
-      { model: 'phone', name: said('Signed in', '手机已登录') },
-    ],
-  ],
   offline: [
     [
       {
@@ -111,13 +104,13 @@ const WAYS: Record<string, Way[]> = {
   ask: [
     [
       { ...assistants, note: said('Asks for something', '想看一样东西') },
-      said('knocks', '敲门'),
+      said('asks', '请求'),
       {
         model: 'padlock',
         name: said('You decide', '你来决定'),
         note: said('Nothing is open at first', '一开始全都锁着'),
       },
-      said('only that', '只有这些'),
+      said('only what you allow', '只有你允许的'),
       { model: 'cabinet', name: said('Your data', '你的数据') },
     ],
   ],
@@ -140,8 +133,8 @@ const WAYS: Record<string, Way[]> = {
       said('one link', '一个链接'),
       {
         model: 'letter',
-        name: said('Your friends', '你的朋友'),
-        note: said('See this trip only', '只看得到这次旅行'),
+        name: said('A door for friends', '给朋友的门'),
+        note: said('It leads to this trip only', '只通向这次旅行'),
       },
     ],
   ],
@@ -150,7 +143,7 @@ const WAYS: Record<string, Way[]> = {
       { model: 'phone', name: said('Your question', '你的问题') },
       said('via your server', '经过你的服务器'),
       {
-        icon: 'cloud',
+        logos: true,
         name: said('Claude, OpenAI, DeepSeek', 'Claude、OpenAI、DeepSeek'),
         note: said('Gets it, with what it needs to answer', '收到问题和回答所需的内容'),
       },
@@ -169,7 +162,7 @@ const WAYS: Record<string, Way[]> = {
     [
       {
         model: 'cabinet',
-        name: said('One person', '一个人'),
+        name: said('Your data', '你的数据'),
         note: said('Trips, photos, files', '行程、照片、文件'),
       },
       said('Save', '保存'),
@@ -188,7 +181,7 @@ const WAYS: Record<string, Way[]> = {
       said('Back up', '备份'),
       {
         model: 'rack',
-        name: said('Another disk', '另一块硬盘'),
+        name: said('Another machine', '另一台机器'),
         note: said('For the day one breaks', '硬盘坏了也不怕'),
       },
     ],
@@ -357,7 +350,6 @@ const Front = ({ lang }: { lang: Lang }) => (
   <div className="front">
     <Shot name="home" alt={FRONT[lang][0]!} lang={lang} />
     <Shot name="trip-start" alt={FRONT[lang][1]!} lang={lang} />
-    <img src={suitcase} alt="" />
   </div>
 );
 

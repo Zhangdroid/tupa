@@ -13,48 +13,48 @@
   },
   "assistant-setup": {
     "en": {
-      "size": [358, 539],
+      "size": [358, 587],
       "frame": "piece",
       "marks": []
     },
     "zh": {
-      "size": [358, 502],
+      "size": [358, 521],
       "frame": "piece",
       "marks": []
     }
   },
   "connect": {
     "zh": {
-      "size": [390, 780],
+      "size": [390, 705],
       "frame": "phone",
-      "marks": [[0.0718, 0.2917, 0.2064, 0.2074]]
+      "marks": [[0.0718, 0.3227, 0.2064, 0.2295]]
     },
     "en": {
-      "size": [390, 780],
+      "size": [390, 764],
       "frame": "phone",
-      "marks": [[0.0718, 0.3205, 0.2064, 0.2307]]
+      "marks": [[0.0718, 0.3272, 0.2064, 0.2355]]
     }
   },
   "connected": {
     "en": {
       "size": [370, 220],
       "frame": "piece",
-      "marks": [[0.5531, 0.6162, 0.3442, 0.2272]]
+      "marks": [[0.5531, 0.6152, 0.3442, 0.2269]]
     },
     "zh": {
-      "size": [370, 204],
+      "size": [370, 213],
       "frame": "piece",
-      "marks": [[0.6378, 0.6139, 0.2595, 0.2454]]
+      "marks": [[0.6378, 0.587, 0.2595, 0.2346]]
     }
   },
   "data": {
     "zh": {
-      "size": [960, 720],
+      "size": [960, 556],
       "frame": "window",
       "marks": []
     },
     "en": {
-      "size": [960, 720],
+      "size": [960, 484],
       "frame": "window",
       "marks": []
     }
@@ -66,32 +66,32 @@
       "marks": [[0.025, 0.6266, 0.4646, 0.145]]
     },
     "en": {
-      "size": [960, 720],
+      "size": [960, 640],
       "frame": "window",
-      "marks": [[0.025, 0.6266, 0.4646, 0.1732]]
+      "marks": [[0.025, 0.705, 0.4646, 0.1948]]
     }
   },
   "home-address": {
     "zh": {
-      "size": [370, 341],
-      "frame": "piece",
+      "size": [370, 333],
+      "frame": "sheet",
       "marks": []
     },
     "en": {
-      "size": [370, 423],
-      "frame": "piece",
+      "size": [370, 415],
+      "frame": "sheet",
       "marks": []
     }
   },
   "home-code": {
     "zh": {
-      "size": [370, 433],
-      "frame": "piece",
+      "size": [370, 425],
+      "frame": "sheet",
       "marks": []
     },
     "en": {
-      "size": [370, 454],
-      "frame": "piece",
+      "size": [370, 446],
+      "frame": "sheet",
       "marks": []
     }
   },
@@ -133,36 +133,36 @@
   },
   "settings": {
     "zh": {
-      "size": [390, 780],
+      "size": [390, 776],
       "frame": "phone",
       "marks": []
     },
     "en": {
-      "size": [390, 780],
+      "size": [390, 738],
       "frame": "phone",
       "marks": []
     }
   },
   "setup": {
     "en": {
-      "size": [390, 844],
+      "size": [440, 956],
       "frame": "phone",
-      "marks": [[0.1077, 0.9135, 0.7846, 0.0592]]
+      "marks": [[0.0955, 0.8473, 0.8091, 0.0523]]
     },
     "zh": {
-      "size": [390, 844],
+      "size": [440, 956],
       "frame": "phone",
-      "marks": [[0.1077, 0.8601, 0.7846, 0.0592]]
+      "marks": [[0.0955, 0.8253, 0.8091, 0.0523]]
     }
   },
   "setup-codes": {
     "zh": {
-      "size": [390, 844],
+      "size": [440, 956],
       "frame": "phone",
       "marks": []
     },
     "en": {
-      "size": [390, 844],
+      "size": [440, 956],
       "frame": "phone",
       "marks": []
     }

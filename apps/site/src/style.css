@@ -286,7 +286,7 @@ html[data-logo='inside'] {
 }
 .after > *,
 .actions,
-.ask > * {
+.ask > div {
   opacity: var(--text, 1);
 }
 .after > p {
@@ -297,10 +297,12 @@ html[data-logo='inside'] {
   line-height: 1.55;
 }
 .ask {
+  margin: 22px -4px 0;
+}
+.ask > div {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin: 22px -4px 0;
 }
 .actions {
   display: flex;
@@ -308,7 +310,7 @@ html[data-logo='inside'] {
   margin-top: 34px;
 }
 .actions > *,
-[data-phase='1'] .ask > * {
+[data-phase='1'] .ask > div > * {
   pointer-events: auto;
 }
 .ask .t-button {
@@ -931,6 +933,8 @@ html[data-logo='inside'] {
   .ask {
     grid-row: 2;
     margin-top: 20px;
+  }
+  .ask > div {
     gap: 8px;
   }
   .ask .t-chip,
@@ -939,8 +943,8 @@ html[data-logo='inside'] {
     font-size: 14px;
   }
   /* One row, so the words stay below the door. A tap on the arch opens a brick here too. */
-  .ask > :nth-child(2),
-  .ask > :last-child {
+  .ask > div > :nth-child(2),
+  .ask > div > :last-child {
     display: none;
   }
   .caption {

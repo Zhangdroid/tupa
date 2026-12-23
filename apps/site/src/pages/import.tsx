@@ -1,4 +1,4 @@
-import { Button, Card, Ground, TextField } from '@tupa/controls';
+import { Button, Card, TextField } from '@tupa/controls';
 import { useEffect, useState } from 'react';
 import type { Lang } from '../content';
 import { docHref, homeHref } from '../address';
@@ -277,7 +277,6 @@ export const Import = ({ lang }: { lang: Lang }) => {
           </div>
           <div className="posted">
             <Model name="letter" />
-            <Ground light="50%" />
           </div>
         </>
       )}

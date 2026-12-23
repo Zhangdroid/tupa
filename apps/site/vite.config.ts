@@ -23,7 +23,10 @@ const writeDocs = (
     const start = name === 'index';
     const page = (start ? built : built.replaceAll('"./', '"../'))
       .replaceAll('Docs · Tupa', text(tab))
-      .replace(/(<meta\s+name="description"\s+content=")[^"]*/, (_, before) => before + text(about))
+      .replace(
+        /(<meta\s+(?:name="|property="og:)description"\s+content=")[^"]*/g,
+        (_, before) => before + text(about),
+      )
       .replaceAll('https://tupa.one/docs"', `https://tupa.one/docs${start ? '' : `/${name}`}"`)
       .replace('<!--page-->', () =>
         start ? html : html.replaceAll('="./assets/', '="../assets/'),
@@ -83,9 +86,21 @@ const written = (): Plugin => {
             if (!name) throw Error(`${from} is not in the build.`);
             return name;
           });
-        writeDocs(bundle, writer.writeDocs(named), (fileName, source) =>
+        const docs = writer.writeDocs(named);
+        writeDocs(bundle, docs, (fileName, source) =>
           this.emitFile({ type: 'asset', fileName, source }),
         );
+        // For search engines. A link that was made for one person, and a lost one, are not in it.
+        const pages = ['', ...PAGES.filter((page) => !['docs', 'i', '404'].includes(page))];
+        const guides = docs.map(({ name }) => (name === 'index' ? 'docs' : `docs/${name}`));
+        const places = [...pages, ...guides]
+          .map((page) => `<url><loc>https://tupa.one/${page}</loc></url>`)
+          .join('\n');
+        this.emitFile({
+          type: 'asset',
+          fileName: 'sitemap.xml',
+          source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${places}\n</urlset>\n`,
+        });
         // What a person hands to their AI. The guide in the repository is the only copy.
         this.emitFile({
           type: 'asset',

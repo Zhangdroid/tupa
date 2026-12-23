@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { Lang } from '../content';
 import type { Picture } from './markdown';
 import taken from './shots/shots.json';
@@ -23,7 +24,7 @@ export const Shot = ({ name, alt, lang }: Picture & { lang: Lang }) => {
   const file = (scheme: string) => files[`./shots/${name}.${lang}.${scheme}.webp`];
   return (
     <span className="shot" data-frame={shot.frame}>
-      <span>
+      <span style={{ '--shape': width! / height! } as CSSProperties}>
         <picture>
           {file('dark') && <source media="(prefers-color-scheme: dark)" srcSet={file('dark')} />}
           <img src={file('light')} alt={alt} width={width} height={height} loading="lazy" />

@@ -19,8 +19,6 @@ You sign in once, and every Tupa app in that browser knows you. Signing out ends
 
 ## Bring your phone {#phone}
 
-![The computer shows a code, the phone scans it and is signed in](draw:pair)
-
 1. ![The start page of the server. The button Show code is marked](shot:home-tools) **On your computer**, choose **Show code** on the start page of your server.
 2. ![A QR code that works once, for three minutes](shot:home-code) **On your phone**, point the camera at it and open the link. Tap **Sign in here**, and you are in. The code works once, for three minutes.
 

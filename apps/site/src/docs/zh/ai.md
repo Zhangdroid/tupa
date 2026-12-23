@@ -1,6 +1,5 @@
 ---
-name: 连接 Claude 或 ChatGPT
-short: Claude 和 ChatGPT
+name: Claude 和 ChatGPT
 title: 你的 AI， | 只拿*你给的钥匙*
 lead: 让 *Claude 或 ChatGPT* 读取你选的内容，并在你同意后写进 *Trip*。
 thing: padlock

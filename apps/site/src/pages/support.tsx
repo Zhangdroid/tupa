@@ -5,7 +5,7 @@ import { Mail, type Text } from './kit';
 const en: Text = {
   tab: 'Support · Tupa',
   title: ['Need a hand?', '*Write to us.*'],
-  lead: 'Send a question, a problem or an idea to *support@tupa.one*. A person reads *every message*.',
+  lead: 'Send a question, a problem or an idea. A person reads *every message*.',
   brief: {
     title: 'Before you write',
     points: [
@@ -36,8 +36,8 @@ const en: Text = {
         <p>
           On your own server, with a copy in each app. The first Trip app for iPhone has no server
           and keeps it on your device and in your iCloud. The{' '}
-          <a href={pageHref('privacy')}>privacy policy</a> lists every service that is asked for
-          something.
+          <a href={pageHref('privacy')}>privacy policy</a> lists every outside service that Tupa
+          uses.
         </p>
       ),
     },

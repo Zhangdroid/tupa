@@ -257,10 +257,11 @@ export class WindowWall implements Scene {
       const x = (col + 0.5) * cell.w + this.at[row]!;
       const seen = x - Math.floor((x + cell.w) / wide) * wide;
       const pass = seen / cell.w + row * 0.7 - wave;
-      /* The first window stays lit. A wave goes over the others, and some of them stay lit too. */
+      /* The first app is there, so its window stays lit. A wave goes over the others and leaves no
+         more than embers, because they are ideas. */
       const some = 0.62 + 0.38 * Math.sin(this.seen * 0.23 + i * 2.4);
-      const stays = (i * 7) % 11 < 5 ? step(0.35, 0.75, some) * 0.86 : 0;
-      let to = i === 0 ? 1 : pass > 0 ? 0.02 : Math.max(step(-3, -2, pass), stays, 0.03);
+      const stays = (i * 7) % 11 < 5 ? step(0.35, 0.75, some) * 0.2 : 0;
+      let to = i === 0 ? 1 : pass > 0 ? 0.02 : Math.max(step(-3, -2, pass) * 0.5, stays, 0.03);
       if (this.pointer) {
         const near = this.pointer.x - seen;
         const dx = (near - Math.round(near / wide) * wide) / cell.w;

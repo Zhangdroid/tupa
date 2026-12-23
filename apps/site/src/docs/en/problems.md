@@ -1,9 +1,7 @@
 ---
-name: When something doesn’t work
-short: Fix a problem
+name: Fix a problem
 title: Something | *doesn’t work?*
-lead: Start with *what you see*. Most things have *one cause*.
-thing: cloud
+lead: Start with *what you see*. Most problems have *one simple cause*.
 about: The usual problems and what helps
 ---
 
@@ -50,7 +48,7 @@ Without a passkey, a recovery code or a device that is still signed in, nobody c
 
 ## My changes don’t arrive {#sync}
 
-The settings of each app say how it stands. While it says **Offline**, your changes are kept on the device. Don’t clear the website data and don’t sign out until it says **Synced**.
+The settings of each app show whether everything has arrived. While they say **Offline**, your changes are kept on the device. Don’t clear the website data and don’t sign out until they say **Synced**.
 
 ## Claude or ChatGPT doesn’t connect {#ai}
 

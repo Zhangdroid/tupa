@@ -15,9 +15,9 @@ Open **Your data** on the start page of your server. Everything is sorted by kin
 - what is in it, and the original record behind it
 - everyone who can open it, what they may do and until when
 
-Hold **Hold to end** beside someone to take their access away at once.
+Press and hold **Hold to end** next to a person or an app, and their access ends at once.
 
-**People** shows only what you share with someone. **AI and apps** shows what a connected assistant can open.
+**Shared** shows only what other people can open. **AI and apps** shows what a connected assistant can open.
 
 ## Add photos and files {#add}
 

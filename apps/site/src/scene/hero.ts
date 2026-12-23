@@ -525,7 +525,9 @@ export class Hero implements Scene {
         const tx = lerp(-0.84, 0.84, rnd()) * (tall ? 0.76 : 1);
         const ty = lerp(-0.86, 0.74, rnd());
         const td = front ? lerp(4.6, 5.6, rnd()) : lerp(9, 12, rnd());
-        if (tall ? ty < (front ? 0.02 : -0.1) : tx < (front ? 0.04 : -0.1) && Math.abs(ty) < 0.58)
+        if (
+          tall ? ty < (front ? 0.02 : -0.1) : tx < (front ? 0.04 : -0.1) && ty > -0.76 && ty < 0.58
+        )
           continue;
         const room = placed.reduce(
           (least, o) => Math.min(least, Math.hypot((tx - o.x) * (fy / fx), (ty - o.y) * 1.5)),

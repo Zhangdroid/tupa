@@ -4,8 +4,6 @@ import type { Plugin } from 'vite-plus';
 /** One page of the docs, as written in `en` or `zh`. */
 export interface Doc {
   name: string;
-  /** For the list of pages, where the name is too long. */
-  short?: string;
   title: string[];
   lead: string;
   about: string;
@@ -131,7 +129,6 @@ export const read = (source: string, file: string): Doc => {
   }
   return {
     name: said['name']!,
-    ...(said['short'] && { short: said['short'] }),
     title: said['title']!.split(' | '),
     lead: said['lead']!,
     about: said['about']!,

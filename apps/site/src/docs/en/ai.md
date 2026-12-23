@@ -1,6 +1,5 @@
 ---
-name: Connect Claude or ChatGPT
-short: Claude and ChatGPT
+name: Claude and ChatGPT
 title: Your AI, | with *the keys you give it*
 lead: Let *Claude or ChatGPT* read what you choose, and write into *Trip* after you agree.
 thing: padlock
@@ -19,7 +18,7 @@ TUPA_ORIGIN=https://tupa.example.com
 TUPA_CONNECT_PAGE=https://tupa.example.com/connect
 ```
 
-On a computer or NAS they go into the file `.env`, and count after a restart. If you installed on Cloudflare with [our steps](docs:install#cloudflare), it is on already.
+On a computer or NAS put them into the file `.env` and restart Tupa. If you installed on Cloudflare with [our steps](docs:install#cloudflare), it is on already.
 
 ## Connect Claude {#claude}
 

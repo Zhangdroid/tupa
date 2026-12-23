@@ -2,7 +2,7 @@
 name: Ask inside the apps
 title: Ask *Tupa* | about *your own life*
 lead: An assistant that knows *what you keep*. You choose the model, and it writes *nothing* before you agree.
-thing: computer
+thing: phone
 about: The assistant in every web app, with your own key or a small free model
 ---
 

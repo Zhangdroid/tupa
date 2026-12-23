@@ -36,7 +36,7 @@ They see that one trip and nothing else of yours. Earlier versions stay with you
 
 ## End it {#end}
 
-In the people of the trip, choose someone and then **Remove from trip**. The trip disappears from their apps, and all its links stop working. What they added stays in the trip. A copy that they already made can’t be taken back.
+Open the people of the trip, choose a person, and then **Remove from trip**. The trip disappears from their apps, and all its links stop working. What they added stays in the trip. A copy that they already made can’t be taken back.
 
 ## People on your server {#people}
 

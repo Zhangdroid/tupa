@@ -85,6 +85,8 @@ export default {
     }
     const { origin, pathname } = url;
     if (EARLIER.test(pathname)) return env.EARLIER.fetch(request);
+    // What people type, or shorten a link to.
+    if (pathname === '/install') return Response.redirect(`${origin}/docs/install`, 302);
     if (pathname === '/setup') return Response.redirect(`${origin}/setup.md`, 302);
 
     const response = await (pathname === '/apps'
