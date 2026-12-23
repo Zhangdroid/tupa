@@ -4,6 +4,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -16,6 +17,7 @@ import one.tupa.records.RecordStore
 import one.tupa.time.ComputerPatterns
 import one.tupa.time.Days
 import one.tupa.time.clock
+import one.tupa.time.day
 import one.tupa.world.Spots
 
 internal fun formats(language: String, halfDays: Boolean = false) =
@@ -233,6 +235,11 @@ class TripTest {
       val shared = plan.stops.firstNotNullOf { it.details.people }
       assertTrue(shared.all { id -> plan.trip.people.any { it.id == id } })
       assertEquals(7, sampleWeather("JP", now)?.days?.size)
+      val today = now.day(ZoneOffset.UTC)
+      assertEquals(
+        listOf("Forecast", "Usual", "Measured"),
+        listOf(1L, 60L, -60L).map { sampleDay(today.plusDays(it), "JP", now)?.kind?.name },
+      )
     }
   }
 

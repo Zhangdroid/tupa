@@ -104,6 +104,28 @@ data class WorldWeather(
   )
 }
 
+/** Days that a forecast does not reach. */
+@Serializable
+data class WorldWeatherDays(val days: List<Day>) {
+  @Serializable
+  enum class Kind {
+    @SerialName("forecast") Forecast,
+    /** How a day was. */
+    @SerialName("measured") Measured,
+    /** What the last years brought at this time of the year. Never show it as a forecast. */
+    @SerialName("usual") Usual,
+  }
+
+  @Serializable
+  data class Day(
+    val day: one.tupa.time.Day,
+    val high: Double,
+    val low: Double,
+    val condition: WeatherCondition,
+    val kind: Kind,
+  )
+}
+
 /** Somewhere that the map service of the server knows. */
 @Serializable
 data class WorldPlace(

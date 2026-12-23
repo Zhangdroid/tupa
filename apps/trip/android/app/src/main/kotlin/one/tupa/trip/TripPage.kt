@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
@@ -113,6 +114,7 @@ import one.tupa.trip.TripPlan
 import one.tupa.trip.brief
 import one.tupa.trip.whereabouts
 import one.tupa.world.WorldWeather
+import one.tupa.world.WorldWeatherDays
 
 /** The columns of a day: times, the marks on a line, and the names, like the board of a station. */
 private object Board {
@@ -139,6 +141,7 @@ fun TripPage(
   val scroll = rememberScrollState()
   val shade = Tupa.colors.shade
   val weather = weatherOf(trip, plan.whereabouts(now))
+  val days = dayWeatherOf(plan, now)
   var sheet by remember { mutableStateOf<TripSheet?>(null) }
   val view = { stop: Stop -> sheet = TripSheet.View(stop.id) }
   val add =
@@ -187,7 +190,7 @@ fun TripPage(
       // During a trip, today matters more than the whole way.
       val isOn = trip.phase is Phase.Now
       if (!isOn) MapCard(plan, Modifier.arrives(7), onMap)
-      Stream(plan, now, weather, view, add, { sheet = TripSheet.EditTrip }.takeUnless { trip.readOnly })
+      Stream(plan, now, days, view, add, { sheet = TripSheet.EditTrip }.takeUnless { trip.readOnly })
       if (isOn) MapCard(plan, Modifier.arrives(12), onMap)
       Column(
         Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 12.dp),
@@ -195,6 +198,16 @@ fun TripPage(
         Alignment.CenterHorizontally,
       ) {
         SyncNote(sync, align = TextAlign.Center)
+        // The last day is the one furthest away.
+        if (plan.days.lastOrNull()?.let { days[it.day] }?.kind == WorldWeatherDays.Kind.Usual) {
+          Text(
+            LocalFormats.current.t("trip.usualNote"),
+            // No single letter stands alone on the last line.
+            style =
+              tupaText(13, color = Tupa.colors.muted)
+                .copy(textAlign = TextAlign.Center, lineBreak = LineBreak.Heading),
+          )
+        }
         if (trip.assetId == null) trip.photo?.let { PhotoCredit(it) }
       }
     }
@@ -379,7 +392,7 @@ private fun First(plan: TripPlan, now: Instant, onOpen: (Stop) -> Unit) {
 private fun Stream(
   plan: TripPlan,
   now: Instant,
-  weather: WorldWeather?,
+  weather: Map<LocalDate, WorldWeatherDays.Day>,
   onOpen: (Stop) -> Unit,
   /** Adds a plan at a free time. Null when nothing can be changed. */
   onAdd: ((LocalDate, LocalTime?) -> Unit)?,
@@ -445,13 +458,13 @@ private fun DayCard(
   plan: TripPlan,
   date: TripPlan.Date,
   now: Instant,
-  weather: WorldWeather?,
+  weather: Map<LocalDate, WorldWeatherDays.Day>,
   onOpen: (Stop) -> Unit,
   onAdd: ((LocalDate, LocalTime?) -> Unit)?,
 ) {
   val formats = LocalFormats.current
   Card(padding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
-    DayHead(plan, date.day, now, weather?.days?.find { it.day == date.day })
+    DayHead(plan, date.day, now, weather[date.day])
     val nights = plan.nights(date.day)
     val isFree = date.stops.isEmpty() && onAdd != null && date.day >= now.day(plan.trip.timeZone)
     if (date.stops.isEmpty() && nights.isEmpty() && !isFree) return@Card
@@ -494,7 +507,7 @@ private fun DayHead(
   plan: TripPlan,
   day: LocalDate,
   now: Instant,
-  forecast: WorldWeather.Forecast?,
+  weather: WorldWeatherDays.Day?,
 ) {
   val formats = LocalFormats.current
   val first = plan.trip.details.startDay
@@ -525,12 +538,18 @@ private fun DayHead(
         style = tupaText(14, color = Tupa.colors.muted),
       )
     }
-    if (forecast != null) {
-      val (emoji, move) = skyOf(forecast.condition, daylight = true)
-      Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Living(emoji, move, tupaText(17))
-        Degrees(forecast.high, tupaText(17))
-        Text(degrees(forecast.low), style = tupaText(17, color = Tupa.colors.muted, digits = true))
+    if (weather != null) {
+      val (emoji, move) = skyOf(weather.condition, daylight = true)
+      Column(horizontalAlignment = Alignment.End) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+          Living(emoji, move, tupaText(17))
+          Degrees(weather.high, tupaText(17))
+          Text(degrees(weather.low), style = tupaText(17, color = Tupa.colors.muted, digits = true))
+        }
+        // What the time of the year brings is no forecast, so it says so.
+        if (weather.kind == WorldWeatherDays.Kind.Usual) {
+          Text(formats.t("trip.usual"), style = tupaText(13, color = Tupa.colors.muted))
+        }
       }
     }
   }
