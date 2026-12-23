@@ -408,17 +408,17 @@ html[data-below] .pin {
   border-radius: 13.5% / 6.75%;
 }
 /* The film plays below the picture of its end. */
-.phone img {
+.phone video + img {
   position: relative;
   z-index: 1;
 }
-.phone video {
+.phone :is(video, img:first-child) {
   position: absolute;
   inset: 7px;
   width: calc(100% - 14px);
   height: calc(100% - 14px);
 }
-.phone:is([data-film='before'], [data-film='on']) img {
+.phone:is([data-film='before'], [data-film='on']) video + img {
   opacity: 0;
 }
 .plot {

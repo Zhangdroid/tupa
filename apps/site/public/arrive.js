@@ -12,6 +12,7 @@
     const isPart = ['#what', '#home', '#agents', '#apps', '#start'].includes(location.hash);
     if (kept === null ? isPart : kept !== '0') {
       html.dataset.below = kept ?? '';
+      html.dataset.inside = '';
       html.dataset.theme = 'light';
       delete html.dataset.dusk;
     }

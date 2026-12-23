@@ -49,8 +49,6 @@ interface Things {
   card: HTMLElement;
   /** Someone adds a plan. */
   film: HTMLVideoElement;
-  /** How that begins. */
-  first: string;
   /** Two talks about it with an AI. */
   talks: HTMLElement;
   house: HTMLElement;
@@ -167,7 +165,7 @@ export class Story {
   private stage = 0;
 
   constructor(private readonly on: Things) {
-    const { section, film, first, talks, house } = on;
+    const { section, film, talks, house } = on;
     section.dataset.story = '';
     this.stageElement = section.firstElementChild as HTMLElement;
     this.reel = new Reel(film);
@@ -181,7 +179,10 @@ export class Story {
     this.watcher = new ResizeObserver(() => {
       this.measure();
       this.at = -1;
-      this.wake();
+      // At once, because the next frame would show all of it at the end first.
+      this.last = performance.now();
+      cancelAnimationFrame(this.frame);
+      this.tick(this.last);
     });
     this.watcher.observe(this.stageElement);
     // The graphics card gets to know the pictures before anyone sees them.
@@ -190,7 +191,6 @@ export class Story {
         if (!entry?.isIntersecting) return;
         this.near.disconnect();
         for (const picture of this.pictures) picture.loading = 'eager';
-        film.poster = first;
         void this.reel.load(film.dataset.src!);
         try {
           this.pour = new Pour(on.canvas, GRAINS[innerWidth < 700 ? 1 : 0]);

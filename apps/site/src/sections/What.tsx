@@ -59,7 +59,6 @@ export const What = () => {
         canvas: canvas.current!,
         card: card.current!,
         film: video.current!,
-        first,
         talks: talks.current!,
         house: house.frame.current!,
         plan,
@@ -75,9 +74,11 @@ export const What = () => {
       fits.removeEventListener('change', onChange);
       story?.dispose();
     };
-  }, [plan, first, house.frame]);
+  }, [plan, house.frame]);
   const pictures = [
     <span key="app" className="phone">
+      {/* Under the film, so the screen is never empty while that loads. */}
+      <img src={first} alt="" width="640" height="1280" loading="lazy" />
       <video
         ref={video}
         data-src={film}
