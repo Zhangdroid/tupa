@@ -5,6 +5,7 @@
 //   pnpm check:flows                       every flow of every app, without a film
 //   pnpm check:flows trip/new-trip         one flow
 //   pnpm check:flows trip --film /tmp/films
+//   pnpm check:flows trip --clock 2026-12-23T16:00Z   at another time, without those that need a server
 import {
   existsSync,
   mkdirSync,
@@ -20,7 +21,7 @@ import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 import { parseAllDocuments } from 'yaml';
 import { assistant } from './assistant.mjs';
-import { abilities, harmless, notice, standIns, withoutDrawing } from './abilities.mjs';
+import { abilities, harmless, notice, setClock, standIns, withoutDrawing } from './abilities.mjs';
 import { findBrowser } from './browser.mjs';
 import { serveApps, startServer } from './serve.mjs';
 
@@ -29,11 +30,15 @@ const { values, positionals } = parseArgs({
   options: {
     film: { type: 'string' },
     plain: { type: 'boolean' },
+    clock: { type: 'string' },
     root: { type: 'string', default: 'dist/demo' },
   },
 });
 // Reading a photo in one flow can hold up the other for seconds, on a computer without a graphics card.
 const patience = 20_000;
+
+const clock = Date.parse(values.clock ?? '');
+if (values.clock && !clock) throw Error('--clock needs a time such as 2026-12-23T16:00Z.');
 
 const template = 'scripts/new-app/template';
 const places = new Map(
@@ -67,9 +72,12 @@ const flows = [...places].flatMap(([app, place]) => {
       };
     });
 });
-const chosen = positionals.length
-  ? flows.filter(({ app, id }) => positionals.includes(app) || positionals.includes(id))
-  : flows;
+const chosen = flows.filter(
+  ({ app, id, tags }) =>
+    (!positionals.length || positionals.includes(app) || positionals.includes(id)) &&
+    // The server would still go by the real time.
+    !(values.clock && tags.includes('server')),
+);
 if (!chosen.length) throw Error('No such flow.');
 
 /** Maestro compares the whole text and ignores its case. */
@@ -370,6 +378,7 @@ async function play({ app, id, name, steps, folder: from, tags }) {
         );
     });
     await page.exposeFunction('tupaUsed', (ability) => used.add(`${app} ${ability}`));
+    if (values.clock) await page.addInitScript(setClock, clock);
     await page.addInitScript(standIns);
     // Only a film shows how it looks, and drawing it takes long without a graphics card.
     if (!folder || values.plain) await page.addInitScript(withoutDrawing);
@@ -445,7 +454,7 @@ await browser.close();
 demo.close();
 // A test browser lacks some abilities and refuses others, so a feature that needs one can be missing
 // or broken without anyone noticing. Therefore each one that an app uses needs a flow.
-if (!positionals.length)
+if (!positionals.length && !values.clock)
   for (const [app, place] of places)
     for (const [ability, inSource] of Object.entries(abilities))
       if (!used.has(`${app} ${ability}`) && uses(join(place, 'src'), inSource)) {
