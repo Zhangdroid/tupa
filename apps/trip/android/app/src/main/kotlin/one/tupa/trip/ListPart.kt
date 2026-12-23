@@ -60,6 +60,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import one.tupa.app.Living
+import one.tupa.app.LocalNotices
 import one.tupa.app.Move
 import one.tupa.design.Card
 import one.tupa.design.Icon

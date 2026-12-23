@@ -51,6 +51,7 @@ import one.tupa.app.Brand
 import one.tupa.app.Degrees
 import one.tupa.app.Faces
 import one.tupa.app.Living
+import one.tupa.app.LocalNotices
 import one.tupa.app.SyncNote
 import one.tupa.app.SystemBars
 import one.tupa.app.skyOf

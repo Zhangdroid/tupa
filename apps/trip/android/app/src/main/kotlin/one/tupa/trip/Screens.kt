@@ -38,16 +38,16 @@ import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.withTimeoutOrNull
+import one.tupa.app.LocalNotices
 import one.tupa.app.LocalSession
 import one.tupa.app.LocalSpeech
 import one.tupa.app.SettingsSheet
-import one.tupa.design.Notices
 import one.tupa.design.Smooth
 import one.tupa.design.Tupa
 import one.tupa.records.RecordStore
+import one.tupa.records.text
 import one.tupa.trip.Formats
 import one.tupa.trip.Phase
-import one.tupa.records.text
 import one.tupa.trip.Trip
 import one.tupa.trip.TripPlan
 import one.tupa.trip.Viewer
@@ -99,7 +99,7 @@ fun TripScreens(
       if (map) add(MapKey(trip))
     }
   }
-  val notices = remember { Notices() }
+  val notices = LocalNotices.current
   LaunchedEffect(entered, store) {
     val (zone, label) = entered ?: return@LaunchedEffect
     store.sync()
@@ -143,7 +143,6 @@ fun TripScreens(
 
   CompositionLocalProvider(
     LocalFormats provides remember(speech) { Formats(speech.days) },
-    LocalNotices provides notices,
   ) {
     SharedTransitionLayout {
       CompositionLocalProvider(LocalShared provides this.takeUnless { calm }) {

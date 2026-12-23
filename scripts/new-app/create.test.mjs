@@ -25,7 +25,7 @@ void test('makes an app under its own name', () => {
   assert.match(read('ios/Reading/zh-Hans.lproj/InfoPlist.strings'), /DisplayName = "阅读"/);
   for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
     assert.doesNotMatch(entry.name, /Sample\b|SampleApp/);
-    if (!entry.isFile() || /\.png$|^Samples\.swift$/.test(entry.name)) continue;
+    if (!entry.isFile() || /\.(png|jar)$|^Samples\.(swift|kt)$/.test(entry.name)) continue;
     const text = readFileSync(join(entry.parentPath, entry.name), 'utf8');
     // Samples, and records marked with `sample`, keep their name.
     assert.doesNotMatch(text, /['"/.]sample['"/.]|\bSample\b|示例/, entry.name);
@@ -45,6 +45,27 @@ void test('gives the iPhone app a name that code can use', () => {
     if (path !== '../shared') assert.match(path, /^\.\.\/\.\.\/\.\.\/(packages|design)\//);
   const icon = 'ios/DailyNotes/Assets.xcassets/AppIcon.appiconset/icon.png';
   assert.equal(readFileSync(join(folder, icon)).subarray(1, 4).toString(), 'PNG');
+});
+
+void test('gives the Android app a name that Android can use', () => {
+  const folder = createApp({ path: 'day-book', name: 'Day Book', zh: '日记', apps });
+  const read = (file) => readFileSync(join(folder, 'android', file), 'utf8');
+  assert.match(read('app/build.gradle.kts'), /applicationId = "one\.tupa\.daybook"/);
+  assert.match(read('app/src/main/res/values/strings.xml'), />Day Book</);
+  assert.match(read('app/src/main/res/values-b+zh+Hans/strings.xml'), />日记</);
+  assert.match(read('app/src/main/kotlin/one/tupa/daybook/MainActivity.kt'), /class DayBookApp/);
+  const model = read('core/src/main/kotlin/one/tupa/daybook/Model.kt');
+  assert.match(model, /^package one\.tupa\.daybook$/m);
+  // The records keep the names that they have on the web and on the iPhone.
+  assert.match(model, /"app\.day-book\.item"/);
+  assert.match(model, /"day-book\/messages"/);
+  assert.match(read('core/build.gradle.kts'), /into\("day-book"\)/);
+  const settings = read('settings.gradle.kts');
+  assert.match(settings, /project\(":day-book-core"\)/);
+  assert.match(settings, /file\("\.\.\/\.\.\/\.\.\/\$folder"\)/);
+  const jar = 'gradle/wrapper/gradle-wrapper.jar';
+  const template = new URL('template/android/' + jar, import.meta.url);
+  assert.deepEqual(readFileSync(join(folder, 'android', jar)), readFileSync(template));
 });
 
 void test('refuses names that would not work', () => {
