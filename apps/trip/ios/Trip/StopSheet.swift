@@ -152,7 +152,7 @@ struct StopSheet: View {
     Button(title, action: action)
       .font(tupaFont(16, .semibold, relativeTo: .callout))
       .frame(maxWidth: .infinity, minHeight: TupaTokens.Size.control + 4)
-      .glassEffect(.regular.interactive(), in: .capsule).contentShape(.capsule)
+      .onGlass(.regular.interactive(), in: .capsule).contentShape(.capsule)
   }
   private func small(_ text: String) -> some View {
     Text(text).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)

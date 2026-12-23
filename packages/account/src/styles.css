@@ -32,6 +32,8 @@
 @media (min-width: 860px) {
   .ta-page[data-artwork] .ta-middle {
     grid-template-columns: minmax(0, 1fr) minmax(400px, 1fr);
+    /* The picture stands on the line at the end of the page, however short the form is. */
+    align-content: stretch;
     align-items: center;
     gap: 24px;
     padding: 0 32px;
@@ -187,7 +189,7 @@
       t-face-nod 0.7s ease-in-out;
   }
 }
-.ta-account .ta-person-form > .t-avatar {
+.ta-person-form.ta-person-form > .t-avatar {
   justify-self: center;
   width: 128px;
   height: 128px;
@@ -381,8 +383,13 @@
   width: 28px;
   height: 28px;
 }
-.ta-row .t-lit {
-  transition: fill 0.5s ease-out;
+.ta-row :is(.t-lit, .t-lamp) {
+  transition:
+    fill 0.5s ease-out,
+    opacity 0.5s ease-out;
+}
+.ta-row:not([data-lit]) {
+  --t-lamp: 0;
 }
 .ta-row:not([data-lit]) .t-lit {
   fill: color-mix(in srgb, currentColor 72%, var(--t-page));
@@ -412,10 +419,10 @@
   flex: none;
   width: 178px;
 }
-.ta-details .ta-row > .t-button {
+:is(.ta-details, .ta-window-body) .ta-row > .t-button {
   padding: 0 16px;
 }
-.ta-details ul {
+:is(.ta-details, .ta-window-body) ul {
   display: grid;
   gap: 10px;
   margin: 0;
@@ -674,6 +681,45 @@
 }
 .ta-fold > h2 > [aria-expanded='true'] > .t-icon:last-child {
   rotate: 180deg;
+}
+/* What is behind a window of the wall, in the room below it. */
+.ta-window-body {
+  display: grid;
+  gap: 10px;
+  animation: ta-arrive 0.5s var(--t-ease-out);
+}
+/* The person looks out of the window: the head stands on its sill. */
+.ta-resident .t-avatar {
+  width: min(84%, 132px);
+  height: auto;
+  aspect-ratio: 1;
+  margin-bottom: 10px;
+}
+.ta-resident .t-avatar[data-shows='face'] {
+  margin-bottom: -6px;
+  border-radius: 0;
+  background: none;
+}
+.ta-resident .t-avatar[data-shows='face'] > span {
+  font-size: 82cqw;
+}
+.ta-resident .t-band .t-icon {
+  width: 16px;
+  height: 16px;
+}
+.ta-resident .t-band {
+  font-size: 18px;
+}
+.ta-resident .t-band > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+@media (hover: hover) {
+  .ta-resident:hover .t-avatar > span {
+    animation: t-face-nod 0.7s ease-in-out;
+  }
 }
 /* In line with the words above it. */
 .ta-fold-body {

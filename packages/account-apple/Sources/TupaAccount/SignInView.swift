@@ -36,7 +36,7 @@
     /// so artwork can also stand behind it.
     public init(
       app: String,
-      guide: URL = URL(string: "https://github.com/Zhangdroid/tupa#run-it")!,
+      guide: URL = URL(string: "https://tupa.one/docs/install")!,
       @ViewBuilder artwork: () -> Artwork
     ) {
       self.app = app

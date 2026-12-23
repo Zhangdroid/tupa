@@ -98,6 +98,28 @@ small {
   border-radius: 10px;
 }
 
+/* Where nothing passes below it, the logo stays, and only its word goes. */
+@media (min-width: 1330px) {
+  .logo {
+    position: fixed;
+  }
+  @supports (animation-timeline: scroll()) {
+    .logo span {
+      animation-name: word-goes;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll();
+      animation-range: 20px 90px;
+    }
+  }
+}
+@keyframes word-goes {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 /* ---------- results ---------- */
 .mark {
   flex: none;
@@ -307,8 +329,44 @@ small {
   grid-template-columns: 300px minmax(0, 1fr);
   gap: 8px 32px;
 }
-.beside .t-heading {
-  padding-top: 13px;
+:is(.beside, .kind) .t-heading {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  align-content: start;
+}
+:is(.beside, .kind) .t-niche {
+  width: 40px;
+  height: 44px;
+  padding-bottom: 7px;
+}
+.kind {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 8px 32px;
+  align-items: center;
+  padding: 18px 0;
+  border-top: 1px solid var(--t-line);
+}
+.page > p + .kind {
+  margin-top: 28px;
+}
+.kind ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.page .kind a {
+  display: block;
+  padding: 7px 14px;
+  border-radius: 14px;
+  background: var(--t-surface-soft);
+  text-decoration: none;
+  transition: background 0.2s;
+}
+.page .kind a:hover {
+  background: var(--t-recess);
 }
 .drawn {
   margin-top: 36px;
@@ -542,15 +600,38 @@ code {
 
 /* ---------- the first page ---------- */
 .hero {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 540px);
-  gap: clamp(32px, 4vw, 64px);
-  padding-top: clamp(112px, 9.5vw, 148px);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 600px);
+  gap: 0 clamp(56px, 7vw, 112px);
+  padding-top: clamp(96px, 8vw, 116px);
+  align-items: end;
 }
 .hero .page {
+  align-self: center;
   width: auto;
-  padding-top: clamp(20px, 4vw, 64px);
+  padding-top: 0;
+}
+.hero .t-ground {
+  grid-column: 1 / -1;
+}
+.wall {
+  position: relative;
+  padding: 16px 8px 0;
+}
+.wall .t-arches {
+  --across: 4;
+  --tall: clamp(64px, 9.4vh, 104px);
+  gap: 14px 4px;
+}
+.wall .t-band {
+  min-height: 42px;
+  font-size: 13.5px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.wall a {
+  text-decoration: none;
 }
 .actions {
   display: flex;
@@ -563,14 +644,18 @@ code {
 }
 .try {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 620px);
+  gap: 32px clamp(40px, 6vw, 96px);
+  align-items: start;
   /* What it answers may be long. The page below stays where it is. */
   min-height: 640px;
-  align-content: start;
 }
-.try > p,
+.try .t-lead {
+  margin: 16px 0 28px;
+}
+.try .t-segmented {
+  max-width: 420px;
+}
 .console > p {
   color: var(--t-muted);
   font-size: 15px;
@@ -846,77 +931,19 @@ code {
 }
 .side {
   position: sticky;
-  top: 92px;
-  max-height: calc(100svh - 104px);
-  margin-top: clamp(100px, 9.6vw, 142px);
-  padding: 0 8px 24px 0;
-  overflow: auto;
+  top: 84px;
+  max-height: calc(100svh - 84px);
+  margin-top: clamp(92px, 9vw, 134px);
+  /* Its light and the ring of the keyboard reach over the edge. */
+  margin-inline: -12px;
+  padding: 8px 12px 40px;
+  overflow: hidden auto;
   overscroll-behavior: none;
-  scrollbar-width: thin;
-  font-size: 15.5px;
-  line-height: 1.4;
+  scrollbar-width: none;
+  mask-image: linear-gradient(#0000, #000 8px calc(100% - 40px), #0000);
 }
-.side :is(a, button) {
-  display: flex;
-  width: 100%;
-  min-height: 34px;
-  padding: 6px 12px;
-  border-radius: 12px;
-  color: var(--t-muted);
-  text-align: left;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-  transition:
-    background 0.2s,
-    color 0.2s;
-}
-.side > ul > li > :is(a, button) {
-  gap: 8px;
-  padding-left: 6px;
-  color: var(--t-ink);
-  font-weight: 640;
-}
-.side :is(a, button):hover {
-  color: var(--t-ink);
-}
-.side [aria-current] {
-  color: var(--t-ink);
-  background: light-dark(
-    var(--t-recess),
-    var(--t-surface-soft)
-  ); /* design: a lit place in the dark */
-}
-.side svg {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  margin-top: 4px;
-  color: var(--t-muted);
-  transition: rotate 0.32s var(--quick);
-}
-.side [data-open] > :is(a, button) svg {
-  rotate: 90deg;
-}
-/* A group opens downwards, and what follows glides along. */
-.side li > div {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition:
-    grid-template-rows 0.36s var(--quick),
-    opacity 0.24s;
-}
-.side [data-open] > div {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-.side ul ul {
-  min-height: 0;
-  overflow: hidden;
-  padding-left: 16px;
-}
-.side ul ul > :last-child {
-  padding-bottom: 10px;
+.t-path-page {
+  display: none;
 }
 .onward {
   display: grid;
@@ -971,8 +998,12 @@ code {
 }
 .groups a {
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr) 40px;
+  grid-template-columns: 28px minmax(0, 0.8fr) minmax(0, 2fr) 40px;
   gap: 2px 28px;
+}
+.groups .t-icon {
+  width: 26px;
+  height: 26px;
 }
 .groups span {
   color: var(--t-muted);
@@ -1035,7 +1066,7 @@ code {
   gap: 2px 14px;
   color: var(--t-muted);
 }
-summary {
+:is(.fields, .tools) summary {
   display: inline-block;
   min-height: 32px;
   padding: 3px 0;
@@ -1280,6 +1311,30 @@ footer nav {
   .side {
     display: none;
   }
+  .t-path-page {
+    display: block;
+    margin-top: 96px;
+  }
+  /* The list above leads back already. */
+  .t-path-page + div .page > header > .over {
+    display: none;
+  }
+  .t-path-page + div .page {
+    padding-top: 36px;
+  }
+  .shelf {
+    gap: 0;
+  }
+  .kind,
+  .try {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kind {
+    gap: 14px;
+  }
+  .hero .page {
+    margin-bottom: 72px;
+  }
   .parts {
     gap: 4px 10px;
     justify-content: space-between;
@@ -1300,10 +1355,11 @@ footer nav {
     grid-template-columns: minmax(0, 1fr);
   }
   .groups a {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    column-gap: 14px;
   }
   .groups span {
-    grid-column: 1;
+    grid-column: 2;
     grid-row: 2;
   }
   .find {

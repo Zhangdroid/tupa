@@ -114,6 +114,15 @@ fun AppFrame(
   }
 }
 
+/**
+ * Pages reach under the bars of the system, which stay clear. `enableEdgeToEdge` of the activity
+ * does this again at every change between day and night, and then forgets what `SystemBars` said.
+ */
+fun Activity.fillScreen() {
+  WindowCompat.enableEdgeToEdge(window)
+  window.isNavigationBarContrastEnforced = false
+}
+
 /** Dark or light signs in the bars of the system, so they can be read on what lies behind them. */
 @Composable
 fun SystemBars(light: Boolean) {

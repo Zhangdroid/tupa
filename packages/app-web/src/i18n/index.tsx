@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { IntlProvider, useLocale, useTranslations } from 'use-intl';
 import { addDays, today } from '../time';
 
-export { useFormatter, useLocale, useTranslations } from 'use-intl';
+export { IntlProvider, useFormatter, useLocale, useTranslations } from 'use-intl';
 export { languages, languageNames, type Language } from '@tupa/account/languages';
 
 /**

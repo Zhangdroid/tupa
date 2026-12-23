@@ -88,8 +88,9 @@ for (const [at, part] of parts.entries()) {
   const before = frames.findLast((frame) => frame.at < from);
   const shown = inside.length ? inside : before ? [before] : frames.slice(0, 1);
   const began = at && before ? part.from : shown[0].at;
-  const real = shown.map(
-    (frame, i) => (shown[i + 1]?.at ?? Math.max(part.to, frame.at + 40)) - (i ? frame.at : began),
+  // A step can end in the millisecond in which it began. It still needs a length to be stretched.
+  const real = shown.map((frame, i) =>
+    Math.max(1, (shown[i + 1]?.at ?? Math.max(part.to, frame.at + 40)) - (i ? frame.at : began)),
   );
   const speed = lengthOf(part) / real.reduce((sum, time) => sum + time, 0);
   for (const [i, { file }] of shown.entries())

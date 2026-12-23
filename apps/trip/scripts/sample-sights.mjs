@@ -1,6 +1,7 @@
 // Looks up the photos and texts of the sights in the sample trips and keeps them in `shared`, so
 // that a demo without a server shows them too. It asks Wikipedia and Wikimedia Commons in the way
-// the server does. Run `node apps/trip/scripts/sample-sights.mjs` after a change to the samples.
+// the server does. Run `node apps/trip/scripts/sample-sights.mjs` after a change to the samples,
+// or name the languages to look up, such as `ja ko`.
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -93,10 +94,11 @@ const known = {
 };
 
 /** The English names of the sights. A sight is looked up by it in every language. */
-let names;
-for (const language of ['en', 'zh-Hans']) {
+const names = (await sightsOf('en')).map(({ name }) => name);
+
+async function sightsOf(language) {
   const trips = JSON.parse(await readFile(file(`../shared/samples.${language}.json`), 'utf8'));
-  const wanted = [
+  return [
     ...trips.flatMap(({ plans = [] }) =>
       plans
         .filter(({ kind, latitude }) => kind === 'activity' && latitude !== undefined)
@@ -109,7 +111,12 @@ for (const language of ['en', 'zh-Hans']) {
       longitude,
     })),
   ];
-  names ??= wanted.map(({ name }) => name);
+}
+
+const languages = process.argv.slice(2);
+if (!languages.length) languages.push('en', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'fr', 'de', 'es');
+for (const language of languages) {
+  const wanted = await sightsOf(language);
   const sights = {};
   for (const [index, { title, latitude, longitude }] of wanted.entries()) {
     current = known[names[index]];

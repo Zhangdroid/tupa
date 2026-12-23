@@ -448,13 +448,12 @@ private struct StopRow: View {
       Text(t("trip.anytime")).font(tupaFont(12, .semibold, relativeTo: .caption2))
         .foregroundStyle(.muted).lineLimit(2).minimumScaleFactor(0.8).padding(.top, 3)
     } else {
-      let parts = formats.clock(stop.start.clock(in: stop.timeZone)).split(
-        whereSeparator: \.isWhitespace)
+      let (clock, half) = formats.clockParts(stop.start.clock(in: stop.timeZone))
       VStack(alignment: .leading, spacing: 0) {
-        Text(parts.first ?? "").font(tupaFont(16, .bold, relativeTo: .callout)).monospacedDigit()
+        Text(clock).font(tupaFont(16, .bold, relativeTo: .callout)).monospacedDigit()
           .tracking(-0.3)
-        if parts.count > 1 {
-          Text(parts[1]).font(tupaFont(12, .semibold, relativeTo: .caption2)).foregroundStyle(
+        if let half {
+          Text(half).font(tupaFont(12, .semibold, relativeTo: .caption2)).foregroundStyle(
             .muted)
         }
       }
@@ -719,7 +718,7 @@ struct DayRail: View {
       }
       .clipShape(.capsule)
       // More shade than on other glass: whole cards with words pass under it.
-      .glassEffect(
+      .onGlass(
         onPhoto ? .regular.tint(.shade.opacity(0.5)) : .regular, in: .capsule
       )
       .onChange(of: day, initial: true) {

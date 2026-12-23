@@ -55,11 +55,14 @@ const { origin, close } = await serveApps(root, folders);
 
 const executablePath = findBrowser();
 if (!executablePath) throw Error('Install Chrome, or set TUPA_BROWSER to its path.');
-const browser = await chromium.launch({
-  executablePath,
-  // The surfaces are drawn with WebGL, also where there is no graphics card.
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-});
+// Each round has a browser of its own. All pages of one browser are drawn by one process, so a page
+// whose surfaces take long to draw would hold up the others, for half a minute on a busy computer.
+const launch = () =>
+  chromium.launch({
+    executablePath,
+    // The surfaces are drawn with WebGL, also where there is no graphics card.
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
 
 /** What was found, with every place it was seen. */
 const found = new Map();
@@ -95,7 +98,11 @@ const manyApps = [
   ['Money', 'Where it goes, month by month.'],
 ].map(([name, about]) => ({ path: 'trip', name, about: about && { en: about } }));
 
-async function look({ app, locale, photos, colors }) {
+/** Rounds in which a page change took longer than the four seconds that Chrome waits for one. */
+const slow = new Set();
+async function look(round, alone = false) {
+  const { app, locale, photos, colors } = round;
+  const browser = await launch();
   const context = await browser.newContext({ locale, viewport: sizes[1], reducedMotion: 'reduce' });
   // Nothing depends on the network: each photo is pale, or missing as it is without a connection.
   await context.route(
@@ -112,9 +119,11 @@ async function look({ app, locale, photos, colors }) {
   if (app === 'home' && !values.photo)
     await context.route('**/apps.json', (route) => route.fulfill({ json: manyApps }));
   const page = await context.newPage();
-  page.on('pageerror', (error) =>
-    report(`${app} ${locale}`, 'any size', [{ rule: 'The page failed', text: error.message }]),
-  );
+  page.on('pageerror', (error) => {
+    // The page does change then, only without its transition.
+    if (!alone && /aborted because of timeout in DOM update/.test(error.message)) slow.add(round);
+    else report(`${app} ${locale}`, 'any size', [{ rule: 'The page failed', text: error.message }]);
+  });
   await page.addInitScript((colors) => {
     // Words take the same place without the drawn surfaces, and much less time.
     // oxlint-disable-next-line typescript/unbound-method
@@ -222,7 +231,7 @@ async function look({ app, locale, photos, colors }) {
     const address = waiting.shift();
     const open = async () => {
       await page.goto(origin + address);
-      await page.waitForFunction(() => document.querySelector('[data-page], main, h1'));
+      await page.waitForSelector('[data-page], main, h1', { state: 'attached' });
       await page.waitForTimeout(300);
       await settle();
     };
@@ -299,7 +308,7 @@ async function look({ app, locale, photos, colors }) {
       await check(`${app}: ${label}`);
     }
   }
-  await context.close();
+  await browser.close();
 }
 
 /** A slow computer is still moving things into place. Only what is there twice is a problem. */
@@ -387,7 +396,13 @@ await Promise.all(
     }
   }),
 );
-await browser.close();
+// Beside others a page may be slow because they are. By itself it has no excuse.
+for (const round of slow) {
+  console.log(
+    `${round.app} ${round.locale} was slow to change pages. Looking again, one at a time.`,
+  );
+  await look(round, true);
+}
 close();
 
 if (values.pictures)

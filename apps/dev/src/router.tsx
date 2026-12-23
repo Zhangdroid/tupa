@@ -127,7 +127,8 @@ const type = createRoute({
   path: '/types/$type',
   loader: async ({ params }) => {
     const { type } = need(api.types.find(({ slug }) => slug === params.type));
-    return { type, fields: (await load(recordTypes))[type]! };
+    const { fields, example } = (await load(recordTypes))[type]!;
+    return { type, fields, example };
   },
   component: () => {
     const found = type.useLoaderData();

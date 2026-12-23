@@ -56,6 +56,8 @@ export const DevicesSection = () => {
   const here = logins?.find((login) => login.current)?.label ?? text.thisDevice;
   return (
     <Fold
+      name="devices"
+      count={logins?.length}
       icon={isPhone(here) ? 'phone' : 'computer'}
       lit
       title={text.devices}

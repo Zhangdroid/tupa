@@ -20,18 +20,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Filming takes the longest, so four computers share it beside the one that runs the checks.
+  # Filming takes the longest, so four computers share it. The checks that open pages in a browser
+  # have one of their own too: beside the others they would get too little of it.
   run:
     name: ${{ matrix.part }}
     if: github.repository == 'Zhangdroid/tupa'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:
-      checks: ${{ steps.passed.outputs.checks }}
+      code: ${{ steps.passed.outputs.code }}
+      pages: ${{ steps.passed.outputs.pages }}
     strategy:
       fail-fast: false
       matrix:
-        part: [checks, 'films:1/4', 'films:2/4', 'films:3/4', 'films:4/4']
+        part: [code, pages, 'films:1/4', 'films:2/4', 'films:3/4', 'films:4/4']
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,7 +47,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y restic poppler-utils ffmpeg
-      - if: matrix.part != 'checks'
+      - if: startsWith(matrix.part, 'films')
         name: Build what the films show
         run: |
           pnpm build
@@ -55,7 +57,7 @@ jobs:
       - id: report
         run: pnpm report --part ${{ matrix.part }}
         continue-on-error: true
-      - if: matrix.part == 'checks'
+      - if: matrix.part == 'code'
         run: |
           pnpm --filter @tupa/dev-site build
           mv apps/dev/dist dist/report/site
@@ -69,15 +71,15 @@ jobs:
       - if: steps.report.outcome == 'failure'
         run: exit 1
       - id: passed
-        if: matrix.part == 'checks'
-        run: echo "checks=true" >> "$GITHUB_OUTPUT"
+        if: matrix.part == 'code' || matrix.part == 'pages'
+        run: echo "${{ matrix.part }}=true" >> "$GITHUB_OUTPUT"
 
   # Cloudflare watches the branch `live` and releases what is new on it. A film that failed holds nothing
   # up. This runs no code of the repository, because it is the only job that may write to it.
   release:
     name: Release what passed
     needs: run
-    if: ${{ !cancelled() && needs.run.outputs.checks == 'true' && github.repository == 'Zhangdroid/tupa' && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && needs.run.outputs.code == 'true' && needs.run.outputs.pages == 'true' && github.repository == 'Zhangdroid/tupa' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

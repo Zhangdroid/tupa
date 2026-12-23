@@ -9,10 +9,14 @@
     "./heap": "./src/heap/index.tsx",
     "./renderer": "./src/renderer.ts",
     "./cloud": "./src/cloud.ts",
-    "./covers": "./src/covers.ts"
+    "./covers": "./src/covers.ts",
+    "./wall": "./src/wall/index.tsx"
   },
   "scripts": {
     "covers": "node covers.mjs"
+  },
+  "dependencies": {
+    "@tupa/controls": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "^19.2.0",

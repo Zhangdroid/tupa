@@ -7,6 +7,7 @@
  * models/stills.mjs, and nothing is traced before someone moves or changes the model, nor while the
  * page scrolls.
  */
+import { Strain } from '@tupa/controls';
 import { bind, dataTexture, prepareProgram, type Program } from './gl';
 import { calm, clamp } from './math';
 import { NOISE, OUTPUT } from './shaders';
@@ -146,6 +147,7 @@ const spread = (i: number): [number, number] => [
 
 export class HostStage {
   private readonly gl: WebGL2RenderingContext;
+  private readonly strain: Strain;
   private trace: Program | undefined;
   private show_: Program | undefined;
   private picture: WebGLTexture | undefined;
@@ -182,6 +184,7 @@ export class HostStage {
     )
       throw new Error('This browser cannot draw the models');
     this.gl = gl;
+    this.strain = new Strain(gl);
     const seen = new IntersectionObserver(
       ([entry]) => {
         this.visible = entry?.isIntersecting ?? false;
@@ -252,7 +255,7 @@ export class HostStage {
     const moving = this.f < 1 || turning;
     if (moving) {
       /* A slow computer gets fewer pixels while things move. The still picture stays sharp. */
-      this.slow = gap > 24 ? this.slow + 1 : Math.max(0, this.slow - 1);
+      this.slow = gap > 24 && this.strain.behind ? this.slow + 1 : Math.max(0, this.slow - 1);
       if (this.slow > 5 && this.scale > 0.4) {
         this.scale *= 0.75;
         this.slow = 0;
@@ -267,6 +270,7 @@ export class HostStage {
       this.show(next);
     }
     this.draw(moving ? this.scale : 1);
+    if (moving) this.strain.measure();
     if ((moving || this.gathered < FRAMES) && !this.frame) {
       if (this.visible && !this.closed) this.frame = requestAnimationFrame(this.tick);
     }

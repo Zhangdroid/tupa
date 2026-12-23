@@ -1,0 +1,1158 @@
+[
+  {
+    "title": "교토에서 7일",
+    "destination": "일본 교토",
+    "scene": "tower",
+    "timeZone": "Asia/Tokyo",
+    "currency": "JPY",
+    "budgetMinor": 480000,
+    "starts": -1,
+    "length": 7,
+    "people": ["나", "미아", "테오"],
+    "plans": [
+      {
+        "day": 0,
+        "time": "08:20",
+        "endTime": "12:05",
+        "kind": "flight",
+        "title": "타이베이 → 오사카 간사이",
+        "latitude": 34.432,
+        "longitude": 135.2304,
+        "number": "TU 218",
+        "seat": "21A",
+        "timeZone": "Asia/Taipei",
+        "endTimeZone": "Asia/Tokyo",
+        "confirmation": "K7QX2M",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "13:16",
+        "endTime": "14:33",
+        "kind": "train",
+        "title": "간사이 공항 → 교토",
+        "place": "특급 하루카",
+        "latitude": 34.9858,
+        "longitude": 135.7588,
+        "number": "Haruka 28",
+        "seat": "4-12D",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "15:00",
+        "endTime": "11:00",
+        "kind": "stay",
+        "title": "히가시야마의 마치야",
+        "place": "히가시야마구, 기온 근처",
+        "notes": "셀프 체크인. 비밀번호는 메일에 있어요.",
+        "latitude": 35.0017,
+        "longitude": 135.7762,
+        "nights": 6,
+        "confirmation": "HG-40291",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "19:00",
+        "endTime": "20:30",
+        "kind": "meal",
+        "title": "니시키 시장 옆에서 저녁",
+        "place": "니시키 시장",
+        "latitude": 35.005,
+        "longitude": 135.7649
+      },
+      {
+        "day": 1,
+        "time": "06:30",
+        "endTime": "09:00",
+        "kind": "activity",
+        "title": "후시미 이나리 신사",
+        "place": "후시미구 후카쿠사",
+        "notes": "새벽이 가장 한산해요. 요쓰쓰지에서 시내가 보여요.",
+        "latitude": 34.9671,
+        "longitude": 135.7727
+      },
+      {
+        "day": 1,
+        "time": "10:00",
+        "endTime": "11:00",
+        "kind": "meal",
+        "title": "가모강에서 커피",
+        "place": "산조 대교 근처",
+        "latitude": 35.0089,
+        "longitude": 135.7716
+      },
+      {
+        "day": 1,
+        "time": "14:00",
+        "endTime": "16:00",
+        "kind": "activity",
+        "title": "기요미즈데라",
+        "place": "히가시야마구",
+        "latitude": 34.9949,
+        "longitude": 135.785
+      },
+      {
+        "day": 1,
+        "time": "18:30",
+        "endTime": "20:00",
+        "kind": "meal",
+        "title": "폰토초에서 저녁",
+        "place": "폰토초 골목",
+        "notes": "세 명, 창가 자리",
+        "latitude": 35.0046,
+        "longitude": 135.7709,
+        "status": "booked"
+      },
+      {
+        "day": 1,
+        "kind": "activity",
+        "title": "집에 가져갈 선물 고르기",
+        "place": "시조 거리",
+        "latitude": 35.0037,
+        "longitude": 135.764
+      },
+      {
+        "day": 2,
+        "time": "08:00",
+        "endTime": "09:30",
+        "kind": "activity",
+        "title": "아라시야마 대나무 숲",
+        "place": "우쿄구 사가",
+        "latitude": 35.017,
+        "longitude": 135.6717
+      },
+      {
+        "day": 2,
+        "time": "10:30",
+        "endTime": "12:00",
+        "kind": "activity",
+        "title": "덴류지",
+        "place": "우쿄구 사가",
+        "latitude": 35.0158,
+        "longitude": 135.6737
+      },
+      {
+        "day": 2,
+        "time": "12:30",
+        "endTime": "13:30",
+        "kind": "meal",
+        "title": "유도후 점심",
+        "place": "사가노",
+        "latitude": 35.0165,
+        "longitude": 135.678
+      },
+      {
+        "day": 2,
+        "time": "19:00",
+        "endTime": "20:30",
+        "kind": "activity",
+        "title": "다도 체험",
+        "place": "기온",
+        "latitude": 35.0037,
+        "longitude": 135.7751,
+        "who": [1, 2],
+        "status": "maybe"
+      },
+      {
+        "day": 3,
+        "time": "09:30",
+        "endTime": "11:00",
+        "kind": "activity",
+        "title": "금각사",
+        "place": "기타구",
+        "latitude": 35.0394,
+        "longitude": 135.7292
+      },
+      {
+        "day": 3,
+        "time": "13:00",
+        "endTime": "14:30",
+        "kind": "activity",
+        "title": "료안지",
+        "place": "우쿄구",
+        "notes": "앉아서 돌을 세어 보기",
+        "latitude": 35.0345,
+        "longitude": 135.7183
+      },
+      {
+        "day": 3,
+        "time": "15:00",
+        "endTime": "15:25",
+        "kind": "transport",
+        "title": "료안지 → 니조성",
+        "latitude": 35.0142,
+        "longitude": 135.7481
+      },
+      {
+        "day": 4,
+        "time": "09:15",
+        "endTime": "10:00",
+        "kind": "train",
+        "title": "교토 → 나라",
+        "place": "긴테쓰 교토선",
+        "latitude": 34.6844,
+        "longitude": 135.8279
+      },
+      {
+        "day": 4,
+        "time": "10:30",
+        "endTime": "13:00",
+        "kind": "activity",
+        "title": "도다이지",
+        "place": "나라",
+        "notes": "사슴이 과자를 보면 인사해요",
+        "latitude": 34.689,
+        "longitude": 135.8398
+      },
+      {
+        "day": 4,
+        "time": "18:00",
+        "endTime": "19:30",
+        "kind": "meal",
+        "title": "교토에서 스키야키",
+        "place": "데라마치",
+        "latitude": 35.0075,
+        "longitude": 135.767
+      },
+      {
+        "day": 6,
+        "time": "10:30",
+        "endTime": "12:00",
+        "kind": "activity",
+        "title": "오사카성",
+        "place": "오사카시 주오구",
+        "latitude": 34.6873,
+        "longitude": 135.5262
+      },
+      {
+        "day": 6,
+        "time": "12:30",
+        "endTime": "13:30",
+        "kind": "meal",
+        "title": "도톤보리에서 다코야키",
+        "place": "도톤보리",
+        "latitude": 34.6687,
+        "longitude": 135.5013
+      },
+      {
+        "day": 6,
+        "time": "19:10",
+        "endTime": "21:30",
+        "kind": "flight",
+        "title": "오사카 간사이 → 타이베이",
+        "latitude": 34.432,
+        "longitude": 135.2304,
+        "number": "TU 219",
+        "seat": "21A",
+        "endTimeZone": "Asia/Taipei",
+        "status": "booked"
+      }
+    ],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "철학의 길 걷기",
+        "notes": "은각사에서 남쪽으로"
+      },
+      {
+        "kind": "meal",
+        "name": "잇포도에서 차 마시기"
+      },
+      {
+        "kind": "activity",
+        "name": "기후네 신사",
+        "notes": "등불이 켜진 뒤가 가장 좋아요"
+      },
+      {
+        "kind": "activity",
+        "name": "동네 목욕탕 가 보기"
+      },
+      {
+        "kind": "meal",
+        "name": "역에서 서서 먹는 초밥"
+      }
+    ],
+    "tasks": [
+      {
+        "title": "교통카드 사기",
+        "done": true
+      },
+      {
+        "title": "오프라인 지도 받기",
+        "done": true
+      },
+      {
+        "title": "사이호지 예약하기",
+        "done": false
+      },
+      {
+        "title": "변환 플러그 챙기기",
+        "done": false
+      }
+    ],
+    "purchases": [
+      {
+        "day": -24,
+        "title": "오사카 항공권",
+        "minor": 131400,
+        "payer": 0,
+        "sharedBy": [0, 1, 2]
+      },
+      {
+        "day": -20,
+        "title": "마치야 6박",
+        "minor": 158400,
+        "payer": 1,
+        "sharedBy": [0, 1, 2]
+      },
+      {
+        "day": 0,
+        "title": "하루카 표",
+        "minor": 6600,
+        "payer": 0,
+        "sharedBy": [0, 1, 2]
+      },
+      {
+        "day": 0,
+        "title": "니시키 저녁",
+        "minor": 9840,
+        "payer": 1,
+        "sharedBy": [0, 1, 2]
+      },
+      {
+        "day": 1,
+        "title": "가모강 커피",
+        "minor": 2150,
+        "payer": 2,
+        "sharedBy": [0, 2]
+      }
+    ],
+    "photo": {
+      "id": "_UIN-pFfJ7c",
+      "url": "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e",
+      "width": 7360,
+      "height": 4912,
+      "color": "#26262a",
+      "author": "Sorasak",
+      "authorUrl": "https://unsplash.com/@boontohhgraphy?utm_source=tupa&utm_medium=referral",
+      "sourceUrl": "https://unsplash.com/photos/_UIN-pFfJ7c?utm_source=tupa&utm_medium=referral",
+      "source": "Unsplash",
+      "alt": "Two people in kimono on a street below the Yasaka pagoda"
+    },
+    "place": {
+      "name": "교토",
+      "detail": "일본",
+      "country": "JP",
+      "latitude": 35.02,
+      "longitude": 135.75
+    },
+    "more": [
+      {
+        "name": "나라",
+        "detail": "일본",
+        "country": "JP",
+        "latitude": 34.68,
+        "longitude": 135.8
+      },
+      {
+        "name": "오사카",
+        "detail": "일본",
+        "country": "JP",
+        "latitude": 34.69,
+        "longitude": 135.5
+      }
+    ]
+  },
+  {
+    "title": "리스본과 포르투",
+    "destination": "포르투갈 리스본",
+    "scene": "bridge",
+    "timeZone": "Europe/Lisbon",
+    "currency": "EUR",
+    "budgetMinor": 240000,
+    "starts": 38,
+    "length": 7,
+    "people": ["나", "미아"],
+    "plans": [
+      {
+        "day": 0,
+        "time": "09:40",
+        "endTime": "12:25",
+        "kind": "flight",
+        "title": "런던 → 리스본",
+        "latitude": 38.7742,
+        "longitude": -9.1342,
+        "number": "TU 531",
+        "seat": "14F",
+        "timeZone": "Europe/London",
+        "confirmation": "LX9P4T",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "15:00",
+        "endTime": "11:00",
+        "kind": "stay",
+        "title": "알파마의 꼭대기 층 아파트",
+        "place": "알파마",
+        "notes": "4층, 엘리베이터 없음",
+        "latitude": 38.7125,
+        "longitude": -9.13,
+        "nights": 4,
+        "confirmation": "AL-7730",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "17:30",
+        "endTime": "18:30",
+        "kind": "activity",
+        "title": "세뇨라 두 몬트 전망대의 노을",
+        "place": "그라사",
+        "latitude": 38.7191,
+        "longitude": -9.1327
+      },
+      {
+        "day": 0,
+        "time": "20:00",
+        "endTime": "21:30",
+        "kind": "meal",
+        "title": "모라리아에서 페티스쿠스",
+        "place": "모라리아",
+        "latitude": 38.715,
+        "longitude": -9.1355
+      },
+      {
+        "day": 1,
+        "time": "10:00",
+        "endTime": "11:30",
+        "kind": "activity",
+        "title": "28번 트램 타기",
+        "place": "마르팅 모니스 광장",
+        "latitude": 38.7157,
+        "longitude": -9.1363
+      },
+      {
+        "day": 1,
+        "time": "12:00",
+        "endTime": "13:30",
+        "kind": "activity",
+        "title": "상 조르즈 성",
+        "place": "카스텔루",
+        "latitude": 38.7139,
+        "longitude": -9.1334
+      },
+      {
+        "day": 1,
+        "time": "15:00",
+        "endTime": "16:15",
+        "kind": "activity",
+        "title": "제로니무스 수도원",
+        "place": "벨렝",
+        "latitude": 38.6979,
+        "longitude": -9.2068,
+        "status": "booked"
+      },
+      {
+        "day": 1,
+        "time": "16:40",
+        "endTime": "18:00",
+        "kind": "activity",
+        "title": "벨렝 탑",
+        "place": "벨렝",
+        "latitude": 38.6916,
+        "longitude": -9.216
+      },
+      {
+        "day": 2,
+        "time": "09:01",
+        "endTime": "09:41",
+        "kind": "train",
+        "title": "리스본 호시우 → 신트라",
+        "latitude": 38.7987,
+        "longitude": -9.386
+      },
+      {
+        "day": 2,
+        "time": "10:30",
+        "endTime": "13:00",
+        "kind": "activity",
+        "title": "페나 궁전",
+        "place": "신트라",
+        "notes": "10:30 시간 지정 입장",
+        "latitude": 38.7876,
+        "longitude": -9.3906,
+        "status": "booked"
+      },
+      {
+        "day": 2,
+        "time": "19:30",
+        "endTime": "21:00",
+        "kind": "meal",
+        "title": "타임아웃 마켓",
+        "place": "카이스 두 소드레",
+        "latitude": 38.707,
+        "longitude": -9.1459
+      },
+      {
+        "day": 3,
+        "kind": "activity",
+        "title": "굴벤키안 미술관",
+        "place": "아베니다스 노바스",
+        "notes": "비가 오면",
+        "latitude": 38.737,
+        "longitude": -9.1546,
+        "status": "maybe"
+      },
+      {
+        "day": 4,
+        "time": "10:09",
+        "endTime": "13:18",
+        "kind": "train",
+        "title": "리스본 → 포르투",
+        "place": "오리엔트 역",
+        "latitude": 41.1487,
+        "longitude": -8.5856,
+        "number": "AP 125",
+        "seat": "3-42",
+        "status": "booked"
+      },
+      {
+        "day": 4,
+        "time": "15:00",
+        "endTime": "11:00",
+        "kind": "stay",
+        "title": "도루강 옆 게스트하우스",
+        "place": "포르투 히베이라",
+        "latitude": 41.1406,
+        "longitude": -8.613,
+        "nights": 2,
+        "confirmation": "PT-2284",
+        "status": "booked"
+      },
+      {
+        "day": 4,
+        "time": "17:00",
+        "endTime": "18:30",
+        "kind": "activity",
+        "title": "동 루이스 1세 다리",
+        "place": "포르투 히베이라",
+        "latitude": 41.1399,
+        "longitude": -8.6094
+      },
+      {
+        "day": 5,
+        "time": "10:00",
+        "endTime": "11:00",
+        "kind": "activity",
+        "title": "렐루 서점",
+        "place": "포르투 비토리아",
+        "latitude": 41.1469,
+        "longitude": -8.6148
+      },
+      {
+        "day": 5,
+        "time": "15:00",
+        "endTime": "16:30",
+        "kind": "activity",
+        "title": "가이아에서 포트와인 시음",
+        "place": "빌라노바드가이아",
+        "latitude": 41.137,
+        "longitude": -8.614,
+        "status": "booked"
+      },
+      {
+        "day": 6,
+        "time": "13:35",
+        "endTime": "15:55",
+        "kind": "flight",
+        "title": "포르투 → 런던",
+        "latitude": 41.2421,
+        "longitude": -8.6785,
+        "number": "TU 540",
+        "seat": "9C",
+        "endTimeZone": "Europe/London",
+        "confirmation": "LX9P4T",
+        "status": "booked"
+      }
+    ],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "호카곶의 노을",
+        "notes": "유럽 대륙의 가장 서쪽 끝"
+      },
+      {
+        "kind": "meal",
+        "name": "파스테이스 드 벨렝",
+        "notes": "따뜻할 때 계핏가루를 뿌려서"
+      },
+      {
+        "kind": "activity",
+        "name": "작은 술집에서 파두 듣기"
+      },
+      {
+        "kind": "activity",
+        "name": "일요일의 LX 팩토리"
+      }
+    ],
+    "tasks": [
+      {
+        "title": "페나 궁전 표 예매",
+        "done": true
+      },
+      {
+        "title": "포르투행 기차 예매",
+        "done": true
+      },
+      {
+        "title": "은행에 여행 알리기",
+        "done": false
+      },
+      {
+        "title": "언덕길에 편한 신발",
+        "done": false
+      }
+    ],
+    "photo": {
+      "url": "https://images.unsplash.com/photo-1585208798174-6cedd86e019a",
+      "width": 6016,
+      "height": 4000,
+      "color": "#c0a673",
+      "author": "Aayush Gupta",
+      "authorUrl": "https://unsplash.com/@aayush_gupta?utm_source=tupa&utm_medium=referral",
+      "sourceUrl": "https://unsplash.com/photos/ljhCEaHYWJ8?utm_source=tupa&utm_medium=referral",
+      "id": "ljhCEaHYWJ8",
+      "source": "Unsplash",
+      "alt": "A yellow tram on a street in Lisbon"
+    },
+    "place": {
+      "name": "리스본",
+      "detail": "포르투갈",
+      "country": "PT",
+      "latitude": 38.73,
+      "longitude": -9.15
+    },
+    "more": [
+      {
+        "name": "포르투",
+        "detail": "포르투갈",
+        "country": "PT",
+        "latitude": 41.15,
+        "longitude": -8.61
+      }
+    ],
+    "purchases": [
+      {
+        "day": -45,
+        "title": "항공권",
+        "minor": 31240,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -42,
+        "title": "알파마 아파트",
+        "minor": 52800,
+        "payer": 1,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -42,
+        "title": "포르투 게스트하우스",
+        "minor": 19600,
+        "payer": 1,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -40,
+        "title": "포르투행 기차",
+        "minor": 7100,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      }
+    ]
+  },
+  {
+    "title": "마라케시",
+    "destination": "모로코",
+    "scene": "arch",
+    "timeZone": "Africa/Casablanca",
+    "currency": "MAD",
+    "people": ["나"],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "마조렐 정원",
+        "notes": "온라인으로 미리 예매"
+      },
+      {
+        "kind": "stay",
+        "name": "메디나의 리아드에서 하룻밤"
+      },
+      {
+        "kind": "meal",
+        "name": "제마 엘프나에서 타진"
+      },
+      {
+        "kind": "activity",
+        "name": "이틀 동안 사막으로"
+      }
+    ],
+    "photo": {
+      "url": "https://images.unsplash.com/photo-1773500164244-d79b2d29e29c",
+      "width": 5828,
+      "height": 4371,
+      "color": "#40260c",
+      "author": "Val Vesa",
+      "authorUrl": "https://unsplash.com/@adspedia?utm_source=tupa&utm_medium=referral",
+      "sourceUrl": "https://unsplash.com/photos/ErrLqyOWQDg?utm_source=tupa&utm_medium=referral",
+      "id": "ErrLqyOWQDg",
+      "source": "Unsplash",
+      "alt": "Sunset behind the minaret of the Koutoubia Mosque"
+    },
+    "place": {
+      "name": "마라케시",
+      "detail": "모로코",
+      "country": "MA",
+      "latitude": 31.63,
+      "longitude": -8.0
+    },
+    "tasks": [
+      {
+        "title": "미아에게 되는 날짜 묻기",
+        "done": false
+      }
+    ]
+  },
+  {
+    "title": "캠핑카로 아이슬란드 한 바퀴",
+    "destination": "아이슬란드",
+    "scene": "mountain",
+    "timeZone": "Atlantic/Reykjavik",
+    "currency": "ISK",
+    "budgetMinor": 600000,
+    "starts": -76,
+    "length": 6,
+    "people": ["나", "테오"],
+    "plans": [
+      {
+        "day": 0,
+        "time": "13:05",
+        "endTime": "15:15",
+        "kind": "flight",
+        "title": "런던 → 레이캬비크",
+        "latitude": 63.985,
+        "longitude": -22.6056,
+        "number": "TU 450",
+        "seat": "18A",
+        "timeZone": "Europe/London",
+        "endTimeZone": "Atlantic/Reykjavik",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "16:00",
+        "endTime": "16:50",
+        "kind": "transport",
+        "title": "캠핑카 받기",
+        "place": "케플라비크 공항",
+        "latitude": 63.985,
+        "longitude": -22.6056,
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "18:00",
+        "endTime": "10:00",
+        "kind": "stay",
+        "title": "항구 호스텔",
+        "place": "레이캬비크",
+        "latitude": 64.152,
+        "longitude": -21.943,
+        "nights": 1,
+        "status": "booked"
+      },
+      {
+        "day": 1,
+        "time": "10:30",
+        "endTime": "12:00",
+        "kind": "activity",
+        "title": "싱벨리어 국립공원",
+        "place": "골든 서클",
+        "notes": "두 대륙 사이",
+        "latitude": 64.2559,
+        "longitude": -21.1299
+      },
+      {
+        "day": 1,
+        "time": "13:30",
+        "endTime": "14:15",
+        "kind": "activity",
+        "title": "게이시르",
+        "place": "하우카달루르",
+        "latitude": 64.3104,
+        "longitude": -20.3024
+      },
+      {
+        "day": 1,
+        "time": "15:00",
+        "endTime": "16:00",
+        "kind": "activity",
+        "title": "굴포스",
+        "place": "골든 서클",
+        "latitude": 64.3271,
+        "longitude": -20.1199
+      },
+      {
+        "day": 2,
+        "time": "10:00",
+        "endTime": "11:00",
+        "kind": "activity",
+        "title": "셀랴란즈포스",
+        "place": "남부 해안",
+        "notes": "폭포 뒤로 걸을 수 있어요. 비옷을 챙기세요.",
+        "latitude": 63.6156,
+        "longitude": -19.9886
+      },
+      {
+        "day": 2,
+        "time": "12:00",
+        "endTime": "13:30",
+        "kind": "activity",
+        "title": "스코가포스",
+        "place": "스코가르",
+        "latitude": 63.5321,
+        "longitude": -19.5114
+      },
+      {
+        "day": 2,
+        "time": "16:00",
+        "endTime": "17:00",
+        "kind": "activity",
+        "title": "레이니스파라",
+        "place": "비크",
+        "latitude": 63.404,
+        "longitude": -19.0446
+      },
+      {
+        "day": 2,
+        "time": "19:00",
+        "endTime": "20:30",
+        "kind": "meal",
+        "title": "비크에서 양고기 수프",
+        "place": "비크",
+        "latitude": 63.4186,
+        "longitude": -19.006
+      },
+      {
+        "day": 3,
+        "time": "11:00",
+        "endTime": "13:00",
+        "kind": "activity",
+        "title": "요쿨살론",
+        "place": "남동부",
+        "latitude": 64.0484,
+        "longitude": -16.1795
+      },
+      {
+        "day": 3,
+        "time": "22:30",
+        "endTime": "00:30",
+        "kind": "activity",
+        "title": "오로라",
+        "place": "회픈",
+        "notes": "Kp 5. 봤어요!",
+        "latitude": 64.2539,
+        "longitude": -15.2082
+      },
+      {
+        "day": 4,
+        "time": "15:00",
+        "endTime": "17:30",
+        "kind": "activity",
+        "title": "블루 라군",
+        "place": "그린다비크",
+        "latitude": 63.8804,
+        "longitude": -22.4495,
+        "status": "booked"
+      },
+      {
+        "day": 5,
+        "time": "16:10",
+        "endTime": "20:20",
+        "kind": "flight",
+        "title": "레이캬비크 → 런던",
+        "latitude": 63.985,
+        "longitude": -22.6056,
+        "number": "TU 451",
+        "seat": "18A",
+        "endTimeZone": "Europe/London",
+        "status": "booked"
+      }
+    ],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "후사비크에서 고래 보기",
+        "notes": "다음에"
+      }
+    ],
+    "tasks": [
+      {
+        "title": "비옷",
+        "done": true
+      },
+      {
+        "title": "차에 담요 하나 더",
+        "done": true
+      }
+    ],
+    "purchases": [
+      {
+        "day": -50,
+        "title": "캠핑카 5일",
+        "minor": 189000,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -48,
+        "title": "항공권",
+        "minor": 98400,
+        "payer": 1,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": 1,
+        "title": "기름값",
+        "minor": 21350,
+        "payer": 1,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": 2,
+        "title": "비크에서 장보기",
+        "minor": 9870,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": 2,
+        "title": "양고기 수프",
+        "minor": 8900,
+        "payer": 1,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": 4,
+        "title": "블루 라군",
+        "minor": 25980,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      }
+    ],
+    "photo": {
+      "id": "Z6JhSpqkWdo",
+      "url": "https://images.unsplash.com/photo-1508131482539-2b57b21ca1ec",
+      "width": 4608,
+      "height": 3456,
+      "color": "#606261",
+      "author": "Marc Beuret",
+      "authorUrl": "https://unsplash.com/@marcbeuret?utm_source=tupa&utm_medium=referral",
+      "sourceUrl": "https://unsplash.com/photos/Z6JhSpqkWdo?utm_source=tupa&utm_medium=referral",
+      "source": "Unsplash",
+      "alt": "Skógafoss, a wide waterfall between green cliffs"
+    },
+    "place": {
+      "name": "레이캬비크",
+      "detail": "아이슬란드",
+      "country": "IS",
+      "latitude": 64.15,
+      "longitude": -21.94
+    },
+    "more": [
+      {
+        "name": "비크",
+        "detail": "아이슬란드",
+        "country": "IS",
+        "latitude": 63.42,
+        "longitude": -19.01
+      }
+    ]
+  },
+  {
+    "title": "산토리니와 낙소스",
+    "destination": "그리스 섬",
+    "scene": "coast",
+    "timeZone": "Europe/Athens",
+    "currency": "EUR",
+    "budgetMinor": 220000,
+    "starts": 150,
+    "length": 7,
+    "people": ["나", "미아"],
+    "plans": [
+      {
+        "day": 0,
+        "time": "10:15",
+        "endTime": "11:05",
+        "kind": "flight",
+        "title": "아테네 → 산토리니",
+        "latitude": 36.3992,
+        "longitude": 25.4793,
+        "number": "TU 362",
+        "seat": "9A",
+        "confirmation": "SN4K8W",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "15:00",
+        "endTime": "11:00",
+        "kind": "stay",
+        "title": "이아의 동굴 집",
+        "latitude": 36.4618,
+        "longitude": 25.3753,
+        "place": "이아, 풍차 근처",
+        "notes": "계단이 많아요. 짐은 가볍게.",
+        "nights": 3,
+        "confirmation": "OIA-2216",
+        "status": "booked"
+      },
+      {
+        "day": 1,
+        "time": "08:00",
+        "endTime": "11:00",
+        "kind": "activity",
+        "title": "피라에서 이아까지 걷기",
+        "latitude": 36.4333,
+        "longitude": 25.4225,
+        "place": "칼데라 가장자리를 따라",
+        "notes": "약 세 시간. 더워지기 전에 출발."
+      },
+      {
+        "day": 2,
+        "time": "10:00",
+        "endTime": "11:30",
+        "kind": "activity",
+        "title": "아크로티리 유적",
+        "latitude": 36.3517,
+        "longitude": 25.4034,
+        "place": "아크로티리"
+      },
+      {
+        "day": 3,
+        "time": "12:30",
+        "endTime": "14:00",
+        "kind": "transport",
+        "title": "낙소스행 페리",
+        "latitude": 36.3864,
+        "longitude": 25.4292,
+        "place": "아티니오스 항구",
+        "status": "booked"
+      },
+      {
+        "day": 3,
+        "time": "15:00",
+        "endTime": "11:00",
+        "kind": "stay",
+        "title": "구시가지 옆 방",
+        "latitude": 37.1036,
+        "longitude": 25.3766,
+        "place": "낙소스 호라",
+        "nights": 3,
+        "status": "maybe"
+      },
+      {
+        "day": 3,
+        "time": "20:00",
+        "endTime": "21:00",
+        "kind": "activity",
+        "title": "포르타라의 노을",
+        "latitude": 37.1103,
+        "longitude": 25.3724,
+        "place": "낙소스 항구"
+      },
+      {
+        "day": 4,
+        "time": "11:00",
+        "endTime": "15:00",
+        "kind": "activity",
+        "title": "아기오스 프로코피오스에서 수영",
+        "latitude": 37.0744,
+        "longitude": 25.3487,
+        "place": "아기오스 프로코피오스 해변"
+      }
+    ],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "배로 칼데라 한 바퀴"
+      },
+      {
+        "kind": "meal",
+        "name": "바닷가에서 문어구이"
+      },
+      {
+        "kind": "activity",
+        "name": "낙소스에서 자전거 빌리기",
+        "notes": "서쪽 해안은 평평해요"
+      }
+    ],
+    "tasks": [
+      {
+        "title": "페리 예약하기",
+        "done": true
+      },
+      {
+        "title": "선크림",
+        "done": false
+      },
+      {
+        "title": "화분에 물 줄 사람 찾기",
+        "done": false
+      }
+    ],
+    "purchases": [
+      {
+        "day": -152,
+        "title": "항공권",
+        "minor": 38600,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -151,
+        "title": "동굴 집 3박",
+        "minor": 54000,
+        "payer": 1,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -150,
+        "title": "페리 표",
+        "minor": 9000,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      }
+    ],
+    "place": {
+      "name": "산토리니",
+      "detail": "그리스",
+      "country": "GR",
+      "latitude": 36.39,
+      "longitude": 25.46
+    },
+    "more": [
+      {
+        "name": "낙소스",
+        "detail": "그리스",
+        "country": "GR",
+        "latitude": 37.1,
+        "longitude": 25.38
+      }
+    ]
+  }
+]

@@ -1,0 +1,1158 @@
+[
+  {
+    "title": "京都の7日間",
+    "destination": "日本・京都",
+    "scene": "tower",
+    "timeZone": "Asia/Tokyo",
+    "currency": "JPY",
+    "budgetMinor": 480000,
+    "starts": -1,
+    "length": 7,
+    "people": ["自分", "ミア", "テオ"],
+    "plans": [
+      {
+        "day": 0,
+        "time": "08:20",
+        "endTime": "12:05",
+        "kind": "flight",
+        "title": "台北 → 大阪関西",
+        "latitude": 34.432,
+        "longitude": 135.2304,
+        "number": "TU 218",
+        "seat": "21A",
+        "timeZone": "Asia/Taipei",
+        "endTimeZone": "Asia/Tokyo",
+        "confirmation": "K7QX2M",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "13:16",
+        "endTime": "14:33",
+        "kind": "train",
+        "title": "関西空港 → 京都",
+        "place": "特急はるか",
+        "latitude": 34.9858,
+        "longitude": 135.7588,
+        "number": "Haruka 28",
+        "seat": "4-12D",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "15:00",
+        "endTime": "11:00",
+        "kind": "stay",
+        "title": "東山の町家",
+        "place": "東山区、祇園の近く",
+        "notes": "セルフチェックイン。暗証番号はメールに。",
+        "latitude": 35.0017,
+        "longitude": 135.7762,
+        "nights": 6,
+        "confirmation": "HG-40291",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "19:00",
+        "endTime": "20:30",
+        "kind": "meal",
+        "title": "錦市場のそばで夕食",
+        "place": "錦市場",
+        "latitude": 35.005,
+        "longitude": 135.7649
+      },
+      {
+        "day": 1,
+        "time": "06:30",
+        "endTime": "09:00",
+        "kind": "activity",
+        "title": "伏見稲荷大社",
+        "place": "伏見区深草",
+        "notes": "早朝がいちばん静か。四ツ辻から街が見える。",
+        "latitude": 34.9671,
+        "longitude": 135.7727
+      },
+      {
+        "day": 1,
+        "time": "10:00",
+        "endTime": "11:00",
+        "kind": "meal",
+        "title": "鴨川でコーヒー",
+        "place": "三条大橋の近く",
+        "latitude": 35.0089,
+        "longitude": 135.7716
+      },
+      {
+        "day": 1,
+        "time": "14:00",
+        "endTime": "16:00",
+        "kind": "activity",
+        "title": "清水寺",
+        "place": "東山区清水",
+        "latitude": 34.9949,
+        "longitude": 135.785
+      },
+      {
+        "day": 1,
+        "time": "18:30",
+        "endTime": "20:00",
+        "kind": "meal",
+        "title": "先斗町で夕食",
+        "place": "先斗町",
+        "notes": "3名、窓際の席",
+        "latitude": 35.0046,
+        "longitude": 135.7709,
+        "status": "booked"
+      },
+      {
+        "day": 1,
+        "kind": "activity",
+        "title": "おみやげを選ぶ",
+        "place": "四条通",
+        "latitude": 35.0037,
+        "longitude": 135.764
+      },
+      {
+        "day": 2,
+        "time": "08:00",
+        "endTime": "09:30",
+        "kind": "activity",
+        "title": "嵐山の竹林",
+        "place": "右京区嵯峨",
+        "latitude": 35.017,
+        "longitude": 135.6717
+      },
+      {
+        "day": 2,
+        "time": "10:30",
+        "endTime": "12:00",
+        "kind": "activity",
+        "title": "天龍寺",
+        "place": "右京区嵯峨",
+        "latitude": 35.0158,
+        "longitude": 135.6737
+      },
+      {
+        "day": 2,
+        "time": "12:30",
+        "endTime": "13:30",
+        "kind": "meal",
+        "title": "湯豆腐の昼食",
+        "place": "嵯峨野",
+        "latitude": 35.0165,
+        "longitude": 135.678
+      },
+      {
+        "day": 2,
+        "time": "19:00",
+        "endTime": "20:30",
+        "kind": "activity",
+        "title": "茶道体験",
+        "place": "祇園",
+        "latitude": 35.0037,
+        "longitude": 135.7751,
+        "who": [1, 2],
+        "status": "maybe"
+      },
+      {
+        "day": 3,
+        "time": "09:30",
+        "endTime": "11:00",
+        "kind": "activity",
+        "title": "金閣寺",
+        "place": "北区金閣寺町",
+        "latitude": 35.0394,
+        "longitude": 135.7292
+      },
+      {
+        "day": 3,
+        "time": "13:00",
+        "endTime": "14:30",
+        "kind": "activity",
+        "title": "龍安寺",
+        "place": "右京区龍安寺",
+        "notes": "座って石を数える",
+        "latitude": 35.0345,
+        "longitude": 135.7183
+      },
+      {
+        "day": 3,
+        "time": "15:00",
+        "endTime": "15:25",
+        "kind": "transport",
+        "title": "龍安寺 → 二条城",
+        "latitude": 35.0142,
+        "longitude": 135.7481
+      },
+      {
+        "day": 4,
+        "time": "09:15",
+        "endTime": "10:00",
+        "kind": "train",
+        "title": "京都 → 奈良",
+        "place": "近鉄京都線",
+        "latitude": 34.6844,
+        "longitude": 135.8279
+      },
+      {
+        "day": 4,
+        "time": "10:30",
+        "endTime": "13:00",
+        "kind": "activity",
+        "title": "東大寺",
+        "place": "奈良市雑司町",
+        "notes": "鹿がせんべいにおじぎする",
+        "latitude": 34.689,
+        "longitude": 135.8398
+      },
+      {
+        "day": 4,
+        "time": "18:00",
+        "endTime": "19:30",
+        "kind": "meal",
+        "title": "京都ですき焼き",
+        "place": "寺町通",
+        "latitude": 35.0075,
+        "longitude": 135.767
+      },
+      {
+        "day": 6,
+        "time": "10:30",
+        "endTime": "12:00",
+        "kind": "activity",
+        "title": "大阪城",
+        "place": "大阪市中央区",
+        "latitude": 34.6873,
+        "longitude": 135.5262
+      },
+      {
+        "day": 6,
+        "time": "12:30",
+        "endTime": "13:30",
+        "kind": "meal",
+        "title": "道頓堀でたこ焼き",
+        "place": "道頓堀",
+        "latitude": 34.6687,
+        "longitude": 135.5013
+      },
+      {
+        "day": 6,
+        "time": "19:10",
+        "endTime": "21:30",
+        "kind": "flight",
+        "title": "大阪関西 → 台北",
+        "latitude": 34.432,
+        "longitude": 135.2304,
+        "number": "TU 219",
+        "seat": "21A",
+        "endTimeZone": "Asia/Taipei",
+        "status": "booked"
+      }
+    ],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "哲学の道を歩く",
+        "notes": "銀閣寺から南へ"
+      },
+      {
+        "kind": "meal",
+        "name": "一保堂でお茶"
+      },
+      {
+        "kind": "activity",
+        "name": "貴船神社",
+        "notes": "灯籠に火がともる頃がいちばん"
+      },
+      {
+        "kind": "activity",
+        "name": "銭湯に行ってみる"
+      },
+      {
+        "kind": "meal",
+        "name": "駅の立ち食い寿司"
+      }
+    ],
+    "tasks": [
+      {
+        "title": "交通系ICカードを買う",
+        "done": true
+      },
+      {
+        "title": "オフライン地図を保存",
+        "done": true
+      },
+      {
+        "title": "西芳寺を予約",
+        "done": false
+      },
+      {
+        "title": "変換プラグを入れる",
+        "done": false
+      }
+    ],
+    "purchases": [
+      {
+        "day": -24,
+        "title": "大阪行きの航空券",
+        "minor": 131400,
+        "payer": 0,
+        "sharedBy": [0, 1, 2]
+      },
+      {
+        "day": -20,
+        "title": "町家、6泊",
+        "minor": 158400,
+        "payer": 1,
+        "sharedBy": [0, 1, 2]
+      },
+      {
+        "day": 0,
+        "title": "はるかの切符",
+        "minor": 6600,
+        "payer": 0,
+        "sharedBy": [0, 1, 2]
+      },
+      {
+        "day": 0,
+        "title": "錦の夕食",
+        "minor": 9840,
+        "payer": 1,
+        "sharedBy": [0, 1, 2]
+      },
+      {
+        "day": 1,
+        "title": "鴨川のコーヒー",
+        "minor": 2150,
+        "payer": 2,
+        "sharedBy": [0, 2]
+      }
+    ],
+    "photo": {
+      "id": "_UIN-pFfJ7c",
+      "url": "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e",
+      "width": 7360,
+      "height": 4912,
+      "color": "#26262a",
+      "author": "Sorasak",
+      "authorUrl": "https://unsplash.com/@boontohhgraphy?utm_source=tupa&utm_medium=referral",
+      "sourceUrl": "https://unsplash.com/photos/_UIN-pFfJ7c?utm_source=tupa&utm_medium=referral",
+      "source": "Unsplash",
+      "alt": "Two people in kimono on a street below the Yasaka pagoda"
+    },
+    "place": {
+      "name": "京都",
+      "detail": "日本",
+      "country": "JP",
+      "latitude": 35.02,
+      "longitude": 135.75
+    },
+    "more": [
+      {
+        "name": "奈良",
+        "detail": "日本",
+        "country": "JP",
+        "latitude": 34.68,
+        "longitude": 135.8
+      },
+      {
+        "name": "大阪",
+        "detail": "日本",
+        "country": "JP",
+        "latitude": 34.69,
+        "longitude": 135.5
+      }
+    ]
+  },
+  {
+    "title": "リスボンとポルト",
+    "destination": "ポルトガル・リスボン",
+    "scene": "bridge",
+    "timeZone": "Europe/Lisbon",
+    "currency": "EUR",
+    "budgetMinor": 240000,
+    "starts": 38,
+    "length": 7,
+    "people": ["自分", "ミア"],
+    "plans": [
+      {
+        "day": 0,
+        "time": "09:40",
+        "endTime": "12:25",
+        "kind": "flight",
+        "title": "ロンドン → リスボン",
+        "latitude": 38.7742,
+        "longitude": -9.1342,
+        "number": "TU 531",
+        "seat": "14F",
+        "timeZone": "Europe/London",
+        "confirmation": "LX9P4T",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "15:00",
+        "endTime": "11:00",
+        "kind": "stay",
+        "title": "アルファマの最上階の部屋",
+        "place": "アルファマ",
+        "notes": "4階、エレベーターなし",
+        "latitude": 38.7125,
+        "longitude": -9.13,
+        "nights": 4,
+        "confirmation": "AL-7730",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "17:30",
+        "endTime": "18:30",
+        "kind": "activity",
+        "title": "セニョーラ・ド・モンテの夕日",
+        "place": "グラサ",
+        "latitude": 38.7191,
+        "longitude": -9.1327
+      },
+      {
+        "day": 0,
+        "time": "20:00",
+        "endTime": "21:30",
+        "kind": "meal",
+        "title": "モウラリアで小皿料理",
+        "place": "モウラリア",
+        "latitude": 38.715,
+        "longitude": -9.1355
+      },
+      {
+        "day": 1,
+        "time": "10:00",
+        "endTime": "11:30",
+        "kind": "activity",
+        "title": "28番の路面電車に乗る",
+        "place": "マルティン・モニス広場",
+        "latitude": 38.7157,
+        "longitude": -9.1363
+      },
+      {
+        "day": 1,
+        "time": "12:00",
+        "endTime": "13:30",
+        "kind": "activity",
+        "title": "サン・ジョルジェ城",
+        "place": "カステロ",
+        "latitude": 38.7139,
+        "longitude": -9.1334
+      },
+      {
+        "day": 1,
+        "time": "15:00",
+        "endTime": "16:15",
+        "kind": "activity",
+        "title": "ジェロニモス修道院",
+        "place": "ベレン",
+        "latitude": 38.6979,
+        "longitude": -9.2068,
+        "status": "booked"
+      },
+      {
+        "day": 1,
+        "time": "16:40",
+        "endTime": "18:00",
+        "kind": "activity",
+        "title": "ベレンの塔",
+        "place": "ベレン",
+        "latitude": 38.6916,
+        "longitude": -9.216
+      },
+      {
+        "day": 2,
+        "time": "09:01",
+        "endTime": "09:41",
+        "kind": "train",
+        "title": "リスボン・ロシオ → シントラ",
+        "latitude": 38.7987,
+        "longitude": -9.386
+      },
+      {
+        "day": 2,
+        "time": "10:30",
+        "endTime": "13:00",
+        "kind": "activity",
+        "title": "ペーナ宮殿",
+        "place": "シントラ",
+        "notes": "10:30の時間指定入場",
+        "latitude": 38.7876,
+        "longitude": -9.3906,
+        "status": "booked"
+      },
+      {
+        "day": 2,
+        "time": "19:30",
+        "endTime": "21:00",
+        "kind": "meal",
+        "title": "タイムアウト・マーケット",
+        "place": "カイス・ド・ソドレ",
+        "latitude": 38.707,
+        "longitude": -9.1459
+      },
+      {
+        "day": 3,
+        "kind": "activity",
+        "title": "グルベンキアン美術館",
+        "place": "アヴェニーダス・ノヴァス",
+        "notes": "雨が降ったら",
+        "latitude": 38.737,
+        "longitude": -9.1546,
+        "status": "maybe"
+      },
+      {
+        "day": 4,
+        "time": "10:09",
+        "endTime": "13:18",
+        "kind": "train",
+        "title": "リスボン → ポルト",
+        "place": "オリエンテ駅",
+        "latitude": 41.1487,
+        "longitude": -8.5856,
+        "number": "AP 125",
+        "seat": "3-42",
+        "status": "booked"
+      },
+      {
+        "day": 4,
+        "time": "15:00",
+        "endTime": "11:00",
+        "kind": "stay",
+        "title": "ドウロ川沿いのゲストハウス",
+        "place": "ポルト、リベイラ",
+        "latitude": 41.1406,
+        "longitude": -8.613,
+        "nights": 2,
+        "confirmation": "PT-2284",
+        "status": "booked"
+      },
+      {
+        "day": 4,
+        "time": "17:00",
+        "endTime": "18:30",
+        "kind": "activity",
+        "title": "ドン・ルイス1世橋",
+        "place": "ポルト、リベイラ",
+        "latitude": 41.1399,
+        "longitude": -8.6094
+      },
+      {
+        "day": 5,
+        "time": "10:00",
+        "endTime": "11:00",
+        "kind": "activity",
+        "title": "レロ書店",
+        "place": "ポルト、ヴィトリア",
+        "latitude": 41.1469,
+        "longitude": -8.6148
+      },
+      {
+        "day": 5,
+        "time": "15:00",
+        "endTime": "16:30",
+        "kind": "activity",
+        "title": "ガイアでポートワインの試飲",
+        "place": "ヴィラ・ノヴァ・デ・ガイア",
+        "latitude": 41.137,
+        "longitude": -8.614,
+        "status": "booked"
+      },
+      {
+        "day": 6,
+        "time": "13:35",
+        "endTime": "15:55",
+        "kind": "flight",
+        "title": "ポルト → ロンドン",
+        "latitude": 41.2421,
+        "longitude": -8.6785,
+        "number": "TU 540",
+        "seat": "9C",
+        "endTimeZone": "Europe/London",
+        "confirmation": "LX9P4T",
+        "status": "booked"
+      }
+    ],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "ロカ岬の夕日",
+        "notes": "ヨーロッパ大陸の最西端"
+      },
+      {
+        "kind": "meal",
+        "name": "パステイス・デ・ベレン",
+        "notes": "温かいうちに、シナモンをかけて"
+      },
+      {
+        "kind": "activity",
+        "name": "小さなバーでファドを聴く"
+      },
+      {
+        "kind": "activity",
+        "name": "日曜日のLXファクトリー"
+      }
+    ],
+    "tasks": [
+      {
+        "title": "ペーナ宮殿の券を予約",
+        "done": true
+      },
+      {
+        "title": "ポルト行きの列車を予約",
+        "done": true
+      },
+      {
+        "title": "銀行に旅行を伝える",
+        "done": false
+      },
+      {
+        "title": "坂道に強い靴",
+        "done": false
+      }
+    ],
+    "photo": {
+      "url": "https://images.unsplash.com/photo-1585208798174-6cedd86e019a",
+      "width": 6016,
+      "height": 4000,
+      "color": "#c0a673",
+      "author": "Aayush Gupta",
+      "authorUrl": "https://unsplash.com/@aayush_gupta?utm_source=tupa&utm_medium=referral",
+      "sourceUrl": "https://unsplash.com/photos/ljhCEaHYWJ8?utm_source=tupa&utm_medium=referral",
+      "id": "ljhCEaHYWJ8",
+      "source": "Unsplash",
+      "alt": "A yellow tram on a street in Lisbon"
+    },
+    "place": {
+      "name": "リスボン",
+      "detail": "ポルトガル",
+      "country": "PT",
+      "latitude": 38.73,
+      "longitude": -9.15
+    },
+    "more": [
+      {
+        "name": "ポルト",
+        "detail": "ポルトガル",
+        "country": "PT",
+        "latitude": 41.15,
+        "longitude": -8.61
+      }
+    ],
+    "purchases": [
+      {
+        "day": -45,
+        "title": "航空券",
+        "minor": 31240,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -42,
+        "title": "アルファマの部屋",
+        "minor": 52800,
+        "payer": 1,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -42,
+        "title": "ポルトのゲストハウス",
+        "minor": 19600,
+        "payer": 1,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -40,
+        "title": "ポルト行きの列車",
+        "minor": 7100,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      }
+    ]
+  },
+  {
+    "title": "マラケシュ",
+    "destination": "モロッコ",
+    "scene": "arch",
+    "timeZone": "Africa/Casablanca",
+    "currency": "MAD",
+    "people": ["自分"],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "マジョレル庭園",
+        "notes": "事前にオンラインで予約"
+      },
+      {
+        "kind": "stay",
+        "name": "旧市街のリヤドに1泊"
+      },
+      {
+        "kind": "meal",
+        "name": "ジャマ・エル・フナ広場でタジン"
+      },
+      {
+        "kind": "activity",
+        "name": "砂漠へ2日間"
+      }
+    ],
+    "photo": {
+      "url": "https://images.unsplash.com/photo-1773500164244-d79b2d29e29c",
+      "width": 5828,
+      "height": 4371,
+      "color": "#40260c",
+      "author": "Val Vesa",
+      "authorUrl": "https://unsplash.com/@adspedia?utm_source=tupa&utm_medium=referral",
+      "sourceUrl": "https://unsplash.com/photos/ErrLqyOWQDg?utm_source=tupa&utm_medium=referral",
+      "id": "ErrLqyOWQDg",
+      "source": "Unsplash",
+      "alt": "Sunset behind the minaret of the Koutoubia Mosque"
+    },
+    "place": {
+      "name": "マラケシュ",
+      "detail": "モロッコ",
+      "country": "MA",
+      "latitude": 31.63,
+      "longitude": -8.0
+    },
+    "tasks": [
+      {
+        "title": "ミアに空いている日を聞く",
+        "done": false
+      }
+    ]
+  },
+  {
+    "title": "車でアイスランド一周",
+    "destination": "アイスランド",
+    "scene": "mountain",
+    "timeZone": "Atlantic/Reykjavik",
+    "currency": "ISK",
+    "budgetMinor": 600000,
+    "starts": -76,
+    "length": 6,
+    "people": ["自分", "テオ"],
+    "plans": [
+      {
+        "day": 0,
+        "time": "13:05",
+        "endTime": "15:15",
+        "kind": "flight",
+        "title": "ロンドン → レイキャビク",
+        "latitude": 63.985,
+        "longitude": -22.6056,
+        "number": "TU 450",
+        "seat": "18A",
+        "timeZone": "Europe/London",
+        "endTimeZone": "Atlantic/Reykjavik",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "16:00",
+        "endTime": "16:50",
+        "kind": "transport",
+        "title": "キャンピングカーを受け取る",
+        "place": "ケプラヴィーク空港",
+        "latitude": 63.985,
+        "longitude": -22.6056,
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "18:00",
+        "endTime": "10:00",
+        "kind": "stay",
+        "title": "港のホステル",
+        "place": "レイキャビク",
+        "latitude": 64.152,
+        "longitude": -21.943,
+        "nights": 1,
+        "status": "booked"
+      },
+      {
+        "day": 1,
+        "time": "10:30",
+        "endTime": "12:00",
+        "kind": "activity",
+        "title": "シンクヴェトリル国立公園",
+        "place": "ゴールデンサークル",
+        "notes": "2つの大陸の間",
+        "latitude": 64.2559,
+        "longitude": -21.1299
+      },
+      {
+        "day": 1,
+        "time": "13:30",
+        "endTime": "14:15",
+        "kind": "activity",
+        "title": "ゲイシール",
+        "place": "ハウカダルル",
+        "latitude": 64.3104,
+        "longitude": -20.3024
+      },
+      {
+        "day": 1,
+        "time": "15:00",
+        "endTime": "16:00",
+        "kind": "activity",
+        "title": "グトルフォスの滝",
+        "place": "ゴールデンサークル",
+        "latitude": 64.3271,
+        "longitude": -20.1199
+      },
+      {
+        "day": 2,
+        "time": "10:00",
+        "endTime": "11:00",
+        "kind": "activity",
+        "title": "セリャラントスフォスの滝",
+        "place": "南海岸",
+        "notes": "滝の裏側を歩ける。レインコートを忘れずに。",
+        "latitude": 63.6156,
+        "longitude": -19.9886
+      },
+      {
+        "day": 2,
+        "time": "12:00",
+        "endTime": "13:30",
+        "kind": "activity",
+        "title": "スコゥガフォスの滝",
+        "place": "スコゥガル",
+        "latitude": 63.5321,
+        "longitude": -19.5114
+      },
+      {
+        "day": 2,
+        "time": "16:00",
+        "endTime": "17:00",
+        "kind": "activity",
+        "title": "レイニスフィヤラ",
+        "place": "ヴィーク",
+        "latitude": 63.404,
+        "longitude": -19.0446
+      },
+      {
+        "day": 2,
+        "time": "19:00",
+        "endTime": "20:30",
+        "kind": "meal",
+        "title": "ヴィークで羊のスープ",
+        "place": "ヴィーク",
+        "latitude": 63.4186,
+        "longitude": -19.006
+      },
+      {
+        "day": 3,
+        "time": "11:00",
+        "endTime": "13:00",
+        "kind": "activity",
+        "title": "ヨークルスアゥルロゥン",
+        "place": "南東部",
+        "latitude": 64.0484,
+        "longitude": -16.1795
+      },
+      {
+        "day": 3,
+        "time": "22:30",
+        "endTime": "00:30",
+        "kind": "activity",
+        "title": "オーロラ",
+        "place": "ヘプン",
+        "notes": "Kp 5。見えた！",
+        "latitude": 64.2539,
+        "longitude": -15.2082
+      },
+      {
+        "day": 4,
+        "time": "15:00",
+        "endTime": "17:30",
+        "kind": "activity",
+        "title": "ブルーラグーン",
+        "place": "グリンダヴィーク",
+        "latitude": 63.8804,
+        "longitude": -22.4495,
+        "status": "booked"
+      },
+      {
+        "day": 5,
+        "time": "16:10",
+        "endTime": "20:20",
+        "kind": "flight",
+        "title": "レイキャビク → ロンドン",
+        "latitude": 63.985,
+        "longitude": -22.6056,
+        "number": "TU 451",
+        "seat": "18A",
+        "endTimeZone": "Europe/London",
+        "status": "booked"
+      }
+    ],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "フーサヴィークでホエールウォッチング",
+        "notes": "また今度"
+      }
+    ],
+    "tasks": [
+      {
+        "title": "レインコート",
+        "done": true
+      },
+      {
+        "title": "車に毛布をもう1枚",
+        "done": true
+      }
+    ],
+    "purchases": [
+      {
+        "day": -50,
+        "title": "キャンピングカー、5日間",
+        "minor": 189000,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -48,
+        "title": "航空券",
+        "minor": 98400,
+        "payer": 1,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": 1,
+        "title": "ガソリン",
+        "minor": 21350,
+        "payer": 1,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": 2,
+        "title": "ヴィークで食料品",
+        "minor": 9870,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": 2,
+        "title": "羊のスープ",
+        "minor": 8900,
+        "payer": 1,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": 4,
+        "title": "ブルーラグーン",
+        "minor": 25980,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      }
+    ],
+    "photo": {
+      "id": "Z6JhSpqkWdo",
+      "url": "https://images.unsplash.com/photo-1508131482539-2b57b21ca1ec",
+      "width": 4608,
+      "height": 3456,
+      "color": "#606261",
+      "author": "Marc Beuret",
+      "authorUrl": "https://unsplash.com/@marcbeuret?utm_source=tupa&utm_medium=referral",
+      "sourceUrl": "https://unsplash.com/photos/Z6JhSpqkWdo?utm_source=tupa&utm_medium=referral",
+      "source": "Unsplash",
+      "alt": "Skógafoss, a wide waterfall between green cliffs"
+    },
+    "place": {
+      "name": "レイキャビク",
+      "detail": "アイスランド",
+      "country": "IS",
+      "latitude": 64.15,
+      "longitude": -21.94
+    },
+    "more": [
+      {
+        "name": "ヴィーク",
+        "detail": "アイスランド",
+        "country": "IS",
+        "latitude": 63.42,
+        "longitude": -19.01
+      }
+    ]
+  },
+  {
+    "title": "サントリーニとナクソス",
+    "destination": "ギリシャの島々",
+    "scene": "coast",
+    "timeZone": "Europe/Athens",
+    "currency": "EUR",
+    "budgetMinor": 220000,
+    "starts": 150,
+    "length": 7,
+    "people": ["自分", "ミア"],
+    "plans": [
+      {
+        "day": 0,
+        "time": "10:15",
+        "endTime": "11:05",
+        "kind": "flight",
+        "title": "アテネ → サントリーニ",
+        "latitude": 36.3992,
+        "longitude": 25.4793,
+        "number": "TU 362",
+        "seat": "9A",
+        "confirmation": "SN4K8W",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "15:00",
+        "endTime": "11:00",
+        "kind": "stay",
+        "title": "イアの洞窟の家",
+        "latitude": 36.4618,
+        "longitude": 25.3753,
+        "place": "イア、風車の近く",
+        "notes": "階段が多い。荷物は軽く。",
+        "nights": 3,
+        "confirmation": "OIA-2216",
+        "status": "booked"
+      },
+      {
+        "day": 1,
+        "time": "08:00",
+        "endTime": "11:00",
+        "kind": "activity",
+        "title": "フィラからイアまで歩く",
+        "latitude": 36.4333,
+        "longitude": 25.4225,
+        "place": "カルデラの縁に沿って",
+        "notes": "約3時間。暑くなる前に出発。"
+      },
+      {
+        "day": 2,
+        "time": "10:00",
+        "endTime": "11:30",
+        "kind": "activity",
+        "title": "アクロティリ遺跡",
+        "latitude": 36.3517,
+        "longitude": 25.4034,
+        "place": "アクロティリ"
+      },
+      {
+        "day": 3,
+        "time": "12:30",
+        "endTime": "14:00",
+        "kind": "transport",
+        "title": "ナクソス行きのフェリー",
+        "latitude": 36.3864,
+        "longitude": 25.4292,
+        "place": "アティニオス港",
+        "status": "booked"
+      },
+      {
+        "day": 3,
+        "time": "15:00",
+        "endTime": "11:00",
+        "kind": "stay",
+        "title": "旧市街のそばの部屋",
+        "latitude": 37.1036,
+        "longitude": 25.3766,
+        "place": "ナクソス・ホラ",
+        "nights": 3,
+        "status": "maybe"
+      },
+      {
+        "day": 3,
+        "time": "20:00",
+        "endTime": "21:00",
+        "kind": "activity",
+        "title": "ポルタラの夕日",
+        "latitude": 37.1103,
+        "longitude": 25.3724,
+        "place": "ナクソス港"
+      },
+      {
+        "day": 4,
+        "time": "11:00",
+        "endTime": "15:00",
+        "kind": "activity",
+        "title": "アギオス・プロコピオスで泳ぐ",
+        "latitude": 37.0744,
+        "longitude": 25.3487,
+        "place": "アギオス・プロコピオス・ビーチ"
+      }
+    ],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "船でカルデラを一周"
+      },
+      {
+        "kind": "meal",
+        "name": "海辺で焼きダコ"
+      },
+      {
+        "kind": "activity",
+        "name": "ナクソスで自転車を借りる",
+        "notes": "西海岸は平らな道"
+      }
+    ],
+    "tasks": [
+      {
+        "title": "フェリーを予約",
+        "done": true
+      },
+      {
+        "title": "日焼け止め",
+        "done": false
+      },
+      {
+        "title": "植物の水やりを頼む",
+        "done": false
+      }
+    ],
+    "purchases": [
+      {
+        "day": -152,
+        "title": "航空券",
+        "minor": 38600,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -151,
+        "title": "洞窟の家、3泊",
+        "minor": 54000,
+        "payer": 1,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -150,
+        "title": "フェリーの乗船券",
+        "minor": 9000,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      }
+    ],
+    "place": {
+      "name": "サントリーニ",
+      "detail": "ギリシャ",
+      "country": "GR",
+      "latitude": 36.39,
+      "longitude": 25.46
+    },
+    "more": [
+      {
+        "name": "ナクソス",
+        "detail": "ギリシャ",
+        "country": "GR",
+        "latitude": 37.1,
+        "longitude": 25.38
+      }
+    ]
+  }
+]

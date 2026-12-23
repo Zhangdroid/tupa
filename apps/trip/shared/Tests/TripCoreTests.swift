@@ -175,7 +175,7 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(plan.expenses.count == 2)
   }
 
-  @Test(arguments: ["zh-Hans", "en"]) func samples(language: String) throws {
+  @Test(arguments: ["en", "zh-Hans", "zh-Hant", "ja", "ko", "fr", "de", "es"]) func samples(language: String) throws {
     let store = RecordStore()
     try store.addSamples(language: language, now: now)
     let trips = Trip.all(in: store.records, now: now)
@@ -279,6 +279,18 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     let chosen = en.following(Locale(components: parts))
     #expect(chosen.clock("15:05") == "15:05" && !chosen.halfDays)
     #expect(en.following(Locale(identifier: "en_US")).halfDays)
+  }
+
+  @Test(arguments: [
+    ("en", "10:00", "AM"), ("ko", "10:00", "오전"), ("zh-Hans", "10:00", "上午"),
+    ("zh-Hant", "10:00", "上午"), ("de", "10:00", nil),
+  ] as [(String, String, String?)])
+  func takesTheHalfOfTheDayApart(language: String, time: String, half: String?) throws {
+    var parts = Locale.Components(identifier: language)
+    parts.hourCycle = half == nil ? .zeroToTwentyThree : .oneToTwelve
+    let formats = try Formats(language: language).following(Locale(components: parts))
+    let found = formats.clockParts("10:00")
+    #expect(found.time == time && found.half == half)
   }
 
   @Test func knowsWhoReads() throws {

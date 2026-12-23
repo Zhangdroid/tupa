@@ -1,5 +1,5 @@
 import { reference } from '../../../../server/api/reference';
-import { type Answer, fill, type Ready, type Sample, SAMPLES, send } from './samples';
+import { type Answer, fill, type Ready, RECORDS, type Sample, SAMPLES, send } from './samples';
 import { openWorld, type World } from './world';
 
 /** What the build asks a running server about itself, so that no page can describe another one. */
@@ -8,6 +8,8 @@ export interface Recorded {
   groups: typeof reference;
   examples: Record<string, Example>;
   types: Record<string, Schema>;
+  /** How a record of a type is saved, by the type. */
+  records: Record<string, Example>;
   tools: Tool[];
   /** Values of the library that the examples name. A server started later has others in their place. */
   values: Record<string, string>;
@@ -90,12 +92,20 @@ export const record = async (): Promise<Recorded> => {
         [type, (await ask<{ payload: Schema }>(world, `/v1/schemas/${type}`)).payload] as const,
     ),
   );
+  const records: Recorded['records'] = {};
+  const saving = await openWorld();
+  for (const [type, payload] of Object.entries(RECORDS)) {
+    const sample = { body: { type, payload } };
+    const answer = await send(saving, fill('POST /v1/records', sample, saving.values), undefined);
+    records[type] = { ...fill('POST /v1/records', sample, world.values), answer };
+  }
   const tools = [...(await toolsOf(world, 'script')), ...(await toolsOf(world, 'app'))];
   return {
     spec: await ask<Spec>(world, '/openapi.json'),
     groups: reference,
     examples,
     types: Object.fromEntries(schemas),
+    records,
     tools: [...new Map(tools.toReversed().map((tool) => [tool.name, tool])).values()].toReversed(),
     values: world.values,
   };

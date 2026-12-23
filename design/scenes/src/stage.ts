@@ -1,3 +1,4 @@
+import { Strain } from '@tupa/controls';
 import type { Cloud } from './cloud';
 import type { SceneName } from './names';
 import { clamp } from './geometry';
@@ -8,6 +9,8 @@ import { type Place, SceneRenderer } from './renderer';
 const COUNT = 1024 * 512;
 /** An untouched picture comes to rest after this long, to save battery. */
 const REST_AFTER = 20_000;
+/** Half the frames are enough for the slow drift, once nobody has touched it for this long. */
+const DRIFT_AFTER = 2500;
 const windowPlace = (target: Element | Place) =>
   target instanceof Element ? target.getBoundingClientRect() : target;
 /** Fewer grains when the picture is small. */
@@ -62,10 +65,11 @@ export class Quality {
     this.ignoreUntil = now + 2000;
     this.slow = this.fast = 0;
   }
-  frame(now: number, elapsed: number) {
+  /** Late frames mean little without `behind`: a computer that saves its battery shows 30 a second. */
+  frame(now: number, elapsed: number, behind = elapsed > 21) {
     if (now < this.ignoreUntil || elapsed > 400) return;
-    this.slow = elapsed > 27 ? this.slow + 1 : Math.max(0, this.slow - 2);
-    this.fast = elapsed < 21 ? this.fast + elapsed / 1000 : 0;
+    this.slow = behind && elapsed > 27 ? this.slow + 1 : Math.max(0, this.slow - 2);
+    this.fast = behind ? 0 : this.fast + elapsed / 1000;
     if (this.slow > 24 && this.level < qualities.length - 1) {
       this.level++;
       this.pause(now);
@@ -102,6 +106,10 @@ export class SceneStage {
   private drawn: Place | undefined;
   private visible = true;
   private readonly quality = new Quality();
+  private readonly strain: Strain;
+  private touched = 0;
+  private pause = 0;
+  private covered = false;
   private readonly returned = () => {
     this.quality.pause(performance.now());
     this.wake();
@@ -122,6 +130,7 @@ export class SceneStage {
     private readonly ground?: string,
   ) {
     this.renderer = new SceneRenderer(canvas);
+    this.strain = new Strain(this.renderer.gl);
     this.from = this.to = scene;
     this.need(scene);
     const intersection = new IntersectionObserver(([entry]) => {
@@ -150,6 +159,12 @@ export class SceneStage {
       if (this.watchers.length) this.renderer.add(cloud);
       this.wake();
     });
+  }
+
+  /** Something hides the picture, such as a photo. Nothing is drawn below it. */
+  cover(covered: boolean) {
+    this.covered = covered;
+    if (!covered) this.returned();
   }
 
   /** Load a scene that is likely to come next. */
@@ -260,17 +275,19 @@ export class SceneStage {
   }
 
   readonly wake = () => {
-    this.restAt = performance.now() + REST_AFTER;
+    this.touched = performance.now();
+    this.restAt = this.touched + REST_AFTER;
     this.next();
   };
 
   private next() {
+    clearTimeout(this.pause);
     if (!this.request && this.watchers.length) this.request = requestAnimationFrame(this.tick);
   }
 
   private readonly tick = (now: number) => {
     this.request = 0;
-    if (!this.visible || document.hidden) return;
+    if (!this.visible || this.covered || document.hidden) return;
     const elapsed = now - this.last;
     const dt = clamp(elapsed / 1000, 0.001, 0.1);
     this.last = now;
@@ -278,7 +295,7 @@ export class SceneStage {
     const ready = this.renderer.has(this.from) && this.renderer.has(this.to);
     if (ready) {
       if (this.gathered < 1) this.quality.pause(now);
-      else this.quality.frame(now, elapsed);
+      else this.quality.frame(now, elapsed, this.strain.behind);
       this.settle(dt);
       this.gathered = still ? 1 : Math.min(1, this.gathered + dt / 1.7);
       // Slow down before stopping, so the rest is not noticed.
@@ -306,16 +323,18 @@ export class SceneStage {
       floor: this.floor(),
       field: this.parting,
     });
+    this.strain.measure();
     const moving = this.morph !== this.target || Math.abs(this.angle - this.angleTarget) > 0.002;
-    if (
-      ready &&
-      (moving || this.parting.returning || this.gathered < 1 || (!still && now < this.restAt))
-    )
-      this.next();
+    if (!ready) return;
+    if (moving || this.parting.returning || this.gathered < 1) this.next();
+    else if (still || now >= this.restAt) return;
+    else if (now < this.touched + DRIFT_AFTER) this.next();
+    else this.pause = window.setTimeout(() => this.next(), 24);
   };
 
   dispose() {
     cancelAnimationFrame(this.request);
+    clearTimeout(this.pause);
     document.removeEventListener('visibilitychange', this.returned);
     for (const watcher of this.watchers.splice(0)) watcher.disconnect();
     this.renderer.dispose();

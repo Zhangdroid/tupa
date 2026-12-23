@@ -133,10 +133,12 @@ import Testing
         """#,
     ])
     #expect(await world.offersFlights())
+    #expect(await world.offersPhotos() == false)
     let found = try await world.flights("NH 106", day: "2026-12-22")
     #expect(found.items.first?.to.time == "15:50" && found.items.first?.airline == nil)
     #expect(await server.paths.last == "world/flights?day=2026-12-22&number=NH%20106")
     let (old, _) = self.world(["world": #"{"photos":true,"places":false,"weather":true}"#])
+    #expect(await old.offersPhotos())
     #expect(await old.offersFlights() == false)
   }
 

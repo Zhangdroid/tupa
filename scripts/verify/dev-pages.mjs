@@ -33,11 +33,16 @@ const server = createServer((request, response) => {
 });
 await new Promise((done) => server.listen(0, '127.0.0.1', done));
 const origin = `http://127.0.0.1:${server.address().port}`;
-const browser = await chromium.launch({
-  executablePath,
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-});
+const browser = await chromium.launch({ executablePath });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+// The elements are the same without the drawn surfaces, which take long without a graphics card.
+await page.addInitScript(() => {
+  // oxlint-disable-next-line typescript/unbound-method
+  const context = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+    return kind.startsWith('webgl') ? null : context.call(this, kind, ...args);
+  };
+});
 const problems = [];
 page.on('pageerror', ({ message }) => problems.push(`error on ${page.url()}: ${message}`));
 
@@ -98,16 +103,37 @@ const watch = (stays) => {
   };
 };
 
-const isWhole = () =>
-  [...document.querySelectorAll('[data-view]')].every(
-    (view) => getComputedStyle(view).opacity === '1',
+/** What the page says. The address changes first, and the page once its code has arrived. */
+const wordsOf = () =>
+  [...document.querySelectorAll('[data-view]')].map((view) => view.textContent).join();
+/** Whether the last change has ended: nothing is pale and nothing glides any more. */
+const isWhole = () => {
+  const parts = [...document.querySelectorAll('[data-area], [data-view]')];
+  return (
+    parts.length > 0 &&
+    parts.every((part) => {
+      const { opacity, translate } = getComputedStyle(part);
+      return opacity === '1' && translate === 'none' && !('fades' in part.dataset);
+    })
   );
+};
+/** A busy computer draws a frame now and then, so this takes as long as it takes there. */
+const settle = async () => {
+  await page.waitForTimeout(300);
+  await page.waitForFunction(isWhole, undefined, { timeout: 60_000, polling: 100 }).catch(() => {});
+};
+const isOther = (before) => {
+  const views = [...document.querySelectorAll('[data-view]')];
+  const words = views.map((view) => view.textContent).join();
+  return Boolean(words) && words !== before;
+};
 
 await page.goto(`${origin}/api/records`);
 await page.waitForSelector('.side [aria-current]');
-await page.waitForTimeout(800);
+await settle();
 for (const [press, to, ...stays] of STEPS) {
   const from = new URL(page.url()).pathname;
+  const before = await page.evaluate(wordsOf);
   await page.evaluate(watch, stays);
   if (press === 'back') await page.goBack();
   // Not with the pointer: it would scroll the page first.
@@ -116,10 +142,9 @@ for (const [press, to, ...stays] of STEPS) {
       .locator(press)
       .first()
       .evaluate((link) => link.click());
-  await page.waitForFunction((from) => location.pathname !== from, from);
-  await page.waitForTimeout(700);
-  // A busy computer may take longer. A page that stays pale is reported below.
-  await page.waitForFunction(isWhole, undefined, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction((from) => location.pathname !== from, from, { polling: 100 });
+  await page.waitForFunction(isOther, before, { timeout: 60_000, polling: 100 }).catch(() => {});
+  await settle();
   const at = new URL(page.url()).pathname;
   const { whole, parts, content, words } = await page.evaluate(() => window.stop());
   const way = `${from} to ${at}`;
@@ -144,8 +169,7 @@ await page.evaluate(
   },
   [side('/api/records/list-records'), side('/api/records/create-a-record')],
 );
-await page.waitForTimeout(700);
-await page.waitForFunction(isWhole, undefined, { timeout: 5000 }).catch(() => {});
+await settle();
 if (!page.url().endsWith('/create-a-record') || !(await page.evaluate(isWhole)))
   problems.push('Two quick presses leave the page pale or elsewhere.');
 

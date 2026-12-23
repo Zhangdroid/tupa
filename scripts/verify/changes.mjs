@@ -1,6 +1,8 @@
 // Runs the checks that match a change: pnpm verify [--all | --backend | --frontend]
 // With --report <folder> it also keeps what report.mjs shows to others: every result, also of each flow,
 // and which lines the tests ran.
+// `--group code` leaves out the checks that open pages in a browser, and `--group pages` runs only those.
+// On GitHub each group has a computer of its own: a browser without a graphics card needs all of it.
 // Without an option it compares the working tree with origin/main. CI runs this same file.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import {
@@ -36,9 +38,14 @@ const { values } = parseArgs({
     all: { type: 'boolean' },
     backend: { type: 'boolean' },
     frontend: { type: 'boolean' },
+    group: { type: 'string' },
     report: { type: 'string' },
   },
 });
+if (values.group && !['code', 'pages'].includes(values.group))
+  throw Error('--group is code or pages.');
+/** Whether this computer runs a group. Without a choice it runs both. */
+const runs = (group) => !values.group || values.group === group;
 const reports = values.report && resolve(values.report);
 if (reports) mkdirSync(reports, { recursive: true });
 /** Counts the lines of each file that the tests ran, also those of files without a test. */
@@ -64,6 +71,7 @@ const shared = [
   'scripts/verify/assistant.mjs',
   'scripts/verify/buttons.mjs',
   'scripts/verify/flows.mjs',
+  'scripts/verify/quiet.mjs',
   'scripts/verify/screens.mjs',
   'scripts/verify/serve.mjs',
   'scripts/verify/screen-rules.mjs',
@@ -167,13 +175,13 @@ const packages = readdirSync('packages')
   .map((name) => `packages/${name}/`)
   .filter((path) => !isFrontendPackage(path));
 const first = [
-  { name: 'Format, lint and types', run: 'vp check' },
+  ...(runs('code') ? [{ name: 'Format, lint and types', run: 'vp check' }] : []),
   // Some flows need one, so it is there for a change of the frontend too.
   { name: 'Build the server', run: 'node scripts/build.mjs' },
 ];
 // Longest first. These run side by side, so none may write to a path that another one reads.
 const steps = [
-  ...(backend
+  ...(backend && runs('code')
     ? [
         {
           name: 'Contract on Workers with S3 files',
@@ -250,13 +258,17 @@ ${python} conformance/test_benchmark.py`,
         },
       ]
     : []),
-  ...(frontend
+  ...(frontend && runs('code')
     ? [
         {
           name: 'Frontend tests',
           run: `node --test scripts/new-app/create.test.mjs
 vp test design/ apps/ scripts/new-app/ ${frontendPackages.map((name) => `packages/${name}/`).join(' ')}${counted('frontend')}`,
         },
+      ]
+    : []),
+  ...(frontend && runs('pages')
+    ? [
         {
           name: 'Build the web apps and website',
           run: `node scripts/build-web.mjs
@@ -277,6 +289,10 @@ pnpm --filter @tupa/dev-site build`,
                 name: 'Every button once',
                 run: 'node scripts/verify/buttons.mjs',
                 then: inTurn(
+                  {
+                    name: 'Pages at rest draw nothing',
+                    run: 'node scripts/verify/quiet.mjs',
+                  },
                   website && {
                     name: 'From page to page on the website',
                     run: 'node scripts/verify/website.mjs',
@@ -292,7 +308,7 @@ pnpm --filter @tupa/dev-site build`,
         },
       ]
     : []),
-  ...(android
+  ...(android && runs('code')
     ? [
         {
           name: 'The apps for Android',

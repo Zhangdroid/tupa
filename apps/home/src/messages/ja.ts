@@ -215,11 +215,11 @@ const messages: Messages = {
   connectTripHint:
     '保存する前に一覧を見せて確認するよう伝えてあります。まとめて取り消すこともできます。',
   connectMayRead: 'Trip以外で読めるもの',
-  connectRestModes: { none: 'なし', all: 'すべて', some: '選ぶ' },
+  connectRestModes: { none: 'なし', all: 'すべて' },
   connectAll:
     'カレンダー、タスク、メモ、人物、写真、メッセージ、フィットネス。あとから追加したものも含みます。意味での検索もできます。',
   connectChoose: 'Tripでできること、またはほかに読めるものを選んでください。',
-  connectChooseSome: '下から1つ以上選んでください。',
+  connectWindows: '窓を押すと開きます。',
   topics: {
     plans: { title: 'カレンダー', detail: '予定、予約、場所、以前の旅行' },
     tasks: { title: 'タスク', detail: 'タスク、リマインダー' },

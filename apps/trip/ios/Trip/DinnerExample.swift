@@ -34,7 +34,7 @@ struct DinnerExample: View {
       .accessibilityElement(children: .combine)
     }
     .padding(14)
-    .glassEffect(.regular, in: .rect(cornerRadius: TupaTokens.Radius.card, style: .continuous))
+    .onGlass(.regular, in: .rect(cornerRadius: TupaTokens.Radius.card, style: .continuous))
     .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: showsCost)
   }
 }

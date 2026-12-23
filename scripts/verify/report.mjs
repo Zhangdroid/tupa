@@ -7,7 +7,8 @@
 //
 // Filming takes the longest, so several computers can share the work and join it at the end:
 //
-//   pnpm report --part checks      all but the films
+//   pnpm report --part code        the checks that open no page
+//   pnpm report --part pages       those that do, and the pictures of the screens
 //   pnpm report --part films:2/4   the second quarter of them
 //   pnpm report --join <report> <report> …
 //
@@ -63,11 +64,15 @@ const raw = mkdtempSync(join(tmpdir(), 'tupa-report-'));
 const node = (...args) => spawnSync(process.execPath, args, { stdio: 'inherit' }).status === 0;
 let pictured = true;
 const [part, shard] = values.part?.split(':') ?? [];
-if (part && !['checks', 'films'].includes(part)) throw Error('--part is checks or films:1/4.');
+if (part && !['code', 'pages', 'films'].includes(part))
+  throw Error('--part is code, pages or films:1/4.');
 if (!values.films && !values.join && part !== 'films') {
   const side = ['backend', 'frontend'].filter((name) => values[name]).map((name) => `--${name}`);
-  node('scripts/verify/changes.mjs', ...(side.length ? side : ['--all']), '--report', raw);
-  if (existsSync('dist/demo/apps.json') && !values.backend)
+  node(
+    ...['scripts/verify/changes.mjs', ...(side.length ? side : ['--all']), '--report', raw],
+    ...(part ? ['--group', part] : []),
+  );
+  if (existsSync('dist/demo/apps.json') && !values.backend && part !== 'code')
     pictured = node(
       ...['scripts/verify/screens.mjs', '--language', 'en-US', '--pictures', join(raw, 'screens')],
       ...['--photo', 'design/preview/src/language/photo-temple.webp'],
@@ -78,7 +83,7 @@ if (!values.films && !values.join && part !== 'films') {
  * be gone before the next step. What fails for that reason is filmed again without them. Whether a
  * flow passes is known from the check, which draws nothing.
  */
-if (!values.films && !values.join && !values.backend && part !== 'checks') {
+if (!values.films && !values.join && !values.backend && (!part || part === 'films')) {
   const [number, of] = (shard ?? '1/1').split('/').map(Number);
   const all = globSync('apps/*/flows/*.yaml')
     .map((path) => path.replace(/^apps.(.+).flows.(.+)\.yaml$/, '$1/$2'))

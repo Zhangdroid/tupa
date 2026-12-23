@@ -205,11 +205,11 @@ const messages: Messages = {
   connectTripModes: { none: '不使用', read: '读取', write: '编辑' },
   connectTripHint: 'Tupa 要求它先列出内容、问过你再保存。保存后也可以一次全部撤销。',
   connectMayRead: '在 Trip 以外，它可以读取',
-  connectRestModes: { none: '不读取', all: '全部', some: '自己选' },
+  connectRestModes: { none: '不读取', all: '全部' },
   connectAll:
     '日程、待办、笔记、人物、照片、消息和健身，也包括以后新增的。它还能按意思搜索这些内容。',
   connectChoose: '请选择它在 Trip 里可以做什么，或者还可以读取什么。',
-  connectChooseSome: '请在下面至少选择一项。',
+  connectWindows: '按一下窗户就打开它。',
   topics: {
     plans: { title: '日程', detail: '日程、预订、地点、旧版旅行' },
     tasks: { title: '待办', detail: '任务、提醒' },

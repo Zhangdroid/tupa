@@ -66,6 +66,8 @@ It compares the working tree with `origin/main`, so fetch first. Every change ge
 
 The last lines name the checks that could not run, with the reason. They need Docker, `restic`, `poppler-utils`, Chrome or the full Git history. The installer check uses the last commit, so commit before the final run.
 
+On GitHub the checks run on two computers: `--group pages` opens pages in a browser, which needs a whole one without a graphics card, and `--group code` runs the rest.
+
 To run one side or everything on GitHub, start CI by hand: Actions, CI, Run workflow. Use it for a release, or when a check that matters could not run locally. Use only standard runners in a workflow. They cost nothing in a public repository, larger ones do.
 
 `pnpm main-status` says whether `main` is sound. When it is not, it names what failed and every commit since everything passed. Whoever pushes looks about half an hour later, and mends or takes back what they broke. Nothing is released before.

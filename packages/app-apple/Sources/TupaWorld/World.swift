@@ -224,6 +224,12 @@ public struct WorldRateNeed: Hashable, Sendable {
     return (try? JSONDecoder().decode(Found.self, from: data))?.items ?? []
   }
 
+  /// Whether this server can search for photos.
+  public func offersPhotos() async -> Bool {
+    guard let request else { return false }
+    return (try? await offers(\.photos, request)) == true
+  }
+
   /// Whether this server can look up flights.
   public func offersFlights() async -> Bool {
     guard let request else { return false }

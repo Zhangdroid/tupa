@@ -23,11 +23,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # One job, because each one repeats the setup.
+  # A browser without a graphics card needs a computer of its own.
   verify:
-    name: Verify
+    name: Verify (${{ matrix.group }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [code, pages]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -41,4 +45,4 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y restic poppler-utils
-      - run: pnpm verify ${{ inputs.scope && inputs.scope != 'changed' && format('--{0}', inputs.scope) || '' }}
+      - run: pnpm verify --group ${{ matrix.group }} ${{ inputs.scope && inputs.scope != 'changed' && format('--{0}', inputs.scope) || '' }}

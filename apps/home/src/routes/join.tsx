@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { CreateAccount, explain, Heading } from '../create-account';
 import { Footer } from '../frame';
 import { useMessages } from '../messages';
-import { Picture } from '../picture';
+import { Gate } from '../gate';
 
 export const Route = createFileRoute('/join')({ component: Join });
 
@@ -38,6 +38,7 @@ function Join() {
   const [creating, setCreating] = useState(false);
   const [codes, setCodes] = useState<string[]>([]);
   const [notice, setNotice] = useState('');
+  const [entered, setEntered] = useState(false);
   useEffect(() => {
     if (!account || !secret) return;
     let current = true;
@@ -58,7 +59,9 @@ function Join() {
   const enter = async () => {
     const { app, zoneId } = await account!.client.join(secret!);
     sessionStorage.removeItem(storageKey);
-    setTimeout(() => location.replace(`/${app}/?join=${encodeURIComponent(zoneId)}`), 700);
+    setEntered(true);
+    // Long enough to see the door open.
+    setTimeout(() => location.replace(`/${app}/?join=${encodeURIComponent(zoneId)}`), 1100);
   };
   const enterOrShow = () =>
     enter().catch(() => {
@@ -67,11 +70,12 @@ function Join() {
       setStep('invitation');
     });
 
-  const artwork = <Picture scene="bridge" />;
-  const page = { header: <Brand />, footer: <Footer />, artwork };
   const signedIn = state.status === 'signed-in' && !creating;
   const ready = preview !== null && state.status !== 'loading';
   const known = typeof preview === 'object' && preview;
+  // Shut when the invitation is over, ajar while it waits, and wide open for whoever is in.
+  const door = !ready ? 0.12 : !known ? 0 : entered ? 1 : creating || step === 'codes' ? 0.7 : 0.34;
+  const page = { header: <Brand />, footer: <Footer />, artwork: <Gate open={door} /> };
   if (known && step === 'sign-in' && !signedIn)
     return (
       <SignInScreen

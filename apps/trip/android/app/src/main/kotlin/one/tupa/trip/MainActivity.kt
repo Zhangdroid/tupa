@@ -5,7 +5,6 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +20,7 @@ import one.tupa.app.IntroPage
 import one.tupa.app.JoinSheet
 import one.tupa.app.LocalSpeech
 import one.tupa.app.Onboarding
+import one.tupa.app.fillScreen
 import one.tupa.trip.addSamples
 
 internal val trip =
@@ -53,8 +53,7 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(state: Bundle?) {
     val _ = installSplashScreen()
     super.onCreate(state)
-    enableEdgeToEdge()
-    window.isNavigationBarContrastEnforced = false
+    fillScreen()
     // The app may only have been away for a while.
     if (state == null) open(intent)
     val session = (application as TripApp).session

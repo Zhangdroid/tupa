@@ -1,0 +1,1158 @@
+[
+  {
+    "title": "Sept jours à Kyoto",
+    "destination": "Kyoto, Japon",
+    "scene": "tower",
+    "timeZone": "Asia/Tokyo",
+    "currency": "JPY",
+    "budgetMinor": 480000,
+    "starts": -1,
+    "length": 7,
+    "people": ["Moi", "Mia", "Theo"],
+    "plans": [
+      {
+        "day": 0,
+        "time": "08:20",
+        "endTime": "12:05",
+        "kind": "flight",
+        "title": "Taipei → Osaka Kansai",
+        "latitude": 34.432,
+        "longitude": 135.2304,
+        "number": "TU 218",
+        "seat": "21A",
+        "timeZone": "Asia/Taipei",
+        "endTimeZone": "Asia/Tokyo",
+        "confirmation": "K7QX2M",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "13:16",
+        "endTime": "14:33",
+        "kind": "train",
+        "title": "Aéroport du Kansai → Kyoto",
+        "place": "Express Haruka",
+        "latitude": 34.9858,
+        "longitude": 135.7588,
+        "number": "Haruka 28",
+        "seat": "4-12D",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "15:00",
+        "endTime": "11:00",
+        "kind": "stay",
+        "title": "Maison de ville à Higashiyama",
+        "place": "Higashiyama, près de Gion",
+        "notes": "Arrivée autonome. Le code est dans l’e-mail.",
+        "latitude": 35.0017,
+        "longitude": 135.7762,
+        "nights": 6,
+        "confirmation": "HG-40291",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "19:00",
+        "endTime": "20:30",
+        "kind": "meal",
+        "title": "Dîner près du marché Nishiki",
+        "place": "Marché Nishiki",
+        "latitude": 35.005,
+        "longitude": 135.7649
+      },
+      {
+        "day": 1,
+        "time": "06:30",
+        "endTime": "09:00",
+        "kind": "activity",
+        "title": "Fushimi Inari Taisha",
+        "place": "Fukakusa, Fushimi",
+        "notes": "Très calme à l’aube. La vue s’ouvre à Yotsutsuji.",
+        "latitude": 34.9671,
+        "longitude": 135.7727
+      },
+      {
+        "day": 1,
+        "time": "10:00",
+        "endTime": "11:00",
+        "kind": "meal",
+        "title": "Café au bord de la Kamo",
+        "place": "Près du pont Sanjo",
+        "latitude": 35.0089,
+        "longitude": 135.7716
+      },
+      {
+        "day": 1,
+        "time": "14:00",
+        "endTime": "16:00",
+        "kind": "activity",
+        "title": "Kiyomizu-dera",
+        "place": "Higashiyama",
+        "latitude": 34.9949,
+        "longitude": 135.785
+      },
+      {
+        "day": 1,
+        "time": "18:30",
+        "endTime": "20:00",
+        "kind": "meal",
+        "title": "Dîner à Pontocho",
+        "place": "Ruelle de Pontocho",
+        "notes": "Table pour trois, près de la fenêtre",
+        "latitude": 35.0046,
+        "longitude": 135.7709,
+        "status": "booked"
+      },
+      {
+        "day": 1,
+        "kind": "activity",
+        "title": "Choisir des cadeaux",
+        "place": "Rue Shijo",
+        "latitude": 35.0037,
+        "longitude": 135.764
+      },
+      {
+        "day": 2,
+        "time": "08:00",
+        "endTime": "09:30",
+        "kind": "activity",
+        "title": "Bambouseraie d’Arashiyama",
+        "place": "Saga, Ukyo",
+        "latitude": 35.017,
+        "longitude": 135.6717
+      },
+      {
+        "day": 2,
+        "time": "10:30",
+        "endTime": "12:00",
+        "kind": "activity",
+        "title": "Tenryū-ji",
+        "place": "Saga, Ukyo",
+        "latitude": 35.0158,
+        "longitude": 135.6737
+      },
+      {
+        "day": 2,
+        "time": "12:30",
+        "endTime": "13:30",
+        "kind": "meal",
+        "title": "Déjeuner de yudofu",
+        "place": "Sagano",
+        "latitude": 35.0165,
+        "longitude": 135.678
+      },
+      {
+        "day": 2,
+        "time": "19:00",
+        "endTime": "20:30",
+        "kind": "activity",
+        "title": "Cérémonie du thé",
+        "place": "Gion",
+        "latitude": 35.0037,
+        "longitude": 135.7751,
+        "who": [1, 2],
+        "status": "maybe"
+      },
+      {
+        "day": 3,
+        "time": "09:30",
+        "endTime": "11:00",
+        "kind": "activity",
+        "title": "Kinkaku-ji",
+        "place": "Kita",
+        "latitude": 35.0394,
+        "longitude": 135.7292
+      },
+      {
+        "day": 3,
+        "time": "13:00",
+        "endTime": "14:30",
+        "kind": "activity",
+        "title": "Ryōan-ji",
+        "place": "Ukyo",
+        "notes": "S’asseoir et compter les pierres",
+        "latitude": 35.0345,
+        "longitude": 135.7183
+      },
+      {
+        "day": 3,
+        "time": "15:00",
+        "endTime": "15:25",
+        "kind": "transport",
+        "title": "Ryōan-ji → château de Nijō",
+        "latitude": 35.0142,
+        "longitude": 135.7481
+      },
+      {
+        "day": 4,
+        "time": "09:15",
+        "endTime": "10:00",
+        "kind": "train",
+        "title": "Kyoto → Nara",
+        "place": "Ligne Kintetsu",
+        "latitude": 34.6844,
+        "longitude": 135.8279
+      },
+      {
+        "day": 4,
+        "time": "10:30",
+        "endTime": "13:00",
+        "kind": "activity",
+        "title": "Tōdai-ji",
+        "place": "Nara",
+        "notes": "Les cerfs saluent pour un biscuit",
+        "latitude": 34.689,
+        "longitude": 135.8398
+      },
+      {
+        "day": 4,
+        "time": "18:00",
+        "endTime": "19:30",
+        "kind": "meal",
+        "title": "Sukiyaki à Kyoto",
+        "place": "Teramachi",
+        "latitude": 35.0075,
+        "longitude": 135.767
+      },
+      {
+        "day": 6,
+        "time": "10:30",
+        "endTime": "12:00",
+        "kind": "activity",
+        "title": "Château d’Osaka",
+        "place": "Chuo, Osaka",
+        "latitude": 34.6873,
+        "longitude": 135.5262
+      },
+      {
+        "day": 6,
+        "time": "12:30",
+        "endTime": "13:30",
+        "kind": "meal",
+        "title": "Takoyaki à Dōtonbori",
+        "place": "Dotonbori",
+        "latitude": 34.6687,
+        "longitude": 135.5013
+      },
+      {
+        "day": 6,
+        "time": "19:10",
+        "endTime": "21:30",
+        "kind": "flight",
+        "title": "Osaka Kansai → Taipei",
+        "latitude": 34.432,
+        "longitude": 135.2304,
+        "number": "TU 219",
+        "seat": "21A",
+        "endTimeZone": "Asia/Taipei",
+        "status": "booked"
+      }
+    ],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "Marcher sur le chemin de la Philosophie",
+        "notes": "Vers le sud depuis le Ginkaku-ji"
+      },
+      {
+        "kind": "meal",
+        "name": "Un thé chez Ippodo"
+      },
+      {
+        "kind": "activity",
+        "name": "Sanctuaire Kifune",
+        "notes": "Plus beau quand les lanternes s’allument"
+      },
+      {
+        "kind": "activity",
+        "name": "Essayer un bain public"
+      },
+      {
+        "kind": "meal",
+        "name": "Sushis debout à la gare"
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Acheter des cartes de transport",
+        "done": true
+      },
+      {
+        "title": "Télécharger les cartes hors ligne",
+        "done": true
+      },
+      {
+        "title": "Réserver le Saihō-ji",
+        "done": false
+      },
+      {
+        "title": "Prendre un adaptateur",
+        "done": false
+      }
+    ],
+    "purchases": [
+      {
+        "day": -24,
+        "title": "Vols pour Osaka",
+        "minor": 131400,
+        "payer": 0,
+        "sharedBy": [0, 1, 2]
+      },
+      {
+        "day": -20,
+        "title": "Maison de ville, six nuits",
+        "minor": 158400,
+        "payer": 1,
+        "sharedBy": [0, 1, 2]
+      },
+      {
+        "day": 0,
+        "title": "Billets Haruka",
+        "minor": 6600,
+        "payer": 0,
+        "sharedBy": [0, 1, 2]
+      },
+      {
+        "day": 0,
+        "title": "Dîner à Nishiki",
+        "minor": 9840,
+        "payer": 1,
+        "sharedBy": [0, 1, 2]
+      },
+      {
+        "day": 1,
+        "title": "Café de la Kamo",
+        "minor": 2150,
+        "payer": 2,
+        "sharedBy": [0, 2]
+      }
+    ],
+    "photo": {
+      "id": "_UIN-pFfJ7c",
+      "url": "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e",
+      "width": 7360,
+      "height": 4912,
+      "color": "#26262a",
+      "author": "Sorasak",
+      "authorUrl": "https://unsplash.com/@boontohhgraphy?utm_source=tupa&utm_medium=referral",
+      "sourceUrl": "https://unsplash.com/photos/_UIN-pFfJ7c?utm_source=tupa&utm_medium=referral",
+      "source": "Unsplash",
+      "alt": "Two people in kimono on a street below the Yasaka pagoda"
+    },
+    "place": {
+      "name": "Kyoto",
+      "detail": "Japon",
+      "country": "JP",
+      "latitude": 35.02,
+      "longitude": 135.75
+    },
+    "more": [
+      {
+        "name": "Nara",
+        "detail": "Japon",
+        "country": "JP",
+        "latitude": 34.68,
+        "longitude": 135.8
+      },
+      {
+        "name": "Osaka",
+        "detail": "Japon",
+        "country": "JP",
+        "latitude": 34.69,
+        "longitude": 135.5
+      }
+    ]
+  },
+  {
+    "title": "Lisbonne et Porto",
+    "destination": "Lisbonne, Portugal",
+    "scene": "bridge",
+    "timeZone": "Europe/Lisbon",
+    "currency": "EUR",
+    "budgetMinor": 240000,
+    "starts": 38,
+    "length": 7,
+    "people": ["Moi", "Mia"],
+    "plans": [
+      {
+        "day": 0,
+        "time": "09:40",
+        "endTime": "12:25",
+        "kind": "flight",
+        "title": "Londres → Lisbonne",
+        "latitude": 38.7742,
+        "longitude": -9.1342,
+        "number": "TU 531",
+        "seat": "14F",
+        "timeZone": "Europe/London",
+        "confirmation": "LX9P4T",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "15:00",
+        "endTime": "11:00",
+        "kind": "stay",
+        "title": "Appartement sous les toits à Alfama",
+        "place": "Alfama",
+        "notes": "Quatre étages, sans ascenseur",
+        "latitude": 38.7125,
+        "longitude": -9.13,
+        "nights": 4,
+        "confirmation": "AL-7730",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "17:30",
+        "endTime": "18:30",
+        "kind": "activity",
+        "title": "Coucher de soleil à Senhora do Monte",
+        "place": "Graça",
+        "latitude": 38.7191,
+        "longitude": -9.1327
+      },
+      {
+        "day": 0,
+        "time": "20:00",
+        "endTime": "21:30",
+        "kind": "meal",
+        "title": "Petiscos à Mouraria",
+        "place": "Mouraria",
+        "latitude": 38.715,
+        "longitude": -9.1355
+      },
+      {
+        "day": 1,
+        "time": "10:00",
+        "endTime": "11:30",
+        "kind": "activity",
+        "title": "Prendre le tram 28",
+        "place": "Martim Moniz",
+        "latitude": 38.7157,
+        "longitude": -9.1363
+      },
+      {
+        "day": 1,
+        "time": "12:00",
+        "endTime": "13:30",
+        "kind": "activity",
+        "title": "Château Saint-Georges",
+        "place": "Castelo",
+        "latitude": 38.7139,
+        "longitude": -9.1334
+      },
+      {
+        "day": 1,
+        "time": "15:00",
+        "endTime": "16:15",
+        "kind": "activity",
+        "title": "Monastère des Hiéronymites",
+        "place": "Belém",
+        "latitude": 38.6979,
+        "longitude": -9.2068,
+        "status": "booked"
+      },
+      {
+        "day": 1,
+        "time": "16:40",
+        "endTime": "18:00",
+        "kind": "activity",
+        "title": "Tour de Belém",
+        "place": "Belém",
+        "latitude": 38.6916,
+        "longitude": -9.216
+      },
+      {
+        "day": 2,
+        "time": "09:01",
+        "endTime": "09:41",
+        "kind": "train",
+        "title": "Lisbonne Rossio → Sintra",
+        "latitude": 38.7987,
+        "longitude": -9.386
+      },
+      {
+        "day": 2,
+        "time": "10:30",
+        "endTime": "13:00",
+        "kind": "activity",
+        "title": "Palais de Pena",
+        "place": "Sintra",
+        "notes": "Entrée à 10:30",
+        "latitude": 38.7876,
+        "longitude": -9.3906,
+        "status": "booked"
+      },
+      {
+        "day": 2,
+        "time": "19:30",
+        "endTime": "21:00",
+        "kind": "meal",
+        "title": "Time Out Market",
+        "place": "Cais do Sodré",
+        "latitude": 38.707,
+        "longitude": -9.1459
+      },
+      {
+        "day": 3,
+        "kind": "activity",
+        "title": "Musée Gulbenkian",
+        "place": "Avenidas Novas",
+        "notes": "S’il pleut",
+        "latitude": 38.737,
+        "longitude": -9.1546,
+        "status": "maybe"
+      },
+      {
+        "day": 4,
+        "time": "10:09",
+        "endTime": "13:18",
+        "kind": "train",
+        "title": "Lisbonne → Porto",
+        "place": "Gare d’Oriente",
+        "latitude": 41.1487,
+        "longitude": -8.5856,
+        "number": "AP 125",
+        "seat": "3-42",
+        "status": "booked"
+      },
+      {
+        "day": 4,
+        "time": "15:00",
+        "endTime": "11:00",
+        "kind": "stay",
+        "title": "Maison d’hôtes au bord du Douro",
+        "place": "Ribeira, Porto",
+        "latitude": 41.1406,
+        "longitude": -8.613,
+        "nights": 2,
+        "confirmation": "PT-2284",
+        "status": "booked"
+      },
+      {
+        "day": 4,
+        "time": "17:00",
+        "endTime": "18:30",
+        "kind": "activity",
+        "title": "Pont Dom-Luís",
+        "place": "Ribeira, Porto",
+        "latitude": 41.1399,
+        "longitude": -8.6094
+      },
+      {
+        "day": 5,
+        "time": "10:00",
+        "endTime": "11:00",
+        "kind": "activity",
+        "title": "Livraria Lello",
+        "place": "Vitória, Porto",
+        "latitude": 41.1469,
+        "longitude": -8.6148
+      },
+      {
+        "day": 5,
+        "time": "15:00",
+        "endTime": "16:30",
+        "kind": "activity",
+        "title": "Dégustation de porto à Gaia",
+        "place": "Vila Nova de Gaia",
+        "latitude": 41.137,
+        "longitude": -8.614,
+        "status": "booked"
+      },
+      {
+        "day": 6,
+        "time": "13:35",
+        "endTime": "15:55",
+        "kind": "flight",
+        "title": "Porto → Londres",
+        "latitude": 41.2421,
+        "longitude": -8.6785,
+        "number": "TU 540",
+        "seat": "9C",
+        "endTimeZone": "Europe/London",
+        "confirmation": "LX9P4T",
+        "status": "booked"
+      }
+    ],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "Coucher de soleil au Cabo da Roca",
+        "notes": "Le point le plus à l’ouest du continent"
+      },
+      {
+        "kind": "meal",
+        "name": "Pastéis de Belém",
+        "notes": "À manger tièdes, avec de la cannelle"
+      },
+      {
+        "kind": "activity",
+        "name": "Écouter du fado dans un petit bar"
+      },
+      {
+        "kind": "activity",
+        "name": "LX Factory un dimanche"
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Réserver le palais de Pena",
+        "done": true
+      },
+      {
+        "title": "Réserver le train pour Porto",
+        "done": true
+      },
+      {
+        "title": "Prévenir la banque du voyage",
+        "done": false
+      },
+      {
+        "title": "De bonnes chaussures pour les pentes",
+        "done": false
+      }
+    ],
+    "photo": {
+      "url": "https://images.unsplash.com/photo-1585208798174-6cedd86e019a",
+      "width": 6016,
+      "height": 4000,
+      "color": "#c0a673",
+      "author": "Aayush Gupta",
+      "authorUrl": "https://unsplash.com/@aayush_gupta?utm_source=tupa&utm_medium=referral",
+      "sourceUrl": "https://unsplash.com/photos/ljhCEaHYWJ8?utm_source=tupa&utm_medium=referral",
+      "id": "ljhCEaHYWJ8",
+      "source": "Unsplash",
+      "alt": "A yellow tram on a street in Lisbon"
+    },
+    "place": {
+      "name": "Lisbonne",
+      "detail": "Portugal",
+      "country": "PT",
+      "latitude": 38.73,
+      "longitude": -9.15
+    },
+    "more": [
+      {
+        "name": "Porto",
+        "detail": "Portugal",
+        "country": "PT",
+        "latitude": 41.15,
+        "longitude": -8.61
+      }
+    ],
+    "purchases": [
+      {
+        "day": -45,
+        "title": "Vols",
+        "minor": 31240,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -42,
+        "title": "Appartement à Alfama",
+        "minor": 52800,
+        "payer": 1,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -42,
+        "title": "Maison d’hôtes à Porto",
+        "minor": 19600,
+        "payer": 1,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -40,
+        "title": "Train pour Porto",
+        "minor": 7100,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      }
+    ]
+  },
+  {
+    "title": "Marrakech",
+    "destination": "Maroc",
+    "scene": "arch",
+    "timeZone": "Africa/Casablanca",
+    "currency": "MAD",
+    "people": ["Moi"],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "Jardin Majorelle",
+        "notes": "À réserver en ligne à l’avance"
+      },
+      {
+        "kind": "stay",
+        "name": "Une nuit dans un riad de la médina"
+      },
+      {
+        "kind": "meal",
+        "name": "Un tajine sur Jemaa el-Fna"
+      },
+      {
+        "kind": "activity",
+        "name": "Deux jours vers le désert"
+      }
+    ],
+    "photo": {
+      "url": "https://images.unsplash.com/photo-1773500164244-d79b2d29e29c",
+      "width": 5828,
+      "height": 4371,
+      "color": "#40260c",
+      "author": "Val Vesa",
+      "authorUrl": "https://unsplash.com/@adspedia?utm_source=tupa&utm_medium=referral",
+      "sourceUrl": "https://unsplash.com/photos/ErrLqyOWQDg?utm_source=tupa&utm_medium=referral",
+      "id": "ErrLqyOWQDg",
+      "source": "Unsplash",
+      "alt": "Sunset behind the minaret of the Koutoubia Mosque"
+    },
+    "place": {
+      "name": "Marrakech",
+      "detail": "Maroc",
+      "country": "MA",
+      "latitude": 31.63,
+      "longitude": -8.0
+    },
+    "tasks": [
+      {
+        "title": "Demander ses dates à Mia",
+        "done": false
+      }
+    ]
+  },
+  {
+    "title": "Tour d’Islande en van",
+    "destination": "Islande",
+    "scene": "mountain",
+    "timeZone": "Atlantic/Reykjavik",
+    "currency": "ISK",
+    "budgetMinor": 600000,
+    "starts": -76,
+    "length": 6,
+    "people": ["Moi", "Theo"],
+    "plans": [
+      {
+        "day": 0,
+        "time": "13:05",
+        "endTime": "15:15",
+        "kind": "flight",
+        "title": "Londres → Reykjavik",
+        "latitude": 63.985,
+        "longitude": -22.6056,
+        "number": "TU 450",
+        "seat": "18A",
+        "timeZone": "Europe/London",
+        "endTimeZone": "Atlantic/Reykjavik",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "16:00",
+        "endTime": "16:50",
+        "kind": "transport",
+        "title": "Récupérer le van",
+        "place": "Aéroport de Keflavík",
+        "latitude": 63.985,
+        "longitude": -22.6056,
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "18:00",
+        "endTime": "10:00",
+        "kind": "stay",
+        "title": "Auberge du port",
+        "place": "Reykjavik",
+        "latitude": 64.152,
+        "longitude": -21.943,
+        "nights": 1,
+        "status": "booked"
+      },
+      {
+        "day": 1,
+        "time": "10:30",
+        "endTime": "12:00",
+        "kind": "activity",
+        "title": "Þingvellir",
+        "place": "Cercle d’or",
+        "notes": "Entre deux continents",
+        "latitude": 64.2559,
+        "longitude": -21.1299
+      },
+      {
+        "day": 1,
+        "time": "13:30",
+        "endTime": "14:15",
+        "kind": "activity",
+        "title": "Geysir",
+        "place": "Haukadalur",
+        "latitude": 64.3104,
+        "longitude": -20.3024
+      },
+      {
+        "day": 1,
+        "time": "15:00",
+        "endTime": "16:00",
+        "kind": "activity",
+        "title": "Gullfoss",
+        "place": "Cercle d’or",
+        "latitude": 64.3271,
+        "longitude": -20.1199
+      },
+      {
+        "day": 2,
+        "time": "10:00",
+        "endTime": "11:00",
+        "kind": "activity",
+        "title": "Seljalandsfoss",
+        "place": "Côte sud",
+        "notes": "On peut passer derrière. Prendre un imperméable.",
+        "latitude": 63.6156,
+        "longitude": -19.9886
+      },
+      {
+        "day": 2,
+        "time": "12:00",
+        "endTime": "13:30",
+        "kind": "activity",
+        "title": "Skógafoss",
+        "place": "Skógar",
+        "latitude": 63.5321,
+        "longitude": -19.5114
+      },
+      {
+        "day": 2,
+        "time": "16:00",
+        "endTime": "17:00",
+        "kind": "activity",
+        "title": "Reynisfjara",
+        "place": "Vík",
+        "latitude": 63.404,
+        "longitude": -19.0446
+      },
+      {
+        "day": 2,
+        "time": "19:00",
+        "endTime": "20:30",
+        "kind": "meal",
+        "title": "Soupe d’agneau à Vík",
+        "place": "Vík",
+        "latitude": 63.4186,
+        "longitude": -19.006
+      },
+      {
+        "day": 3,
+        "time": "11:00",
+        "endTime": "13:00",
+        "kind": "activity",
+        "title": "Jökulsárlón",
+        "place": "Sud-est",
+        "latitude": 64.0484,
+        "longitude": -16.1795
+      },
+      {
+        "day": 3,
+        "time": "22:30",
+        "endTime": "00:30",
+        "kind": "activity",
+        "title": "Aurores boréales",
+        "place": "Höfn",
+        "notes": "Kp 5. On les a vues !",
+        "latitude": 64.2539,
+        "longitude": -15.2082
+      },
+      {
+        "day": 4,
+        "time": "15:00",
+        "endTime": "17:30",
+        "kind": "activity",
+        "title": "Blue Lagoon",
+        "place": "Grindavík",
+        "latitude": 63.8804,
+        "longitude": -22.4495,
+        "status": "booked"
+      },
+      {
+        "day": 5,
+        "time": "16:10",
+        "endTime": "20:20",
+        "kind": "flight",
+        "title": "Reykjavik → Londres",
+        "latitude": 63.985,
+        "longitude": -22.6056,
+        "number": "TU 451",
+        "seat": "18A",
+        "endTimeZone": "Europe/London",
+        "status": "booked"
+      }
+    ],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "Voir les baleines à Húsavík",
+        "notes": "La prochaine fois"
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Imperméables",
+        "done": true
+      },
+      {
+        "title": "Une couverture de plus pour le van",
+        "done": true
+      }
+    ],
+    "purchases": [
+      {
+        "day": -50,
+        "title": "Van, cinq jours",
+        "minor": 189000,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -48,
+        "title": "Vols",
+        "minor": 98400,
+        "payer": 1,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": 1,
+        "title": "Carburant",
+        "minor": 21350,
+        "payer": 1,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": 2,
+        "title": "Courses à Vík",
+        "minor": 9870,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": 2,
+        "title": "Soupe d’agneau",
+        "minor": 8900,
+        "payer": 1,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": 4,
+        "title": "Blue Lagoon",
+        "minor": 25980,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      }
+    ],
+    "photo": {
+      "id": "Z6JhSpqkWdo",
+      "url": "https://images.unsplash.com/photo-1508131482539-2b57b21ca1ec",
+      "width": 4608,
+      "height": 3456,
+      "color": "#606261",
+      "author": "Marc Beuret",
+      "authorUrl": "https://unsplash.com/@marcbeuret?utm_source=tupa&utm_medium=referral",
+      "sourceUrl": "https://unsplash.com/photos/Z6JhSpqkWdo?utm_source=tupa&utm_medium=referral",
+      "source": "Unsplash",
+      "alt": "Skógafoss, a wide waterfall between green cliffs"
+    },
+    "place": {
+      "name": "Reykjavik",
+      "detail": "Islande",
+      "country": "IS",
+      "latitude": 64.15,
+      "longitude": -21.94
+    },
+    "more": [
+      {
+        "name": "Vík",
+        "detail": "Islande",
+        "country": "IS",
+        "latitude": 63.42,
+        "longitude": -19.01
+      }
+    ]
+  },
+  {
+    "title": "Santorin et Naxos",
+    "destination": "Îles grecques",
+    "scene": "coast",
+    "timeZone": "Europe/Athens",
+    "currency": "EUR",
+    "budgetMinor": 220000,
+    "starts": 150,
+    "length": 7,
+    "people": ["Moi", "Mia"],
+    "plans": [
+      {
+        "day": 0,
+        "time": "10:15",
+        "endTime": "11:05",
+        "kind": "flight",
+        "title": "Athènes → Santorin",
+        "latitude": 36.3992,
+        "longitude": 25.4793,
+        "number": "TU 362",
+        "seat": "9A",
+        "confirmation": "SN4K8W",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "15:00",
+        "endTime": "11:00",
+        "kind": "stay",
+        "title": "Maison troglodyte à Oia",
+        "latitude": 36.4618,
+        "longitude": 25.3753,
+        "place": "Oia, près des moulins",
+        "notes": "Beaucoup de marches. Voyager léger.",
+        "nights": 3,
+        "confirmation": "OIA-2216",
+        "status": "booked"
+      },
+      {
+        "day": 1,
+        "time": "08:00",
+        "endTime": "11:00",
+        "kind": "activity",
+        "title": "De Fira à Oia à pied",
+        "latitude": 36.4333,
+        "longitude": 25.4225,
+        "place": "Le long de la caldeira",
+        "notes": "Environ trois heures. Partir avant la chaleur."
+      },
+      {
+        "day": 2,
+        "time": "10:00",
+        "endTime": "11:30",
+        "kind": "activity",
+        "title": "Fouilles d’Akrotiri",
+        "latitude": 36.3517,
+        "longitude": 25.4034,
+        "place": "Akrotiri"
+      },
+      {
+        "day": 3,
+        "time": "12:30",
+        "endTime": "14:00",
+        "kind": "transport",
+        "title": "Ferry pour Naxos",
+        "latitude": 36.3864,
+        "longitude": 25.4292,
+        "place": "Port d’Athinios",
+        "status": "booked"
+      },
+      {
+        "day": 3,
+        "time": "15:00",
+        "endTime": "11:00",
+        "kind": "stay",
+        "title": "Chambre près de la vieille ville",
+        "latitude": 37.1036,
+        "longitude": 25.3766,
+        "place": "Naxos Chora",
+        "nights": 3,
+        "status": "maybe"
+      },
+      {
+        "day": 3,
+        "time": "20:00",
+        "endTime": "21:00",
+        "kind": "activity",
+        "title": "La Portara au coucher du soleil",
+        "latitude": 37.1103,
+        "longitude": 25.3724,
+        "place": "Port de Naxos"
+      },
+      {
+        "day": 4,
+        "time": "11:00",
+        "endTime": "15:00",
+        "kind": "activity",
+        "title": "Baignade à Agios Prokopios",
+        "latitude": 37.0744,
+        "longitude": 25.3487,
+        "place": "Plage d’Agios Prokopios"
+      }
+    ],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "Tour de la caldeira en bateau"
+      },
+      {
+        "kind": "meal",
+        "name": "Poulpe grillé au bord de l’eau"
+      },
+      {
+        "kind": "activity",
+        "name": "Louer des vélos à Naxos",
+        "notes": "Plat le long de la côte ouest"
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Réserver le ferry",
+        "done": true
+      },
+      {
+        "title": "Crème solaire",
+        "done": false
+      },
+      {
+        "title": "Trouver quelqu’un pour arroser les plantes",
+        "done": false
+      }
+    ],
+    "purchases": [
+      {
+        "day": -152,
+        "title": "Vols",
+        "minor": 38600,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -151,
+        "title": "Maison troglodyte, trois nuits",
+        "minor": 54000,
+        "payer": 1,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -150,
+        "title": "Billets de ferry",
+        "minor": 9000,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      }
+    ],
+    "place": {
+      "name": "Santorin",
+      "detail": "Grèce",
+      "country": "GR",
+      "latitude": 36.39,
+      "longitude": 25.46
+    },
+    "more": [
+      {
+        "name": "Naxos",
+        "detail": "Grèce",
+        "country": "GR",
+        "latitude": 37.1,
+        "longitude": 25.38
+      }
+    ]
+  }
+]

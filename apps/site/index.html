@@ -66,6 +66,9 @@
         visibility: hidden;
         pointer-events: none;
       }
+      [data-drawn] .wait g {
+        animation-play-state: paused;
+      }
       @keyframes wait {
         from {
           opacity: 0.55;

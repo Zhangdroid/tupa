@@ -343,20 +343,79 @@
   }
 }
 /* A dark house needs someone. */
+.th-notice {
+  --t-lamp: 0;
+}
 .th-notice .t-lit {
   fill: color-mix(in srgb, currentColor 72%, var(--t-page));
 }
 .th-settings {
   flex: 1;
-  max-width: 608px;
-  padding-top: 36px;
+  padding-top: 28px;
   padding-bottom: 48px;
   display: grid;
   align-content: start;
   gap: 20px;
 }
-.th-settings h1 {
-  margin-bottom: 8px;
+.th-settings[data-plain] {
+  max-width: 608px;
+}
+.th-settings > header {
+  display: grid;
+  gap: 2px;
+}
+.th-settings > header .t-lead {
+  overflow-wrap: anywhere;
+}
+.th-choices,
+.th-house {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+}
+/* The person at the large window, and beside them who else can come in. */
+.th-facade {
+  position: relative;
+  margin-top: 20px;
+  padding: 16px 8px 0;
+}
+.th-facade .t-arches {
+  --tall: clamp(76px, 11vh, 104px);
+  grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
+  grid-template-rows: 1fr 1fr;
+  gap: 14px 4px;
+}
+.th-facade .ta-resident {
+  grid-row: 1 / -1;
+  grid-template-rows: 1fr auto;
+}
+.th-facade .ta-resident .t-opening {
+  align-items: end;
+  width: min(92%, 190px);
+  height: 100%;
+  padding-bottom: 0;
+}
+/* On a phone the house and the choices are one list, and what is rarely needed comes last. */
+@media (max-width: 899px) {
+  .th-house {
+    display: contents;
+  }
+  .th-house > :is(.ta-server-card, .ta-sign-out) {
+    order: 1;
+  }
+  .th-house > .t-grow:has(.th-room:empty) {
+    margin-bottom: -20px;
+  }
+}
+@media (min-width: 900px) {
+  .th-settings:not([data-plain]) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 24px clamp(40px, 5vw, 72px);
+  }
+  .th-settings:not([data-plain]) > .th-house {
+    grid-area: 1 / 2 / -1 / 3;
+  }
 }
 .th-empty {
   width: 100%;
@@ -397,11 +456,102 @@
   font-weight: 650;
   overflow-wrap: anywhere;
 }
-.th-topics {
-  min-width: 0;
-  margin: 14px 0 0;
+/* A door in a wall, where the picture of a page stands. */
+.th-door {
+  position: absolute;
+  inset: auto 0 13%;
+  display: grid;
+  justify-items: center;
+}
+.th-door > .t-wall {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 78%;
+  padding: 34px 0 0;
+}
+.th-door [data-opening] {
+  width: 56%;
+  aspect-ratio: 0.74;
+}
+.ta-artwork .th-door .t-ground {
+  bottom: 0;
+}
+@media (min-width: 860px) {
+  /* The line of the page is that of the footer, which the picture reaches over. */
+  .th-door {
+    bottom: 28.5%;
+  }
+}
+
+/* The windows of the house, and beside them who asks and for how long. */
+.th-gate {
+  flex: 1;
+  display: grid;
+  width: min(1120px, 100% - 40px);
+  margin: 0 auto;
+  align-content: start;
+  gap: 24px;
+  padding: 16px 0 32px;
+}
+.th-gate > .ta-form {
+  position: relative;
+  width: min(100%, 440px);
+  justify-self: center;
+}
+.th-gate > header .t-lead {
+  margin-top: 12px;
+}
+.th-side {
+  /* Room for the stones that crumble above it. */
+  margin-top: 20px;
+}
+.th-windows {
+  position: relative;
+  padding: 18px 8px 0;
+}
+.th-windows .t-arches {
+  --across: 4;
+  --tall: clamp(84px, 13vh, 128px);
+}
+.th-windows button:disabled {
+  cursor: default;
+}
+.th-reads {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.th-reads > :is(small, ul) {
+  grid-column: 1 / -1;
+}
+.th-reads ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
   padding: 0;
-  border: 0;
+  list-style: none;
+}
+@media (min-width: 860px) {
+  .th-gate {
+    grid-template: auto 1fr / minmax(0, 1fr) 420px;
+    gap: 28px clamp(56px, 8vw, 120px);
+    padding: 24px 32px 0;
+  }
+  .th-gate > .ta-form {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
+    margin-bottom: 28px;
+  }
+  .th-gate > header {
+    padding-top: clamp(12px, 5vh, 64px);
+  }
+  /* It stays in sight beside a long form, and in its place while the form grows. */
+  .th-side {
+    align-self: start;
+    position: sticky;
+    top: 72px;
+    margin-bottom: 28px;
+  }
 }
 .ta-form small {
   display: block;

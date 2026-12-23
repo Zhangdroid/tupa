@@ -163,6 +163,52 @@ const EditPerson = ({ user, onDone }: { user: AccountUser; onDone: () => void })
   );
 };
 
+/** The person at the window of the house, for a wall. A press opens `EditAccount`. */
+export const AccountWindow = ({ onEdit }: { onEdit: () => void }) => {
+  const { account, state } = useAccount();
+  const shown = useLastSignedIn(state);
+  const text = accountMessages(useAccountContext().language);
+  const look = useLook(shown?.user);
+  if (!account || !shown) return null;
+  const { name } = shown.user;
+  return (
+    <button
+      type="button"
+      className="ta-resident"
+      data-first=""
+      aria-label={text.editPerson}
+      onClick={onEdit}
+    >
+      <span className="t-opening" data-opening>
+        <Avatar name={name} {...look} />
+      </span>
+      <span className="t-band" data-band>
+        <span>
+          {name}
+          <Icon name="edit" />
+        </span>
+      </span>
+    </button>
+  );
+};
+
+/** The sheet for the face, the photo and the name. */
+export const EditAccount = ({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) => {
+  const shown = useLastSignedIn(useAccount().state);
+  const text = accountMessages(useAccountContext().language);
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange} title={text.editPerson}>
+      {open && shown && <EditPerson user={shown.user} onDone={() => onOpenChange(false)} />}
+    </Sheet>
+  );
+};
+
 /** The person: face, name and address. Put it first on a settings page. */
 export const AccountSection = () => {
   const { account, state } = useAccount();
@@ -182,9 +228,7 @@ export const AccountSection = () => {
         </span>
         <Icon name="edit" />
       </button>
-      <Sheet open={open} onOpenChange={setOpen} title={text.editPerson}>
-        {open && <EditPerson user={user} onDone={() => setOpen(false)} />}
-      </Sheet>
+      <EditAccount open={open} onOpenChange={setOpen} />
     </Card>
   );
 };

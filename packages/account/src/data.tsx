@@ -28,7 +28,7 @@ export const DataSection = () => {
     setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
   };
   return (
-    <Fold icon="parcel" lit title={text.data} summary={text.dataSummary}>
+    <Fold name="data" icon="parcel" lit title={text.data} summary={text.dataSummary}>
       <Row label={text.copyOfAll} detail={problem ?? text.dataHint}>
         <AsyncButton
           action={download}

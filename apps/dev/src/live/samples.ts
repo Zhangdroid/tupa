@@ -289,3 +289,38 @@ const pretty = (text: string, type: string) => {
   if (!json || !/^[[{]/.test(json)) return text;
   return print(JSON.parse(json));
 };
+
+/** One record of each type that people keep, to be read and saved on the page of the type. */
+export const RECORDS: Record<string, Record<string, unknown>> = {
+  'tupa.file': { title: 'Rental contract', assetId: '{hash}', mime: 'application/pdf' },
+  'tupa.folder': { title: 'House' },
+  'tupa.document': { title: 'Warranty of the washing machine', assetId: '{hash}' },
+  'tupa.photo': { assetId: '{hash}', mime: 'image/png', takenAt: '2027-04-12T07:40:00Z' },
+  'tupa.video': { assetId: '{hash}', mime: 'video/mp4', duration: 14 },
+  'tupa.audio': { assetId: '{hash}', mime: 'audio/mpeg', duration: 32 },
+  'tupa.note': { title: 'Paint for the fence', content: 'Dark green, two cans.' },
+  'tupa.book': { title: 'The Summer Book' },
+  'tupa.bookmark': { title: 'How to prune a fig tree', url: 'https://example.com/figs' },
+  'tupa.event': {
+    title: 'Choir practice',
+    start: '2027-04-12T17:00:00Z',
+    end: '2027-04-12T18:30:00Z',
+  },
+  'tupa.task': { title: 'Water the plants', done: false },
+  'tupa.reminder': { title: 'Renew the passport', due: '2027-05-03T08:00:00Z' },
+  'tupa.person': { name: 'Mei Tanaka' },
+  'tupa.organization': { name: 'Harbor Library' },
+  'tupa.contact': { name: 'Theo Brandt', email: 'theo@example.com' },
+  'tupa.place': { name: 'Kiyomizu-dera' },
+  'tupa.email': { subject: 'Your table on Friday', from: 'hello@example.com' },
+  'tupa.conversation': { title: 'Weekend at the cabin' },
+  'tupa.message': { content: 'The key is under the blue pot.' },
+  'tupa.trip': { title: 'Kyoto in spring' },
+  'tupa.booking': { title: 'Night train to Kyoto' },
+  'tupa.expense': { amount: 18.5, currency: 'EUR' },
+  'tupa.workout': { duration: 25, exercises: [] },
+  'tupa.exercise': { name: 'Push-ups' },
+  'tupa.tag': { name: 'garden' },
+  'tupa.collection': { title: 'Books to read' },
+  'tupa.participant': { name: 'Mia', emoji: '🦊' },
+};

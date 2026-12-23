@@ -47,6 +47,8 @@ export const AccessSection = () => {
   };
   return (
     <Fold
+      name="access"
+      count={access ? Number(access.hasPassword) + access.keys.length : undefined}
       icon="key"
       lit
       title={text.access}

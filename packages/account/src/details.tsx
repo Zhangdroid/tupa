@@ -16,14 +16,6 @@ export const AccountDetails = () => {
   const { account, state } = useAccount();
   const shown = useLastSignedIn(state);
   const text = accountMessages(useAccountContext().language);
-  const [failed, setFailed] = useState(false);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
   if (!account || !shown) return null;
   return (
     <Card as="section" className="ta-details" aria-label={text.account}>
@@ -32,6 +24,26 @@ export const AccountDetails = () => {
       <AccessSection />
       <ConnectionsSection />
       <PeopleSection />
+      <SignOut />
+    </Card>
+  );
+};
+
+/** Signs this device out. It needs a long press, and is always in view. */
+export const SignOut = () => {
+  const { account } = useAccount();
+  const text = accountMessages(useAccountContext().language);
+  const [failed, setFailed] = useState(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  if (!account) return null;
+  return (
+    <>
       <HoldButton
         className="ta-sign-out"
         icon="close"
@@ -47,6 +59,6 @@ export const AccountDetails = () => {
           {text.signOutFailed}
         </p>
       )}
-    </Card>
+    </>
   );
 };

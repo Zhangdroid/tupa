@@ -128,6 +128,7 @@ const messages: AccountMessages = {
   connectionsHint:
     'Ils accèdent à vos données depuis l’extérieur de Tupa, jusqu’à ce que vous y mettiez fin ici.',
   connectionsEnded: 'Plus aucun n’est connecté.',
+  connectionsNone: 'Aucun pour l’instant',
   endConnection: 'Maintenir pour fermer',
   canRead: 'Peut lire',
   canEdit: 'Peut lire et modifier',

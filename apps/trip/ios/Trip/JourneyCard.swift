@@ -169,7 +169,7 @@ private struct Track: View {
           // It leans into its way.
           .rotationEffect(.degrees(kind == .flight ? (part - 0.5) * 70 : (part - 0.5) * 30))
           .frame(width: 34, height: 34)
-          .glassEffect(.overPhoto, in: .circle)
+          .onGlass(.overPhoto, in: .circle)
           .position(x: x, y: y)
       }
       .onGeometryChange(for: CGFloat.self) { place in

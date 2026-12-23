@@ -32,7 +32,7 @@ There is an app for iPhone too, Trip. [The one in the App Store](https://apps.ap
 
 ## Make it yours {#settings}
 
-![The settings, with colors, the first day of the week, the clock and the temperature](beside:settings)
+![The settings. You are at the lit window, and beside you is who else can come in](beside:settings)
 
 Your picture at the top right opens the settings, the same in every app.
 

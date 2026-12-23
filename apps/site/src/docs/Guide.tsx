@@ -1,5 +1,13 @@
-import { AsyncButton, changePage, Ground, Icon, type IconName, PathNav } from '@tupa/controls';
-import { type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AsyncButton,
+  changePage,
+  Ground,
+  Icon,
+  type IconName,
+  PathFold,
+  PathNav,
+} from '@tupa/controls';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { CONNECTOR, DEV, docHref, homeHref, pageHref, type PageName, SOURCE } from '../address';
 import { COPY, type Lang } from '../content';
@@ -204,23 +212,6 @@ const pathOf = (lang: Lang) =>
     }),
   }));
 
-/** On a phone the list folds away. It closes once something in it is chosen. */
-const Folded = ({ lang, children }: { lang: Lang; children: ReactNode }) => {
-  const box = useRef<HTMLDetailsElement>(null);
-  const close = ({ target }: MouseEvent) => {
-    if ((target as Element).closest('a')) box.current!.open = false;
-  };
-  return (
-    <details className="folded" ref={box}>
-      <summary>
-        {WORDS[lang].all}
-        <Icon name="arrow-up" />
-      </summary>
-      <div onClick={close}>{children}</div>
-    </details>
-  );
-};
-
 /** The page of the docs at an address, if it is one that has the list beside it. */
 const docAt = (href: string) => {
   const { origin, pathname } = new URL(href, location.href);
@@ -293,16 +284,9 @@ export const Guide = ({ name: first, lang }: { name: DocName; lang: Lang }) => {
   const words = WORDS[lang];
   const following = DOC_NAMES[DOC_NAMES.indexOf(name) + 1];
   const start = name === 'index';
-  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!start) document.title = `${docOf(lang, name).name} · Tupa`;
   }, [lang, name, start]);
-  // The list shows the open page too when it is longer than the screen.
-  useEffect(() => {
-    const here = box.current?.querySelector('[data-stop=page]');
-    const seen = setTimeout(() => here?.scrollIntoView({ block: 'nearest' }), 520);
-    return () => clearTimeout(seen);
-  }, [name]);
   const list = (
     <PathNav
       label={words.all}
@@ -326,10 +310,8 @@ export const Guide = ({ name: first, lang }: { name: DocName; lang: Lang }) => {
         <Board lang={lang} />
       ) : (
         <>
-          <div className="contents" ref={box}>
-            {list}
-          </div>
-          <Folded lang={lang}>{list}</Folded>
+          <div className="contents">{list}</div>
+          <PathFold label={words.all}>{list}</PathFold>
         </>
       )}
       <div className="parts">

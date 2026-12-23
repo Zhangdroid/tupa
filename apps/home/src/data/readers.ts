@@ -1,6 +1,6 @@
 import type { Authorizations } from '@tupa/schemas/authorizations';
 import type { InventoryZone } from '@tupa/schemas/inventory';
-import { thingsIn, type Scope } from './kinds';
+import { describeType, thingsIn, type Scope } from './kinds';
 
 /** `fields` is a part of a record, and `suggest` an edit that waits for the owner's yes. */
 export type Can = 'edit' | 'view' | 'suggest' | 'fields';
@@ -28,6 +28,8 @@ interface Door extends Omit<Reader, 'until'> {
   zoneId?: string;
   types?: string[];
   ids?: string[];
+  /** The type of the one record in `ids`, where the grant says it. */
+  type?: string;
   /** Only zones that are one thing of this app, such as the trips. */
   header?: string;
 }
@@ -60,6 +62,7 @@ export function doorsOf(
           ...door,
           zoneId: grant.zoneId,
           ids: [grant.recordId],
+          type: grant.type,
           can: 'suggest',
           fields: grant.fields,
         });
@@ -207,4 +210,42 @@ export function appScopes(
   });
   const everywhere = doors.find((door) => !door.zoneId && !door.header && !door.types && !door.ids);
   return everywhere ? [{}] : scopes;
+}
+
+/** How many things of each kind other people, or apps and assistants, can open. */
+export function openKinds(
+  zones: readonly InventoryZone[],
+  doors: readonly Door[],
+  who: 'people' | 'apps',
+) {
+  const kinds = new Map<string, number>();
+  const add = (type: string, count: number) => {
+    const { kind } = describeType(type);
+    kinds.set(kind, (kinds.get(kind) ?? 0) + count);
+  };
+  let total = 0;
+  for (const zone of zones) {
+    const reached = doors.map((door) => (door.ids ? undefined : reach(door, zone)));
+    const types = zone.types.filter(({ type }) =>
+      who === 'people'
+        ? zone.people.length > 0
+        : reached.some((types) => types === null || types?.includes(type)),
+    );
+    for (const { type, count } of types) add(type, count);
+    let things = types.length ? thingsIn(zone.personal ? { ...zone, types } : zone) : 0;
+    if (who === 'apps') {
+      // Records that were picked one by one. Not every grant says what kind they are.
+      const picked = new Map<string, string | undefined>();
+      for (const door of doors)
+        if (door.ids && reach(door, zone) !== undefined)
+          for (const id of door.ids) picked.set(id, door.type ?? picked.get(id));
+      for (const [id, type] of picked) {
+        if (type && types.some((open) => open.type === type)) picked.delete(id);
+        else if (type) add(type, 1);
+      }
+      things = Math.min(thingsIn(zone), things + picked.size);
+    }
+    total += things;
+  }
+  return { total, kinds };
 }

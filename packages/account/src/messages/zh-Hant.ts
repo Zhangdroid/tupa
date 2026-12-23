@@ -124,6 +124,7 @@ const messages: AccountMessages = {
   connections: '已連線的助手',
   connectionsHint: '它們從 Tupa 外面訪問你的資料，在這裡可以隨時斷開。',
   connectionsEnded: '現在沒有連線任何助手。',
+  connectionsNone: '還沒有',
   endConnection: '按住斷開',
   canRead: '可以檢視',
   canEdit: '可以檢視和修改',
