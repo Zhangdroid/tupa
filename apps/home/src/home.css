@@ -134,6 +134,12 @@
   position: relative;
   z-index: 1;
 }
+/* A long greeting takes two lines, and the date still stands below the foot of the picture. */
+@media (max-width: 859px) {
+  .th-hero > div:first-child {
+    padding-top: calc(min(52vw, 220px) * 0.86 - 28px);
+  }
+}
 .th-hero p {
   color: var(--t-muted);
 }

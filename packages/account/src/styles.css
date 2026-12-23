@@ -806,6 +806,30 @@
 body:has(.ta-demo) .ta-page {
   padding-bottom: 58px;
 }
+/* On a narrow screen the page fades out behind it, as it does behind the plus. The first screen of an
+   app has that already. At the end of the page the band goes. */
+@supports (animation-timeline: scroll()) {
+  @media (max-width: 859px) {
+    body:has(.ta-demo):not(:has(.a-home))::before {
+      content: '';
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 10;
+      height: calc(max(18px, env(safe-area-inset-bottom)) + 82px);
+      pointer-events: none;
+      background: linear-gradient(transparent, var(--t-page) 52%);
+      opacity: 0;
+      animation: ta-demo-edge linear both;
+      animation-timeline: scroll(root);
+      animation-range: calc(100% - 48px) 100%;
+    }
+  }
+}
+@keyframes ta-demo-edge {
+  from {
+    opacity: 1;
+  }
+}
 .ta-demo-sheet {
   display: grid;
   gap: 16px;

@@ -37,6 +37,13 @@ export const DemoNote = ({ language }: { language: string }) => {
       <Sheet open={isOpen} onOpenChange={setIsOpen} title={text.title}>
         <div className="ta-demo-sheet">
           <p>{text.body}</p>
+          <Section>
+            <Row label={text.own} detail={text.ownHint}>
+              <Button variant="primary" href="https://tupa.one/docs/install">
+                {text.ownAction}
+              </Button>
+            </Row>
+          </Section>
           <Section title={text.situation}>
             <RadioGroup<DemoSituation>
               aria-label={text.situation}
@@ -69,11 +76,6 @@ export const DemoNote = ({ language }: { language: string }) => {
             <Row label={text.password} detail={text.passwordHint} />
             <Row label={text.again} detail={text.againHint}>
               <HoldButton onConfirm={() => void ask({ do: 'again' })}>{text.hold}</HoldButton>
-            </Row>
-            <Row label={text.own} detail={text.ownHint}>
-              <Button variant="primary" href="https://tupa.one">
-                {text.ownAction}
-              </Button>
             </Row>
           </Section>
         </div>
