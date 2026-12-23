@@ -35,10 +35,15 @@ import one.tupa.records.SyncState
 
 /**
  * The settings of every app, in a sheet: the person, what this app adds, their preferences, sync,
- * data and devices. [more] holds a card for each thing of this app alone.
+ * data and devices. [more] holds a card for each thing of this app alone. An app that reads
+ * sentences sets [readsSentences], so that people know who reads them.
  */
 @Composable
-fun SettingsSheet(more: @Composable () -> Unit = {}, onClosed: () -> Unit) {
+fun SettingsSheet(
+  more: @Composable () -> Unit = {},
+  readsSentences: Boolean = false,
+  onClosed: () -> Unit,
+) {
   val session = LocalSession.current
   val open = LocalOpen.current
   val speech = LocalSpeech.current
@@ -64,6 +69,7 @@ fun SettingsSheet(more: @Composable () -> Unit = {}, onClosed: () -> Unit) {
       } else PersonCard(user)
       more()
       PreferencesCard()
+      if (readsSentences) ReaderCard()
       signIn?.let {
         ServerCard(it.server.display, open.store)
         AccountDetails(
@@ -97,6 +103,20 @@ private fun PersonCard(user: AccountUser) {
     }
   }
   if (isOpen) PersonSheet { isOpen = false }
+}
+
+/** Who reads the sentences that fill a form. Nothing while nobody does. */
+@Composable
+private fun ReaderCard() {
+  val t = LocalSpeech.current.t
+  val reader by LocalOpen.current.understanding.reader.collectAsStateWithLifecycle()
+  val host = (reader ?: return).host
+  Card {
+    CardTitle(
+      t("settings.reads.title"),
+      if (host == null) t("settings.reads.server") else t("settings.reads.host", "host" to host),
+    )
+  }
 }
 
 /** Where the records are, and whether everything has arrived there. The house is lit once it has. */

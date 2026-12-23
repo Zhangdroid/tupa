@@ -34,10 +34,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.Instant
 import java.util.Locale
 import kotlinx.coroutines.delay
 import one.tupa.app.LocalNotices
+import one.tupa.app.LocalOpen
 import one.tupa.design.FormSheet
 import one.tupa.design.QuietButton
 import one.tupa.design.Tupa
@@ -94,6 +96,16 @@ fun AddSheet(plan: TripPlan, store: RecordStore, ask: TripSheet.Add, onNewTrip: 
     // Someone who pauses has written something worth a form.
     delay(700)
     if (draft.text.isNotBlank() && draft.kind != AddKind.Task) shown = true
+  }
+  // A model reads the words too, if there is one.
+  val understanding = LocalOpen.current.understanding
+  val reader by understanding.reader.collectAsStateWithLifecycle()
+  val words = draft.words.takeIf { reader != null }
+  LaunchedEffect(words) {
+    if (words == null) return@LaunchedEffect
+    // Every letter would be too often.
+    delay(700)
+    draft.ask(words, understanding)?.let { draft = draft.accept(it, words) }
   }
   FormSheet(
     if (ask.isHome) plan.trip.title else t("add.title"),

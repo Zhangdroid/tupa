@@ -1,6 +1,7 @@
 package one.tupa.trip
 
 import java.time.LocalDate
+import one.tupa.understanding.Understanding
 
 /**
  * What the sheet that adds everything knows: one line, written or said, and the form below it. The
@@ -15,12 +16,24 @@ data class AddDraft(
   val text: String = "",
   /** Its facts are in the fields already, so it only is a name now. */
   private val settled: String = "",
-  /** The words from which the name was made. */
-  private val whole: String = "",
+  /** The words that went to the fields. */
+  private val gone: Words? = null,
+  /** The name that was made from them. Someone may have changed it since. */
+  private val made: String = "",
   /** Another sentence begins, and what the one before said will no longer count. */
   private val anew: Boolean = false,
+  /** What a model read in the same words. It comes later and knows more ways to say things. */
+  private val better: Pair<String, Draft>? = null,
 ) {
-  private val draft: Draft? = if (text == settled) null else readSentence(text, context)
+  /** A line, and what this was known to be before it. */
+  data class Words(val line: String, val known: AddKind?)
+
+  private val draft: Draft? =
+    when (text) {
+      settled -> null
+      better?.first -> better.second
+      else -> readSentence(text, context)
+    }
   private val filled = Filled.of(draft, known)
   val kind: AddKind? = chosen ?: filled.kind ?: known
   val stop: Layers<StopValues> =
@@ -33,13 +46,7 @@ data class AddDraft(
   val wantsForm = kind != AddKind.Task && (chosen != null || filled.speaks)
 
   /** Words whose meaning is in the fields go. A flight without other words is called by its number. */
-  val name: String =
-    when {
-      kind == AddKind.Task || draft == null -> text.trim()
-      draft is Draft.Cost -> draft.expense.title
-      draft is Draft.Plan -> draft.stop.title.ifEmpty { draft.stop.number.orEmpty() }
-      else -> (draft as Draft.Idea).stop.title
-    }
+  val name: String = if (kind == AddKind.Task || draft == null) text.trim() else draft.name
 
   val isReady = name.isNotEmpty() && (kind != AddKind.Expense || expense.values.isReady)
 
@@ -51,7 +58,8 @@ data class AddDraft(
         stopLayers = stop.settle(),
         expenseLayers = expense.settle(),
         known = filled.kind ?: known,
-        whole = text,
+        gone = Words(text, known),
+        made = name,
       )
       .naming(name)
   }
@@ -59,12 +67,12 @@ data class AddDraft(
   /** What someone chooses by hand comes after what they wrote. */
   fun choose(next: AddKind): AddDraft {
     val after = settle()
-    val words = if (next == AddKind.Task && after.isSettled) after.whole else after.text
+    val words = if (next == AddKind.Task && after.isSettled) after.gone!!.line else after.text
     return after.copy(chosen = next, text = words)
   }
 
   private val isSettled
-    get() = text == settled && whole.isNotEmpty()
+    get() = text == settled && gone != null
 
   fun withStop(stop: Layers<StopValues>) = copy(stopLayers = stop).settle()
 
@@ -80,6 +88,42 @@ data class AddDraft(
     return if (words == settled) next else next.listen()
   }
 
+  /** What a model can read as well. Null when it is no sentence, or a to-do, which keeps its words. */
+  val words: Words?
+    get() =
+      (if (text == settled) gone else Words(text, known))?.takeIf {
+        kind != AddKind.Task && isSentence(it.line)
+      }
+
+  /** Asks a model about [words]. Null when it knows nothing. It takes a few seconds. */
+  suspend fun ask(words: Words, understanding: Understanding): Draft? =
+    understanding.draft(words.line, context, readSentence(words.line, context))
+
+  /** Takes over what a model read in [words], unless they are no longer what counts. */
+  fun accept(found: Draft, words: Words): AddDraft {
+    if (text != settled && text == words.line) {
+      val next = copy(better = text to found)
+      if (!anew || !next.filled.speaks) return next
+      return next.copy(
+        anew = false,
+        known = null,
+        stopLayers = stopLayers.forget(),
+        expenseLayers = expenseLayers.forget(),
+      )
+    }
+    // Another name or another sentence counts more than the answer.
+    if (text != settled || gone != words || kind == AddKind.Task) return this
+    val filled = Filled.of(found, words.known)
+    val next =
+      copy(
+        stopLayers = stopLayers.learn(filled.stop),
+        expenseLayers = expenseLayers.learn(filled.expense),
+        known = filled.kind ?: known,
+      )
+    val name = found.name
+    return if (name.isEmpty() || text != made) next else next.copy(made = name).naming(name)
+  }
+
   private fun listen(): AddDraft {
     val fresh = anew && filled.speaks
     // What this was known to be came from the sentence before.
@@ -91,6 +135,19 @@ data class AddDraft(
     )
   }
 }
+
+/** A flight without other words is called by its number. */
+private val Draft.name: String
+  get() =
+    when (this) {
+      is Draft.Cost -> expense.title
+      is Draft.Plan -> stop.title.ifEmpty { stop.number.orEmpty() }
+      is Draft.Idea -> stop.title
+    }
+
+/** One word says nothing that a model would know better. */
+private fun isSentence(line: String) =
+  Regex("\\S\\s+\\S|[\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}]{4}").containsMatchIn(line)
 
 /** What a sentence about this trip can refer to. The person who uses the app comes first. */
 fun TripPlan.sentenceContext(home: String, monthFirst: Boolean, today: LocalDate): SentenceContext {

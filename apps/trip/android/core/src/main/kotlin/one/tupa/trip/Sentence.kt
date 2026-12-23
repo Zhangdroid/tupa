@@ -144,7 +144,7 @@ fun readSentence(text: String, context: SentenceContext): Draft? {
 // Words
 
 @Serializable
-private class Words(
+internal class Words(
   val today: List<String>,
   val tonight: List<String>,
   val tomorrow: List<String>,
@@ -186,7 +186,7 @@ private class Words(
   val currencies: Map<String, List<String>>,
 )
 
-private val words: Words by lazy { resource("words") }
+internal val words: Words by lazy { resource("words") }
 
 /** Stands where something was understood and taken out. */
 private const val GAP = "\u0001"
@@ -195,7 +195,7 @@ private const val HAN = "〇一二两兩三四五六七八九十"
 private val made = ConcurrentHashMap<String, Regex>()
 
 /** Making one takes longer than using it, and a sentence is read again with every letter. */
-private fun pattern(source: String) =
+internal fun pattern(source: String) =
   made.getOrPut(source) { Regex(source, RegexOption.IGNORE_CASE) }
 
 private val latin = Regex("[\\p{IsLatin}\\p{N}]")
@@ -209,7 +209,7 @@ private fun String.spaced() =
   split(Regex("[\\s\\p{Z}]+")).filter { it.isNotEmpty() }.joinToString(" ")
 
 /** Any of these words. A word in Latin letters stands alone, others can touch their neighbors. */
-private fun anyOf(list: Collection<String>) =
+internal fun anyOf(list: Collection<String>) =
   longestFirst(list).joinToString("|", "(?:", ")") {
     val before = if (isLatin(it.first())) "(?<!\\p{L})" else ""
     before + Regex.escape(it) + if (isLatin(it.last())) "(?!\\p{L})" else ""

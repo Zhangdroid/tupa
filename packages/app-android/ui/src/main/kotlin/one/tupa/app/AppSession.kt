@@ -30,6 +30,7 @@ import one.tupa.records.RecordServer
 import one.tupa.records.RecordStore
 import one.tupa.records.ServerFailure
 import one.tupa.records.saveAccountCopy
+import one.tupa.understanding.Understanding
 import one.tupa.world.World
 
 /** What is particular to one app. */
@@ -56,7 +57,13 @@ class AppSession(
   transport: AccountTransport = NetworkTransport,
 ) {
   /** What the screens show. [store] is null while nobody is signed in and no samples are open. */
-  class Open(val store: RecordStore?, val world: World, val isDemo: Boolean = false)
+  class Open(
+    val store: RecordStore?,
+    val world: World,
+    /** Reads sentences into forms. Samples have nobody for it. */
+    val understanding: Understanding = Understanding(),
+    val isDemo: Boolean = false,
+  )
 
   private val context = context.applicationContext
   val memory = DeviceMemory(this.context)
@@ -94,8 +101,10 @@ class AppSession(
         .collectLatest { person ->
           val signIn = account.signIn.value
           // The first one is open already.
-          if (person != opened) change(open(signIn))
+          val isNew = person != opened
+          if (isNew) change(open(signIn))
           if (signIn == null) return@collectLatest
+          if (isNew) shown.value.understanding.update()
           declare(signIn.server.origin + "/" + signIn.user.id)
         }
     }
@@ -122,9 +131,11 @@ class AppSession(
 
   private fun open(signIn: DeviceSignIn?): Open {
     if (signIn == null) return Open(null, World(memory))
+    val request = World.Request { path, method, body -> account.data(path, method, body = body) }
     return Open(
       RecordStore(folder(signIn), signIn.user.id, app.directory, server),
-      World(memory) { path, method, body -> account.data(path, method, body = body) },
+      World(memory, request),
+      Understanding(request),
     )
   }
 
@@ -156,6 +167,8 @@ class AppSession(
           if (it !is AccountProblem) throw it
         }
         syncChoices()
+        // Someone may have chosen a model on another device in the meantime.
+        shown.value.understanding.update()
       }
   }
 

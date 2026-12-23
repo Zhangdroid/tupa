@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import java.io.File
+import java.time.LocalDate
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -27,6 +28,10 @@ import one.tupa.account.ServerRequest
 import one.tupa.app.AppSession
 import one.tupa.messages.AccountTexts
 import one.tupa.messages.Messages
+import one.tupa.trip.TripDetails
+import one.tupa.trip.TripInput
+import one.tupa.trip.TripPlan
+import one.tupa.trip.createTrip
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -71,6 +76,13 @@ open class ShortServer : AccountTransport {
         path == "me/people/ann" && "secret" !in request.body!!.decodeToString() ->
           return ServerAnswer(401, """{"error":"invalid_credentials"}""".toByteArray())
         path == "me/people/bo" -> return ServerAnswer(409, """{"error":"busy"}""".toByteArray())
+        path == "assistant/understanding" && request.method == "GET" ->
+          """{"reader":{"by":"server","model":"small","host":"models.example.com"}}"""
+        path == "assistant/understanding" -> {
+          val asked = Json.parseToJsonElement(request.body!!.decodeToString()).jsonObject
+          val first = Regex("\"([^\"]*, day 1, [^\"]*)\"").find(asked["schema"].toString())!!.groupValues[1]
+          """{"by":"server","value":{"kind":"meal","day":"$first","time":"19:30","place":"harbour","title":"Fish"}}"""
+        }
         path == "zones" -> """{"items":[]}"""
         path.startsWith("sync") -> """{"items":[],"cursor":0,"hasMore":false}"""
         request.method != "GET" -> "{}"
@@ -194,6 +206,47 @@ class SettingsTest(private val name: String, device: String) {
     assertFalse(app.session.account.signIn.value == null)
     pass(1500)
     keep("7-renamed")
+  }
+
+  @Test
+  fun aModelReadsWhatTheRulesDoNot() {
+    rule.mainClock.autoAdvance = false
+    pass(2000)
+    val language =
+      Messages.closest(rule.activity.resources.configuration.locales[0].toLanguageTag())!!
+    val t = Messages(language, "trip/messages")
+    fun shows(text: String) = rule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+    val today = LocalDate.now()
+    val store = app.session.open.value.store!!
+    val trip =
+      rule.runOnUiThread {
+        store.createTrip(
+          TripInput("Lisboa", TripDetails(startDay = today, endDay = today.plusDays(4), currency = "EUR", timeZone = "UTC")),
+          listOf(t("form.me")),
+        )
+      }
+    pass(2000)
+
+    press(rule.onNode(hasContentDescription(t("settings.title"))))
+    assertTrue(shows(t("settings.reads.host", "host" to "models.example.com")))
+    up()
+    keep("12-reader")
+    press(rule.onNode(hasContentDescription(t("common.close"))))
+
+    press(rule.onNode(hasContentDescription(t("nav.add"))))
+    // Half past seven stands in the words, and the rules do not know that a day is meant.
+    rule.onNode(hasContentDescription(t("say.label")))
+      .performTextReplacement("Fish by the harbour as soon as we land, half past seven")
+    pass(400)
+    assertEquals(null, sent("POST", "assistant/understanding"))
+    pass(3000)
+    assertNotNull(sent("POST", "assistant/understanding"))
+    keep("13-read")
+    press(rule.onAllNodes(hasContentDescription(t("common.add"))).onLast())
+    val plan = TripPlan.of(trip.id, store.content.value.records)!!
+    val stop = plan.stops.single()
+    assertEquals("Fish" to today, stop.title to stop.day)
+    assertEquals("harbour", stop.place)
   }
 
   @Test
