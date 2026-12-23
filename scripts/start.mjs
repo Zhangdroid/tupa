@@ -134,12 +134,21 @@ async function main() {
           .join('\n'),
     );
   if (spec.question) throw Error(spec.question + ' ' + spec.required.join(' '));
-  const origin = spec.origin.replace('http://localhost:', 'http://127.0.0.1:');
-  if (values.check) return verify(origin, 0);
+  const reachable = () => spec.origin.replace('http://localhost:', 'http://127.0.0.1:');
+  if (values.check) {
+    if (!spec.origin) throw Error('Give the whole address, such as ' + spec.address + '.');
+    return verify(reachable(), 0);
+  }
   console.log(
-    [spec.title, spec.origin, spec.storage, spec.exposure, ...spec.changes, 'AI — ' + ai.mode].join(
-      '\n',
-    ),
+    [
+      spec.title,
+      spec.origin ?? spec.address,
+      spec.storage,
+      spec.exposure,
+      'Cost — ' + spec.cost,
+      ...spec.changes,
+      'AI — ' + ai.mode,
+    ].join('\n'),
   );
   if (spec.resources) console.log(JSON.stringify(spec.resources));
   if (spec.objects.missing.length) throw Error('Missing ' + spec.objects.missing.join(', '));
@@ -149,6 +158,7 @@ async function main() {
   if (!values.apply) return console.log('To continue: ' + spec.apply.join(' '));
   const driver = select(target);
   await driver.apply(spec, { install, execute, bindings: modelBindings(env) });
+  const origin = reachable();
   await verify(origin, driver.retries ?? 4);
   if (driver.ownerArgs && (await hasNoOwner(origin))) {
     const setup = ['scripts/setup.mjs', ...driver.ownerArgs, '--link'];

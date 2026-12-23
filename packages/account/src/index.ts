@@ -168,6 +168,17 @@ export class Account {
     await this.keep(generation);
   }
 
+  /** Signs in with the code that another device shows. It replaces an earlier sign-in. */
+  async pair(code: string) {
+    const generation = ++this.generation;
+    await this.client.claimDevice(code, this.label, { cookie: true });
+    const session = await this.client.deviceSession();
+    if (generation !== this.generation) return;
+    this.client.credentials = session;
+    await this.finish(generation);
+    this.channel?.postMessage('changed');
+  }
+
   async rename(name: string) {
     const generation = this.generation;
     await this.client.renameAccount(name);

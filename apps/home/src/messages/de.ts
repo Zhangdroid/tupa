@@ -20,10 +20,12 @@ const messages: Messages = {
   noApps: 'Noch keine Apps',
   noAppsHint: 'Apps, die du zu diesem Server hinzufügst, erscheinen hier.',
   phone: 'Tupa auf dem Handy nutzen',
-  phoneHint: 'Scanne einen Code, um dich anzumelden. Ohne Adresse und Passwort.',
+  phoneHint: 'Scanne einen Code mit der Kamera. Ohne Adresse und Passwort.',
   showCode: 'Code zeigen',
-  scan: 'Mit einer Tupa-App scannen',
-  scanHint: 'Tippe in einer Tupa-App beim Anmelden auf „Code scannen“.',
+  scan: 'Mit dem Handy scannen',
+  scanHint: 'Nimm die Kamera oder „Code scannen“ in einer Tupa-App.',
+  phoneAway: 'Diese Adresse gilt nur auf diesem Computer. Dein Handy kann sie noch nicht öffnen.',
+  phoneAwayHow: 'So erreicht dein Handy Tupa',
   codeLabel: 'Code, der ein anderes Gerät anmeldet',
   codeSecret: 'Er gilt einmal und drei Minuten lang. Gib ihn nicht weiter.',
   codeExpired: 'Dieser Code ist abgelaufen.',
@@ -111,9 +113,15 @@ const messages: Messages = {
   joinInvalid: 'Diese Einladung gilt nicht mehr',
   joinInvalidHint: 'Sie ist abgelaufen oder wurde zurückgezogen. Bitte um einen neuen Link.',
 
-  pairTitle: 'Scanne das in Tupa',
-  pairIntro:
-    'Öffne eine Tupa-App auf diesem Handy, tippe auf „Code scannen“ und richte es noch mal auf den Code.',
+  pairTitle: 'Tupa *auf diesem Handy* nutzen',
+  pairIntro: (name, server) =>
+    `Melde dich als ${name} auf ${server} an. Es öffnet sich in diesem Browser.`,
+  pairInstead: (name) => `Dabei wird ${name} in diesem Browser abgemeldet.`,
+  pairButton: 'Hier anmelden',
+  pairing: 'Anmeldung läuft',
+  pairEnded: 'Dieser Code gilt nicht mehr',
+  pairEndedHint:
+    'Ein Code funktioniert einmal, drei Minuten lang. Erstelle auf deinem Computer einen neuen.',
 
   tryAgain: 'Noch mal versuchen',
   connectChecking: 'Anfrage wird geprüft',

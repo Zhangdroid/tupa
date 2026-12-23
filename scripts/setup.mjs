@@ -19,7 +19,8 @@ const day = process.argv.includes('--day');
 // Talks to the server on this machine and names its public address in the link. The Docker image uses it.
 const here = process.argv.includes('--here');
 if (day && !link) throw Error('--day belongs to --link.');
-if ([dev, worker, nas, aws, here].filter(Boolean).length > 1) throw Error('Select one setup target.');
+if ([dev, worker, nas, aws, here].filter(Boolean).length > 1)
+  throw Error('Select one setup target.');
 // The container has the key and knows its address, also when the NAS has no Node.js.
 if (nas) {
   const { status } = spawnSync(

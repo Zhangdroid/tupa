@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { useDataMessages } from '../data/messages';
 import { Footer } from '../frame';
 import { useMessages } from '../messages';
-import { PairingCode } from '../pairing';
+import { onlyHere, PhoneCode } from '../pairing';
 import { Picture } from '../picture';
 import { useLanguage } from '../preferences';
 import { useServer } from '../setup-state';
@@ -179,10 +179,9 @@ const Apps = ({ name }: { name: string }) => {
       <Sheet
         open={sheet === 'phone'}
         onOpenChange={(open) => setSheet(open ? 'phone' : null)}
-        title={text.scan}
+        title={onlyHere() ? text.phone : text.scan}
       >
-        <p className="th-hint">{text.scanHint}</p>
-        {sheet === 'phone' && <PairingCode />}
+        {sheet === 'phone' && <PhoneCode />}
       </Sheet>
       <Sheet
         open={sheet === 'assistant'}

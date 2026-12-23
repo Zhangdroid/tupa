@@ -120,6 +120,7 @@ export {
 } from './reviewed-drafts';
 import {
   deviceClaim,
+  devicePreview,
   devicePairing,
   deviceSession,
   deviceSignIn,
@@ -1598,9 +1599,15 @@ export class TupaClient implements SyncProvider {
   async pairDevice() {
     return devicePairing.parse(await this.json('auth/device/pair', 'POST', {}));
   }
+  /** Whose account a code signs in to. The code can still be used afterwards. */
+  async previewDevice(code: string) {
+    return devicePreview.parse(await this.json('auth/device/preview', 'POST', { code }));
+  }
   /** Signs this device in with a code from another one. Continue with `deviceSession`. */
-  async claimDevice(code: string, label?: string) {
-    return deviceClaim.parse(await this.json('auth/device/claim', 'POST', { code, label }));
+  async claimDevice(code: string, label?: string, options: { cookie?: boolean } = {}) {
+    return deviceClaim.parse(
+      await this.json('auth/device/claim', 'POST', { code, label, ...options }),
+    );
   }
   /** Whether the server still waits for its owner, and whether it is only for tests. */
   async setupState() {
