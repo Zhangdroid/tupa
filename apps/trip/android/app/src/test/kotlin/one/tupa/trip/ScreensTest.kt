@@ -25,15 +25,21 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import one.tupa.messages.AccountTexts
 import one.tupa.messages.Messages
+import one.tupa.trip.Checked
 import one.tupa.trip.Price
 import one.tupa.trip.StopDetails
 import one.tupa.trip.StopInput
 import one.tupa.trip.StopKind
+import one.tupa.trip.StopValues
 import one.tupa.trip.Trip
 import one.tupa.trip.TripPlan
+import one.tupa.trip.input
+import one.tupa.trip.of
 import one.tupa.trip.saveStop
+import one.tupa.trip.shelve
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -287,6 +293,86 @@ class ScreensTest(private val name: String, private val device: String) {
     pass(2400)
     keep("15-list")
   }
+  /** Opens the trip of the examples that is under way. */
+  private fun openSamples(): Pair<Messages, () -> TripPlan> {
+    rule.mainClock.autoAdvance = false
+    pass(2400)
+    val session = (rule.activity.application as TripApp).session
+    val language = Messages.closest(rule.activity.resources.configuration.locales[0].toLanguageTag())!!
+    rule.runOnUiThread { session.openSamples(language) }
+    pass(3000)
+    val trip = Trip.all(session.open.value.store!!.content.value.records).first()
+    rule.onAllNodes(hasText(trip.title)).onFirst().performClick()
+    pass(3600)
+    return Messages(language, "trip/messages") to
+      { TripPlan.of(trip.id, session.open.value.store!!.content.value.records)!! }
+  }
+
+  private fun showsPart(name: String) {
+    rule.onAllNodes(hasText(name)).onFirst().shown().performClick()
+    pass(2400)
+  }
+
+  /** An idea says what it kept, also before it has a day, and one tap takes its new day back. */
+  @Test
+  fun anIdeaGetsADayInItsForm() {
+    val (t, plan) = openSamples()
+    val store = (rule.activity.application as TripApp).session.open.value.store!!
+    val dinner = plan().stops.first { it.kind == StopKind.Meal && !it.anytime }
+    rule.runOnUiThread {
+      val form = StopValues.of(plan(), "USD", stop = dinner).copy(day = null)
+      val _ = store.shelve(plan().trip, dinner, (form.input(dinner.title, plan(), dinner) as Checked.Ready).input)
+    }
+    pass(1200)
+    showsPart(t("trip.ideas"))
+    rule.onAllNodes(hasText(dinner.title)).onLast().performClick()
+    pass(2400)
+    keep("30-idea-in-view")
+    val edit = rule.onNode(hasText(t("common.edit")))
+    val plus = rule.onNode(hasContentDescription(t("ideas.add"))).fetchSemanticsNode().boundsInRoot
+    assertTrue(edit.fetchSemanticsNode().boundsInRoot.bottom <= plus.top)
+    edit.performClick()
+    pass(1600)
+    rule.onNode(hasText(t("form.time"))).assertExists()
+    keep("31-idea-keeps")
+    val days = one.tupa.time.Days(t, one.tupa.app.AndroidPatterns, false)
+    val day = plan().days.last().day
+    rule.onNode(hasText(t("form.when"))).performClick()
+    pass(900)
+    rule.onAllNodes(hasText(days.short(day), substring = true)).onLast().performClick()
+    pass(900)
+    rule.onNode(hasContentDescription(t("common.save"))).performClick()
+    pass(1500)
+    rule.onNode(hasText(t("ideas.scheduled", "title" to dinner.title, "day" to days.short(day)))).assertExists()
+    keep("32-idea-on-a-day")
+    assertEquals(day, plan().stops.first { it.title == dinner.title }.day)
+    rule.onNode(hasText(t("common.undo"))).performClick()
+    pass(1200)
+    assertTrue(plan().ideas.any { it.name == dinner.title })
+  }
+
+  /** The largest text of the phone. Nothing is wider than the screen, and no amount breaks. */
+  @Test
+  @Config(fontScale = 2f)
+  fun largeText() {
+    val (t, _) = openSamples()
+    keep("40-large-trip")
+    rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
+    pass(1800)
+    keep("41-large-days")
+    rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeDown(endY = 9000f) }
+    pass(1800)
+    for (part in listOf("trip.money", "trip.ideas", "trip.list")) {
+      showsPart(t(part))
+      keep("42-large-" + part.substringAfter("."))
+      rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
+      pass(1500)
+      keep("43-large-" + part.substringAfter("."))
+      rule.onNode(hasContentDescription(t("trip.backToPlan"))).performClick()
+      pass(1500)
+    }
+  }
+
   /** Pulls the page up until this is well in sight. */
   private fun SemanticsNodeInteraction.shown(): SemanticsNodeInteraction {
     // Rows of photos scroll as well, but sideways.

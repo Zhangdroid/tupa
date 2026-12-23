@@ -2,6 +2,7 @@ package one.tupa.trip.app
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,22 +24,30 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -49,10 +59,12 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import java.net.URLEncoder
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.flow.first
 import one.tupa.account.Preferences
 import one.tupa.app.LocalNotices
 import one.tupa.app.LocalOpen
@@ -60,6 +72,7 @@ import one.tupa.app.LocalSession
 import one.tupa.app.LocalSpeech
 import one.tupa.app.WebPicture
 import one.tupa.design.Card
+import one.tupa.design.DockRoom
 import one.tupa.design.Icon
 import one.tupa.design.SettingRow
 import one.tupa.design.SoftButton
@@ -73,6 +86,7 @@ import one.tupa.design.pressable
 import one.tupa.design.tupaText
 import one.tupa.records.RecordStore
 import one.tupa.time.day
+import one.tupa.trip.Formats
 import one.tupa.trip.Idea
 import one.tupa.trip.Phase
 import one.tupa.trip.Stop
@@ -117,12 +131,15 @@ fun IdeasPart(plan: TripPlan, store: RecordStore, now: Instant, onSheet: (TripSh
       ) { day ->
         opened = null
         val undo = store.schedule(trip, idea, day)
-        val words = t("ideas.scheduled", "title" to idea.name, "day" to formats.days.short(day))
-        notices.show(words, t("common.undo"), undo)
+        notices.show(formats.scheduled(idea.name, day), t("common.undo"), undo)
       }
     }
   }
 }
+
+/** Says on which day an idea is now. */
+fun Formats.scheduled(title: String, day: LocalDate) =
+  t("ideas.scheduled", "title" to title, "day" to days.short(day))
 
 /** Something that has only a name is looked for near the trip first. */
 private suspend fun World.sight(
@@ -219,7 +236,21 @@ private fun IdeaCard(
   val t = formats.t
   val links = LocalUriHandler.current
   val sight = sightOf(plan, idea)
-  Card(modifier, PaddingValues()) {
+  val view = remember { BringIntoViewRequester() }
+  var size by remember { mutableStateOf(IntSize.Zero) }
+  val details = remember { MutableTransitionState(open) }
+  details.targetState = open
+  val density = LocalDensity.current
+  val bar = WindowInsets.statusBars.getTop(density)
+  LaunchedEffect(open) {
+    if (!open) return@LaunchedEffect
+    // Scrolling while the card still grows would jump.
+    snapshotFlow { details.isIdle && details.currentState }.first { it }
+    // The buttons at the top and the plus lie over the page.
+    val (above, below) = with(density) { bar + 68.dp.toPx() to DockRoom.toPx() }
+    view.bringIntoView(Rect(0f, -above, size.width.toFloat(), size.height + below))
+  }
+  Card(modifier.bringIntoViewRequester(view).onSizeChanged { size = it }, PaddingValues()) {
     val turn by animateFloatAsState(if (open) 180f else 0f, label = "turn")
     Row(
       Modifier.fillMaxWidth()
@@ -229,7 +260,7 @@ private fun IdeaCard(
       Arrangement.spacedBy(12.dp),
       Alignment.CenterVertically,
     ) {
-      Box(Modifier.size(48.dp), Alignment.Center) {
+      if (!Tupa.largeText) Box(Modifier.size(48.dp), Alignment.Center) {
         val photo = sight?.photo
         if (photo == null) KindMark(idea.kind, 48.dp)
         else {
@@ -242,7 +273,7 @@ private fun IdeaCard(
       }
       Icon(TupaIcon.Down, Modifier.rotate(turn), size = 20.dp, color = Tupa.colors.muted)
     }
-    AnimatedVisibility(open, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+    AnimatedVisibility(details, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
       Column(
         Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 16.dp),
         Arrangement.spacedBy(14.dp),

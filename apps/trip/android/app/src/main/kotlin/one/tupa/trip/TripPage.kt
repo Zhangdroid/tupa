@@ -124,6 +124,12 @@ private object Board {
   val Gap = 10.dp
 }
 
+/** Keeps the names of a day in line where no time stands. */
+@Composable
+private fun NoTime() {
+  if (!Tupa.largeText) Spacer(Modifier.width(Board.Time))
+}
+
 /** One trip over its photo: what a friend would say about it, and every day in one long stream. */
 @Composable
 fun TripPage(
@@ -479,7 +485,7 @@ private fun DayCard(
         Arrangement.spacedBy(Board.Gap),
         Alignment.CenterVertically,
       ) {
-        Spacer(Modifier.width(Board.Time))
+        NoTime()
         Box(Modifier.width(Board.Mark), Alignment.Center) { Icon(TupaIcon.Plus, size = 20.dp) }
         Text(formats.t("trip.addPlan"), style = tupaText(16, 600))
       }
@@ -490,7 +496,7 @@ private fun DayCard(
         Arrangement.spacedBy(Board.Gap),
         Alignment.CenterVertically,
       ) {
-        Spacer(Modifier.width(Board.Time))
+        NoTime()
         Box(Modifier.width(Board.Mark), Alignment.Center) {
           Icon(TupaIcon.Bed, size = 22.dp, color = Tupa.colors.muted)
         }
@@ -524,6 +530,7 @@ private fun DayHead(
       Modifier.widthIn(min = 44.dp),
       style = tupaText(38, 700, tight = true, digits = true),
     )
+    val sky: @Composable () -> Unit = { if (weather != null) Sky(weather) }
     Column(Modifier.weight(1f)) {
       Text(
         formats.days.relative(day, now.day(plan.trip.timeZone)) ?: formats.days.weekdayLong(day),
@@ -538,20 +545,24 @@ private fun DayHead(
         if (named) formats.days.month(day) + " · " + place else place,
         style = tupaText(14, color = Tupa.colors.muted),
       )
+      if (Tupa.largeText) sky()
     }
-    if (weather != null) {
-      val (emoji, move) = skyOf(weather.condition, daylight = true)
-      Column(horizontalAlignment = Alignment.End) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-          Living(emoji, move, tupaText(17))
-          Degrees(weather.high, tupaText(17))
-          Text(degrees(weather.low), style = tupaText(17, color = Tupa.colors.muted, digits = true))
-        }
-        // What the time of the year brings is no forecast, so it says so.
-        if (weather.kind == WorldWeatherDays.Kind.Usual) {
-          Text(formats.t("trip.usual"), style = tupaText(13, color = Tupa.colors.muted))
-        }
-      }
+    if (!Tupa.largeText) sky()
+  }
+}
+
+@Composable
+private fun Sky(weather: WorldWeatherDays.Day) {
+  val (emoji, move) = skyOf(weather.condition, daylight = true)
+  Column(horizontalAlignment = if (Tupa.largeText) Alignment.Start else Alignment.End) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+      Living(emoji, move, tupaText(17))
+      Degrees(weather.high, tupaText(17))
+      Text(degrees(weather.low), style = tupaText(17, color = Tupa.colors.muted, digits = true))
+    }
+    // What the time of the year brings is no forecast, so it says so.
+    if (weather.kind == WorldWeatherDays.Kind.Usual) {
+      Text(LocalFormats.current.t("trip.usual"), style = tupaText(13, color = Tupa.colors.muted))
     }
   }
 }
@@ -632,7 +643,7 @@ private fun Gap(
     Arrangement.spacedBy(Board.Gap),
     Alignment.CenterVertically,
   ) {
-    Spacer(Modifier.width(Board.Time))
+    NoTime()
     Box(Modifier.width(Board.Mark).fillMaxHeight(), Alignment.Center) {
       if (lined) Line(begun, Modifier.fillMaxHeight())
       if (isNow) NowLight()
@@ -660,7 +671,7 @@ private fun StopRow(stop: Stop, over: Boolean, lined: Boolean, onOpen: () -> Uni
       .height(IntrinsicSize.Min),
     Arrangement.spacedBy(Board.Gap),
   ) {
-    Column(Modifier.width(Board.Time).padding(top = 9.dp)) {
+    if (!Tupa.largeText) Column(Modifier.width(Board.Time).padding(top = 9.dp)) {
       // "Anytime" is too long for this column in most languages, so it stands below the name.
       if (!stop.anytime) {
         // The half of the day is small print: 6:30, and AM below it.
@@ -677,6 +688,9 @@ private fun StopRow(stop: Stop, over: Boolean, lined: Boolean, onOpen: () -> Uni
       if (lined) Line(over, Modifier.weight(1f))
     }
     Column(Modifier.weight(1f).padding(top = 8.dp, bottom = 6.dp)) {
+      if (Tupa.largeText && !stop.anytime) {
+        Text(formats.days.clock(stop.start.clock(stop.timeZone)), style = tupaText(14, 700, digits = true))
+      }
       Text(stop.title, style = tupaText(17, 600))
       val facts = listOfNotNull(formats.t("trip.anytime").takeIf { stop.anytime }) + formats.about(stop)
       if (!over && facts.isNotEmpty()) {

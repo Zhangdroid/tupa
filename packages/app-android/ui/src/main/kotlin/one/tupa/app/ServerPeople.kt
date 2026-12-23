@@ -19,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -117,8 +116,7 @@ private fun PersonRow(person: ServerPerson, onRemove: () -> Unit) {
   val remove: @Composable () -> Unit = {
     RoundButton(TupaIcon.Trash, words("Remove %@", person.name), onClick = onRemove)
   }
-  // Very large text needs the whole width.
-  if (LocalDensity.current.fontScale >= 1.5f) {
+  if (Tupa.largeText) {
     Column(Modifier.padding(vertical = 4.dp), Arrangement.spacedBy(10.dp)) {
       ServerPersonAvatar(person)
       lines(Modifier.fillMaxWidth())

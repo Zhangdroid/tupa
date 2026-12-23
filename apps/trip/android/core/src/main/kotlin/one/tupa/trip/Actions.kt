@@ -458,8 +458,11 @@ fun RecordStore.takeBack(trip: Trip, payments: List<Payment>, today: LocalDate) 
 }
 
 /** Puts an idea on a day, with no time yet. */
-fun RecordStore.schedule(trip: Trip, idea: Idea, day: LocalDate): Undo {
-  val input = StopInput(title = idea.name, kind = idea.kind, day = day, notes = idea.notes)
+fun RecordStore.schedule(trip: Trip, idea: Idea, day: LocalDate): Undo =
+  schedule(trip, idea, StopInput(title = idea.name, kind = idea.kind, day = day, notes = idea.notes))
+
+/** The same with what a form says about it. */
+fun RecordStore.schedule(trip: Trip, idea: Idea, input: StopInput): Undo {
   val added = saveStop(trip, input, idea = idea)
   return {
     write(trip.zoneId, listOf(Write.Restore(idea.id)) + listOfNotNull(added?.let { Write.Remove(it) }))

@@ -50,6 +50,7 @@ import one.tupa.trip.of
 import one.tupa.trip.remove
 import one.tupa.trip.saveExpense
 import one.tupa.trip.saveStop
+import one.tupa.trip.schedule
 import one.tupa.trip.shelve
 
 /** Something about a trip that opens in a sheet. */
@@ -233,6 +234,9 @@ private fun StopForm(
           if (stop != null && checked.input.day == null) {
             val undo = store.shelve(plan.trip, stop, checked.input)
             notices.show(t("stop.isIdea"), t("common.undo"), undo)
+          } else if (idea != null && checked.input.day != null) {
+            val undo = store.schedule(plan.trip, idea, checked.input)
+            notices.show(formats.scheduled(checked.input.title, checked.input.day!!), t("common.undo"), undo)
           } else {
             val _ = store.saveStop(plan.trip, checked.input, stop, idea)
           }

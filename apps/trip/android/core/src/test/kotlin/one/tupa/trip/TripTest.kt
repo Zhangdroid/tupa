@@ -286,6 +286,12 @@ class TripTest {
     undo()
     assertTrue(plan.stops.none { it.title == "Tea house" })
     assertEquals("Quiet", plan.ideas.single { it.name == "Tea house" }.notes)
+    // The same from its form, where the name changed too.
+    val named = StopInput("The tea house", StopKind.Activity, day("2027-04-06"))
+    val back = store.schedule(trip, plan.ideas.single { it.name == "Tea house" }, named)
+    assertEquals("The tea house", plan.stops.single { "tea" in it.title }.title)
+    back()
+    assertTrue(plan.stops.none { "tea" in it.title } && plan.ideas.any { it.name == "Tea house" })
   }
 
   @Test

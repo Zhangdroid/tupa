@@ -149,8 +149,8 @@ private fun Total(plan: TripPlan, settled: Settlement, found: Rates, now: Instan
         )
       Box(Modifier.padding(top = 8.dp)) { BudgetBar(part) }
       val left = budget - minor
-      Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(t("money.budget", "amount" to formats.money(budget, currency)), Modifier.weight(1f), style = muted)
+      FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+        Text(t("money.budget", "amount" to formats.money(budget, currency)), Modifier.padding(end = 12.dp), style = muted)
         val key = if (left < 0) "money.over" else "money.left"
         Text(t(key, "amount" to formats.money(abs(left), currency)), style = muted)
       }
@@ -298,8 +298,9 @@ private fun RepaidRow(plan: TripPlan, repaid: Repaid, now: Instant, onTakeBack: 
         style = tupaText(17, 600),
       )
       Text(formats.dayOf(plan, repaid.day, now), style = tupaText(14, color = Tupa.colors.muted))
+      if (Tupa.largeText) Text(amount, style = tupaText(17, 600, digits = true))
     }
-    Text(amount, style = tupaText(17, 600, digits = true))
+    if (!Tupa.largeText) Text(amount, style = tupaText(17, 600, digits = true))
     if (!plan.trip.readOnly) {
       Box(Modifier.pressable(depth = 0.9f, onClick = onTakeBack).size(TupaTokens.Size.Touch), Alignment.Center) {
         val label = formats.t("money.takeBack", "amount" to amount)
@@ -315,6 +316,9 @@ private fun ExpenseRow(plan: TripPlan, expense: Expense, onOpen: () -> Unit) {
   val t = formats.t
   val purchase = expense.purchase
   val several = plan.trip.people.size > 1
+  val amount: @Composable () -> Unit = {
+    Text(formats.money(purchase.totalMinor, purchase.currency), style = tupaText(17, 600, digits = true))
+  }
   TapRow(onOpen.takeUnless { plan.trip.readOnly }) {
     if (several) purchase.payer?.let { PersonOf(plan, it) }
     Column(Modifier.weight(1f)) {
@@ -330,8 +334,9 @@ private fun ExpenseRow(plan: TripPlan, expense: Expense, onOpen: () -> Unit) {
           style = tupaText(14, color = Tupa.colors.muted, digits = true),
         )
       }
+      if (Tupa.largeText) amount()
     }
-    Text(formats.money(purchase.totalMinor, purchase.currency), style = tupaText(17, 600, digits = true))
+    if (!Tupa.largeText) amount()
   }
 }
 

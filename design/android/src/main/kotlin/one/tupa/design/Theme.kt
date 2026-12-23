@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -93,6 +94,10 @@ object Tupa {
   /** A photo fills the page behind. */
   val standsOnPhoto: Boolean
     @Composable @ReadOnlyComposable get() = LocalPhotoBehind.current
+
+  /** Very large text needs the whole width, so what usually stands beside it goes below. */
+  val largeText: Boolean
+    @Composable @ReadOnlyComposable get() = LocalDensity.current.fontScale >= 1.5f
 
   val font: FontFamily
     @Composable @ReadOnlyComposable get() = LocalFont.current

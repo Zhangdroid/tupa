@@ -128,20 +128,21 @@ fun StopFields(
       ) {
         set(StopValues.Day, it)
       }
-      if (day != null) {
-        if (kind == StopKind.Stay) {
-          val left = plan.days.lastOrNull()?.day?.let(day::daysUntil) ?: 0
-          val nights = ((1..maxOf(1, left)) + form[StopValues.Nights]).distinct().sorted()
-          PickRow(
-            t("form.leave"),
-            nights.map { it to formats.named(day.plusDays(it.toLong())) },
-            form[StopValues.Nights],
-            Modifier.took(form.isRead(StopValues.Nights)),
-          ) {
-            set(StopValues.Nights, it)
-          }
+      if (day != null && kind == StopKind.Stay) {
+        val left = plan.days.lastOrNull()?.day?.let(day::daysUntil) ?: 0
+        val nights = ((1..maxOf(1, left)) + form[StopValues.Nights]).distinct().sorted()
+        PickRow(
+          t("form.leave"),
+          nights.map { it to formats.named(day.plusDays(it.toLong())) },
+          form[StopValues.Nights],
+          Modifier.took(form.isRead(StopValues.Nights)),
+        ) {
+          set(StopValues.Nights, it)
         }
-        val time = form[StopValues.Time]
+      }
+      val time = form[StopValues.Time]
+      // Without a day it only shows what is known, so that nothing is kept without a word.
+      if (day != null || time != null) {
         TimeRow(
           t("form.time"),
           time,
@@ -209,7 +210,9 @@ fun StopFields(
       options = sentences,
     )
   }
-  if (day != null) Booking(plan, form, onChange) { label, key, example, options -> line(label, key, example, options) }
+  Booking(plan, form, onChange, isKnown = day == null) { label, key, example, options ->
+    line(label, key, example, options)
+  }
 }
 
 /** What most plans don't need. It stays closed until something in it is filled in. */
@@ -218,6 +221,8 @@ private fun Booking(
   plan: TripPlan,
   form: Layers<StopValues>,
   onChange: (Layers<StopValues>) -> Unit,
+  /** Shows only what is filled in, and offers no more. */
+  isKnown: Boolean,
   line: @Composable (String, FormKey<StopValues, String?>, String, KeyboardOptions) -> Unit,
 ) {
   val t = LocalFormats.current.t
@@ -232,6 +237,7 @@ private fun Booking(
   // Once open it stays open, also when the last field is emptied.
   var open by remember { mutableStateOf(filled) }
   if (filled) open = true
+  if (isKnown && !filled) return
   if (!open) {
     QuietButton(t("form.details"), Modifier.fillMaxWidth()) { open = true }
     return
