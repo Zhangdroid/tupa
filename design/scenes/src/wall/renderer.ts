@@ -152,16 +152,18 @@ const FULL = 0.31;
 
 /**
  * Where each light stands. They are small windows in even rows, from the sill up, in the middle of
- * the opening. Few are large, many are fine, and each is one thing.
+ * the opening. Few are large, many are fine, and each is one thing. Past what the eye can tell apart
+ * the opening is simply full, and the number stands below in words.
  */
-export function lightsOf({ x, bottom, width, height }: Opening, count: number) {
-  if (!count) return { size: 0, tall: 0, lights: [] };
+export function lightsOf({ x, bottom, width, height }: Opening, things: number) {
+  if (!things) return { size: 0, tall: 0, lights: [] };
   const inner = width * 0.64;
   const room = height * FULL;
   const rise = 1.3;
   let step = 7.5;
   const inLine = () => Math.max(1, Math.floor(inner / step));
-  while (step > 1 && Math.ceil(count / inLine()) * step * rise > room) step *= 0.96;
+  while (step > 1 && Math.ceil(things / inLine()) * step * rise > room) step *= 0.96;
+  const count = Math.min(things, inLine() * Math.max(1, Math.floor(room / (step * rise))));
   // No line holds a single light at its end: the lines share them.
   const rows = Math.ceil(count / inLine());
   const line = Math.ceil(count / rows);
