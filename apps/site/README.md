@@ -24,6 +24,7 @@ Every page has the same one, `src/sections/Nav.tsx`: Product, Apps, Install, Doc
 
 - These five places are the most it may have, each one that many people look for.
 - A new app goes under Apps, first as a window of the home page and later as a page of its own at `/apps/<name>`. It never gets a place in the navigation.
+- The demo has its place on the first screen, next to Install, and in the Apps part. It is not in the navigation.
 - News, such as a blog and a list of changes, shares one page and starts in the footer.
 - Support and the policies are in the footer only. Their addresses stay, because stores and connector listings point to them.
 - The contents of the docs stand at the left of a page, and fold away above the text on a phone.
