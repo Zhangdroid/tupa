@@ -15,11 +15,15 @@ struct Shelf: View {
   @Environment(\.words) private var words
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var listing: Listing?
+  /// Every kind that was here since the page opened.
+  @State private var windows: [Kind] = []
   @State private var chosen: String?
   @State private var who = Who.all
   @State private var search = ""
   @FocusState private var isSearching: Bool
   @State private var open: Item?
+  /// The room that the list keeps. It follows a list that gets shorter with the same motion.
+  @State private var room: CGFloat = 0
 
   private struct Ask: Hashable {
     let question: Question
@@ -27,7 +31,8 @@ struct Shelf: View {
   }
 
   var body: some View {
-    let kinds = kinds(in: inside?.contents ?? overview.zones.flatMap(\.types))
+    let found = kinds(in: inside?.contents ?? overview.zones.flatMap(\.types))
+    let kinds = keep(windows, beside: found)
     let kind = kinds.first { $0.id == chosen }
     let question = Question.list(of: overview, kind: kind, who: who, search: search, inside: inside)
     VStack(alignment: .leading, spacing: 18) {
@@ -39,9 +44,9 @@ struct Shelf: View {
         .transition(.opacity)
       }
       tools
-      // Photos have no room of their own above them, as the rows of the list do.
       list(photos: kinds.first { $0.id == "photos" }?.types, question: question)
     }
+    .onChange(of: found, initial: true) { windows = kinds }
     .task(id: Ask(question: question, version: library.version)) {
       let listing = listing ?? Listing(library)
       self.listing = listing
@@ -126,7 +131,8 @@ struct Shelf: View {
       let isWall =
         photos != nil && listing.question?.types == photos && shown.allSatisfy(\.isPhoto)
       VStack(spacing: 0) {
-        // One form fades into the other in the same place, and rows that stay glide.
+        // One form fades into the other in the same place, and rows that stay glide. Photos have no
+        // room of their own above them, as the rows of the list do.
         ZStack(alignment: .top) {
           if shown.isEmpty {
             nothing.transition(.opacity)
@@ -142,6 +148,11 @@ struct Shelf: View {
           Color.clear.frame(height: 1).onScrollVisibilityChange { if $0 { more(listing) } }
         }
       }
+      // A page that is scrolled down would jump if its end came up at once.
+      .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+        withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { room = height }
+      }
+      .frame(minHeight: room, alignment: .top)
       .opacity(listing.question == question ? 1 : 0.5)
       .animation(
         reduceMotion ? .easeOut(duration: 0.2) : TupaTokens.Motion.morph, value: listing.question
@@ -247,7 +258,10 @@ struct ItemList: View {
           open = item
         } label: {
           row(item)
-        }.buttonStyle(RowButton())
+        }
+        .buttonStyle(RowButton())
+        // A row glides in one piece, not its words each on their own.
+        .geometryGroup()
       }
     }
   }

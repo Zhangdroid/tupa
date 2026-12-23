@@ -48,9 +48,25 @@ public func kinds(in counts: [Inventory.TypeCount]) -> [Kind] {
     kind.count += one.count
     found[id] = kind
   }
+  return inOrder(found.values)
+}
+private func inOrder(_ kinds: some Sequence<Kind>) -> [Kind] {
   func place(_ kind: Kind) -> Int {
     if kind.id == "other" { return builtin.count + 1 }
     return builtin.firstIndex { $0.id == kind.id } ?? builtin.count
   }
-  return found.values.sorted { (place($0), $0.id) < (place($1), $1.id) }
+  return kinds.sorted { (place($0), $0.id) < (place($1), $1.id) }
+}
+
+/// A kind that ran out keeps its window, so the wall stands still when someone deletes the last one.
+public func keep(_ before: [Kind], beside kinds: [Kind]) -> [Kind] {
+  let gone = before.filter { old in !kinds.contains { $0.id == old.id } }
+  if gone.isEmpty { return kinds }
+  return inOrder(
+    kinds
+      + gone.map { old in
+        var kind = old
+        kind.count = 0
+        return kind
+      })
 }

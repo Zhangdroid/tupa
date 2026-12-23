@@ -27,6 +27,10 @@ struct ReadingTests {
     ])
     #expect(found.map(\.id) == ["trips", "photos", "app:app.herbs", "other"])
     #expect(found[1].count == 4 && found[1].types == ["tupa.photo", "tupa.video"])
+    let now = found.filter { $0.id != "photos" }
+    let kept = keep(found, beside: now)
+    #expect(kept.map(\.id) == found.map(\.id) && kept[1].count == 0)
+    #expect(keep(now, beside: found) == found)
   }
 
   @Test func setsLatinNamesApartInChinese() throws {
