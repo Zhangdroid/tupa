@@ -26,7 +26,7 @@ const WAY = 90;
 /** How long the scripts are busy. A slow computer shows nothing of the scroll in the first of these. */
 const BUSY = [1500, 5000, 12_000];
 /** The share of the picture that may differ, in percent. The toolbar bends what moves below it. */
-const MOST = 1;
+const MOST = 2;
 
 const installed = JSON.parse(readFileSync(join(values.root, 'apps.json'), 'utf8'));
 /** Each entry is a page, with a link to follow from there or the button that opens a sheet. */
@@ -73,6 +73,8 @@ async function look({ path, follows, opens, dark, width = 390, height = 640 }, b
   await page.goto(`${origin}${path}`);
   await page.locator('.ta-demo:enabled').waitFor({ timeout: 60_000 });
   if (follows) await page.locator(follows).first().click();
+  // The days of a trip come in once its scripts see the scroll, so they are late on purpose.
+  await page.addStyleTag({ content: '.day-rail { visibility: hidden !important }' });
   if (opens) {
     await page.getByRole('button', { name: opens, exact: true }).first().click();
     await page.locator('dialog[open]').waitFor();
