@@ -15,8 +15,11 @@ export function watchMotion() {
     const places = new Map();
     for (const one of document.querySelectorAll(parts)) {
       if (!one.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-      const { top, bottom, left, height, width } = one.getBoundingClientRect();
-      if (width) places.set(one, { top, left, height, isSeen: bottom > 0 && top < innerHeight });
+      // Signs lie on the ground of a map and go wherever it goes.
+      if (one.closest('.a-map-signs')) continue;
+      const { top, bottom, left, right, height, width } = one.getBoundingClientRect();
+      const isSeen = bottom > 0 && top < innerHeight && right > 0 && left < innerWidth;
+      if (width) places.set(one, { top, left, height, isSeen });
     }
     return {
       at: performance.now(),
