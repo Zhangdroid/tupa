@@ -1,3 +1,4 @@
+import { SOURCE } from '../address';
 import type { Lang } from '../content';
 import { Mail, type Text } from './kit';
 
@@ -30,8 +31,8 @@ const en: Text = {
             and what the hosting costs. We have no access and can’t restore data for you.
           </p>
           <p>
-            Once the source is released, its license says what you may do with the code. Where the
-            license and these terms differ, the license counts for the code.
+            The <a href={SOURCE}>source</a> has a license, which says what you may do with the code.
+            Where the license and these terms differ, the license counts for the code.
           </p>
         </>
       ),
@@ -157,7 +158,8 @@ const zh: Text = {
             Tupa，就由你来照看它：谁有账号、更新、备份，以及托管费用。我们没有访问权限，也没法替你恢复数据。
           </p>
           <p>
-            源代码发布后，代码可以怎么用以它的许可证为准。许可证和这些条款不一致时，代码部分按许可证。
+            <a href={SOURCE}>源代码</a>
+            可以怎么用，以它的许可证为准。许可证和这些条款不一致时，代码部分按许可证。
           </p>
         </>
       ),

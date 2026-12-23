@@ -22,6 +22,4 @@ export const MAIL = 'support@tupa.one';
 export const CONNECTOR = 'https://mcp.tupa.one/mcp';
 /** Trip in the App Store. */
 export const TRIP = 'https://apps.apple.com/app/id6849414581';
-/** Turn it on once anyone can open the source. Until then the docs name its guides without a link. */
-export const SOURCE_IS_OPEN = false;
 export const SOURCE = 'https://github.com/Zhangdroid/tupa';
