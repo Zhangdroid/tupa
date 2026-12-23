@@ -265,7 +265,7 @@ jobs:
     needs: [ios, android]
     if: ${{ !cancelled() && github.repository == 'Zhangdroid/tupa' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
         with:
@@ -290,7 +290,7 @@ jobs:
           done
           mkdir all
           for flow in films/*/*; do mv "$flow" "all/$(basename "$flow")-$(basename "$(dirname "$flow")" | cut -d- -f2)"; done
-          for flow in all/*; do node scripts/verify/film.mjs "$flow"; done
+          printf '%s\n' all/* | xargs -n 1 -P 3 node scripts/verify/film.mjs
           pnpm report --films all
       - uses: actions/upload-artifact@v7
         with:
