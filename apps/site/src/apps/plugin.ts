@@ -40,25 +40,38 @@ export const readApps = (): App[] =>
     .toSorted((a, b) => Number(!!a.path) - Number(!!b.path));
 
 const NAME = 'virtual:apps';
-/** Offers the list as a module, and the icons as `icons/<app>.svg`. */
+/**
+ * What one sees through the arch of an icon, for the window of the app: the part of the picture that
+ * the arch cuts out, without the arch and the plate around it.
+ */
+export const viewOf = (icon: string) =>
+  icon
+    .replace(
+      /viewBox="[^"]*" width="\d+" height="\d+"/,
+      'viewBox="25 7 50 75" width="400" height="600"',
+    )
+    .replace(' clip-path="url(#arch)"', '');
+const FILES = {
+  icons: (id: string) => readFileSync(iconOf(id), 'utf8'),
+  views: (id: string) => viewOf(readFileSync(iconOf(id), 'utf8')),
+};
+
+/** Offers the list as a module, the icons as `icons/<app>.svg` and what is in them as `views/<app>.svg`. */
 export const apps = (): Plugin => ({
   name: 'apps',
   resolveId: (id) => (id === NAME ? `\0${NAME}` : undefined),
   load: (id) => (id === `\0${NAME}` ? `export default ${JSON.stringify(readApps())}` : undefined),
   generateBundle() {
     for (const { id } of readApps())
-      this.emitFile({
-        type: 'asset',
-        fileName: `icons/${id}.svg`,
-        source: readFileSync(iconOf(id)),
-      });
+      for (const [name, read] of Object.entries(FILES))
+        this.emitFile({ type: 'asset', fileName: `${name}/${id}.svg`, source: read(id) });
   },
   configureServer(server) {
     server.middlewares.use((request, response, next) => {
-      const id = /^\/icons\/([a-z0-9-]+)\.svg$/.exec(request.url ?? '')?.[1];
+      const [, kind, id] = /^\/(icons|views)\/([a-z0-9-]+)\.svg$/.exec(request.url ?? '') ?? [];
       if (!id || !existsSync(iconOf(id))) return next();
       response.setHeader('Content-Type', 'image/svg+xml');
-      response.end(readFileSync(iconOf(id)));
+      response.end(FILES[kind as keyof typeof FILES](id));
     });
   },
 });

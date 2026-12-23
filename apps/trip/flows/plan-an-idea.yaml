@@ -1,0 +1,71 @@
+appId: one.tupa.trip
+name: Give an idea a day in its form, with all that it kept
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          while:
+            notVisible: Look at samples first
+          commands:
+            - tapOn:
+                text: Continue
+                label: Turn the page of the introduction
+      - tapOn:
+          text: Look at samples first
+          label: Look at the samples without an account
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: .*Dinner in Pontocho.*
+    label: Open the dinner of tonight
+- tapOn:
+    text: Edit
+    label: Change it
+- tapOn:
+    text: Day .*
+    label: Choose another day
+- tapOn:
+    text: Decide later
+    label: No day at all
+- tapOn:
+    text: Save
+    label: Save it
+- tapOn:
+    text: Ideas.*
+    label: Look at the ideas
+- scrollUntilVisible:
+    element: .*Dinner in Pontocho.*
+    label: The dinner waits at the end
+- tapOn:
+    text: .*Dinner in Pontocho.*
+    label: Open it
+- tapOn:
+    text: Edit
+    label: Change it
+- assertVisible:
+    text: Time
+    label: It still knows its time
+- tapOn:
+    text: Day .*
+    label: Choose a day
+- tapOn:
+    text: '[A-Z][a-z]{2} [0-9]+.*'
+    label: One of the days of the trip
+- tapOn:
+    text: Save
+    label: Save the day
+- assertVisible:
+    text: “Dinner in Pontocho” is on .*
+    label: It says on which day it is now
+- tapOn:
+    text: Undo
+    label: Take it back
+- assertVisible:
+    text: .*Dinner in Pontocho.*
+    label: It waits among the ideas again

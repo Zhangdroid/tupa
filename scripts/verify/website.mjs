@@ -1,5 +1,5 @@
 // Goes from page to page on the built website and films it. The page may only fade from the color
-// before to the color after, and the words of the navigation have to be readable where it ends. From
+// before to the color after, or show the light of the door between them, and the words of the navigation have to be readable where it ends. From
 // page to page of the docs, the logo and the list of pages may not fade or move.
 //
 //   pnpm --filter @tupa/site build && node scripts/verify/website.mjs
@@ -39,19 +39,18 @@ const browser = await chromium.launch({
 
 /** Where someone is, and what they press. `reload` stands for the button of the browser. */
 const WAYS = [
-  ['/docs', 'start'],
+  ['/docs', 'install'],
   ['/docs/install', 'apps'],
-  ['/docs', 'product'],
+  ['/docs', 'home'],
   ['/privacy', 'docs'],
   ['/apps', 'docs'],
-  ['/', 'docs'],
+  ['/', 'install'],
   ['/#start', 'docs'],
   ['/#start', 'reload'],
   ['/#agents', 'reload'],
 ];
-/** Which place the navigation marks after a reload. The first screen and what follows are one place. */
-const AFTER_RELOAD = { '/#start': 'start', '/#agents': 'product' };
-const LINKS = { product: 1, apps: 2, start: 3, docs: 4 };
+/** Where each place of the navigation leads. The home page is not one of them, the logo leads there. */
+const LINKS = { apps: '/apps', install: '/install', docs: '/docs' };
 const problems = [];
 
 const luminance = (r, g, b) => {
@@ -148,6 +147,42 @@ async function stay(colorScheme) {
   await context.close();
 }
 
+/** A visitor learns what Tupa is before the page offers anything or says where it lives. */
+async function story() {
+  const page = await browser.newPage({ viewport: { width: 1000, height: 640 } });
+  await page.goto(origin);
+  await page.waitForSelector('[data-arrived]', { state: 'attached' });
+  const offers = () => page.evaluate(() => !document.querySelector('.actions').inert);
+  if (await offers()) problems.push('The first screen already has buttons');
+  await page.evaluate(() => scrollTo({ top: innerHeight * 1.1, behavior: 'instant' }));
+  // The arch builds first, which takes a computer without a graphics card a while.
+  await page.waitForFunction(() => !document.querySelector('.actions').inert).catch(() => {});
+  if (!(await offers())) problems.push('The second screen has no buttons');
+  const parts = await page.evaluate(() =>
+    [...document.querySelectorAll('section')].map((s) => s.id),
+  );
+  if (parts[0] !== 'what') problems.push(`The page starts with ${parts[0]}, not with what Tupa is`);
+  await page.close();
+}
+
+/** Someone who does nothing is taken to the second screen, and whoever does something is not. */
+async function lead(press) {
+  const page = await browser.newPage({ viewport: { width: 700, height: 420 } });
+  await page.goto(origin);
+  await page.waitForSelector('html[data-drawn]', { state: 'attached' });
+  if (press) await page.keyboard.press('Shift');
+  const moved = page.waitForFunction(() => scrollY > innerHeight * 0.9, null, {
+    timeout: press ? 12_000 : 40_000,
+  });
+  const gone = await moved.then(
+    () => true,
+    () => false,
+  );
+  if (gone && press) problems.push('The first screen moves on although someone does something');
+  if (!gone && !press) problems.push('The first screen does not lead on to the second');
+  await page.close();
+}
+
 async function go({ from, press, colorScheme, slow }) {
   const where = `${from} to ${press}, ${colorScheme}${slow ? ', slow network' : ''}`;
   const context = await browser.newContext({
@@ -173,7 +208,7 @@ async function go({ from, press, colorScheme, slow }) {
   });
   await session.send('Page.startScreencast', { format: 'png', maxWidth: 250, maxHeight: 160 });
   if (press === 'reload') await page.reload();
-  else await page.click(`.t-dock-nav a:nth-child(${LINKS[press]})`);
+  else await page.click(press === 'home' ? '.logo' : `.t-dock-nav a[href="${LINKS[press]}"]`);
   // A busy computer takes its time, so this waits for the new page and then for what fades in.
   await page.waitForFunction(
     () => window.wasHere === undefined && 'arrived' in document.documentElement.dataset,
@@ -182,16 +217,24 @@ async function go({ from, press, colorScheme, slow }) {
   await session.send('Page.stopScreencast');
 
   const colors = [];
-  for (const frame of frames) colors.push(luminance(...(await pageColor(frame))));
+  for (const frame of frames) {
+    const color = await pageColor(frame);
+    // The light around the door passes here too.
+    if (color[0] - color[2] < 24) colors.push(luminance(...color));
+  }
   const [low, high] = [Math.min(colors[0], colors.at(-1)), Math.max(colors[0], colors.at(-1))];
   const wrong = colors.filter((color) => color < low - 0.04 || color > high + 0.04);
   if (wrong.length)
     problems.push(
       `${where}: the page flashes to ${wrong[0].toFixed(2)} on its way from ${colors[0].toFixed(2)} to ${colors.at(-1).toFixed(2)}`,
     );
-  const place = LINKS[press === 'reload' ? AFTER_RELOAD[from] : press];
-  if (!(await page.$(`.t-dock-nav a:nth-child(${place})[aria-current]`)))
-    problems.push(`${where}: the navigation marks another place`);
+  const marked = await page.evaluate(() =>
+    [...document.querySelectorAll('.t-dock-nav a[aria-current]')].map((a) => a.pathname).join(),
+  );
+  if (marked !== (LINKS[press] ?? '')) problems.push(`${where}: the navigation marks “${marked}”`);
+  const left = await page.evaluate(() => Object.keys(document.documentElement.dataset));
+  if (left.some((name) => ['door', 'awaits', 'logo'].includes(name)))
+    problems.push(`${where}: the change of the page has not ended`);
   const words = await page.evaluate(() =>
     getComputedStyle(document.querySelector('.t-dock-nav a'))
       .color.match(/[\d.]+/g)
@@ -204,14 +247,74 @@ async function go({ from, press, colorScheme, slow }) {
   await context.close();
 }
 
+/** A model of the docs follows the pointer that drags it, then shows its picture again and draws no more. */
+async function turns() {
+  const page = await browser.newPage({ viewport: { width: 1000, height: 640 } });
+  await page.goto(`${origin}/docs/trip`);
+  await page.waitForSelector('[data-arrived]', { state: 'attached' });
+  await page.waitForTimeout(900);
+  const { x, y, width, height } = await page.locator('header .model').boundingBox();
+  await page.mouse.move(x + width * 0.4, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + width * 0.8, y + height / 2, { steps: 6 });
+  const turned = (is) =>
+    page.waitForFunction(
+      (is) => !!document.querySelector('header .model[data-live]') === is,
+      is,
+      // A computer without a graphics card draws each frame slowly.
+      { timeout: 60_000, polling: 100 },
+    );
+  await turned(true).catch(() => problems.push('docs/trip: the suitcase does not turn'));
+  await page.mouse.up();
+  await page.mouse.move(5, 5);
+  await turned(false).catch(() => problems.push('docs/trip: the suitcase does not come home'));
+  await page.close();
+}
+
+/** The rooms of the house on the first page of the docs and the list beside it light and open the same. */
+async function rooms() {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 760 } });
+  await page.goto(`${origin}/docs`);
+  await page.waitForSelector('[data-arrived]', { state: 'attached' });
+  await page.waitForTimeout(1800);
+  await page.locator('.rooms a').nth(2).hover();
+  const sign = await page.locator('.house-model[data-near="2"] > b').textContent();
+  if (sign !== 'With AI') problems.push('docs: the list does not light its room');
+  if (await page.locator('.house-model[data-live]').count())
+    problems.push('docs: a look at the list draws the whole house');
+  const { x, y, width, height } = await page.locator('.house-model').boundingBox();
+  await page.mouse.move(x + width * 0.22, y + height * 0.7);
+  await page
+    .waitForSelector('.rooms a:nth-child(2)[data-near]', { timeout: 5000 })
+    .catch(() => problems.push('docs: a room does not light its row'));
+  await page.mouse.click(x + width * 0.22, y + height * 0.7);
+  await page
+    .waitForURL(/docs\/trip$/)
+    .catch(() => problems.push('docs: a press on a room does not open it'));
+  await page.close();
+  for (const locale of ['en-US', 'zh-CN']) {
+    const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, locale });
+    await phone.goto(`${origin}/docs`);
+    const end = await phone.locator('.rooms a').last().boundingBox();
+    if (end.y + end.height > 780)
+      problems.push(`docs: on a phone the navigation covers the last group (${locale})`);
+    await phone.close();
+  }
+}
+
 try {
+  await story();
+  await lead(false);
+  await lead(true);
+  await turns();
+  await rooms();
   for (const [from, press] of WAYS) await go({ from, press, colorScheme: 'light' });
   await stay('light');
   await stay('dark');
   // Only the pages without pictures follow the person, so these two stand for dark mode.
-  await go({ from: '/docs', press: 'start', colorScheme: 'dark' });
+  await go({ from: '/docs', press: 'install', colorScheme: 'dark' });
   await go({ from: '/privacy', press: 'docs', colorScheme: 'dark' });
-  await go({ from: '/docs', press: 'start', colorScheme: 'light', slow: true });
+  await go({ from: '/docs', press: 'home', colorScheme: 'light', slow: true });
 } finally {
   await browser.close();
   server.close();

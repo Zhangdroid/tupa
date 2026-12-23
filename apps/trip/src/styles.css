@@ -1545,6 +1545,8 @@ summary.day-head::-webkit-details-marker {
   overflow: visible;
 }
 .idea.t-card {
+  /* The plus covers the end of the screen, and the way back its top. */
+  scroll-margin: 84px 0 104px;
   gap: 14px;
   padding: 12px 20px 12px 14px;
 }

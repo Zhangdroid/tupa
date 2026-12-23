@@ -77,22 +77,26 @@
   }
 
   /// Where a scene stands on a screen. With several scenes, a finger drags from one to the next.
-  /// `turning` is how far it has come, from -1 to 1, so that the words can go along.
+  /// `turning` is how far it has come, from -1 to 1, so that the words can go along. With `turnsOnTap`
+  /// a touch shows the next one, and the first follows the last.
   public struct SceneSlot: View {
     let scenes: [SceneName]
     @Binding var index: Int
     @Binding var turning: CGFloat
+    private let turnsOnTap: Bool
     @Environment(SceneHost.self) private var host
     @State private var id = UUID()
     @State private var sideways: Bool?
 
     public init(_ scene: SceneName) { self.init([scene], index: .constant(0)) }
     public init(
-      _ scenes: [SceneName], index: Binding<Int>, turning: Binding<CGFloat> = .constant(0)
+      _ scenes: [SceneName], index: Binding<Int>, turning: Binding<CGFloat> = .constant(0),
+      turnsOnTap: Bool = false
     ) {
       self.scenes = scenes
       _index = index
       _turning = turning
+      self.turnsOnTap = turnsOnTap
     }
     /// The scenes beside it load as well. Without them the picture stands still when the page turns.
     private func show() {
@@ -100,7 +104,9 @@
       for next in [index + 1, index - 1] where scenes.indices.contains(next) {
         host.stage.prepare(scenes[next])
       }
+      if turnsOnTap { host.stage.prepare(scenes[afterTap]) }
     }
+    private var afterTap: Int { (index + 1) % scenes.count }
     private var scene: SceneName { scenes.indices.contains(index) ? scenes[index] : .arch }
 
     public var body: some View {
@@ -145,6 +151,8 @@
             host.stage.release(forward: forward, speed: forward ? min(speed, 8) : 0)
             if forward { index = next }
           }
+          let moved = hypot(value.translation.width, value.translation.height)
+          if turnsOnTap, sideways == nil, moved < 10 { index = afterTap }
           turning = 0
           sideways = nil
         }

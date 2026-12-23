@@ -1,5 +1,5 @@
 import type { Lang } from '../content';
-import { docHref, homeHref, pageHref, TRIP, SOURCE } from '../address';
+import { docHref, pageHref, TRIP, SOURCE } from '../address';
 import { Mail, type Text } from './kit';
 
 const en: Text = {
@@ -22,9 +22,9 @@ const en: Text = {
       title: 'Can I use Tupa already?',
       body: (
         <p>
-          <a href={TRIP}>Trip for iPhone</a> is on the App Store, and the Trip connector works with
-          it. For everything else you need your own server, and{' '}
-          <a href={homeHref('start')}>your AI can install it for you</a>. The{' '}
+          Yes. You need your own server, and{' '}
+          <a href={pageHref('install')}>your AI can install it for you</a>. Then use the apps in any
+          browser, or get <a href={TRIP}>Trip for iPhone</a> from the App Store. The{' '}
           <a href={SOURCE}>source is on GitHub</a>.
         </p>
       ),
@@ -34,7 +34,7 @@ const en: Text = {
       title: 'Where is my data?',
       body: (
         <p>
-          On your own server, with a copy in each app. The first Trip app for iPhone has no server
+          On your own server, with a copy in each app. Version 1 of Trip for iPhone has no server
           and keeps it on your device and in your iCloud. The{' '}
           <a href={pageHref('privacy')}>privacy policy</a> lists every outside service that Tupa
           uses.
@@ -78,9 +78,9 @@ const en: Text = {
             files and its backups. Then clear the website data in your browser and delete the apps.
           </p>
           <p>
-            <b>In the first Trip app</b>, delete the trips you don’t want. To remove the rest from
-            iCloud, open Settings on your iPhone, tap your name, then iCloud, then Manage Storage.
-            Choose Trip, delete its data, and then delete the app.
+            <b>In version 1 of Trip for iPhone</b>, delete the trips you don’t want. To remove the
+            rest from iCloud, open Settings on your iPhone, tap your name, then iCloud, then Manage
+            Storage. Choose Trip, delete its data, and then delete the app.
           </p>
           <p>
             <b>For the connector</b>, remove it in the settings of your assistant. Your assistant
@@ -113,9 +113,9 @@ const zh: Text = {
       title: '现在能用 Tupa 了吗？',
       body: (
         <p>
-          <a href={TRIP}>iPhone 版 Trip</a> 已经上架 App Store，Trip
-          连接器可以和它一起用。其他应用需要你自己的服务器，
-          <a href={homeHref('start')}>你的 AI 可以替你装好</a>。
+          可以。你需要自己的服务器，
+          <a href={pageHref('install')}>你的 AI 可以替你装好</a>
+          。之后在任何浏览器里都能用，也可以从 App Store 安装 <a href={TRIP}>iPhone 版 Trip</a>。
           <a href={SOURCE}>源代码在 GitHub 上</a>。
         </p>
       ),
@@ -125,7 +125,7 @@ const zh: Text = {
       title: '我的数据在哪里？',
       body: (
         <p>
-          在你自己的服务器上，每个应用里也有一份副本。第一版 iPhone Trip
+          在你自己的服务器上，每个应用里也有一份副本。iPhone 版 Trip 1.0
           没有服务器，数据在你的设备和 iCloud 里。
           <a href={pageHref('privacy')}>隐私政策</a>列出了应用会查询的每一个服务。
         </p>
@@ -167,8 +167,8 @@ const zh: Text = {
             ，由运行服务器的人删除服务器，连同数据库、文件和备份。然后清除浏览器里的网站数据，并删除应用。
           </p>
           <p>
-            <b>在第一版 Trip 里</b>，删除不想保留的行程。要清除 iCloud 里剩下的内容，请打开 iPhone
-            的“设置”，点按你的名字，再点 iCloud 和“管理储存空间”，选择
+            <b>在 iPhone 版 Trip 1.0 里</b>，删除不想保留的行程。要清除 iCloud 里剩下的内容，请打开
+            iPhone 的“设置”，点按你的名字，再点 iCloud 和“管理储存空间”，选择
             Trip，删除数据，最后删除应用。
           </p>
           <p>

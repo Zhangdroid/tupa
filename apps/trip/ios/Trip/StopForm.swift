@@ -58,6 +58,14 @@ struct StopForm: View {
         toasts.show(t("stop.isIdea"), undoLabel: t("common.undo")) { try? undo() }
         return nil
       }
+      if let idea, let day = input.day {
+        let undo = try store.schedule(idea, as: input, in: plan.trip)
+        toasts.show(
+          t("ideas.scheduled", ["title": input.title, "day": formats.day(day)]),
+          undoLabel: t("common.undo")
+        ) { try? undo() }
+        return nil
+      }
       router.show(try store.saveStop(input, in: plan.trip, stop: stop, idea: idea), of: plan)
       return nil
     }

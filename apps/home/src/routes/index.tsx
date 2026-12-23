@@ -1,14 +1,15 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { AccountAvatar, Brand, DemoOnlyHere, SignInScreen, useAccount } from '@tupa/account/react';
 import { AssistantButton } from '@tupa/assistant';
-import { AsyncButton, Button, Card, Ground, Icon, Niche, PageSwitch, Sheet } from '@tupa/controls';
+import { AsyncButton, Button, Card, Ground, Icon, PageSwitch, Sheet } from '@tupa/controls';
 import type { SceneName } from '@tupa/scenes';
+import house from '@tupa/scenes/views/arch.svg';
 import { useEffect, useState } from 'react';
 import { useDataMessages } from '../data/messages';
 import { Footer } from '../frame';
 import { useMessages } from '../messages';
 import { onlyHere, PhoneCode } from '../pairing';
-import { Picture } from '../picture';
+import { LivingPicture, Picture } from '../picture';
 import { useLanguage } from '../preferences';
 import { ServerLine, ServerNotice, useServerStatus } from '../server/status';
 import { useServer } from '../setup-state';
@@ -115,9 +116,7 @@ const Apps = ({ name }: { name: string }) => {
             </p>
             <h1 className="t-display">{text.greetings[greeting](name)}</h1>
           </div>
-          <div className="th-hero-scene" aria-hidden="true">
-            <Picture scene={scene} />
-          </div>
+          <LivingPicture first={scene} className="th-hero-scene" />
           <ServerNotice status={status} />
           <Ground light="var(--th-door)" />
         </header>
@@ -141,7 +140,9 @@ const Apps = ({ name }: { name: string }) => {
           {apps && (
             <Link to="/data">
               <Card>
-                <Niche icon="arch" lit className="th-data-door" />
+                <span className="th-data-icon">
+                  <img src={house} alt="" width="36" height="48" />
+                </span>
                 <h2 className="t-heading">{data.entrance}</h2>
                 <p>{data.entranceHint}</p>
                 <Icon name="down" />

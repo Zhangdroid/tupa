@@ -3,6 +3,7 @@ import SwiftUI
 import TupaAccount
 import TupaAppUI
 import TupaMessages
+import TupaScenes
 import TupaTokens
 import TupaUI
 
@@ -15,6 +16,8 @@ struct HomeScreen: View {
   @State private var preparing = false
 
   @State private var finds = false
+  /// A touch on the picture of the empty page shows the next one.
+  @State private var scene = 0
 
   private var isEmpty: Bool { library.overview?.things == 0 }
 
@@ -91,7 +94,9 @@ struct HomeScreen: View {
   }
 
   @ViewBuilder private func empty(picture: CGFloat) -> some View {
-    SceneSlot(.arch).frame(minHeight: 140, maxHeight: picture).frame(maxHeight: .infinity)
+    SceneSlot(SceneName.allCases, index: $scene, turnsOnTap: true)
+      .sensoryFeedback(.selection, trigger: scene)
+      .frame(minHeight: 140, maxHeight: picture).frame(maxHeight: .infinity)
     VStack(alignment: .leading, spacing: 12) {
       Text(t("home.empty")).font(tupaFont(28, .bold, relativeTo: .title)).tracking(-0.4)
         .accessibilityAddTraits(.isHeader)

@@ -18,18 +18,35 @@ pnpm --filter @tupa/site build   # writes dist/, which runs at any address
 - `/setup.md` is [the guide for AI agents](../../docs/operate/agent-setup.md), copied when the site is built. Deploy the site after you change it.
 - The names in the wall of windows are ideas, except Trip. Do not show an app as finished before it is.
 
+## The story of the home page
+
+Someone who has never heard of Tupa should know what it is before they read what is good about it: things lie scattered, then one sentence says what Tupa is, with the demo and Install. Then the real app, the server and the AI stand side by side. Only after that come where it lives, which AI, and more apps. The first screen has no buttons, because nobody can want something that has not been named yet.
+
+Nothing on the first screen says that the page goes on. Someone who arrives and does nothing for a moment is taken to the second screen, once. The other way was a sign that points down, which the owner did not want. Whoever scrolls, touches, presses a key, comes back or wants less motion is never moved. `src/scene/lead.ts` does this.
+
 ## The navigation
 
-Every page has the same one, `src/sections/Nav.tsx`: Product, Apps, Install, Docs and the mark of GitHub. It only marks where someone is. On a phone it is at the bottom.
+Every page has the same one, `src/sections/Nav.tsx`: Apps, Install, Docs and the mark of GitHub. It marks the page someone is on, and nothing on the home page. On a phone it is at the bottom.
 
-- These five places are the most it may have, each one that many people look for.
+Why it works this way:
+
+- **Someone wants to** find one thing about Tupa, and know what a press will do before they press.
+- **Ways:** (A) Product and Install scroll inside the home page, Apps and Docs open pages. Nothing to build, but the same row of words does two different things, and from a page of the docs both bring back the whole home page. (B) Every word opens a page of its own, and the logo leads home.
+- **Chosen:** B. Product was only a second name for the logo. Install became a page, because it is a choice between places with a price, which the last part of the home page could not show. That part stays as the invitation and leads there.
+- **Ten times more:** a new app goes into the list behind Apps, a way to install becomes a line on Install. The navigation stays as it is.
+
+The rest of the rules:
+
+- These four places are the most it may have, each one that many people look for. A place that is only a part of a page does not belong here.
+- Install hands over the letter for an AI first. The places come below it, smaller, because the AI asks for one anyway. Say that Tupa is free and open source, and write every price as paid to its provider. The commands stay in the docs, and it links to those of the chosen place.
 - Apps leads to the [list of apps](#the-list-of-apps). A new app appears there by itself, may get a page of its own at `/apps/<name>` later, and never gets a place in the navigation.
-- The demo has its place on the first screen, next to Install, and in the Apps part. It is not in the navigation.
+- The demo has its place on the second screen, next to Install, once it is clear what Tupa is, and in the Apps part. It is not in the navigation.
 - News, such as a blog and a list of changes, shares one page and starts in the footer.
 - dev.tupa.one, the site for developers, is in the footer, in the overview of the docs and on their page for developers. Details for developers belong there, so the docs keep them short.
 - Support and the policies are in the footer only. Their addresses stay, because stores and connector listings point to them.
 - The contents of the docs stand at the left of a page, and fold away above the text on a phone.
-- Between two pages the navigation stays where it is. `public/arrive.js` keeps the page before on the screen until the new one is drawn, for 1.4 seconds at most. It also starts a part of the home page, such as `/#start`, in the light of the day.
+- From one page to another someone walks through a lit door: it stands up in the page they leave, and opens onto the new one. On the first screen of the home page, it is the arch in the picture. The way home goes back out: the page steps away and shrinks into the door. The navigation stays in front of it all. `public/arrive.js` says where the door stands, `src/door.css` moves it.
+- `public/arrive.js` also keeps the page before on the screen until the new one is drawn, for 1.4 seconds at most, and starts a part of the home page, such as `/#start`, in the light of the day.
 - From page to page of the docs only the words change. The logo, the navigation and the list of pages stay where they are.
 - `node scripts/verify/website.mjs` goes from page to page and fails when one flashes in another color or the navigation cannot be read. `pnpm verify` runs it.
 
@@ -37,8 +54,9 @@ Every page has the same one, `src/sections/Nav.tsx`: Product, Apps, Install, Doc
 
 https://tupa.one/apps shows every app and where it runs. Nobody keeps it by hand:
 
-- **Which apps there are** comes from the `tupa` part of each `apps/*/package.json`, with the name, the sentence and `public/icon.svg`. `src/apps/plugin.ts` reads them when the site is built. Each of them has a web app.
+- **Which apps there are** comes from the `tupa` part of each `apps/*/package.json`, with the name, the sentence and `public/icon.svg`. `src/apps/plugin.ts` reads them when the site is built. Each of them has a web app. The window of an app shows what its icon has inside the arch, so the icon keeps the measures of the others and its `clip-path` is called `arch`.
 - **The version in the App Store** and what comes next come from [app-status.mjs](../../scripts/ops/app-status.mjs), which the workflow [App status](../../.github/workflows/app-status.yml) runs when an app changes. It leaves the result at `dev.tupa.one/data/apps.json`. Every hour the Worker there asks the App Store again, and the Worker of this site writes the result into the page. When a store gives no answer, the last result stays. When nothing is known, the page says so.
+- **Planned apps** are in `src/apps/planned.ts`, which only this site reads. One leaves by itself when a folder of its name is in `apps`. The owner decides what is in it.
 - **Android** is in the making as soon as an app has a folder `android`. Google Play is not read yet: add it to `app-status.mjs`, and the page shows it.
 - The review of Apple shows with a key that [can only read](../../docs/build/app-store.md#show-the-review-on-the-website).
 
@@ -53,6 +71,8 @@ https://tupa.one/docs explains Tupa to the people who use it. The [guides in thi
 - `## Title {#id}` starts a part. Give the id of a part a second thought: people link to it. `>` is something to say to an assistant, and a code block gets a copy button.
 - Links: `docs:install#nas` leads to a page, `#nas` to a part of the same page, `page:privacy` and `home:start` to the rest of the website, and `repo:docs/README.md` to a file of this repository. `src/docs/docs.test.ts` checks them all.
 - `thing: nas` at the start of a page puts a model of the website beside the title.
+- The docs begin with a house that has a room for each group of pages (`src/docs/House.tsx`, drawn by `src/scene/house.ts`). The list beside it says the same in words, because a picture alone hides the choice from people who do not try it. In each room stands what the icon of its row shows, so both can be matched without pointing. A room and its row light up together, and a press on either opens the group. After a change of the house run `node models/render.mjs home` and turn the two pictures into `home.webp` and, at half the size, `home-dark.webp`.
+- `Model` in `src/sections/Model.tsx` shows such a thing, here and on the pages beside the docs. It is a picture until someone touches it. Then `src/scene/turntable.ts` is loaded and draws it as a solid: it leans to the mouse, can be dragged all the way around and comes home by itself. A finger that goes up or down still scrolls the page. No sign says that it turns, since the page is complete without it. A picture that starts to turn at once was the other way, but then a page with six of them would never rest.
 - Show it before you explain it. A picture is a paragraph by itself, with words for people who can't see it: `![The form for a new trip](shot:trip-new)` is a real screen, `![…](beside:trip-new)` is one at the side of the whole part, and `![…](draw:pair)` is a drawing from `src/docs/drawings.tsx`. A list whose every line starts with a `shot:` stands side by side, and with numbers it shows steps.
 - Never take a screen by hand. `scripts/shots.mjs` takes all of them with made-up data, in both languages, light and dark, and says at its top how to run it. Run its group again whenever such a screen changes, look at the result, and commit the files in `src/docs/shots` with the change.
 - Write only what already works, and change the page in the same release as the feature.

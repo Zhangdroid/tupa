@@ -1,15 +1,15 @@
 ---
 name: Overview
 title: Everything | *about Tupa*
-lead: How to *install* it, use it, connect *your AI* and build on it.
+lead: Tupa is *one place you own*, for all your apps and your AI. It runs on your own server.
 about: What Tupa is, and what works today
 ---
 
-## What Tupa is {#what}
+## What Tupa is {#tupa}
 
 ![Your devices sync with your server. Your AI gets in only if you allow it](draw:home)
 
-A family of personal apps that share one memory, on a server that you own. Nobody else keeps a copy, and there is no central Tupa account. AI is off until you turn it on.
+All your devices work with the same data, on a server of yours. [See the whole picture](docs:what)
 
 ## What works today {#today}
 

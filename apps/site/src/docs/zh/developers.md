@@ -2,7 +2,7 @@
 name: 给开发者
 title: *里面*有什么， | 怎么*和它对话*
 lead: 一台服务器，带*开放的 HTTP 接口*，用 MCP 连接助手，每个部分都*可以替换*。
-thing: server
+thing: rack
 about: 各个部分、许可证，以及开发者网站
 ---
 

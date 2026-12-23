@@ -2,9 +2,6 @@
 html[data-page] :is(.t-dock, .logo) {
   color-scheme: inherit;
 }
-html:lang(zh)[data-page]:not([data-ready]) #root {
-  visibility: hidden;
-}
 .text,
 .import {
   padding-top: clamp(124px, 13vw, 184px);
@@ -41,62 +38,17 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
   grid-column: 1 / -1;
   margin-bottom: clamp(40px, 5vw, 72px);
 }
-/* The things that the home page shows, seen here once more. They only decorate. */
+/* A thing of the house for the page, and a drawing in its place where there is one. */
 .text header {
   position: relative;
 }
-.text header::after {
-  content: '';
+.text header .model {
+  --stands: 50% 100%;
   position: absolute;
   right: 0;
   bottom: -14px;
   width: 36%;
   height: clamp(220px, 24vw, 320px);
-  background: var(--thing) 50% 100% / contain no-repeat;
-  pointer-events: none;
-}
-/* The docs have a thing for each page, or a drawing in its place. */
-[data-page='docs'] {
-  --thing: none;
-}
-[data-thing='suitcase'] {
-  --thing:
-    url('../models/suitcase.webp') 50% 100% / contain no-repeat,
-    url('../models/suitcase-ground.webp');
-}
-[data-thing='phone'] {
-  --thing: url('../models/phone.webp');
-}
-[data-thing='padlock'] {
-  --thing: url('../models/padlock.webp');
-}
-[data-thing='letter'] {
-  --thing: url('../models/letter.webp');
-}
-[data-thing='cabinet'] {
-  --thing: url('../models/cabinet.webp');
-}
-[data-thing='computer'] {
-  --thing: url('../models/house.webp');
-}
-[data-thing='nas'] {
-  --thing: url('../models/nas.webp');
-}
-[data-thing='cloud'] {
-  --thing: url('../models/cloud.webp');
-}
-[data-thing='server'] {
-  --thing: url('../models/server.webp');
-}
-[data-page='support'] {
-  --thing: url('../models/letter.webp');
-}
-[data-page='privacy'] {
-  --thing: url('../models/cabinet.webp');
-}
-/* Nothing in the house stands for terms. */
-[data-page='terms'] {
-  --thing: none;
 }
 .text header .t-small {
   margin-top: 14px;
@@ -259,13 +211,12 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
       font-size: clamp(38px, 4vw, 56px);
     }
   }
-  .guide[data-thing]:not([data-start]) > header {
+  .guide:not([data-start]) > header:has(.model) {
     padding-right: 38%;
     min-height: 230px;
     align-content: center;
     display: grid;
-    &::after {
-      width: 36%;
+    .model {
       height: 250px;
       bottom: -10px;
     }
@@ -286,19 +237,211 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
   grid-template-columns: minmax(0, 1fr);
   justify-content: stretch;
 }
-/* The picture stands beside the title, so the first pages of the board are in sight at once. */
+/* The first screen: the title and the groups on one side, on the other the house with a room for each. */
+.house-model {
+  aspect-ratio: 900 / 700;
+  /* The ground and the shadow fade out before the edge, so the house may stand a little beyond the column. */
+  margin-inline: -3%;
+}
+/* The lamps go on one after the other. Below the lit picture lies the one with its lamps off. */
+@property --lamp-0 {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+@property --lamp-1 {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+@property --lamp-2 {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+@property --lamp-3 {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+@property --lamp-4 {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+@property --lamps {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+.house-model > img + img {
+  mask-image:
+    linear-gradient(color-mix(in srgb, #000 calc(var(--lamps) * 100%), #0000) 0 0),
+    radial-gradient(
+      circle at 47% 75%,
+      color-mix(in srgb, #000 calc(var(--lamp-0) * 100%), #0000) 11%,
+      #0000 19%
+    ),
+    radial-gradient(
+      circle at 22% 70%,
+      color-mix(in srgb, #000 calc(var(--lamp-1) * 100%), #0000) 11%,
+      #0000 19%
+    ),
+    radial-gradient(
+      circle at 73% 77%,
+      color-mix(in srgb, #000 calc(var(--lamp-2) * 100%), #0000) 11%,
+      #0000 19%
+    ),
+    radial-gradient(
+      circle at 34% 39%,
+      color-mix(in srgb, #000 calc(var(--lamp-3) * 100%), #0000) 11%,
+      #0000 19%
+    ),
+    radial-gradient(
+      circle at 61% 40%,
+      color-mix(in srgb, #000 calc(var(--lamp-4) * 100%), #0000) 11%,
+      #0000 19%
+    );
+  animation: lamps-on 1.5s linear backwards;
+  transition:
+    --lamp-0 0.3s,
+    --lamp-1 0.3s,
+    --lamp-2 0.3s,
+    --lamp-3 0.3s,
+    --lamp-4 0.3s,
+    --lamps 0.3s;
+}
+/* One room is meant, so the others get dark. As dark as in rooms.ts, for the moment it begins to turn. */
+.house-model[data-near] > img + img {
+  --lamps: 0.12;
+  --lamp-0: 0.12;
+  --lamp-1: 0.12;
+  --lamp-2: 0.12;
+  --lamp-3: 0.12;
+  --lamp-4: 0.12;
+}
+.house-model[data-near='0'] > img + img {
+  --lamp-0: 1;
+}
+.house-model[data-near='1'] > img + img {
+  --lamp-1: 1;
+}
+.house-model[data-near='2'] > img + img {
+  --lamp-2: 1;
+}
+.house-model[data-near='3'] > img + img {
+  --lamp-3: 1;
+}
+.house-model[data-near='4'] > img + img {
+  --lamp-4: 1;
+}
+@keyframes lamps-on {
+  0% {
+    --lamp-0: 0;
+    --lamp-1: 0;
+    --lamp-2: 0;
+    --lamp-3: 0;
+    --lamp-4: 0;
+    --lamps: 0;
+  }
+  20% {
+    --lamp-0: 0;
+    --lamp-1: 0;
+    --lamp-2: 0;
+    --lamp-3: 0;
+    --lamp-4: 0;
+  }
+  38% {
+    --lamp-0: 1;
+    --lamp-1: 0;
+  }
+  50% {
+    --lamp-1: 1;
+    --lamp-2: 0;
+  }
+  62% {
+    --lamp-2: 1;
+    --lamp-3: 0;
+  }
+  74% {
+    --lamp-3: 1;
+    --lamp-4: 0;
+    --lamps: 0;
+  }
+  86% {
+    --lamp-4: 1;
+  }
+  100% {
+    --lamps: 1;
+  }
+}
+.house-model > b {
+  position: absolute;
+  translate: -50% 0;
+  padding: 5px 13px 6px;
+  border-radius: 99px;
+  font-size: 14.5px;
+  font-weight: 640;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--t-page);
+  background: var(--t-ink);
+  opacity: 0;
+  transition: opacity 0.16s;
+  pointer-events: none;
+}
+.house-model > b[data-near] {
+  opacity: 1;
+}
+.rooms {
+  display: grid;
+  margin: 0 -14px;
+}
+.rooms a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 14px;
+  padding: 7px 14px;
+  border-radius: 20px;
+  color: inherit;
+  line-height: 1.35;
+  transition: background-color 0.2s;
+}
+.guide .rooms a {
+  text-decoration: none;
+}
+.rooms a[data-near] {
+  background: var(--t-surface-soft);
+}
+.rooms .t-niche {
+  --size: 40px;
+  grid-row: 1 / 3;
+}
+.rooms b {
+  align-self: end;
+  font-weight: 680;
+}
+.rooms span:last-child {
+  align-self: start;
+  font-size: 15px;
+  color: var(--t-muted);
+}
 @media (min-width: 861px) {
   .guide[data-start] {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
-    padding-top: 112px;
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto 1fr;
+    padding-top: 100px;
     > header {
-      grid-column: 1;
-      align-self: center;
-      margin: 0;
+      grid-area: 2 / 1;
+      margin: 0 0 24px;
     }
-    > .drawn {
-      grid-column: 2;
-      margin: 0;
+    > .rooms {
+      grid-area: 3 / 1;
+    }
+    > .house-model {
+      grid-area: 1 / 2 / 5 / 3;
+      align-self: center;
     }
     > :is(.board, .parts) {
       grid-column: 1 / -1;
@@ -306,6 +449,64 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
     > .board {
       margin-top: clamp(56px, 6vw, 84px);
     }
+  }
+}
+/* On a very large screen the first screen grows with it. */
+@media (min-width: 1800px) {
+  .guide[data-start] {
+    width: min(1560px, 72vw);
+    > header .t-title {
+      font-size: 68px;
+    }
+    > header .t-lead {
+      font-size: 22px;
+    }
+    > .rooms a {
+      padding-block: 10px;
+      font-size: 19px;
+    }
+    > .rooms span:last-child {
+      font-size: 17px;
+    }
+    > .rooms .t-niche {
+      --size: 48px;
+    }
+  }
+}
+.guide[data-start] .parts .way {
+  justify-content: space-between;
+}
+@media (min-width: 1800px) {
+  .guide[data-start] .parts .drawn {
+    max-width: none;
+  }
+}
+@media (max-width: 860px) {
+  /* The house stands between the title and the list, small enough that both are in sight. */
+  .guide[data-start] {
+    padding-top: 92px;
+    > header {
+      margin-bottom: 0;
+    }
+    > .house-model {
+      grid-row: 2;
+      width: min(90%, 520px);
+      /* The picture has some empty ground around the house. */
+      margin: -2px auto -10px;
+      justify-self: center;
+    }
+    > .rooms {
+      grid-row: 3;
+      margin-top: 2px;
+    }
+    > .rooms a {
+      padding-block: 5px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .house-model > img + img {
+    animation: none;
   }
 }
 .board {
@@ -325,15 +526,15 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
   align-content: start;
   gap: 10px;
 }
-.board h2 img {
+.board h2 .model {
+  order: 1;
   width: 172px;
   height: 116px;
   margin-left: -18px;
-  object-fit: contain;
-  object-position: 0 100%;
+  --stands: 0 100%;
 }
 .board section {
-  align-items: center;
+  align-items: start;
 }
 .board ul {
   margin: 0;
@@ -648,12 +849,11 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
   text-align: center;
   text-wrap: balance;
 }
-.stop img,
+.stop .model,
 .stop > .t-icon,
 .logos {
   width: 100%;
   height: 142px;
-  object-fit: contain;
   margin-bottom: 8px;
 }
 .stop > .t-icon {
@@ -664,6 +864,10 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
   align-items: center;
   justify-content: center;
   gap: 18px;
+}
+.logos {
+  align-items: end;
+  padding-bottom: 26px;
 }
 .logos .t-icon {
   width: 46px;
@@ -721,13 +925,12 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
   text-decoration: none;
   text-wrap: balance;
 }
-.lots img {
+.lots .model {
   width: 100%;
   height: 190px;
-  object-fit: contain;
   transition: translate 0.45s var(--quick);
 }
-.lots a:hover img {
+.lots a:hover .model {
   translate: 0 -6px;
 }
 .lots b {
@@ -827,21 +1030,168 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
   width: 30px;
   height: 30px;
 }
-/* The start page: the same server in a window and on a phone. Both stand on one line, and the phone
-   covers nothing that can be read. */
-.front {
+/* All of Tupa in one picture: apps, the server as a house, and assistants. */
+.whole {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 24%;
-  gap: 4%;
-  align-items: end;
+  grid-template-columns: minmax(0, 132px) minmax(28px, 1fr) minmax(0, 360px) minmax(
+      28px,
+      1fr
+    ) minmax(0, 132px);
+  align-items: center;
+  margin-block: 10px 34px;
 }
-.front .shot[data-frame='phone'] {
-  width: 100%;
+.parts .whole ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.parts .whole li {
+  margin: 0;
+  padding: 0;
+}
+.parts .whole li::before {
+  content: none;
+}
+.whole b {
+  font-weight: 680;
+}
+.whole .side {
+  display: grid;
+  gap: 14px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.whole .side > b {
+  font-size: 19px;
+}
+.parts .whole .side ul {
+  gap: 16px;
+}
+.whole .side li {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.whole .side .t-icon {
+  width: 38px;
+  height: 38px;
+}
+.whole .going {
   max-width: none;
-  padding: 3%;
+  height: auto;
+  margin: 0;
+  padding: 0 4px 12px;
 }
-.front .mark {
-  display: none;
+/* The house has the shape of the logo and its colors, by day and by night. */
+.walls {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  padding: 54px 26px 0;
+  border-radius: 180px 180px 14px 14px;
+  overflow: clip;
+  color-scheme: only dark;
+  /* design: the ink and the paper of the footer, which is the same house */
+  color: #f3ecda;
+  /* design: the ink of the footer, with the light of the lamp at its foot */
+  background: radial-gradient(90% 60% at 50% 100%, #5a3416, #0d1d19 78%);
+}
+.walls > b {
+  font-size: 21px;
+}
+.parts .walls ul {
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+.walls li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  min-height: 132px;
+  padding: 16px 10px 14px !important;
+  border-radius: 14px;
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.3;
+  background: color-mix(in srgb, currentcolor 7%, transparent);
+}
+.walls .t-icon {
+  width: 30px;
+  height: 30px;
+  margin-bottom: 4px;
+}
+.walls small,
+.whole .stands {
+  font-size: 14px;
+  line-height: 1.35;
+  opacity: 0.74;
+}
+/* Its lit door, with a key beside the words of who may come in. */
+.walls .door {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 200px;
+  padding: 22px 20px 16px;
+  border-radius: 100px 100px 0 0;
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.3;
+  color-scheme: only light;
+  color: var(--t-ink);
+  /* design: the light of the door in the logo */
+  background: linear-gradient(#fff6e0, #ffdf9f);
+  box-shadow: 0 0 46px color-mix(in srgb, var(--t-lit) 60%, transparent);
+}
+.walls .door p,
+.walls .door small {
+  display: block;
+  margin: 0;
+}
+.whole .stands {
+  margin: 16px 0 12px;
+  text-align: center;
+}
+.parts .whole .ground {
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+}
+.whole .ground li {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: center;
+}
+.whole .ground .t-icon {
+  width: 26px;
+  height: 26px;
+}
+@media (max-width: 700px) {
+  .whole {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .parts .whole .side ul {
+    grid-auto-flow: column;
+    gap: 28px;
+  }
+  .whole .going {
+    display: grid;
+    align-items: center;
+    width: auto;
+    height: 64px;
+    padding: 0 0 0 18px;
+    background: radial-gradient(circle, var(--t-outline) 1.3px, #0000 1.7px) 0 0 / 4px 10px repeat-y;
+  }
+  .server {
+    width: min(100%, 360px);
+  }
 }
 .guide[data-start] .steps .prose {
   grid-column: auto;
@@ -852,11 +1202,6 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
 .board .t-icon {
   width: 24px;
   height: 24px;
-}
-@media (max-width: 860px) {
-  .front {
-    margin-bottom: 40px;
-  }
 }
 @media (max-width: 700px) {
   .parts section[data-beside] {
@@ -878,7 +1223,7 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
   .parts ul.steps .shot {
     width: 138px;
   }
-  .stop img,
+  .stop .model,
   .stop > .t-icon,
   .logos {
     height: 96px;
@@ -955,7 +1300,7 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
   .parts .lots li + li {
     border-top: 1px solid var(--t-line);
   }
-  .lots img {
+  .lots .model {
     grid-row: 1 / 4;
     height: 104px;
   }
@@ -984,7 +1329,7 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lots img {
+  .lots .model {
     transition: none;
   }
 }
@@ -1114,8 +1459,8 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
   .text {
     grid-template-columns: minmax(0, 1fr);
   }
-  .text header::after {
-    content: none;
+  .text header .model {
+    display: none;
   }
   /* On a phone the headings are close enough. */
   .contents {
@@ -1137,12 +1482,12 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
     grid-template-columns: 1fr 100px;
     align-items: end;
   }
-  .board h2 img {
+  .board h2 .model {
     grid-area: 1 / 2;
     width: 100px;
     height: 72px;
     margin: 0;
-    object-position: 100% 100%;
+    --stands: 100% 100%;
   }
   .guide[data-start] .prose {
     grid-column: 1;

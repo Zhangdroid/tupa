@@ -2,6 +2,7 @@ import { IconChoice, TextField, toast, useField } from '@tupa/controls';
 import { FormSheet } from '@tupa/app-web/form';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
+import { useFormats } from '../app/format';
 import { kindIcons } from '../app/kinds';
 import { stopKinds, type IdeaRecord, type StopRecord, type TripView } from '../core/model';
 import { showPlan } from '../plan/day-rail';
@@ -27,6 +28,7 @@ export function StopForm({
   idea?: IdeaRecord;
 }) {
   const t = useTranslations();
+  const formats = useFormats();
   const store = useRecords();
   const what = useField(stop?.payload.title ?? idea?.payload.name ?? '', (value) =>
     value.trim() ? null : t('error.what'),
@@ -48,6 +50,17 @@ export function StopForm({
     const saved = await form.save(what.value);
     if (!saved) return false;
     if (saved.added) showPlan(saved.added);
+    if (idea && saved.added) {
+      const { added } = saved;
+      const words = { title: what.value.trim(), day: formats.day(form.values.day) };
+      toast(t('ideas.scheduled', words), {
+        onUndo: () =>
+          void store.write(trip.zoneId, [
+            { kind: 'restore', id: idea.id },
+            { kind: 'remove', id: added },
+          ]),
+      });
+    }
     if (stop && saved.opened) {
       const { opened } = saved;
       toast(t('stop.isIdea'), {

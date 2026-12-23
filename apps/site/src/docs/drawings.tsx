@@ -1,38 +1,24 @@
 import { Icon, type IconName } from '@tupa/controls';
 import type { ReactNode } from 'react';
 import type { Lang } from '../content';
-import cabinet from '../models/cabinet.webp';
-import cloud from '../models/cloud.webp';
-import computer from '../models/house.webp';
-import letter from '../models/letter.webp';
-import nas from '../models/nas.webp';
-import padlock from '../models/padlock.webp';
-import phone from '../models/phone.webp';
-import rack from '../models/server.webp';
-import suitcase from '../models/suitcase.webp';
 import { ChatGPT, Claude } from '../sections/Logos';
+import { Model, type ThingName } from '../sections/Model';
 import type { Picture } from './markdown';
-import { Shot } from './Shot';
 
 /*
  * The drawings of the docs. They are made of the things that stand on the home page, so a server
  * looks the same wherever it is meant. A path of dots is a way that something takes.
  */
 
-const MODELS = { computer, nas, cloud, phone, letter, cabinet, padlock, suitcase, rack };
-export type ModelName = keyof typeof MODELS;
-export const Model = ({ name }: { name: ModelName }) => (
-  <img src={MODELS[name]} alt="" loading="lazy" />
-);
 type Said = Record<Lang, string>;
 /** A thing of the house, or an icon for something small. */
-type Look = { model: keyof typeof MODELS } | { icon: IconName } | { logos: true };
+type Look = { model: ThingName } | { icon: IconName } | { logos: true };
 type Stop = Look & { name: Said; note?: Said };
 /** What goes along the path to the next thing. */
 type Way = [Stop, ...(Said | Stop)[]];
 
 const Thing = ({ of }: { of: Look }) => {
-  if ('model' in of) return <img src={MODELS[of.model]} alt="" loading="lazy" />;
+  if ('model' in of) return <Model name={of.model} />;
   if ('icon' in of) return <Icon name={of.icon} />;
   return (
     <span className="logos">
@@ -75,7 +61,11 @@ const WAYS: Record<string, Way[]> = {
       said('in sync', '同步'),
       { model: 'nas', name: home, note: said('Everything you keep', '你存的一切都在这里') },
       said('only if you allow it', '你允许才行'),
-      { ...assistants, name: said('Your AI', '你的 AI') },
+      {
+        ...assistants,
+        name: said('Your AI', '你的 AI'),
+        note: said('Answers and plans for you', '帮你查，帮你安排'),
+      },
     ],
   ],
   outside: [
@@ -341,23 +331,98 @@ const Floors = ({ lang }: { lang: Lang }) => (
   </ol>
 );
 
-/** What someone gets, at the top of the docs. */
-const FRONT = {
-  en: ['The start page of a server', 'A trip to Kyoto on a phone'],
-  zh: ['服务器的首页', '手机上的京都行程'],
-};
-const Front = ({ lang }: { lang: Lang }) => (
-  <div className="front">
-    <Shot name="home" alt={FRONT[lang][0]!} lang={lang} />
-    <Shot name="trip-start" alt={FRONT[lang][1]!} lang={lang} />
+/**
+ * All of Tupa in one picture: the apps on one side, the assistants on the other, and between them the server as
+ * a house. Its rooms are what it keeps, its door is who may come in, and the ground is where it stands.
+ */
+const ROOMS: [IconName, Said, Said][] = [
+  [
+    'notebook',
+    said('Records', '记录'),
+    said('Trips, plans, people, costs', '行程、计划、同伴、花费'),
+  ],
+  ['photo', said('Files', '文件'), said('Photos, tickets, PDFs', '照片、车票、PDF')],
+  ['search', said('Search', '搜索'), said('Finds all of it', '一处就能找到全部')],
+  ['clock', said('History', '历史'), said('What changed, and a bin', '改过什么，还有回收站')],
+];
+const GROUND: [IconName, Said][] = [
+  ['computer', said('Your computer', '自己的电脑')],
+  ['nas', said('NAS', 'NAS')],
+  ['cloud', said('Cloudflare', 'Cloudflare')],
+  ['server', said('AWS', 'AWS')],
+];
+const Whole = ({ lang }: { lang: Lang }) => (
+  <div className="whole">
+    <div className="side">
+      <b>{said('Your apps', '你的应用')[lang]}</b>
+      <ul>
+        <li>
+          <Icon name="phone" />
+          {said('On your phone', '手机上')[lang]}
+        </li>
+        <li>
+          <Icon name="computer" />
+          {said('In the browser', '浏览器里')[lang]}
+        </li>
+      </ul>
+    </div>
+    <p className="going">{said('stay in sync', '保持同步')[lang]}</p>
+    <div className="server">
+      <div className="walls">
+        <b>{said('Your server', '你的服务器')[lang]}</b>
+        <ul>
+          {ROOMS.map(([icon, name, what]) => (
+            <li key={icon}>
+              <Icon name={icon} />
+              <b>{name[lang]}</b>
+              <small>{what[lang]}</small>
+            </li>
+          ))}
+        </ul>
+        <div className="door">
+          <Icon name="key" />
+          <p>
+            <b>{said('The door', '门')[lang]}</b>
+            <small>{said('You decide who gets in', '谁能进来，由你决定')[lang]}</small>
+          </p>
+        </div>
+      </div>
+      <p className="stands">{said('It stands wherever you like', '放在哪里都行')[lang]}</p>
+      <ul className="ground">
+        {GROUND.map(([icon, name]) => (
+          <li key={icon}>
+            <Icon name={icon} />
+            {name[lang]}
+          </li>
+        ))}
+      </ul>
+    </div>
+    <p className="going">{said('only what you allow', '只有你允许的')[lang]}</p>
+    <div className="side">
+      <b>{said('Your AI', '你的 AI')[lang]}</b>
+      <ul>
+        <li>
+          <Claude />
+          Claude
+        </li>
+        <li>
+          <ChatGPT />
+          ChatGPT
+        </li>
+        <li>
+          <Icon name="assistant" />
+          {said('Inside the apps', '应用里的助手')[lang]}
+        </li>
+      </ul>
+    </div>
   </div>
 );
 
 const SCENES: Record<string, (props: { lang: Lang }) => ReactNode> = {
-  front: Front,
   places: Places,
   talk: Talk,
   floors: Floors,
+  whole: Whole,
 };
 export const DRAWINGS = [...Object.keys(WAYS), ...Object.keys(SCENES)];
 

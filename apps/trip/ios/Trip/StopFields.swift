@@ -69,7 +69,7 @@ struct StopFields: View {
             }
             .modifier(Took(on: form.isRead(\.nights)))
           }
-          if day != nil {
+          if day != nil || form[\.time] != nil {
             OptionalDateRow(
               t("form.time"), date: $form[\.time], components: .hourAndMinute,
               empty: t("trip.anytime"), clear: t("trip.anytime"),
@@ -107,12 +107,11 @@ struct StopFields: View {
         )
         .lineLimit(2...8)
       }
-      if day != nil {
-        if opened || filled {
-          booking
-        } else {
-          Button(t("form.details")) { withAnimation(TupaTokens.Motion.morph) { opened = true } }
-        }
+      // Without a day it only shows what is known, so that nothing is kept without a word.
+      if filled || (day != nil && opened) {
+        booking
+      } else if day != nil {
+        Button(t("form.details")) { withAnimation(TupaTokens.Motion.morph) { opened = true } }
       }
     }
     .animation(TupaTokens.Motion.morph, value: day == nil)
@@ -173,13 +172,16 @@ struct StopFields: View {
       ) {
         ForEach(StopStatus.allCases, id: \.self) { Text(t("status.\($0.rawValue)")).tag($0) }
       }
-      LabeledContent(t("form.price")) {
+      LabeledContent {
         HStack(spacing: 4) {
           TextField(t("form.price"), text: $form[\.price], prompt: hint("common.optional"))
             .accessibilityLabel(t("form.price"))
             .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
           CurrencyMenu(selection: $form[\.currency], likely: [plan.details.currency])
         }
+      } label: {
+        // The field says its own name.
+        Text(t("form.price")).accessibilityHidden(true)
       }
       if journey { field("form.carrier", \.details.carrier, example: "form.carrierExample") }
       if kind == .stay { field("form.room", \.details.room) }

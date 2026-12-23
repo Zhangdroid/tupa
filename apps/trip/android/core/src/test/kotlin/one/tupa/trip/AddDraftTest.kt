@@ -81,6 +81,19 @@ class AddDraftTest {
   }
 
   @Test
+  fun speakingGoesOnOrBeginsAnew() {
+    var draft = empty.hear("Dinner", "").hear("Dinner tomorrow at 7", "").settle()
+    assertEquals("Dinner" to LocalTime.of(19, 0), draft.name to draft.stop[StopValues.Time])
+    // The last words come after the end and are not said twice.
+    draft = draft.hear("Dinner tomorrow at 8", "").settle()
+    assertEquals("Dinner" to LocalTime.of(20, 0), draft.name to draft.stop[StopValues.Time])
+    val more = draft.hear("with Mia", draft.text).settle()
+    assertEquals(LocalTime.of(20, 0), more.stop[StopValues.Time])
+    val other = draft.hear("Museum on Friday", draft.text).settle()
+    assertEquals("Museum" to null, other.name to other.stop[StopValues.Time])
+  }
+
+  @Test
   fun moneyWaitsForAnAmount() {
     val draft = empty.choose(AddKind.Expense).write("Taxi")
     assertTrue(!draft.isReady)

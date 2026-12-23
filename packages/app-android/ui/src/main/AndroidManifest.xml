@@ -3,4 +3,12 @@
   <!-- Asked for when someone wants to scan a sign-in code. Phones without a camera can sign in too. -->
   <uses-permission android:name="android.permission.CAMERA" />
   <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+  <!-- Asked for when someone wants to speak instead of typing. The voice stays on the device. -->
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <uses-feature android:name="android.hardware.microphone" android:required="false" />
+  <queries>
+    <intent>
+      <action android:name="android.speech.RecognitionService" />
+    </intent>
+  </queries>
 </manifest>

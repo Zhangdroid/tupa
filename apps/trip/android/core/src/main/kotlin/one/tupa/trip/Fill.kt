@@ -62,6 +62,9 @@ private constructor(
   /** Keeps what the sentence says when its words are about to go. */
   fun settle() = Layers(base, settled + read, own, read)
 
+  /** A better reading of the words that are gone. Choices made by hand stay. */
+  fun learn(facts: Layer<V>) = Layers(base, settled + facts, own, read)
+
   /** Another sentence begins, so what the one before said no longer counts. */
   fun forget() = Layers(base, emptyMap(), own, read)
 

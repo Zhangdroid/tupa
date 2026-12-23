@@ -12,13 +12,13 @@ import androidx.core.graphics.createBitmap
 import java.nio.ByteBuffer
 import org.robolectric.shadows.ShadowDialog
 
-/** What a person sees: the page, and the sheet over it. */
+/** What a person sees: the page, and the sheets over it. */
 internal fun ComposeTestRule.screen(): Bitmap {
   val page = onAllNodes(isRoot()).onFirst().captureToImage().asAndroidBitmap()
   val picture = page.copy(Bitmap.Config.ARGB_8888, true)
   // A sheet is a window of its own, which the capture above leaves out.
-  ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.let { window ->
-    runOnUiThread { window.decorView.draw(Canvas(picture)) }
+  for (sheet in ShadowDialog.getShownDialogs().filter { it.isShowing }) {
+    runOnUiThread { sheet.window?.decorView?.draw(Canvas(picture)) }
   }
   return picture
 }

@@ -238,7 +238,7 @@ fun TripScreens(
         open = id
       }
     }
-    if (settings) SettingsSheet(more = { SightsCard() }) { settings = false }
+    if (settings) SettingsSheet(more = { SightsCard() }, readsSentences = true) { settings = false }
   }
 }
 

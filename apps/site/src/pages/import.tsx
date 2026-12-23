@@ -1,9 +1,9 @@
 import { Button, Card, TextField } from '@tupa/controls';
 import { useEffect, useState } from 'react';
 import type { Lang } from '../content';
-import { docHref, homeHref } from '../address';
-import { Model } from '../docs/drawings';
+import { docHref, pageHref } from '../address';
 import { Lines, Words } from '../sections/Lines';
+import { Model } from '../sections/Model';
 import { type Link, type Preview, readLink, type Row } from './link';
 
 const en = {
@@ -220,11 +220,11 @@ const Actions = ({ lang }: { lang: Lang }) => {
           <a className="cta" href={href}>
             {words.open}
           </a>
-          <a href={`tupa://i${hash}`}>{words.direct}</a>
+          <a href={`tupa-trip://i${hash}`}>{words.direct}</a>
         </>
       )}
       <OnServer lang={lang} first={!ios} />
-      <a href={homeHref('start')}>{words.none}</a>
+      <a href={pageHref('install')}>{words.none}</a>
       <p>
         {!ios && words.phone} {words.note}
       </p>

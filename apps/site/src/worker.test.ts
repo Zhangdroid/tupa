@@ -19,6 +19,7 @@ const ask = (url: string, more = {}) =>
 it('serves the pages and lets the earlier Worker answer the first Trip app', async () => {
   for (const [path, from] of [
     ['/', 'pages'],
+    ['/install', 'pages'],
     ['/docs/install', 'pages'],
     ['/i', 'pages'],
     ['/apidocs', 'pages'],
@@ -34,11 +35,6 @@ it('sends other addresses on', async () => {
   expect([www.status, www.headers.get('Location')]).toEqual([301, 'https://tupa.one/i?v=1']);
   const setup = await ask('https://tupa.one/setup');
   expect([setup.status, setup.headers.get('Location')]).toEqual([302, 'https://tupa.one/setup.md']);
-  const install = await ask('https://tupa.one/install');
-  expect([install.status, install.headers.get('Location')]).toEqual([
-    302,
-    'https://tupa.one/docs/install',
-  ]);
 });
 
 it('lets only the home page fetch, and shows the guide as text', async () => {

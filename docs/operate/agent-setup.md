@@ -18,12 +18,12 @@ You need a terminal on the computer where Tupa will run, or on one that can reac
 
 Ask where Tupa should live. Suggest a trial on this computer if they are unsure.
 
-| Place                | Good for                                   | They need                                                              | Reachable from                              |
-| -------------------- | ------------------------------------------ | ---------------------------------------------------------------------- | ------------------------------------------- |
-| This computer        | A first look                               | Nothing else                                                           | This computer only, while Tupa runs         |
-| Cloudflare           | Everyday use, also on a phone              | Their own Cloudflare account with a payment method. Usually $0 a month | Anywhere, at a public address with sign-in  |
-| AWS (new)            | People who already use AWS                 | Their own AWS account and a hostname they own. About $8 a month        | Anywhere, at a public address with sign-in  |
-| NAS or home computer | Keeping everything at home, always running | Docker with Compose v2, and Tailscale or similar for a phone           | That machine, until remote access is set up |
+| Place                | Good for                                   | They need                                                                        | Reachable from                              |
+| -------------------- | ------------------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------- |
+| This computer        | A first look                               | Nothing else                                                                     | This computer only, while Tupa runs         |
+| Cloudflare           | Everyday use, also on a phone              | Their own Cloudflare account with a payment method. Usually within its free plan | Anywhere, at a public address with sign-in  |
+| AWS (new)            | People who already use AWS                 | Their own AWS account and a hostname they own. They pay AWS about $8 a month     | Anywhere, at a public address with sign-in  |
+| NAS or home computer | Keeping everything at home, always running | Docker with Compose v2, and Tailscale or similar for a phone                     | That machine, until remote access is set up |
 
 Then ask only what that place needs:
 
@@ -66,7 +66,7 @@ node scripts/start.mjs cloudflare --worker NAME --plan --json
 node scripts/start.mjs aws --region REGION --address HOSTNAME --plan --json
 ```
 
-Run the one for their place. Tell the person in a few lines where the data will live, who can reach the server, what will be created, what they must do themselves and what it costs. For Cloudflare the plan leaves the middle of the address open until they have signed in. The plan names the cost, and <https://tupa.one/docs/cost> explains it. For Cloudflare, say that it asks for a payment method to turn on file storage (R2), although the first 10 GB are free, and that a budget alert there only informs and stops nothing. For AWS, read "What it costs" in `docs/operate/aws.md` and check the pages it links, above all the end of the free plan for a new account. Wait for a yes.
+Run the one for their place. Tell the person in a few lines where the data will live, who can reach the server, what will be created, what they must do themselves and what it costs. Tupa itself is free and open source, so say to whom any money goes. For Cloudflare the plan leaves the middle of the address open until they have signed in. The plan names the cost, and <https://tupa.one/docs/cost> explains it. For Cloudflare, say that it asks for a payment method to turn on file storage (R2), although the first 10 GB are free, and that a budget alert there only informs and stops nothing. For AWS, read "What it costs" in `docs/operate/aws.md` and check the pages it links, above all the end of the free plan for a new account. Wait for a yes.
 
 ## 4. Install
 
@@ -163,7 +163,7 @@ Tell the person:
 - the address of their server, and where the data and this folder are
 - how to start and stop it, for a local installation
 - that the start page lists the apps, and that the settings hold passkeys, recovery codes and the choice of an AI
-- how to use it on a phone: choose Show code on the start page, point the phone's camera at it and open the link. It works in any phone's browser that can reach the server, so not with an installation on this computer. The iPhone app in the App Store is an older one that cannot connect
+- how to use it on a phone: choose Show code on the start page, point the phone's camera at it and open the link. It works in any phone's browser that can reach the server, so not with an installation on this computer. On an iPhone, Trip from the App Store reads the same code with Scan a code
 - what it costs a month, and what would raise that
 - what you could not check
 

@@ -1,12 +1,12 @@
 import { addScene, Bar, Button, Chip, IconButton, setScheme } from '@tupa/controls';
 import { useEffect, useRef, useState } from 'react';
-import { DEMO, homeHref } from '../address';
-import type { Part } from '../App';
+import { DEMO, pageHref } from '../address';
 import { GROUPS, SOURCES, useCopy, useLang } from '../content';
 import { Headline } from './Headline';
 import { Lines, Words } from './Lines';
 import { expose } from '../scene/expose';
 import { Hero } from '../scene/hero';
+import { leadOn } from '../scene/lead';
 import { clamp, step } from '../scene/math';
 
 type Shown = { group: number } | { asked: number } | null;
@@ -19,7 +19,7 @@ const INSIDE = 1.4;
 /** How far the page scrolls while the picture stays, as in style.css. */
 const WAY = 2.65;
 
-export const HeroSection = ({ onOpen }: { onOpen: (part: Part) => void }) => {
+export const HeroSection = () => {
   const lang = useLang();
   const { hero: words, demo, nav } = useCopy();
   const section = useRef<HTMLElement>(null);
@@ -48,17 +48,21 @@ export const HeroSection = ({ onOpen }: { onOpen: (part: Part) => void }) => {
   };
 
   useEffect(() => {
+    // Not `innerHeight`: it changes in the middle of a scroll when a phone hides its bars.
+    const screenHeight = () => (section.current!.offsetHeight - pin.current!.offsetHeight) / WAY;
+    // Halfway between the finished arch and the way in.
+    const lead = leadOn(() => ((BUILD[1] + ENTER) / 2) * screenHeight());
     const scene = new Hero(pin.current!, lang, {
       onPhase: setPhase,
       onDrawn: () => document.documentElement.setAttribute('data-drawn', ''),
+      onShown: () => lead.start(),
     });
     hero.current = scene;
     const remove = addScene(pin.current!, scene, scene.isLive);
     expose('__hero', scene);
     let night: boolean | undefined;
     const onScroll = () => {
-      // Not `innerHeight`: it changes in the middle of a scroll when a phone hides its bars.
-      const screen = (section.current!.offsetHeight - pin.current!.offsetHeight) / WAY;
+      const screen = screenHeight();
       const screens = Math.max(0, -section.current!.getBoundingClientRect().top / screen);
       const p = clamp((screens - ENTER) / INSIDE);
       scene.setScroll(clamp((screens - BUILD[0]) / (BUILD[1] - BUILD[0])), p);
@@ -80,6 +84,12 @@ export const HeroSection = ({ onOpen }: { onOpen: (part: Part) => void }) => {
     onScroll();
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', onScroll);
+    // The next page comes out of this door.
+    const onLeave = () => {
+      const door = scene.door();
+      if (door) sessionStorage.setItem('door', JSON.stringify(door));
+    };
+    addEventListener('pageswap', onLeave);
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       scene.close();
@@ -87,8 +97,10 @@ export const HeroSection = ({ onOpen }: { onOpen: (part: Part) => void }) => {
     };
     addEventListener('keydown', onKey);
     return () => {
+      lead.end();
       removeEventListener('scroll', onScroll);
       removeEventListener('resize', onScroll);
+      removeEventListener('pageswap', onLeave);
       removeEventListener('keydown', onKey);
       remove();
       scene.dispose();
@@ -118,34 +130,27 @@ export const HeroSection = ({ onOpen }: { onOpen: (part: Part) => void }) => {
             if (hit) openMemory(hit.memory, hit.index);
           }}
         />
-        {/* Both texts are always here, so they only fade. The buttons below them never move. */}
+        {/* Both texts are always here, so they only fade. */}
+        <p className="before" inert={phase === 1}>
+          <Lines of={words.before} />
+        </p>
         <div className="words">
-          <p className="before" inert={phase === 1}>
-            <Lines of={words.before} />
-          </p>
           <div className="after" data-fades inert={phase === 0}>
             <Headline as="h1" of={words.title} shown={phase === 1} />
             <p>
               <Words of={words.lead} />
             </p>
           </div>
-          <div className="actions" data-fades>
-            <Button variant="primary" href={DEMO}>
-              {demo}
-            </Button>
-            <Button
-              href={homeHref('start')}
-              onClick={(event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                event.preventDefault();
-                onOpen('start');
-              }}
-            >
-              {nav.install}
-            </Button>
+          <div className="actions" data-fades inert={phase === 0}>
+            {/* These parts go with the scroll, and their glass with them. */}
+            <div data-fades>
+              <Button variant="primary" href={DEMO}>
+                {demo}
+              </Button>
+              <Button href={pageHref('install')}>{nav.install}</Button>
+            </div>
           </div>
           <div className="ask" data-fades inert={phase === 0} role="group" aria-label={words.ask}>
-            {/* This part goes with the scroll, and its glass with it. */}
             <div data-fades>
               {words.questions.map((q, i) => (
                 <Chip

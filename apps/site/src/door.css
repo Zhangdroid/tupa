@@ -1,0 +1,141 @@
+/*
+ * From one page of the website to another, through a lit door. public/arrive.js says where it stands
+ * and which way it goes, and pauses all of this until the new page is drawn.
+ *
+ * `in`: the door stands up in the page before, full of light, and opens onto the new one.
+ * `out`: the way home. The page before steps back from the edge of the window, where light comes in,
+ * and shrinks into the door. Then the light goes out.
+ *
+ * One page has a hole a little larger than the other page is cut. Between the two the ground shows,
+ * which is the light of the lamp.
+ */
+html[data-door] {
+  --opens: 0.7s cubic-bezier(0.5, 0, 0.3, 1);
+  /* The ground of the page belongs to the page here, and goes with it through the door. */
+  .t-ground,
+  .contents {
+    view-transition-name: none !important;
+  }
+  &::view-transition-group(root) {
+    /* design: the lamp behind the door, in the colors of the logo */
+    background: linear-gradient(#fff6e0, #ffe3ae 40%, #ffb964);
+  }
+  &::view-transition-old(root),
+  &::view-transition-new(root) {
+    mix-blend-mode: normal;
+    transform-origin: var(--door-at);
+  }
+}
+html[data-door='in'] {
+  &::view-transition-old(root) {
+    animation: door-stands 0.18s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+  &:not([data-awaits])::view-transition-old(root) {
+    animation:
+      door-stands 0.18s both,
+      door-opens var(--opens) both;
+  }
+  &::view-transition-new(root) {
+    animation:
+      door-enters var(--opens) both,
+      door-clears 0.3s ease-out both;
+  }
+  &[data-awaits]::view-transition-old(root) {
+    animation-play-state: running;
+  }
+}
+html[data-door='out'] {
+  &::view-transition-old(root) {
+    z-index: 1;
+    animation: door-steps 0.18s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+  &:not([data-awaits])::view-transition-old(root) {
+    animation:
+      door-steps 0.18s both,
+      door-leaves var(--opens) both,
+      door-clears 0.24s 0.4s ease-in reverse both;
+  }
+  &::view-transition-new(root) {
+    animation:
+      door-closes var(--opens) both,
+      door-stands 0.2s 0.62s ease-in reverse forwards;
+  }
+  &[data-awaits]::view-transition-new(root) {
+    opacity: 0;
+  }
+  &[data-awaits]::view-transition-old(root) {
+    animation-play-state: running;
+  }
+}
+@keyframes door-steps {
+  to {
+    transform: scale(0.985);
+  }
+}
+@keyframes door-stands {
+  from {
+    clip-path: var(--door-none);
+  }
+  to {
+    clip-path: var(--door-small);
+  }
+}
+@keyframes door-opens {
+  from {
+    clip-path: var(--door-small);
+    transform: none;
+  }
+  to {
+    clip-path: var(--door-large);
+    transform: scale(1.04);
+  }
+}
+@keyframes door-enters {
+  from {
+    clip-path: var(--door-inner);
+    transform: scale(0.94);
+  }
+  to {
+    clip-path: var(--door-outer);
+    transform: none;
+  }
+}
+@keyframes door-clears {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes door-leaves {
+  from {
+    clip-path: var(--door-outer);
+    transform: scale(0.985);
+  }
+  to {
+    clip-path: var(--door-inner);
+    transform: scale(0.9);
+  }
+}
+@keyframes door-closes {
+  from {
+    clip-path: var(--door-large);
+    transform: scale(1.04);
+  }
+  to {
+    clip-path: var(--door-small);
+    transform: none;
+  }
+}
+/* The navigation stands in front of the door. Its colors change as the new page passes below it. */
+html[data-door]:not([data-awaits]) {
+  &::view-transition-old(t-dock),
+  &::view-transition-old(t-glass),
+  &::view-transition-old(logo) {
+    display: block;
+    animation: door-clears 0.2s 0.3s reverse both;
+  }
+  &::view-transition-new(t-dock),
+  &::view-transition-new(t-glass),
+  &::view-transition-new(logo) {
+    animation: door-clears 0.2s 0.3s both;
+  }
+}

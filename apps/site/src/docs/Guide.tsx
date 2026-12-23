@@ -14,7 +14,9 @@ import { CONNECTOR, DEV, docHref, homeHref, pageHref, type PageName, SOURCE } fr
 import { COPY, type Lang } from '../content';
 import { Lines, Words } from '../sections/Lines';
 import { ChatGPT, Claude } from '../sections/Logos';
-import { Drawing, Model, type ModelName } from './drawings';
+import { Model, type ThingName } from '../sections/Model';
+import { Drawing } from './drawings';
+import { House } from './House';
 import type { Doc, DocPart, DocPiece } from './markdown';
 import { DOC_NAMES, type DocName, GROUPS } from './names';
 import { docOf } from './pages';
@@ -43,18 +45,19 @@ const WORDS = {
 const LOGOS: Record<string, typeof Claude> = { claude: Claude, chatgpt: ChatGPT };
 
 const ICONS: Record<Exclude<DocName, 'index'>, IconName> = {
+  what: 'idea',
   install: 'computer',
   'first-steps': 'key',
   cost: 'receipt',
   trip: 'suitcase',
-  data: 'arch',
+  data: 'photo',
   sharing: 'letter',
   ai: 'assistant',
   assistant: 'talk',
   'trip-connector': 'share',
   backup: 'nas',
   problems: 'clock',
-  build: 'idea',
+  build: 'arch',
   developers: 'server',
 };
 
@@ -158,7 +161,7 @@ const MODELS_OF = {
   ai: 'padlock',
   care: 'nas',
   build: 'rack',
-} as const satisfies Record<(typeof GROUPS)[number]['id'], ModelName>;
+} as const satisfies Record<(typeof GROUPS)[number]['id'], ThingName>;
 
 /** Every page, one line each. The start page of the docs shows it whole. */
 const Board = ({ lang }: { lang: Lang }) => (
@@ -297,7 +300,7 @@ export const Guide = ({ name: first, lang }: { name: DocName; lang: Lang }) => {
     />
   );
   return (
-    <article className="wide text guide" data-start={start || undefined} data-thing={doc.thing}>
+    <article className="wide text guide" data-start={start || undefined}>
       <header>
         <h1 className="t-title">
           <Lines of={doc.title} />
@@ -305,10 +308,17 @@ export const Guide = ({ name: first, lang }: { name: DocName; lang: Lang }) => {
         <p className="t-lead">
           <Words of={doc.lead} />
         </p>
+        {doc.thing && <Model name={doc.thing} />}
       </header>
-      {start && <Drawing name="front" alt="" lang={lang} />}
+      {start && <House lang={lang} />}
       {start ? (
-        <Board lang={lang} />
+        <>
+          {/* Whoever does not know what this is yet needs that before a list of pages. */}
+          <div className="parts">
+            <Part of={doc.parts[0]!} lang={lang} />
+          </div>
+          <Board lang={lang} />
+        </>
       ) : (
         <>
           <div className="contents">{list}</div>
@@ -317,7 +327,7 @@ export const Guide = ({ name: first, lang }: { name: DocName; lang: Lang }) => {
       )}
       <div className="parts">
         {name === 'trip-connector' && <Copyable of={CONNECTOR} label={words.address} lang={lang} />}
-        {doc.parts.map((part) => (
+        {doc.parts.slice(start ? 1 : 0).map((part) => (
           <Part key={part.id} of={part} lang={lang} />
         ))}
         {following && !start && (

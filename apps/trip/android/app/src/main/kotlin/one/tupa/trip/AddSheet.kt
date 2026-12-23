@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,19 +26,27 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.Instant
 import java.util.Locale
 import kotlinx.coroutines.delay
+import one.tupa.app.Dictation
 import one.tupa.app.LocalNotices
+import one.tupa.app.LocalOpen
+import one.tupa.app.MicrophoneButton
+import one.tupa.app.rememberDictation
 import one.tupa.design.FormSheet
 import one.tupa.design.QuietButton
 import one.tupa.design.Tupa
@@ -85,15 +94,34 @@ fun AddSheet(plan: TripPlan, store: RecordStore, ask: TripSheet.Add, onNewTrip: 
       )
     mutableStateOf(start)
   }
+  val voice = rememberDictation()
   // The form opens as soon as there is something to put in it.
   var shown by remember {
     mutableStateOf(ask.time != null || (ask.kind != null && ask.kind != AddKind.Task))
   }
   if (draft.wantsForm) shown = true
-  LaunchedEffect(draft.text) {
+  LaunchedEffect(draft.text, voice.listening) {
+    if (voice.listening) return@LaunchedEffect
     // Someone who pauses has written something worth a form.
     delay(700)
     if (draft.text.isNotBlank() && draft.kind != AddKind.Task) shown = true
+  }
+  // What stood there before someone spoke.
+  var before by remember { mutableStateOf("") }
+  LaunchedEffect(voice.text, voice.listening) {
+    if (voice.text.isNotEmpty()) draft = draft.hear(voice.text, before)
+    // The last words may come after the end.
+    if (!voice.listening) draft = draft.settle()
+  }
+  // A model reads the words too, if there is one.
+  val understanding = LocalOpen.current.understanding
+  val reader by understanding.reader.collectAsStateWithLifecycle()
+  val words = draft.words.takeIf { reader != null && !voice.listening }
+  LaunchedEffect(words) {
+    if (words == null) return@LaunchedEffect
+    // Every letter would be too often.
+    delay(700)
+    draft.ask(words, understanding)?.let { draft = draft.accept(it, words) }
   }
   FormSheet(
     if (ask.isHome) plan.trip.title else t("add.title"),
@@ -107,10 +135,20 @@ fun AddSheet(plan: TripPlan, store: RecordStore, ask: TripSheet.Add, onNewTrip: 
       if (LinkContent.isLink(text)) {
         dismiss()
         openLink(text)
-      } else draft = draft.write(text)
+      } else {
+        // Typing ends what was said, so that late words do not replace it.
+        if (voice.phase != Dictation.Phase.Idle || voice.text.isNotEmpty()) voice.cancel()
+        draft = draft.write(text)
+      }
     }
-    Line(draft, onWrite = write, onDone = { focus.clearFocus() }) {
-      draft = draft.settle()
+    Line(draft, voice, onWrite = write, onDone = { focus.clearFocus() }, onLeft = { draft = draft.settle() }) {
+      if (voice.listening) voice.stop()
+      else {
+        focus.clearFocus()
+        draft = draft.settle()
+        before = draft.text
+        voice.start()
+      }
     }
     KindGrid(AddKind.all, 4, draft.kind) {
       draft = draft.choose(it)
@@ -190,9 +228,11 @@ private fun AddDraft.save(
 @Composable
 private fun Line(
   draft: AddDraft,
+  voice: Dictation,
   onWrite: (String) -> Unit,
   onDone: () -> Unit,
   onLeft: () -> Unit,
+  onSpeak: () -> Unit,
 ) {
   val t = LocalFormats.current.t
   val colors = Tupa.colors
@@ -212,39 +252,65 @@ private fun Line(
       is AddKind.Plan -> t("example." + kind.kind.id)
       null -> examples[turn % examples.size]
     }
+  val prompt = if (voice.phase == Dictation.Phase.Listening) t("add.speak") else example
+  val status =
+    when (voice.phase) {
+      Dictation.Phase.Idle -> null
+      Dictation.Phase.Asking -> t("say.asking")
+      Dictation.Phase.Listening -> t("say.listening")
+      Dictation.Phase.Failed -> t("say.unheard")
+      Dictation.Phase.Refused -> t("say.refused")
+    }
   var typing by remember { mutableStateOf(false) }
-  Column(
-    Modifier.fillMaxWidth()
-      .background(
-        formFill,
-        RoundedCornerShape(TupaTokens.Radius.Card),
-      )
-      .padding(horizontal = 20.dp, vertical = 14.dp),
-    Arrangement.spacedBy(4.dp),
-  ) {
-    Text(label, style = tupaText(13, color = colors.muted))
-    BasicTextField(
-      draft.text,
-      onWrite,
+  Column {
+    Row(
       Modifier.fillMaxWidth()
-        .onFocusChanged {
-          if (typing && !it.isFocused) onLeft()
-          typing = it.isFocused
+        .background(formFill, RoundedCornerShape(TupaTokens.Radius.Card))
+        .padding(start = 20.dp, end = if (voice.able) 12.dp else 20.dp, top = 14.dp, bottom = 14.dp),
+      Arrangement.spacedBy(12.dp),
+      Alignment.CenterVertically,
+    ) {
+      Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+        Text(label, style = tupaText(13, color = colors.muted))
+        BasicTextField(
+          draft.text,
+          onWrite,
+          Modifier.fillMaxWidth()
+            .onFocusChanged {
+              if (typing && !it.isFocused) onLeft()
+              typing = it.isFocused
+            }
+            .semantics { contentDescription = label },
+          readOnly = voice.listening,
+          textStyle = tupaText(19, 500, colors.ink),
+          keyboardOptions =
+            KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+          keyboardActions = KeyboardActions(onDone = { onDone() }),
+          maxLines = 4,
+          cursorBrush = SolidColor(colors.ink),
+        ) { field ->
+          Box {
+            if (draft.text.isEmpty()) {
+              Crossfade(prompt, label = "example") { Text(it, style = tupaText(19, color = colors.muted)) }
+            }
+            field()
+          }
         }
-        .semantics { contentDescription = label },
-      textStyle = tupaText(19, 500, colors.ink),
-      keyboardOptions =
-        KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-      keyboardActions = KeyboardActions(onDone = { onDone() }),
-      maxLines = 4,
-      cursorBrush = SolidColor(colors.ink),
-    ) { field ->
-      Box {
-        if (draft.text.isEmpty()) {
-          Crossfade(example, label = "example") { Text(it, style = tupaText(19, color = colors.muted)) }
-        }
-        field()
       }
+      if (voice.able) {
+        MicrophoneButton(voice.listening, t(if (voice.listening) "say.stop" else "say.listen"), onSpeak)
+      }
+    }
+    AnimatedVisibility(status != null) {
+      // The words stay while the line closes.
+      val last = remember { mutableStateOf("") }
+      if (status != null) last.value = status
+      Text(
+        last.value,
+        Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp)
+          .semantics { liveRegion = LiveRegionMode.Polite },
+        style = tupaText(14, color = colors.muted),
+      )
     }
   }
 }

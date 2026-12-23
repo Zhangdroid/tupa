@@ -1,0 +1,24 @@
+/* A thing that can be turned: its still picture, and over it the canvas that takes its place. */
+.model {
+  position: relative;
+  display: block;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.model > img,
+.model > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: var(--stands, 50% 50%);
+}
+.model > canvas,
+.model[data-live] > img {
+  visibility: hidden;
+}
+.model[data-live] > canvas {
+  visibility: visible;
+}

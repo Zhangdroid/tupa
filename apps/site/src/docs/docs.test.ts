@@ -37,8 +37,15 @@ test('every page is in the list and has the same parts in both languages', () =>
 });
 
 test('no part has the id of a part of the home page, which has its own styles', () => {
-  const taken = ['home', 'agents'];
-  for (const { parts } of en.values()) for (const { id } of parts) expect(taken).not.toContain(id);
+  // These pages load the styles of the home page too.
+  const taken = new Set(
+    [...readFileSync(here('../style.css'), 'utf8').matchAll(/#([a-z][\w-]*)(?=[^;{}]*\{)/g)].map(
+      ([, id]) => id,
+    ),
+  );
+  expect(taken).toContain('home');
+  for (const { parts } of en.values())
+    for (const { id } of parts) expect(taken, id).not.toContain(id);
 });
 
 test('every link leads to a page, a part or a file that exists', () => {
@@ -53,7 +60,9 @@ test('every link leads to a page, a part or a file that exists', () => {
             if (kind === 'repo')
               expect(existsSync(here(`../../../../${target}`)), where).toBe(true);
             else if (kind === 'page')
-              expect(['support', 'privacy', 'terms', 'i'], where).toContain(target);
+              expect(['apps', 'install', 'support', 'privacy', 'terms', 'i'], where).toContain(
+                target,
+              );
             else if (kind === 'home') expect(['agents', 'apps', 'start'], where).toContain(target);
             else {
               expect(['docs', ''], where).toContain(kind);
@@ -67,8 +76,7 @@ test('every link leads to a page, a part or a file that exists', () => {
 
 test('every picture is there, in both languages, and none is left over', () => {
   const taken = new Set(readdirSync(here('shots')).filter((file) => file.endsWith('.webp')));
-  // The start page has these two in its drawing.
-  const used = new Set(['shot:home', 'shot:trip-start']);
+  const used = new Set<string>();
   for (const name of DOC_NAMES) {
     const pictures = picturesOf(en.get(name)!);
     expect(picturesOf(zh.get(name)!), name).toEqual(pictures);

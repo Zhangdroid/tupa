@@ -31,6 +31,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Change the language                                                   | language               |
 | Delete a trip, undo                                                   | delete-a-trip          |
 | Take a plan off its day, back to the ideas, undo                      | move-a-plan            |
+| Give an idea a day in its form, with all that it kept, undo           | plan-an-idea           |
 | Put the price of a plan into the expenses only once                   | expense-once           |
 | Make a trip longer while the plans keep their days, undo              | make-a-trip-longer     |
 | Move a plan straight to another day                                   | none                   |
@@ -51,6 +52,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Take back what was just added, and only that            | undo-adding           |
 | Delete, undo, bin, erase for good                       | delete-and-bring-back |
 | See and copy the original record                        | see-what-is-kept      |
+| Touch the picture of the home page, see another one     | another-picture       |
 | Set up a new server with a passkey, come back with it   | set-up-a-server       |
 | Sign in with a password, after a wrong one              | sign-in               |
 | Sign in with a recovery code                            | recovery-code         |

@@ -1,6 +1,12 @@
 package one.tupa.trip.app
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.os.Bundle
+import android.speech.RecognitionSupport
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
@@ -16,6 +22,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import java.io.File
+import java.time.LocalDate
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -27,6 +34,10 @@ import one.tupa.account.ServerRequest
 import one.tupa.app.AppSession
 import one.tupa.messages.AccountTexts
 import one.tupa.messages.Messages
+import one.tupa.trip.TripDetails
+import one.tupa.trip.TripInput
+import one.tupa.trip.TripPlan
+import one.tupa.trip.createTrip
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -36,11 +47,22 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowLooper
+import org.robolectric.shadows.ShadowSpeechRecognizer
 
 private const val PERSON =
   """{"id":"dana","email":"dana@example.test","name":"Dana","zoneId":"home","admin":true}"""
+
+/** Dana, who runs the server, and two people who were invited. */
+private const val PEOPLE =
+  """{"items":[
+    {"id":"dana","name":"Dana","email":"dana@example.test","createdAt":1760000000000,"admin":true},
+    {"id":"ann","name":"Ann","email":"ann.with.a.long.address@example.test","createdAt":1766400000000,
+     "face":"🐱","bytes":48200000,"sharing":1,"zones":[{"id":"z","title":"Kyoto"}],"through":"z"},
+    {"id":"bo","name":"Bo","email":"bo@example.test","createdAt":1735000000000,"bytes":0}]}"""
 
 /** A server with one account and nothing in it. */
 open class ShortServer : AccountTransport {
@@ -59,6 +81,19 @@ open class ShortServer : AccountTransport {
             {"id":"1","label":"Pixel 10","createdAt":1766400000000,"current":true},
             {"id":"2","label":"Chrome on a Mac","createdAt":1765000000000},
             {"id":"3","label":"iPhone","createdAt":1764000000000}]}"""
+        path == "me/people" -> PEOPLE
+        path == "me/people/ann" && "secret" !in request.body!!.decodeToString() ->
+          return ServerAnswer(401, """{"error":"invalid_credentials"}""".toByteArray())
+        path == "me/people/bo" -> return ServerAnswer(409, """{"error":"busy"}""".toByteArray())
+        path == "assistant/understanding" && request.method == "GET" ->
+          """{"reader":{"by":"server","model":"small","host":"models.example.com"}}"""
+        path == "assistant/understanding" && "as soon as we land" !in request.body!!.decodeToString() ->
+          return ServerAnswer(502, "{}".toByteArray())
+        path == "assistant/understanding" -> {
+          val asked = Json.parseToJsonElement(request.body!!.decodeToString()).jsonObject
+          val first = Regex("\"([^\"]*, day 1, [^\"]*)\"").find(asked["schema"].toString())!!.groupValues[1]
+          """{"by":"server","value":{"kind":"meal","day":"$first","time":"19:30","place":"harbour","title":"Fish"}}"""
+        }
         path == "zones" -> """{"items":[]}"""
         path.startsWith("sync") -> """{"items":[],"cursor":0,"hasMore":false}"""
         request.method != "GET" -> "{}"
@@ -182,5 +217,159 @@ class SettingsTest(private val name: String, device: String) {
     assertFalse(app.session.account.signIn.value == null)
     pass(1500)
     keep("7-renamed")
+  }
+
+  @Test
+  fun aModelReadsWhatTheRulesDoNot() {
+    rule.mainClock.autoAdvance = false
+    pass(2000)
+    val language =
+      Messages.closest(rule.activity.resources.configuration.locales[0].toLanguageTag())!!
+    val t = Messages(language, "trip/messages")
+    fun shows(text: String) = rule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+    val today = LocalDate.now()
+    val store = app.session.open.value.store!!
+    val trip =
+      rule.runOnUiThread {
+        store.createTrip(
+          TripInput("Lisboa", TripDetails(startDay = today, endDay = today.plusDays(4), currency = "EUR", timeZone = "UTC")),
+          listOf(t("form.me")),
+        )
+      }
+    pass(2000)
+
+    press(rule.onNode(hasContentDescription(t("settings.title"))))
+    assertTrue(shows(t("settings.reads.host", "host" to "models.example.com")))
+    up()
+    keep("12-reader")
+    press(rule.onNode(hasContentDescription(t("common.close"))))
+
+    press(rule.onNode(hasContentDescription(t("nav.add"))))
+    // Half past seven stands in the words, and the rules do not know that a day is meant.
+    rule.onNode(hasContentDescription(t("say.label")))
+      .performTextReplacement("Fish by the harbour as soon as we land, half past seven")
+    pass(400)
+    assertEquals(null, sent("POST", "assistant/understanding"))
+    pass(3000)
+    assertNotNull(sent("POST", "assistant/understanding"))
+    keep("13-read")
+    press(rule.onAllNodes(hasContentDescription(t("common.add"))).onLast())
+    val plan = TripPlan.of(trip.id, store.content.value.records)!!
+    val stop = plan.stops.single()
+    assertEquals("Fish" to today, stop.title to stop.day)
+    assertEquals("harbour", stop.place)
+  }
+
+  @Test
+  fun speakingFillsTheForm() {
+    val application = app
+    shadowOf(application.packageManager).setSystemFeature(PackageManager.FEATURE_MICROPHONE, true)
+    ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+    rule.mainClock.autoAdvance = false
+    pass(2000)
+    val language =
+      Messages.closest(rule.activity.resources.configuration.locales[0].toLanguageTag())!!
+    val t = Messages(language, "trip/messages")
+    fun shows(text: String) = rule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+    fun ear() = Shadow.extract<ShadowSpeechRecognizer>(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+    val able =
+      RecognitionSupport.Builder()
+        .setInstalledOnDeviceLanguages(listOf("en-US", "cmn-Hans-CN", "de-DE", "it-IT"))
+        .build()
+    fun heard(text: String) =
+      Bundle().apply {
+        putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf(text))
+      }
+    val today = LocalDate.now()
+    val store = app.session.open.value.store!!
+    val details =
+      TripDetails(startDay = today, endDay = today.plusDays(4), currency = "EUR", timeZone = "UTC")
+    val trip =
+      rule.runOnUiThread { store.createTrip(TripInput("Lisboa", details), listOf(t("form.me"))) }
+    pass(2000)
+    press(rule.onNode(hasContentDescription(t("nav.add"))))
+    // There is no button until the device says what it can do.
+    assertTrue(rule.onAllNodes(hasContentDescription(t("say.listen"))).fetchSemanticsNodes().isEmpty())
+    rule.runOnUiThread { ear().triggerSupportResult(able) }
+    pass(600)
+    keep("14-microphone")
+    shadowOf(application).grantPermissions(Manifest.permission.RECORD_AUDIO)
+    press(rule.onNode(hasContentDescription(t("say.listen"))))
+    assertTrue(shows(t("say.listening")))
+    val asked = ear().lastRecognizerIntent
+    val own = mapOf("en" to "en-US", "zh-Hans" to "cmn-Hans-CN", "de" to "de-DE")[language]
+    assertEquals(own, asked.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE))
+    assertEquals(3, asked.getStringArrayListExtra(RecognizerIntent.EXTRA_LANGUAGE_SWITCH_ALLOWED_LANGUAGES)!!.size)
+    keep("15-listening")
+    rule.runOnUiThread { ear().triggerOnPartialResults(heard("Dinner tomorrow")) }
+    pass(1200)
+    assertTrue(shows("Dinner tomorrow"))
+    keep("16-heard")
+    rule.runOnUiThread { ear().triggerOnResults(heard("Dinner tomorrow at 7:30 PM")) }
+    pass(1600)
+    assertFalse(shows(t("say.listening")))
+    assertTrue(shows("Dinner"))
+    keep("17-spoken")
+    press(rule.onAllNodes(hasContentDescription(t("common.add"))).onLast())
+    val stop = TripPlan.of(trip.id, store.content.value.records)!!.stops.single()
+    assertEquals("Dinner" to today.plusDays(1), stop.title to stop.day)
+    press(rule.onNode(hasContentDescription(t("nav.add"))))
+    rule.runOnUiThread { ear().triggerSupportResult(able) }
+    pass(600)
+
+    press(rule.onNode(hasContentDescription(t("say.listen"))))
+    rule.runOnUiThread { ear().triggerOnError(SpeechRecognizer.ERROR_NO_MATCH) }
+    pass(1200)
+    assertTrue(shows(t("say.unheard")))
+    keep("18-unheard")
+  }
+
+  @Test
+  fun thePeopleOnTheServer() {
+    rule.mainClock.autoAdvance = false
+    pass(2000)
+    val language =
+      Messages.closest(rule.activity.resources.configuration.locales[0].toLanguageTag())!!
+    val t = Messages(language, "trip/messages")
+    val words = AccountTexts(language)
+    fun shows(text: String) = rule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+    fun hold() = press(rule.onNode(hasContentDescription(words("Hold to remove for good"))))
+    fun type(password: String) {
+      rule.onNode(hasSetTextAction()).performTextReplacement(password)
+      pass(400)
+    }
+
+    press(rule.onNode(hasContentDescription(t("settings.title"))))
+    assertTrue(shows(words("%lld people", 3)))
+    press(rule.onAllNodes(hasText(words("People on this server"))).onFirst())
+    up()
+    up()
+    keep("8-people")
+    // The one who looks is not in the list.
+    assertTrue(
+      rule.onAllNodes(hasContentDescription(words("Remove %@", "Dana"))).fetchSemanticsNodes().isEmpty()
+    )
+
+    press(rule.onNode(hasContentDescription(words("Remove %@", "Ann"))))
+    keep("9-remove")
+    hold()
+    assertEquals(null, sent("DELETE", "me/people/ann"))
+    type("guess")
+    hold()
+    assertTrue(shows(words("The password is not correct.")))
+    up()
+    keep("10-wrong-password")
+    type("secret")
+    hold()
+    assertFalse(shows("Ann"))
+    assertTrue(shows(words("%lld people", 2)))
+
+    // The server has begun and could not finish.
+    press(rule.onNode(hasContentDescription(words("Remove %@", "Bo"))))
+    type("secret")
+    hold()
+    press(rule.onAllNodes(hasContentDescription(words("Cancel"))).onLast())
+    assertTrue(shows("Bo") && shows(words("Not fully removed yet")))
+    keep("11-not-finished")
   }
 }

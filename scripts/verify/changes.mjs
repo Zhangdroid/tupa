@@ -168,6 +168,11 @@ const first = [
 ];
 const tested = parts.tests.filter((folder) => !ofServer.includes(folder));
 const alsoTested = withServer().filter((path) => !tested.some((folder) => path.startsWith(folder)));
+/** Builds and tests an app for Android, and again if a server with its parts did not answer just then. */
+const gradle = (folder) => `(cd ${folder}/android
+  log="$(mktemp)"
+  build() { ./gradlew --console=plain -q test lintDebug 2>&1 | tee "$log"; }
+  build || { grep -qiE 'could not (resolve|get|head|download)' "$log" && sleep 30 && build; })`;
 /** Longest first. These run side by side, so none may write to a path that another one reads. */
 const codeSteps = [
   ...[
@@ -267,9 +272,7 @@ vp test ${tested.map((folder) => `${folder}/`).join(' ')}${counted('frontend')}`
     when: parts.android.length > 0,
     needs: androidTools,
     // One after the other, because they build the shared parts in the same place.
-    run: parts.android
-      .map((folder) => `(cd ${folder}/android && ./gradlew --console=plain -q test lintDebug)`)
-      .join(' && '),
+    run: parts.android.map(gradle).join(' && '),
   },
 ];
 /** One after the other, because each opens what the first one built. */

@@ -32,6 +32,11 @@ export function findProblems({ end = false } = {}) {
       detail: `${document.documentElement.scrollWidth - width} pixels too wide`,
     });
 
+  // The wall draws what stands in its windows. Whatever still shows there looks pasted on.
+  for (const flat of scope.querySelectorAll('[data-drawn] [data-opening] :is(svg, img, span)'))
+    if (flat.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+      add('Lies flat on the wall', flat, 'Let Wall draw it: an Icon, an Avatar or data-view');
+
   const words = [];
   const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {

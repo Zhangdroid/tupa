@@ -4,6 +4,7 @@ import {
   BRICK,
   MEMORIES,
   POINTS,
+  GROUND,
   SPRING,
   RADIUS,
   RING,
@@ -30,6 +31,10 @@ const SWARM = 288;
 const PIXELS = { cards: 3e6, stone: 1.9e6 };
 /** Grains leave in this many groups, in the order of their start. */
 const GROUPS = 512;
+/** How long the things of the first screen take to come into view, in seconds. */
+const APPEAR = 1.5;
+/** How far the camera turns away before the arch is built. */
+const ASIDE = 0.16;
 /** The arch stands by now, so the new words come, and the door behind it lights up. */
 const TOGETHER = 0.62;
 /** How long a grain waits for its turn, as in `prog` in shaders.ts. */
@@ -45,6 +50,8 @@ export type HeroEvents = {
   onPhase: (phase: 0 | 1) => void;
   /** The first picture is on the screen. */
   onDrawn: () => void;
+  /** The things of the first screen have all come into view. */
+  onShown: () => void;
 };
 
 const spring = (s: Spring, dt: number, w: number) => {
@@ -525,10 +532,11 @@ export class Hero implements Scene {
         const tx = lerp(-0.84, 0.84, rnd()) * (tall ? 0.76 : 1);
         const ty = lerp(-0.86, 0.74, rnd());
         const td = front ? lerp(4.6, 5.6, rnd()) : lerp(9, 12, rnd());
-        if (
-          tall ? ty < (front ? 0.02 : -0.1) : tx < (front ? 0.04 : -0.1) && ty > -0.76 && ty < 0.58
-        )
-          continue;
+        /* The words of the first screen stand in the middle. */
+        const [free, high] = tall ? [1, front ? 0.4 : 0.32] : front ? [0.74, 0.56] : [0.66, 0.5];
+        // The camera stands a little to the side at first, which moves what is far behind.
+        const seen = tx + (ASIDE * (td - 5) * fx) / td;
+        if (Math.abs(seen) < free && Math.abs(ty) < high) continue;
         const room = placed.reduce(
           (least, o) => Math.min(least, Math.hypot((tx - o.x) * (fy / fx), (ty - o.y) * 1.5)),
           9,
@@ -591,7 +599,7 @@ export class Hero implements Scene {
     view.sy =
       lerp(-0.03, 0.52 - (0.38 + 0.14 * step(0.5, 0.75, aspect)) * showing, tall) * (1 - dive);
     view.dist = 4.3 + intro * 0.7 - dive * 5.86;
-    view.yaw = this.look.x * 0.05 * (1 - dive) - intro * 0.16;
+    view.yaw = this.look.x * 0.05 * (1 - dive) - intro * ASIDE;
     view.pitch = (0.02 - this.look.y * 0.02) * (1 - dive);
     view.lift = lerp(-0.04, DOOR.y - 0.04, dive);
   }
@@ -608,6 +616,16 @@ export class Hero implements Scene {
     const [dx, dy, dz] = turn([(nx - sx) / fx, (ny - sy) / fy, -1]);
     const t = (WALL - oz) / dz;
     return { x: ox + dx * t, y: oy + dy * t + lift };
+  }
+
+  /** Where the lit door stands on the screen, or nothing before the arch is built. See public/arrive.js. */
+  door() {
+    if (this.build < 0.95 || this.scroll > 0.04) return;
+    const { sx, sy, fx, fy, w, h, dist, lift } = this.view;
+    const far = dist - WALL;
+    const high = (y: number) => ((1 - sy - ((y - lift) * fy) / far) / 2) * h;
+    const r = (RADIUS * fx * w) / far / 2;
+    return { x: ((1 + sx) / 2) * w, y: high(GROUND), r, s: high(GROUND) - high(SPRING) };
   }
 
   /* ---------- the loop ---------- */
@@ -674,6 +692,7 @@ export class Hero implements Scene {
   }
   private advance(dt: number) {
     this.time += this.still ? 0 : dt;
+    if (this.hold < APPEAR && this.hold + dt >= APPEAR) this.events.onShown();
     this.hold += dt;
     /* The arch follows the scroll in both directions. A wheel moves in steps, so it is eased. */
     const wanted = this.still || this.busy ? 1 : this.wanted;
@@ -740,7 +759,7 @@ export class Hero implements Scene {
     // The light comes on as the arch closes, and goes out with it on the way back.
     const lamp = clamp(this.lamp.x, 0, 1.2) * step(0.5, 0.84, this.build);
     const [left, right] = this.edges();
-    const appear = this.still ? 1 : step(0, 1.5, this.hold);
+    const appear = this.still ? 1 : step(0, APPEAR, this.hold);
     const dim = clamp(this.dim.x);
     const far = view.dist - BACK;
     const door = [

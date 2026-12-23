@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-page="install">
+  <head>
+    <meta charset="utf-8" />
+    <title>Install · Tupa</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Tell your AI to set up Tupa. It is free and open source, and lives on your computer, a NAS, Cloudflare or AWS."
+    />
+    <link rel="canonical" href="https://tupa.one/install" />
+    <meta property="og:title" content="Install · Tupa" />
+    <meta
+      property="og:description"
+      content="Tell your AI to set up Tupa. It is free and open source, and lives on your computer, a NAS, Cloudflare or AWS."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:url" content="https://tupa.one/install" />
+    <meta property="og:image" content="https://tupa.one/preview.jpg" />
+    <link rel="icon" href="./tupa.svg" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="preload" href="/src/fonts/latin.woff2" as="font" type="font/woff2" crossorigin />
+    <script src="./language.js"></script>
+    <!-- Someone who comes from another page keeps seeing that one until this one is read. -->
+    <link rel="expect" href="#root" blocking="render" />
+    <style>
+      @view-transition {
+        navigation: auto;
+      }
+    </style>
+    <script src="./arrive.js"></script>
+  </head>
+  <body>
+    <div id="root"><!--page--></div>
+    <script type="module" src="/src/pages/main.tsx"></script>
+  </body>
+</html>

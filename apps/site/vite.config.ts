@@ -6,7 +6,16 @@ import { apps } from './src/apps/plugin';
 import { markdown } from './src/docs/markdown';
 import type * as Write from './src/pages/write';
 
-const PAGES = ['apps', 'docs', 'support', 'privacy', 'terms', 'i', '404'] satisfies PageName[];
+const PAGES = [
+  'apps',
+  'install',
+  'docs',
+  'support',
+  'privacy',
+  'terms',
+  'i',
+  '404',
+] satisfies PageName[];
 const file = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 /** One built page becomes the start page of the docs and a file for each of the others. */
@@ -59,7 +68,9 @@ const written = (): Plugin => {
     transformIndexHtml: {
       order: 'post',
       handler(html, { filename }) {
-        const page = PAGES.find((name) => filename.endsWith(`/${name}.html`));
+        const page = (['index', ...PAGES] as const).find((name) =>
+          filename.endsWith(`/${name}.html`),
+        );
         // The docs are written below, each page into a file of its own.
         if (!page || page === 'docs') return html;
         return html.replace('<!--page-->', () => writer.write(page));
@@ -68,10 +79,6 @@ const written = (): Plugin => {
     generateBundle: {
       order: 'post',
       handler(_, bundle) {
-        // This one is shown at any address, also inside folders that do not exist.
-        const lost = bundle['404.html'];
-        if (mode !== 'preview' && lost?.type === 'asset')
-          lost.source = String(lost.source).replaceAll('"./', '"/');
         // Written before the pictures got their names in the build.
         const names = new Map<string, string>(
           Object.values(bundle).flatMap((built) =>
@@ -86,6 +93,14 @@ const written = (): Plugin => {
             if (!name) throw Error(`${from} is not in the build.`);
             return name;
           });
+        for (const page of ['index', ...PAGES]) {
+          const built = bundle[`${page}.html`];
+          if (built?.type === 'asset') built.source = named(String(built.source));
+        }
+        // This one is shown at any address, also inside folders that do not exist.
+        const lost = bundle['404.html'];
+        if (mode !== 'preview' && lost?.type === 'asset')
+          lost.source = String(lost.source).replaceAll('"./', '"/');
         const docs = writer.writeDocs(named);
         writeDocs(bundle, docs, (fileName, source) =>
           this.emitFile({ type: 'asset', fileName, source }),

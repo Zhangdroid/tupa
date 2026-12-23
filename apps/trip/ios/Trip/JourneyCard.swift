@@ -11,6 +11,7 @@ struct JourneyCard: View {
   /// It is on now or comes next, so it has the light and says how long it takes.
   var focus = false
   let open: () -> Void
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     let (from, to) = stop.ends
@@ -22,27 +23,28 @@ struct JourneyCard: View {
     Button(action: open) {
       VStack(spacing: 0) {
         if focus { FocusLine(stop: stop, now: now).padding([.horizontal, .top], 18) }
-        HStack(spacing: 10) {
-          end(
-            from, stop.anytime ? t("trip.anytime") : clock(stop.start, stop.timeZone),
-            alignment: .leading)
-          VStack(spacing: 2) {
-            Track(kind: stop.kind, gone: gone)
-            if minutes > 0 {
-              Text(formats.duration(minutes: minutes))
-                .font(tupaFont(13, relativeTo: .caption)).fixedSize()
-            }
+        // Large times do not fit beside each other, so they go below each other.
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: 10) {
+            leaving(from)
+            VStack(spacing: 2) { way(minutes) }.padding(.top, 8)
+            arriving(to, alignment: .trailing)
           }
-          .padding(.top, 8)
-          end(
-            to ?? stop.place ?? "", stop.end.map { clock($0, stop.endTimeZone) },
-            later: stop.endDay.map { $0 != stop.day } ?? false, alignment: .trailing)
+          VStack(alignment: .leading, spacing: 12) {
+            leaving(from)
+            VStack(alignment: .leading, spacing: 4) { way(minutes) }
+            arriving(to, alignment: .leading)
+          }
         }
         .padding(18)
         if !more.isEmpty || stop.details.status == .booked {
-          HStack(spacing: 12) {
+          let foot =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 12))
+          foot {
             Text(more.joined(separator: " · ")).multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
+              .frame(maxWidth: .infinity, alignment: .leading)
             StatusMark(status: stop.details.status).fontWeight(.semibold).fixedSize()
           }
           .font(tupaFont(14, relativeTo: .footnote))
@@ -65,6 +67,24 @@ struct JourneyCard: View {
     return now.timeIntervalSince(stop.start) / max(1, end.timeIntervalSince(stop.start))
   }
 
+  private func leaving(_ from: String) -> some View {
+    end(
+      from, stop.anytime ? t("trip.anytime") : clock(stop.start, stop.timeZone),
+      alignment: .leading)
+  }
+  private func arriving(_ to: String?, alignment: HorizontalAlignment) -> some View {
+    end(
+      to ?? stop.place ?? "", stop.end.map { clock($0, stop.endTimeZone) },
+      later: stop.endDay.map { $0 != stop.day } ?? false, alignment: alignment)
+  }
+  @ViewBuilder private func way(_ minutes: Int) -> some View {
+    Track(kind: stop.kind, gone: gone)
+    if minutes > 0 {
+      Text(formats.duration(minutes: minutes))
+        .font(tupaFont(13, relativeTo: .caption)).fixedSize()
+    }
+  }
+
   private func clock(_ date: Date, _ zone: TimeZone) -> String {
     formats.clock(date.clock(in: zone))
   }
@@ -72,7 +92,10 @@ struct JourneyCard: View {
     _ place: String, _ time: String?, later: Bool = false, alignment: HorizontalAlignment
   ) -> some View {
     VStack(alignment: alignment, spacing: 4) {
-      PlaceName(name: place, alignment: alignment)
+      // A long name gets smaller, so only the times decide what fits.
+      PlaceName(name: place, alignment: alignment).frame(
+        minWidth: 0, idealWidth: 0, maxWidth: .infinity,
+        alignment: Alignment(horizontal: alignment, vertical: .center))
       if let time {
         HStack(alignment: .top, spacing: 2) {
           Text(time).monospacedDigit()

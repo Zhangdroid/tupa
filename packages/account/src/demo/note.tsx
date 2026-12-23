@@ -39,7 +39,7 @@ export const DemoNote = ({ language }: { language: string }) => {
           <p>{text.body}</p>
           <Section>
             <Row label={text.own} detail={text.ownHint}>
-              <Button variant="primary" href="https://tupa.one/docs/install">
+              <Button variant="primary" href="https://tupa.one/install">
                 {text.ownAction}
               </Button>
             </Row>

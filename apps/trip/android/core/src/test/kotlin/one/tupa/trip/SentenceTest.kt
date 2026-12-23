@@ -12,6 +12,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import one.tupa.records.tupaJson
@@ -60,45 +61,45 @@ class SentenceTest {
     assertNull(readSentence("  ", context))
     assertEquals(day("2027-05-04"), assertIs<Draft.Plan>(readSentence("4/5 Museum", context)).stop.day)
   }
-
-  /** The draft with the names of the web app. */
-  private fun fields(draft: Draft): JsonElement {
-    fun plan(form: String, stop: StopDraft) =
-      mapOf(
-        "form" to text(form),
-        "title" to text(stop.title),
-        "kind" to text(stop.kind.id),
-        "day" to text(stop.day),
-        "time" to text(stop.time),
-        "endTime" to text(stop.endTime),
-        "nights" to stop.nights?.let(::JsonPrimitive),
-        "place" to text(stop.place),
-        "number" to text(stop.number),
-        "price" to stop.price?.let { json(it) },
-        "people" to stop.people?.let { json(it) },
-        "status" to text(stop.status?.id),
-      )
-    val found =
-      when (draft) {
-        is Draft.Plan -> plan("stop", draft.stop)
-        is Draft.Idea -> plan("idea", draft.stop)
-        is Draft.Cost ->
-          mapOf(
-            "form" to text("expense"),
-            "title" to text(draft.expense.title),
-            "price" to json(draft.expense.price),
-            "day" to text(draft.expense.day),
-            "payer" to text(draft.expense.payer),
-            "sharedBy" to draft.expense.sharedBy?.let { json(it) },
-          )
-      }
-    return kotlinx.serialization.json.JsonObject(
-      found.mapNotNull { (key, value) -> value?.takeIf { it != JsonNull }?.let { key to it } }.toMap()
-    )
-  }
-
-  private fun text(value: Any?): JsonElement? = value?.let { JsonPrimitive(it.toString()) }
 }
+
+/** The draft with the names of the web app. */
+internal fun fields(draft: Draft): JsonElement {
+  fun plan(form: String, stop: StopDraft) =
+    mapOf(
+      "form" to text(form),
+      "title" to text(stop.title),
+      "kind" to text(stop.kind.id),
+      "day" to text(stop.day),
+      "time" to text(stop.time),
+      "endTime" to text(stop.endTime),
+      "nights" to stop.nights?.let(::JsonPrimitive),
+      "place" to text(stop.place),
+      "number" to text(stop.number),
+      "price" to stop.price?.let { json(it) },
+      "people" to stop.people?.let { json(it) },
+      "status" to text(stop.status?.id),
+    )
+  val found =
+    when (draft) {
+      is Draft.Plan -> plan("stop", draft.stop)
+      is Draft.Idea -> plan("idea", draft.stop)
+      is Draft.Cost ->
+        mapOf(
+          "form" to text("expense"),
+          "title" to text(draft.expense.title),
+          "price" to json(draft.expense.price),
+          "day" to text(draft.expense.day),
+          "payer" to text(draft.expense.payer),
+          "sharedBy" to draft.expense.sharedBy?.let { json(it) },
+        )
+    }
+  return JsonObject(
+    found.mapNotNull { (key, value) -> value?.takeIf { it != JsonNull }?.let { key to it } }.toMap()
+  )
+}
+
+private fun text(value: Any?): JsonElement? = value?.let { JsonPrimitive(it.toString()) }
 
 /** The same cases as `Tests/FillTests.swift`. */
 class FillTest {

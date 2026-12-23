@@ -7,17 +7,17 @@
 
 # Tupa
 
-**Your personal cloud. One private memory for all your apps and your AI, on a server you own.**
+**One place you own, for all your apps and your AI. Open source, on your own server.**
 
 [Website](https://tupa.one) · [Docs](https://tupa.one/docs) · [Demo](https://demo.tupa.one) · [Developers](https://dev.tupa.one)
 
-<img src="docs/tupa.webp" alt="Photos, a boarding pass, a hotel email, a receipt and a bill flow as threads of light through a stone arch with a lit door: one private memory, on a server you own. On the other side are windows, one for each app. Trip is lit, and Photos, Mail and Money are still dark. An AI is asked: When can I check in? From 3 PM, found in your hotel’s email." width="100%">
+<img src="docs/tupa.webp" alt="Photos, a boarding pass, a hotel email, a receipt and a bill flow as threads of light through a stone arch with a lit door: one place you own, on your computer, a NAS or Cloudflare. On the other side are windows, one for each app. Trip is lit, and Photos, Mail and Money are still dark. An AI is asked: When can I check in? From 3 PM, found in your hotel’s email." width="100%">
 
 <br>
 
 </div>
 
-Your life is spread over dozens of services. Each keeps its own piece, on its own server, for its own subscription, and none of them knows the others. Tupa turns that around. What you keep goes into one memory that belongs to you, and apps and AI come to it.
+Your life is spread over dozens of services. Each keeps its own piece, on its own server, for its own subscription, and none of them knows the others. Tupa turns that around. What you keep goes into one place that belongs to you, and apps and AI come to it.
 
 ## Install it with your agent
 
@@ -62,12 +62,12 @@ There is no subscription, no tracking and no feature behind a payment.
 
 Tupa is young, and the foundation comes first.
 
-|             | Works today                                                                                                              | Planned                                                              |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| **Server**  | Your computer (Mac, Windows or Linux)<br>A NAS or any machine with Docker<br>Cloudflare                                  | AWS, [ready to try](docs/operate/aws.md)<br>Other clouds             |
-| **Apps**    | Trip, for travel<br>Your data, to see and manage everything                                                              | Photos, mail, money, calendar and many more                          |
-| **Devices** | Any browser<br>iPhone, built from the source                                                                             | iPhone from the App Store<br>Android, [begun](docs/build/android.md) |
-| **AI**      | Claude, ChatGPT and other MCP clients<br>An assistant in the web apps, with Anthropic, OpenAI, DeepSeek or a local model | The assistant on iPhone                                              |
+|             | Works today                                                                                                              | Planned                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| **Server**  | Your computer (Mac, Windows or Linux)<br>A NAS or any machine with Docker<br>Cloudflare                                  | AWS, [ready to try](docs/operate/aws.md)<br>Other clouds          |
+| **Apps**    | Trip, for travel<br>Your data, to see and manage everything                                                              | Photos, mail, money, calendar and many more                       |
+| **Devices** | Any browser<br>iPhone, [Trip in the App Store](https://apps.apple.com/app/id6849414581)                                  | The main app on iPhone<br>Android, [begun](docs/build/android.md) |
+| **AI**      | Claude, ChatGPT and other MCP clients<br>An assistant in the web apps, with Anthropic, OpenAI, DeepSeek or a local model | The assistant on iPhone                                           |
 
 ## Build on it
 

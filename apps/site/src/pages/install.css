@@ -1,0 +1,155 @@
+/* The page Install: the letter for an AI first, then the places it can go to, and what follows. */
+.install {
+  padding-top: clamp(92px, 11vh, 132px);
+  padding-bottom: clamp(56px, 7vw, 104px);
+}
+.tell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: clamp(32px, 5vw, 80px);
+  align-items: center;
+}
+.tell h1 {
+  font-size: clamp(38px, 4.4vw, 62px);
+}
+.tell .t-lead {
+  max-width: 30em;
+  margin-top: 18px;
+  text-wrap: balance;
+}
+/* Paper stays paper at night. */
+.tell .letter {
+  margin-top: clamp(22px, 3vh, 34px);
+  color-scheme: only light;
+  color: var(--t-ink);
+}
+.tell .letter p {
+  /* Room for the longest letter, so that nothing moves when someone chooses a place. */
+  min-height: 68px;
+  font-size: clamp(18px, 1.4vw, 20px);
+}
+.free {
+  margin-top: 24px;
+  font-size: clamp(18px, 1.4vw, 20px);
+  color: var(--t-muted);
+}
+.free strong {
+  color: var(--t-ink);
+}
+.tell canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.12;
+  background: center / 100% 100% no-repeat;
+  touch-action: pan-y;
+}
+/* Smaller than the letter in everything, because nobody has to choose. */
+.where {
+  margin-top: clamp(28px, 4vh, 56px);
+  padding-top: 22px;
+  border-top: 1px solid var(--t-line);
+}
+.where header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+}
+.where header p {
+  color: var(--t-muted);
+}
+.where .places {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  /* The icons stand on the edge of the title, and the light of a place goes over it. */
+  margin: 16px -12px 0;
+}
+.where .places label {
+  grid-template-columns: 40px 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 2px 14px;
+  padding: 12px;
+  border-radius: 20px;
+  color: var(--t-ink);
+  transition: background 0.35s;
+}
+.where .places [data-on] {
+  background: var(--t-surface-soft);
+}
+.where .places label::before {
+  display: none;
+}
+.where .places .t-niche {
+  grid-row: 1 / 3;
+  align-self: start;
+  margin-top: 4px;
+  width: 40px;
+  height: 40px;
+}
+.where .places b {
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+.where .places small {
+  margin-top: 1px;
+  font-size: 15px;
+}
+.where .places .paid {
+  grid-column: 2;
+  margin: 0;
+}
+.install .steps {
+  margin-top: clamp(40px, 5vw, 72px);
+}
+.by-hand {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 40px;
+  margin-top: clamp(36px, 4vw, 60px);
+  padding-top: 26px;
+  border-top: 1px solid var(--t-line);
+}
+.by-hand a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentcolor 40%, transparent);
+  text-underline-offset: 4px;
+}
+.by-hand a:hover {
+  text-decoration-color: currentcolor;
+}
+
+@media (max-width: 1100px) {
+  .where .places {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 860px) {
+  .tell {
+    display: block;
+  }
+  .tell canvas {
+    max-width: 480px;
+    margin: 12px auto 0;
+  }
+}
+@media (max-width: 700px) {
+  .install {
+    padding-top: 100px;
+  }
+  .tell h1 {
+    font-size: clamp(33px, 9.6vw, 44px);
+  }
+  .tell .letter {
+    margin-top: 22px;
+  }
+  .where .places {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .where .places label {
+    padding-block: 9px;
+  }
+}
