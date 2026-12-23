@@ -1526,6 +1526,14 @@ summary.day-head::-webkit-details-marker {
   padding: 0;
   display: grid;
 }
+.ideas {
+  display: grid;
+  gap: 14px;
+}
+/* The shadow of a card is wider than the room that Grow keeps for it. */
+.t-grow:has(> div > .ideas) {
+  overflow: visible;
+}
 .idea.t-card {
   gap: 14px;
   padding: 12px 20px 12px 14px;

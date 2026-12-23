@@ -1,5 +1,5 @@
 import { getRouteApi, Link, Navigate, useLocation, useNavigate } from '@tanstack/react-router';
-import { Button, Icon } from '@tupa/controls';
+import { Button, Grow, Icon } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { HomePage } from '@tupa/app-web/home';
 import { Empty } from '@tupa/app-web/parts';
@@ -97,18 +97,20 @@ function Trips() {
         </div>
       )}
       {past.length > 0 && ahead.length > 0 && (
-        <details className="past">
-          <summary className="t-heading">
-            {t('home.past')}
-            <small className="t-num">{past.length}</small>
-            <Icon name="down" />
-          </summary>
-          <div>
-            {past.map((trip) => (
-              <Past key={trip.record.id} trip={trip} />
-            ))}
-          </div>
-        </details>
+        <Grow>
+          <details className="past">
+            <summary className="t-heading">
+              {t('home.past')}
+              <small className="t-num">{past.length}</small>
+              <Icon name="down" />
+            </summary>
+            <div>
+              {past.map((trip) => (
+                <Past key={trip.record.id} trip={trip} />
+              ))}
+            </div>
+          </details>
+        </Grow>
       )}
     </HomePage>
   );

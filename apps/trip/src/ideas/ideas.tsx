@@ -1,4 +1,4 @@
-import { Card, enterPart, Icon, leavePart, toast } from '@tupa/controls';
+import { Card, enterPart, Grow, Icon, leavePart, toast } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Empty } from '@tupa/app-web/parts';
 import { useRecords } from '@tupa/app-web/records';
@@ -36,16 +36,23 @@ export function Ideas({
         )}
       </Card>
     );
-  return trip.ideas.map((idea) => (
-    <Idea
-      key={idea.id}
-      trip={trip}
-      idea={idea}
-      open={opened === idea.id}
-      onToggle={() => setOpened(opened === idea.id ? undefined : idea.id)}
-      onEdit={() => onOpen(idea)}
-    />
-  ));
+  // When one goes to a day, the others glide together.
+  return (
+    <Grow>
+      <div className="ideas">
+        {trip.ideas.map((idea) => (
+          <Idea
+            key={idea.id}
+            trip={trip}
+            idea={idea}
+            open={opened === idea.id}
+            onToggle={() => setOpened(opened === idea.id ? undefined : idea.id)}
+            onEdit={() => onOpen(idea)}
+          />
+        ))}
+      </div>
+    </Grow>
+  );
 }
 
 function Idea({
