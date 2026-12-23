@@ -38,7 +38,7 @@ const HEADINGS = {
   "What's new": 'whatsNew',
   Description: 'description',
 };
-const EDITABLE = [
+export const EDITABLE = [
   'PREPARE_FOR_SUBMISSION',
   'DEVELOPER_REJECTED',
   'REJECTED',
@@ -139,12 +139,12 @@ async function status(api, app) {
 }
 
 /** Finds the version, or makes it. Never touches one that is live or with Apple. */
-export async function openVersion(api, app, name) {
+export async function openVersion(api, app, name, releaseType = 'MANUAL') {
   const all = await versionsOf(api, app);
   const found = all.find((version) => version.attributes.versionString === name);
   if (found && !EDITABLE.includes(stateOf(found)))
     throw Error(`Version ${name} is ${stateOf(found)}, so it can't be changed`);
-  const attributes = { versionString: name, releaseType: 'MANUAL' };
+  const attributes = { versionString: name, releaseType };
   if (found)
     return api('PATCH', `/v1/appStoreVersions/${found.id}`, {
       type: 'appStoreVersions',
@@ -224,10 +224,18 @@ export function pageOf({ subtitle: _, whatsNew, ...page }, isFirst, locale) {
   return { ...page, supportUrl: SUPPORT, marketingUrl: SITE, ...(!isFirst && { whatsNew }) };
 }
 
-async function fill(
+export async function fill(
   api,
   app,
-  { store, version: name, pictures, reviewer, 'contact-from': contactFrom },
+  {
+    store,
+    version: name,
+    pictures,
+    reviewer,
+    account: known,
+    releaseType,
+    'contact-from': contactFrom,
+  },
 ) {
   // Everything is read and checked before the first change.
   const texts = Object.fromEntries(
@@ -240,7 +248,7 @@ async function fill(
   );
   const notes = readFileSync(join(store, 'review-notes.txt'), 'utf8').trim();
   if (notes.length > 4000) throw Error('The notes for the reviewer are longer than 4000');
-  const account = reviewer && readReviewer(readFileSync(reviewer, 'utf8'));
+  const account = known ?? (reviewer && readReviewer(readFileSync(reviewer, 'utf8')));
   if (pictures)
     for (const locale of Object.keys(texts))
       if (!existsSync(join(pictures, pictureLanguage(locale))))
@@ -253,8 +261,10 @@ async function fill(
     text.subtitle,
     pageOf(text, isFirst, locale),
   ]);
-  const version = await openVersion(api, app, name);
-  console.log(`version ${name}: open, a person releases it`);
+  const version = await openVersion(api, app, name, releaseType);
+  console.log(
+    `version ${name}: open, ${releaseType === 'AFTER_APPROVAL' ? 'it releases itself' : 'a person releases it'} after the approval`,
+  );
 
   const infos = await api('GET', `/v1/apps/${app.id}/appInfos`);
   const info = infos.find((item) =>
@@ -320,14 +330,16 @@ async function fill(
   console.log(`reviewer: notes${account ? ' and account' : ''}`);
 }
 
-export async function submit(api, app, { version: name, build: number }) {
+export async function submit(api, app, { version: name, build: number, releaseType = 'MANUAL' }) {
   const version = (await versionsOf(api, app)).find(
     (item) => item.attributes.versionString === name,
   );
   if (!version || !EDITABLE.includes(stateOf(version)))
     throw Error(`Version ${name} is not ready to submit`);
-  if (version.attributes.releaseType !== 'MANUAL')
-    throw Error(`Version ${name} would release itself. Run fill first`);
+  if (version.attributes.releaseType !== releaseType)
+    throw Error(
+      `Version ${name} would ${releaseType === 'MANUAL' ? '' : 'not '}release itself. Run fill first`,
+    );
   const [build] = await api(
     'GET',
     `/v1/builds?filter[app]=${app.id}&filter[version]=${encodeURIComponent(number)}&filter[preReleaseVersion.version]=${encodeURIComponent(name)}`,

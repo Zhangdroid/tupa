@@ -4,8 +4,8 @@ import { randomInt } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { build } from 'esbuild';
 import { ownServer } from './release/own-server.mjs';
+import { renewTrips } from './release/trips.mjs';
 
 const { TUPA_ORIGIN: origin = 'https://review.tupa.one' } = process.env;
 const [action] = process.argv.slice(2);
@@ -46,22 +46,8 @@ const homeAccounts = () => {
 };
 
 async function prepare(people, path, files) {
-  const output = resolve('dist/reviewer.mjs');
-  await build({
-    entryPoints: ['scripts/release/reviewer.ts'],
-    outfile: output,
-    bundle: true,
-    platform: 'node',
-    format: 'esm',
-    target: 'node24',
-    logLevel: 'warning',
-  });
-  const { prepare: fill } = await import(output);
   const { TUPA_BOOTSTRAP: bootstrap } = JSON.parse(readFileSync(secrets, 'utf8'));
-  // A trip of a week starts today, so it is still under way when the review comes days later.
-  const tomorrow = new Date(Date.now() + 86_400_000);
-  const trips = await fill(origin, bootstrap, people, tomorrow, files);
-  console.log(`${origin} has these trips: ${trips.join(', ')}.`);
+  await renewTrips(origin, people, bootstrap, files);
   console.log(`The reviewer's email and password are in ${path}.`);
 }
 

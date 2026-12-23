@@ -18,8 +18,8 @@ interface Person {
  */
 export async function prepare(
   origin: string,
-  bootstrap: string,
-  { owner, reviewer }: { owner: Person; reviewer: Person },
+  bootstrap: string | undefined,
+  { owner, reviewer }: { owner?: Person; reviewer: Person },
   now: Date,
   /** The folder with the files of the examples. With it the account also gets photos, files and notes. */
   files?: string,
@@ -40,7 +40,10 @@ export async function prepare(
 
   const { open: waits, sandbox } = await open().setupState();
   if (sandbox) throw Error('Anyone who signs in to a sandbox can erase it. Use another server.');
+  const missing =
+    'An account is missing. Run node scripts/review.mjs trips where the server was made.';
   if (waits) {
+    if (!owner || !bootstrap) throw Error(missing);
     const { ticket } = await ask<{ ticket: string }>('setup', { bootstrap });
     await open().register(owner.email, owner.password, {
       name: owner.name,
@@ -57,6 +60,7 @@ export async function prepare(
     },
   );
   if (!known) {
+    if (!owner) throw Error(missing);
     const admin = open();
     await admin.login(owner.email, owner.password);
     const { token } = await ask<{ token: string }>(

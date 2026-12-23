@@ -2,6 +2,8 @@
 
 Every Tupa app looks the same in the store: a plain page, a few words, and a phone that stands on the wall of the house. The light is on in the first picture. This guide makes those pictures and lists what App Review asks of an app that needs its owner's server.
 
+From the second version on, [a tag releases the app](../operate/release-iphone.md). The steps below are for the first version, for new pictures, and for a release by hand.
+
 ## Make the pictures
 
 1. Write the words in `apps/<app>/store/pictures.json`. [Trip](../../apps/trip/store/pictures.json) is the example. Give each picture two short lines and put the main words between asterisks. Say only what the app does today.

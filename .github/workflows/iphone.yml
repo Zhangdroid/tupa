@@ -1,0 +1,101 @@
+# Builds, signs and submits an iPhone app when someone pushes a tag like trip-ios-v2.0.1. A tag that ends
+# in -test stops before the upload. The guide is docs/operate/release-iphone.md.
+# The secrets are in the environment `app-store`, which only such a tag can read.
+name: iPhone
+
+on:
+  push:
+    tags: ['*-ios-v*']
+
+permissions:
+  contents: read
+
+# One release at a time, so that two never take the same build number.
+concurrency:
+  group: iphone
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  plan:
+    name: Read the tag and wait for the checks
+    if: github.repository == 'Zhangdroid/tupa'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      test: ${{ steps.plan.outputs.test }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - id: plan
+        run: node scripts/release/ios.mjs plan "$TAG"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # It installs no package from npm: everything the apps need is in the repository.
+  build:
+    name: Build, sign and upload
+    needs: plan
+    # A standard runner, which costs nothing in a public repository.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    environment:
+      name: app-store
+      deployment: false
+    env:
+      # The version that Trip 2.0 was built with. A newer one can change how an app looks.
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app
+    outputs:
+      build: ${{ steps.build.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - id: build
+        run: node scripts/release/ios.mjs build "$TAG"
+        env:
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER: ${{ secrets.ASC_ISSUER }}
+          IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+
+  # Apart from the build, so that it can run again without another upload.
+  submit:
+    name: Submit for review
+    needs: [plan, build]
+    if: needs.plan.outputs.test == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment:
+      name: app-store
+      deployment: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@5ef9acc4995a418c8dec961f84c08261e79c1012 # v1.23.1
+        with:
+          node-version-file: .nvmrc
+          cache: false
+      - run: node scripts/release/ios.mjs submit "$TAG" "$BUILD"
+        env:
+          BUILD: ${{ needs.build.outputs.build }}
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER: ${{ secrets.ASC_ISSUER }}

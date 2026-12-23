@@ -68,6 +68,8 @@ await test('a new version waits for a person after the approval', async () => {
   const { api, changes } = store();
   await openVersion(api, app, '2.0');
   assert.equal(changes[0][2].attributes.releaseType, 'MANUAL');
+  await openVersion(api, app, '2.0', 'AFTER_APPROVAL');
+  assert.equal(changes[1][2].attributes.releaseType, 'AFTER_APPROVAL');
 });
 
 await test('a live version is never changed', async () => {

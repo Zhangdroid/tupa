@@ -13,6 +13,7 @@ New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.
 - [Keep files at another service](operate/file-stores.md), such as Backblaze B2
 - [Show a public demo](operate/demo.md)
 - [Release the websites](operate/release.md), which a push to `main` does by itself
+- [Release an iPhone app](operate/release-iphone.md) with a tag
 - [Reach a home NAS remotely](operate/cloud-nas.md)
 - [Back up, restore and upgrade](operate/recovery.md)
 - [Rehearse an upgrade and monitor a host](operate/upgrade-rehearsal.md)

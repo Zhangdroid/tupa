@@ -15,6 +15,7 @@ Run these from the repository root. Most have a shorter `pnpm` alias in [package
 | `review.mjs`       | Deploy the server for reviewers of the App Store and renew its example trips    |
 | `site.mjs`         | Run or deploy the website, tupa.one                                             |
 | `release.mjs`      | Bring every site up to date. [release](release) says which files belong to it.  |
+| `release/ios.mjs`  | Release an iPhone app from a tag, on GitHub                                     |
 | `tupa.mjs`         | Reach the operator tools from one command. Run it with `--help`.                |
 | [ops](ops)         | Look after an installation: backup, recovery, export, diagnostics and upgrades  |
 | [verify](verify)   | Test a build end to end on disposable data, and measure performance             |
