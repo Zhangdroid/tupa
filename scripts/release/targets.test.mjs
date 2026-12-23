@@ -8,7 +8,7 @@ const changed = (...files) =>
     .filter(([, target]) => !target.byName && affects(target, files))
     .map(([name]) => name);
 
-test('A change reaches the sites that show it', () => {
+void test('A change reaches the sites that show it', () => {
   assert.deepEqual(changed('apps/site/src/content.ts'), ['site']);
   assert.deepEqual(changed('docs/operate/agent-setup.md'), ['site']);
   assert.deepEqual(changed('apps/trip/src/start.tsx'), ['demo', 'sandbox']);
@@ -20,7 +20,7 @@ test('A change reaches the sites that show it', () => {
   assert.deepEqual(changed('pnpm-lock.yaml'), ['site', 'demo', 'sandbox']);
 });
 
-test('Guides, tests and the apps for phones reach none', () => {
+void test('Guides, tests and the apps for phones reach none', () => {
   assert.deepEqual(
     changed(
       ...['README.md', 'docs/README.md', 'conformance/v1/README.md', '.github/workflows/ci.yml'],
@@ -31,7 +31,7 @@ test('Guides, tests and the apps for phones reach none', () => {
   );
 });
 
-test('The server with real records goes out only by its name', () => {
+void test('The server with real records goes out only by its name', () => {
   assert.deepEqual(
     Object.keys(targets).filter((name) => targets[name].byName),
     ['my'],
@@ -39,7 +39,7 @@ test('The server with real records goes out only by its name', () => {
   assert.equal(targets.my.worker, 'tupa-cloud-dev');
 });
 
-test('A deployment remembers its commit, and a rollback forgets it', () => {
+void test('A deployment remembers its commit, and a rollback forgets it', () => {
   const commit = 'a'.repeat(40);
   assert.equal(commitIn(note(commit)[1]), commit);
   assert.equal(commitIn('Went back from aaaaaaa'), undefined);
