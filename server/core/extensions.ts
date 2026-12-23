@@ -66,8 +66,11 @@ export function services(
     if (extensions.objects && external) throw Error('conflicting_object_drivers');
     const objects = external ? s3(env) : (extensions.objects ?? defaults.objects)();
     try {
+      const connected = connectStorage(metadata, objects);
       return {
-        ...connectStorage(metadata, objects),
+        ...connected,
+        // A quota that the operator chose holds for everyone.
+        fileLimit: policy?.initialQuotaBytes === undefined ? connected.fileLimit : undefined,
         initialQuotaBytes,
         models,
         catalog,

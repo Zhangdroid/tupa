@@ -23,11 +23,6 @@ interface Env extends ModelEnv, MemoryEnv, StorageEnv, WorldEnv {
   TUPA_BOOTSTRAP?: string;
   TUPA_SANDBOX?: string;
 }
-/**
- * What the free plan covers, for one database and for all files of the account.
- * https://developers.cloudflare.com/d1/platform/limits/ and https://developers.cloudflare.com/r2/pricing/
- */
-const cloudflare = { place: 'cloudflare', included: { records: 500e6, files: 10e9 } };
 export function createWorker(configure?: (env: Env) => Extensions) {
   const apps = new WeakMap<Env, ReturnType<typeof createApp>>();
   function platform(env: Env) {
@@ -46,7 +41,7 @@ export function createWorker(configure?: (env: Env) => Extensions) {
     );
     return {
       ...parts,
-      host: cloudflare,
+      host: { place: 'cloudflare' },
       smallModel: env.AI && workersAI(env.AI, parts.db, env.TUPA_CLOUDFLARE_AI_DAILY),
       registration: 'closed' as const,
       passwordIterations: 100000,

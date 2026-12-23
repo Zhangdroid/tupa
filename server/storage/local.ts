@@ -3,7 +3,7 @@ import { connectStorage, type MetadataAdapter, type ObjectAdapter } from './cont
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { constants, mkdirSync, readdirSync, readFileSync } from 'node:fs';
-import { open, readFile, writeFile, unlink, mkdir, rename } from 'node:fs/promises';
+import { open, readFile, statfs, writeFile, unlink, mkdir, rename } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { random, type DB, type Storage, type Arg } from '../core/platform';
 
@@ -204,7 +204,16 @@ export function localFiles(root: string): ObjectAdapter {
       await remove(file + '.assembling');
     },
   };
-  return { protocol: 'tupa.objects.v1', storage };
+  return {
+    protocol: 'tupa.objects.v1',
+    async limit(stored) {
+      const { bavail, blocks, bsize } = await statfs(root);
+      // The database, its backups and the system need room to go on.
+      const spare = Math.min(2e9, (blocks * bsize) / 20);
+      return stored + bavail * bsize - spare;
+    },
+    storage,
+  };
 }
 export function local(root: string, migrations: string) {
   return connectStorage(sqliteDatabase(root, migrations), localFiles(root));
