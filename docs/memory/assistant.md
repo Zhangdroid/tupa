@@ -63,6 +63,8 @@ An app sends the words, what the fields mean and a JSON schema, and gets an obje
 
 Fill in what the app can read by itself first, because a model takes a few seconds. Then check every field of the answer. [understand.ts](../../apps/trip/src/core/understand.ts) in Trip is the example. The words and the answer are neither saved nor logged.
 
+On an iPhone, `Understanding` in [TupaUnderstanding](../../packages/app-apple/Sources/TupaUnderstanding) does the same. There the model of Apple Intelligence comes after the person's own model and before those of the server, and the words then stay on the iPhone. It has not been measured yet. The settings of the app say who reads.
+
 A test with 67 sentences about trips, mostly Chinese and English. The first two readers ran on four CPU cores without a graphics card:
 
 | Reader                               | Everything right | Time  |

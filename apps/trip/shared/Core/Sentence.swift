@@ -128,7 +128,7 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
 
 // MARK: - Words
 
-private struct Words: Decodable {
+struct Words: Decodable {
   let today, tonight, tomorrow, dayAfter, yesterday: [String]
   let weekdays, months: [[String]]
   let morning, afternoon, evening, noon, midnight, nights: [String]
@@ -137,7 +137,7 @@ private struct Words: Decodable {
   let late, paid, maybe, booked, each, with, and, at, filler, loose, leading: [String]
   let currencies: [String: [String]]
 }
-private let words: Words = decodeResource("words")
+let words: Words = decodeResource("words")
 
 /// Stands where something was understood and taken out.
 private let gap = "\u{1}"
@@ -151,7 +151,7 @@ private func longestFirst(_ list: [String]) -> [String] {
   list.sorted { ($0.utf16.count, $1) > ($1.utf16.count, $0) }
 }
 /// Any of these words. A word in Latin letters stands alone, others can touch their neighbors.
-private func anyOf(_ list: [String]) -> String {
+func anyOf(_ list: [String]) -> String {
   let found = longestFirst(list).map { word in
     (isLatin(word.first!) ? "(?<!\\p{L})" : "") + escape(word)
       + (isLatin(word.last!) ? "(?!\\p{L})" : "")
@@ -174,7 +174,7 @@ private func count(_ text: String) -> Int? {
   return (parts[0].isEmpty ? 1 : digit(parts[0]) ?? 0) * 10 + (digit(parts[1]) ?? 0)
 }
 
-private struct Pattern {
+struct Pattern {
   typealias Groups = [String?]
   private static let made = Mutex<[String: NSRegularExpression]>([:])
   private let expression: NSRegularExpression

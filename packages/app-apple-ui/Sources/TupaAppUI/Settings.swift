@@ -5,21 +5,26 @@
   import TupaRecords
   import TupaTokens
   import TupaUI
+  import TupaUnderstanding
 
   /// The settings of every app, in a sheet: the person, what this app adds, their preferences, sync,
   /// data and devices. Expects `follows` around the app and a `RecordStore` in the environment.
   public struct SettingsSheet<More: View>: View {
     let t: Messages
     let leaveSamples: (() -> Void)?
+    let understanding: Understanding?
     let more: More
 
     /// `leaveSamples` is set while the app shows samples. `more` holds a `SettingsCard` for each thing
-    /// of this app alone.
+    /// of this app alone. An app that reads sentences passes its `understanding`, so that people know
+    /// who reads them.
     public init(
       _ messages: Messages, leaveSamples: (() -> Void)? = nil,
+      understanding: Understanding? = nil,
       @ViewBuilder more: () -> More = { EmptyView() }
     ) {
       (t, self.leaveSamples, self.more) = (messages, leaveSamples, more())
+      self.understanding = understanding
     }
 
     public var body: some View {
@@ -40,6 +45,9 @@
           }
           more
           PreferencesSection()
+          if let reader = understanding?.reader {
+            SettingsCard(t("settings.reads.title"), detail: readBy(reader)) { EmptyView() }
+          }
           if leaveSamples == nil {
             SyncSection(t: t)
             // What people need once in a while takes one line each. Signing out is always in view.
@@ -60,6 +68,14 @@
       )
       .font(tupaFont(17)).foregroundStyle(.ink).tint(.ink)
       .glassSheet()
+    }
+
+    private func readBy(_ reader: Understanding.Reader) -> String {
+      switch reader {
+      case .device: t("settings.reads.device")
+      case .person(let host?), .server(let host?): t("settings.reads.host", ["host": host])
+      case .person(nil), .server(nil): t("settings.reads.server")
+      }
     }
   }
 

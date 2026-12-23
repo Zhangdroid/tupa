@@ -68,6 +68,25 @@ export async function understandingOf(
 }
 
 type Asked = z.output<typeof understandInput>;
+/**
+ * A model writes the fields in the order it is given, and does better when a day comes before what
+ * follows from it. JSON from an iPhone has no order, so `required` says what it is.
+ */
+function inOrder(input: Asked): Asked {
+  const { properties, required } = input.schema;
+  if (!isObject(properties) || !Array.isArray(required)) return input;
+  const sorted = (value: Record<string, z.core.util.JSONType>) => {
+    const names = new Set([...required.map(String), ...Object.keys(value)]);
+    return Object.fromEntries(
+      [...names].flatMap((name) => (Object.hasOwn(value, name) ? [[name, value[name]!]] : [])),
+    );
+  };
+  return {
+    ...input,
+    schema: { ...input.schema, properties: sorted(properties) },
+    examples: input.examples.map(({ text, value }) => ({ text, value: sorted(value) })),
+  };
+}
 const conversation = ({ text, examples }: Asked) => [
   ...examples.flatMap((example) => [
     { role: 'user' as const, content: example.text },
@@ -147,7 +166,7 @@ export async function understand(
   raw: UnderstandInput,
   leaves: AbortSignal,
 ): Promise<UnderstandOutput> {
-  const input = understandInput.parse(raw);
+  const input = inOrder(understandInput.parse(raw));
   const choice = await readChoice(platform, user);
   const own = usable(choice) ? choice : undefined;
   if (!own && !local(platform) && !platform.smallModel) throw new Failure(409, 'understanding_off');

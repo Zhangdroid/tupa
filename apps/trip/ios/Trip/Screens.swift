@@ -172,7 +172,10 @@ private struct Zoom: ViewModifier {
 struct TripSettings: View {
   @Environment(Session.self) private var session
   var body: some View {
-    SettingsSheet(t, leaveSamples: session.isDemo ? { session.close() } : nil) {
+    SettingsSheet(
+      t, leaveSamples: session.isDemo ? { session.close() } : nil,
+      understanding: session.understanding
+    ) {
       SightsSection()
       EarlierSection()
     }
