@@ -165,6 +165,71 @@ async function story() {
   await page.close();
 }
 
+/** The part that says what Tupa is follows the scroll both ways, and stands complete without motion. */
+async function what() {
+  const things = ['.phone', '.small-house', 'li:last-child .phone'];
+  const at = (page, part) =>
+    page.evaluate((part) => {
+      const section = document.querySelector('#what');
+      const room = section.offsetHeight - section.firstElementChild.offsetHeight;
+      const { top } = section.getBoundingClientRect();
+      scrollTo({ top: top + scrollY + room * part, behavior: 'instant' });
+    }, part);
+  const seen = (page) =>
+    page.evaluate(
+      (things) =>
+        things.map((one) => getComputedStyle(document.querySelector(`#what ${one}`)).opacity > 0.9),
+      things,
+    );
+  for (const viewport of [
+    { width: 1000, height: 640 },
+    { width: 390, height: 700 },
+  ]) {
+    const where = `what Tupa is, ${viewport.width} wide`;
+    const page = await browser.newPage({ viewport });
+    page.on('pageerror', (error) => problems.push(`${where}: ${error.message}`));
+    page.on('console', (one) => {
+      if (one.type() === 'error') problems.push(`${where}: ${one.text()}`);
+    });
+    await page.goto(`${origin}/#what`);
+    await page.waitForSelector('#what[data-story]');
+    for (const [part, wanted] of [
+      [0, [true, false, false]],
+      [0.57, [true, true, false]],
+      [1, [true, true, true]],
+      [0, [true, false, false]],
+    ]) {
+      await at(page, part);
+      const isRight = async () => String(await seen(page)) === String(wanted);
+      for (let tries = 0; tries < 60 && !(await isRight()); tries++) await page.waitForTimeout(250);
+      if (!(await isRight()))
+        problems.push(`${where}: at ${part} it shows ${await seen(page)}, not ${wanted}`);
+      // Whatever is said has to stay clear of the navigation.
+      const [words, nav] = await page.evaluate(() => [
+        [...document.querySelectorAll('#what li > div')]
+          .filter((one) => getComputedStyle(one).opacity > 0.5)
+          .map((one) => one.getBoundingClientRect().bottom),
+        document.querySelector('.t-dock').getBoundingClientRect().top,
+      ]);
+      const end = nav > viewport.height / 2 ? nav : viewport.height;
+      if (words.some((bottom) => bottom > end + 1))
+        problems.push(`${where}: at ${part} its words end below ${end}`);
+    }
+    const lines = await page.evaluate(() => {
+      const title = document.querySelector('#what h2');
+      return title.offsetHeight / parseFloat(getComputedStyle(title).lineHeight);
+    });
+    if (lines > 2.2) problems.push(`${where}: its headline takes ${lines.toFixed(1)} lines`);
+    await page.close();
+  }
+  const calm = await browser.newPage({ reducedMotion: 'reduce' });
+  await calm.goto(`${origin}/#what`);
+  await calm.waitForTimeout(500);
+  if ((await seen(calm)).includes(false))
+    problems.push('what Tupa is: not complete without motion');
+  await calm.close();
+}
+
 /** Someone who does nothing is taken to the second screen, and whoever does something is not. */
 async function lead(press) {
   const page = await browser.newPage({ viewport: { width: 700, height: 420 } });
@@ -304,6 +369,7 @@ async function rooms() {
 
 try {
   await story();
+  await what();
   await lead(false);
   await lead(true);
   await turns();

@@ -7,15 +7,20 @@
  *   node apps/site/scripts/shots.mjs trip setup   only these groups
  *   pnpm fix
  *
+ * The group `story` takes the two films of the home page and needs ffmpeg.
+ *
  * Everything in them is made up. Trip comes from the public demo. What needs a server comes from a
  * new one that starts for this and is erased afterwards. Run it from the root of the repository,
  * again whenever a screen has changed. Photos load from Unsplash, so it needs a connection.
  */
+import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { registerHooks } from 'node:module';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { findBrowser } from '../../../scripts/verify/browser.mjs';
 import { serveApps, startServer } from '../../../scripts/verify/serve.mjs';
@@ -237,6 +242,20 @@ const addExamples = async (page, examples) => {
   await page.unroute('**/v1/auth/setup', asTest);
 };
 
+/** Someone adds a plan, and the assistant answers with it. The films of the home page. */
+const STORY = {
+  en: {
+    plan: 'Coffee tomorrow at 3 pm',
+    ask: 'What are we doing tomorrow afternoon?',
+    answer:
+      'Coffee at 3:00 PM. You are free from 1:30 PM, and the tea ceremony is not until 7:00 PM.',
+  },
+  zh: {
+    plan: '明天下午三点喝咖啡',
+    ask: '明天下午有什么安排？',
+    answer: '下午三点喝咖啡。一点半吃完汤豆腐就有空，茶道体验要到晚上七点。',
+  },
+};
 const SAID = {
   en: {
     ask: 'It will rain on our last day. Any idea?',
@@ -259,9 +278,11 @@ const startModel = () =>
   new Promise((done, fail) => {
     const answer = ({ messages }) => {
       const said = SAID[JSON.stringify(messages).includes(SAID.zh.ask) ? 'zh' : 'en'];
+      const story = Object.values(STORY).find(({ ask }) => JSON.stringify(messages).includes(ask));
       const results = messages.filter(({ role }) => role === 'tool').map(({ content }) => content);
       const call = (name, args) => ({ tool_calls: [{ function: { name, arguments: args } }] });
       if (!results.length) return call('list_trips', {});
+      if (story) return { content: story.answer };
       const trips = JSON.parse(results[0]).trips;
       const { id, endDay } = trips.find(({ title }) => /Kyoto|京都/.test(title));
       return results.length > 1
@@ -285,6 +306,75 @@ const startModel = () =>
       done({ address: `http://127.0.0.1:${server.address().port}`, close: () => server.close() }),
     );
   });
+
+/** Lets the assistant of this server use the model that stands in. */
+const useModel = async (page, model, talk, onOpen) => {
+  await page.goto(`${ADDRESS}/settings`);
+  const section = page.locator('.ts-section');
+  await section.getByRole('button').first().click();
+  await settle(page);
+  await onOpen?.(section);
+  await section.getByText(talk.providers.anthropic, { exact: true }).first().click();
+  await page.getByRole('option', { name: talk.providers.own }).click();
+  await section.getByLabel(talk.address).fill(model.address);
+  await button(section, talk.check).click();
+  await button(section, talk.done).waitFor();
+};
+
+/** Frames in a second of a film. */
+const FPS = 25;
+/**
+ * Films a page. `acts` are what happens after so many seconds, and the last one only ends the film. The clock
+ * of the page stands still between two frames, and so do its styles.
+ */
+const record = async (page, name, lang, acts) => {
+  const folder = `${tmpdir()}/tupa-film-${name}-${lang}`;
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder, { recursive: true });
+  const step = 1000 / FPS;
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 1000));
+  const left = [...acts];
+  for (let frame = 0; left.length; frame++) {
+    while (left[0]?.[0] <= frame / FPS) await left.shift()[1]?.();
+    await page.clock.runFor(step);
+    await page.evaluate((by) => {
+      for (const one of document.getAnimations()) {
+        // One that follows the scroll needs no clock.
+        if (one.timeline !== document.timeline) continue;
+        const { endTime } = one.effect.getComputedTiming();
+        const next = Number(one.currentTime ?? 0) + by;
+        if (next >= endTime) one.finish();
+        else {
+          if (one.playState !== 'paused') one.pause();
+          one.currentTime = next;
+        }
+      }
+    }, step);
+    await page.screenshot({
+      path: `${folder}/${String(frame).padStart(4, '0')}.jpg`,
+      ...{ type: 'jpeg', quality: 95 },
+    });
+  }
+  // The page shows how a film begins and ends while it does not play.
+  const films = fileURLToPath(new URL('../src/films', import.meta.url));
+  mkdirSync(films, { recursive: true });
+  const count = readdirSync(folder).length;
+  const ffmpeg = (...args) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args]);
+  const still = (frame, to) =>
+    ffmpeg(
+      ...['-i', `${folder}/${String(frame).padStart(4, '0')}.jpg`],
+      ...['-vf', 'scale=640:-1', '-quality', '86', `${films}/${to}`],
+    );
+  still(0, `${name}.first.${lang}.webp`);
+  still(count - 1, `${name}.${lang}.webp`);
+  ffmpeg(
+    ...['-framerate', String(FPS), '-i', `${folder}/%04d.jpg`],
+    ...['-vf', 'scale=640:1280:flags=lanczos,format=yuv420p', '-c:v', 'libx264'],
+    ...['-preset', 'veryslow', '-crf', '25', '-tune', 'animation', '-movflags', '+faststart'],
+    `${films}/${name}.${lang}.mp4`,
+  );
+  rmSync(folder, { recursive: true });
+};
 
 /** Runs with a server of its own that has an account, and with its owner signed in. */
 const withServer = (work) => async (lang) => {
@@ -556,23 +646,83 @@ const GROUPS = {
       marks: [behind.locator('.ta-row-ways').first()],
     });
   }),
+  /**
+   * The two films of the home page: someone adds a plan in Trip, and the assistant answers with it.
+   * The time of the page is stepped by hand, so every frame is sharp and nothing stutters.
+   */
+  story: withServer(async ({ context, page, lang, shared, trip, talk }) => {
+    const model = await startModel();
+    try {
+      await addExamples(page, shared.examples);
+      await page.setViewportSize(PHONE);
+      await useModel(page, model, talk);
+      const { plan, ask, answer } = STORY[lang];
+      await context.clock.install({ time: SPRING });
+      const film = async (name, open, acts) => {
+        const own = await context.newPage();
+        await own.setViewportSize(PHONE);
+        await own.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+        await own.goto(`${ADDRESS}/trip/`);
+        await open(own);
+        await record(own, name, lang, acts(own));
+        // All pages of a browser share one clock, and the next film needs it to run.
+        await own.clock.resume();
+        await own.close();
+      };
+      const enter = async (own) => {
+        await own.locator('a[href*="view=plan"]:not([href*="day="])').first().click();
+        await own.locator('.day[data-today]').waitFor();
+        await settle(own);
+        await own.waitForTimeout(2500);
+        await own
+          .locator('.day[data-today]')
+          .evaluate((day) => scrollBy(0, day.nextElementSibling.getBoundingClientRect().top - 76));
+        await settle(own);
+        await own.waitForTimeout(1500);
+      };
+      const letters = (own, text, from, pace) =>
+        [...text].map((letter, i) => [from + i * pace, () => own.keyboard.insertText(letter)]);
+      const pace = lang === 'zh' ? 0.11 : 0.055;
+      const typed = 1.15 + plan.length * pace;
+      await film('add', enter, (own) => [
+        [0.35, () => button(own, trip.nav.add ?? shared.nav.add).click({ noWaitAfter: true })],
+        ...letters(own, plan, 1.15, pace),
+        [
+          typed + 1.1,
+          () => own.locator('dialog[open] button').filter({ visible: true }).last().click(),
+        ],
+        [typed + 3.2],
+      ]);
+      const asked = 0.5 + ask.length * pace;
+      await film(
+        'ask',
+        async (own) => {
+          await own.locator('a[href*="view=plan"]').first().waitFor({ timeout: 90_000 });
+          await settle(own);
+          await button(own, talk.open).click();
+          await settle(own);
+        },
+        (own) => [
+          [0.1, () => own.getByLabel(talk.ask).focus()],
+          ...letters(own, ask, 0.4, pace),
+          [asked + 0.4, () => button(own, talk.send).click()],
+          [asked + 3.4],
+        ],
+      );
+    } finally {
+      model.close();
+    }
+  }),
   /** The assistant inside the apps. */
   assistant: withServer(async ({ page, lang, take, shared, talk }) => {
     const model = await startModel();
     try {
       await addExamples(page, shared.examples);
       await page.setViewportSize(PHONE);
-      await page.goto(`${ADDRESS}/settings`);
-      const section = page.locator('.ts-section');
-      await section.getByRole('button').first().click();
-      await settle(page);
-      await section.scrollIntoViewIfNeeded();
-      await take('assistant-setup', { of: section, room: 8 });
-      await section.getByText(talk.providers.anthropic, { exact: true }).first().click();
-      await page.getByRole('option', { name: talk.providers.own }).click();
-      await section.getByLabel(talk.address).fill(model.address);
-      await button(section, talk.check).click();
-      await button(section, talk.done).waitFor();
+      await useModel(page, model, talk, async (section) => {
+        await section.scrollIntoViewIfNeeded();
+        await take('assistant-setup', { of: section, room: 8 });
+      });
       await page.goto(`${ADDRESS}/trip/`);
       await settle(page);
       await button(page, talk.open).click();

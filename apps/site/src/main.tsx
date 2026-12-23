@@ -5,6 +5,7 @@ import '@tupa/controls/styles.css';
 import '@tupa/controls/site.css';
 import './drawn.css';
 import './style.css';
+import './sections/model.css';
 import './door.css';
 
 const root = document.getElementById('root')!;

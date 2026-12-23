@@ -158,11 +158,11 @@ const en: Copy = {
     ],
   },
   what: {
-    title: ['*Apps* on your phone.', '*Everything* at your place.'],
+    title: ['*Apps* on your phone.', '*Everything* on your server.'],
     lead: 'Use Trip like any other app. What you add is kept on *your own server*, where your *next app* and your *AI* find it too.',
     pictures: [
-      'A day of a trip to Kyoto in the app Trip',
-      'The assistant suggests two plans for the same trip and asks before it saves them',
+      'A day of a trip to Kyoto in the app Trip, with coffee just added',
+      'The assistant names the new plan when someone asks about tomorrow afternoon',
     ],
     parts: [
       {
@@ -175,7 +175,7 @@ const en: Copy = {
       },
       {
         name: 'Your AI',
-        text: 'It already knows the trip. In the app it saves nothing before you agree.',
+        text: 'It already knows the trip. In the app, it asks before it saves anything.',
       },
     ],
   },
@@ -335,9 +335,12 @@ const zh: Copy = {
     ],
   },
   what: {
-    title: ['*应用*在手机上，', '*东西*在自己家。'],
+    title: ['*应用*照常用，', '*数据*归你管。'],
     lead: '旅行和平常的应用一样用。你记下的一切都存在*你自己的服务器*上，*下一个应用*和*你的 AI* 也能接着用。',
-    pictures: ['旅行应用里京都之行的一天', '助手为同一趟旅行提了两个安排，保存前先问你'],
+    pictures: [
+      '旅行应用里京都之行的一天，刚加了一条喝咖啡',
+      '有人问明天下午的安排，助手说出了刚加的那一条',
+    ],
     parts: [
       { name: '你的应用', text: '旅行已经能用了，排行程、分账单都行。更多应用会陆续加入。' },
       { name: '你的服务器', text: '一台电脑、家里的小盒子，或者租来的服务器。东西都存在这里。' },

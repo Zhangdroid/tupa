@@ -298,30 +298,29 @@ html {
   position: relative;
   z-index: 1;
   margin-top: calc(-18svh - 100lvh);
-  padding-top: 112px;
+  padding-block: 112px clamp(72px, 9vw, 136px);
   opacity: var(--rise, 1);
 }
-#what > .t-lead {
+.says .t-lead {
   max-width: 37em;
+  text-wrap: balance;
 }
-/* The app, the server and the AI stand on one line. Dots lead from one to the next. */
+/* The app, the server and the AI stand on one line. */
 .whole {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  --gap: clamp(20px, 4vw, 72px);
-  gap: 0 var(--gap);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr);
+  column-gap: clamp(16px, 2.6vw, 44px);
   margin-top: clamp(28px, 3.4vw, 56px);
 }
 .whole li {
-  position: relative;
-  grid-row: span 3;
+  grid-row: span 2;
   display: grid;
   grid-template-rows: subgrid;
   justify-items: center;
   text-align: center;
 }
 .whole h3 {
-  margin-top: 22px;
+  margin-top: 18px;
 }
 .whole p {
   max-width: 21em;
@@ -331,38 +330,210 @@ html {
   color: var(--t-muted);
 }
 .phone {
-  width: min(100%, 248px);
+  --wide: min(100%, 248px);
+  position: relative;
+  align-self: center;
+  width: var(--wide);
   padding: 7px;
-  border-radius: 38px;
+  border-radius: 15.5% / 7.8%;
   /* design: the frame of a phone is dark in both schemes, as a real one is */
   background: #121614;
   box-shadow: 0 26px 48px -20px color-mix(in srgb, var(--t-shade) 38%, transparent);
 }
-.whole li:nth-child(2)::before,
-.whole li:nth-child(2)::after {
-  content: '';
-  position: absolute;
-  top: 236px;
-  /* From the edge of the phone, which stands in the middle of its column, to the box. */
-  left: calc(134px - 50% - var(--gap));
-  right: 84%;
-  height: 4px;
-  background: radial-gradient(circle, var(--t-outline) 1.5px, #0000 1.9px) 50% / 10px 4px round;
-}
-.whole li:nth-child(2)::after {
-  left: 84%;
-  right: calc(134px - 50% - var(--gap));
-}
-.phone img {
+.phone :is(img, video) {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 31px;
+  border-radius: 13.5% / 6.75%;
 }
-.box {
+/* The film plays below the picture of its end. */
+.phone img {
+  position: relative;
+  z-index: 1;
+}
+.phone video {
+  position: absolute;
+  inset: 7px;
+  width: calc(100% - 14px);
+  height: calc(100% - 14px);
+}
+.phone:is([data-film='before'], [data-film='on']) img {
+  opacity: 0;
+}
+.plot {
+  position: relative;
   align-self: center;
+  display: grid;
+  place-items: center;
   width: 100%;
-  height: auto;
+  aspect-ratio: 900 / 700;
+  container-type: size;
+}
+/* As large as its place allows, and always whole. */
+.small-house {
+  width: min(100cqw, 100cqh * 900 / 700);
+  aspect-ratio: 900 / 700;
+  isolation: isolate;
+}
+/* What its lamps give to the air around it. */
+.small-house::before {
+  content: '';
+  position: absolute;
+  inset: -14% -20%;
+  z-index: -1;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--t-glow) 42%, transparent),
+    color-mix(in srgb, var(--t-glow) 16%, transparent) 55%,
+    transparent
+  );
+  opacity: var(--lamps);
+}
+.lifted,
+.grains {
+  display: none;
+}
+
+/* With enough room the scroll tells it. The same as `STORY` in scene/story.ts. */
+@media (prefers-reduced-motion: no-preference) and (min-height: 640px),
+  (prefers-reduced-motion: no-preference) and (max-aspect-ratio: 1/1) and (min-height: 480px) {
+  #what {
+    height: 430svh;
+    padding-block: 0;
+  }
+  .story {
+    position: sticky;
+    top: 0;
+    width: min(max(1200px, 136svh), 100% - var(--side) * 2);
+    height: 100svh;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    padding-block: 92px 28px;
+  }
+  .whole {
+    grid-template-rows: minmax(0, 1fr) auto;
+    min-height: 0;
+    margin-top: 20px;
+  }
+  :is(.phone, .small-house) {
+    will-change: transform;
+  }
+  .says {
+    position: relative;
+    z-index: 1;
+  }
+  /* As tall as its row, so the width follows. */
+  .phone {
+    width: auto;
+    height: 100%;
+    min-height: 0;
+    aspect-ratio: 1 / 1.96;
+    align-self: stretch;
+  }
+  .phone img {
+    height: 100%;
+  }
+  .plot {
+    height: 100%;
+    aspect-ratio: auto;
+    align-self: stretch;
+  }
+  .lifted,
+  .grains {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+  }
+  .lifted {
+    z-index: 2;
+    overflow: hidden;
+    opacity: 0;
+    transform-origin: 0 0;
+    /* It carries the light that its room will have. */
+    box-shadow:
+      0 0 calc(var(--up, 0) * 46px)
+        color-mix(in srgb, var(--t-glow) calc(var(--up, 0) * 75%), transparent),
+      0 22px 40px -14px color-mix(in srgb, #000 calc(var(--up, 0) * 45%), transparent);
+  }
+  .lifted img {
+    max-width: none;
+    /* As a thing of its own it is nearer to the light. */
+    filter: brightness(calc(1 + var(--up, 0) * 0.9));
+    transform-origin: 0 0;
+  }
+  .grains {
+    left: 50%;
+    width: 100vw;
+    height: 100%;
+    translate: -50% 0;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (min-width: 700px) {
+  .says {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 27em);
+    justify-content: space-between;
+    align-items: end;
+    gap: 40px;
+  }
+}
+
+/* On a phone the app and the AI stand side by side, and the server is under both. */
+@media (max-aspect-ratio: 1/1) {
+  .whole {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .whole li:nth-child(2) {
+    grid-row: 3 / span 2;
+    grid-column: 1 / -1;
+    margin-top: 36px;
+  }
+}
+/* There the scroll shows one after the other, so their words share one place. */
+@media (prefers-reduced-motion: no-preference) and (max-aspect-ratio: 1/1) and (min-height: 480px) {
+  .story {
+    padding-block: 84px 28px;
+  }
+  .says .t-lead {
+    display: none;
+  }
+  .whole {
+    grid-template-rows: minmax(0, 0.8fr) minmax(0, 1fr) auto;
+    row-gap: 10px;
+    margin-top: 16px;
+  }
+  .whole li {
+    display: contents;
+  }
+  .whole li > :first-child {
+    grid-area: 2 / 1;
+    justify-self: center;
+  }
+  .whole li:nth-child(2) > :first-child {
+    grid-area: 1 / 1 / auto / -1;
+  }
+  .whole li:nth-child(3) > :first-child {
+    grid-column: 2;
+  }
+  .whole li > div {
+    grid-area: 3 / 1 / auto / -1;
+    text-align: center;
+  }
+  .whole h3 {
+    margin-top: 8px;
+  }
+  .whole p {
+    margin-inline: auto;
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 860px) and (max-aspect-ratio: 1/1) and (min-height: 480px) {
+  .story {
+    /* The navigation of a small window is at the bottom. */
+    padding-block: max(28px, 4svh) calc(84px + env(safe-area-inset-bottom));
+  }
 }
 
 /* ---------- where it lives ---------- */
@@ -925,30 +1096,6 @@ html {
     flex-direction: column;
     align-items: start;
   }
-  /* The app and the AI stand side by side, and the server is under both. */
-  .whole {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 20px;
-  }
-  .whole li:nth-child(2) {
-    grid-area: 4 / 1 / span 3 / 3;
-    margin-top: 32px;
-  }
-  .whole li:nth-child(2)::before,
-  .whole li:nth-child(2)::after {
-    content: none;
-  }
-  .phone {
-    padding: 5px;
-    border-radius: 27px;
-  }
-  .phone img {
-    border-radius: 22px;
-  }
-  .box {
-    width: min(100%, 290px);
-    margin-top: -24px;
-  }
   .facts {
     grid-template-columns: minmax(0, 1fr);
     gap: 36px;
@@ -977,10 +1124,13 @@ html {
     height: 21px;
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 420px) {
+  /* Its longer line fits whole. */
   #what h2 {
-    font-size: 27px;
+    font-size: 7.2vw;
   }
+}
+@media (max-width: 380px) {
   html {
     --nav: calc(100vw - 62px);
   }

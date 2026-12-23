@@ -22,3 +22,63 @@
 .model[data-live] > canvas {
   visibility: visible;
 }
+/* The house has a lamp in each room. Below its lit picture lies the one with its lamps off. */
+@property --lamp-0 {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+@property --lamp-1 {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+@property --lamp-2 {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+@property --lamp-3 {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+@property --lamp-4 {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+@property --lamps {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+:is(.house-model, .small-house) > img + img {
+  mask-image:
+    linear-gradient(color-mix(in srgb, #000 calc(var(--lamps) * 100%), #0000) 0 0),
+    radial-gradient(
+      circle at 47% 75%,
+      color-mix(in srgb, #000 calc(var(--lamp-0) * 100%), #0000) 11%,
+      #0000 19%
+    ),
+    radial-gradient(
+      circle at 22% 70%,
+      color-mix(in srgb, #000 calc(var(--lamp-1) * 100%), #0000) 11%,
+      #0000 19%
+    ),
+    radial-gradient(
+      circle at 73% 77%,
+      color-mix(in srgb, #000 calc(var(--lamp-2) * 100%), #0000) 11%,
+      #0000 19%
+    ),
+    radial-gradient(
+      circle at 34% 39%,
+      color-mix(in srgb, #000 calc(var(--lamp-3) * 100%), #0000) 11%,
+      #0000 19%
+    ),
+    radial-gradient(
+      circle at 61% 40%,
+      color-mix(in srgb, #000 calc(var(--lamp-4) * 100%), #0000) 11%,
+      #0000 19%
+    );
+}

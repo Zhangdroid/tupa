@@ -5,6 +5,7 @@ export const HEADERS = {
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
+    "media-src 'self'",
     "font-src 'self'",
     "manifest-src 'self'",
     "connect-src 'none'",
@@ -15,7 +16,7 @@ export const HEADERS = {
   // An import link carries a trip behind the #. No part of an address leaves with a click.
   'Referrer-Policy': 'no-referrer',
   'Permissions-Policy': [
-    ...['accelerometer', 'autoplay', 'browsing-topics', 'camera', 'display-capture'],
+    ...['accelerometer', 'browsing-topics', 'camera', 'display-capture'],
     ...['encrypted-media', 'fullscreen', 'geolocation', 'gyroscope', 'hid', 'magnetometer'],
     ...['microphone', 'midi', 'payment', 'publickey-credentials-get', 'screen-wake-lock'],
     ...['serial', 'usb', 'xr-spatial-tracking'],
