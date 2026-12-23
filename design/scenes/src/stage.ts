@@ -96,6 +96,8 @@ export class SceneStage {
   private target = 0;
   private held = false;
   private queued: SceneName | undefined;
+  /** Asked for, but not loaded yet. The picture before it goes on moving until then. */
+  private awaited: SceneName | undefined;
   private gathered = 0;
   private angle = 0;
   private angleTarget = 0;
@@ -165,6 +167,7 @@ export class SceneStage {
     if (this.renderer.has(name)) return;
     void loadCloud(name).then((cloud) => {
       if (this.watchers.length) this.renderer.add(cloud);
+      if (this.awaited === name) this.show(name);
       this.wake();
     });
   }
@@ -184,7 +187,9 @@ export class SceneStage {
     this.need(name);
     this.queued = undefined;
     const current = this.target ? this.to : this.from;
-    if (name === current) return this.wake();
+    const waits = !this.renderer.has(name) && this.renderer.has(current);
+    this.awaited = waits ? name : undefined;
+    if (waits || name === current) return this.wake();
     if (this.morph === 0) [this.to, this.target] = [name, 1];
     else if (this.morph === 1)
       [this.from, this.to, this.morph, this.target] = [this.to, name, 0, 1];
@@ -199,7 +204,7 @@ export class SceneStage {
     this.need(from);
     this.need(to);
     this.held = true;
-    this.queued = undefined;
+    this.queued = this.awaited = undefined;
     [this.from, this.to, this.morph, this.speed] = [from, to, clamp(morph), 0];
     this.wake();
   }

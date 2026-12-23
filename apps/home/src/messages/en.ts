@@ -7,6 +7,15 @@ const en = {
     afternoon: (name: string) => `Good afternoon, ${name}`,
     evening: (name: string) => `Good evening, ${name}`,
   },
+  /** The name of each picture of the home page. A touch shows the next one. */
+  pictures: {
+    arch: 'Drawing, Arch',
+    tower: 'Drawing, Tower',
+    bridge: 'Drawing, Bridge',
+    mountain: 'Drawing, Mountain',
+    coast: 'Drawing, Coast',
+    city: 'Drawing, City',
+  },
   settings: 'Settings',
   done: 'Done',
   tools: 'More ways to use Tupa',

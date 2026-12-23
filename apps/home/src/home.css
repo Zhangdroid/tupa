@@ -133,6 +133,11 @@
 .th-hero > div:first-child {
   position: relative;
   z-index: 1;
+  /* On a phone the picture stands in the room above the words, and a touch has to reach it. */
+  pointer-events: none;
+}
+.th-hero > div:first-child > * {
+  pointer-events: auto;
 }
 /* A long greeting takes two lines, and the date still stands below the foot of the picture. */
 @media (max-width: 859px) {
@@ -153,6 +158,12 @@
   right: 0;
   width: min(52vw, 220px);
   aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 @media (min-width: 860px) {
   .th-hero {

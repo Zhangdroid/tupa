@@ -1,0 +1,19 @@
+appId: one.tupa.home
+name: Touch the picture and see another one
+tags:
+  - web
+---
+- launchApp:
+    label: Open Tupa
+- tapOn:
+    text: Drawing, .*
+    label: Touch the picture
+- tapOn:
+    text: Drawing, .*
+    label: Touch it again
+- tapOn:
+    text: Drawing, .*
+    label: And again
+- assertVisible:
+    text: Good .*
+    label: The page around it has not moved
