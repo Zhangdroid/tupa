@@ -288,10 +288,11 @@ function planPayload(
   });
 }
 
-function planLine({ day, time, endTime, endDay, place, status }: PlanInput) {
+function planLine({ day, time, endTime, endDay, place, status, price }: PlanInput) {
   const until = [endDay, endTime].filter(Boolean).join(' ');
   const when = [day, time].filter(Boolean).join(' ') + (until ? ` – ${until}` : '');
-  return [when, place, status === 'maybe' ? '?' : undefined].filter(Boolean).join(' · ');
+  const costs = price && `${price.amount} ${price.currency}`;
+  return [when, place, costs, status === 'maybe' ? '?' : undefined].filter(Boolean).join(' · ');
 }
 const ideaPayload = ({
   title,

@@ -379,7 +379,8 @@ it('moves the end of a plan with its start, but not the end of a stay', async ()
 it('puts a new proposal in the place of one that is not saved yet', async () => {
   const { client, call, newTrip } = await setup();
   const id = await newTrip();
-  const dinner = { title: 'Dinner', kind: 'meal', day: '2027-01-05', time: '19:00' };
+  const price = { amount: 40, currency: 'EUR' };
+  const dinner = { title: 'Dinner', kind: 'meal', day: '2027-01-05', time: '19:00', price };
   const propose = async (time: string, replaces?: string) =>
     (
       await call('propose_trip_changes', {
@@ -394,7 +395,7 @@ it('puts a new proposal in the place of one that is not saved yet', async () => 
   expect((await client.changeSet(first.id)).status).toBe('proposed');
   const second = await propose('20:00', first.id);
   expect((await client.changeSet(first.id)).status).toBe('dismissed');
-  expect(second.items[0]!.detail).toContain('20:00');
+  expect(second.items[0]!.detail).toBe('2027-01-05 20:00 · 40 EUR');
   await client.applyChangeSet(second.id);
   await expect(propose('21:00', second.id)).rejects.toThrow('change_set_applied');
   await expect(propose('21:00', id)).rejects.toThrow('change_set_not_found');
