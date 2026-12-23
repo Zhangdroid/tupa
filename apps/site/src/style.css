@@ -57,12 +57,12 @@ input[type='radio'] {
 
 /* Night above, day below, for everyone. Each part says so itself, whatever theme is around it. */
 .pin,
-html[data-night] :is(.t-dock, .logo) {
+html[data-dusk] :is(.t-dock, .logo) {
   color-scheme: only dark;
   color: var(--t-ink);
 }
 :is(#home, #agents, #start),
-html:not([data-night]) :is(.t-dock, .logo) {
+html:not([data-dusk]) :is(.t-dock, .logo) {
   color-scheme: only light;
   color: var(--t-ink);
 }

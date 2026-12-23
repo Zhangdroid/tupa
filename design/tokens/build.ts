@@ -105,7 +105,7 @@ const kotlin = ({ color, font, radius, size, space, spring }: Tokens) => {
       .map(([key, value]) => `    val ${pascal(key)} = ${value}.dp`)
       .join('\n')}\n  }`;
   return `// ${banner}
-package app.tupa.design
+package one.tupa.design
 
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.graphics.Color

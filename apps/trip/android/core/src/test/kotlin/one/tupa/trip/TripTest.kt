@@ -1,0 +1,343 @@
+package one.tupa.trip
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import one.tupa.messages.Messages
+import one.tupa.records.JoinedZone
+import one.tupa.records.RecordStore
+import one.tupa.time.ComputerPatterns
+import one.tupa.time.Days
+import one.tupa.time.clock
+
+internal fun formats(language: String, halfDays: Boolean = false) =
+  Formats(Days(tripMessages(language), ComputerPatterns, halfDays))
+
+private val now = Instant.parse("2027-04-06T00:00:00Z")
+private val tokyo = ZoneId.of("Asia/Tokyo")
+
+private fun day(text: String) = LocalDate.parse(text)
+
+private fun time(text: String) = LocalTime.parse(text)
+
+private fun details(start: String, end: String) =
+  TripDetails(startDay = day(start), endDay = day(end), timeZone = "Asia/Tokyo")
+
+/** The same cases as `src/core/core.test.ts`, so every app treats a trip the same way. */
+class TripTest {
+  private val store = RecordStore()
+  private val input = TripInput("Kyoto", details("2027-04-05", "2027-04-07"), SceneChoice.Tower)
+  private val id = store.createTrip(input, listOf("Lin", "Mia")).id
+  private val lunch = StopInput("Lunch", StopKind.Meal, day("2027-04-06"), time("12:30"))
+
+  private fun RecordStore.read(id: String, viewer: Viewer = Viewer()) =
+    TripPlan.of(id, content.value.records, now, viewer)!!
+
+  private val plan
+    get() = store.read(id)
+
+  private val trip
+    get() = plan.trip
+
+  private val today
+    get() = plan.days[1].stops
+
+  @Test
+  fun listsEveryDay() {
+    store.saveStop(trip, lunch)
+    assertEquals(listOf(5, 6, 7), plan.days.map { it.day.dayOfMonth })
+    assertEquals(listOf(0, 1, 0), plan.days.map { it.stops.size })
+    assertEquals(day("2027-04-06"), plan.openingDay(now))
+    assertEquals(Phase.Now(2, 3), trip.phase)
+    assertEquals("Lunch", plan.next?.title)
+  }
+
+  /** A hotel does not stay "on now" for days, but a flight is until it lands. */
+  @Test
+  fun doesNotWaitForAHotelToEnd() {
+    store.saveStop(
+      trip,
+      StopInput(
+        "Hotel",
+        StopKind.Stay,
+        day("2027-04-05"),
+        time("15:00"),
+        time("11:00"),
+        day("2027-04-07"),
+      ),
+    )
+    assertNull(plan.next)
+    assertEquals(1, plan.nights(day("2027-04-06")).size)
+    val flight = StopInput("Flight", StopKind.Flight, lunch.day, time("08:00"), time("10:00"))
+    store.saveStop(trip, flight)
+    assertEquals("Flight", plan.next?.title)
+  }
+
+  @Test
+  fun ideaBecomesPlanAndBack() {
+    store.saveStop(trip, lunch.copy(day = null, notes = "Cash only"))
+    val idea = plan.ideas.single()
+    store.saveStop(trip, lunch.copy(notes = idea.notes), idea = idea)
+    assertTrue(plan.ideas.isEmpty())
+    assertEquals("Cash only", today.single().notes)
+    store.saveStop(trip, lunch.copy(day = null), stop = today.single())
+    assertEquals(0 to 1, today.size to plan.ideas.size)
+  }
+
+  @Test
+  fun anytimeComesLastAndDropsItsEnd() {
+    store.saveStop(trip, lunch.copy(endTime = time("13:30")))
+    store.saveStop(trip, lunch.copy(title = "Dinner", time = time("19:00")))
+    store.saveStop(trip, lunch.copy(time = null), stop = today[0])
+    assertEquals(listOf("Dinner", "Lunch"), today.map { it.title })
+    assertTrue(today[1].anytime && today[1].end == null)
+  }
+
+  @Test
+  fun endsAfterMidnight() {
+    store.saveStop(trip, lunch.copy(time = time("22:00"), endTime = time("00:30")))
+    assertEquals(day("2027-04-07"), today.single().endDay)
+  }
+
+  @Test
+  fun movesPlansWithTheTrip() {
+    store.saveStop(trip, lunch)
+    store.updateTrip(plan, input.copy(details = details("2027-05-05", "2027-05-07")))
+    assertEquals(day("2027-05-06"), plan.days[1].day)
+    assertEquals(time("12:30"), today.single().start.clock(tokyo))
+  }
+
+  /** A plan keeps its hours on another day, and undo brings it back. */
+  @Test
+  fun movesOnePlan() {
+    store.saveStop(trip, lunch.copy(endTime = time("13:30")))
+    val before = plan.next!!
+    val undo = store.move(trip, before, day("2027-04-07"))
+    val after = plan.next!!
+    assertEquals(day("2027-04-07"), after.day)
+    assertEquals(time("12:30") to time("13:30"), after.start.clock(tokyo) to after.end?.clock(tokyo))
+    undo()
+    assertEquals(before.start to before.end, plan.next?.start to plan.next?.end)
+  }
+
+  @Test
+  fun renamesAPerson() {
+    val (lin, mia) = trip.people
+    store.rename(trip, lin, " Linh ")
+    store.rename(trip, mia, "  ")
+    assertEquals(listOf("Linh", "Mia"), trip.people.map { it.name })
+    store.saveExpense(trip, ExpenseInput("Tea", 800, "JPY", lunch.day!!, lin.id, listOf(lin.id)))
+    val tea = plan.expenses.single().purchase
+    assertTrue(tea.involves(lin.id) && !tea.involves(mia.id))
+  }
+
+  @Test
+  fun amounts() {
+    for ((text, currency, minor) in
+      listOf(
+        Triple("1,280.5", "EUR", 128_050L),
+        Triple("12,50", "EUR", 1_250L),
+        Triple("1.280", "EUR", 128_000L),
+        Triple("12,800", "JPY", 12_800L),
+      )) assertEquals(minor, parseAmount(text, currency), text)
+    for (bad in listOf("", "0", "-5", "1.2.3", "12.345,6x", "ten", "٣")) {
+      assertNull(parseAmount(bad, "EUR"), bad)
+    }
+    assertNull(parseAmount("9.5", "JPY"))
+    assertEquals("0.05", amountText(5, "EUR"))
+  }
+
+  @Test
+  fun cancelsDebtsSettlesAndKeepsHistory() {
+    val (lin, mia) = trip.people.map { it.id }
+    for ((payer, minor) in listOf(lin to 6_001L, mia to 2_000L)) {
+      store.saveExpense(trip, ExpenseInput("Food", minor, "JPY", lunch.day!!, payer, listOf(lin, mia)))
+    }
+    val transfer = plan.owed.single()
+    assertEquals(Triple(mia, lin, 2), Triple(transfer.from, transfer.to, transfer.debts.size))
+    assertTrue(transfer.minor in 2_000..2_001)
+    assertEquals(listOf("JPY" to 8_001L), plan.spent)
+    store.settle(trip, transfer, day("2027-04-07"))
+    assertTrue(plan.owed.isEmpty())
+    assertEquals(listOf(true, true), plan.expenses.map { it.locked })
+
+    val undo = store.removeTrip(plan)
+    val left = store.content.value.records
+    assertTrue(Trip.all(left, now).isEmpty())
+    assertEquals(2, left.count { it.type == "tupa.participant" })
+    undo()
+    assertEquals(2, plan.expenses.size)
+  }
+
+  @Test
+  fun samples() {
+    for (language in listOf("zh-Hans", "en")) {
+      val store = RecordStore()
+      store.addSamples(language, now)
+      val trips = Trip.all(store.content.value.records, now)
+      assertEquals(
+        listOf(Phase.Now(2, 7), Phase.Upcoming(38), Phase.Upcoming(150), Phase.Undated, Phase.Past),
+        trips.map { it.phase },
+      )
+      val plan = store.read(trips[0].id)
+      assertTrue(plan.days.size == 7 && plan.ideas.isNotEmpty() && plan.tasks.isNotEmpty())
+      assertTrue(plan.owed.isNotEmpty() && plan.trip.destinations.size > 1)
+      val flight = plan.stops.first { it.kind == StopKind.Flight }
+      assertEquals("Asia/Taipei" to "Asia/Tokyo", flight.timeZone.id to flight.endTimeZone.id)
+      assertEquals(time("08:20"), flight.start.clock(flight.timeZone))
+      assertNotNull(flight.ends.second)
+      assertEquals(1, plan.nights(plan.days[1].day).size)
+      val shared = plan.stops.firstNotNullOf { it.details.people }
+      assertTrue(shared.all { id -> plan.trip.people.any { it.id == id } })
+      assertEquals(7, sampleWeather("JP", now)?.days?.size)
+    }
+  }
+
+  @Test
+  fun namesBothEnds() {
+    for ((words, ends) in
+      listOf(
+        ("Kyoto to Nara" to null) to ("Kyoto" to "Nara"),
+        ("Flight" to "PVG → HND") to ("PVG" to "HND"),
+        ("去奈良" to "京都") to ("京都" to "奈良"),
+        ("上海到东京" to null) to ("上海" to "东京"),
+        ("Night train" to null) to ("Night train" to null),
+      )) {
+      val stop = store.saveStop(trip, StopInput(words.first, StopKind.Train, lunch.day, place = words.second))
+      assertEquals(ends, plan.stops.first { it.id == stop }.ends)
+    }
+  }
+
+  @Test
+  fun leadsToAPlace() {
+    store.saveStop(trip, StopInput("Tea", StopKind.Meal, day("2027-04-05")))
+    val exact = StopDetails(latitude = 35.5, longitude = 135.25)
+    store.saveStop(trip, StopInput("Tea & cake", StopKind.Meal, day("2027-04-06"), details = exact))
+    val (words, point) = plan.stops.map { MapLinks(it, near = "Kyoto") }
+    assertTrue(words.google.endsWith("destination=Tea%2C%20Kyoto"), words.google)
+    assertNull(words.uber)
+    assertTrue(point.google.endsWith("destination=35.5%2C135.25"))
+    assertTrue("nickname%5D=Tea%20%26%20cake" in point.uber!!)
+    assertTrue(point.lyft!!.startsWith("lyft://ridetype?id=lyft&destination"))
+  }
+
+  @Test
+  fun guessesPlaces() {
+    for ((text, guess) in
+      listOf(
+        "京都" to PlaceGuess("Asia/Tokyo", "JPY", SceneChoice.Tower),
+        "去冰岛看极光" to PlaceGuess("Atlantic/Reykjavik", "ISK", SceneChoice.Mountain),
+        "New York" to PlaceGuess("America/New_York", "USD", SceneChoice.City),
+        "Lisbon, Portugal" to PlaceGuess("Europe/Lisbon", "EUR", SceneChoice.Bridge),
+        "A week in Kyoto" to PlaceGuess("Asia/Tokyo", "JPY", SceneChoice.Tower),
+        "South Africa" to PlaceGuess("Africa/Johannesburg", "ZAR", SceneChoice.Coast),
+        "Nowhere" to null,
+        "" to null,
+      )) assertEquals(guess, PlaceGuess.of(text), text)
+  }
+
+  @Test
+  fun writesFormats() {
+    val en = formats("en")
+    assertEquals("€1,280.50" to "¥9,840", en.money(128_050, "EUR") to en.money(9_840, "JPY"))
+    assertEquals("¥30.8M" to "¥9,840", en.sum(30_800_000, "JPY") to en.sum(9_840, "JPY"))
+    assertEquals("Tomorrow", en.phase(Phase.Upcoming(1)))
+    assertEquals("1 h 30 min", en.duration(90))
+    for (language in Messages.languages) {
+      assertTrue(formats(language).caption(trip).isNotEmpty(), language)
+    }
+  }
+
+  @Test
+  fun knowsWhoReads() {
+    val (zone, id) = store.createTrip(TripInput("T"), listOf("Me", "Ken"))
+    val own = store.read(id).trip
+    assertEquals(Triple("Me", null, false), Triple(own.me?.name, own.owner, own.readOnly))
+    val access = JoinedZone(JoinedZone.Role.View, JoinedZone.Owner("Zoe"))
+    val viewer = Viewer("ken", mapOf(zone to access))
+    val new = store.read(id, viewer).trip
+    assertEquals(Triple(null, "Zoe", true), Triple(new.me, new.owner, new.readOnly))
+    store.claim(new, new.people[1], OwnLook("ken", "Ken Mori", "🐨"))
+    val known = store.read(id, viewer).trip
+    assertEquals("Ken" to "🐨", known.me?.name to known.me?.emoji)
+    store.dress(known, known.people[1], file = "face".toByteArray())
+    val dressed = store.read(id).trip.people[1]
+    assertEquals(null to 64, dressed.emoji to dressed.assetId?.length)
+  }
+
+  @Test
+  fun keepsOneLook() {
+    fun look(input: TripInput) = store.updateTrip(plan, input).let { trip }
+    assertTrue(look(input.copy(drawn = true)).drawn)
+    val cover = TripCover(4, 3, "#204060")
+    val own = look(input.copy(own = TripInput.OwnPicture("sea".toByteArray(), cover)))
+    assertTrue(own.cover == cover && own.assetId != null && !own.drawn)
+    assertEquals(own.assetId, look(input.copy(keepsOwn = true)).assetId)
+    val drawn = look(input.copy(drawn = true))
+    assertTrue(drawn.assetId == null && drawn.cover == null && drawn.drawn)
+    assertFalse(look(input).drawn)
+  }
+
+  @Test
+  fun settlesATripInTheChosenCurrency() {
+    val id =
+      store.createTrip(TripInput("T", TripDetails(currency = "JPY")), listOf("A", "B")).id
+    fun plan() = store.read(id)
+    val people = plan().trip.people.map { it.id }
+    for ((currency, minor, payer) in listOf(Triple("JPY", 10_000L, 0), Triple("USD", 4_000L, 1))) {
+      store.saveExpense(
+        plan().trip,
+        ExpenseInput(currency, minor, currency, day("2026-06-01"), people[payer], people),
+      )
+    }
+    val nobody = Rates { _, _ -> null }
+    assertEquals(listOf("JPY", "USD"), plan().settlement(nobody).spent.map { it.first })
+    store.settle(plan().trip, "USD")
+    assertEquals(listOf("JPY"), plan().rateNeeds("USD").map { it.from })
+    assertEquals(listOf("JPY"), plan().settlement(nobody).unknown)
+    val bank = plan().settlement { _, _ -> 0.006 }
+    assertEquals(listOf("USD" to 10_000L), bank.spent)
+    assertTrue(bank.converted)
+    // B owes 30 dollars for the first and gets 20 back for the second.
+    assertEquals(listOf(people[1] to 1_000L), bank.owed.map { it.from to it.minor })
+    // A typed rate wins, and everything else about the trip stays.
+    store.settle(plan().trip, "USD", mapOf("JPY" to 0.01))
+    assertEquals(14_000L, plan().settlement { _, _ -> 0.006 }.spent[0].second)
+    assertEquals("JPY", plan().trip.details.currency)
+    store.settle(plan().trip, null as String?)
+    assertEquals(null to null, plan().trip.details.let { it.settleCurrency to it.rates })
+  }
+
+  @Test
+  fun keepsAndClearsWhatTheFormSaves() {
+    val details = StopDetails(status = StopStatus.Booked, confirmation = " K7 ", people = listOf("a"))
+    val inn = StopInput("Inn", StopKind.Stay, day("2027-04-06"), details = details)
+    store.saveStop(trip, inn)
+    assertEquals("K7" to StopStatus.Booked, today[0].details.let { it.confirmation to it.status })
+    // Nothing said about details keeps them.
+    store.saveStop(trip, inn.copy(details = null), today[0])
+    assertEquals("K7", today[0].details.confirmation)
+    store.saveStop(trip, inn.copy(details = StopDetails()), today[0])
+    assertEquals(StopDetails(), today[0].details)
+  }
+
+  @Test
+  fun readsAnOlderDestinationAndRemovesAPhoto() {
+    val store = RecordStore()
+    store.addSamples("en", now)
+    val before = Trip.all(store.content.value.records, now)[0]
+    assertEquals("Sorasak" to "JP", before.photo?.author to before.destinations[0].country)
+    val older = before.details.copy(destinations = null)
+    store.updateTrip(store.read(before.id), TripInput("K", older, SceneChoice.Tower))
+    val after = store.read(before.id).trip
+    assertNull(after.photo)
+    assertEquals(listOf("Kyoto" to "Japan"), after.destinations.map { it.name to it.detail })
+  }
+}

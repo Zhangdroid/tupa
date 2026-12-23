@@ -20,6 +20,7 @@ Write it before the feature and add it to the [list](covered.md). A feature with
 - Give every step that a person would notice a `label`. The labels are the words of the film and must make sense without the YAML. Typing belongs to the step before and needs none.
 - Name things as they are written on the screen. The web and the iPhone share their texts, so one name works on both. A name that only a test can find often means that a screen reader cannot find it either.
 - End with what must be true, such as an amount or a new line in a list, and check numbers that the app worked out.
+- A flow has to pass at every hour, because the trip of the examples is always under way and shows what comes next. `--clock 2026-12-23T16:00Z` plays it at another time.
 - Include one mistake that people make, such as saving an empty form.
 - If a feature asks for something that a person or the browser can refuse, such as the microphone, write one flow for yes and one for no. Both must say on the screen what goes on.
 - A step for one platform goes into `runFlow` with `when: platform: Web`, `iOS` or `Android`.
