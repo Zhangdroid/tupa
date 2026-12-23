@@ -3,7 +3,11 @@ import { preferences } from '../preferences';
 import { demoAddress, type DemoAnswer, type DemoRequest } from './index';
 import { askStandIn } from './stand-in';
 
-let state: DemoAnswer | 'failed' | undefined;
+/** Why no server started. It stands on the page, because a phone has no console to look at. */
+interface Failure {
+  reason: string;
+}
+let state: DemoAnswer | Failure | undefined;
 const listeners = new Set<() => void>();
 export const demoState = {
   get: () => state,
@@ -26,7 +30,7 @@ export async function askDemo(request: DemoRequest) {
   });
   // The files of the site answer too, when no server runs in this browser.
   if (!response.ok || !/json/.test(response.headers.get('Content-Type') ?? ''))
-    throw Error('demo_unavailable');
+    throw Error(`${response.status} ${(await response.text()).slice(0, 200)}`);
   const answer = (await response.json()) as DemoAnswer;
   show(answer);
   return answer;
@@ -35,10 +39,30 @@ export async function askDemo(request: DemoRequest) {
 let opening: Promise<void> | undefined;
 /** Starts the server in this browser. Every page waits for it before it asks for anything. */
 export const openDemo = (label: string) =>
-  (opening ??= start(label).catch((error: unknown) => {
-    show('failed');
-    throw error;
-  }));
+  (opening ??= start(label).then(
+    () => void again(false),
+    (error: unknown) => {
+      console.error(error);
+      // A second try helps against whatever was wrong only for a moment.
+      if (again(true)) return new Promise<void>(() => location.reload());
+      const reason = error instanceof Error ? error.message : String(error);
+      show({ reason });
+      throw error;
+    },
+  ));
+
+/** Whether the page may load again after a failure, which it may once. A success allows it anew. */
+function again(hasFailed: boolean) {
+  const name = 'tupa.demo.again';
+  try {
+    const isAllowed = hasFailed && !sessionStorage.getItem(name);
+    if (isAllowed) sessionStorage.setItem(name, '1');
+    else sessionStorage.removeItem(name);
+    return isAllowed;
+  } catch {
+    return false;
+  }
+}
 
 declare global {
   /** The worker that stands in for a service worker. The first lines of the page may have started it. */
@@ -66,7 +90,10 @@ async function start(label: string) {
     // A page that the browser puts aside would keep the server from the next one.
     addEventListener('pagehide', () => worker.terminate());
     addEventListener('pageshow', ({ persisted }) => persisted && location.reload());
-    const broken = new Promise<never>((_, failed) => (worker.onerror = failed));
+    const broken = new Promise<never>((_, failed) => {
+      // Without a message the file itself could not be loaded. Other errors have an answer of their own.
+      worker.onerror = ({ message }) => message || failed(Error('worker_not_loaded'));
+    });
     await within(Promise.race([askStandIn(), broken]), 45);
   }
   const { people } = await askDemo({
