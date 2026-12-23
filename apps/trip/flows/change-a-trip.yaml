@@ -1,0 +1,62 @@
+appId: one.tupa.trip
+name: Change the days of a trip and who comes along
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          while:
+            notVisible: Look at samples first
+          commands:
+            - tapOn:
+                text: Continue
+                label: Turn the page of the introduction
+      - tapOn:
+          text: Look at samples first
+          label: Look at the samples without an account
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Edit trip
+    label: Change the trip
+- tapOn:
+    text: Add someone
+    label: Someone else wants to come
+- inputText: Noor
+- pressKey: Enter
+- tapOn:
+    text: Arrive.*
+    label: Change the days
+- tapOn:
+    text: Next month
+    label: Look at the next month
+- tapOn:
+    text: .* 10, \d+
+    label: Come on the 10th
+- tapOn:
+    text: .* 16, \d+
+    label: Leave on the 16th
+- assertVisible:
+    text: Your plans move along with the start date
+    label: It says what happens to the plans
+- tapOn:
+    text: Save
+    label: Save it
+- assertVisible:
+    text: '.* 10 – 16(, \d+)?'
+    label: The trip has the new days
+- scrollUntilVisible:
+    element: .*Dinner in Pontocho.*
+    centerElement: true
+    label: The plans came along
+- tapOn:
+    text: People
+    label: Look who comes along
+- assertVisible:
+    text: Noor.*
+    label: Noor does

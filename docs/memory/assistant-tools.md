@@ -76,7 +76,7 @@ The weather, the map and local times need a position, a country and a time zone,
 }
 ```
 
-The assistant fills the gaps with one call to `complete_proposal`, before it shows the list. It can do that only while the set is still proposed, and only for sets it made. Nothing here blocks saving. A place that the model does not know stays open, because an invented address is worse than none. `get_trip` returns the same list for a saved trip, so “complete the places of my trip” works later too.
+The assistant fills the gaps with one call to `complete_proposal`, before it shows the list. It can do that only while the set is still proposed, and only for sets it made. It fills what is missing or was reported as wrong and leaves the rest alone, so nothing changes behind a list that the person has read. Nothing here blocks saving. A place that the model does not know stays open, because an invented address is worse than none. `get_trip` returns the same list for a saved trip, so “complete the places of my trip” works later too.
 
 A position looks wrong when it lies outside its country, far from its time zone, or more than 400 km from every destination. Flights, trains and other transport may start anywhere. It also looks wrong when it is the position of the city itself, or when places with different addresses share it. The server checks this [offline](../../server/tools/positions.ts), so no place name leaves it.
 
