@@ -237,6 +237,30 @@ async function what() {
   await calm.close();
 }
 
+/** Right after a release the files of a page can be missing for a moment. It comes back by itself, or gives up. */
+async function bare() {
+  for (const [kind, missing] of [
+    ['stylesheet', 2],
+    ['script', 2],
+    ['stylesheet', Infinity],
+  ]) {
+    const page = await browser.newPage();
+    let loads = 0;
+    page.on('request', (request) => (loads += request.isNavigationRequest() ? 1 : 0));
+    await page.route('**/assets/**', (route) =>
+      route.request().resourceType() === kind && loads <= missing
+        ? route.fulfill({ status: 404, contentType: 'text/html', body: '' })
+        : route.continue(),
+    );
+    await page.goto(`${origin}/install`);
+    await page.waitForTimeout(missing === Infinity ? 14_000 : 5000);
+    const wanted = missing === Infinity ? 6 : missing + 1;
+    if (loads !== wanted)
+      problems.push(`Without a ${kind} a page loads ${loads} times, not ${wanted}`);
+    await page.close();
+  }
+}
+
 /** Someone who does nothing is taken to the second screen, and whoever does something is not. */
 async function lead(press) {
   const page = await browser.newPage({ viewport: { width: 700, height: 420 } });
@@ -377,6 +401,7 @@ async function rooms() {
 try {
   await story();
   await what();
+  await bare();
   await lead(false);
   await lead(true);
   await turns();

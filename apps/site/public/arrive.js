@@ -22,6 +22,24 @@
     });
   }
 
+  // For some seconds after a release, a page can be there before its files. Then it stands bare, so it
+  // loads again a few times. A file that never comes, for example one that a browser blocks, ends that.
+  let isBare = false;
+  const onFail = ({ target }) => {
+    const file = target?.src || target?.href;
+    const again = Number(sessionStorage.getItem('again'));
+    if (isBare || !/^(LINK|SCRIPT)$/.test(target?.tagName) || !file?.includes('/assets/')) return;
+    isBare = true;
+    if (again >= 5 || !navigator.onLine) return;
+    sessionStorage.setItem('again', String(again + 1));
+    setTimeout(() => location.reload(), 700 * (again + 1));
+  };
+  addEventListener('error', onFail, true);
+  addEventListener('load', () => {
+    removeEventListener('error', onFail, true);
+    if (!isBare) sessionStorage.removeItem('again');
+  });
+
   /** How long the door takes to stand up, in milliseconds. It never opens before. */
   const STANDS = 180;
   /** An arch: `x` is its middle, `y` the ground, `r` half its width, `s` the height of its straight sides. */
