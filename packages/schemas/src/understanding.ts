@@ -27,7 +27,7 @@ export const understandInput = z
   });
 export type UnderstandInput = z.input<typeof understandInput>;
 
-/** `person` is the model from the person's settings, `server` one that runs with the server. */
+/** `person` is the model from the person's settings, `server` one that the server brings along. */
 export const understandingSource = z.enum(['person', 'server']);
 
 export const understandOutput = z.strictObject({

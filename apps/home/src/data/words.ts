@@ -72,6 +72,14 @@ export function useWords(apps: readonly InstalledApp[]) {
       dateFormat(region, { year: 'numeric', month, day: 'numeric', timeZone: 'UTC' }).format(
         new Date(value),
       );
+    const reader = ({ name, kind, id }: Reader) =>
+      kind === 'token'
+        ? text.token
+        : kind === 'link'
+          ? text.link
+          : name === undefined || name === id
+            ? appName(id)
+            : name;
     return {
       text,
       language,
@@ -113,14 +121,16 @@ export function useWords(apps: readonly InstalledApp[]) {
           .formatToParts(new Set(names))
           .map(({ value }) => (value === '和' ? ' 和 ' : value))
           .join(''),
-      reader: ({ name, kind, id }: Reader) =>
-        kind === 'token'
-          ? text.token
-          : kind === 'link'
-            ? text.link
-            : name === undefined || name === id
-              ? appName(id)
-              : name,
+      reader,
+      /** Their names for a sentence. Links come last, where their words stand inside it. */
+      readers(all: readonly Reader[]) {
+        const links = all.some(({ kind }) => kind === 'link');
+        const known = [...new Set(all.filter(({ kind }) => kind !== 'link').map(reader))];
+        const link = known.length
+          ? text.link.charAt(0).toLowerCase() + text.link.slice(1)
+          : text.link;
+        return links ? [...known, link] : known;
+      },
       /** `Itinerary, place` for a field inside another. Wrappers for a version say nothing. */
       field: ({ path }: Fact) => word(path.at(-1)!),
       value({ path, value }: Fact, currency?: string) {

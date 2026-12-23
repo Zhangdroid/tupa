@@ -116,11 +116,15 @@ class ChangeSets(Case):
         completed = self.use(agent, "complete_proposal", id=proposed["id"], places=[kyoto, shrine])
         self.assertNotIn("incomplete", completed)
         self.assertEqual(completed["changeSet"]["status"], "proposed")
+        # What was there already stays, because the person may have read it.
+        self.use(agent, "complete_proposal", id=proposed["id"],
+                 places=[{**kyoto, "latitude": 34.9, "country": "US"}])
         self.use(agent, "apply_changes", id=proposed["id"])
         trip = next(trip for trip in self.use(agent, "list_trips")["trips"]
                     if trip["title"] == "Lanterns")
         saved = self.use(agent, "get_trip", trip=trip["id"])
         self.assertEqual(saved["trip"]["destinations"][0]["latitude"], 35.0116)
+        self.assertEqual(saved["trip"]["destinations"][0]["country"], "JP")
         self.assertEqual(saved["ideas"][0]["longitude"], 135.7727)
         self.assertNotIn("incomplete", saved)
         self.use(agent, "complete_proposal", "change_set_applied",

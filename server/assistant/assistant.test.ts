@@ -1,3 +1,4 @@
+import { workersAI } from '../ai/workers-ai';
 import { expect, it, vi } from 'vite-plus/test';
 import type { AssistantEvent, AssistantQuestion } from '@tupa/schemas/assistant';
 import { TupaClient } from '@tupa/sdk';
@@ -695,4 +696,54 @@ it('never sends a line to a model that the operator pays for elsewhere', async (
   expect(await local.client.assistant.understanding()).toEqual({
     reader: { by: 'server', model: 'gemma4:e2b' },
   });
+});
+
+it('uses the small model at Cloudflare last, and never beyond what a day allows', async () => {
+  const { client, ...rest } = await assistant([]);
+  const platform: Platform = rest.platform;
+  const asked: Json[] = [];
+  let answer: Json = {
+    choices: [{ message: { content: '{"day":2}' } }],
+    usage: { prompt_tokens: 100, completion_tokens: 10 },
+  };
+  const ai = {
+    run: async (_model: string, input: Json) => {
+      asked.push(input);
+      return answer;
+    },
+  };
+  platform.smallModel = workersAI(ai, platform.db, '30');
+  expect(await client.assistant.understanding()).toEqual({
+    reader: { by: 'server', model: 'gemma-4-26b-a4b-it', host: 'cloudflare.com' },
+  });
+  expect(await client.assistant.understand(line)).toEqual({ value: { day: 2 }, by: 'server' });
+  expect(asked[0]).toMatchObject({
+    messages: [
+      { role: 'system', content: line.instructions },
+      { role: 'user' },
+      { role: 'assistant' },
+      { role: 'user', content: line.text },
+    ],
+    response_format: { json_schema: { schema: line.schema } },
+  });
+  const used = () =>
+    platform.db.all<{ count: number }>("SELECT count FROM limits WHERE key LIKE 'workers-ai:%'");
+  // 100 tokens in and 10 out, in thousandths of a neuron.
+  expect(await used()).toEqual([{ count: 1182 }]);
+
+  answer = { response: { day: 1 }, usage: { neurons: 2.5 } };
+  await client.assistant.understand(line);
+  expect(await used()).toEqual([{ count: 3682 }]);
+
+  // Without a bill the most it could have cost stays taken, so the day ends early, not late.
+  answer = { response: { day: 1 } };
+  expect((await client.assistant.understand(line)).value).toEqual({ day: 1 });
+  await expect(client.assistant.understand(line)).rejects.toEqual(
+    status(502, 'understanding_failed'),
+  );
+  expect(asked).toHaveLength(3);
+  expect((await used())[0]!.count).toBeLessThanOrEqual(30_000);
+
+  await client.assistant.save({ provider: 'anthropic', key });
+  expect((await client.assistant.understanding()).reader).toMatchObject({ by: 'person' });
 });

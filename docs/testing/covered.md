@@ -6,50 +6,55 @@ Two more checks need no list. `pnpm check:buttons` presses every button of the d
 
 ## Trip
 
-| Feature                                                               | Flow                |
-| --------------------------------------------------------------------- | ------------------- |
-| Start a trip with a place only                                        | new-trip            |
-| Add a plan, add an expense and split it                               | plan-and-split      |
-| Add a plan or an expense in one line, by hand or both                 | add-in-one-sheet    |
-| Find a trip on a long home page                                       | find-a-trip         |
-| Say it instead, on a browser that has to get ready first              | say-it              |
-| The microphone is refused                                             | say-refused         |
-| The browser never gets ready to listen                                | say-stuck           |
-| Rename a plan, copy a booking, delete                                 | change-a-plan       |
-| Close a form by mistake and get the changes back                      | keep-an-edit        |
-| See the weather of each day, also of far and past days                | weather             |
-| See the trip on a map by day, also plans and trips without a position | map                 |
-| Put an idea on a day, use the list, undo                              | ideas-and-list      |
-| Pay back what is owed                                                 | settle-up           |
-| Take back a payment that was recorded by mistake                      | take-back-a-payment |
-| Give a trip a photo of your own                                       | own-photo           |
-| Invite someone, who joins with an account of their own                | invite              |
-| Send a copy                                                           | send-a-copy         |
-| Open and use it without a connection, find it on another phone later  | offline             |
-| Change the language                                                   | language            |
-| Delete a trip, undo                                                   | delete-a-trip       |
-| Move a plan to another day or back to the ideas                       | none                |
-| Change the dates or the people of a trip                              | none                |
-| Settle in one currency, type a rate                                   | none                |
-| Open a link from an assistant or a copy                               | none                |
-| Look but not edit, take someone out, leave a trip                     | none                |
-| Look up a flight, search a photo                                      | none, needs keys    |
+| Feature                                                               | Flow                   |
+| --------------------------------------------------------------------- | ---------------------- |
+| Start a trip with a place only                                        | new-trip               |
+| Add a plan, add an expense and split it                               | plan-and-split         |
+| Add a plan or an expense in one line, by hand or both                 | add-in-one-sheet       |
+| Find a trip on a long home page                                       | find-a-trip            |
+| Say it instead, on a browser that has to get ready first              | say-it                 |
+| The microphone is refused                                             | say-refused            |
+| The browser never gets ready to listen                                | say-stuck              |
+| Rename a plan, copy a booking, delete                                 | change-a-plan          |
+| Close a form by mistake and get the changes back                      | keep-an-edit           |
+| See the weather of each day, also of far and past days                | weather                |
+| See the trip on a map by day, also plans and trips without a position | map                    |
+| Put an idea on a day, use the list, undo                              | ideas-and-list         |
+| Pay back what is owed                                                 | settle-up              |
+| Take back a payment that was recorded by mistake                      | take-back-a-payment    |
+| Give a trip a photo of your own                                       | own-photo              |
+| Invite someone, who joins with an account of their own                | invite                 |
+| Send a copy                                                           | send-a-copy            |
+| Open and use it without a connection, find it on another phone later  | offline                |
+| Change the language                                                   | language               |
+| Delete a trip, undo                                                   | delete-a-trip          |
+| Take a plan off its day, back to the ideas                            | move-a-plan            |
+| Move a plan straight to another day                                   | none                   |
+| Change the dates and the people of a trip                             | change-a-trip          |
+| Settle in one currency, type a rate                                   | settle-in-one-currency |
+| Open a copy that someone sent                                         | open-a-copy            |
+| Paste a link from an assistant                                        | paste-a-link           |
+| Look but not edit, leave a trip                                       | look-only              |
+| Take someone out of a trip                                            | take-someone-out       |
+| Look up a flight, search a photo                                      | none, needs keys       |
 
 ## Home
 
-| Feature                                                     | Flow                  |
-| ----------------------------------------------------------- | --------------------- |
-| Keep photos and papers, notice what is there already        | keep-photos           |
-| Delete, undo, bin, erase for good                           | delete-and-bring-back |
-| See and copy the original record                            | see-what-is-kept      |
-| Set up a new server with a passkey, come back with it       | set-up-a-server       |
-| Sign in with a password, after a wrong one                  | sign-in               |
-| Sign in with a recovery code, add or change ways to sign in | none                  |
-| Show and remove the people on the server                    | none                  |
-| End the access of an assistant                              | connect-an-assistant  |
-| See who can open a trip, and end a link                     | end-access            |
-| End the access of a person or a device                      | none                  |
-| Connect an assistant and choose what it may do              | connect-an-assistant  |
+| Feature                                                 | Flow                  |
+| ------------------------------------------------------- | --------------------- |
+| Keep photos and papers, notice what is there already    | keep-photos           |
+| Delete, undo, bin, erase for good                       | delete-and-bring-back |
+| See and copy the original record                        | see-what-is-kept      |
+| Set up a new server with a passkey, come back with it   | set-up-a-server       |
+| Sign in with a password, after a wrong one              | sign-in               |
+| Sign in with a recovery code                            | recovery-code         |
+| Make recovery codes, add a passkey, change the password | ways-to-sign-in       |
+| Show and remove the people on the server                | people-on-the-server  |
+| End the access of an assistant                          | connect-an-assistant  |
+| See who can open a trip, and end a link                 | end-access            |
+| End the access of a person                              | take-access-back      |
+| Sign out a device that was lost                         | end-a-device          |
+| Connect an assistant and choose what it may do          | connect-an-assistant  |
 
 ## What no flow can show
 

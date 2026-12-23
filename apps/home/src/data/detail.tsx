@@ -349,7 +349,7 @@ const Readable = ({
       {onDelete && (
         <section>
           <p className="th-hint">
-            {text.binHint(inside !== undefined, words.list(readers.map(words.reader)))}
+            {text.binHint(inside !== undefined, words.list(words.readers(readers)))}
           </p>
           <div className="thd-actions">
             <Button onClick={onDelete}>

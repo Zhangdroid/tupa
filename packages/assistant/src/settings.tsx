@@ -53,7 +53,7 @@ export const AssistantSection = () => {
       ) : (
         <>
           <p>{settings ? `${text.on(settings.model, settings.host)}${text.where}` : text.off}</p>
-          {reader?.by === 'server' && <p className="ts-quiet">{text.reads}</p>}
+          {reader?.by === 'server' && <p className="ts-quiet">{text.reads(reader.host)}</p>}
           <div>
             <Button disabled={!state} onClick={() => setOpen(true)}>
               {settings ? text.change : text.setUp}

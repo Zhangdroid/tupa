@@ -1,0 +1,49 @@
+appId: one.tupa.trip
+name: Paste a link from an assistant
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          while:
+            notVisible: Look at samples first
+          commands:
+            - tapOn:
+                text: Continue
+                label: Turn the page of the introduction
+      - tapOn:
+          text: Look at samples first
+          label: Look at the samples without an account
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Add
+    label: Open the sheet to add something
+- tapOn:
+    text: What would you like to add\?
+    retryTapIfNoChange: false
+    label: Go to the box
+# What an assistant answers when it is asked for ideas. The part behind the # holds three of them.
+- setClipboard: https://tupa.one/i#3.bZJBa8MwDIX_ivA5BAbbDj0WNsZ2KLS9jR0UW01MUimz5Xah5L_PLmyk0IvBEnrve0IXo9NIZmXQOVMZDX40q4tRr0Op7uhEDA6nCJ7hYxIVM1fGKx2jWX1eTO_ZlWmr_uR1KhJ_o9giC0RL7C0E9MMZS59FKc-afUcgY1a3GILHliDSMESQpHDwIWoNO0KNuc_QEDQiPTlAOAprB9gR5p8C8gTvW7CSWCnU2WEc0FJJwXgsJHsJ0vcChcjMc_VPHSgqpoCsS25psOi-CfcEmzMGP-GCe1OYo2dL8PD4_FSBHSQWsEO2h4OkUFalOd21wiJcw8vPSDazwneiREX-Wr8De2u7pL2z4zVq10mKBK-JUXqEDUfiBe06eG6zr8qZhhoKfCz22gWiKi_PXVFbDC7HarIe2A65pZgzuvzmAwhTuYB7sLeu8_w1_wI
+- pasteText:
+    label: Paste the link of the assistant
+- assertVisible:
+    text: 3 plans to add
+    label: It says what is in it, before anything is saved
+- tapOn:
+    text: Add
+    label: Add them
+- assertVisible:
+    text: Added 3 things
+    label: They are on the trip
+- tapOn:
+    text: Ideas.*
+    label: Look at the ideas
+- assertVisible:
+    text: .*Soba at Honke Owariya.*
+    label: They wait there for a day
