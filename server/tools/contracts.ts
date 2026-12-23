@@ -50,11 +50,15 @@ export interface ProposeTool extends Definition {
   plan(owner: Owner, input: unknown): Promise<Plan>;
 }
 
-/** Adds facts to a proposal that nobody has decided about yet. The person sees the same items. */
+/**
+ * Adds facts to a proposal that nobody has decided about yet. The person may have read its items
+ * already, so it fills what was reported as missing or wrong and leaves everything else alone.
+ */
+export type Proposed = Pick<Plan, 'writes' | 'items'> & { zoneId: string };
 export interface CompleteTool extends Definition {
   effect: 'complete';
   input: z.ZodObject<{ id: z.ZodType<string> }>;
-  complete(plan: Pick<Plan, 'writes' | 'items'>, input: unknown): Write[];
+  complete(owner: Owner, plan: Proposed, input: unknown): Promise<Pick<Plan, 'writes' | 'known'>>;
 }
 
 export interface AppToolSet {
@@ -99,11 +103,15 @@ export function completeTool<Input extends z.ZodObject<{ id: z.ZodType<string> }
   name: string;
   description: string;
   input: Input;
-  complete(plan: Pick<Plan, 'writes' | 'items'>, input: z.output<Input>): Write[];
+  complete(
+    owner: Owner,
+    plan: Proposed,
+    input: z.output<Input>,
+  ): Promise<Pick<Plan, 'writes' | 'known'>>;
 }): CompleteTool {
   return {
     ...tool,
     effect: 'complete',
-    complete: (plan, input) => tool.complete(plan, tool.input.parse(input)),
+    complete: (owner, plan, input) => tool.complete(owner, plan, tool.input.parse(input)),
   };
 }
