@@ -284,7 +284,7 @@ const commands = {
         () => false,
       );
     // It may still be on its way out.
-    const end = Date.now() + 5000;
+    const end = Date.now() + patience;
     while ((await isThere()) && Date.now() < end) await page.waitForTimeout(100);
     if (await isThere()) throw Error(`“${textOf(value)}” is still on the screen.`);
   },
