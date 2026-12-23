@@ -153,3 +153,10 @@ test('every control renders on a server without a document', () => {
   expect(html).toContain('aria-valuenow="50"');
   expect(html).toContain('<span>1</span></span><span><span>2</span>');
 });
+
+test('a thing carries its finish for glass, a plain control has none', () => {
+  const thing = renderToString(<Icon name="suitcase" />);
+  expect(thing).toContain('t-gloss');
+  expect(thing).toContain('url(#t-glow-suitcase)');
+  expect(renderToString(<Icon name="close" />)).not.toContain('t-gloss');
+});

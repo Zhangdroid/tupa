@@ -23,6 +23,20 @@ GAP = 0.45
 """Dark shapes keep this distance from the light."""
 SCALE = 8
 """The shapes are combined this much larger, because Skia rounds curves to about a quarter unit."""
+EDGES = {"near": (-0.42, 0.72), "far": (0.3, -0.62)}
+"""On glass, `outside` moves this far. What it leaves of the shape is the edge that catches the light
+from the upper right, and the one in the shade."""
+GLOW = 3.4
+"""On glass, the light of an opening reaches this far over the walls around it."""
+GLOSS = {
+    "body": [(0, 0xE2F4EC, 0.34), (0.45, 0xE2F4EC, 0), (0.45, 0x08201A, 0), (1, 0x08201A, 0.44)],
+    "near": [(0, 0xFFFFFF, 0.72), (1, 0xFFFFFF, 0.2)],
+    "far": [(0, 0x04100D, 0.1), (1, 0x04100D, 0.44)],
+    "glow": [(0.3, 0xFFAB52, 0.6), (1, 0xFF9A3C, 0)],
+    "lamp": [(0, 0xFFF1DC, 0.9), (0.55, 0xFFC27D, 0.4), (1, 0xDE7718, 0.4)],
+}
+"""What glass lays over the flat colors, as place, color and opacity. The first three run from the
+upper right (16, 2) to the lower left (8, 22). `glow` spreads around an opening, `lamp` inside it."""
 
 
 def dot(x, y, r):
@@ -411,6 +425,23 @@ def data(shape):
     )
 
 
+def filled(shape):
+    """Without its holes, so that on glass only the outside has edges and small details stay clean."""
+    result = pathops.Path()
+    for contour in shape.contours:
+        hole = pathops.Path(contour)
+        hole.simplify(fix_winding=True)
+        result = join(result, hole)
+    return result
+
+
+def lamp(light):
+    """The middle of an opening and half its size, for the light that spreads from it on glass."""
+    left, top, right, bottom = (v / SCALE for v in light.bounds)
+    half = max(right - left, bottom - top) / 2
+    return [float(number(v)) for v in ((left + right) / 2, (top + bottom) / 2, half)]
+
+
 def thing(body="", stroke="", cut="", lit="", behind=False):
     dark = join(path(body), outline(stroke, STROKE))
     light = path(lit)
@@ -420,7 +451,13 @@ def thing(body="", stroke="", cut="", lit="", behind=False):
         dark = without(dark, light, outline(lit, GAP * 2))
     if cut:
         dark = without(dark, outline(cut, CUT))
-    return {"solid": data(dark), "lit": data(join(light))}
+    light = join(light)
+    return {
+        "solid": data(dark),
+        "lit": data(light),
+        "outside": data(filled(dark)),
+        "lamp": lamp(light),
+    }
 
 
 def line(d):
@@ -448,11 +485,36 @@ public enum TupaIcon: String, CaseIterable, Sendable {
 %s
     }
   }
+
+  /// For glass: the shape without its holes, and the middle and half the size of its opening.
+  var gloss: (outside: String, lamp: (x: CGFloat, y: CGFloat, half: CGFloat))? {
+    switch self {
+%s
+    default: nil
+    }
+  }
 }
 
-/// Takes the size of its frame and the foreground style around it.
+/// What glass lays over the flat colors.
+private enum Gloss {
+%s
+
+  private static func stop(_ place: CGFloat, _ rgb: UInt32, _ opacity: Double) -> Gradient.Stop {
+    let part = { (shift: UInt32) in Double((rgb >> shift) & 0xFF) / 255 }
+    let color = Color(.sRGB, red: part(16), green: part(8), blue: part(0), opacity: opacity)
+    return .init(color: color, location: place)
+  }
+}
+
+extension EnvironmentValues {
+  /// What is inside lies on glass, so its icons have thickness and catch the light.
+  @Entry public var onGlass = false
+}
+
+/// Takes the size of its frame and the foreground style around it. On glass it has a glossy finish.
 public struct TupaIconView: View {
   @Environment(\\.colorScheme) private var scheme
+  @Environment(\\.onGlass) private var onGlass
   private let icon: TupaIcon
   private let lit: Bool
   private let light: TupaTokens.Pair
@@ -473,10 +535,26 @@ public struct TupaIconView: View {
     GeometryReader { proxy in
       let unit = min(proxy.size.width, proxy.size.height) / 24
       ZStack {
-        if let solid = paths.solid { IconShape(data: solid) }
+        if let solid = paths.solid {
+          IconShape(data: solid)
+          if onGlass, let gloss = icon.gloss {
+            let (x, y, half) = gloss.lamp
+            IconShape(data: solid).fill(Self.fall(Gloss.body))
+            IconShape(data: solid)
+              .fill(Self.spread(Gloss.glow, x, y, (half + Gloss.reach) * unit)).opacity(lit ? 1 : 0)
+            IconEdge(solid: solid, outside: gloss.outside, by: Gloss.farBy).fill(Self.fall(Gloss.far))
+            IconEdge(solid: solid, outside: gloss.outside, by: Gloss.nearBy)
+              .fill(Self.fall(Gloss.near))
+          }
+        }
         if let window = paths.lit {
           IconShape(data: window).fill(Self.color(scheme == .dark ? light.dark : light.light))
             .opacity(lit ? 1 : 0.32)
+          if onGlass, let (x, y, half) = icon.gloss?.lamp {
+            IconShape(data: window)
+              .fill(Self.spread(Gloss.lamp, x + half * 0.1, y - half * 0.2, half * 1.5 * unit))
+              .opacity(lit ? 1 : 0)
+          }
         }
         if let line = paths.line {
           IconShape(data: line)
@@ -488,9 +566,37 @@ public struct TupaIconView: View {
     .accessibilityHidden(true)
   }
 
+  /// From the upper right, as in our pictures.
+  private static func fall(_ gradient: Gradient) -> LinearGradient {
+    LinearGradient(
+      gradient: gradient, startPoint: UnitPoint(x: 16 / 24, y: 2 / 24),
+      endPoint: UnitPoint(x: 8 / 24, y: 22 / 24))
+  }
+  private static func spread(
+    _ gradient: Gradient, _ x: CGFloat, _ y: CGFloat, _ radius: CGFloat
+  ) -> RadialGradient {
+    RadialGradient(
+      gradient: gradient, center: UnitPoint(x: x / 24, y: y / 24), startRadius: 0,
+      endRadius: radius)
+  }
+
   private static func color(_ argb: UInt32) -> Color {
     let part = { (shift: UInt32) in Double((argb >> shift) & 0xFF) / 255 }
     return Color(.sRGB, red: part(16), green: part(8), blue: part(0), opacity: part(24))
+  }
+}
+
+/// The part of a shape that shows when its outside moves away.
+private struct IconEdge: Shape {
+  let solid: String
+  let outside: String
+  let by: CGSize
+
+  func path(in rect: CGRect) -> Path {
+    let unit = min(rect.width, rect.height) / 24
+    let cover = IconShape(data: outside).path(in: rect)
+      .offsetBy(dx: by.width * unit, dy: by.height * unit)
+    return IconShape(data: solid).path(in: rect).subtracting(cover)
   }
 }
 
@@ -546,22 +652,42 @@ struct IconShape: Shape {
 KOTLIN = """// %s
 package one.tupa.design
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.PathParser
 
-/** A thing has a dark shape and a lit one. A control has only a line, drawn 1.9 wide. The grid is 24 by 24. */
-enum class TupaIcon(val solid: String? = null, val lit: String? = null, val line: String? = null) {
+/**
+ * A thing has a dark shape and a lit one. A control has only a line, drawn 1.9 wide. The grid is 24 by 24.
+ * For glass, [outside] is the shape without its holes, and [lamp] is the middle of its opening and half its size.
+ */
+enum class TupaIcon(
+  val solid: String? = null,
+  val lit: String? = null,
+  val line: String? = null,
+  val outside: String? = null,
+  val lamp: List<Float>? = null,
+) {
 %s;
 
   companion object {
     fun path(data: String): Path = PathParser().parsePathString(data).toPath()
   }
 }
+
+/** What glass lays over the flat colors. */
+internal object Gloss {
+%s
+}
 """
 
 
 def arguments(icon, separator):
-    return ", ".join(f'{key}{separator}"{value}"' for key, value in icon.items())
+    return ", ".join(
+        f"{key}{separator}"
+        + (f'"{value}"' if isinstance(value, str) else f"listOf({', '.join(f'{v}f' for v in value)})")
+        for key, value in icon.items()
+    )
 
 
 def swift_case(name, icon):
@@ -569,6 +695,42 @@ def swift_case(name, icon):
         f'"{icon[key]}"' if key in icon else "nil" for key in ("solid", "lit", "line")
     )
     return f"    case .{camel(name)}: ({values})"
+
+
+def swift_gloss(name, icon):
+    return f"    case .{camel(name)}: (\"{icon['outside']}\", ({', '.join(map(str, icon['lamp']))}))"
+
+
+def web_gloss():
+    stops = {
+        name: [[place, f"#{color:06x}", opacity] for place, color, opacity in parts]
+        for name, parts in GLOSS.items()
+    }
+    return json.dumps({"reach": GLOW, "edges": EDGES} | stops, indent=2)
+
+
+SWIFT_GLOSS = "\n".join(
+    [f"  static let reach: CGFloat = {GLOW}"]
+    + [f"  static let {name}By = CGSize(width: {x}, height: {y})" for name, (x, y) in EDGES.items()]
+    + [
+        f"  static let {name} = Gradient(stops: [\n"
+        + "\n".join(f"    stop({place}, 0x{color:06X}, {opacity})," for place, color, opacity in parts)
+        + "\n  ])"
+        for name, parts in GLOSS.items()
+    ]
+)
+KOTLIN_GLOSS = "\n".join(
+    [f"  const val REACH = {GLOW}f"]
+    + [f"  val {name}By = Offset({x}f, {y}f)" for name, (x, y) in EDGES.items()]
+    + [
+        f"  val {name} = arrayOf("
+        + ", ".join(
+            f"{place}f to Color(0x{round(opacity * 255):02X}{color:06X})" for place, color, opacity in parts
+        )
+        + ")"
+        for name, parts in GLOSS.items()
+    ]
+)
 
 
 def svg(icon):
@@ -587,6 +749,7 @@ for name, icon in icons.items():
     (OUT / "svg" / f"{name}.svg").write_text(svg(icon))
 (OUT / "icons.ts").write_text(
     f"// {BANNER}\nexport const icons = {json.dumps(icons, indent=2)} as const;\n"
+    f"\n/** What glass lays over the flat colors. */\nexport const gloss = {web_gloss()} as const;\n"
 )
 (OUT / "TupaIcons.swift").write_text(
     SWIFT
@@ -594,10 +757,12 @@ for name, icon in icons.items():
         BANNER,
         "\n".join(f"  case {camel(name)}" for name in icons),
         "\n".join(swift_case(name, icon) for name, icon in icons.items()),
+        "\n".join(swift_gloss(name, icon) for name, icon in icons.items() if "lamp" in icon),
+        SWIFT_GLOSS,
     )
 )
 (OUT / "TupaIcons.kt").write_text(
     KOTLIN
-    % (BANNER, ",\n".join(f"  {pascal(name)}({arguments(icon, ' = ')})" for name, icon in icons.items()))
+    % (BANNER, ",\n".join(f"  {pascal(name)}({arguments(icon, ' = ')})" for name, icon in icons.items()), KOTLIN_GLOSS)
 )
 print(f"{len(THINGS)} things and {len(CONTROLS)} controls")

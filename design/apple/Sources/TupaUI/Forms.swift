@@ -203,7 +203,7 @@
         Text(problem)
           .font(tupaFont(15, .medium, relativeTo: .subheadline)).foregroundStyle(.danger)
           .padding(.horizontal, 20).padding(.vertical, 12)
-          .glassEffect(.regular, in: .capsule)
+          .onGlass(.regular, in: .capsule)
           .padding(.bottom, 10)
           .transition(.move(edge: .bottom).combined(with: .opacity))
           .task(id: told) {

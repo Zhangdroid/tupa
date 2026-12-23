@@ -278,6 +278,12 @@ div.thd-kinds > div {
   width: 30px;
   height: 30px;
 }
+.thd-list .thd-thumb,
+.thd-who:not([data-open]),
+.thd-photos .thd-thumb,
+.thd-inside {
+  --t-lamp: 0;
+}
 .thd-list .thd-thumb .t-lit,
 .thd-who:not([data-open]) .t-lit,
 .thd-photos .thd-thumb .t-lit,

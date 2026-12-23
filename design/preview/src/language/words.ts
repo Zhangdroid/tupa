@@ -38,6 +38,12 @@ const en = {
       yes: 'Three things on one ground.',
       no: 'The same things afloat in bubbles, at different heights.',
     },
+    glass: {
+      title: 'Glass gives icons thickness',
+      text: 'On glass, the edge of an icon catches the light from the upper right, and its lamp warms the walls. On a plain page it stays flat.',
+      yes: 'The same shapes, made for what lies behind them.',
+      no: 'Flat shapes look pasted onto the glass.',
+    },
     lines: {
       title: 'Decoration belongs to the house',
       text: 'There are three: the ground line, the stones under it, and a dotted path between steps. A page uses at most two.',
@@ -232,6 +238,12 @@ const zhHans: Words = {
       text: '图标、模型和画面都是圆顶、平底，站在同一条线上。',
       yes: '三样东西，站在同一片地面上。',
       no: '同样的东西飘在圆泡里，高低不一。',
+    },
+    glass: {
+      title: '玻璃上的图标有厚度',
+      text: '在毛玻璃上，图标的边缘接住右上方的光，里面的灯照亮四周。在普通页面上，它保持平的。',
+      yes: '形状不变，材质随背后的表面改变。',
+      no: '平的图标像是贴在玻璃上的。',
     },
     lines: {
       title: '装饰来自这座房子',

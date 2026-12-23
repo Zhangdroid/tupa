@@ -719,7 +719,7 @@ struct DayRail: View {
       }
       .clipShape(.capsule)
       // More shade than on other glass: whole cards with words pass under it.
-      .glassEffect(
+      .onGlass(
         onPhoto ? .regular.tint(.shade.opacity(0.5)) : .regular, in: .capsule
       )
       .onChange(of: day, initial: true) {

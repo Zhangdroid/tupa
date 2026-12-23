@@ -117,6 +117,30 @@ svg.t-icon {
   fill: var(--t-lit);
   stroke: none;
 }
+/* What floats is glass, and so is every card over a photo. An icon on it has thickness, see `Icon`. */
+html[data-photo],
+.t-sheet,
+.t-popup,
+.t-menu-list,
+.t-dock-nav,
+.t-add,
+.t-toast,
+[data-glass='bar'] {
+  --t-on-glass: inline;
+}
+.t-icon .t-gloss {
+  display: var(--t-on-glass, none);
+  stroke: none;
+}
+/* Where the light of a thing is off, set this to 0 besides the fill of `t-lit`. */
+.t-icon .t-lamp {
+  opacity: var(--t-lamp, 1);
+}
+#t-gloss {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
 :focus-visible {
   outline: 2px solid var(--t-ink);
   outline-offset: 3px;
@@ -789,14 +813,19 @@ html:not(.t-gl) .t-droplet {
   gap: 9px;
   padding: 0 18px 0 14px;
 }
-/* In a choice, only the chosen thing has its light on. */
+/* In a choice, only the chosen thing has its light on. Before that, all of them do. */
 .t-chip[aria-pressed='false'] .t-lit,
-.t-icon-choice label:not(:has(input:checked)) .t-lit {
+.t-icon-choice:has(input:checked) label:not(:has(input:checked)) .t-lit {
   fill: currentColor;
 }
-.t-chip .t-lit,
-.t-icon-choice .t-lit {
-  transition: fill 0.25s ease-out;
+.t-chip[aria-pressed='false'],
+.t-icon-choice:has(input:checked) label:not(:has(input:checked)) {
+  --t-lamp: 0;
+}
+:is(.t-chip, .t-icon-choice) :is(.t-lit, .t-lamp) {
+  transition:
+    fill 0.25s ease-out,
+    opacity 0.25s ease-out;
 }
 
 .t-icon-choice {
