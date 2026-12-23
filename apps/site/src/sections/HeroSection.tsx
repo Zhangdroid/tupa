@@ -72,7 +72,7 @@ export const HeroSection = () => {
         night = p < DAY;
         setScheme(night ? 'dark' : 'light');
         // The styles go by this and not by `data-theme`, which a frame around the page may change.
-        document.documentElement.toggleAttribute('data-night', night);
+        document.documentElement.toggleAttribute('data-dusk', night);
       }
     };
     onScroll();

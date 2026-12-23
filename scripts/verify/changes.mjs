@@ -79,8 +79,12 @@ function changed() {
     .filter(Boolean);
 }
 
+/** The website, or the controls that it is made of. */
+const affectsWebsite = (path) => /^(apps\/site|design\/web|scripts\/verify\/website)/.test(path);
+
 let { all = false, backend = all, frontend = all } = values;
 let android = frontend;
+let website = frontend;
 if (!backend && !frontend) {
   let files;
   try {
@@ -92,6 +96,7 @@ if (!backend && !frontend) {
   backend = files.some(affectsBackend);
   frontend = files.some(affectsFrontend);
   android = files.some(affectsAndroid);
+  website = files.some(affectsWebsite);
   console.log(`${files.length} changed files compared with origin/main.`);
 }
 console.log(
@@ -237,6 +242,12 @@ pnpm --filter @tupa/site build`,
               then: {
                 name: 'Every button once',
                 run: 'node scripts/verify/buttons.mjs',
+                ...(website && {
+                  then: {
+                    name: 'From page to page on the website',
+                    run: 'node scripts/verify/website.mjs',
+                  },
+                }),
               },
             },
           },
