@@ -164,6 +164,9 @@ const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 
 export class SceneRenderer {
   readonly gl: WebGL2RenderingContext;
   private readonly program: WebGLProgram;
+  private readonly parallel: KHR_parallel_shader_compile | null;
+  private readonly shaders: WebGLShader[] = [];
+  private compiled: 'waits' | 'done' | 'failed' = 'waits';
   private readonly field: WebGLTexture;
   private readonly uniforms = new Map<string, WebGLUniformLocation | null>();
   private readonly clouds = new Map<
@@ -176,6 +179,7 @@ export class SceneRenderer {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: true });
     if (!gl) throw Error('webgl2_unavailable');
     this.gl = gl;
+    this.parallel = gl.getExtension('KHR_parallel_shader_compile');
     this.program = gl.createProgram();
     for (const [type, source] of [
       [gl.VERTEX_SHADER, VERTEX],
@@ -184,9 +188,8 @@ export class SceneRenderer {
       const shader = gl.createShader(type)!;
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
-        throw Error(gl.getShaderInfoLog(shader) ?? 'shader_failed');
       gl.attachShader(this.program, shader);
+      this.shaders.push(shader);
     }
     gl.linkProgram(this.program);
     gl.bindVertexArray(gl.createVertexArray());
@@ -200,6 +203,20 @@ export class SceneRenderer {
       [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
     ] as const)
       gl.texParameteri(gl.TEXTURE_2D, name, value);
+  }
+
+  /**
+   * Whether the driver is done with the program. A new phone takes a while, and any other question
+   * would make the page wait for it.
+   */
+  state() {
+    const { gl, program, parallel } = this;
+    if (this.compiled !== 'waits') return this.compiled;
+    if (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR))
+      return gl.isContextLost() ? 'failed' : 'waits';
+    const isFine = gl.getProgramParameter(program, gl.LINK_STATUS);
+    if (!isFine) console.warn(this.shaders.map((shader) => gl.getShaderInfoLog(shader)).join(''));
+    return (this.compiled = isFine ? 'done' : 'failed');
   }
 
   private at(name: string) {

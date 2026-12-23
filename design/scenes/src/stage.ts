@@ -305,6 +305,9 @@ export class SceneStage {
   private readonly tick = (now: number) => {
     this.request = 0;
     if (!this.visible || this.covered || document.hidden) return;
+    const state = this.renderer.state();
+    if (state === 'waits') return this.next();
+    if (state === 'failed') return;
     const elapsed = now - this.last;
     const dt = clamp(elapsed / 1000, 0.001, 0.1);
     this.last = now;
