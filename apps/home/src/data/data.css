@@ -8,6 +8,7 @@
   padding: 28px 24px 48px;
 }
 .thd-head {
+  text-autospace: normal;
   display: grid;
   gap: 12px;
 }

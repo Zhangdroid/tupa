@@ -362,9 +362,7 @@ private struct ReadersCard: View {
       }
     if reader.isWaiting { first = t("who.waiting") }
     if let until = reader.until {
-      // The date goes to the next line as a whole, also in a language without spaces.
-      let day = t("who.until", ["day": words.date(until)])
-      first += " · " + day.map { $0 == " " ? "\u{A0}" : String($0) }.joined(separator: "\u{2060}")
+      first += "\n" + t("who.until", ["day": words.date(until)])
     }
     // Said before it happens, not after.
     if reader.via == nil { return first + "\n" + t("who.endsEverywhere") }

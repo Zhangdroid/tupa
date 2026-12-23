@@ -14,23 +14,26 @@ struct HomeScreen: View {
   @State private var adding = Adding.Source?.none
   @State private var preparing = false
 
-  @FocusState private var isSearching: Bool
+  @State private var finds = false
 
   private var isEmpty: Bool { library.overview?.things == 0 }
 
   var body: some View {
-    ShelfPage(isSearching: $isSearching) { height in
+    ShelfPage(finds: finds) { height in
       VStack(alignment: .leading, spacing: 24) {
-        VStack(spacing: 0) {
-          header
-          UploadCard(preparing: preparing)
+        if !finds {
+          VStack(spacing: 0) {
+            header
+            UploadCard(preparing: preparing)
+          }
+          .transition(.opacity)
         }
         if let overview = library.overview {
           if overview.things == 0 {
             // Someone who has just chosen photos sees them arrive, and no offer to add some.
             if uploads.waiting == 0, !preparing { empty(picture: height * 0.4) }
           } else {
-            Shelf(overview: overview, path: $path, isSearching: $isSearching, height: height)
+            Shelf(overview: overview, path: $path, finds: $finds)
           }
         } else if library.failed {
           Failed { library.changed() }
@@ -40,7 +43,7 @@ struct HomeScreen: View {
       // Only the empty page fills the window. A list that is offered a height squeezes its texts.
       .frame(minHeight: isEmpty ? height : nil, alignment: .top)
     }
-    .plusMenu(t("nav.add"), isHidden: isSearching) {
+    .plusMenu(t("nav.add"), isHidden: finds) {
       Button {
         adding = .photos
       } label: {
@@ -89,7 +92,8 @@ struct HomeScreen: View {
     let who =
       names.count > 2
       ? t("home.more", ["first": names[0], "count": names.count - 1]) : words.list(names)
-    return total + [gap] + t.pieces("home.openTo", ["names": who, "count": count])
+    let opens = t.pieces("home.openTo", ["names": who, "count": count])
+    return total + [gap] + words.apart(opens)
   }
 
   @ViewBuilder private func empty(picture: CGFloat) -> some View {
@@ -125,18 +129,18 @@ struct InsideScreen: View {
   @Binding var path: [Place]
   @Environment(Library.self) private var library
   @Environment(\.words) private var words
-  @FocusState private var isSearching: Bool
+  @State private var finds = false
 
   var body: some View {
-    ShelfPage(isSearching: $isSearching) { height in
+    ShelfPage(finds: finds) { _ in
       VStack(alignment: .leading, spacing: 24) {
         if let overview = library.overview,
           let zone = overview.zones.first(where: { $0.id == zoneID })
         {
-          Headline(zone.header.map(words.title) ?? zone.name, size: 34)
-          Shelf(
-            overview: overview, inside: zone, path: $path, isSearching: $isSearching, height: height
-          )
+          if !finds {
+            Headline(zone.header.map(words.title) ?? zone.name, size: 34).transition(.opacity)
+          }
+          Shelf(overview: overview, inside: zone, path: $path, finds: $finds)
         }
       }
       .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 40)
@@ -144,36 +148,27 @@ struct InsideScreen: View {
   }
 }
 
-/// A page that scrolls and has a `Shelf`. While someone searches, the field moves to the top, so
-/// that what is found is seen above the keyboard.
+/// A page that scrolls and has a `Shelf`. A search begins and ends at its top.
 private struct ShelfPage<Content: View>: View {
-  let isSearching: FocusState<Bool>.Binding
+  let finds: Bool
   @ViewBuilder let content: (_ height: CGFloat) -> Content
   /// Without the keyboard, which would take its part away.
   @State private var height: CGFloat = 0
+  @State private var position = ScrollPosition()
   @Environment(Library.self) private var library
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     GeometryReader { area in
-      ScrollViewReader { reader in
-        ScrollView { content(height) }
-          .scrollIndicators(.hidden)
-          .onChange(of: area.size.height, initial: true) {
-            if !isSearching.wrappedValue || height == 0 { height = area.size.height }
-          }
-          .scrollDismissesKeyboard(.immediately)
-          .refreshable { await library.load() }
-          .scrollEdgeEffectStyle(.soft, for: .top)
-          .task(id: isSearching.wrappedValue) {
-            // The list has to grow first, or there is no room to scroll.
-            guard isSearching.wrappedValue, (try? await Task.sleep(for: .milliseconds(60))) != nil
-            else { return }
-            withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) {
-              reader.scrollTo(Shelf.search, anchor: .top)
-            }
-          }
-      }
+      ScrollView { content(height) }
+        .scrollPosition($position)
+        .scrollIndicators(.hidden)
+        .onChange(of: area.size.height, initial: true) {
+          if !finds || height == 0 { height = area.size.height }
+        }
+        .scrollDismissesKeyboard(.immediately)
+        .refreshable { await library.load() }
+        .scrollEdgeEffectStyle(.soft, for: .top)
+        .onChange(of: finds) { position.scrollTo(edge: .top) }
     }
   }
 }

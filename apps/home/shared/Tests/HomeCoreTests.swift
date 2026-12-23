@@ -29,6 +29,13 @@ struct ReadingTests {
     #expect(found[1].count == 4 && found[1].types == ["tupa.photo", "tupa.video"])
   }
 
+  @Test func setsLatinNamesApartInChinese() throws {
+    let who: [Messages.Piece] = [.tag("b", "Mia"), .text("能打开")]
+    let words = Words(try messages(language: "zh-Hans"), locale: Locale(identifier: "zh_CN"))
+    #expect(words.apart(who) == [.tag("b", "Mia"), .text(" 能打开")])
+    #expect(words.apart([.tag("b", "小明"), .text("能打开")]) == [.tag("b", "小明"), .text("能打开")])
+  }
+
   @Test func readsAnyRecord() {
     let one = record(
       "app.herbs.item",

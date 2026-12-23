@@ -9,11 +9,8 @@ struct Shelf: View {
   let overview: Overview
   var inside: Inventory.Zone?
   @Binding var path: [Place]
-  let isSearching: FocusState<Bool>.Binding
-  /// Of the window, which the list fills while someone searches.
-  let height: CGFloat
-  /// Where the search stands on the page.
-  static let search = "search"
+  /// While someone searches, the page holds the field and what it finds, and nothing else.
+  @Binding var finds: Bool
   @Environment(Library.self) private var library
   @Environment(\.words) private var words
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -21,7 +18,7 @@ struct Shelf: View {
   @State private var chosen: String?
   @State private var who = Who.all
   @State private var search = ""
-  @State private var finds = false
+  @FocusState private var isSearching: Bool
   @State private var open: Item?
 
   private struct Ask: Hashable {
@@ -34,15 +31,9 @@ struct Shelf: View {
     let kind = kinds.first { $0.id == chosen }
     let question = Question.list(of: overview, kind: kind, who: who, search: search, inside: inside)
     VStack(alignment: .leading, spacing: 18) {
-      KindRow(kinds: kinds, total: total, chosen: $chosen)
+      if !finds { KindRow(kinds: kinds, total: total, chosen: $chosen).transition(.opacity) }
       tools
-        .padding(.top, 8)
-        .id(Self.search)
-        .padding(.top, -8)
       list(isWall: kind?.id == "photos", question: question)
-        .frame(
-          minHeight: isSearching.wrappedValue || !search.isEmpty ? max(0, height - 80) : nil,
-          alignment: .top)
     }
     .task(id: Ask(question: question, version: library.version)) {
       let listing = listing ?? Listing(library)
@@ -60,11 +51,11 @@ struct Shelf: View {
   private var tools: some View {
     HStack(spacing: 8) {
       if finds {
-        SearchField(t("nav.search"), text: $search, clear: t("item.clear"), isActive: isSearching)
-          .onAppear { isSearching.wrappedValue = true }
+        SearchField(t("nav.search"), text: $search, isActive: $isSearching)
+          .onAppear { isSearching = true }
           .transition(.opacity)
         round("common.close", .close) {
-          (search, isSearching.wrappedValue) = ("", false)
+          (search, isSearching) = ("", false)
           find(false)
         }
       } else {
@@ -81,7 +72,7 @@ struct Shelf: View {
       }
     }
     .sensoryFeedback(.selection, trigger: who)
-    .onChange(of: isSearching.wrappedValue) { _, isOn in
+    .onChange(of: isSearching) { _, isOn in
       if !isOn, search.isEmpty { find(false) }
     }
   }

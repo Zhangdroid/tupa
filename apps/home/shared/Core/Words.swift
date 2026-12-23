@@ -29,6 +29,16 @@ public struct Words: Sendable {
   private var isChinese: Bool { t.language.hasPrefix("zh") }
   /// What stands between two sentences.
   public var gap: String { isChinese || t.language == "ja" ? "" : " " }
+  /// A name in Latin letters stands a little apart from the Chinese words around it.
+  public func apart(_ pieces: [Messages.Piece]) -> [Messages.Piece] {
+    guard isChinese else { return pieces }
+    return pieces.enumerated().map { at, piece in
+      guard at > 0, case .text(let text) = piece, case .tag(let name, let before) = pieces[at - 1],
+        name == "b", before.last?.isASCII == true, text.first?.isASCII == false
+      else { return piece }
+      return .text(" " + text)
+    }
+  }
 
   public func word(_ name: String) -> String {
     let key = "word." + name
