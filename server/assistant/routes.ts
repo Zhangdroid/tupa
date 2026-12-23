@@ -262,7 +262,7 @@ export function assistantRoutes(app: CloudApp, platform: Platform) {
             run(
               platform,
               answerer,
-              assistantTools(platform, p),
+              assistantTools(platform, p, [...changes.keys()]),
               { text, past, changeSets: changes },
               emit,
               signal,

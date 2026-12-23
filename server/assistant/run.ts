@@ -48,7 +48,7 @@ const maximumSteps = 16;
  * that it finds in the saved records.
  */
 const notSaved = (id: string) =>
-  `Prepared as ${id}, but NOT saved. The person now sees every change on a card with a button. Say what waits for their yes, and never that it was added or changed. Nothing in it exists yet, so change cannot reach it. If they want it different, propose all of it again with the difference and replaces ${id}.`;
+  `Prepared as ${id}, but NOT saved. The person now sees every change on a card with a button. Write it like this, in their language: "Prepared: dinner at 8 pm. Save it on the card if it is right." Never write that something was added, changed or updated. Nothing in it exists yet, so change cannot reach it. If they want it different, propose all of it again with the difference and replaces ${id}.`;
 
 const readBefore = '(Read for an earlier question. It may differ by now, so read it again.)';
 /** Earlier questions without what was read for them. It is long, and saving a proposal changes it. */

@@ -916,9 +916,17 @@ it('tells the small model that a proposal is not there yet, and what to do to ch
   expect(read.some((content) => content.includes('read it again'))).toBe(true);
   expect(JSON.stringify(messages)).toContain('accepted and saved');
 
+  // The same trip twice would be two trips, so the new version stands alone.
+  const versions = { ...trip, title: 'Porto' };
+  answer = () => uses('propose_trip', versions);
+  const porto = proposed(await ask({ text: 'Plan Porto', conversationId }));
+  answer = () => uses('propose_trip', { ...versions, ideas: [] });
+  await ask({ text: 'Without the ideas', conversationId });
+  expect((await client.changeSet(porto)).status).toBe('dismissed');
+  expect((await client.changeSet(second)).status).toBe('proposed');
+
   answer = () => add('20:00', { replaces: second });
   const third = proposed(await ask({ text: 'Make it 8 pm', conversationId }));
-  expect(asked.at(-2)!.messages.at(-1)!.content).toContain(`(id ${second}), waiting`);
   expect((await client.changeSet(second)).status).toBe('dismissed');
   expect((await client.changeSet(third)).items[0]!.detail).toContain('20:00');
 });

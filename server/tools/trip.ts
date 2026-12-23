@@ -102,7 +102,9 @@ const plan = z.strictObject({
   price: z
     .strictObject({ amount: z.number().nonnegative().describe('Total, such as 42.5'), currency })
     .optional()
-    .describe('Price of a booking. What was already paid is an expense'),
+    .describe(
+      'What it costs, also if that is only an estimate. What was already paid is an expense',
+    ),
   notes: notes.describe(
     'What the user wants to remember, such as opening hours, tickets to book or tips you gave',
   ),
@@ -706,7 +708,7 @@ function minorUnits(amount: number, currency: string) {
 
 const proposeExpenses = proposeTool({
   name: 'propose_expenses',
-  description: `Propose expenses for a trip, such as receipts or amounts the user mentions. ${nothingSaved} Read the trip with get_trip first, for its people and to avoid entering an expense twice. An expense is split equally. Add missing people with propose_trip_changes first.`,
+  description: `Propose expenses for a trip, such as receipts or what the user says they paid. Only money that was spent already: what something will cost is the price of its plan. ${nothingSaved} Read the trip with get_trip first, for its people and to avoid entering an expense twice. An expense is split equally. Add missing people with propose_trip_changes first.`,
   input: z.strictObject({
     trip: uuid.describe('ID from list_trips'),
     expenses: z
