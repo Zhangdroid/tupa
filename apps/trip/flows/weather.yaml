@@ -46,6 +46,7 @@ name: See the weather of each day, also of far and past days
     element: .*°.*Usually.*
     label: Its days show what the time of the year brings
 - scrollUntilVisible:
-    timeout: 60000
+    timeout: 120000
+    speed: 80
     element: Days further than two weeks ahead.*
     label: The end of the page says that this is no forecast

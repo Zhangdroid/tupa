@@ -21,9 +21,14 @@ name: Change a plan, copy its booking and delete it
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: Open the trip that is under way
+- scrollUntilVisible:
+    timeout: 60000
+    centerElement: true
+    element: .*Dinner in Pontocho.*
+    label: Look for the dinner of tonight
 - tapOn:
     text: .*Dinner in Pontocho.*
-    label: Open the dinner of tonight
+    label: Open it
 - tapOn:
     text: Edit
     label: Change it
@@ -35,13 +40,18 @@ name: Change a plan, copy its booking and delete it
 - tapOn:
     text: Save
     label: Save the new name
-- scrollUntilVisible:
-    element: .*Supper by the river.*
-    centerElement: true
+# It stays where it was, so nobody has to look for it.
+- assertVisible:
+    text: .*Supper by the river.*
     label: The day shows the new name
+- scrollUntilVisible:
+    timeout: 60000
+    centerElement: true
+    element: '.*Tonight: Townhouse in Higashiyama.*'
+    label: Look for the place to sleep
 - tapOn:
     text: '.*Tonight: Townhouse in Higashiyama.*'
-    label: Open the place to sleep
+    label: Open it too
 - tapOn:
     text: Copy .*
     label: Copy the booking number
