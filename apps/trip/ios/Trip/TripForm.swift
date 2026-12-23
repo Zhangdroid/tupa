@@ -48,6 +48,7 @@ struct TripForm: View {
   @State private var pinned = false
   /// The picture has gone by, and the sheet lies under the bar.
   @State private var uncovered = false
+  @State private var heroHeight: CGFloat = 290
   @Environment(\.colorScheme) private var scheme
   @State private var scrolled = false
   @State private var searchesPhotos = false
@@ -124,8 +125,9 @@ struct TripForm: View {
         ScrollView {
           VStack(alignment: .leading, spacing: 22) {
             hero.padding(.horizontal, -20).id("top")
+              .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heroHeight = $0 }
             backgrounds
-            destinations.id("places")
+            destinations
             dates
             people
             details
@@ -158,7 +160,8 @@ struct TripForm: View {
           withAnimation(reduceMotion ? nil : .smooth(duration: 0.24)) { pinned = now }
         }
         .onScrollGeometryChange(for: Bool.self) {
-          $0.contentOffset.y + $0.contentInsets.top > 330
+          // From here the buttons of the bar stand over the sheet.
+          $0.contentOffset.y + $0.contentInsets.top > heroHeight - 48
         } action: { _, now in
           withAnimation(reduceMotion ? nil : .smooth(duration: 0.24)) { uncovered = now }
         }
@@ -203,6 +206,7 @@ struct TripForm: View {
       )
         .font(tupaFont(17, .semibold)).lineLimit(1).minimumScaleFactor(0.7)
         .contentTransition(.opacity).frame(maxWidth: .infinity)
+        .shadow(color: .shade.opacity(scrolled ? 0 : 0.4), radius: 5)
         .accessibilityAddTraits(.isHeader)
       Button(action: submit) {
         IconLabel(t("common.save"), .check, size: 24).foregroundStyle(first == nil ? .ink.opacity(0.85) : .onInk)
@@ -286,6 +290,11 @@ struct TripForm: View {
             .init(color: .shade.opacity(0.06), location: 0.36),
             .init(color: .shade.opacity(0.7), location: 1),
           ], startPoint: .top, endPoint: .bottom)
+      }
+      // Pulled down, the picture grows instead of leaving the bar on the bare sheet.
+      .visualEffect { picture, place in
+        let pulled = max(0, place.frame(in: .scrollView).minY)
+        return picture.scaleEffect(1 + pulled / max(1, place.size.height), anchor: .bottom)
       }
     }
     .environment(\.colorScheme, .dark)
@@ -425,6 +434,11 @@ struct TripForm: View {
       .padding(.horizontal, 16)
       .background(.formField, in: .rect(cornerRadius: 20, style: .continuous))
       .animation(motion, value: search.items.map(\.id))
+      .overlay(alignment: .top) {
+        // The bar and the caption take this much, so the field stops below them.
+        Color.clear.frame(height: 120).id("places").allowsHitTesting(false)
+          .alignmentGuide(.top) { $0[.bottom] }
+      }
     }
   }
 
@@ -836,22 +850,22 @@ private struct ChoiceSheet: View {
 
   private func row(_ item: Item) -> some View {
     let isChosen = item.id == question.chosen
-    return Button {
+    return HStack(spacing: 12) {
+      VStack(alignment: .leading, spacing: 4) {
+        Text(item.name).foregroundStyle(.ink)
+        Text(item.detail).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+      }
+      Spacer(minLength: 0)
+      if isChosen { TupaIconView(.check).frame(width: 22, height: 22).foregroundStyle(.ink) }
+    }
+    .contentShape(.rect)
+    // A button would also take a finger that only slides across it.
+    .onTapGesture {
       question.choose(item.id)
       dismiss()
-    } label: {
-      HStack(spacing: 12) {
-        VStack(alignment: .leading, spacing: 4) {
-          Text(item.name).foregroundStyle(.ink)
-          Text(item.detail).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
-        }
-        Spacer(minLength: 0)
-        if isChosen { TupaIconView(.check).frame(width: 22, height: 22).foregroundStyle(.ink) }
-      }
-      .contentShape(.rect)
     }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(isChosen ? .isSelected : [])
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
     .listRowBackground(Color.clear).listRowSeparatorTint(.line)
     .listRowInsets(.horizontal, 20)
   }
