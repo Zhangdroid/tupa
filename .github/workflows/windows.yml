@@ -65,7 +65,7 @@ jobs:
           Test-Exit 'The link'
           "owner@example.test`nwindows-trial-password" | node scripts/setup.mjs
           Test-Exit 'The first account'
-          foreach ($path in '/', '/trip', '/setup') { "$path $((Invoke-WebRequest -UseBasicParsing "http://localhost:8787$path").StatusCode)" }
+          foreach ($path in '/', '/trip/', '/setup') { "$path $((Invoke-WebRequest -UseBasicParsing "http://localhost:8787$path").StatusCode)" }
           Stop-Process -Id (Get-Content tupa.pid)
           Start-Sleep 2
           Start-Tupa
@@ -164,8 +164,8 @@ jobs:
           for ($i = 0; $i -lt 30; $i++) { docker info --format '{{.OSType}} {{.KernelVersion}}' 2>$null; if (-not $LASTEXITCODE) { break }; Start-Sleep 2 }
           if ($LASTEXITCODE) { Get-Content dockerd.log -Tail 30; exit 1 }
           cd "$HOME\tupa"
-          docker compose up -d --build --wait 2>&1 | Select-Object -Last 30
-          if ($LASTEXITCODE) { exit 1 }
+          docker compose --progress plain up -d --build --wait 2>&1 | Tee-Object build.log | Select-Object -Last 3
+          if ($LASTEXITCODE) { Select-String -Context 0,6 'ERROR|error:' build.log | Select-Object -First 12; exit 1 }
           docker compose exec -T cloud node setup.mjs --here --link
           if ($LASTEXITCODE) { exit 1 }
           node scripts/start.mjs nas --check

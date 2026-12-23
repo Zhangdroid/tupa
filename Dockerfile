@@ -7,6 +7,7 @@ COPY packages ./packages
 COPY design ./design
 COPY apps ./apps
 COPY scripts/build.mjs scripts/build-web.mjs scripts/setup.mjs ./scripts/
+COPY scripts/start/aws.mjs ./scripts/start/
 COPY scripts/ops/recovery-core.mjs ./scripts/ops/
 RUN pnpm install --frozen-lockfile --ignore-scripts && node scripts/build.mjs && node scripts/build-web.mjs
 
