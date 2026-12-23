@@ -1,4 +1,5 @@
 import { expect, it } from 'vite-plus/test';
+import { headersFile, WORKER_FIRST } from './headers';
 import worker from './worker';
 
 const answers = (name: string) => ({
@@ -47,6 +48,25 @@ it('lets only the home page fetch, and shows the guide as text', async () => {
   expect(guide.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
   const file = await ask('https://tupa.one/assets/lost');
   expect([file.status, file.headers.get('Cache-Control')]).toEqual([404, null]);
+});
+
+it('leaves everything to the files that needs no answer of its own', () => {
+  const isAsked = (path: string) =>
+    WORKER_FIRST.some((one) =>
+      one.endsWith('/*') ? path.startsWith(one.slice(0, -1)) : path === one,
+    );
+  for (const path of ['/', '/install', '/docs/install', '/i', '/setup.md', '/assets/main.js'])
+    expect(isAsked(path), path).toBe(false);
+  for (const path of ['/setup', '/apps', '/api/photos', '/.well-known/x', '/icon-512.png'])
+    expect(isAsked(path), path).toBe(true);
+  // Cloudflare ignores a longer line.
+  expect(
+    Math.max(
+      ...headersFile()
+        .split('\n')
+        .map((line) => line.length),
+    ),
+  ).toBeLessThan(2000);
 });
 
 it('writes into the list of apps where each one can be used', async () => {

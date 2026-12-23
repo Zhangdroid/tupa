@@ -1,37 +1,14 @@
+import { HEADERS, HOME_POLICY, LASTS, PLAIN } from './headers';
+
 /*
  * The Worker of tupa.one, `tupa-site`. It serves the built pages. The first Trip app still asks this
  * domain for photos, flights and weather, and phones for the files that let links open that app. The
  * earlier Worker, `tupa-web`, keeps answering those. It holds their keys, and its source is kept
  * outside this repository.
+ *
+ * Cloudflare hands out most files without asking it, see WORKER_FIRST in headers.ts: each question to a
+ * Worker counts, and all sites of an account share what its plan allows in a day.
  */
-const HEADERS = {
-  'Content-Security-Policy': [
-    "default-src 'none'",
-    "script-src 'self'",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "font-src 'self'",
-    "manifest-src 'self'",
-    "connect-src 'none'",
-    "base-uri 'none'",
-    "form-action 'none'",
-    "frame-ancestors 'none'",
-  ].join('; '),
-  // An import link carries a trip behind the #. No part of an address leaves with a click.
-  'Referrer-Policy': 'no-referrer',
-  'Permissions-Policy': [
-    ...['accelerometer', 'autoplay', 'browsing-topics', 'camera', 'display-capture'],
-    ...['encrypted-media', 'fullscreen', 'geolocation', 'gyroscope', 'hid', 'magnetometer'],
-    ...['microphone', 'midi', 'payment', 'publickey-credentials-get', 'screen-wake-lock'],
-    ...['serial', 'usb', 'xr-spatial-tracking'],
-  ]
-    .map((feature) => `${feature}=()`)
-    .join(', '),
-  'X-Content-Type-Options': 'nosniff',
-  'Cross-Origin-Opener-Policy': 'same-origin',
-  'Cross-Origin-Resource-Policy': 'same-origin',
-  'Strict-Transport-Security': 'max-age=31536000',
-};
 const EARLIER = /^\/(api|\.well-known)\/|^\/(favicon\.svg|icon-512\.png)$/;
 
 interface Answers {
@@ -88,23 +65,20 @@ export default {
     // What people type.
     if (pathname === '/setup') return Response.redirect(`${origin}/setup.md`, 302);
 
-    const response = await (pathname === '/apps'
+    let response = await (pathname === '/apps'
       ? showApps(request, env)
       : env.ASSETS.fetch(request));
+    if (response.status === 404) {
+      // Not left to Cloudflare, which would let a browser keep this answer for a file that comes later.
+      const page = await env.ASSETS.fetch(new Request(`${origin}/404`));
+      response = new Response(page.body, { status: 404, headers: page.headers });
+    }
     const headers = new Headers(response.headers);
     for (const [name, value] of Object.entries(HEADERS)) headers.set(name, value);
     if (response.ok) {
-      // The build puts a hash of the content into every name in there.
-      if (pathname.startsWith('/assets/'))
-        headers.set('Cache-Control', 'public, max-age=31536000, immutable');
-      // Some browsers download Markdown instead of showing it.
-      if (pathname === '/setup.md') headers.set('Content-Type', 'text/plain; charset=utf-8');
-      // The home page fetches its own films. The other pages keep the rule that nothing may connect.
-      if (pathname === '/')
-        headers.set(
-          'Content-Security-Policy',
-          HEADERS['Content-Security-Policy'].replace("connect-src 'none'", "connect-src 'self'"),
-        );
+      if (pathname.startsWith('/assets/')) headers.set('Cache-Control', LASTS);
+      if (pathname === '/setup.md') headers.set('Content-Type', PLAIN);
+      if (pathname === '/') headers.set('Content-Security-Policy', HOME_POLICY);
     }
     return new Response(response.body, { status: response.status, headers });
   },

@@ -81,4 +81,6 @@ https://tupa.one/docs explains Tupa to the people who use it. The [guides in thi
 
 It [goes out by itself](../../docs/operate/release.md) after a push to `main`. The Worker is `tupa-site`, in `src/worker.ts`. `node scripts/site.mjs start` runs it on this computer after a build.
 
+Cloudflare hands out the pages and files without asking the Worker, because each question to it counts against what all sites of the account may use in a day. [headers.ts](src/headers.ts) holds their headers and the few addresses that the Worker answers. A new redirect or a page with changing content needs its address in that list.
+
 The first Trip app still asks tupa.one for photos, flights and weather, and phones for the files that let links open it. `tupa-site` hands `/api`, `/.well-known` and two pictures to the earlier Worker, `tupa-web`, which has no address of its own any more. Do not deploy or delete `tupa-web`: it holds the keys of these services, and its source is kept outside this repository.
