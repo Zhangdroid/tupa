@@ -48,6 +48,7 @@
       .foregroundStyle(.ink)
       .tint(.ink)
       .environment(session)
+      .environment(session.assistant)
       .environment(scenes)
       .environment(photos)
       .environment(toasts)
@@ -64,29 +65,38 @@
     }
   }
 
-  /// The person at the top right of every screen. It opens the settings. `more` holds a
+  /// The assistant and the person at the top right of every screen. The person opens the settings. `more` holds a
   /// `SettingsCard` for each thing of this app alone.
   public struct SettingsButton<More: View>: View {
     let t: Messages
     let house: AnyView?
     let more: More
+    let onSaved: @MainActor () -> Void
     @State private var isOpen = false
     @Environment(AppSession.self) private var session
 
-    /// `house` is that of `SettingsSheet`.
+    /// `house` is that of `SettingsSheet`. `onSaved` runs after the assistant changed something, for
+    /// an app that shows more than its own records.
     public init(
-      _ messages: Messages, house: AnyView? = nil, @ViewBuilder more: () -> More = { EmptyView() }
+      _ messages: Messages, house: AnyView? = nil, onSaved: @escaping @MainActor () -> Void = {},
+      @ViewBuilder more: () -> More = { EmptyView() }
     ) {
-      (t, self.house, self.more) = (messages, house, more())
+      (t, self.house, self.more, self.onSaved) = (messages, house, more(), onSaved)
     }
 
     public var body: some View {
-      AccountAvatarButton(t("settings.title")) { isOpen = true }
-        .sheet(isPresented: $isOpen) {
-          SettingsSheet(
-            t, leaveSamples: session.isDemo ? { session.close() } : nil, house: house
-          ) { more }
+      HStack(spacing: 8) {
+        AssistantButton(t) {
+          onSaved()
+          Task { await session.store?.sync() }
         }
+        AccountAvatarButton(t("settings.title")) { isOpen = true }
+          .sheet(isPresented: $isOpen) {
+            SettingsSheet(
+              t, leaveSamples: session.isDemo ? { session.close() } : nil, house: house
+            ) { more }
+          }
+      }
     }
   }
 

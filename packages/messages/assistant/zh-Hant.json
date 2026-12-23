@@ -1,0 +1,134 @@
+{
+  "assistant": {
+    "title": "問 Tupa",
+    "ask": "問點什麼，或一起做計畫",
+    "send": "傳送",
+    "stop": "停止",
+    "fresh": "新對話",
+    "earlier": "以前的",
+    "back": "返回",
+    "loading": "正在載入",
+    "you": "你",
+    "intro": "它了解你存在 Tupa 裡的內容。想改動什麼，都會先給你看。",
+    "ideas": {
+      "trip": {
+        "one": "和我一起計畫一次旅行",
+        "two": "接下來的行程是什麼？",
+        "three": "到現在花了多少？"
+      },
+      "other": {
+        "one": "最近有什麼安排？",
+        "two": "和我一起計畫一次旅行",
+        "three": "我在 Tupa 裡存了什麼？"
+      }
+    },
+    "thinking": "正在想",
+    "seconds": "正在想，{count} 秒",
+    "looking": "正在查你的記錄",
+    "looked": "查過你的記錄",
+    "preparing": "正在準備改動",
+    "prepared": "準備好了改動",
+    "notPrepared": "試著準備改動",
+    "stopped": "已停止。",
+    "again": "再試一次",
+    "openSettings": "更換模型或金鑰",
+    "failures": {
+      "key_rejected": "服務商沒有接受你的金鑰。",
+      "no_credit": "你在服務商那裡的餘額用完了。",
+      "busy": "服務商正忙，或者你已達到用量上限。過一分鐘再試。",
+      "model_missing": "這個模型已經不能用了，請換一個。",
+      "declined": "模型拒絕回答這個問題。",
+      "too_long": "回答太長了，請把問題分小一點。",
+      "unreachable": "伺服器連不上這個模型。",
+      "failed": "出了點問題，請再試一次。",
+      "used_up": "今天的免費額度用完了。"
+    },
+    "offline": "連不上你的伺服器，請檢查網路。",
+    "busyElsewhere": "這個對話還在別處回答。",
+    "full": "這個對話太長了，請開始一個新對話。",
+    "limited": "問得太頻繁了，請稍後再試。",
+    "waiting": "還沒有儲存。",
+    "action": {
+      "create": "新增",
+      "update": "修改",
+      "remove": "刪除"
+    },
+    "person": "同行的人",
+    "more": "再顯示 {count} 項",
+    "accept": "全部儲存",
+    "accepting": "正在儲存",
+    "accepted": "已儲存",
+    "dismiss": "不要",
+    "undo": "全部還原",
+    "undoing": "正在還原",
+    "openApp": "打開 {name}",
+    "status": {
+      "applied": "已儲存。",
+      "dismissed": "沒有採用，什麼都沒有儲存。",
+      "undone": "已還原，一切和之前一樣。",
+      "expired": "這份建議已經超過一天，需要的話請再問一次。"
+    },
+    "changedSince": "其中的內容剛剛被改過，請再問一次，重新產生建議。",
+    "changedUndo": "其中的內容後來又被改過，所以不能整批還原。",
+    "changeFailed": "沒有成功，什麼都沒有改動。",
+    "gone": "這份建議已經不在伺服器上了。",
+    "noConversations": "你的對話會出現在這裡。",
+    "remove": "刪除",
+    "removeHold": "按住刪除",
+    "off": "可以問它你存在 Tupa 裡的任何內容，也可以讓它幫你準備計畫。模型由你選擇，用你自己的金鑰。",
+    "on": "正在使用 {model}。你的問題、回答所需的記錄，以及用來填表的那句話會傳給 {host}。",
+    "readsHost": "用來填表的那句話由 {host} 上的小模型讀取。這是伺服器的主人開啟的。",
+    "readsServer": "用來填表的那句話由你伺服器上的小模型讀取，不會傳到別處。",
+    "where": "點右上角頭像旁邊的它就能提問。",
+    "setUp": "開始設定",
+    "change": "更改",
+    "setUpIntro": "選擇由誰來回答。用的是你自己在那裡的帳號，Tupa 不從中收費。",
+    "provider": "由誰回答",
+    "providers": {
+      "anthropic": "Claude",
+      "openai": "OpenAI",
+      "deepseek": "DeepSeek",
+      "own": "自己的"
+    },
+    "key": "API 金鑰",
+    "keySaved": "API 金鑰（已儲存）",
+    "keyOptional": "API 金鑰（如果需要）",
+    "needKey": "請輸入金鑰。",
+    "getKey": "取得金鑰",
+    "address": "模型的位址",
+    "addressHint": "適用於 Ollama 等程式。位址由你的 Tupa 伺服器打開，所以要在同一台電腦上，或者使用 HTTPS。模型需要支援工具呼叫。",
+    "needAddress": "請輸入位址。",
+    "badAddress": "請使用和伺服器同一台電腦上的位址，或者 HTTPS 位址。",
+    "goesTo": "你的問題、回答所需的記錄，以及用來填表的那句話會傳給 {host}。金鑰加密儲存在你的伺服器上，不會再顯示。",
+    "bills": "每次提問由服務商向你的帳號收費。",
+    "check": "檢查並儲存",
+    "checking": "正在檢查",
+    "model": "模型",
+    "automatic": "自動（推薦）",
+    "eachKind": "按用途分別選擇",
+    "chosenByTupa": "自動（{model}）",
+    "tiers": {
+      "quick": {
+        "name": "填表",
+        "hint": "讀懂一句話。用最快、最便宜的模型就夠。"
+      },
+      "daily": {
+        "name": "日常問題",
+        "hint": "尋找內容，做小改動。"
+      },
+      "deep": {
+        "name": "大計畫",
+        "hint": "規劃整趟旅行。更慢，也最貴。"
+      }
+    },
+    "noModels": "那裡沒有找到模型。",
+    "turnOff": "按住移除",
+    "turnOffHint": "從你的伺服器刪除金鑰，對話會保留。",
+    "done": "完成",
+    "onServer": "由 {host} 上的小模型回答，誰都不需要密鑰。你的問題和回答所需的記錄會傳到那裡。這是伺服器的主人開啟的，每天有免費額度。",
+    "ownKey": "用自己的密鑰",
+    "ownKeyIntro": "用你自己在服務商那裡的帳號，由更強的模型回答，也不再受這台伺服器的額度限制。Tupa 不從中收費。",
+    "renews": "{time} 會恢復。用自己的密鑰現在就能繼續。",
+    "assistant": "助理"
+  }
+}

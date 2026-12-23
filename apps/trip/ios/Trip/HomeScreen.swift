@@ -133,13 +133,15 @@ struct HomeScreen: View {
 /// The mark of Tupa with the day, and the person. The mark names the page, so no title follows it.
 private struct Mast: View {
   @Environment(Router.self) private var router
+  @Environment(RecordStore.self) private var store
 
   var body: some View {
-    HStack {
+    HStack(spacing: 8) {
       TimelineView(.everyMinute) { clock in
         Brand("Trip", note: formats.longDay(clock.date.day(in: .current)))
       }
       Spacer()
+      AssistantButton(t) { Task { await store.sync() } }
       AccountAvatarButton(t("settings.title")) { router.showsSettings = true }
     }
   }

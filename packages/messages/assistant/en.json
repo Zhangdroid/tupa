@@ -1,0 +1,134 @@
+{
+  "assistant": {
+    "title": "Ask Tupa",
+    "ask": "Ask or plan something",
+    "send": "Send",
+    "stop": "Stop",
+    "fresh": "New",
+    "earlier": "Earlier",
+    "back": "Back",
+    "loading": "Loading",
+    "you": "You",
+    "intro": "It knows what you keep in Tupa. Anything it wants to change, it shows you first.",
+    "ideas": {
+      "trip": {
+        "one": "Plan a trip with me",
+        "two": "What comes next on my trip?",
+        "three": "What did we spend so far?"
+      },
+      "other": {
+        "one": "What is coming up?",
+        "two": "Plan a trip with me",
+        "three": "What do I keep in Tupa?"
+      }
+    },
+    "thinking": "Thinking",
+    "seconds": "Thinking, {count} s",
+    "looking": "Looking through your records",
+    "looked": "Looked through your records",
+    "preparing": "Preparing the changes",
+    "prepared": "Prepared the changes",
+    "notPrepared": "Tried to prepare changes",
+    "stopped": "Stopped.",
+    "again": "Try again",
+    "openSettings": "Change the model or key",
+    "failures": {
+      "key_rejected": "The provider did not accept your key.",
+      "no_credit": "Your account with the provider has no credit left.",
+      "busy": "The provider is busy or your limit is reached. Try again in a minute.",
+      "model_missing": "This model is not available any more. Choose another one.",
+      "declined": "The model declined to answer this.",
+      "too_long": "The answer became too long. Ask for a smaller part.",
+      "unreachable": "The server could not reach the model.",
+      "failed": "Something went wrong. Try again.",
+      "used_up": "The free allowance for today is used up."
+    },
+    "offline": "Could not reach your server. Check your connection.",
+    "busyElsewhere": "This conversation is still being answered somewhere else.",
+    "full": "This conversation is very long. Start a new one.",
+    "limited": "Too many questions at once. Try again later.",
+    "waiting": "Nothing is saved yet.",
+    "action": {
+      "create": "Add",
+      "update": "Change",
+      "remove": "Remove"
+    },
+    "person": "Goes along",
+    "more": "Show {count} more",
+    "accept": "Save all",
+    "accepting": "Saving",
+    "accepted": "Saved",
+    "dismiss": "Dismiss",
+    "undo": "Undo all",
+    "undoing": "Undoing",
+    "openApp": "Open {name}",
+    "status": {
+      "applied": "Saved.",
+      "dismissed": "Dismissed. Nothing was saved.",
+      "undone": "Undone. Everything is as before.",
+      "expired": "This suggestion is more than a day old. Ask again to renew it."
+    },
+    "changedSince": "Something in it was edited in the meantime. Ask again to get a new suggestion.",
+    "changedUndo": "Something in it was edited in the meantime, so it cannot be undone as a whole.",
+    "changeFailed": "This did not work. Nothing was changed.",
+    "gone": "This suggestion is no longer on the server.",
+    "noConversations": "Your conversations will appear here.",
+    "remove": "Delete",
+    "removeHold": "Hold to delete",
+    "off": "Ask questions about everything you keep in Tupa, and let it prepare plans for you. It uses a model that you choose, with your own key.",
+    "on": "Uses {model}. Your questions, the records they need and the lines that fill a form go to {host}.",
+    "readsHost": "A small model at {host} reads the lines that fill a form. The owner of your server turned it on.",
+    "readsServer": "A small model on your server reads the lines that fill a form. They go nowhere else.",
+    "where": " You find it at the top right, next to your picture.",
+    "setUp": "Set up",
+    "change": "Change",
+    "setUpIntro": "Choose who answers. You use your own account there, and Tupa takes nothing in between.",
+    "provider": "Who answers",
+    "providers": {
+      "anthropic": "Claude",
+      "openai": "OpenAI",
+      "deepseek": "DeepSeek",
+      "own": "Your own"
+    },
+    "key": "API key",
+    "keySaved": "API key (saved)",
+    "keyOptional": "API key, if it needs one",
+    "needKey": "Enter your key.",
+    "getKey": "Get a key",
+    "address": "Address of the model",
+    "addressHint": "For Ollama and similar programs. The address is opened by your Tupa server, so it must be on the same computer or use HTTPS. The model must be able to use tools.",
+    "needAddress": "Enter an address.",
+    "badAddress": "Use an address on the same computer as the server, or one with HTTPS.",
+    "goesTo": "Your questions, the records needed to answer them and the lines that fill a form are sent to {host}. The key is encrypted on your server and never shown again.",
+    "bills": "The provider bills your account for each question.",
+    "check": "Check and save",
+    "checking": "Checking",
+    "model": "Model",
+    "automatic": "Automatic (recommended)",
+    "eachKind": "One for each task",
+    "chosenByTupa": "Auto ({model})",
+    "tiers": {
+      "quick": {
+        "name": "Filling in a form",
+        "hint": "Reads one line. The fastest and cheapest model is enough."
+      },
+      "daily": {
+        "name": "Everyday questions",
+        "hint": "Finds things and makes small changes."
+      },
+      "deep": {
+        "name": "Large plans",
+        "hint": "Plans a whole trip. Slower, and costs the most."
+      }
+    },
+    "noModels": "No model was found there.",
+    "turnOff": "Hold to remove",
+    "turnOffHint": "Removes the key from your server. Your conversations stay.",
+    "done": "Done",
+    "onServer": "A small model at {host} answers, and nobody needs a key. Your questions and the records they need go there. The owner of your server turned it on. It has a free allowance for each day.",
+    "ownKey": "Use your own key",
+    "ownKeyIntro": "With your own account at a provider, a stronger model answers and the allowance of this server no longer matters. Tupa takes nothing in between.",
+    "renews": "It starts again at {time}. With your own key you can go on now.",
+    "assistant": "Assistant"
+  }
+}

@@ -53,7 +53,7 @@ struct HomeScreen: View {
       HStack(spacing: 16) {
         Brand()
         Spacer(minLength: 0)
-        SettingsButton(t, house: AnyView(HouseWall()))
+        SettingsButton(t, house: AnyView(HouseWall()), onSaved: library.changed)
       }
       .padding(.bottom, 14)
       // It is large already. Any larger, and its longest word would break.

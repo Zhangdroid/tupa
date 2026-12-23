@@ -135,7 +135,16 @@ private actor FakeServer {
   private func app(_ name: String = "trip") -> AccountStore {
     let server = server
     return AccountStore(
-      vault: vault, transport: { try await server.answer($0) }, folder: folder.appending(path: name))
+      vault: vault, transport: { try await server.answer($0) },
+      lines: { request in
+        let (data, status) = try await server.answer(request)
+        return (
+          AsyncThrowingStream { more in
+            more.yield(String(decoding: data, as: UTF8.self))
+            more.finish()
+          }, status
+        )
+      }, folder: folder.appending(path: name))
   }
   private func person(_ app: AccountStore) async throws -> String? {
     try JSONDecoder().decode([String: String].self, from: await app.data("anything"))["person"]
@@ -325,6 +334,17 @@ private actor FakeServer {
     let old = #"{"server":{"origin":"https://my.example.com"},"deviceKey":"k","user":{"id":"one","email":"e","name":"n","zoneId":"z"}}"#
     let value = try JSONDecoder().decode(DeviceSignIn.self, from: Data(old.utf8))
     #expect(value.user.name == "n" && value.user.photo == nil)
+  }
+
+  @Test func readsLinesWithAFreshToken() async throws {
+    let trip = app()
+    try await trip.signIn(server: address, email: "one", password: "correct")
+    await server.expireTokens()
+    var lines: [String] = []
+    for try await line in try await trip.lines("anything", body: Data("{}".utf8)) {
+      lines.append(line)
+    }
+    #expect(lines == [#"{"person":"one"}"#])
   }
 
   @Test func explainsWhySignInFailed() async throws {

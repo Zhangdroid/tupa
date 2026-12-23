@@ -48,6 +48,7 @@
             AccountSection()
           }
           more
+          AssistantCard(t: t)
           PreferencesSection()
           if let reader = understanding?.reader {
             SettingsCard(t("settings.reads.title"), detail: readBy(reader)) { EmptyView() }

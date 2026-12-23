@@ -1,6 +1,7 @@
 import Foundation
 import TripCore
 import TupaAccount
+import TupaAppUI
 import TupaMessages
 import TupaRecords
 import TupaUnderstanding
@@ -17,6 +18,8 @@ typealias Messages = TupaMessages.Messages
   private(set) var world = World()
   /// Reads a sentence into a form. Samples only use the model of the device.
   private(set) var understanding = Understanding()
+  /// Nil while nobody is signed in. Nobody can answer about samples.
+  private(set) var assistant: Assistant?
   private(set) var isDemo = false
   @ObservationIgnored private var opened: String?
 
@@ -45,13 +48,17 @@ typealias Messages = TupaMessages.Messages
     understanding = Understanding { [account] path, method, body in
       try await account.data(path, method: method, body: body)
     }
+    assistant = Assistant(account, app: "trip", person: key)
     learnReader()
     store.resume()
   }
 
   /// Someone may have chosen a model on another device in the meantime.
   func learnReader() {
-    Task { [understanding] in await understanding.update() }
+    Task { [understanding, assistant] in
+      await understanding.update()
+      await assistant?.update()
+    }
   }
 
   func openSamples() {
@@ -64,6 +71,8 @@ typealias Messages = TupaMessages.Messages
     store?.pause()
     (store, world, opened, isDemo) = (nil, World(), nil, false)
     understanding = Understanding()
+    assistant?.stop()
+    assistant = nil
   }
 }
 

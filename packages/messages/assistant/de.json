@@ -1,0 +1,134 @@
+{
+  "assistant": {
+    "title": "Tupa fragen",
+    "ask": "Etwas fragen oder planen",
+    "send": "Senden",
+    "stop": "Stopp",
+    "fresh": "Neu",
+    "earlier": "Frühere",
+    "back": "Zurück",
+    "loading": "Wird geladen",
+    "you": "Du",
+    "intro": "Er kennt, was du in Tupa aufbewahrst. Was er ändern möchte, zeigt er dir zuerst.",
+    "ideas": {
+      "trip": {
+        "one": "Plane eine Reise mit mir",
+        "two": "Was kommt als Nächstes auf meiner Reise?",
+        "three": "Was haben wir bisher ausgegeben?"
+      },
+      "other": {
+        "one": "Was steht demnächst an?",
+        "two": "Plane eine Reise mit mir",
+        "three": "Was bewahre ich in Tupa auf?"
+      }
+    },
+    "thinking": "Denkt nach",
+    "seconds": "Denkt nach, {count} s",
+    "looking": "Sieht deine Einträge durch",
+    "looked": "Hat deine Einträge durchgesehen",
+    "preparing": "Bereitet die Änderungen vor",
+    "prepared": "Hat die Änderungen vorbereitet",
+    "notPrepared": "Wollte Änderungen vorbereiten",
+    "stopped": "Gestoppt.",
+    "again": "Noch einmal",
+    "openSettings": "Modell oder Schlüssel ändern",
+    "failures": {
+      "key_rejected": "Der Anbieter hat deinen Schlüssel nicht angenommen.",
+      "no_credit": "Dein Konto beim Anbieter hat kein Guthaben mehr.",
+      "busy": "Der Anbieter ist ausgelastet oder dein Limit ist erreicht. Versuche es in einer Minute noch einmal.",
+      "model_missing": "Dieses Modell gibt es nicht mehr. Wähle ein anderes.",
+      "declined": "Das Modell wollte darauf nicht antworten.",
+      "too_long": "Die Antwort wurde zu lang. Frage nach einem kleineren Teil.",
+      "unreachable": "Der Server konnte das Modell nicht erreichen.",
+      "failed": "Etwas ist schiefgegangen. Versuche es noch einmal.",
+      "used_up": "Die freie Menge für heute ist aufgebraucht."
+    },
+    "offline": "Dein Server ist nicht erreichbar. Prüfe deine Verbindung.",
+    "busyElsewhere": "Dieses Gespräch wird gerade woanders beantwortet.",
+    "full": "Dieses Gespräch ist sehr lang. Beginne ein neues.",
+    "limited": "Zu viele Fragen auf einmal. Versuche es später noch einmal.",
+    "waiting": "Noch ist nichts gespeichert.",
+    "action": {
+      "create": "Neu",
+      "update": "Ändern",
+      "remove": "Weg"
+    },
+    "person": "Kommt mit",
+    "more": "{count} weitere zeigen",
+    "accept": "Alles speichern",
+    "accepting": "Wird gespeichert",
+    "accepted": "Gespeichert",
+    "dismiss": "Verwerfen",
+    "undo": "Alles zurücknehmen",
+    "undoing": "Wird zurückgenommen",
+    "openApp": "{name} öffnen",
+    "status": {
+      "applied": "Gespeichert.",
+      "dismissed": "Verworfen. Nichts wurde gespeichert.",
+      "undone": "Zurückgenommen. Alles ist wie vorher.",
+      "expired": "Dieser Vorschlag ist älter als ein Tag. Frage noch einmal, um ihn zu erneuern."
+    },
+    "changedSince": "Etwas davon wurde inzwischen bearbeitet. Frage noch einmal nach einem neuen Vorschlag.",
+    "changedUndo": "Etwas davon wurde inzwischen bearbeitet, darum lässt es sich nicht als Ganzes zurücknehmen.",
+    "changeFailed": "Das hat nicht geklappt. Nichts wurde geändert.",
+    "gone": "Dieser Vorschlag ist nicht mehr auf dem Server.",
+    "noConversations": "Deine Gespräche erscheinen hier.",
+    "remove": "Löschen",
+    "removeHold": "Zum Löschen halten",
+    "off": "Frage nach allem, was du in Tupa aufbewahrst, und lass Pläne vorbereiten. Du wählst das Modell und nutzt deinen eigenen Schlüssel.",
+    "on": "Nutzt {model}. Deine Fragen, die nötigen Einträge und die Sätze für ein Formular gehen an {host}.",
+    "readsHost": "Ein kleines Modell bei {host} liest die Sätze für ein Formular. Eingeschaltet hat es, wem dein Server gehört.",
+    "readsServer": "Ein kleines Modell auf deinem Server liest die Sätze für ein Formular. Sie gehen nirgendwo anders hin.",
+    "where": " Du findest es oben rechts neben deinem Bild.",
+    "setUp": "Einrichten",
+    "change": "Ändern",
+    "setUpIntro": "Wähle, wer antwortet. Du nutzt dort dein eigenes Konto, und Tupa verdient nichts daran.",
+    "provider": "Wer antwortet",
+    "providers": {
+      "anthropic": "Claude",
+      "openai": "OpenAI",
+      "deepseek": "DeepSeek",
+      "own": "Eigenes"
+    },
+    "key": "API-Schlüssel",
+    "keySaved": "API-Schlüssel (gespeichert)",
+    "keyOptional": "API-Schlüssel, falls nötig",
+    "needKey": "Gib deinen Schlüssel ein.",
+    "getKey": "Schlüssel holen",
+    "address": "Adresse des Modells",
+    "addressHint": "Für Ollama und ähnliche Programme. Dein Tupa-Server öffnet die Adresse. Sie muss also auf demselben Computer liegen oder HTTPS nutzen. Das Modell muss Werkzeuge verwenden können.",
+    "needAddress": "Gib eine Adresse ein.",
+    "badAddress": "Nimm eine Adresse auf demselben Computer wie der Server oder eine mit HTTPS.",
+    "goesTo": "Deine Fragen, die nötigen Einträge und die Sätze für ein Formular gehen an {host}. Der Schlüssel liegt verschlüsselt auf deinem Server und wird nie wieder gezeigt.",
+    "bills": "Der Anbieter berechnet deinem Konto jede Frage.",
+    "check": "Prüfen und speichern",
+    "checking": "Wird geprüft",
+    "model": "Modell",
+    "automatic": "Automatisch (empfohlen)",
+    "eachKind": "Eins je Aufgabe",
+    "chosenByTupa": "Auto ({model})",
+    "tiers": {
+      "quick": {
+        "name": "Formular ausfüllen",
+        "hint": "Liest einen Satz. Das schnellste und günstigste Modell genügt."
+      },
+      "daily": {
+        "name": "Alltägliche Fragen",
+        "hint": "Findet Dinge und macht kleine Änderungen."
+      },
+      "deep": {
+        "name": "Große Pläne",
+        "hint": "Plant eine ganze Reise. Langsamer und am teuersten."
+      }
+    },
+    "noModels": "Dort wurde kein Modell gefunden.",
+    "turnOff": "Zum Entfernen halten",
+    "turnOffHint": "Entfernt den Schlüssel von deinem Server. Deine Gespräche bleiben.",
+    "done": "Fertig",
+    "onServer": "Ein kleines Modell bei {host} antwortet, ganz ohne Schlüssel. Deine Fragen und die nötigen Einträge gehen dorthin. Eingeschaltet hat es, wem dein Server gehört. Für jeden Tag gibt es eine freie Menge.",
+    "ownKey": "Eigenen Schlüssel nutzen",
+    "ownKeyIntro": "Mit deinem eigenen Konto antwortet ein stärkeres Modell, und die Menge dieses Servers spielt keine Rolle mehr. Tupa verdient nichts daran.",
+    "renews": "Um {time} geht es weiter. Mit deinem eigenen Schlüssel geht es sofort.",
+    "assistant": "Assistent"
+  }
+}
