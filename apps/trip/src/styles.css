@@ -935,12 +935,24 @@ summary.day-head::-webkit-details-marker {
     display: none;
   }
 }
+/* The columns of a day. */
+.day {
+  --time: 46px;
+  --mark: 40px;
+  --gap: 10px;
+}
+/* Room for 10:00 PM on one line. The words of other languages, such as p. m., are longer. */
+.day[data-half='short'] {
+  --time: 68px;
+}
+.day[data-half='long'] {
+  --time: 73px;
+}
 /* A line of a day without a time: where the night is spent, or room for a plan. */
 .day-line {
   display: grid;
-  /* The columns of the timeline. */
-  grid-template-columns: 46px 40px 1fr;
-  gap: 10px;
+  grid-template-columns: var(--time) var(--mark) 1fr;
+  gap: var(--gap);
   align-items: center;
   min-height: 44px;
   font-size: 15px;
@@ -1050,9 +1062,6 @@ summary.day-head::-webkit-details-marker {
 /* Timeline. Times stand in one column like on the board of a station, the marks sit on a line, and
    free time takes up room on it. */
 .timeline {
-  --time: 46px;
-  --mark: 40px;
-  --gap: 10px;
   --line: calc(var(--time) + var(--gap) + var(--mark) / 2);
   list-style: none;
   margin: 0;
@@ -1070,13 +1079,17 @@ summary.day-head::-webkit-details-marker {
   text-align: left;
 }
 .stop-time {
-  display: grid;
-  align-content: start;
   padding-top: 8px;
   font-size: 12px;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 20px;
   color: var(--t-muted);
+}
+.stop-time:has(b) {
+  white-space: nowrap;
+}
+.stop-time small {
+  font-size: 11px;
 }
 .stop-time b {
   font-size: 16px;

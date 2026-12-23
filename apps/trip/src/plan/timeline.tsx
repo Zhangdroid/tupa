@@ -116,17 +116,31 @@ function Clock({ stop }: { stop: Stop }) {
   const t = useTranslations('trip');
   const formats = useFormats();
   if (stop.record.payload.anytime) return <span className="stop-time">{t('anytime')}</span>;
-  // The half of the day is small print: 6:30, and AM below it.
-  // Chinese and Korean write it first, and Chinese without a space.
-  const text = formats.start(stop.record);
-  const time = /\d{1,2}(?:[:.]\d{2})?/u.exec(text)?.[0] ?? text;
-  const half = text.replace(time, '').trim();
+  const [before, time, after] = clockParts(formats.start(stop.record));
   return (
     <span className="stop-time t-num">
+      {before && <small>{before} </small>}
       <b>{time}</b>
-      {half && ` ${half}`}
+      {after && <small> {after}</small>}
     </span>
   );
+}
+
+/**
+ * The half of the day is small print on the same line: 6:30 PM. Chinese and Korean write it first,
+ * and Chinese without a space.
+ */
+function clockParts(text: string) {
+  const [, before = '', time = text, after = ''] =
+    /^(.*?)(\d{1,2}(?:[:.]\d{2})?)(.*)$/u.exec(text) ?? [];
+  return [before.trim(), time, after.trim()] as const;
+}
+
+/** How much room a day keeps for its times, so that everything in it stands in the same columns. */
+export function halfOf(clock: (instant: string, timeZone: string) => string) {
+  const [before, , after] = clockParts(clock('2000-01-01T22:00Z', 'UTC'));
+  const half = before || after;
+  return half && (half === 'PM' ? 'short' : 'long');
 }
 
 /** One plan in one line. What else there is to know is one tap away. */

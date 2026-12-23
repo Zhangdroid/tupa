@@ -146,6 +146,7 @@ private struct DayCard: View {
   let item: TripPlan.Date
   let reading: Reading
   @Environment(Router.self) private var router
+  private let board = Board()
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
@@ -269,7 +270,7 @@ private struct DayCard: View {
   {
     Button(action: action) {
       HStack(spacing: Board.gap) {
-        Color.clear.frame(width: Board.time, height: 1)
+        if let time = board.time { Color.clear.frame(width: time, height: 1) }
         TupaIconView(icon).frame(width: 22, height: 22).frame(width: Board.mark)
         Text(words).multilineTextAlignment(.leading)
       }
@@ -303,10 +304,19 @@ private struct DayCard: View {
 
 /// The columns of a day: times in one, the marks on a line, and the names. It reads like the board
 /// of a station.
-private enum Board {
-  static let time: CGFloat = 50
+private struct Board: DynamicProperty {
   static let mark: CGFloat = 40
   static let gap: CGFloat = 10
+  @Environment(\.dynamicTypeSize) private var typeSize
+  @ScaledMetric(relativeTo: .callout) private var scale: CGFloat = 1
+
+  /// Room for 13:00, or for 10:00 PM on one line. The words of other languages, such as p. m., are
+  /// longer. With large text the time stands above the name instead, and there is no such column.
+  var time: CGFloat? {
+    let (before, _, after) = formats.clockParts("22:00")
+    guard let half = before ?? after else { return typeSize.isAccessibilitySize ? nil : 50 }
+    return typeSize >= .xxLarge ? nil : (half == "PM" ? 72 : 78) * max(scale, 1)
+  }
 }
 
 /// Lines stand at one distance, like on a board. Only free time and the present take more room. The
@@ -321,6 +331,7 @@ private struct DayTimeline: View {
   let adds: Bool
   let open: (Stop) -> Void
   @Environment(Router.self) private var router
+  private let board = Board()
 
   var body: some View {
     let isToday = now.day(in: zone) == day
@@ -372,7 +383,7 @@ private struct DayTimeline: View {
     // Free time that has passed is of no use to anyone.
     let offers = free >= 90 && !begun && !isNow && adds
     return HStack(spacing: Board.gap) {
-      Color.clear.frame(width: Board.time, height: 1)
+      if let time = board.time { Color.clear.frame(width: time, height: 1) }
       ZStack {
         if lined {
           // Its square ends meet the line of the plan above.
@@ -427,13 +438,13 @@ private struct StopRow: View {
   let over: Bool
   let plan: TripPlan
   let open: () -> Void
-  @Environment(\.dynamicTypeSize) private var typeSize
+  private let board = Board()
 
   var body: some View {
-    let large = typeSize.isAccessibilitySize
+    let column = board.time
     Button(action: open) {
       HStack(alignment: .top, spacing: Board.gap) {
-        if !large { time.padding(.top, 8).frame(width: Board.time, alignment: .leading) }
+        if let column { time.padding(.top, 8).frame(width: column, alignment: .leading) }
         VStack(spacing: 3) {
           StopMark(stop: stop, side: Board.mark)
           if lined {
@@ -442,7 +453,7 @@ private struct StopRow: View {
           }
         }
         VStack(alignment: .leading, spacing: 1) {
-          if large { time }
+          if column == nil { time }
           Text(stop.title).font(tupaFont(17, .semibold))
           if !over { about }
         }
@@ -455,23 +466,25 @@ private struct StopRow: View {
     .modifier(StopActions(plan: plan, stop: stop))
   }
 
-  /// The half of the day is small print: 6:30, and AM below it.
+  /// The half of the day is small print on the same line: 6:30 PM.
   @ViewBuilder private var time: some View {
     if stop.anytime {
       Text(t("trip.anytime")).font(tupaFont(12, .semibold, relativeTo: .caption2))
         .foregroundStyle(.muted).lineLimit(2).minimumScaleFactor(0.8).padding(.top, 3)
     } else {
-      let (clock, half) = formats.clockParts(stop.start.clock(in: stop.timeZone))
-      VStack(alignment: .leading, spacing: 0) {
+      let (before, clock, after) = formats.clockParts(stop.start.clock(in: stop.timeZone))
+      HStack(alignment: .firstTextBaseline, spacing: 3) {
+        if let before { half(before) }
         Text(clock).font(tupaFont(16, .bold, relativeTo: .callout)).monospacedDigit()
           .tracking(-0.3)
-        if let half {
-          Text(half).font(tupaFont(12, .semibold, relativeTo: .caption2)).foregroundStyle(
-            .muted)
-        }
+        if let after { half(after) }
       }
       .fixedSize()
+      .accessibilityElement(children: .combine)
     }
+  }
+  private func half(_ words: String) -> some View {
+    Text(words).font(tupaFont(11, .semibold, relativeTo: .callout)).foregroundStyle(.muted)
   }
 
   @ViewBuilder private var about: some View {

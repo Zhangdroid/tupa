@@ -85,14 +85,15 @@ public struct Formats: Sendable {
     return date.formatted(style)
   }
 
-  /// The same in two parts: 6:30 and AM. Chinese and Korean write the half of the day first, and
-  /// Chinese without a space.
-  public func clockParts(_ clock: String) -> (time: String, half: String?) {
+  /// The same in parts: 6:30 and AM. Chinese and Korean write the half of the day before the time.
+  public func clockParts(_ clock: String) -> (before: String?, time: String, after: String?) {
     let text = self.clock(clock)
-    guard let time = text.firstMatch(of: /\d{1,2}(?:[:.]\d{2})?/) else { return (text, nil) }
-    let half = (text[..<time.startIndex] + text[time.endIndex...])
-      .trimmingCharacters(in: .whitespaces)
-    return (String(time.output), half.isEmpty ? nil : half)
+    guard let time = text.firstMatch(of: /\d{1,2}(?:[:.]\d{2})?/) else { return (nil, text, nil) }
+    let half = { (part: Substring) -> String? in
+      let words = part.trimmingCharacters(in: .whitespaces)
+      return words.isEmpty ? nil : words
+    }
+    return (half(text[..<time.startIndex]), String(time.output), half(text[time.endIndex...]))
   }
 
   /// Written with AM and PM, which takes more room.

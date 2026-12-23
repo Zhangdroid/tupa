@@ -84,6 +84,26 @@ export function findProblems({ end = false } = {}) {
     }
   }
 
+  // 3 PM is one thing, so its two parts stand on one line.
+  const halves = /(?:^|[\s\d])([AP]M|[ap]\.\s?m\.)(?!\p{L})|[上下]午|午[前後]|오[전후]/u;
+  const digits = /\d{1,2}(?:[:.]\d{2})?/;
+  for (const [index, { node, element, boxes, up }] of words.entries()) {
+    const half = halves.exec(node.data)?.[0];
+    if (!half) continue;
+    const middle = (box) => (box.top + box.bottom) / 2;
+    const alone = node.data.trim() === half.trim();
+    const other = [words[index - 1], words[index + 1]].find(
+      (one) =>
+        one &&
+        up.slice(0, 3).includes(one.up[1]) &&
+        digits.exec(one.node.data)?.[0] === one.node.data.trim(),
+    );
+    const parts = alone && other ? [boxes[0], other.boxes[0]] : boxes;
+    const apart = Math.max(...parts.map(middle)) - Math.min(...parts.map(middle));
+    if ((alone ? other : /^\S+\s\S+$/.test(node.data.trim())) && apart > boxes[0].height * 0.6)
+      add('Time on two lines', alone ? element.parentElement : element);
+  }
+
   // Something pinned that is taller than the screen never shows its end.
   const tall = new Set();
   for (const { up } of words) {
