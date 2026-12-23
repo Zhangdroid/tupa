@@ -120,7 +120,7 @@ private struct IdeaCard: View {
           }
         }
         .frame(width: 48, height: 48)
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 4) {
           Text(idea.name).font(tupaFont(18, .semibold))
           if let notes = idea.notes {
             Text(notes).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)

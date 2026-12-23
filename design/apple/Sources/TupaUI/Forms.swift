@@ -150,6 +150,16 @@
     }
   }
 
+  /// The name of a group of fields, the same above a section of a list and above fields of its own.
+  public struct FormCaption: View {
+    let text: String
+    public init(_ text: String) { self.text = text }
+    public var body: some View {
+      Text(text).font(tupaFont(14, .semibold, relativeTo: .footnote)).foregroundStyle(.muted)
+        .textCase(nil).accessibilityAddTraits(.isHeader)
+    }
+  }
+
   extension View {
     /// Dims the main button of a form while something is missing. Give its sign the muted color then.
     public func waits(_ waits: Bool) -> some View {

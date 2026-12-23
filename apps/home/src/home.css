@@ -228,6 +228,7 @@
 }
 .th-apps p {
   align-self: start;
+  margin-top: 4px;
   color: var(--t-muted);
   font-size: 14px;
   line-height: 1.45;
@@ -258,7 +259,7 @@
   gap: 20px;
 }
 .th-tools p {
-  margin-top: 3px;
+  margin-top: 6px;
   color: var(--t-muted);
   font-size: 14px;
   line-height: 1.45;

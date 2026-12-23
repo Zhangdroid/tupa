@@ -161,7 +161,8 @@
         "title": "清水寺",
         "kind": "activity",
         "day": "2027-04-08",
-        "time": "10:00"
+        "time": "10:00",
+        "place": "清水寺"
       }
     ],
     [
@@ -212,7 +213,8 @@
         "form": "idea",
         "title": "奈良喂鹿",
         "kind": "activity",
-        "status": "maybe"
+        "status": "maybe",
+        "place": "奈良"
       }
     ],
     [
@@ -581,6 +583,573 @@
         "title": "晚上在祇园散步",
         "kind": "activity",
         "place": "祇园"
+      }
+    ],
+    [
+      "旅行中第二天我们想去奈良公园",
+      {
+        "form": "stop",
+        "title": "奈良公园",
+        "kind": "activity",
+        "day": "2027-04-06",
+        "place": "奈良公园"
+      }
+    ],
+    [
+      "第三天早上九点去岚山看竹林",
+      {
+        "form": "stop",
+        "title": "岚山看竹林",
+        "kind": "activity",
+        "day": "2027-04-07",
+        "time": "09:00",
+        "place": "岚山"
+      }
+    ],
+    [
+      "最后一天上午去锦市场逛逛",
+      {
+        "form": "stop",
+        "title": "上午去锦市场逛逛",
+        "kind": "activity",
+        "day": "2027-04-11",
+        "place": "锦市场"
+      }
+    ],
+    [
+      "到的那天晚上七点吃拉面",
+      {
+        "form": "stop",
+        "title": "吃拉面",
+        "kind": "meal",
+        "day": "2027-04-05",
+        "time": "19:00"
+      }
+    ],
+    [
+      "回来那天下午五点的飞机",
+      {
+        "form": "stop",
+        "title": "飞机",
+        "kind": "flight",
+        "day": "2027-04-11",
+        "time": "17:00"
+      }
+    ],
+    [
+      "午饭花了八十五块，小米付的",
+      {
+        "form": "expense",
+        "title": "午饭",
+        "price": {
+          "minor": 85,
+          "currency": "JPY"
+        },
+        "payer": "小米"
+      }
+    ],
+    [
+      "刚才打车三百二十块",
+      {
+        "form": "expense",
+        "title": "打车",
+        "price": {
+          "minor": 320,
+          "currency": "JPY"
+        }
+      }
+    ],
+    [
+      "一百五十元买的门票",
+      {
+        "form": "expense",
+        "title": "门票",
+        "price": {
+          "minor": 15000,
+          "currency": "CNY"
+        }
+      }
+    ],
+    [
+      "第四天要不要去环球影城，还没定",
+      {
+        "form": "stop",
+        "title": "环球影城",
+        "kind": "activity",
+        "day": "2027-04-08",
+        "place": "环球影城",
+        "status": "maybe"
+      }
+    ],
+    [
+      "第二天中午十二点到两点在祇园吃饭",
+      {
+        "form": "stop",
+        "title": "在祇园吃饭",
+        "kind": "meal",
+        "day": "2027-04-06",
+        "time": "12:00",
+        "endTime": "14:00",
+        "place": "祇园"
+      }
+    ],
+    [
+      "门票三个人一共二百一十六美元",
+      {
+        "form": "expense",
+        "title": "门票",
+        "price": {
+          "minor": 21600,
+          "currency": "USD"
+        }
+      }
+    ],
+    [
+      "平安夜七点吃火锅",
+      {
+        "form": "stop",
+        "title": "吃火锅",
+        "kind": "meal",
+        "day": "2027-12-24",
+        "time": "19:00"
+      }
+    ],
+    [
+      "圣诞市场",
+      {
+        "form": "idea",
+        "title": "圣诞市场",
+        "kind": "activity"
+      }
+    ],
+    [
+      "圣诞节后一天去滑雪",
+      {
+        "form": "stop",
+        "title": "滑雪",
+        "kind": "activity",
+        "day": "2027-12-26"
+      }
+    ],
+    [
+      "我们一块吃饭",
+      {
+        "form": "idea",
+        "title": "一块吃饭",
+        "kind": "meal"
+      }
+    ],
+    [
+      "三块蛋糕",
+      {
+        "form": "idea",
+        "title": "三块蛋糕",
+        "kind": "activity"
+      }
+    ],
+    [
+      "酒店从六号到九号",
+      {
+        "form": "stop",
+        "title": "酒店",
+        "kind": "stay",
+        "day": "2027-04-06",
+        "nights": 3
+      }
+    ],
+    [
+      "在酒店附近找个地方看夜景",
+      {
+        "form": "idea",
+        "title": "在酒店附近找个地方看夜景",
+        "kind": "activity",
+        "place": "酒店附近"
+      }
+    ],
+    [
+      "On the second day of the trip we want to go to the Kyoto Zoo",
+      {
+        "form": "stop",
+        "title": "The Kyoto Zoo",
+        "kind": "activity",
+        "day": "2027-04-06",
+        "place": "Kyoto Zoo"
+      }
+    ],
+    [
+      "See the monkeys in Arashiyama on day three around nine in the morning",
+      {
+        "form": "stop",
+        "title": "See the monkeys in Arashiyama",
+        "kind": "activity",
+        "day": "2027-04-07",
+        "time": "09:00",
+        "place": "Arashiyama"
+      }
+    ],
+    [
+      "um on our last day we could walk around Gion",
+      {
+        "form": "stop",
+        "title": "Walk around Gion",
+        "kind": "activity",
+        "day": "2027-04-11",
+        "place": "Gion"
+      }
+    ],
+    [
+      "Mia paid eighty five dollars for lunch",
+      {
+        "form": "expense",
+        "title": "Lunch",
+        "price": {
+          "minor": 8500,
+          "currency": "USD"
+        },
+        "payer": "Mia"
+      }
+    ],
+    [
+      "Lunch was a hundred and twenty dollars",
+      {
+        "form": "expense",
+        "title": "Lunch",
+        "price": {
+          "minor": 12000,
+          "currency": "USD"
+        }
+      }
+    ],
+    [
+      "taxi was 32.50",
+      {
+        "form": "idea",
+        "title": "Taxi was 32.50",
+        "kind": "transport"
+      }
+    ],
+    [
+      "staying at the Hilton Saturday and Sunday night",
+      {
+        "form": "stop",
+        "title": "Staying at the Hilton",
+        "kind": "stay",
+        "day": "2027-04-10",
+        "nights": 2,
+        "place": "Hilton"
+      }
+    ],
+    [
+      "the first evening just grab ramen somewhere",
+      {
+        "form": "stop",
+        "title": "Evening just grab ramen somewhere",
+        "kind": "meal",
+        "day": "2027-04-05"
+      }
+    ],
+    [
+      "Half past two on Saturday the Railway museum",
+      {
+        "form": "stop",
+        "title": "The Railway museum",
+        "kind": "activity",
+        "day": "2027-04-10",
+        "time": "14:30"
+      }
+    ],
+    [
+      "Train to LA on Sunday morning at ten",
+      {
+        "form": "stop",
+        "title": "Train to LA",
+        "kind": "train",
+        "day": "2027-04-11",
+        "time": "10:00"
+      }
+    ],
+    [
+      "Christmas dinner at 7 at Nishiki",
+      {
+        "form": "stop",
+        "title": "Christmas dinner at Nishiki",
+        "kind": "meal",
+        "day": "2027-12-25",
+        "time": "19:00",
+        "place": "Nishiki"
+      }
+    ],
+    [
+      "Christmas market on Friday",
+      {
+        "form": "stop",
+        "title": "Christmas market",
+        "kind": "activity",
+        "day": "2027-04-09"
+      }
+    ],
+    [
+      "Sunset at Kiyomizu-dera on Christmas Eve",
+      {
+        "form": "stop",
+        "title": "Sunset at Kiyomizu-dera",
+        "kind": "activity",
+        "day": "2027-12-24",
+        "place": "Kiyomizu-dera"
+      }
+    ],
+    [
+      "drinks last night 30 dollars",
+      {
+        "form": "expense",
+        "title": "Drinks",
+        "price": {
+          "minor": 3000,
+          "currency": "USD"
+        },
+        "day": "2027-04-05"
+      }
+    ],
+    [
+      "Tickets were 216 for the three of us",
+      {
+        "form": "expense",
+        "title": "Tickets",
+        "price": {
+          "minor": 216,
+          "currency": "JPY"
+        }
+      }
+    ],
+    [
+      "Hotel from the 6th to the 9th",
+      {
+        "form": "stop",
+        "title": "Hotel",
+        "kind": "stay",
+        "day": "2027-04-06",
+        "nights": 3
+      }
+    ],
+    [
+      "Coffee from 11 to 1 pm",
+      {
+        "form": "stop",
+        "title": "Coffee",
+        "kind": "meal",
+        "time": "11:00",
+        "endTime": "13:00"
+      }
+    ],
+    [
+      "Lunch at noon",
+      {
+        "form": "stop",
+        "title": "Lunch",
+        "kind": "meal",
+        "time": "12:00"
+      }
+    ],
+    [
+      "Museum at 3",
+      {
+        "form": "stop",
+        "title": "Museum",
+        "kind": "activity",
+        "time": "15:00"
+      }
+    ],
+    [
+      "Flight at 5:40",
+      {
+        "form": "stop",
+        "title": "Flight",
+        "kind": "flight",
+        "time": "05:40"
+      }
+    ],
+    [
+      "Night bus at 01:30",
+      {
+        "form": "stop",
+        "title": "Night bus",
+        "kind": "transport",
+        "time": "01:30"
+      }
+    ],
+    [
+      "Second breakfast at Four Seasons",
+      {
+        "form": "idea",
+        "title": "Second breakfast at Four Seasons",
+        "kind": "meal",
+        "place": "Four Seasons"
+      }
+    ],
+    [
+      "First Aid Museum",
+      {
+        "form": "idea",
+        "title": "First Aid Museum",
+        "kind": "activity"
+      }
+    ],
+    [
+      "Am zweiten Tag um neun Uhr ins Museum",
+      {
+        "form": "stop",
+        "title": "Ins Museum",
+        "kind": "activity",
+        "day": "2027-04-06",
+        "time": "09:00"
+      }
+    ],
+    [
+      "Letzter Tag am Strand",
+      {
+        "form": "stop",
+        "title": "Am Strand",
+        "kind": "activity",
+        "day": "2027-04-11"
+      }
+    ],
+    [
+      "Le premier jour, musée à 14h",
+      {
+        "form": "stop",
+        "title": "Musée",
+        "kind": "activity",
+        "day": "2027-04-05",
+        "time": "14:00"
+      }
+    ],
+    [
+      "El segundo día a las diez al museo",
+      {
+        "form": "stop",
+        "title": "Al museo",
+        "kind": "activity",
+        "day": "2027-04-06",
+        "time": "10:00"
+      }
+    ],
+    [
+      "二日目の10時に清水寺",
+      {
+        "form": "stop",
+        "title": "清水寺",
+        "kind": "activity",
+        "day": "2027-04-06",
+        "time": "10:00"
+      }
+    ],
+    [
+      "初日 18時に居酒屋",
+      {
+        "form": "stop",
+        "title": "居酒屋",
+        "kind": "meal",
+        "day": "2027-04-05",
+        "time": "18:00"
+      }
+    ],
+    [
+      "둘째 날 10시 박물관",
+      {
+        "form": "stop",
+        "title": "박물관",
+        "kind": "activity",
+        "day": "2027-04-06",
+        "time": "10:00"
+      }
+    ],
+    [
+      "Dinner was great",
+      {
+        "form": "idea",
+        "title": "Dinner was great",
+        "kind": "meal"
+      }
+    ],
+    [
+      "Meet about four people",
+      {
+        "form": "idea",
+        "title": "Meet about four people",
+        "kind": "activity"
+      }
+    ],
+    [
+      "we have 2 tickets and 3 bags",
+      {
+        "form": "idea",
+        "title": "Have 2 tickets and 3 bags",
+        "kind": "activity"
+      }
+    ],
+    [
+      "两点到四点逛街",
+      {
+        "form": "stop",
+        "title": "逛街",
+        "kind": "activity",
+        "time": "14:00",
+        "endTime": "16:00"
+      }
+    ],
+    [
+      "凌晨三点看流星",
+      {
+        "form": "stop",
+        "title": "看流星",
+        "kind": "activity",
+        "time": "03:00"
+      }
+    ],
+    [
+      "Around the world in 80 days",
+      {
+        "form": "idea",
+        "title": "Around the world in 80 days",
+        "kind": "activity"
+      }
+    ],
+    [
+      "去爬山",
+      {
+        "form": "idea",
+        "title": "爬山",
+        "kind": "activity"
+      }
+    ],
+    [
+      "Movie from 7 to 9",
+      {
+        "form": "idea",
+        "title": "Movie from 7 to 9",
+        "kind": "activity"
+      }
+    ],
+    [
+      "第一天去机场接人",
+      {
+        "form": "stop",
+        "title": "机场接人",
+        "kind": "activity",
+        "day": "2027-04-05",
+        "place": "机场"
+      }
+    ],
+    [
+      "午饭八十五块, 小米付",
+      {
+        "form": "expense",
+        "title": "午饭",
+        "price": {
+          "minor": 85,
+          "currency": "JPY"
+        },
+        "payer": "小米"
       }
     ]
   ]
