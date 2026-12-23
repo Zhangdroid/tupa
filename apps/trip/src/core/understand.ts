@@ -141,6 +141,9 @@ const numbers = new RegExp(
   `[\\d零〇一二两兩三四五六七八九十]|${anyWord([...Object.keys(words.numbers), ...asking.tens, ...words.noon, ...words.midnight])}`,
   'iu',
 );
+/** Numbers that count days, not hours: the third day, two nights, the 26th. */
+const countedDays =
+  /第?[\d零〇一二两兩三四五六七八九十]+\s*[个個]?\s*(?:天|日目|日|晚|月|号|號)|第[\d一二三四五六七八九十]+[个個]?/gu;
 const partOfDay = new RegExp(
   anyWord([...words.morning, ...words.afternoon, ...words.evening]),
   'iu',
@@ -165,7 +168,9 @@ export function combine(
 ): Draft | undefined {
   const text = (key: string) => {
     const value = answer[key];
-    return typeof value === 'string' && value.trim() && value !== 'none' ? value.trim() : undefined;
+    const said = typeof value === 'string' ? value.trim() : '';
+    // Some models write the word where the field should be empty.
+    return said && !['none', 'null'].includes(said) ? said : undefined;
   };
   const rules: Partial<StopDraft> = read && read.form !== 'expense' ? read : {};
   const idOf = (name: unknown) => context.people.find((person) => person.name === name)?.id;
@@ -178,8 +183,10 @@ export function combine(
   const picked = calendar(context).find((one) => one.label === label)?.day;
   const day = (exactDay.test(line) ? read?.day : undefined) ?? picked ?? read?.day;
 
-  // Some models turn "in the evening" into an hour that nobody said.
-  const vague = partOfDay.test(line) && !numbers.test(line);
+  // Some models turn "in the evening" or "after the zoo" into an hour that nobody said.
+  const vague =
+    !numbers.test(line.replace(countedDays, ' ')) &&
+    (partOfDay.test(line) || /\p{Script=Han}/u.test(line));
   const said = vague ? undefined : clock(answer.time);
   // Both read half past two. The model knows better whether it is in the afternoon.
   const time =
@@ -191,7 +198,7 @@ export function combine(
   const { currency } = read?.price ?? context;
   const price =
     read?.price ??
-    (typeof amount === 'number' && amount > 0 && amount < 1e9
+    (typeof amount === 'number' && numbers.test(line) && amount > 0 && amount < 1e9
       ? { minor: Math.round(amount * 10 ** fractionDigits(currency)), currency }
       : undefined);
   const payer =
