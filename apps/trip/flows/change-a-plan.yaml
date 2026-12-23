@@ -32,9 +32,22 @@ name: Change a plan, copy its booking and delete it
 - tapOn:
     text: Edit
     label: Change it
-- tapOn:
-    text: Name
-    label: Go to its name
+# On iPhone the heading above the field says the same.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: Name
+          index: 1
+          label: Go to its name
+- runFlow:
+    when:
+      true: ${maestro.platform != 'ios'}
+    commands:
+      - tapOn:
+          text: Name
+          label: Go to its name
 - eraseText
 - inputText: Supper by the river
 - tapOn:
@@ -61,9 +74,25 @@ name: Change a plan, copy its booking and delete it
 - tapOn:
     text: Edit
     label: Change this one too
-- longPressOn:
-    text: Hold to delete
-    label: Hold to delete it
+# On iPhone it is a button at the end of the form, and a tap is enough.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          timeout: 60000
+          element: Delete
+          label: Go to the end of the form
+      - tapOn:
+          text: Delete
+          label: Delete it
+- runFlow:
+    when:
+      true: ${maestro.platform != 'ios'}
+    commands:
+      - longPressOn:
+          text: Hold to delete
+          label: Hold to delete it
 - assertVisible:
     text: Undo
     label: It is gone, and could come back

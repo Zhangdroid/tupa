@@ -202,7 +202,11 @@ struct MoneyView: View {
           }
           Spacer()
           if !plan.readOnly {
-            Button(t("money.settle")) { settle(transfer) }
+            Button {
+              settle(transfer)
+            } label: {
+              Text(t("money.settle")).lineLimit(1).fixedSize()
+            }
               .font(tupaFont(15, .semibold, relativeTo: .subheadline))
               .buttonStyle(.glass).buttonBorderShape(.capsule)
           }

@@ -371,7 +371,15 @@ private struct WholeMap: View {
       } onTap: {
         if let spot = sign(at: $0) { press(spot) } else { chosen = nil }
       }
-      .id(scheme)
+      // The clock and the battery stay readable over the names of streets.
+      LinearGradient(
+        stops: [
+          .init(color: .mapPaper.opacity(0.9), location: 0),
+          .init(color: .mapPaper.opacity(0.8), location: 0.55),
+          .init(color: .mapPaper.opacity(0), location: 1),
+        ], startPoint: .top, endPoint: .bottom
+      )
+      .frame(height: 100).allowsHitTesting(false)
       // The signs lie over it, but every touch goes to the map, so a drag can begin on one.
       ForEach(spots) { spot in
         Button {

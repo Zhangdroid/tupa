@@ -67,6 +67,11 @@ name: See the trip on a map, also when nobody knows where it is
                 start: 85%, 85%
                 end: 10%, 85%
                 label: Go through the cards
+      # The last card may only peek in.
+      - swipe:
+          start: 85%, 85%
+          end: 10%, 85%
+          label: Bring the last card in whole
 - scrollUntilVisible:
     timeout: 60000
     direction: RIGHT
@@ -95,7 +100,7 @@ name: See the trip on a map, also when nobody knows where it is
     label: Start a trip to a place that no list knows
 - runFlow:
     when:
-      platform: Web
+      true: ${maestro.platform != 'ios'}
     commands:
       - tapOn:
           text: Where to

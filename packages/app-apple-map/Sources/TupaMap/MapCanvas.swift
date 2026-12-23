@@ -47,6 +47,12 @@
       (self.isSign, self.onTap) = (isSign, onTap)
     }
 
+    private var paper: UIColor {
+      dark
+        ? UIColor(red: 0.102, green: 0.129, blue: 0.122, alpha: 1)
+        : UIColor(red: 0.961, green: 0.941, blue: 0.898, alpha: 1)
+    }
+
     public func makeCoordinator() -> Coordinator { Coordinator() }
 
     public func makeUIView(context: Context) -> MLNMapView {
@@ -54,10 +60,7 @@
         frame: CGRect(x: 0, y: 0, width: 400, height: 800),
         styleURL: MapStyle.file(dark: dark, language: language))
       map.delegate = context.coordinator
-      map.backgroundColor =
-        dark
-        ? UIColor(red: 0.102, green: 0.129, blue: 0.122, alpha: 1)
-        : UIColor(red: 0.961, green: 0.941, blue: 0.898, alpha: 1)
+      map.backgroundColor = paper
       map.logoView.isHidden = true
       map.compassView.isHidden = true
       // The app names the sources itself, with links.
@@ -79,6 +82,13 @@
       let coordinator = context.coordinator
       let before = coordinator.canvas
       coordinator.canvas = self
+      // The same map gets other colors, so it stays where someone moved it. iOS asks for both schemes
+      // each time the app leaves the screen.
+      if let before, before.dark != dark || before.language != language {
+        map.backgroundColor = paper
+        map.styleURL = MapStyle.file(dark: dark, language: language)
+        return
+      }
       if before?.view != view { coordinator.show(map, animated: before != nil && !reduceMotion) }
       coordinator.draw(map.style)
     }
