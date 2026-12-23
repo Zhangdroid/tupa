@@ -74,7 +74,7 @@ struct Shelf: View {
           round("nav.search", .search) { find(true) }
           if inside == nil { round("nav.bin", .trash) { path.append(.bin) } }
         }
-        .padding(.trailing, -12)
+        .padding(.trailing, -17)
       }
     }
     .sensoryFeedback(.selection, trigger: who)
@@ -257,7 +257,7 @@ struct ItemList: View {
         }
       }
       .multilineTextAlignment(.leading)
-      .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+      .frame(maxWidth: .infinity, minHeight: 52, alignment: .topLeading)
     }
     .padding(.vertical, 9)
   }
