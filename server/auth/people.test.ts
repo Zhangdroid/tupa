@@ -154,3 +154,44 @@ it('ends all access at once, and erases when a running upload is over', async ()
   await owner.removePerson(lin.id, password);
   expect((await owner.people()).items).toHaveLength(1);
 });
+
+it('lists a membership even when its custom header title is not text', async () => {
+  const { owner, within, zone, register } = await household();
+  const item = await within(owner, zone).create('example.collection.entry', {
+    title: 42,
+    name: 'Library',
+  });
+  const invite = await owner.invite(zone, { label: 'Library', app: 'library', recordId: item.id });
+  const visitor = await register('visitor', invite.link.split('#')[1]!);
+  const person = (await owner.people()).items.find(({ id }) => id === visitor.id);
+  expect(person?.zones[0]?.title).toBe('Library');
+});
+
+it('leaves the account and its invitations alone if the administrator session expires during removal', async () => {
+  const { owner, platform, register, link, app } = await household();
+  const visitor = await register('visitor', await link());
+  const batch = platform.db.batch.bind(platform.db);
+  let expired = false;
+  platform.db.batch = async (statements) => {
+    if (!expired && statements.some(([sql]) => sql.includes('UPDATE users SET deleting=1'))) {
+      expired = true;
+      await platform.db.run(
+        'UPDATE sessions SET expires=0 WHERE user IN (SELECT id FROM users WHERE admin=1)',
+      );
+    }
+    return batch(statements);
+  };
+  // Observe one request. The SDK would automatically renew and send a new one.
+  const request = await app.request('/v1/me/people/' + visitor.id, {
+    method: 'DELETE',
+    headers: {
+      Authorization: 'Bearer ' + owner.credentials.accessToken,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ password }),
+  });
+  expect(request.status).toBe(401);
+  expect(expired).toBe(true);
+  expect((await visitor.client.account()).id).toBe(visitor.id);
+  expect(await platform.db.all('SELECT id FROM zone_invites')).toHaveLength(1);
+});

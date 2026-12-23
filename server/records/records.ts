@@ -1,7 +1,7 @@
 import { selectedRecord } from '@tupa/schemas/app-projections';
 import { invalidAppFields, type RecordTypeDeclaration } from '@tupa/schemas/apps';
 import { writeDeclaration } from '../apps/declarations';
-import { goneBefore, mayDelete, memberGuard } from '../sharing/members';
+import { mayDelete, sharedGuard } from '../sharing/members';
 import { proposalGrant } from '@tupa/schemas/proposals';
 import { commitProposal, type ProposalReview } from './proposal-write';
 import { protectedDuplicate, validateDuplicateWrite, type DuplicateAction } from './duplicates';
@@ -17,13 +17,31 @@ import {
   id,
   requireThat,
   Failure,
-  type Arg,
   type DB,
   type Principal,
   type Statement,
 } from '../core/platform';
 
 const read = (doc: string) => upgrade(JSON.parse(doc) as CloudRecord);
+
+// For tombstones, look for a live version at the instant of joining or later.
+// The history index starts the scan at that record's last version at join.
+// An offline edit to an already deleted item does not grant access to its contents.
+const membershipVisibility = `, CASE WHEN json_extract(c.doc,'$.deleted') THEN NOT EXISTS(
+    SELECT 1 FROM changes v WHERE v.zone=c.zone AND v.id=c.id
+    AND v.seq>=coalesce((SELECT max(h.seq) FROM changes h
+      WHERE h.zone=c.zone AND h.id=c.id AND h.seq<=?),0)
+    AND json_extract(v.doc,'$.deleted')=0
+  ) ELSE 0 END AS hidden`;
+type Snapshot = { doc: string; hidden?: number };
+function visible({ doc, hidden }: Snapshot): CloudRecord {
+  const r = read(doc);
+  if (!hidden) return r;
+  const mark = { ...r, payload: {}, clocks: { deleted: r.clocks.deleted ?? r.updatedAt } };
+  delete mark.source;
+  return mark;
+}
+
 // Independent clients can serialize the same object in different key orders.
 // Preserve array order and compare every nested field in a guarded write.
 export function orderedJson(data: unknown) {
@@ -127,22 +145,20 @@ export class Records {
   }
   async get(key: string) {
     if (this.staging) return this.staging.known.get(key);
-    const [row] = await this.db.all<{ doc: string }>(
-      'SELECT doc FROM records WHERE zone=? AND id=?',
+    const { member } = this.who;
+    const [row] = await this.db.all<Snapshot>(
+      `SELECT c.doc${member ? membershipVisibility : ''} FROM records c WHERE c.zone=? AND c.id=?`,
+      ...(member ? [member.since] : []),
       this.zone,
       uuid.parse(key),
     );
-    const r = row && read(row.doc);
+    const r = row && visible(row);
     return r && this.readable(r) ? r : undefined;
   }
   async require(key: string) {
     const r = await this.get(key);
     requireThat(r, 404, 'record_not_found');
-    return this.shown(r);
-  }
-  // A member still learns that the record is gone, because an offline copy needs to know.
-  private shown(r: CloudRecord): CloudRecord {
-    return goneBefore(this.who, r) ? { ...r, payload: {} } : r;
+    return r;
   }
   async replay(op: string, key: string) {
     if (this.staging) return;
@@ -229,19 +245,8 @@ export class Records {
       this.zone,
       r.id,
     ] as const;
-    const member = this.who.member ? memberGuard(this.who) : undefined;
-    let permitted = member
-      ? member[0]
-      : this.who.guest
-        ? `EXISTS(SELECT 1 FROM grants g JOIN contacts c ON c.id=g.contact
-       WHERE c.id=? AND g.zone=? AND c.secret=? AND g.role='edit' AND c.state='active'
-       AND min(g.expires,c.expires)>unixepoch('subsec')*1000)`
-        : '1';
-    const auth: Arg[] = member
-      ? member.slice(1)
-      : this.who.guest
-        ? [this.who.user, this.zone, this.who.token]
-        : [];
+    const [guard, ...auth] = this.who.guest ? sharedGuard(this.who) : (['1'] as Statement);
+    let permitted = guard;
     if (this.who.app) {
       permitted = `EXISTS(SELECT 1 FROM sessions a WHERE a.token=? AND a.scope='app'
        AND min(a.expires,a.until_ms)>unixepoch('subsec')*1000)`;
@@ -360,10 +365,7 @@ export class Records {
     requireThat(await this.write(r, id(), undefined, 'restore'), 409, 'restore_conflict');
     return r;
   }
-  async mutate(...change: Parameters<Records['change']>): Promise<CloudRecord> {
-    return this.shown(await this.change(...change));
-  }
-  private async change(
+  async mutate(
     input: unknown,
     mode: 'create' | 'edit' | 'sync' | 'confirm' | 'revoke' = 'sync',
     proposal?: ProposalReview,
@@ -418,14 +420,16 @@ export class Records {
             'operation_reused',
           );
         }
-        return prior;
+        // A member can retry an acknowledged write after leaving and joining
+        // again. Acknowledge it without returning a historical snapshot.
+        return this.who.member ? this.require(m.id) : prior;
       }
       const old = await this.get(m.id);
       if (mode === 'create') requireThat(!old, 409, 'record_exists');
       if (mode === 'edit' || mode === 'revoke') requireThat(old, 404, 'record_not_found');
       // Even deleting it again would make it look like a record that this member knew. An answer
       // instead of an error lets an offline copy drop its edit and go on.
-      if (old && (isErased(old) || goneBefore(this.who, old))) return old;
+      if (old && isErased(old)) return old;
       const type = old?.type ?? m.type;
       requireThat(type && (!m.type || m.type === type), 422, 'invalid_type');
       requireThat(!old || !m.source || old.source === m.source, 409, 'immutable_source');
@@ -493,13 +497,13 @@ export class Records {
     const current = member
       ? 'AND EXISTS(SELECT 1 FROM records r WHERE r.zone=c.zone AND r.id=c.id AND r.op=c.op)'
       : '';
-    const rows = await this.db.all<{ seq: number; doc: string }>(
+    const rows = await this.db.all<Snapshot & { seq: number }>(
       app
         ? `SELECT c.seq,c.doc FROM json_each(?) t JOIN changes c ON c.seq IN (
              SELECT x.seq FROM changes x WHERE x.zone=? AND json_extract(x.doc,'$.type')=t.value
              AND x.seq>? ORDER BY x.seq LIMIT ?) ORDER BY c.seq LIMIT ?`
-        : `SELECT seq,doc FROM changes c WHERE zone=? AND seq>? ${current} ORDER BY seq LIMIT ?`,
-      ...(app ? [JSON.stringify(app.read)] : []),
+        : `SELECT seq,doc${member ? membershipVisibility : ''} FROM changes c WHERE zone=? AND seq>? ${current} ORDER BY seq LIMIT ?`,
+      ...(app ? [JSON.stringify(app.read)] : member ? [member.since] : []),
       this.zone,
       cursor,
       ...(app ? [limit + 1] : []),
@@ -507,7 +511,7 @@ export class Records {
     );
     const items = rows.slice(0, limit).map((row) => ({
       seq: row.seq,
-      record: this.shown(read(row.doc)),
+      record: visible(row),
     }));
     return { items, cursor: items.at(-1)?.seq ?? cursor, hasMore: rows.length > limit };
   }

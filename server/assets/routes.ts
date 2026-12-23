@@ -4,6 +4,7 @@ import type { CloudApp } from '../api/types';
 import { thumbnailLimit } from '@tupa/schemas/thumbnails';
 import { appAttachment } from '../apps/attachments';
 import { encode, photoResponse, photoType } from '../auth/profile';
+import { sharedGuard, recheckShared } from '../sharing/members';
 import { quotaOfZone } from './quota';
 import { maxBytes, streamLimit, partSize } from './limits';
 
@@ -515,12 +516,14 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
     const zone = p.zoneId;
     const hash = parseHash(c.req.param('hash'));
     const receipt = p.app && appAttachment(db, p, hash);
+    const member = p.member && sharedGuard(p);
     await receipt?.check();
     const body = await readBytes(c.req.raw, maxBytes);
     requireThat((await digest(body)) === hash, 422, 'hash_mismatch');
     if (!receipt) await cleanup(zone);
     const asset = await findAsset(zone, hash);
     if (asset) {
+      if (member) await recheckShared(platform, p, true);
       await receipt?.remember();
       return c.json({ hash, size: asset.size }, receipt ? 201 : 200);
     }
@@ -544,7 +547,7 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
           `INSERT INTO blobs(zone, hash, size, created, storage_key)
          SELECT zones.id, ?, ?, ?, ? ${owner} ${withinQuota}
            AND EXISTS (SELECT 1 FROM asset_objects WHERE key = ? AND expires > ?)
-           AND ${receipt?.guard ?? '1'}
+           AND ${member?.[0] ?? receipt?.guard ?? '1'}
          ON CONFLICT(zone, hash) DO NOTHING`,
           hash,
           body.byteLength,
@@ -557,8 +560,9 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
           quota,
           key,
           now,
-          ...(receipt?.args ?? []),
+          ...(member?.slice(1) ?? receipt?.args ?? []),
         );
+        if (member) await recheckShared(platform, p, true);
         await receipt?.check();
         requireThat(await findAsset(zone, hash), 413, 'quota_exceeded');
         if (receipt) await receipt.remember();

@@ -5,19 +5,19 @@ import {
   zoneInviteInput,
   type MemberRole,
 } from '@tupa/schemas/members';
-import { uuid, type CloudRecord } from '@tupa/schemas';
+import { uuid } from '@tupa/schemas';
 import type { Context } from 'hono';
 import { json, session } from '../api/request';
 import type { CloudApp } from '../api/types';
 import { photoResponse } from '../auth/profile';
-import { audit, findPrincipal, rateLimit } from '../auth/credentials';
+import { audit, findPrincipal, rateLimit, recheckPrincipal } from '../auth/credentials';
 import {
   day,
   digest,
+  Failure,
   id,
   random,
   requireThat,
-  type Arg,
   type Platform,
   type Principal,
   type Statement,
@@ -102,8 +102,14 @@ export async function memberPrincipal(
   const own = await findPrincipal(platform, rawToken);
   // Personal tokens and app credentials were approved for the zones of their owner only.
   if (own.scope !== 'session') return;
-  const [row] = await platform.db.all<{ space: string; role: MemberRole; joined: number }>(
-    `SELECT z.space,m.role,m.joined FROM zone_members m JOIN zones z ON z.id=m.zone
+  const [row] = await platform.db.all<{
+    space: string;
+    role: MemberRole;
+    joined: number;
+    since: number;
+    invite: string;
+  }>(
+    `SELECT z.space,m.role,m.joined,m.joined_seq AS since,m.invite FROM zone_members m JOIN zones z ON z.id=m.zone
      JOIN spaces s ON s.id=z.space JOIN users o ON o.id=s.owner
      WHERE m.zone=? AND m.user=? AND o.deleting=0`,
     zone,
@@ -124,20 +130,44 @@ export async function memberPrincipal(
     admin: 0,
     verified: own.verified,
     guest: true,
-    member: { joined: row.joined },
+    member: { joined: row.joined, invite: row.invite, since: row.since },
   };
 }
 
-/** Proves inside a write that the person still may edit the zone. */
-export function memberGuard(p: Principal): [string, ...Arg[]] {
+// A fresh membership must not authorize work started under a previous one.
+// Use the same predicate for reads at release and writes inside the transaction.
+export function sharedGuard(p: Principal, edit = true): Statement {
+  if (!p.member)
+    return [
+      `EXISTS(SELECT 1 FROM grants g JOIN contacts c ON c.id=g.contact
+     JOIN zones z ON z.id=g.zone JOIN spaces s ON s.id=z.space AND s.owner=c.owner
+     JOIN users u ON u.id=s.owner WHERE c.id=? AND g.zone=? AND c.secret=?
+     AND c.state='active' AND u.deleting=0 AND z.name!='Personal' ${edit ? "AND g.role='edit'" : ''}
+     AND min(g.expires,c.expires)>unixepoch('subsec')*1000)`,
+      p.user,
+      p.zoneId,
+      p.token,
+    ];
   return [
     `EXISTS(SELECT 1 FROM zone_members m JOIN sessions a ON a.user=m.user JOIN users u ON u.id=m.user
-     WHERE m.zone=? AND m.user=? AND m.role='edit' AND a.token=? AND a.scope='session' AND u.deleting=0
+     JOIN zones z ON z.id=m.zone JOIN spaces s ON s.id=z.space JOIN users o ON o.id=s.owner
+     WHERE m.zone=? AND m.user=? AND m.joined=? AND m.invite=? AND m.joined_seq=? AND o.deleting=0
+     ${edit ? "AND m.role='edit'" : ''} AND a.token=? AND a.scope='session' AND u.deleting=0
      AND min(a.expires,a.until_ms)>unixepoch('subsec')*1000)`,
     p.zoneId,
     p.user,
+    p.member.joined,
+    p.member.invite,
+    p.member.since,
     p.token,
   ];
+}
+
+export async function recheckShared(platform: Platform, p: Principal, edit = false) {
+  const [guard, ...args] = sharedGuard(p, edit);
+  const [valid] = await platform.db.all('SELECT 1 WHERE ' + guard, ...args);
+  if (p.member && !edit) requireThat(valid, 404, 'zone_not_found');
+  else requireThat(valid, 403, p.member ? 'member_forbidden' : 'share_unavailable');
 }
 
 export async function mayDelete(platform: Pick<Platform, 'db'>, p: Principal, record: string) {
@@ -149,10 +179,6 @@ export async function mayDelete(platform: Pick<Platform, 'db'>, p: Principal, re
   );
   return !kept.length;
 }
-
-/** Whether a record was gone before this member came. Its content then stays with the owner. */
-export const goneBefore = (p: Principal, r: CloudRecord) =>
-  !!p.member && r.deleted && Number(r.clocks.deleted?.split('-')[0] ?? 0) < p.member.joined;
 
 /** What a person can do before they have an account. */
 export function joinPreviewRoute(app: CloudApp, platform: Platform) {
@@ -236,18 +262,14 @@ export function memberRoutes(app: CloudApp, platform: Platform) {
     const now = Date.now();
     const expires = now + days * day;
     await db.run('DELETE FROM zone_invites WHERE zone=? AND expires<=?', zone, now);
-    const [known] = await db.all<{ record: number; links: number }>(
-      `SELECT EXISTS(SELECT 1 FROM records WHERE zone=? AND id=? AND deleted=0) AS record,
-       (SELECT count(*) FROM zone_invites WHERE zone=?) AS links`,
-      zone,
-      recordId,
-      zone,
-    );
-    requireThat(known?.record, 404, 'record_not_found');
-    requireThat(known.links < linksPerZone, 409, 'too_many_invites');
-    await db.run(
+    const created = await db.run(
       `INSERT INTO zone_invites(id,hash,zone,role,label,app,record,created,expires)
-       VALUES(?,?,?,?,?,?,?,?,?)`,
+       SELECT ?,?,?,?,?,?,?,?,?
+       WHERE EXISTS(SELECT 1 FROM records WHERE zone=? AND id=? AND deleted=0)
+         AND (SELECT count(*) FROM zone_invites WHERE zone=?)<?
+         AND EXISTS(SELECT 1 FROM sessions a JOIN users u ON u.id=a.user
+           WHERE a.token=? AND a.user=? AND a.scope='session' AND u.deleting=0
+           AND min(a.expires,a.until_ms)>unixepoch('subsec')*1000)`,
       invite,
       await digest(secret),
       zone,
@@ -257,7 +279,23 @@ export function memberRoutes(app: CloudApp, platform: Platform) {
       recordId,
       now,
       expires,
+      zone,
+      recordId,
+      zone,
+      linksPerZone,
+      p.token,
+      p.user,
     );
+    if (!created) {
+      await recheckPrincipal(platform, p);
+      const [record] = await db.all(
+        'SELECT 1 FROM records WHERE zone=? AND id=? AND deleted=0',
+        zone,
+        recordId,
+      );
+      requireThat(record, 404, 'record_not_found');
+      throw new Failure(409, 'too_many_invites');
+    }
     await audit(platform, p.user, 'zone_invite_created', p.device);
     // After the # it never reaches a server log or the preview of a chat app.
     const link = `${platform.origin ?? ''}/join#${secret}`;

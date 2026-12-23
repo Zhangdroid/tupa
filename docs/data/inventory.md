@@ -61,7 +61,7 @@ These calls need a login session. Personal tokens, apps and guests get HTTP 403.
 
 `POST /v1/me/data/bin`, or `client.bin()`, lists deleted things, the last one first, with `after` and `limit` as above. `occurred` is when it was deleted. A deleted trip is one thing, and leaves the two answers above. With its `zoneId` the call lists the trip and what was deleted with it, up to ten minutes before. `client.setDeleted(zoneId, records, false)` brings records back.
 
-`POST /v1/me/data/erase` with `zoneId` and `id`, or `client.erase({ zoneId, id })`, erases one thing in the bin. The answer is `{ "done": false }` while a large trip needs another call, which the client makes by itself. Anything that is not in the bin answers `404 not_in_bin`. What stays is an empty record that is deleted, so that every device learns that it is gone. No later edit changes it. For a trip an empty zone stays as well, without members, guests or links.
+`POST /v1/me/data/erase` with `zoneId` and `id`, or `client.erase({ zoneId, id })`, erases one thing in the bin. The answer is `{ "done": false }` while a large trip needs another call, which the client makes by itself. A competing restore or change to the item, or any write to a whole zone being erased, aborts the current page with `409 erase_conflict`. Refresh the bin and review it again. Earlier committed pages stay erased. Anything that is not in the bin answers `404 not_in_bin`. What stays is an empty record that is deleted, so that every device learns that it is gone. No later edit changes it. For a trip an empty zone stays as well, without members, guests or links.
 
 What an app can open comes from [the authorizations](../access/authorizations.md). The page matches them with the zones and types in the browser.
 

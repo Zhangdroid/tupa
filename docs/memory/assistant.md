@@ -17,6 +17,10 @@ It is off until a person chooses a model in the settings of any app. Each person
 
 The provider bills the key for each question. A question can lead to several requests, because the model reads records between them.
 
+A custom server key belongs to its configured base URL, including the scheme and path. Enter the key again when moving to another base. If a settings save returns `409 settings_changed`, reload the settings before deciding whether to save again.
+
+The assistant checks the session and saved settings before each new model request in a conversation and before using a tool. Disconnecting stops further steps once the change is detected. It cannot recall data already sent to the provider.
+
 ## Which model does what
 
 A person who enters a key does not have to know the models. Tupa sorts the work into three kinds and takes the model that the provider recommends for it.

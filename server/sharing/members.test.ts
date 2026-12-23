@@ -1,6 +1,6 @@
 import { TupaClient, CloudError } from '@tupa/sdk';
 import { expect, it } from 'vite-plus/test';
-import { digest, id } from '../core/platform';
+import { digest, id, type Arg } from '../core/platform';
 import { fixture } from '../runtime/test-installation';
 
 const password = 'only a disposable fixture';
@@ -192,7 +192,7 @@ it('ends with its time, its number of people and its owner', async () => {
     JSON.stringify(Array.from({ length: 29 }, (_, n) => `full-${n}`)),
   );
   await db.run(
-    `INSERT INTO zone_members SELECT ?,id,'edit','trip','',?,0 FROM users WHERE id LIKE 'full-%'`,
+    `INSERT INTO zone_members(zone,user,role,app,record,invite,joined) SELECT ?,id,'edit','trip','',?,0 FROM users WHERE id LIKE 'full-%'`,
     zone,
     third.id,
   );
@@ -390,3 +390,124 @@ it('never shows or changes anything outside the zone, whatever route a member tr
   expect((await owner.members(zone)).items.map(({ id }) => id)).toEqual([ownerId, linId]);
   expect(await within(owner, zone).get(header.id)).toMatchObject({ payload: { title: 'Kyoto' } });
 }, 60_000);
+
+it('checks the editing membership at file commit and discards an interrupted upload', async () => {
+  const { within, owner, platform, zone, inZone, link, secret, guest } = await trip();
+  const lin = await guest('lin', secret(await link()));
+  const there = within(lin.client, zone);
+  const data = new TextEncoder().encode('travel photo').buffer;
+  const hash = await digest(data);
+  const put = platform.storage.put.bind(platform.storage);
+  platform.storage.put = async (key, bytes) => {
+    await put(key, bytes);
+    await owner.setRole(zone, lin.id, 'view');
+  };
+  await expect(there.upload(hash, data)).rejects.toMatchObject({ status: 403 });
+  await expect(inZone.download(hash)).rejects.toMatchObject({ status: 404 });
+  expect(await platform.db.all('SELECT key FROM asset_objects WHERE zone=?', zone)).toEqual([]);
+});
+
+it('does not release a file to an old membership when the person rejoins during a read', async () => {
+  const { within, owner, platform, zone, inZone, link, secret, guest } = await trip();
+  const lin = await guest('lin', secret(await link()));
+  const there = within(lin.client, zone);
+  const data = new TextEncoder().encode('a shared document').buffer;
+  const hash = await digest(data);
+  await inZone.upload(hash, data);
+  const get = platform.storage.get.bind(platform.storage);
+  platform.storage.get = async (key) => {
+    platform.storage.get = get;
+    const body = await get(key);
+    await owner.removeMember(zone, lin.id);
+    await lin.client.join(secret(await link()));
+    return body;
+  };
+  await expect(there.download(hash)).rejects.toMatchObject({ status: 404 });
+  expect(await there.download(hash)).toEqual(data);
+});
+
+it('never labels a joined record as owned when the person leaves during a directory read', async () => {
+  const {
+    platform: { db },
+    zone,
+    link,
+    secret,
+    guest,
+  } = await trip();
+  const lin = await guest('lin', secret(await link()));
+  const all = db.all.bind(db);
+  let left = false;
+  db.all = async <T>(sql: string, ...args: Arg[]) => {
+    const rows = await all<T>(sql, ...args);
+    if (!left && sql.includes('FROM records r')) {
+      left = true;
+      await lin.client.removeMember(zone, lin.id);
+    }
+    return rows;
+  };
+  const page = await lin.client.ownedRecords('tupa.trip', { shared: true });
+  expect(left).toBe(true);
+  for (const item of page.items)
+    expect(page.zones?.[item.zoneId]).toEqual({ role: 'edit', owner: { name: 'owner' } });
+  expect((await lin.client.ownedRecords('tupa.trip', { shared: true })).items).toEqual([]);
+});
+
+it('checks the record and available slots when publishing an invitation', async () => {
+  const {
+    platform: { db },
+    owner,
+    zone,
+    header,
+    link,
+    inZone,
+  } = await trip();
+  const run = db.run.bind(db);
+  const duringInsert = (other: () => Promise<unknown>) => {
+    db.run = async (sql, ...args) => {
+      if (sql.includes('INSERT INTO zone_invites')) {
+        db.run = run;
+        await other();
+      }
+      return run(sql, ...args);
+    };
+  };
+  for (let i = 0; i < 19; i++) await link();
+  duringInsert(link);
+  expect(await failure(link())).toBe('409 too_many_invites');
+  expect((await owner.invites(zone)).items).toHaveLength(20);
+  await db.run('DELETE FROM zone_invites WHERE zone=?', zone);
+  duringInsert(() => inZone.delete(header.id));
+  expect(await failure(link())).toBe('404 record_not_found');
+  expect((await owner.invites(zone)).items).toEqual([]);
+});
+
+it('uses the server order of membership and deletion even with a fast or slow device', async () => {
+  const { within, zone, inZone, link, secret, guest } = await trip();
+  const erase = (key: string, offset: number) =>
+    inZone.push([
+      {
+        op: id(),
+        id: key,
+        patch: {},
+        deleted: true,
+        clock: `${Date.now() + offset}-000000-${id()}`,
+      },
+    ]);
+  const early = await inZone.create('tupa.note', { title: 'Before', content: 'private' });
+  const late = await inZone.create('tupa.note', { title: 'After', content: 'shared' });
+  await erase(early.id, 60_000);
+  const lin = await guest('lin', secret(await link()));
+  const there = within(lin.client, zone);
+  await erase(late.id, -60_000);
+  // Touching a field while deleted does not make that earlier deletion visible.
+  await inZone.update(early.id, { title: 'Updated' });
+  expect((await there.get(early.id)).payload).toEqual({});
+  expect((await there.get(late.id)).payload).toEqual(late.payload);
+  const { items } = await there.pull();
+  const seen = (key: string) => items.find(({ record }) => record.id === key)?.record.payload;
+  expect(seen(early.id)).toEqual({});
+  expect(seen(late.id)).toEqual(late.payload);
+  await inZone.push([{ op: id(), id: early.id, patch: {}, deleted: false }]);
+  await inZone.delete(early.id);
+  expect((await there.get(early.id)).payload).toMatchObject({ content: 'private' });
+});

@@ -1,7 +1,5 @@
 import { syncWatchQuery } from '@tupa/schemas/sync-watch';
 import { recheckPrincipal } from '../auth/credentials';
-import { memberPrincipal } from '../sharing/members';
-import { guestPrincipal } from '../sharing/routes';
 import { changeHints } from './sync-watch';
 import { z } from 'zod';
 import { mutation } from '@tupa/schemas';
@@ -38,17 +36,8 @@ export function syncRoutes(app: CloudApp, platform: Platform) {
       if (changed) break;
       seen = head!.seq;
     }
-    // Check authorization at release, even for a timeout with no changes.
-    if (p.member) {
-      const raw = c.req.header('authorization')!.slice('Bearer '.length);
-      const current = await memberPrincipal(platform, raw, p.zoneId, 'GET', c.req.path);
-      requireThat(current, 404, 'zone_not_found');
-    } else if (p.guest) {
-      const raw = c.req.header('authorization')?.match(/^Bearer (guest_[a-f0-9]{64})$/)?.[1];
-      requireThat(raw, 401, 'invalid_guest');
-      const current = await guestPrincipal(platform, raw, p.zoneId, 'GET', c.req.path);
-      requireThat(current.user === p.user && current.token === p.token, 403, 'access_changed');
-    } else await recheckPrincipal(platform, p);
+    // The shared-zone middleware rechecks members and guests at release.
+    if (!p.guest) await recheckPrincipal(platform, p);
     return c.json({ changed });
   });
   app.get('/v1/sync', async (c) => {

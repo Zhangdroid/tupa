@@ -66,7 +66,8 @@ class Members(Case):
     def test_earlier_content_stays_with_the_owner(self):
         kept = self.api.create("tupa.note", {"title": "Plan", "content": "Earlier words"})
         self.api.call("PATCH", "records/" + kept["id"], {"patch": {"content": "Now"}})
-        gone = self.api.create("tupa.note", {"title": "Surprise", "content": "Hidden words"})
+        gone = self.api.post("records", {"type": "tupa.note", "source": "Private words",
+                                          "payload": {"title": "Surprise", "content": "Hidden words"}}, 201)
         self.api.delete("records/" + gone["id"], 200)
         self.other.post("join", {"secret": self.secret(self.invite())})
         shared = self.other.in_zone(self.zone)
@@ -75,6 +76,9 @@ class Members(Case):
         self.assertEqual([r["payload"]["content"] for r in feed if r["id"] == kept["id"]], ["Now"])
         self.assertEqual([(r["deleted"], r["payload"]) for r in feed if r["id"] == gone["id"]],
                          [(True, {})])
+        hidden = next(r for r in feed if r["id"] == gone["id"])
+        self.assertNotIn("source", hidden)
+        self.assertEqual(set(hidden["clocks"]), {"deleted"})
         shared.get("records?deleted=1", 403)
         answers = [shared.get("records/" + gone["id"]),
                    shared.call("DELETE", "records/" + gone["id"]),
@@ -89,6 +93,25 @@ class Members(Case):
         self.assertEqual(shared.get("records/" + mine["id"])["payload"], mine["payload"])
         shared.call("PATCH", "records/" + mine["id"], {"deleted": False})
         self.assertEqual(self.api.get("records/" + mine["id"])["payload"], mine["payload"])
+
+    def test_membership_visibility_uses_server_order_even_for_offline_deletions(self):
+        before = self.api.create("tupa.note", {"title": "Before", "content": "Private"})
+        during = self.api.create("tupa.note", {"title": "During", "content": "Shared"})
+
+        def remove(item, stamp):
+            edit = {"op": item["id"], "id": item["id"], "deleted": True,
+                    "clock": f"{stamp:013d}-000000-{item['id']}"}
+            self.api.post("sync", {"operations": [edit]})
+
+        remove(before, int(before["updatedAt"][:13]) + 60000)
+        self.other.post("join", {"secret": self.secret(self.invite())})
+        remove(during, 1718712000000)
+        shared = self.other.in_zone(self.zone)
+        page = {entry["record"]["id"]: entry["record"] for entry in shared.get("sync")["items"]}
+        for item, payload in ((before, {}), (during, during["payload"])):
+            self.assertTrue(page[item["id"]]["deleted"])
+            self.assertEqual(page[item["id"]]["payload"], payload)
+            self.assertEqual(shared.get("records/" + item["id"]), page[item["id"]])
 
     def test_viewers_read_and_only_the_owner_changes_roles(self):
         secret = self.secret(self.invite(role="view"))
@@ -146,3 +169,17 @@ class Members(Case):
         self.assertNotIn(self.secret(invite), str(listed))
         self.owner.delete("zones/" + self.zone + "/invites/" + invite["id"])
         self.public.post("join/preview", {"secret": self.secret(invite)}, 404)
+
+    def test_retry_after_membership_change_returns_current_content(self):
+        self.other.post("join", {"secret": self.secret(self.invite())})
+        shared = self.other.in_zone(self.zone)
+        note = self.api.create("tupa.note", {"title": "Packing", "content": "Before"})
+        edit = {"id": note["id"], "op": "01900000-0000-7000-8000-000000000083",
+                "patch": {"title": "Packing list"}}
+        shared.post("sync", {"operations": [edit]})
+        self.owner.delete("zones/" + self.zone + "/members/" + self.account())
+        current = self.api.call("PATCH", "records/" + note["id"], {"patch": {"content": "After"}})
+        self.other.post("join", {"secret": self.secret(self.invite())})
+        before = self.api.get("sync")
+        self.assertEqual(shared.post("sync", {"operations": [edit]})["items"], [current])
+        self.assertEqual(self.api.get("sync"), before)
