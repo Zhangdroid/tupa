@@ -36,3 +36,12 @@ export function nearby<T extends Point>(places: readonly T[]): T[] {
   const middle = [...places].sort((a, b) => a.latitude - b.latitude)[places.length >> 1];
   return middle ? places.filter((place) => distance(place, middle) < 400) : [];
 }
+
+/** What the map shows by itself: the places that matter now, or all when none of them does. */
+export function inView<T extends { id: string }>(
+  places: readonly T[],
+  quiet?: ReadonlySet<string>,
+): readonly T[] {
+  const loud = places.filter(({ id }) => !quiet?.has(id));
+  return loud.length ? loud : places;
+}

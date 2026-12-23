@@ -14,7 +14,7 @@ import dark from '../../../../design/map/generated/dark.json';
 import light from '../../../../design/map/generated/light.json';
 import { useLocale } from '../i18n';
 import { distance, type Point } from '../world';
-import { type Group, group, nearby } from './group';
+import { type Group, group, inView, nearby } from './group';
 
 export interface MapPlace extends Point {
   id: string;
@@ -146,6 +146,9 @@ export function TupaMap(props: TupaMapProps) {
       },
     );
   };
+  /** The map arrives after the page, and a window changes its size, so this can come at any time. */
+  const frame = useRef(() => {});
+  frame.current = () => show.current(inView(latest.current.places, latest.current.quiet), false);
   useImperativeHandle(ref, () => ({ show: (points) => show.current(points, true) }), []);
 
   useEffect(() => {
@@ -172,7 +175,7 @@ export function TupaMap(props: TupaMapProps) {
       // Without a connection the paper stays empty, and the signs say enough.
       map.on('error', () => {});
       map.on('move', () => arrange.current());
-      map.on('resize', () => show.current(latest.current.places, false));
+      map.on('resize', () => frame.current());
       map.on('click', () => latest.current.onChoose?.(undefined));
       map.on('style.load', () => {
         if (gone) return;
@@ -192,7 +195,7 @@ export function TupaMap(props: TupaMapProps) {
           'sea',
         );
       });
-      show.current(latest.current.places, false);
+      frame.current();
       arrange.current();
       setReady(true);
     };
@@ -210,7 +213,7 @@ export function TupaMap(props: TupaMapProps) {
     places.map(({ id, latitude, longitude }) => [id, latitude, longitude]),
   );
   useEffect(() => {
-    show.current(latest.current.places, false);
+    frame.current();
   }, [where, around, center?.latitude, center?.longitude]);
   useEffect(() => {
     arrange.current();
