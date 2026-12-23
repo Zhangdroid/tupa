@@ -1,7 +1,7 @@
 import { selectedRecord } from '@tupa/schemas/app-projections';
 import { invalidAppFields, type RecordTypeDeclaration } from '@tupa/schemas/apps';
 import { writeDeclaration } from '../apps/declarations';
-import { goneBefore, mayDelete, memberGuard } from '../sharing/members';
+import { goneBefore, mayDelete, sharedGuard } from '../sharing/members';
 import { proposalGrant } from '@tupa/schemas/proposals';
 import { commitProposal, type ProposalReview } from './proposal-write';
 import { protectedDuplicate, validateDuplicateWrite, type DuplicateAction } from './duplicates';
@@ -17,7 +17,6 @@ import {
   id,
   requireThat,
   Failure,
-  type Arg,
   type DB,
   type Principal,
   type Statement,
@@ -142,7 +141,10 @@ export class Records {
   }
   // A member still learns that the record is gone, because an offline copy needs to know.
   private shown(r: CloudRecord): CloudRecord {
-    return goneBefore(this.who, r) ? { ...r, payload: {} } : r;
+    if (!goneBefore(this.who, r)) return r;
+    const hidden = { ...r, payload: {}, clocks: { deleted: r.clocks.deleted ?? r.updatedAt } };
+    delete hidden.source;
+    return hidden;
   }
   async replay(op: string, key: string) {
     if (this.staging) return;
@@ -229,19 +231,8 @@ export class Records {
       this.zone,
       r.id,
     ] as const;
-    const member = this.who.member ? memberGuard(this.who) : undefined;
-    let permitted = member
-      ? member[0]
-      : this.who.guest
-        ? `EXISTS(SELECT 1 FROM grants g JOIN contacts c ON c.id=g.contact
-       WHERE c.id=? AND g.zone=? AND c.secret=? AND g.role='edit' AND c.state='active'
-       AND min(g.expires,c.expires)>unixepoch('subsec')*1000)`
-        : '1';
-    const auth: Arg[] = member
-      ? member.slice(1)
-      : this.who.guest
-        ? [this.who.user, this.zone, this.who.token]
-        : [];
+    const [guard, ...auth] = this.who.guest ? sharedGuard(this.who) : (['1'] as Statement);
+    let permitted = guard;
     if (this.who.app) {
       permitted = `EXISTS(SELECT 1 FROM sessions a WHERE a.token=? AND a.scope='app'
        AND min(a.expires,a.until_ms)>unixepoch('subsec')*1000)`;
@@ -418,7 +409,9 @@ export class Records {
             'operation_reused',
           );
         }
-        return prior;
+        // A member can retry an acknowledged write after leaving and joining
+        // again. Acknowledge it without returning a historical snapshot.
+        return this.who.member ? this.require(m.id) : prior;
       }
       const old = await this.get(m.id);
       if (mode === 'create') requireThat(!old, 409, 'record_exists');

@@ -66,7 +66,8 @@ class Members(Case):
     def test_earlier_content_stays_with_the_owner(self):
         kept = self.api.create("tupa.note", {"title": "Plan", "content": "Earlier words"})
         self.api.call("PATCH", "records/" + kept["id"], {"patch": {"content": "Now"}})
-        gone = self.api.create("tupa.note", {"title": "Surprise", "content": "Hidden words"})
+        gone = self.api.post("records", {"type": "tupa.note", "source": "Private words",
+                                          "payload": {"title": "Surprise", "content": "Hidden words"}}, 201)
         self.api.delete("records/" + gone["id"], 200)
         self.other.post("join", {"secret": self.secret(self.invite())})
         shared = self.other.in_zone(self.zone)
@@ -75,6 +76,9 @@ class Members(Case):
         self.assertEqual([r["payload"]["content"] for r in feed if r["id"] == kept["id"]], ["Now"])
         self.assertEqual([(r["deleted"], r["payload"]) for r in feed if r["id"] == gone["id"]],
                          [(True, {})])
+        hidden = next(r for r in feed if r["id"] == gone["id"])
+        self.assertNotIn("source", hidden)
+        self.assertEqual(set(hidden["clocks"]), {"deleted"})
         shared.get("records?deleted=1", 403)
         answers = [shared.get("records/" + gone["id"]),
                    shared.call("DELETE", "records/" + gone["id"]),
@@ -146,3 +150,17 @@ class Members(Case):
         self.assertNotIn(self.secret(invite), str(listed))
         self.owner.delete("zones/" + self.zone + "/invites/" + invite["id"])
         self.public.post("join/preview", {"secret": self.secret(invite)}, 404)
+
+    def test_retry_after_membership_change_returns_current_content(self):
+        self.other.post("join", {"secret": self.secret(self.invite())})
+        shared = self.other.in_zone(self.zone)
+        note = self.api.create("tupa.note", {"title": "Packing", "content": "Before"})
+        edit = {"id": note["id"], "op": "01900000-0000-7000-8000-000000000083",
+                "patch": {"title": "Packing list"}}
+        shared.post("sync", {"operations": [edit]})
+        self.owner.delete("zones/" + self.zone + "/members/" + self.account())
+        current = self.api.call("PATCH", "records/" + note["id"], {"patch": {"content": "After"}})
+        self.other.post("join", {"secret": self.secret(self.invite())})
+        before = self.api.get("sync")
+        self.assertEqual(shared.post("sync", {"operations": [edit]})["items"], [current])
+        self.assertEqual(self.api.get("sync"), before)

@@ -17,7 +17,6 @@ import {
   id,
   random,
   requireThat,
-  type Arg,
   type Platform,
   type Principal,
   type Statement,
@@ -102,8 +101,13 @@ export async function memberPrincipal(
   const own = await findPrincipal(platform, rawToken);
   // Personal tokens and app credentials were approved for the zones of their owner only.
   if (own.scope !== 'session') return;
-  const [row] = await platform.db.all<{ space: string; role: MemberRole; joined: number }>(
-    `SELECT z.space,m.role,m.joined FROM zone_members m JOIN zones z ON z.id=m.zone
+  const [row] = await platform.db.all<{
+    space: string;
+    role: MemberRole;
+    joined: number;
+    invite: string;
+  }>(
+    `SELECT z.space,m.role,m.joined,m.invite FROM zone_members m JOIN zones z ON z.id=m.zone
      JOIN spaces s ON s.id=z.space JOIN users o ON o.id=s.owner
      WHERE m.zone=? AND m.user=? AND o.deleting=0`,
     zone,
@@ -124,20 +128,43 @@ export async function memberPrincipal(
     admin: 0,
     verified: own.verified,
     guest: true,
-    member: { joined: row.joined },
+    member: { joined: row.joined, invite: row.invite },
   };
 }
 
-/** Proves inside a write that the person still may edit the zone. */
-export function memberGuard(p: Principal): [string, ...Arg[]] {
+// A fresh membership must not authorize work started under a previous one.
+// Use the same predicate for reads at release and writes inside the transaction.
+export function sharedGuard(p: Principal, edit = true): Statement {
+  if (!p.member)
+    return [
+      `EXISTS(SELECT 1 FROM grants g JOIN contacts c ON c.id=g.contact
+     JOIN zones z ON z.id=g.zone JOIN spaces s ON s.id=z.space AND s.owner=c.owner
+     JOIN users u ON u.id=s.owner WHERE c.id=? AND g.zone=? AND c.secret=?
+     AND c.state='active' AND u.deleting=0 AND z.name!='Personal' ${edit ? "AND g.role='edit'" : ''}
+     AND min(g.expires,c.expires)>unixepoch('subsec')*1000)`,
+      p.user,
+      p.zoneId,
+      p.token,
+    ];
   return [
     `EXISTS(SELECT 1 FROM zone_members m JOIN sessions a ON a.user=m.user JOIN users u ON u.id=m.user
-     WHERE m.zone=? AND m.user=? AND m.role='edit' AND a.token=? AND a.scope='session' AND u.deleting=0
+     JOIN zones z ON z.id=m.zone JOIN spaces s ON s.id=z.space JOIN users o ON o.id=s.owner
+     WHERE m.zone=? AND m.user=? AND m.joined=? AND m.invite=? AND o.deleting=0
+     ${edit ? "AND m.role='edit'" : ''} AND a.token=? AND a.scope='session' AND u.deleting=0
      AND min(a.expires,a.until_ms)>unixepoch('subsec')*1000)`,
     p.zoneId,
     p.user,
+    p.member.joined,
+    p.member.invite,
     p.token,
   ];
+}
+
+export async function recheckShared(platform: Platform, p: Principal, edit = false) {
+  const [guard, ...args] = sharedGuard(p, edit);
+  const [valid] = await platform.db.all('SELECT 1 WHERE ' + guard, ...args);
+  if (p.member && !edit) requireThat(valid, 404, 'zone_not_found');
+  else requireThat(valid, 403, p.member ? 'member_forbidden' : 'share_unavailable');
 }
 
 export async function mayDelete(platform: Pick<Platform, 'db'>, p: Principal, record: string) {

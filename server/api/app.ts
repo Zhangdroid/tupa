@@ -5,7 +5,7 @@ import { projectionReader } from '../projections/reader';
 import { storedGrant } from '@tupa/schemas/evidence';
 import { memoryRoutes } from '../memory/routes';
 import { sharingRoutes, guestPrincipal } from '../sharing/routes';
-import { joinPreviewRoute, memberPrincipal, memberRoutes } from '../sharing/members';
+import { joinPreviewRoute, memberPrincipal, memberRoutes, recheckShared } from '../sharing/members';
 import { openapi } from './openapi';
 import { Hono, type HonoRequest } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -131,6 +131,16 @@ export function createApp(platform: Platform) {
       requireThat(p.scope === 'session' || p.scope === 'write', 403, 'read_only');
     c.set('principal', p);
     await next();
+    if (p.guest && c.res.ok) {
+      try {
+        await recheckShared(platform, p);
+      } catch (error) {
+        await c.res.body?.cancel().catch(() => {});
+        for (const key of ['Content-Length', 'Content-Range', 'Content-Disposition', 'ETag'])
+          c.res.headers.delete(key);
+        throw error;
+      }
+    }
   });
   appRoutes(app, platform);
   storageUsageRoutes(app, platform);

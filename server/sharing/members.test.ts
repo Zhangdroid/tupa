@@ -390,3 +390,38 @@ it('never shows or changes anything outside the zone, whatever route a member tr
   expect((await owner.members(zone)).items.map(({ id }) => id)).toEqual([ownerId, linId]);
   expect(await within(owner, zone).get(header.id)).toMatchObject({ payload: { title: 'Kyoto' } });
 }, 60_000);
+
+it('checks the editing membership at file commit and discards an interrupted upload', async () => {
+  const { within, owner, platform, zone, inZone, link, secret, guest } = await trip();
+  const lin = await guest('lin', secret(await link()));
+  const there = within(lin.client, zone);
+  const data = new TextEncoder().encode('travel photo').buffer;
+  const hash = await digest(data);
+  const put = platform.storage.put.bind(platform.storage);
+  platform.storage.put = async (key, bytes) => {
+    await put(key, bytes);
+    await owner.setRole(zone, lin.id, 'view');
+  };
+  await expect(there.upload(hash, data)).rejects.toMatchObject({ status: 403 });
+  await expect(inZone.download(hash)).rejects.toMatchObject({ status: 404 });
+  expect(await platform.db.all('SELECT key FROM asset_objects WHERE zone=?', zone)).toEqual([]);
+});
+
+it('does not release a file to an old membership when the person rejoins during a read', async () => {
+  const { within, owner, platform, zone, inZone, link, secret, guest } = await trip();
+  const lin = await guest('lin', secret(await link()));
+  const there = within(lin.client, zone);
+  const data = new TextEncoder().encode('a shared document').buffer;
+  const hash = await digest(data);
+  await inZone.upload(hash, data);
+  const get = platform.storage.get.bind(platform.storage);
+  platform.storage.get = async (key) => {
+    platform.storage.get = get;
+    const body = await get(key);
+    await owner.removeMember(zone, lin.id);
+    await lin.client.join(secret(await link()));
+    return body;
+  };
+  await expect(there.download(hash)).rejects.toMatchObject({ status: 404 });
+  expect(await there.download(hash)).toEqual(data);
+});
