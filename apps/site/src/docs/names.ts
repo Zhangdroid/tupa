@@ -1,10 +1,35 @@
 /** The order of the docs. Each name is a file in `en` and in `zh`, and an address under /docs. */
 export const GROUPS = [
-  { title: { en: 'Start', zh: '开始' }, pages: ['install', 'first-steps', 'cost'] },
-  { title: { en: 'Everyday use', zh: '日常使用' }, pages: ['trip', 'data', 'sharing'] },
-  { title: { en: 'With AI', zh: '配合 AI' }, pages: ['ai', 'assistant', 'trip-connector'] },
-  { title: { en: 'Look after it', zh: '维护' }, pages: ['backup', 'problems'] },
-  { title: { en: 'Build on it', zh: '开发' }, pages: ['build', 'developers'] },
+  {
+    id: 'start',
+    icon: 'key',
+    title: { en: 'Start', zh: '开始' },
+    pages: ['install', 'first-steps', 'cost'],
+  },
+  {
+    id: 'everyday',
+    icon: 'suitcase',
+    title: { en: 'Everyday use', zh: '日常使用' },
+    pages: ['trip', 'data', 'sharing'],
+  },
+  {
+    id: 'ai',
+    icon: 'assistant',
+    title: { en: 'With AI', zh: '配合 AI' },
+    pages: ['ai', 'assistant', 'trip-connector'],
+  },
+  {
+    id: 'care',
+    icon: 'nas',
+    title: { en: 'Look after it', zh: '维护' },
+    pages: ['backup', 'problems'],
+  },
+  {
+    id: 'build',
+    icon: 'idea',
+    title: { en: 'Build on it', zh: '开发' },
+    pages: ['build', 'developers'],
+  },
 ] as const;
 
 export type DocName = 'index' | (typeof GROUPS)[number]['pages'][number];

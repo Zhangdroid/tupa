@@ -70,6 +70,7 @@ export {
 } from './controls/field';
 export { Grow } from './controls/grow';
 export { Menu, type MenuItem, type MenuProps } from './controls/menu';
+export { type PathGroup, PathNav, type PathNavProps, type PathPage } from './controls/path-nav';
 export { PageSwitch, type PageSwitchProps } from './controls/page';
 export { type Choice, Segmented, type SegmentedProps } from './controls/segmented';
 export { SelectField, type SelectFieldProps, type SelectItem } from './controls/select';
