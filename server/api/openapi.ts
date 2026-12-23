@@ -1,6 +1,7 @@
 import { userSettings, userSettingsChange } from '@tupa/schemas/profile';
 import { changeSetPage, changeSetQuery, changeSetResult } from '@tupa/schemas/change-sets';
 import {
+  assistantAgreement,
   assistantConversation,
   assistantConversations,
   assistantModels,
@@ -287,6 +288,7 @@ const bodies: Record<string, z.ZodType> = {
   }),
   'POST /v1/ai/invoke': invocation,
   'POST /v1/ai/plan': planInput,
+  'PUT /v1/assistant/agreement': assistantAgreement,
   'PUT /v1/assistant/settings': assistantSettingsInput,
   'POST /v1/assistant/questions': assistantQuestion,
   'POST /v1/timeline/history': multiZoneHistoryQuery,
@@ -439,6 +441,7 @@ const responses: Record<string, z.ZodType> = {
   'POST /v1/ai/proposals': proposalReceipt,
   'POST /v1/ai/plan': inferencePlan,
   'GET /v1/assistant': assistantState,
+  'PUT /v1/assistant/agreement': assistantState,
   'PUT /v1/assistant/settings': assistantSettings,
   'GET /v1/assistant/models': assistantModels,
   'GET /v1/assistant/conversations': assistantConversations,

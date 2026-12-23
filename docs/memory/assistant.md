@@ -6,7 +6,7 @@ It is separate from [server models](cloud-ai.md), which the operator sets in `.e
 
 ## Turn it on
 
-On a server with the [small model at Cloudflare](cloud-ai.md#a-small-model-at-cloudflare) it answers at once, without a key, until the allowance of the day is used. On every other server it is off until a person chooses a model in the settings of any app, and until then no app shows a button for it. Each person on a server makes this choice for themselves, and it always comes before the model of the server.
+On a server with the [small model at Cloudflare](cloud-ai.md#a-small-model-at-cloudflare) it answers without a key, until the allowance of the day is used. It asks each person first, see [below](#before-the-model-of-the-server-gets-anything). On every other server it is off until a person chooses a model in the settings of any app, and until then no app shows a button for it. Each person on a server makes this choice for themselves, and it always comes before the model of the server.
 
 | Choice    | What it needs                            | Who receives questions and the records they need |
 | --------- | ---------------------------------------- | ------------------------------------------------ |
@@ -39,6 +39,14 @@ The names stand in one file, [models.ts](../../server/assistant/models.ts). Upda
 
 **Own model.** Ollama and servers with an OpenAI-compatible `/v1/chat/completions` work. The model must support tools. Only the owner of the server can enter an address, because the server itself opens it. The address must use HTTPS, or be on the same machine as the server, such as `http://127.0.0.1:11434`. A server on Cloudflare cannot reach a model on a home computer unless that computer has a public HTTPS address.
 
+## Before the model of the server gets anything
+
+The owner of a server turns its small model on, but the words belong to the person who writes them. So each person is asked once, before the first question. The page names the company and what it receives. Until they agree the server sends nothing there, whatever the app does, and reads no sentence with it either. The forms then use the rules of the app.
+
+`GET /v1/assistant` shows this. Before a yes, `server` is `null` and `offer` names the model, its host, its company and the page with its terms. `refused` says that the person turned it off, and then no app shows the button. After a yes, `server` has `agreedAt`. An app uses the model only when `agreedAt` is there, because a server from before this question sent words without one.
+
+A yes counts for one person and one company. Another company needs a new one. Taking it back stops an answer at its next step. A person's own key needs no such page, because the page where they enter it names the company. A model on the server's own machine needs none either, because nothing leaves it.
+
 ## What is stored
 
 - The key is encrypted with a key derived from the server secret (`TUPA_PEPPER`, or the bootstrap secret). The API never returns it. After that secret changes, enter the key again.
@@ -53,6 +61,7 @@ These routes need a signed-in session. The SDK has them under `client.assistant`
 | -------------------------------------------------- | ---------------------------------------------------------------- |
 | `GET /v1/assistant`                                | The current choice, without the key, and the model of the server |
 | `PUT /v1/assistant/settings`                       | Check the key or address with the provider, then save it         |
+| `PUT /v1/assistant/agreement`                      | Agree to the company at `host`, or take it back                  |
 | `DELETE /v1/assistant/settings`                    | Forget the choice and the key                                    |
 | `GET /v1/assistant/models`                         | Models that the saved key can use, and the recommended           |
 | `GET /v1/assistant/understanding`                  | Who would read a line now, or `null`                             |

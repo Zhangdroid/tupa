@@ -104,7 +104,7 @@ const RULES = [
   [/^scripts\/verify\/website\.mjs$/, { web: ['apps/site'] }],
   [/^scripts\/verify\/dev-pages\.mjs$/, { web: ['apps/dev'] }],
   [
-    /^scripts\/verify\/((abilities|app|assistant|buttons|demo|flows|motion-rules|screen-rules|screens)\.mjs$)|^scripts\/build-web\.mjs$/,
+    /^scripts\/verify\/((abilities|app|assistant|buttons|demo|flows|motion-rules|screen-rules|screens|server-model)\.mjs$)|^scripts\/build-web\.mjs$/,
     { web: 'apps' },
   ],
   [

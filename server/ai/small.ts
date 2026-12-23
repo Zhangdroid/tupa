@@ -6,6 +6,9 @@ export interface SmallModel {
   model: string;
   /** Who runs it, as a person would look it up. */
   host: string;
+  /** The name of that company, and where it says how it treats what it receives. */
+  company: string;
+  terms: string;
   /** Answers with an object that follows the schema, or throws. */
   read(question: SmallQuestion, signal: AbortSignal): Promise<unknown>;
   /**

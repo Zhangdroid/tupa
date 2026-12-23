@@ -124,6 +124,7 @@ it('keeps a key encrypted and never shows it again', async () => {
   expect(await client.assistant.state()).toEqual({
     settings: null,
     ownAddress: true,
+    offer: null,
     server: null,
   });
   await expect(client.assistant.save({ provider: 'anthropic', key: 'sk-another' })).rejects.toEqual(
@@ -700,6 +701,8 @@ it('asks for the fields in the order that the app gives them', async () => {
   const small: SmallModel = {
     model: 'small',
     host: 'example.com',
+    company: 'Example',
+    terms: 'https://example.com/',
     read: async (question) => {
       asked = JSON.stringify([question.schema.properties, question.messages[2]]);
       return { day: 1, name: 'x' };
@@ -708,6 +711,7 @@ it('asks for the fields in the order that the app gives them', async () => {
     renews: () => new Date(),
   };
   Object.assign(platform, { smallModel: small });
+  await client.assistant.agree({ host: 'example.com', agreed: true });
   const type = { type: 'string' };
   await client.assistant.understand({
     text: 'Lunch',
@@ -727,6 +731,60 @@ it('never sends a line to a model that the operator pays for elsewhere', async (
   });
 });
 
+const cloudflare = { host: 'cloudflare.com', agreed: true };
+
+it('sends nothing to the company behind the model of the server before the person agrees', async () => {
+  const { client, ask, platform } = await assistant();
+  let asked = 0;
+  let takenBack = () => {};
+  const waits = new Promise<void>((resolve) => (takenBack = resolve));
+  const ai = {
+    run: async () => {
+      if (asked++) await waits;
+      const call = [{ index: 0, id: 'a', function: { name: 'list_trips', arguments: '{}' } }];
+      return new Response(streamed({ tool_calls: call }, 'tool_calls', { neurons: 1 })).body!;
+    },
+  };
+  await expect(client.assistant.agree(cloudflare)).rejects.toEqual(status(409, 'assistant_off'));
+  platform.smallModel = workersAI(ai, platform.db);
+  const offer = { host: 'cloudflare.com', company: 'Cloudflare', refused: false };
+  // Apps from before this question see a server without a model, and stay silent too.
+  expect(await client.assistant.state()).toMatchObject({ server: null, offer });
+  await expect(ask({ text: 'Hello' })).rejects.toEqual(status(409, 'assistant_off'));
+
+  // They agree to the company that they were shown, and to no other.
+  await expect(client.assistant.agree({ ...cloudflare, host: 'example.com' })).rejects.toEqual(
+    status(409, 'settings_changed'),
+  );
+  const agreed = await client.assistant.agree(cloudflare);
+  expect(agreed).toMatchObject({ server: { company: 'Cloudflare' }, offer: null });
+  expect(agreed.server!.agreedAt).toBeDefined();
+  expect(asked).toBe(0);
+
+  // Taking it back stops an answer before its next step.
+  const events: AssistantEvent[] = [];
+  for await (const event of client.assistant.ask({ text: 'Hello' })) {
+    events.push(event);
+    if (event.type !== 'tool') continue;
+    await client.assistant.agree({ ...cloudflare, agreed: false });
+    takenBack();
+  }
+  expect(events.at(-1)!.type).toBe('end');
+  const before = asked;
+  expect(before).toBeLessThanOrEqual(2);
+  expect(await client.assistant.state()).toMatchObject({
+    server: null,
+    offer: { ...offer, refused: true },
+  });
+  await expect(ask({ text: 'Hello' })).rejects.toEqual(status(409, 'assistant_off'));
+  expect(asked).toBe(before);
+
+  // Another company needs its own yes.
+  await client.assistant.agree(cloudflare);
+  platform.smallModel = { ...platform.smallModel, host: 'example.com', company: 'Example' };
+  expect(await client.assistant.state()).toMatchObject({ server: null, offer: { refused: false } });
+});
+
 it('uses the small model at Cloudflare last, and never beyond what a day allows', async () => {
   const { client, ...rest } = await assistant([]);
   const platform: Platform = rest.platform;
@@ -742,6 +800,10 @@ it('uses the small model at Cloudflare last, and never beyond what a day allows'
     },
   };
   platform.smallModel = workersAI(ai, platform.db, '30');
+  // Nobody asked this person yet, so the line stays here.
+  expect(await client.assistant.understanding()).toEqual({ reader: null });
+  await expect(client.assistant.understand(line)).rejects.toEqual(status(409, 'understanding_off'));
+  await client.assistant.agree(cloudflare);
   expect(await client.assistant.understanding()).toEqual({
     reader: { by: 'server', model: 'gemma-4-26b-a4b-it', host: 'cloudflare.com' },
   });
@@ -807,7 +869,7 @@ it('answers with the small model at Cloudflare while nobody chose another', asyn
     },
   };
   platform.smallModel = workersAI(ai, platform.db, '700');
-  const { settings, server } = await client.assistant.state();
+  const { settings, server } = await client.assistant.agree(cloudflare);
   expect(settings).toBeNull();
   expect(server).toMatchObject({ model: 'gemma-4-26b-a4b-it', host: 'cloudflare.com' });
   const renews = Date.parse(server!.renewsAt);
@@ -884,6 +946,7 @@ it('tells the small model that a proposal is not there yet, and what to do to ch
     },
     platform.db,
   );
+  await client.assistant.agree(cloudflare);
   const events = await ask({ text: 'Plan Lisbon' });
   const conversationId = started(events);
   const proposed = (list: AssistantEvent[]) =>
@@ -949,6 +1012,7 @@ it('stops the small model for the person, and still counts what it cost', async 
       }),
   };
   platform.smallModel = workersAI(ai, platform.db);
+  await client.assistant.agree(cloudflare);
   const stop = new AbortController();
   const events: AssistantEvent[] = [];
   for await (const event of client.assistant.ask({ text: 'Count' }, stop.signal)) {

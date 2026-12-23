@@ -1,9 +1,11 @@
 import {
+  assistantAgreement,
   assistantSettingsInput,
   type AssistantModelChoice,
   type AssistantModels,
   type AssistantProvider,
   type AssistantSettings,
+  type AssistantState,
 } from '@tupa/schemas/assistant';
 import { bytes, Failure, requireThat, type Platform, type Principal } from '../core/platform';
 import { hosted, hostedModels, ownModels, providerBase, ProviderError } from './providers';
@@ -207,6 +209,63 @@ const normalizedBase = (address: string) => {
 export const forgetChoice = (platform: Platform, user: string) =>
   platform.db.run('DELETE FROM assistant_settings WHERE user=?', user);
 
+interface Agreement {
+  agreed: number;
+  updated: number;
+}
+/** What the person said about the company that runs the small model now. */
+const agreement = async ({ db, smallModel }: Platform, user: string) =>
+  smallModel &&
+  (
+    await db.all<Agreement>(
+      'SELECT agreed,updated FROM assistant_agreements WHERE user=? AND host=?',
+      user,
+      smallModel.host,
+    )
+  )[0];
+
+/** The model that the server brings along, for a person who agreed to it and chose no other. */
+export async function smallModelFor(platform: Platform, user: string, choice: Choice | undefined) {
+  if (choice) return undefined;
+  return (await agreement(platform, user))?.agreed ? platform.smallModel : undefined;
+}
+
+export async function stateOf(platform: Platform, p: Principal): Promise<AssistantState> {
+  const choice = await readChoice(platform, p.user);
+  const said = await agreement(platform, p.user);
+  const state = {
+    settings: choice ? shown(choice) : null,
+    ownAddress: mayUseOwnAddress(p),
+    server: null,
+    offer: null,
+  };
+  if (!platform.smallModel) return state;
+  const { model, host, company, terms } = platform.smallModel;
+  if (!said?.agreed)
+    return { ...state, offer: { model, host, company, terms, refused: Boolean(said) } };
+  const agreedAt = new Date(said.updated).toISOString();
+  const renewsAt = platform.smallModel.renews().toISOString();
+  return { ...state, server: { model, host, company, renewsAt, agreedAt } };
+}
+
+export async function saveAgreement(platform: Platform, p: Principal, raw: unknown) {
+  const { host, agreed } = assistantAgreement.parse(raw);
+  const small = platform.smallModel;
+  requireThat(small, 409, 'assistant_off');
+  // They agreed to the company they were shown. It may be another one by now.
+  requireThat(host === small.host, 409, 'settings_changed');
+  await platform.db.run(
+    `INSERT INTO assistant_agreements(user,host,agreed,updated) VALUES (?,?,?,?)
+     ON CONFLICT(user) DO UPDATE SET host=excluded.host,agreed=excluded.agreed,
+       updated=excluded.updated`,
+    p.user,
+    host,
+    agreed ? 1 : 0,
+    Date.now(),
+  );
+  return stateOf(platform, p);
+}
+
 // Recheck before another model request or tool call. An older question can
 // also have been stopped by a new one, or its conversation removed.
 export async function currentChoice(
@@ -221,6 +280,8 @@ export async function currentChoice(
      WHERE u.id=? AND s.updated IS ? AND s.provider IS ? AND s.endpoint IS ? AND s.model IS ?
        AND a.token=? AND a.scope='session' AND u.deleting=0
        AND min(a.expires,a.until_ms)>unixepoch('subsec')*1000
+       AND (s.user IS NOT NULL OR EXISTS(
+         SELECT 1 FROM assistant_agreements g WHERE g.user=u.id AND g.host=? AND g.agreed=1))
        AND (? IS NULL OR EXISTS(SELECT 1 FROM assistant_messages WHERE id=? AND state='running'))`,
     p.user,
     choice?.updated ?? null,
@@ -228,6 +289,7 @@ export async function currentChoice(
     choice?.endpoint ?? null,
     choice?.model ?? null,
     p.token,
+    platform.smallModel?.host ?? null,
     answer ?? null,
     answer ?? null,
   );

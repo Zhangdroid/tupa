@@ -77,7 +77,6 @@
     "removeHold": "Maintenir pour supprimer",
     "off": "Posez des questions sur tout ce que vous gardez dans Tupa, et laissez-le préparer vos projets. Il utilise le modèle de votre choix, avec votre propre clé.",
     "on": "Utilise {model}. Vos questions, les données nécessaires et les phrases qui remplissent un formulaire vont à {host}.",
-    "readsHost": "Un petit modèle chez {host} lit les phrases qui remplissent un formulaire. Le propriétaire de votre serveur l’a activé.",
     "readsServer": "Un petit modèle sur votre serveur lit les phrases qui remplissent un formulaire. Elles ne vont nulle part ailleurs.",
     "where": " Il se trouve en haut à droite, à côté de votre photo.",
     "setUp": "Configurer",
@@ -99,7 +98,7 @@
     "addressHint": "Pour Ollama et les programmes similaires. L’adresse est ouverte par votre serveur Tupa, elle doit donc être sur le même ordinateur ou utiliser HTTPS. Le modèle doit savoir utiliser des outils.",
     "needAddress": "Saisissez une adresse.",
     "badAddress": "Utilisez une adresse sur le même ordinateur que le serveur, ou en HTTPS.",
-    "goesTo": "Vos questions, les données nécessaires et les phrases qui remplissent un formulaire sont envoyées à {host}. La clé est chiffrée sur votre serveur et n’est plus jamais affichée.",
+    "goesTo": "Vos questions, les données nécessaires et les phrases qui remplissent un formulaire sont envoyées à {company} ({host}). La clé est chiffrée sur votre serveur et n’est plus jamais affichée.",
     "bills": " Le fournisseur facture chaque question à votre compte.",
     "check": "Vérifier et enregistrer",
     "checking": "Vérification",
@@ -125,9 +124,26 @@
     "turnOff": "Maintenir pour retirer",
     "turnOffHint": "Retire la clé de votre serveur. Vos conversations restent.",
     "done": "Terminé",
-    "onServer": "Un petit modèle chez {host} répond, sans clé. Vos questions, les données nécessaires et les phrases qui remplissent un formulaire y sont envoyées. Le propriétaire de votre serveur l’a activé. Il a une part gratuite chaque jour.",
+    "onServer": "Un petit modèle chez {company} répond, sans clé. Vos questions et les données nécessaires y sont envoyées. Les phrases qui remplissent un formulaire aussi, sauf si votre appareil les lit lui-même. Il offre une quantité gratuite chaque jour.",
     "ownKey": "Utiliser ma clé",
     "ownKeyIntro": "Avec votre propre compte, un modèle plus puissant répond et la limite de ce serveur ne compte plus. Tupa ne prend rien au passage.",
-    "renews": " Il reprend à {time}. Avec votre propre clé, vous pouvez continuer maintenant."
+    "renews": " Il reprend à {time}. Avec votre propre clé, vous pouvez continuer maintenant.",
+    "offered": "Un petit modèle chez {company} peut répondre ici, sans clé. Rien n’y est envoyé avant votre accord.",
+    "turnOn": "Activer",
+    "stopServer": "Désactiver",
+    "agreeKey": "Accepter et enregistrer",
+    "agree": {
+      "title": "Laisser {company} répondre ?",
+      "intro": "Le propriétaire de votre serveur a activé un petit modèle qui fonctionne chez {company}. Pour vous répondre, il reçoit :",
+      "what": {
+        "questions": "Vos questions et la conversation en cours",
+        "records": "Les données nécessaires, comme les voyages, les notes et les personnes",
+        "lines": "Les phrases qui remplissent un formulaire, sauf si votre appareil les lit lui-même"
+      },
+      "terms": "Ce que {company} en fait",
+      "later": "Vous pouvez le désactiver à tout moment dans les réglages.",
+      "yes": "Accepter",
+      "no": "Pas maintenant"
+    }
   }
 }

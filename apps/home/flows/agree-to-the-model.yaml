@@ -1,0 +1,45 @@
+appId: one.tupa.home
+name: See who receives what you ask, agree, and turn it off again
+tags:
+  - server
+  - server-model
+---
+- launchApp:
+    label: Open Tupa on a server with a small model
+- tapOn:
+    text: Ask Tupa
+    label: The assistant is at the top
+- assertVisible:
+    text: Let Cloudflare answer\?
+    label: It says who would receive what
+- tapOn:
+    text: Not now
+    label: Nothing is sent without a yes
+- tapOn:
+    text: Ask Tupa
+    label: Come back to it later
+- tapOn:
+    text: Agree
+    label: Agree
+- tapOn:
+    text: What is coming up\?
+    label: Ask the first question
+- assertVisible:
+    text: Nothing is planned yet\.
+    label: Now it answers
+- pressKey:
+    text: Escape
+    label: Close it
+- tapOn:
+    text: .*Settings.*
+    label: Open the settings
+- scrollUntilVisible:
+    element:
+      text: Turn off
+    label: The choice stands there
+- tapOn:
+    text: Turn off
+    label: Take it back
+- assertVisible:
+    text: .*Nothing goes there before you agree\.
+    label: Nothing goes there any more

@@ -52,19 +52,45 @@ export const assistantState = z.object({
   settings: assistantSettings.nullable(),
   /** Whether this person may enter an address of their own. */
   ownAddress: z.boolean(),
-  /** Answers while there are no settings. The server brings it along, with an allowance for each day. */
+  /**
+   * Answers while there are no settings. The server brings it along, with an allowance for each day.
+   * `null` until this person agreed that it receives what they ask.
+   */
   server: z
     .object({
       model,
       /** The host that receives messages and the records they need. */
       host: z.string(),
+      company: z.string().optional(),
       /** When the allowance starts again. */
       renewsAt: z.string(),
+      /** When the person agreed. A server that never asked leaves it out, so do not use its model. */
+      agreedAt: z.string().optional(),
+    })
+    .nullable()
+    .default(null),
+  /** The same model before the person agreed. Say who receives what, and ask. */
+  offer: z
+    .object({
+      model,
+      host: z.string(),
+      company: z.string(),
+      /** Where the company says how it treats what it receives. */
+      terms: z.string(),
+      /** The person turned it off, so ask only when they come back to it by themselves. */
+      refused: z.boolean(),
     })
     .nullable()
     .default(null),
 });
 export type AssistantState = z.infer<typeof assistantState>;
+
+/** The answer of a person who was asked. `host` is the one they were shown. */
+export const assistantAgreement = z.strictObject({
+  host: z.string().max(253),
+  agreed: z.boolean(),
+});
+export type AssistantAgreement = z.infer<typeof assistantAgreement>;
 
 export const assistantModels = z.object({
   items: z.array(model),

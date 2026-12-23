@@ -54,10 +54,10 @@ typealias Messages = TupaMessages.Messages
   }
 
   /// Someone may have chosen a model on another device in the meantime.
-  func learnReader() {
+  func learnReader(alone: Bool = false) {
     Task { [understanding, assistant] in
       await understanding.update()
-      await assistant?.update()
+      if !alone { await assistant?.update() }
     }
   }
 

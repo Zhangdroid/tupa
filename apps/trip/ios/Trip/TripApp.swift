@@ -37,6 +37,8 @@ import TupaUI
           }
         }
         .onChange(of: session.account.user, initial: true) { session.follow() }
+        // Who reads a sentence depends on what the person chose and agreed to.
+        .onChange(of: session.assistant?.state) { session.learnReader(alone: true) }
     }
   }
 }

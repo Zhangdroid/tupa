@@ -77,7 +77,6 @@
     "removeHold": "Zum Löschen halten",
     "off": "Frage nach allem, was du in Tupa aufbewahrst, und lass Pläne vorbereiten. Du wählst das Modell und nutzt deinen eigenen Schlüssel.",
     "on": "Nutzt {model}. Deine Fragen, die nötigen Einträge und die Sätze für ein Formular gehen an {host}.",
-    "readsHost": "Ein kleines Modell bei {host} liest die Sätze für ein Formular. Eingeschaltet hat es, wem dein Server gehört.",
     "readsServer": "Ein kleines Modell auf deinem Server liest die Sätze für ein Formular. Sie gehen nirgendwo anders hin.",
     "where": " Du findest es oben rechts neben deinem Bild.",
     "setUp": "Einrichten",
@@ -99,7 +98,7 @@
     "addressHint": "Für Ollama und ähnliche Programme. Dein Tupa-Server öffnet die Adresse. Sie muss also auf demselben Computer liegen oder HTTPS nutzen. Das Modell muss Werkzeuge verwenden können.",
     "needAddress": "Gib eine Adresse ein.",
     "badAddress": "Nimm eine Adresse auf demselben Computer wie der Server oder eine mit HTTPS.",
-    "goesTo": "Deine Fragen, die nötigen Einträge und die Sätze für ein Formular gehen an {host}. Der Schlüssel liegt verschlüsselt auf deinem Server und wird nie wieder gezeigt.",
+    "goesTo": "Deine Fragen, die nötigen Einträge und die Sätze für ein Formular gehen an {company} ({host}). Der Schlüssel liegt verschlüsselt auf deinem Server und wird nie wieder gezeigt.",
     "bills": " Der Anbieter berechnet deinem Konto jede Frage.",
     "check": "Prüfen und speichern",
     "checking": "Wird geprüft",
@@ -125,9 +124,26 @@
     "turnOff": "Zum Entfernen halten",
     "turnOffHint": "Entfernt den Schlüssel von deinem Server. Deine Gespräche bleiben.",
     "done": "Fertig",
-    "onServer": "Ein kleines Modell bei {host} antwortet, ganz ohne Schlüssel. Deine Fragen, die nötigen Einträge und die Sätze für ein Formular gehen dorthin. Eingeschaltet hat es, wem dein Server gehört. Für jeden Tag gibt es eine freie Menge.",
+    "onServer": "Ein kleines Modell bei {company} antwortet, ganz ohne Schlüssel. Deine Fragen und die nötigen Einträge gehen dorthin. Sätze für ein Formular auch, außer dein Gerät liest sie selbst. Für jeden Tag gibt es eine freie Menge.",
     "ownKey": "Eigenen Schlüssel nutzen",
     "ownKeyIntro": "Mit deinem eigenen Konto antwortet ein stärkeres Modell, und die Menge dieses Servers spielt keine Rolle mehr. Tupa verdient nichts daran.",
-    "renews": " Um {time} geht es weiter. Mit deinem eigenen Schlüssel geht es sofort."
+    "renews": " Um {time} geht es weiter. Mit deinem eigenen Schlüssel geht es sofort.",
+    "offered": "Ein kleines Modell bei {company} kann hier antworten, ganz ohne Schlüssel. Bevor du zustimmst, geht nichts dorthin.",
+    "turnOn": "Einschalten",
+    "stopServer": "Ausschalten",
+    "agreeKey": "Zustimmen und speichern",
+    "agree": {
+      "title": "Darf {company} antworten?",
+      "intro": "Auf deinem Server ist ein kleines Modell eingeschaltet, das bei {company} läuft. Um dir zu antworten, bekommt es:",
+      "what": {
+        "questions": "Deine Fragen und das bisherige Gespräch",
+        "records": "Die nötigen Einträge, etwa Reisen, Notizen und Personen",
+        "lines": "Sätze für ein Formular, außer dein Gerät liest sie selbst"
+      },
+      "terms": "Wie {company} damit umgeht",
+      "later": "Du kannst es jederzeit in den Einstellungen ausschalten.",
+      "yes": "Zustimmen",
+      "no": "Nicht jetzt"
+    }
   }
 }

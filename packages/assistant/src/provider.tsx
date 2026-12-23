@@ -6,7 +6,7 @@ import type { UnderstandingState, UnderstandInput } from '@tupa/schemas/understa
 import type { TupaClient } from '@tupa/sdk';
 import { type ReactNode, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chat } from './chat';
-import { type Assistant, Context, type OpenRecord } from './context';
+import { type Assistant, canAnswer, Context, offerOf, type OpenRecord } from './context';
 import { Conversation } from './conversation';
 import { Face } from './face';
 import { type AssistantMessages, loadAssistantMessages } from './messages';
@@ -23,9 +23,8 @@ const remembered = 'tupa.assistant';
 /** Who has set it up on this browser, so the button stands there from the first moment. */
 const setUpBy = 'tupa.assistant.user';
 
-/** Someone who chose a model never gets the one of the server without knowing. */
-const canAnswer = ({ settings, server }: AssistantState) =>
-  settings ? settings.hasKey || settings.provider === 'own' : Boolean(server);
+/** Whoever turned the model of the server off sees no button, like anyone without a model. */
+const isThere = (state: AssistantState) => canAnswer(state) || offerOf(state)?.refused === false;
 
 /** Put it inside `AccountProvider`, around the app. It holds the one assistant sheet. */
 export const AssistantProvider = ({ children, ...props }: AssistantProviderProps) => {
@@ -74,15 +73,15 @@ function Session({
       return false;
     }
   });
-  const isReady = state ? canAnswer(state) : known;
+  const isReady = state ? isThere(state) : known;
   useEffect(() => {
     client.assistant.state().then(setState, () => {});
   }, [client]);
   useEffect(() => {
     if (!state) return;
-    setKnown(canAnswer(state));
+    setKnown(isThere(state));
     try {
-      if (canAnswer(state)) localStorage.setItem(setUpBy, user);
+      if (isThere(state)) localStorage.setItem(setUpBy, user);
       else localStorage.removeItem(setUpBy);
     } catch {
       // Without storage the button appears once the server has answered.
@@ -90,6 +89,7 @@ function Session({
   }, [state, user]);
   const [reader, setReader] = useState<UnderstandingState['reader']>();
   const chosen = state?.settings;
+  const agreedAt = state?.server?.agreedAt;
   useEffect(() => {
     if (chosen === undefined) return;
     let current = true;
@@ -101,7 +101,7 @@ function Session({
     return () => {
       current = false;
     };
-  }, [client, chosen]);
+  }, [client, chosen, agreedAt]);
   const openRecord = useRef<OpenRecord | undefined>(undefined);
   const saved = useRef(onSaved);
   saved.current = onSaved;

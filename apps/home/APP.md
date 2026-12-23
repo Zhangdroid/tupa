@@ -23,3 +23,10 @@
 - **Chosen:** C, asked for by the owner. Two presses give everything, and each part can be taken out again. It makes the card longer. The windows show the same choice in light and can still be pressed. Where an assistant cannot edit yet, there is no box, so nobody believes that they gave more than they did.
 - **Later:** the same card opens from the settings, for one that is connected. Before, the only way to take something back was to end it and to connect again. It changes every connection of that assistant at once, as ending does. Programs on one computer count as one, and all of their names stand there.
 - **Ten times more:** a new kind of data is one more line. Past about fifteen lines they need groups.
+
+### Agree before the server's model gets anything
+
+- **Someone wants to** ask Tupa something, and to know who else reads it. The owner of the server turned on the small model of Cloudflare, not they.
+- **Ways:** (A) Say it in the settings and in small print under the box. Nothing in the way, but most people have sent their words before they read it. (B) Ask in the settings only, off until then. Honest, but nobody finds the assistant. (C) Show the button, and ask once when it is pressed for the first time.
+- **Chosen:** C. It costs one press, once for each person. The company and what it receives stand on the page, not behind a link. “Not now” saves nothing and the question comes again the next time. Turning it off in the settings hides the button.
+- **Ten times more:** a server that changes to another company asks again, with that name. A key of one's own needs no such page, because the page where it is entered names the company.

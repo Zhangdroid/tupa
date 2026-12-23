@@ -54,14 +54,17 @@
     /// Until someone scrolls away from the end to read something else.
     @State private var follows = true
     @FocusState private var writes: Bool
+    @Environment(\.dismiss) private var dismiss
 
     init(_ messages: Messages, onSaved: @escaping @MainActor () -> Void) {
       (t, self.onSaved) = (messages, onSaved)
     }
 
     var body: some View {
-      GlassSheet(t("assistant.title"), close: t("common.close")) {
-        if let assistant {
+      GlassSheet(title, close: t("common.close")) {
+        if let assistant, let offer = assistant.state?.asks {
+          AgreementPage(t: t, offer: offer, onAgreed: {}, onLater: { dismiss() })
+        } else if let assistant {
           ScrollView {
             VStack(alignment: .leading, spacing: 22) {
               if assistant.isLoading {
@@ -108,9 +111,18 @@
       .sheet(isPresented: $showsEarlier) { EarlierConversations(t: t) }
       .sheet(isPresented: $showsSettings) { AssistantSetUp(t: t) }
       .onChange(of: assistant?.refusal) { _, refusal in
-        // Someone took the key away on another device.
-        if refusal == .off { showsSettings = true }
+        // Someone took the key away on another device, or no longer agrees to the server's model.
+        guard refusal == .off else { return }
+        Task {
+          await assistant?.update()
+          if assistant?.state?.asks == nil { showsSettings = true }
+        }
       }
+    }
+
+    private var title: String {
+      guard let offer = assistant?.state?.asks else { return t("assistant.title") }
+      return t("assistant.agree.title", ["company": offer.company])
     }
 
     private func quiet(_ words: String) -> some View {

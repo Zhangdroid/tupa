@@ -17,11 +17,12 @@ import { run, type Answerer, type Past } from './run';
 import {
   currentChoice,
   forgetChoice,
-  mayUseOwnAddress,
   models,
   readChoice,
+  saveAgreement,
   saveChoice,
-  shown,
+  smallModelFor,
+  stateOf,
 } from './settings';
 import { assistantTools, changeSetLines } from './tools';
 import { tierOf, understand, understandingOf, usable } from './understand';
@@ -77,15 +78,13 @@ export function assistantRoutes(app: CloudApp, platform: Platform) {
 
   own.get('/', async (c) => {
     const p = c.get('principal');
-    const choice = await readChoice(platform, person(p));
-    const small = platform.smallModel;
-    return c.json({
-      settings: choice ? shown(choice) : null,
-      ownAddress: mayUseOwnAddress(p),
-      server: small
-        ? { model: small.model, host: small.host, renewsAt: small.renews().toISOString() }
-        : null,
-    });
+    person(p);
+    return c.json(await stateOf(platform, p));
+  });
+  own.put('/agreement', async (c) => {
+    const p = c.get('principal');
+    await rateLimit(platform, 'assistant-settings', person(p), 40);
+    return c.json(await saveAgreement(platform, p, await json(c)));
   });
   own.put('/settings', async (c) => {
     const p = c.get('principal');
@@ -163,7 +162,7 @@ export function assistantRoutes(app: CloudApp, platform: Platform) {
     await rateLimit(platform, 'assistant-question', user, 120);
     const choice = await readChoice(platform, user);
     // Someone who chose a model never gets another one without knowing, even when its key is lost.
-    const small = choice ? undefined : platform.smallModel;
+    const small = await smallModelFor(platform, user, choice);
     requireThat(small || usable(choice), 409, 'assistant_off');
 
     const now = Date.now();

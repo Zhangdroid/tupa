@@ -13,12 +13,13 @@ import { ChangeSetCard } from './change-set';
 import type { Message, Refusal } from './conversation';
 import { Earlier } from './earlier';
 import type { AssistantMessages } from './messages';
-import { useAssistantContext } from './context';
+import { Agree } from './agree';
+import { canAnswer, offerOf, useAssistantContext } from './context';
 import { Face } from './face';
 import { RichText } from './rich-text';
 import { SetUp } from './settings';
 
-type View = 'chat' | 'earlier' | 'settings';
+type View = 'chat' | 'earlier' | 'settings' | 'agree';
 
 /** The assistant itself: one conversation in a sheet, over whatever the person was doing. */
 export const Chat = ({
@@ -32,7 +33,7 @@ export const Chat = ({
   question: string | undefined;
   onAsked: () => void;
 }) => {
-  const { text, app, conversation, state, isReady, openRecord } = useAssistantContext();
+  const { client, text, app, conversation, state, setState, openRecord } = useAssistantContext();
   const { messages, loading, refusal } = useSyncExternalStore(
     conversation.subscribe,
     () => conversation.state,
@@ -40,9 +41,10 @@ export const Chat = ({
   const [view, setView] = useState<View>('chat');
   const [draft, setDraft] = useState('');
   const settings = state?.settings;
-  const ready = state !== undefined && isReady;
+  const ready = state !== undefined && canAnswer(state);
+  const offer = offerOf(state);
   const needsSetUp = state !== undefined && (!ready || refusal === 'off');
-  const shown: View = needsSetUp ? 'settings' : view;
+  const shown: View = !needsSetUp ? view : offer ? 'agree' : 'settings';
   const running = messages.at(-1)?.state === 'running';
 
   const ask = async (words: string) => {
@@ -59,6 +61,10 @@ export const Chat = ({
     // What was typed is not lost, unless the person already types something else.
     if (!accepted) setDraft((now) => now || wanted);
   };
+  useEffect(() => {
+    // Taken back on another device, so ask again who answers.
+    if (refusal === 'off') client.assistant.state().then(setState, () => {});
+  }, [client, refusal, setState]);
   const asking = useRef(ask);
   asking.current = ask;
   useEffect(() => {
@@ -79,7 +85,13 @@ export const Chat = ({
     <Sheet
       open={isOpen}
       onOpenChange={onOpenChange}
-      title={shown === 'earlier' ? text.earlier : text.title}
+      title={
+        shown === 'earlier'
+          ? text.earlier
+          : offer && shown === 'agree'
+            ? text.agree(offer.company).title
+            : text.title
+      }
       footer={
         shown === 'chat' && (
           <form
@@ -133,6 +145,19 @@ export const Chat = ({
         )
       }
     >
+      {isOpen && offer && shown === 'agree' && (
+        <Agree
+          offer={offer}
+          onAgreed={() => {
+            conversation.clearRefusal();
+            setView('chat');
+          }}
+          onLater={() => {
+            onAsked();
+            onOpenChange(false);
+          }}
+        />
+      )}
       {isOpen && shown === 'settings' && (
         <SetUp
           onDone={() => {

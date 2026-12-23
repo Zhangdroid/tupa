@@ -189,7 +189,29 @@
   font-weight: 700;
 }
 .ts-words a,
-.ts-setup a {
+.ts-agree {
+  display: grid;
+  gap: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.ts-agree ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-inline-start: 1.2em;
+  list-style: disc;
+}
+.ts-agree > .t-button {
+  justify-self: stretch;
+}
+.ts-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ts-setup a,
+.ts-agree a {
   color: inherit;
   text-underline-offset: 3px;
 }

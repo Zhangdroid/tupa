@@ -40,6 +40,10 @@ public struct Question: Hashable, Encodable, Sendable {
     }
     let reader: Reader?
   }
+  private struct Agreed: Decodable {
+    struct Server: Decodable { let agreedAt: String? }
+    let server: Server?
+  }
   private struct Answer: Decodable { let value: Payload }
 
   /// Who would read a line now. Nil when nobody can.
@@ -58,14 +62,22 @@ public struct Question: Hashable, Encodable, Sendable {
     guard let request, let data = try? await request("assistant/understanding", "GET", nil),
       let state = try? JSONDecoder().decode(State.self, from: data)
     else { return }
-    let next: Reader? =
+    var next: Reader? =
       switch state.reader {
       case let found? where found.by == "person": .person(host: found.host)
       case _ where device != nil: .device
       case let found?: .server(host: found.host)
       case nil: nil
       }
+    // The words would go to another company, so only after a yes. A server from before that question
+    // cannot tell, and then the app reads by itself.
+    if case .server(_?) = next, !(await agreed(request)) { next = nil }
     if next != reader { reader = next }
+  }
+
+  private func agreed(_ request: Request) async -> Bool {
+    guard let data = try? await request("assistant", "GET", nil) else { return false }
+    return (try? JSONDecoder().decode(Agreed.self, from: data))?.server?.agreedAt != nil
   }
 
   /// It takes a few seconds. Nil when no model could read it. A line that the device cannot read is

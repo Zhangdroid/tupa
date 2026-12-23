@@ -61,6 +61,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Show and remove the people on the server                | people-on-the-server  |
 | See how the server is doing, as its administrator       | see-the-server        |
 | Ask the assistant for a plan, save it, take it back     | ask-the-assistant     |
+| Agree to the model of the server, and turn it off       | agree-to-the-model    |
 | End the access of an assistant                          | connect-an-assistant  |
 | See who can open a trip, and end a link                 | end-access            |
 | End the access of a person                              | take-access-back      |
