@@ -17,6 +17,8 @@
     @State private var sending = false
     @State private var problem: String?
     @State private var agreed = 0
+    @Environment(\.dynamicTypeSize) private var textSize
+    @ScaledMetric private var dot: CGFloat = 5
 
     private var company: [String: String] { ["company": offer.company] }
 
@@ -27,8 +29,8 @@
           VStack(alignment: .leading, spacing: 12) {
             ForEach(["questions", "records", "lines"], id: \.self) { name in
               HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Circle().fill(.muted).frame(width: 5, height: 5).alignmentGuide(.firstTextBaseline) {
-                  $0[.bottom] + 4
+                Circle().fill(.muted).frame(width: dot, height: dot).alignmentGuide(.firstTextBaseline) {
+                  $0[.bottom] + dot * 0.8
                 }
                 .accessibilityHidden(true)
                 Text(t("assistant.agree.what.\(name)"))
@@ -39,29 +41,37 @@
             Text(t("assistant.agree.later")).foregroundStyle(.muted)
             if let page = URL(string: offer.terms) {
               Link(t("assistant.agree.terms", company), destination: page)
-                .fontWeight(.semibold).frame(minHeight: 44)
+                .multilineTextAlignment(.leading).fontWeight(.semibold).frame(minHeight: 44)
             }
           }
           .font(tupaFont(15, relativeTo: .subheadline))
+          // Very large text needs the whole height, so there the answers follow the words.
+          if textSize.isAccessibilitySize { answers }
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: 640, alignment: .leading).frame(maxWidth: .infinity)
         .padding(.horizontal, 24).padding(.vertical, 12)
       }
-      .safeAreaInset(edge: .bottom, spacing: 0) {
-        VStack(spacing: 4) {
-          if let problem {
-            Text(problem).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.danger)
-              .fixedSize(horizontal: false, vertical: true)
-          }
-          Button(t("assistant.agree.yes"), action: agree)
-            .buttonStyle(PrimaryButton()).disabled(sending)
-          Button(t("assistant.agree.no"), action: onLater).buttonStyle(QuietButton())
+      .safeAreaBar(edge: .bottom, spacing: 0) {
+        if !textSize.isAccessibilitySize {
+          answers.frame(maxWidth: 640).frame(maxWidth: .infinity)
+            .padding(.horizontal, 24).padding(.bottom, 8)
         }
-        .frame(maxWidth: 640).frame(maxWidth: .infinity)
-        .padding(.horizontal, 24).padding(.bottom, 8)
       }
+      .scrollEdgeEffectStyle(.soft, for: .bottom)
       .sensoryFeedback(.success, trigger: agreed)
+    }
+
+    private var answers: some View {
+      VStack(spacing: 4) {
+        if let problem {
+          Text(problem).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.danger)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        Button(t("assistant.agree.yes"), action: agree)
+          .buttonStyle(PrimaryButton()).disabled(sending)
+        Button(t("assistant.agree.no"), action: onLater).buttonStyle(QuietButton())
+      }
     }
 
     private func agree() {
