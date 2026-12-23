@@ -154,7 +154,7 @@ const messages: Messages = {
   joinInvalid: '这个邀请已经失效',
   joinInvalidHint: '它可能过期了，或者被收回了。请对方再发一个链接。',
 
-  pairTitle: '*在这台手机上*使用 Tupa',
+  pairTitle: '在*这台手机*用 Tupa',
   pairIntro: (name, server) => `以 ${name} 的身份登录 ${server}，在这个浏览器里打开。`,
   pairInstead: (name) => `登录后，这个浏览器里的 ${name} 会退出。`,
   pairButton: '在这里登录',

@@ -154,7 +154,7 @@ const messages: Messages = {
   joinInvalid: '這個邀請已經失效',
   joinInvalidHint: '它可能過期了，或被收回了。請對方再傳一個連結。',
 
-  pairTitle: '*在這台手機上*使用 Tupa',
+  pairTitle: '在*這台手機*用 Tupa',
   pairIntro: (name, server) => `以 ${name} 的身分登入 ${server}，在這個瀏覽器裡打開。`,
   pairInstead: (name) => `登入後，這個瀏覽器裡的 ${name} 會登出。`,
   pairButton: '在這裡登入',

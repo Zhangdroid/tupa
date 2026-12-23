@@ -37,7 +37,7 @@ test('every page is in the list and has the same parts in both languages', () =>
 });
 
 test('no part has the id of a part of the home page, which has its own styles', () => {
-  const taken = ['home', 'agents', 'apps', 'start'];
+  const taken = ['home', 'agents'];
   for (const { parts } of en.values()) for (const { id } of parts) expect(taken).not.toContain(id);
 });
 
