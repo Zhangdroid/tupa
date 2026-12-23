@@ -4,6 +4,7 @@ import TupaAppUI
 import TupaMessages
 
 @main struct TupaApp: App {
+  @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
   // The pages ask the server about every app, so this app keeps no records of its own type.
   @State private var session = AppSession(
     AppInfo(id: "app.home", directory: "app.home.page") { _ in })

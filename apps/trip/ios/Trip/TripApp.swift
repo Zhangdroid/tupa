@@ -6,6 +6,7 @@ import TupaTokens
 import TupaUI
 
 @main struct TripApp: App {
+  @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
   @State private var session = Session()
   @State private var router = Router()
   @State private var scenes = SceneHost(.arch)
