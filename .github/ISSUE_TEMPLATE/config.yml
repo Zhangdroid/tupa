@@ -1,0 +1,7 @@
+contact_links:
+  - name: A weakness in security
+    url: https://github.com/Zhangdroid/tupa/security/advisories/new
+    about: Report it in private, not in an issue.
+  - name: Fix a problem
+    url: https://tupa.one/docs/problems
+    about: The setup link has expired, the phone does not reach the server, and more.
