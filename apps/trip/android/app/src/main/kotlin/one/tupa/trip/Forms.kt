@@ -170,7 +170,10 @@ fun KindGrid(kinds: List<AddKind>, columns: Int, chosen: AddKind?, onChoose: (Ad
               AddKind.Expense -> t("nav.expense")
               AddKind.Task -> t("nav.task")
             }
-          KindTile(kind.icon, name, kind == chosen, Modifier.weight(1f)) { onChoose(kind) }
+          val on = kind == chosen
+          KindTile(kind.icon, name, on, Modifier.weight(1f), lit = on || chosen == null) {
+            onChoose(kind)
+          }
         }
       }
     }

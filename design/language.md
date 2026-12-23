@@ -22,7 +22,7 @@ If a screen needs something that is not here, first try to do without it. If it 
 - Light never colors a button, a background or small text, and is never there for mood alone.
 - **Owner.** The largest headline on a screen may carry a faint trace of light, only on its main words. It passes over them once when the headline arrives and follows the mouse. With reduced motion it does not pass. `<Headline lit>` does this.
 - On and selected use the ink, as controls do. Light is for things and places, not for switches.
-- An icon may carry its own small opening of light. In a group with a choice, only the chosen one shows it.
+- An icon may carry its own small opening of light. In a group with a choice, only the chosen one shows it. Until something is chosen, all of them do.
 
 ## Color and surfaces
 
@@ -112,6 +112,8 @@ A map shows the way through someone's days. It is paper that carries our signs, 
 ## Icons
 
 - **Owner.** A thing is a solid shape with one lit opening. A plain control, such as search or close, is a line without light.
+- **Owner.** On glass, a thing has thickness: its edge catches the light from the upper right, the far edge lies in shade, and the light in the opening warms the walls around it. On a plain page or card it stays flat. The shapes are the same.
+- Glass here is what floats, such as a sheet, a menu or the toolbar, and everything over a photo. The surface switches the finish, so a screen never picks one.
 - Rounded top, flat base. Icons in a row stand at one height. **Owner.** No line runs under them: the ground line is for a picture or a footer.
 - Use the [icon set](README.md#icons). Do not borrow from a library. Draw a missing one in `icons/draw.py`.
 - **Owner.** Show another company's product, such as Claude or ChatGPT, with its own logo. Do not redraw it in the Tupa style.

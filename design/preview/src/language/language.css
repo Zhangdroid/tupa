@@ -188,6 +188,34 @@ figure {
 .l-places [aria-pressed='false'] {
   color: var(--t-muted);
 }
+/* Its photo fills the card, and the icons lie on a pane of glass in front of it. */
+.l-show:has(.l-pane) {
+  padding: 0;
+  align-content: stretch;
+}
+.l-pane {
+  display: grid;
+  align-content: center;
+  padding: 24px;
+  background: center / cover;
+}
+.l-pane > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 26px 12px;
+  justify-items: center;
+  padding: 28px 16px;
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--t-surface) 76%, transparent);
+  backdrop-filter: blur(22px) saturate(1.5);
+}
+.l-pane > [data-lit] {
+  --t-on-glass: inline;
+}
+.l-pane .t-icon {
+  width: 44px;
+  height: 44px;
+}
 .l-things > div:first-child {
   display: flex;
   justify-content: space-evenly;

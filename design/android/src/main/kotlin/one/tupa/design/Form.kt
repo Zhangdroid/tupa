@@ -437,13 +437,14 @@ fun TickRow(
   }
 }
 
-/** One of a few things, with its picture. Only the chosen one is lit. */
+/** One of a few things, with its picture. Pass [lit] while none is chosen; then only the chosen one is. */
 @Composable
 fun KindTile(
   icon: TupaIcon,
   text: String,
   on: Boolean,
   modifier: Modifier = Modifier,
+  lit: Boolean = on,
   onClick: () -> Unit,
 ) {
   val colors = Tupa.colors
@@ -460,7 +461,7 @@ fun KindTile(
     Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     Alignment.CenterHorizontally,
   ) {
-    Icon(icon, size = 26.dp, lit = on, color = words)
+    Icon(icon, size = 26.dp, lit = lit, color = words)
     Text(text, style = tupaText(13, 600, words), textAlign = TextAlign.Center)
   }
 }

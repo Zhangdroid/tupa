@@ -1,3 +1,4 @@
+import { paintGloss } from '../icon';
 import type { GlassItem, Rgb, Shape } from './materials';
 
 type Box = [left: number, top: number, right: number, bottom: number];
@@ -716,9 +717,14 @@ void main(){
             o = opac(n, root);
           if (!o || cs.visibility === 'hidden') continue;
           const { color, rotate, strokeWidth, transform, width } = cs;
-          const paths = [...n.querySelectorAll('path')].map((p) => {
-            const { fill, strokeDasharray, strokeDashoffset } = getComputedStyle(p);
-            return { d: p.getAttribute('d') ?? '', fill, strokeDasharray, strokeDashoffset };
+          const onGlass = /inline/.test(cs.getPropertyValue('--t-on-glass'));
+          const paths = [...n.querySelectorAll('path')].flatMap((p) => {
+            const part = p.closest('.t-gloss') ? p : undefined;
+            if (part && !onGlass) return [];
+            const { fill, opacity, strokeDasharray, strokeDashoffset } = getComputedStyle(p);
+            if (opacity === '0') return [];
+            const d = p.getAttribute('d') ?? '';
+            return [{ d, fill, part, strokeDasharray, strokeDashoffset }];
           });
           key.push(o, r.left, r.top, r.width, color, rotate, strokeWidth, transform, width);
           for (const p of paths) key.push(p.d, p.fill, p.strokeDasharray, p.strokeDashoffset);
@@ -735,6 +741,10 @@ void main(){
             tc.lineWidth = parseFloat(strokeWidth);
             tc.lineCap = tc.lineJoin = 'round';
             for (const p of paths) {
+              if (p.part) {
+                paintGloss(tc, p.part);
+                continue;
+              }
               if (p.fill !== 'none') {
                 tc.fillStyle = p.fill;
                 tc.fill(new Path2D(p.d));

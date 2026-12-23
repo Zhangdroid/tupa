@@ -274,6 +274,7 @@ h1 {
   margin: 14px -14px -4px;
   padding: 11px 14px;
   border-radius: 22px;
+  --t-on-glass: inline;
   background: color-mix(in srgb, var(--t-ink) 11%, transparent);
   backdrop-filter: blur(20px) saturate(1.4);
   pointer-events: auto;
@@ -1431,6 +1432,8 @@ summary.day-head::-webkit-details-marker {
   padding: 16px 18px 0;
 }
 .journey-arc {
+  /* The card is a picture of the sky and not glass. */
+  --t-on-glass: none;
   position: relative;
   justify-items: center;
 }
