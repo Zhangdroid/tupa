@@ -55,7 +55,7 @@ The `cloud-data` volume mounts at `/data`. Stop with `docker compose down`. Keep
 
 ### Cloudflare
 
-The installer targets **new installations** on workers.dev. Use a fresh checkout, enable R2 when using the default file store and check your account limits. Configure your workers.dev subdomain in the Cloudflare dashboard. A public hostname can incur charges.
+The installer targets **new installations** on workers.dev. Use a fresh checkout, enable R2 when using the default file store and check your account limits. To keep files at Backblaze B2 instead of R2, read [Keep files at another service](file-stores.md) first. Configure your workers.dev subdomain in the Cloudflare dashboard. A public hostname can incur charges.
 
 1. Run `pnpm install --frozen-lockfile` and `pnpm exec wrangler login`. If Wrangler lists multiple accounts, set `CLOUDFLARE_ACCOUNT_ID` for the intended account.
 2. Run `node scripts/start.mjs cloudflare --worker tupa.your-subdomain.workers.dev --plan --json` with a new hostname. The first label becomes the Worker and D1 name. The bucket uses the same name with `-files` appended.

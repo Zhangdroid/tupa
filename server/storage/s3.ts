@@ -1,5 +1,5 @@
 import { AwsClient } from 'aws4fetch';
-import { objectBindings, type StorageEnv } from './config';
+import { objectBindings, type StorageEnv } from './config.ts';
 import type { ObjectAdapter } from './contracts';
 
 // An existing private bucket, independent of the compute host and metadata store.
