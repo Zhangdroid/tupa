@@ -213,11 +213,11 @@ const messages: Messages = {
   connectTripHint:
     '저장하기 전에 목록을 보여 주고 물어보도록 되어 있어요. 한 번에 모두 되돌릴 수도 있어요.',
   connectMayRead: 'Trip 밖에서 읽을 수 있는 것',
-  connectRestModes: { none: '없음', all: '전부', some: '선택' },
+  connectRestModes: { none: '없음', all: '전부' },
   connectAll:
     '캘린더, 할 일, 메모, 사람, 사진, 메시지, 피트니스. 나중에 추가하는 것도 포함돼요. 의미로 검색할 수도 있어요.',
   connectChoose: 'Trip에서 할 수 있는 일이나 더 읽을 수 있는 것을 고르세요.',
-  connectChooseSome: '아래에서 하나 이상 고르세요.',
+  connectWindows: '창을 누르면 열립니다.',
   topics: {
     plans: { title: '캘린더', detail: '일정, 예약, 장소, 이전 여행' },
     tasks: { title: '할 일', detail: '할 일, 미리 알림' },

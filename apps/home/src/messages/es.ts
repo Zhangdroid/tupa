@@ -217,11 +217,11 @@ const messages: Messages = {
   connectTripHint:
     'Tiene la indicación de mostrarte una lista y preguntar antes de guardar. Puedes deshacerlo todo de una vez.',
   connectMayRead: 'Fuera de Trip, puede leer',
-  connectRestModes: { none: 'Nada', all: 'Todo', some: 'Elegir' },
+  connectRestModes: { none: 'Nada', all: 'Todo' },
   connectAll:
     'Calendario, tareas, notas, personas, fotos, mensajes y ejercicio, también lo que añadas después. Puede buscar por significado.',
   connectChoose: 'Elige qué puede hacer en Trip o qué más puede leer.',
-  connectChooseSome: 'Elige al menos una opción de abajo.',
+  connectWindows: 'Toca una ventana para abrirla.',
   topics: {
     plans: { title: 'Calendario', detail: 'Eventos, reservas, lugares, viajes antiguos' },
     tasks: { title: 'Tareas', detail: 'Tareas, recordatorios' },

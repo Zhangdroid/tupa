@@ -32,6 +32,8 @@
 @media (min-width: 860px) {
   .ta-page[data-artwork] .ta-middle {
     grid-template-columns: minmax(0, 1fr) minmax(400px, 1fr);
+    /* The picture stands on the line at the end of the page, however short the form is. */
+    align-content: stretch;
     align-items: center;
     gap: 24px;
     padding: 0 32px;

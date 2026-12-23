@@ -216,11 +216,11 @@ const en = {
   connectTripHint:
     'It is told to show you a list and ask before it saves. You can undo all of it at once.',
   connectMayRead: 'Outside Trip, it may read',
-  connectRestModes: { none: 'Nothing', all: 'Everything', some: 'Some' },
+  connectRestModes: { none: 'Nothing', all: 'Everything' },
   connectAll:
     'Calendar, tasks, notes, people, photos, messages and fitness, also those you add later. It can search them by meaning.',
   connectChoose: 'Choose what it may do in Trip, or what else it may read.',
-  connectChooseSome: 'Choose at least one thing below.',
+  connectWindows: 'Press a window to open it.',
   topics: {
     plans: {
       title: 'Calendar',

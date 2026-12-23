@@ -219,11 +219,11 @@ const messages: Messages = {
   connectTripHint:
     'Vor dem Sichern soll dir eine Liste gezeigt und nachgefragt werden. Du kannst alles auf einmal zurücknehmen.',
   connectMayRead: 'Außerhalb von Trip lesbar',
-  connectRestModes: { none: 'Nichts', all: 'Alles', some: 'Auswahl' },
+  connectRestModes: { none: 'Nichts', all: 'Alles' },
   connectAll:
     'Kalender, Aufgaben, Notizen, Personen, Fotos, Nachrichten und Fitness, auch was später dazukommt. Die Suche nach Bedeutung ist dabei.',
   connectChoose: 'Wähl aus, was in Trip erlaubt ist oder was sonst gelesen werden darf.',
-  connectChooseSome: 'Wähl unten mindestens eins aus.',
+  connectWindows: 'Tippe auf ein Fenster, um es zu öffnen.',
   topics: {
     plans: { title: 'Kalender', detail: 'Termine, Buchungen, Orte, ältere Reisen' },
     tasks: { title: 'Aufgaben', detail: 'Aufgaben, Erinnerungen' },

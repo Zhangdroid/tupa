@@ -221,11 +221,11 @@ const messages: Messages = {
   connectTripHint:
     'Il a pour consigne de vous montrer une liste et de demander avant d’enregistrer. Vous pouvez tout annuler d’un coup.',
   connectMayRead: 'Hors de Trip, il peut lire',
-  connectRestModes: { none: 'Rien', all: 'Tout', some: 'Au choix' },
+  connectRestModes: { none: 'Rien', all: 'Tout' },
   connectAll:
     'Calendrier, tâches, notes, personnes, photos, messages et sport, y compris ce que vous ajouterez. Il peut y chercher par le sens.',
   connectChoose: 'Choisissez ce qu’il peut faire dans Trip ou ce qu’il peut lire d’autre.',
-  connectChooseSome: 'Choisissez au moins un élément ci-dessous.',
+  connectWindows: 'Touchez une fenêtre pour l’ouvrir.',
   topics: {
     plans: { title: 'Calendrier', detail: 'Événements, réservations, lieux, anciens voyages' },
     tasks: { title: 'Tâches', detail: 'Tâches, rappels' },
