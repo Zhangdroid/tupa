@@ -501,7 +501,7 @@ await test('a new Cloudflare installation waits until its database answers every
   };
   const wait = async () => {};
   await settle('https://tupa.example.workers.dev', { request, wait, log: (v) => logs.push(v) });
-  assert.equal(tries.length, 5 + 6);
+  assert.equal(tries.length, 5 + 12);
   assert.equal(new Set(tries.map(([, email]) => email)).size, tries.length);
   assert.equal(logs.length, 1);
 
