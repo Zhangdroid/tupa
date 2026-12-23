@@ -46,6 +46,14 @@ void test('a change in one app checks this app only', () => {
   like(['apps/trip/flows/new.yaml'], { web: ['trip'], demo: ['trip'], dev: true });
 });
 
+void test('a unit test runs the unit tests only', () => {
+  const { tests } = like(['apps/trip/src/core/money.test.ts'], {});
+  assert.deepEqual(tests, ['apps/trip', 'design']);
+  like(['packages/schemas/src/trip.test.ts'], {
+    ...{ backend: true, tools: true, demo: ['home', 'sample'] },
+  });
+});
+
 void test('a package checks the apps that are built from it', () => {
   like(['packages/chess/src/board.ts'], { web: ['games'], demo: ['games'] });
   like(['packages/app-web/src/form.tsx'], { web: EVERY_APP, demo: EVERY_APP, dev: true });

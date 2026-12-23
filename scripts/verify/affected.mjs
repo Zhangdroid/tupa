@@ -46,11 +46,11 @@ const FRONTEND = { web: 'all', android: 'all', ios: 'all' };
 /*
  * The first rule that fits says what a file is about. `web` names folders of apps and of the two
  * websites, of which `apps` leaves out the one at tupa.one. `uses` is a package whose users are looked
- * up, and `tools` stands for the tests of the scripts.
+ * up, `tests` a folder of which only the unit tests run, and `tools` stands for the tests of the scripts.
  */
 const RULES = [
   [
-    /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig\.base\.json|vite\.config\.ts|\.nvmrc|scripts\/build\.mjs|scripts\/verify\/(affected|changes)\.mjs)$/,
+    /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig\.base\.json|vite\.config\.ts|\.nvmrc|scripts\/build\.mjs|scripts\/verify\/changes\.mjs)$/,
     EVERYTHING,
   ],
   // Nothing runs these.
@@ -60,6 +60,11 @@ const RULES = [
   // The site for developers is made from the guides and checks their links.
   [/^docs\/|^(?!apps\/[^/]+\/|scripts\/new-app\/template\/).*\.md$/, { web: ['apps/dev'] }],
 
+  // A test of its own changes nothing that a person sees.
+  [
+    /^((?:apps|packages|design)\/[^/]+|scripts\/new-app\/template)\/.*\.test\.tsx?$/,
+    (folder) => ({ tests: folder }),
+  ],
   [/^(apps\/[^/]+|scripts\/new-app\/template)\/ios\//, (app) => ({ ios: [app] })],
   [/^(apps\/[^/]+|scripts\/new-app\/template)\/android\//, (app) => ({ android: [app] })],
   [
@@ -93,7 +98,7 @@ const RULES = [
 
   [/^scripts\/verify\/(browser|quiet|serve)\.mjs$/, { web: 'all' }],
   // What no check of a page or of the server uses.
-  [/^scripts\/verify\/(affected\.test|film|plan|report|aws-install)\b/, { tools: true }],
+  [/^scripts\/verify\/(affected|film|plan|report|aws-install)\b/, { tools: true }],
   [/^scripts\/verify\/website\.mjs$/, { web: ['apps/site'] }],
   [/^scripts\/verify\/dev-pages\.mjs$/, { web: ['apps/dev'] }],
   [
@@ -125,6 +130,7 @@ export function affected(files, { projects, android, ios } = readProjects()) {
   const found = { web: new Set(), android: new Set(), ios: new Set() };
   const tests = new Set();
   const unknown = [];
+  const ofServer = serverPackages({ projects });
   let backend = false;
   let tools = false;
 
@@ -143,9 +149,10 @@ export function affected(files, { projects, android, ios } = readProjects()) {
       if (typeof rule !== 'function') return rule;
       const effect = rule(match[1]);
       // The parts of the design without a package are pictures, colors and fonts for everyone.
-      if (effect.uses && !known.has(effect.uses) && match[1].startsWith('design/')) return FRONTEND;
+      const shared = effect.uses ?? effect.tests;
+      if (shared && !known.has(shared) && shared.startsWith('design/')) return FRONTEND;
       // Without a package.json it is not known yet, or not there any more.
-      const named = [effect.uses, ...(effect.web ?? [])].filter(Boolean);
+      const named = [effect.tests, effect.uses, ...(effect.web ?? [])].filter(Boolean);
       return named.every((folder) => known.has(folder)) ? effect : undefined;
     }
   };
@@ -158,6 +165,10 @@ export function affected(files, { projects, android, ios } = readProjects()) {
     for (const [kind, folders] of Object.entries(found))
       for (const one of { all: all[kind], apps }[effect[kind]] ?? effect[kind] ?? [])
         folders.add(one);
+    if (effect.tests) {
+      if (ofServer.includes(effect.tests)) backend = true;
+      else tests.add(effect.tests);
+    }
     if (effect === FRONTEND || effect === EVERYTHING)
       for (const { folder } of projects) if (!isPlace(folder)) tests.add(folder);
     for (const user of effect.uses ? usersOf(effect.uses) : []) {

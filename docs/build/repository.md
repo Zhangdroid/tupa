@@ -71,6 +71,7 @@ It compares the working tree with `origin/main`, so fetch first. Every change ge
 | A package or a part of the design                        | Every app and website that is built from it                                                                     |
 | `server`, `conformance` and the scripts for operators    | The backend, the unit tests of apps that start the real server, and each page of the home page and of a new app |
 | `packages/schemas` and `packages/sdk`                    | The backend and every app                                                                                       |
+| A unit test of an app or a package                       | The unit tests there                                                                                            |
 | A guide                                                  | The site for developers, which is made from it                                                                  |
 | The lockfile, shared settings, a file that no rule knows | Everything                                                                                                      |
 
