@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,9 +19,14 @@ import one.tupa.design.Card
 import one.tupa.design.HoldButton
 import one.tupa.design.PrimaryButton
 import one.tupa.design.Segments
+import one.tupa.design.SettingRow
 import one.tupa.design.Sheet
+import one.tupa.design.SoftButton
 import one.tupa.design.Tupa
+import one.tupa.design.TupaIcon
+import one.tupa.design.besideIcon
 import one.tupa.design.tupaText
+import one.tupa.records.RecordStore
 import one.tupa.records.SyncState
 
 /** Who is signed in and how their apps look. The same in every app. */
@@ -69,11 +75,42 @@ fun SettingsSheet(onClosed: () -> Unit) {
           session.preferences[Preferences.Key.Colors] = it
         }
       }
+      signIn?.let { ServerCard(it.server.display, open.store) }
       if (signIn != null) {
         HoldButton(words("Hold to sign out")) {
           dismiss()
           scope.launch { session.account.signOut() }
         }
+      }
+    }
+  }
+}
+
+/** Where the records are, and whether everything has arrived there. The house is lit once it has. */
+@Composable
+private fun ServerCard(address: String, store: RecordStore?) {
+  val speech = LocalSpeech.current
+  val scope = rememberCoroutineScope()
+  val content = store?.content?.collectAsStateWithLifecycle()?.value
+  Card {
+    SettingRow(
+      speech.account("Your data is kept here"),
+      detail = speech.account("Everything from your Tupa apps is on this server."),
+      icon = TupaIcon.Server,
+      lit = content?.sync == SyncState.Synced && content.pending == 0,
+    )
+    SelectionContainer(Modifier.besideIcon().padding(top = 8.dp)) {
+      Text(address, style = tupaText(15, 500))
+    }
+    if (store == null || content == null) return@Card
+    SettingRow(
+      speech.t("sync." + content.sync.id),
+      Modifier.besideIcon().padding(top = 8.dp),
+      detail =
+        if (content.pending > 0) speech.t("sync.pending", "count" to content.pending) else null,
+    ) {
+      SoftButton(speech.t("sync.now"), enabled = content.sync != SyncState.Syncing) {
+        scope.launch { store.sync() }
       }
     }
   }

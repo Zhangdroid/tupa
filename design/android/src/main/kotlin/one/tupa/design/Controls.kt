@@ -14,10 +14,13 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +29,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -95,6 +99,27 @@ fun PrimaryButton(
       textAlign = TextAlign.Center,
     )
     if (busy) CircularProgressIndicator(Modifier.size(24.dp), colors.onInk, strokeWidth = 2.5.dp)
+  }
+}
+
+/** A small action that belongs to the words beside it. */
+@Composable
+fun SoftButton(
+  text: String,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  onClick: () -> Unit,
+) {
+  Box(
+    modifier
+      .pressable(enabled = enabled, depth = 0.95f, onClick = onClick)
+      .alpha(if (enabled) 1f else 0.4f)
+      .background(Tupa.colors.field, CircleShape)
+      .heightIn(min = TupaTokens.Size.Touch)
+      .padding(horizontal = 16.dp),
+    contentAlignment = Alignment.Center,
+  ) {
+    Text(text, style = tupaText(16, 600), textAlign = TextAlign.Center)
   }
 }
 
@@ -208,6 +233,44 @@ fun Card(
     content = content,
   )
 }
+
+/**
+ * One line of the settings: what it is, how it stands, and what can be done. The light in the icon
+ * is on while [lit]. A long [action], as in German or with large text, goes below the words.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SettingRow(
+  title: String,
+  modifier: Modifier = Modifier,
+  detail: String? = null,
+  icon: TupaIcon? = null,
+  lit: Boolean = true,
+  action: (@Composable () -> Unit)? = null,
+) {
+  Row(
+    modifier.fillMaxWidth().heightIn(min = TupaTokens.Size.Control),
+    Arrangement.spacedBy(14.dp),
+    Alignment.CenterVertically,
+  ) {
+    icon?.let { Icon(it, size = 28.dp, lit = lit) }
+    FlowRow(
+      Modifier.weight(1f),
+      Arrangement.spacedBy(14.dp),
+      Arrangement.spacedBy(10.dp),
+      Alignment.CenterVertically,
+    ) {
+      Column(Modifier.weight(1f).widthIn(min = 120.dp), Arrangement.spacedBy(2.dp)) {
+        Text(title, style = tupaText(17, 500))
+        detail?.let { Text(it, style = tupaText(14, color = Tupa.colors.muted)) }
+      }
+      action?.invoke()
+    }
+  }
+}
+
+/** Starts where the words of a [SettingRow] with an icon start. */
+fun Modifier.besideIcon() = padding(start = 42.dp)
 
 /** A few choices side by side. The mark of the chosen one glides to the next. */
 @Composable

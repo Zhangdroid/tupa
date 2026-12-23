@@ -119,19 +119,6 @@ fun Brand(modifier: Modifier = Modifier) {
   }
 }
 
-/** Which server the page belongs to, and whether it answers. Nothing among samples. */
-@Composable
-fun ServerNote(online: Boolean, modifier: Modifier = Modifier) {
-  val signIn by LocalSession.current.account.signIn.collectAsStateWithLifecycle()
-  val server = signIn?.server ?: return
-  Row(modifier, Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
-    // design: green means that the server answers, as on the web.
-    val light = if (online) Color(0xFF3F9D78) else Tupa.colors.ink.copy(alpha = 0.2f)
-    Box(Modifier.size(7.dp).background(light, CircleShape))
-    Text(server.display, style = tupaText(14, color = Tupa.colors.muted))
-  }
-}
-
 /** What a list says about a person. [zone] holds the file that [assetId] names. */
 data class PersonLook(val name: String, val emoji: String?, val assetId: String?, val zone: String)
 

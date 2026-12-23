@@ -57,10 +57,8 @@ import one.tupa.app.Brand
 import one.tupa.app.Degrees
 import one.tupa.app.Faces
 import one.tupa.app.Living
-import one.tupa.app.ServerNote
 import one.tupa.app.SyncNote
 import one.tupa.app.SystemBars
-import one.tupa.app.isWell
 import one.tupa.app.skyOf
 import one.tupa.design.Icon
 import one.tupa.design.OnPhoto
@@ -126,10 +124,7 @@ fun Home(
         Heading(t("home.past"), Modifier.padding(top = 16.dp))
         for (trip in past) Poster(trip, null, null, now) { onOpen(trip) }
       } else if (past.isNotEmpty()) Finished(past, onOpen)
-      Column(Modifier.padding(top = 12.dp).heightIn(min = 64.dp), Arrangement.spacedBy(4.dp)) {
-        SyncNote(sync)
-        ServerNote(online = sync.isWell)
-      }
+      SyncNote(sync, Modifier.padding(top = 12.dp))
     }
   }
 }
