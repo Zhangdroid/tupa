@@ -5,8 +5,10 @@ import {
   type AssistantPart,
 } from '@tupa/schemas/assistant';
 import { z } from 'zod';
+import { DailyLimit, type SmallModel } from '../ai/small';
 import { digest, Failure, type Platform } from '../core/platform';
 import { authorization, ProviderError, send } from './providers';
+import { brief } from './brief';
 import type { Choice } from './settings';
 import { wires, WireError, type Item, type WireResult, type WireTool } from './wire';
 
@@ -76,10 +78,15 @@ export interface Outcome {
   replay?: { fingerprint: string; items: Item[] };
 }
 
+/** The model that a person chose, or the one that the server brings along. */
+export type Answerer =
+  | Pick<Choice, 'provider' | 'protocol' | 'endpoint' | 'model' | 'key'>
+  | SmallModel;
+
 /** Lets the model read and propose until it has an answer. */
 export async function run(
   platform: Platform,
-  choice: Choice,
+  answerer: Answerer,
   tools: readonly Tool[],
   question: Question,
   emit: (event: AssistantEvent) => void,
@@ -87,13 +94,28 @@ export async function run(
   current: () => Promise<boolean>,
   onStep: (parts: readonly AssistantPart[]) => Promise<void> = async () => {},
 ): Promise<Outcome> {
-  const { provider, protocol, endpoint, model, key } = choice;
+  const small = 'converse' in answerer ? answerer : undefined;
+  const { provider, protocol, endpoint, model, key } =
+    'converse' in answerer
+      ? {
+          provider: 'server' as const,
+          protocol: 'chat-completions' as const,
+          endpoint: answerer.host,
+          model: answerer.model,
+          key: undefined,
+        }
+      : answerer;
   const wire = wires[protocol];
   const transport = platform.assistantFetch ?? fetch;
-  const own = provider === 'own';
-  // A local model has room for about 16,000 tokens, the others for many times more.
-  const room = own ? { past: 14_000, result: 10_000 } : { past: 400_000, result: 60_000 };
-  const described = tools.map(schemaOf);
+  // A local model has room for about 16,000 tokens, and one with an allowance pays for each of them
+  // again at every step. The others have room for many times more.
+  const room =
+    small || provider === 'own'
+      ? { past: 14_000, result: 10_000 }
+      : { past: 400_000, result: 60_000 };
+  const described = tools
+    .map(schemaOf)
+    .map((tool) => (small ? { ...tool, schema: brief(tool.schema) } : tool));
   const fingerprint = await digest(JSON.stringify([provider, endpoint, model, system, described]));
 
   // Providers check that their earlier thoughts still follow the same words. So the past is either
@@ -165,22 +187,26 @@ export async function run(
     for (let step = 0; step < maximumSteps; step++) {
       signal.throwIfAborted();
       if (!(await current())) return end('stopped');
-      const response = await send(transport, endpoint, {
-        method: 'POST',
-        headers: authorization(provider, key),
-        body: JSON.stringify(
-          wire.body({
-            model,
-            system,
-            tools: described,
-            items,
-            cache: provider === 'anthropic',
-            plain,
-          }),
-        ),
-        signal,
+      const request = wire.body({
+        model,
+        system,
+        tools: described,
+        items,
+        cache: provider === 'anthropic',
+        plain,
       });
-      const answer = await wire.read(response.body!, (text) => {
+      const body =
+        provider === 'server'
+          ? await small!.converse(request, signal)
+          : (
+              await send(transport, endpoint, {
+                method: 'POST',
+                headers: authorization(provider, key),
+                body: JSON.stringify(request),
+                signal,
+              })
+            ).body!;
+      const answer = await wire.read(body, (text) => {
         show({ type: 'text', text });
         if (Date.now() - saved < 2000) return;
         saved = Date.now();
@@ -215,6 +241,7 @@ export async function run(
         signal.reason instanceof DOMException && signal.reason.name === 'TimeoutError';
       return timedOut ? end('failed', 'busy') : end('stopped');
     }
+    if (error instanceof DailyLimit) return end('failed', 'used_up');
     if (error instanceof ProviderError) return end('failed', error.failure);
     if (error instanceof WireError) return end('failed', 'failed');
     // A connection that breaks in the middle of an answer surfaces as a plain error.

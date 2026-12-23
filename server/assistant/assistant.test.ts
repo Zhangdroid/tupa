@@ -121,7 +121,11 @@ const started = (events: AssistantEvent[]) => {
 
 it('keeps a key encrypted and never shows it again', async () => {
   const { client, platform } = await assistant();
-  expect(await client.assistant.state()).toEqual({ settings: null, ownAddress: true });
+  expect(await client.assistant.state()).toEqual({
+    settings: null,
+    ownAddress: true,
+    server: null,
+  });
   await expect(client.assistant.save({ provider: 'anthropic', key: 'sk-another' })).rejects.toEqual(
     status(422, 'key_rejected'),
   );
@@ -700,6 +704,8 @@ it('asks for the fields in the order that the app gives them', async () => {
       asked = JSON.stringify([question.schema.properties, question.messages[2]]);
       return { day: 1, name: 'x' };
     },
+    converse: () => Promise.reject(Error('not_asked')),
+    renews: () => new Date(),
   };
   Object.assign(platform, { smallModel: small });
   const type = { type: 'string' };
@@ -769,6 +775,125 @@ it('uses the small model at Cloudflare last, and never beyond what a day allows'
 
   await client.assistant.save({ provider: 'anthropic', key });
   expect((await client.assistant.understanding()).reader).toMatchObject({ by: 'person' });
+});
+
+/** Streams like Workers AI, with the bill in the last event before the end. */
+const streamed = (delta: Json, reason: string, usage?: Json) =>
+  sse(
+    { choices: [{ delta }] },
+    { choices: [{ delta: {}, finish_reason: reason }] },
+    ...(usage ? [{ choices: [], usage }] : []),
+  ) + 'data: [DONE]\n\n';
+
+it('answers with the small model at Cloudflare while nobody chose another', async () => {
+  const { client, ask, platform, sent } = await assistant();
+  const asked: Json[] = [];
+  const answers = [
+    streamed(
+      {
+        tool_calls: [{ index: 0, id: 'a', function: { name: 'describe_library', arguments: '' } }],
+      },
+      'tool_calls',
+      { prompt_tokens: 1000, completion_tokens: 20 },
+    ),
+    streamed({ content: 'Nothing yet.' }, 'stop', { neurons: 12.5 }),
+    // Without a bill the reserve stays taken.
+    streamed({ content: 'Still nothing.' }, 'stop'),
+  ];
+  const ai = {
+    run: async (_model: string, input: Json) => {
+      asked.push(input);
+      return new Response(answers.shift()).body!;
+    },
+  };
+  platform.smallModel = workersAI(ai, platform.db, '700');
+  const { settings, server } = await client.assistant.state();
+  expect(settings).toBeNull();
+  expect(server).toMatchObject({ model: 'gemma-4-26b-a4b-it', host: 'cloudflare.com' });
+  const renews = Date.parse(server!.renewsAt);
+  expect(renews % 86_400_000).toBe(0);
+  expect(renews).toBeGreaterThan(Date.now());
+
+  const events = await ask({ text: 'What do I keep?' });
+  expect(events.slice(1)).toEqual([
+    { type: 'tool', name: 'describe_library' },
+    { type: 'tool-done', ok: true },
+    { type: 'text', text: 'Nothing yet.' },
+    { type: 'end', state: 'done' },
+  ]);
+  expect(asked[1]).toMatchObject({
+    stream: true,
+    messages: [{ role: 'system' }, { role: 'user' }, { role: 'assistant' }, { role: 'tool' }],
+  });
+  const used = async () =>
+    (
+      await platform.db.all<{ count: number }>(
+        "SELECT count FROM limits WHERE key LIKE 'workers-ai:%'",
+      )
+    )[0]!.count;
+  // 1000 tokens in and 20 out, then what the second bill says.
+  expect(await used()).toBe(9637 + 12_500);
+
+  const conversationId = started(events);
+  await ask({ text: 'And now?', conversationId });
+  expect(await used()).toBeGreaterThan(200_000);
+  // One more could cost money, so it is not sent. The lines of forms still have their part.
+  for (let count = 0; count < 3; count++) answers.push(streamed({ content: 'Hm.' }, 'stop'));
+  let last;
+  for (let count = 0; count < 3; count++)
+    last = (await ask({ text: 'And now?', conversationId })).at(-1);
+  expect(last).toEqual({ type: 'end', state: 'failed', failure: 'used_up' });
+  expect(await used()).toBeLessThanOrEqual(700_000 * (7 / 8));
+  expect((await client.assistant.conversation(conversationId)).messages.at(-1)).toMatchObject({
+    failure: 'used_up',
+  });
+
+  // A model that the person chose takes over, and never the other way round.
+  const before = asked.length;
+  await client.assistant.save({ provider: 'anthropic', key });
+  await ask({ text: 'And now?', conversationId });
+  expect(sent).toHaveLength(1);
+  expect(asked).toHaveLength(before);
+});
+
+it('stops the small model for the person, and still counts what it cost', async () => {
+  const { client, platform } = await assistant();
+  let go = () => {};
+  const waits = new Promise<void>((resolve) => (go = resolve));
+  const encoder = new TextEncoder();
+  const ai = {
+    run: async () =>
+      new ReadableStream<Uint8Array>({
+        async start(controller) {
+          const rest = streamed({ content: ' two' }, 'stop', { neurons: 3 });
+          controller.enqueue(encoder.encode(sse({ choices: [{ delta: { content: 'One' } }] })));
+          await waits;
+          controller.enqueue(encoder.encode(rest));
+          controller.close();
+        },
+      }),
+  };
+  platform.smallModel = workersAI(ai, platform.db);
+  const stop = new AbortController();
+  const events: AssistantEvent[] = [];
+  for await (const event of client.assistant.ask({ text: 'Count' }, stop.signal)) {
+    events.push(event);
+    if (event.type === 'text') stop.abort();
+  }
+  const conversationId = started(events);
+  await vi.waitFor(async () => {
+    const { messages } = await client.assistant.conversation(conversationId);
+    expect(messages.at(-1)).toMatchObject({
+      state: 'stopped',
+      parts: [{ type: 'text', text: 'One' }],
+    });
+  });
+  go();
+  await vi.waitFor(async () =>
+    expect(await platform.db.all("SELECT count FROM limits WHERE key LIKE 'workers-ai:%'")).toEqual(
+      [{ count: 3000 }],
+    ),
+  );
 });
 
 it('keeps a custom key at its configured base even across paths on the same host', async () => {

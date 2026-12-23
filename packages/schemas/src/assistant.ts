@@ -52,6 +52,17 @@ export const assistantState = z.object({
   settings: assistantSettings.nullable(),
   /** Whether this person may enter an address of their own. */
   ownAddress: z.boolean(),
+  /** Answers while there are no settings. The server brings it along, with an allowance for each day. */
+  server: z
+    .object({
+      model,
+      /** The host that receives messages and the records they need. */
+      host: z.string(),
+      /** When the allowance starts again. */
+      renewsAt: z.string(),
+    })
+    .nullable()
+    .default(null),
 });
 export type AssistantState = z.infer<typeof assistantState>;
 
@@ -93,6 +104,8 @@ export const assistantFailure = z.enum([
   'key_rejected',
   'no_credit',
   'busy',
+  /** The free allowance of the server's own model. It starts again on the next day. */
+  'used_up',
   'model_missing',
   'declined',
   'too_long',

@@ -44,7 +44,8 @@ function readerOf(choice: Choice): Reader {
   }
 }
 
-const usable = (choice: Choice | undefined): choice is Choice =>
+/** Nothing to use while there is no key, or after the server's secret changed. */
+export const usable = (choice: Choice | undefined): choice is Choice =>
   Boolean(choice && (choice.key || choice.provider === 'own'));
 
 /** A model that runs with the server. One elsewhere would receive words that nobody agreed to send. */
