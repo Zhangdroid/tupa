@@ -13,6 +13,7 @@ struct HouseWall: View {
     var id: String { rawValue }
   }
   @Environment(AccountStore.self) private var account
+  @Environment(Preferences.self) private var preferences: Preferences?
   @Environment(Library.self) private var library
   @Environment(ServerWatch.self) private var watch
   @Environment(\.words) private var words
@@ -33,9 +34,9 @@ struct HouseWall: View {
     ) {
       HStack(alignment: .top, spacing: 2) {
         button(.person) {
-          WallWindow(account.user?.name ?? "", detail: account.user?.email ?? "", tall: nil) {
-            AccountFigure(size: 82).padding(.bottom, 7)
-          }
+          WallWindow(
+            account.figure(preferences), account.user?.name ?? "",
+            detail: account.user?.email ?? "", tall: nil)
         }
         let columns = isAdmin ? 2 : 1
         VStack(spacing: 6) {
@@ -45,7 +46,7 @@ struct HouseWall: View {
                 button(window) {
                   WallWindow(
                     icon(window), t("house.\(window.rawValue)"),
-                    detail: detail(window, assistants), isLit: false)
+                    detail: detail(window, assistants))
                 }
               }
             }

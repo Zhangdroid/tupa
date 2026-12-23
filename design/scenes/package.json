@@ -10,7 +10,8 @@
     "./renderer": "./src/renderer.ts",
     "./cloud": "./src/cloud.ts",
     "./covers": "./src/covers.ts",
-    "./wall": "./src/wall/index.tsx"
+    "./wall": "./src/wall/index.tsx",
+    "./views/*": "./views/*"
   },
   "scripts": {
     "covers": "node covers.mjs"

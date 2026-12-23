@@ -71,3 +71,11 @@ import Testing
   let five = WallLights(in: opening, count: 5).places
   #expect(five.map(\.x).reduce(0, +) == 250 && Set(five.map(\.y)).count == 1)
 }
+
+@Test func theStepIsNoHigherThanTheMostLightsNeed() {
+  let opening = WallPlan.Opening(x: 40, bottom: 200, width: 46, height: 110)
+  let few = WallLights.step(in: [opening, opening], counts: [2, 0])
+  let many = WallLights.step(in: [opening, opening], counts: [2, 90_000])
+  #expect(WallLights.step(in: [opening], counts: [0]) == 0)
+  #expect(few > 0 && few < many && many < 0.36)
+}

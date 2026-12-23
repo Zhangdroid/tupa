@@ -19,6 +19,7 @@
 !design/*/package.json
 !design/web/src/
 !design/scenes/src/
+!design/scenes/views/
 !design/tokens/generated/
 !design/icons/generated/
 !design/map/generated/

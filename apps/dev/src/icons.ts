@@ -10,7 +10,7 @@ const PARTS: Record<string, IconName> = {
   'people-places-and-links': 'pin',
   apps: 'suitcase',
   'changes-by-an-assistant': 'spark',
-  'assistant-and-models': 'chip',
+  'assistant-and-models': 'assistant',
   'sign-in': 'key',
   account: 'person',
   permissions: 'ticket',

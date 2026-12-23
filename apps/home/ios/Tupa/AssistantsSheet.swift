@@ -112,7 +112,7 @@ struct AssistantsSheet: View {
         WallWindow(
           window.icon, window.name,
           detail: can.map { t($0 == .edit ? "connect.modes.write" : "connect.modes.read") } ?? "–",
-          isLit: can != nil, tall: tall
+          tall: tall
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(window.name)

@@ -1,5 +1,14 @@
 import { palette } from '../palettes';
 
+/** What is in an opening. The same one is the same object at every build. */
+export type View =
+  /** What one sees through the window, 1.5 times as tall as wide. */
+  | { kind: 'sight'; from: HTMLImageElement }
+  /** Someone, in their own colors. */
+  | { kind: 'figure'; from: HTMLCanvasElement };
+/** How the shader tells them apart: it adds the number of the place on the sheet. */
+const KINDS = { sight: 0, figure: 100 };
+
 /** An arched opening in the wall, in CSS pixels from the top left corner of the canvas. */
 export interface Opening {
   /** The middle. */
@@ -16,19 +25,21 @@ export interface Plan {
   /** How far the wall crumbles into the page. */
   rim: number;
   openings: readonly Opening[];
-  /** The picture behind each opening, and nothing for one without. */
-  views?: readonly (CanvasImageSource | undefined)[];
+  /** What is in each opening, and nothing for one that is empty. */
+  views?: readonly (View | undefined)[];
   /** Quiet courses of stone behind words: top and height. */
   bands: readonly (readonly [number, number])[];
   /** Whether a door hangs in the first opening. */
   door: boolean;
 }
 
-export const MOST = 16;
+export const MOST = 20;
 const BANDS = 6;
 /** A picture behind an opening is this much taller than wide. */
 const TALL = 1.5;
-/** All pictures lie on one sheet, four in a row. */
+/** All pictures lie on one sheet, in rows of `COLUMNS`. */
+const COLUMNS = 5;
+const ROWS = MOST / COLUMNS;
 const TILE = { width: 320, height: 320 * TALL };
 
 const STONE_VERTEX = `#version 300 es
@@ -38,7 +49,7 @@ in vec2 at; void main() { gl_Position = vec4(at, 0., 1.); }`;
 const STONE = `#version 300 es
 precision highp float;
 uniform float dpr, high, night, rim, ajar, hangs;
-uniform int count, courses; uniform highp sampler2D views; uniform float seen, view[${MOST}];
+uniform int count, courses; uniform highp sampler2D views; uniform float seen, ledge, view[${MOST}], lift[${MOST}], bright[${MOST}];
 uniform vec4 wall, box[${MOST}]; uniform vec2 state[${MOST}], band[${BANDS}];
 uniform vec3 deep, mid, pale, ember, glow;
 out vec4 o;
@@ -56,13 +67,27 @@ float stones(vec2 p, vec2 size) {
   float seam = min(min(f.x, size.x - f.x), min(f.y, size.y - f.y));
   return (rand(vec2(row, col) + 5.).x - .5) * .07 + (seam < .8 ? -.1 : seam < 1.8 && f.y > size.y * .5 ? .045 : 0.);
 }
+/**
+ * A place on the sheet, for a picture that is so wide on the screen. It stays clear of the pictures
+ * beside it. How fine it is must be said, because at the edge of an opening the guess goes wrong.
+ */
+vec4 sheet(float slot, vec2 at, float wide) {
+  vec2 from = (vec2(mod(slot, ${COLUMNS}.), floor(slot / ${COLUMNS}.)) + clamp(at, .004, .996)) / vec2(${COLUMNS}., ${ROWS}.);
+  return textureLod(views, from, max(0., log2(${TILE.width}. / (wide * dpr))));
+}
 /** What lies behind an opening, in its own colors. The lamp brings it closer and into the light. */
-vec3 beyond(vec4 b, vec2 p, float lamp, float slot, float deepness) {
-  // It fits between the two sides, so that nothing at its edge is lost.
-  float wide = (b.z - deepness * 1.6) * (1. + .07 * smoothstep(.8, 1., lamp));
+vec3 beyond(vec4 b, vec2 p, float lamp, float near, float clear, float slot, float deepness) {
+  // It fits between the two sides and under the arch, so that nothing is lost. What is beside it goes on.
+  float wide = min(b.z - deepness * 1.6, (b.w - deepness) / ${(TALL * 0.94).toFixed(2)}) * (1. + .07 * max(near, smoothstep(.8, 1., lamp)));
   vec2 at = clamp(vec2((p.x - b.x) / wide + .5, 1. - (b.y - p.y) / wide / ${TALL.toFixed(1)}), .01, .99);
-  vec3 color = texture(views, (vec2(mod(slot, 4.), floor(slot / 4.)) + at) / 4.).rgb;
-  return color * mix(.3, 1.04, smoothstep(0., .8, lamp)) * (1. - .1 * night);
+  vec3 color = sheet(slot, at, wide).rgb;
+  // Where nothing in it shines, a window looks closed until its lamp is on.
+  return color * mix(mix(.3, .9, clear), 1.04, smoothstep(0., .8, lamp)) * (1. - .1 * night);
+}
+/** Someone at the window. */
+vec4 figure(vec2 at, float slot, float wide) {
+  if (at.x < 0. || at.x > 1. || at.y < 0. || at.y > 1.) return vec4(0.);
+  return sheet(slot, vec2(at.x, at.y / ${TALL.toFixed(1)}), wide);
 }
 /** Below zero inside. */
 float arch(vec4 b, vec2 p) {
@@ -79,7 +104,7 @@ void main() {
   vec2 off = vec2(max(wall.x - p.x, p.x - wall.y), wall.z - p.y);
   float out_ = max(off.x, off.y) > 0. ? length(max(off, 0.)) : 0.;
   float keep = pow(1. - clamp(out_ / rim, 0., 1.), 2.1);
-  if (r.z > keep || p.y > wall.w || (keep < 1. && best > .62 + keep * .5)) discard;
+  if (r.z > keep || here.y > wall.w || (keep < 1. && best > .62 + keep * .5)) discard;
   float near = 1e4; int who = 0;
   for (int i = 0; i < count; i++) { float d = arch(box[i], p); if (d < near) { near = d; who = i; } }
   vec4 b = box[who]; float lamp = state[who].x, heap = state[who].y;
@@ -105,16 +130,23 @@ void main() {
       float k = depth / deepness; tone = .34 - .16 * k + (depth < 1.2 ? .24 : 0.);
       warm = lamp * (.3 + .34 * k) * (hangs > .5 ? 1. : .25 + .75 * exp(-up * 2.6)) + heap * .16 * exp(-up * 5.);
     } else {
-      if (view[who] >= 0.) {
-        // Darker where the thickness of the wall keeps the light away.
-        sight = beyond(b, p, lamp, view[who], deepness) * mix(.7, 1., smoothstep(0., 7., depth - deepness * (.55 + .45 * abs(side))));
-        open = seen;
-      }
       // Behind a lit one stands green stone, darker to the upper right, with the light on its ground.
       float pool = pow(max(0., 1. - length(vec2(side * .6, up * 1.25))), 1.35);
       float light = hangs > .5 ? .95 - .4 * up - .12 * side * side : .5 * pool;
       tone = .07 + .05 * (1. - up) + (hangs > .5 ? 0. : lamp * (.3 - .13 * up - .06 * side));
       warm = lamp * light + (1. - lamp) * heap * (.15 * exp(-up * 8. - side * side * 1.6) + .09 * exp(-up * 3.));
+      if (view[who] >= 0. && view[who] < 100.) {
+        // A step of stone holds the lights, so that they never cover what is behind them.
+        if (up < ledge) { tone = .2 + .06 * (1. - side * side) + (up > ledge - 2.4 / b.w ? .2 : 0.); warm *= .8; }
+        // Finer than the stone, and darker where the thickness of the wall keeps the light away.
+        sight = beyond(b - vec4(0., ledge * b.w, 0., ledge * b.w), mix(here, p, .55), lamp, lift[who], bright[who], view[who], deepness) * mix(.7, 1., smoothstep(0., 7., depth - deepness * (.55 + .45 * abs(side))));
+        open = up < ledge ? 0. : seen;
+      } else if (view[who] >= 100.) {
+        float size = min(b.z - deepness * 2.4, b.w * .62); vec2 at = vec2(p.x - b.x, p.y - b.y) / size + vec2(.5, .99);
+        vec4 it = figure(at, view[who] - 100., size);
+        sight = it.rgb / max(it.a, .01) * mix(vec3(.5), mix(vec3(.94, .97, 1.), vec3(1.1, .94, .76), smoothstep(.3, 1., at.y)), lamp);
+        open = it.a * seen;
+      }
       if (hangs > .5) {
         // The door turns on its left hinge. The wider it stands open, the narrower it looks.
         float inner = b.z * .5 - deepness * .9, x = p.x - b.x + inner, turn = ajar * 1.36;
@@ -199,6 +231,19 @@ export function lightsOf({ x, bottom, width, height }: Opening, things: number) 
   return { size: step * 0.54, tall: step * 0.8, lights };
 }
 
+/**
+ * How much of each opening the step takes that holds the lights. It is the same everywhere on a wall,
+ * and no higher than the most lights need.
+ */
+export function stepOf(openings: readonly Opening[], counts: readonly number[]) {
+  const tops = openings.map((opening, at) => {
+    const { tall, lights } = lightsOf(opening, counts[at] ?? 0);
+    const last = lights.at(-1);
+    return last ? (opening.bottom - last.y + tall + 3) / opening.height : 0;
+  });
+  return Math.max(0, ...tops);
+}
+
 export interface Look {
   /** From 0 to 1 for each opening. */
   lamps: readonly number[];
@@ -261,35 +306,48 @@ export function createWall(canvas: HTMLCanvasElement, calm: () => boolean) {
   read(stone.program, 'at', 2);
   const lights = gl.createVertexArray();
 
-  /** The number of each picture on the sheet, or -1. */
+  const texture = gl.createTexture();
+  /** The kind and the place on the sheet of each view, or -1. */
   let slots: number[] = [];
-  let drawn: readonly (CanvasImageSource | undefined)[] = [];
-  const setViews = (views: readonly (CanvasImageSource | undefined)[]) => {
+  let drawn: readonly (View | undefined)[] = [];
+  const setViews = (views: readonly (View | undefined)[]) => {
     if (views.length === drawn.length && views.every((view, at) => view === drawn[at])) return;
     drawn = views;
-    slots = views.map((view, at) => (view && at < MOST ? at : -1));
+    slots = views.map((view, at) => (view && at < MOST ? KINDS[view.kind] + at : -1));
     const sheet = document.createElement('canvas');
-    Object.assign(sheet, { width: TILE.width * 4, height: TILE.height * 4 });
+    Object.assign(sheet, { width: TILE.width * COLUMNS, height: TILE.height * ROWS });
     const pen = sheet.getContext('2d')!;
     views.slice(0, MOST).forEach((view, at) => {
       const { width, height } = TILE;
-      if (view) pen.drawImage(view, (at % 4) * width, Math.floor(at / 4) * height, width, height);
+      const [x, y] = [(at % COLUMNS) * width, Math.floor(at / COLUMNS) * height];
+      if (!view) return;
+      pen.drawImage(view.from, x, y, width, view.kind === 'sight' ? height : width);
     });
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     now.seen = 0;
   };
 
   let plan: Plan | undefined;
+  let lifted = -1;
   let count = 0;
   let falls = 0;
   let heaps: number[] = [];
+  let step = 0;
   let dark = false;
   let to: Look = { lamps: [], bright: [], ajar: 0 };
-  let now = { lamps: new Float32Array(MOST), bright: new Float32Array(MOST), ajar: 0, seen: 0 };
+  let now = {
+    lamps: new Float32Array(MOST),
+    bright: new Float32Array(MOST),
+    ajar: 0,
+    seen: 0,
+    lifts: new Float32Array(MOST),
+  };
   let time = 0;
   let last = 0;
   let frame = 0;
@@ -324,6 +382,9 @@ export function createWall(canvas: HTMLCanvasElement, calm: () => boolean) {
     gl.uniform1f(stone.at('ajar'), now.ajar);
     gl.uniform1f(stone.at('hangs'), plan.door ? 1 : 0);
     gl.uniform1f(stone.at('seen'), now.seen);
+    gl.uniform1fv(stone.at('lift'), now.lifts);
+    gl.uniform1fv(stone.at('bright'), now.bright);
+    gl.uniform1f(stone.at('ledge'), step);
     gl.uniform1fv(
       stone.at('view'),
       Float32Array.from({ length: MOST }, (_, at) => slots[at] ?? -1),
@@ -370,6 +431,8 @@ export function createWall(canvas: HTMLCanvasElement, calm: () => boolean) {
     }
     now.ajar = glide(now.ajar, to.ajar);
     now.seen = glide(now.seen, 1);
+    for (let index = 0; index < MOST; index++)
+      now.lifts[index] = glide(now.lifts[index]!, index === lifted ? 1 : 0);
     if (time < falls) {
       time = still ? falls : time + passed;
       moving = true;
@@ -405,6 +468,7 @@ export function createWall(canvas: HTMLCanvasElement, calm: () => boolean) {
         });
       });
       heaps = next.openings.map((_, index) => counts[index] ?? 0);
+      step = stepOf(next.openings, heaps);
       count = data.length / 7;
       time = 0;
       gl.bindVertexArray(lights);
@@ -421,6 +485,12 @@ export function createWall(canvas: HTMLCanvasElement, calm: () => boolean) {
       dark = isDark;
       to = look;
       if (changed) draw();
+      wake();
+    },
+    /** Brings what is behind one opening a little closer, for a finger or a mouse that is over it. */
+    lift(opening: number) {
+      if (opening === lifted) return;
+      lifted = opening;
       wake();
     },
     close() {

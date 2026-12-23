@@ -210,23 +210,25 @@
   padding-block: 28px;
 }
 /* The icon stands in the corner with the same room above and beside it, and moves no row. */
-.th-apps :is(img, .th-data-door) {
+.th-apps :is(.t-card > img, .th-data-icon) {
+  grid-row: 1 / 3;
   align-self: start;
   margin-block: -4px -68px;
-}
-.th-apps img {
-  grid-row: 1 / 3;
   border-radius: 19px;
   transition: transform 0.4s var(--t-ease-out);
 }
-.th-apps .th-data-door {
-  grid-row: 1 / 3;
-  --size: 68px;
-  margin-inline: 2px;
-  transition: transform 0.4s var(--t-ease-out);
+/* The same tile and window as the icon of an app, with the house in it. */
+.th-data-icon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  background: color-mix(in srgb, var(--t-on-photo) 92%, var(--t-lit));
 }
-.th-apps a:hover .th-data-door {
-  transform: scale(1.05);
+.th-data-icon img {
+  border-radius: 18px 18px 2px 2px;
+  object-fit: cover;
+  object-position: bottom;
 }
 .th-apps h2 {
   align-self: end;
@@ -251,7 +253,7 @@
   transform: rotate(-90deg);
   transition: transform 0.4s var(--t-ease-out);
 }
-.th-apps a:hover img {
+.th-apps a:hover :is(.t-card > img, .th-data-icon) {
   transform: scale(1.05) rotate(-2deg);
 }
 .th-apps a:hover .t-card > .t-icon {

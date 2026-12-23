@@ -17,6 +17,8 @@
     #define time u[1].w
     #define wall u[2]
     #define page u[3].xy
+    #define seen u[3].z
+    #define ledge u[3].w
     #define deep u[4].rgb
     #define mid u[5].rgb
     #define pale u[6].rgb
@@ -25,6 +27,8 @@
     #define box(i) u[\(Row.boxes)+i]
     #define state(i) u[\(Row.states)+i]
     #define band(i) u[\(Row.bands)+i]
+    /// What is in an opening: its place on the sheet, or that plus 100 for someone. How close it is, and how bright without a lamp.
+    #define view(i) u[\(Row.views)+i]
 
     struct Stone { float4 position [[position]]; };
     vertex Stone stone_vertex(uint index [[vertex_id]]) {
@@ -49,8 +53,15 @@
       float r = b.z * .5, spring = b.y - b.w + r, dx = abs(p.x - b.x);
       return p.y < spring ? length(float2(dx, p.y - spring)) - r : max(dx - r, p.y - b.y);
     }
+    /// A place on the sheet. It stays clear of the pictures beside it.
+    static float4 sheet(texture2d<float> views, float slot, float2 at) {
+      constexpr sampler smooth(filter::linear);
+      float2 size = float2(\(WallSheet.columns), \(WallSheet.rows));
+      return views.sample(smooth, (float2(fmod(slot, size.x), floor(slot / size.x)) + clamp(at, .004, .996)) / size);
+    }
     // Each pixel takes the color of the nearest of the grains around it, so edges crumble and nothing is flat.
-    fragment float4 stone_fragment(Stone in [[stage_in]], constant float4 *u [[buffer(0)]]) {
+    fragment float4 stone_fragment(Stone in [[stage_in]], constant float4 *u [[buffer(0)]],
+        texture2d<float> views [[texture(0)]]) {
       float2 here = in.position.xy / dpr, cell = floor(here / 1.15);
       float2 p = here; float3 r = float3(.5); float best = 9.;
       for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) {
@@ -60,10 +71,11 @@
       float2 off = float2(max(wall.x - p.x, p.x - wall.y), wall.z - p.y);
       float out = max(off.x, off.y) > 0. ? length(max(off, 0.)) : 0.;
       float keep = pow(1. - clamp(out / rim, 0., 1.), 2.1);
-      if (r.z > keep || p.y > wall.w || (keep < 1. && best > .62 + keep * .5)) discard_fragment();
+      if (r.z > keep || here.y > wall.w || (keep < 1. && best > .62 + keep * .5)) discard_fragment();
       float near = 1e4; int who = 0;
       for (int i = 0; i < count; i++) { float d = arch(box(i), p); if (d < near) { near = d; who = i; } }
       float4 b = box(who); float lamp = state(who).x, heap = state(who).y;
+      float3 sight = 0.; float open = 0., slot = view(who).x;
       float tone, warm = 0., up = (b.y - p.y) / b.w, side = (p.x - b.x) / (b.z * .5);
       float ring = clamp(b.z * .055, 3.5, 9.), deepness = clamp(b.z * .11, 6., 24.);
       if (near > 0.) {
@@ -90,6 +102,23 @@
           float light = hangs > .5 ? .95 - .4 * up - .12 * side * side : .5 * pool;
           tone = .07 + .05 * (1. - up) + (hangs > .5 ? 0. : lamp * (.3 - .13 * up - .06 * side));
           warm = lamp * light + (1. - lamp) * heap * (.15 * exp(-up * 8. - side * side * 1.6) + .09 * exp(-up * 3.));
+          if (slot >= 100.) {
+            float size = min(b.z - deepness * 2.4, b.w * .62); float2 at = float2(p.x - b.x, p.y - b.y) / size + float2(.5, .99);
+            float4 it = at.x < 0. || at.x > 1. || at.y < 0. || at.y > 1. ? float4(0.) : sheet(views, slot - 100., float2(at.x, at.y / 1.5));
+            sight = it.rgb / max(it.a, .01) * mix(float3(.5), mix(float3(.94, .97, 1.), float3(1.1, .94, .76), smoothstep(.3, 1., at.y)), lamp);
+            open = it.a * seen;
+          } else if (slot >= 0.) {
+            // A step of stone holds the lights, so that they never cover what is behind them.
+            float foot = b.y - ledge * b.w;
+            if (up < ledge) { tone = .2 + .06 * (1. - side * side) + (up > ledge - 2.4 / b.w ? .2 : 0.); warm *= .8; }
+            // It fits between the two sides and under the arch, so that nothing is lost. What is beside it goes on.
+            float wide = min(b.z - deepness * 1.6, (b.w * (1. - ledge) - deepness) / 1.41) * (1. + .07 * max(view(who).y, smoothstep(.8, 1., lamp)));
+            float2 from = mix(here, p, .55), at = clamp(float2((from.x - b.x) / wide + .5, 1. - (foot - from.y) / wide / 1.5), .01, .99);
+            // Where nothing in it shines, a window looks closed until its lamp is on.
+            sight = sheet(views, slot, at).rgb * mix(mix(.3, .9, view(who).z), 1.04, smoothstep(0., .8, lamp)) * (1. - .1 * night)
+              * mix(.7, 1., smoothstep(0., 7., depth - deepness * (.55 + .45 * abs(side))));
+            open = up < ledge ? 0. : seen;
+          }
           if (hangs > .5) {
             // The door turns on its left hinge. The wider it stands open, the narrower it looks.
             float inner = b.z * .5 - deepness * .9, x = p.x - b.x + inner, turn = ajar * 1.36;
@@ -109,7 +138,8 @@
       tone -= night * .05;
       float grain = (r.y - .5) * mix(.12, .07, smoothstep(.1, .6, warm));
       float glint = step(.988, r.x) * (1. - warm) * .13 * smoothstep(.12, .5, tone);
-      return float4(shade(clamp(tone + glint, 0., 1.), clamp(warm, 0., 1.), u) * (1. + grain), 1.);
+      float3 color = mix(shade(clamp(tone + glint, 0., 1.), clamp(warm, 0., 1.), u), sight, open);
+      return float4(color * (1. + grain), 1.);
     }
 
     /// A slip of light: its place, size and share of its opening, the opening, and when it comes.
@@ -148,7 +178,8 @@
     static let boxes = 9
     static let states = boxes + WallPlan.mostOpenings
     static let bands = states + WallPlan.mostOpenings
-    static let count = bands + WallPlan.mostBands
+    static let views = bands + WallPlan.mostBands
+    static let count = views + WallPlan.mostOpenings
   }
 
   private struct Slip {
@@ -168,6 +199,11 @@
     private var lamps = [Glide](repeating: Glide(), count: WallPlan.mostOpenings)
     private var bright = [Glide](repeating: Glide(), count: WallPlan.mostOpenings)
     private var ajar = Glide()
+    private var step = 0.0
+    private var lifts = [Glide](repeating: Glide(), count: WallPlan.mostOpenings)
+    private var views: [WallView?] = []
+    private var sheet: (any MTLTexture)?
+    private var seen = Glide()
     private var time = 0.0
     private var end = 0.0
 
@@ -197,6 +233,7 @@
         }
       }
       (self.plan, self.counts, lights, time) = (plan, counts, all.count, 0)
+      step = WallLights.step(in: plan.openings, counts: counts)
       slips =
         all.isEmpty
         ? nil
@@ -214,6 +251,20 @@
       wake()
     }
 
+    /// What is in the openings, and which of them are pressed.
+    func fill(_ views: [WallView?], pressed: [Bool]) {
+      for index in 0..<WallPlan.mostOpenings {
+        lifts[index].to = index < pressed.count && pressed[index] ? 1 : 0
+      }
+      if views != self.views, let device = Easel.shared?.device {
+        self.views = views
+        sheet = WallSheet.texture(of: views, device: device)
+        seen = Glide()
+      }
+      seen.to = 1
+      wake()
+    }
+
     override func move(_ seconds: Double, isCalm: Bool) -> Bool {
       let share = isCalm ? 1 : 1 - exp(-seconds * 7)
       var moves = false
@@ -221,6 +272,8 @@
         if lamps[index].move(share, close: 0.002) { moves = true }
         if bright[index].move(share, close: 0.002) { moves = true }
       }
+      for index in lifts.indices where lifts[index].move(share, close: 0.002) { moves = true }
+      if seen.move(share, close: 0.002) { moves = true }
       if ajar.move(share, close: 0.002) { moves = true }
       if time < end {
         time = isCalm ? end : time + min(0.05, seconds)
@@ -243,7 +296,7 @@
       u[2] = [
         Float(plan.wall.minX), Float(plan.wall.maxX), Float(plan.wall.minY), Float(plan.wall.maxY),
       ]
-      u[3] = [Float(page.width), Float(page.height), 0, 0]
+      u[3] = [Float(page.width), Float(page.height), Float(seen.now), Float(step)]
       u.replaceSubrange(4..<9, with: ScenePalette.of(dark: isDark).vectors)
       for (index, one) in openings.enumerated() {
         u[Row.boxes + index] = [
@@ -258,9 +311,17 @@
       for (index, band) in bands.enumerated() {
         u[Row.bands + index] = [Float(band.lowerBound), Float(band.upperBound), 0, 0]
       }
+      for index in 0..<WallPlan.mostOpenings {
+        let view = index < views.count ? views[index] : nil
+        let slot = view.map { $0.isPerson ? index + 100 : index } ?? -1
+        u[Row.views + index] = [
+          Float(slot), Float(lifts[index].now), Float(bright[index].now), 0,
+        ]
+      }
       let length = u.count * MemoryLayout<SIMD4<Float>>.stride
       encoder.setVertexBytes(u, length: length, index: 0)
       encoder.setFragmentBytes(u, length: length, index: 0)
+      encoder.setFragmentTexture(sheet ?? WallSheet.empty(easel.device), index: 0)
       encoder.setRenderPipelineState(stone)
       encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
       guard let slips else { return }
@@ -283,6 +344,7 @@
 
     /// `lamps` says how bright each opening is, from 0 to 1, in the order in which they stand inside.
     /// `things` is how many small lit windows each holds, and `bright` which part of them shines.
+    /// A window where nothing shines stays dim.
     /// `door` hangs a door in the first opening, from 0 (shut) to 1 (wide open).
     public init(
       lamps: [Double], things: [Int] = [], bright: [Double]? = nil, door: Double? = nil,
@@ -296,10 +358,15 @@
       content.backgroundPreferenceValue(WallParts.self) { parts in
         GeometryReader { area in
           let size = area.size
-          Stage(plan: plan(parts, area), wall: self)
-            // The canvas reaches beyond the wall on three sides, for the stones that crumble.
-            .frame(width: size.width + 2 * rim, height: size.height + rim)
-            .offset(x: -rim, y: -rim)
+          let openings = parts.filter { !$0.isBand }
+          Stage(
+            plan: plan(parts, area), views: openings.map(\.view),
+            pressed: openings.map(\.isPressed),
+            wall: self
+          )
+          // The canvas reaches beyond the wall on three sides, for the stones that crumble.
+          .frame(width: size.width + 2 * rim, height: size.height + rim)
+          .offset(x: -rim, y: -rim)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -325,6 +392,8 @@
 
     private struct Stage: UIViewRepresentable {
       let plan: WallPlan
+      let views: [WallView?]
+      let pressed: [Bool]
       let wall: Wall
       @Environment(\.colorScheme) private var scheme
 
@@ -333,6 +402,7 @@
       func updateUIView(_ view: MTKView, context: Context) {
         _ = scheme
         context.coordinator.build(plan, wall.things)
+        context.coordinator.fill(views, pressed: pressed)
         context.coordinator.show(lamps: wall.lamps, bright: wall.bright, ajar: wall.door ?? 0)
       }
     }
@@ -341,18 +411,21 @@
   private struct WallPart {
     let isBand: Bool
     let bounds: Anchor<CGRect>
+    var view: WallView?
+    var isPressed = false
   }
   private struct WallParts: PreferenceKey {
-    static let defaultValue: [WallPart] = []
+    static var defaultValue: [WallPart] { [] }
     static func reduce(value: inout [WallPart], nextValue: () -> [WallPart]) {
       value += nextValue()
     }
   }
   extension View {
-    /// An arched opening in the `Wall` around it.
-    public func wallOpening() -> some View {
+    /// An arched opening in the `Wall` around it. The wall draws the `view` in it, in its own grain,
+    /// and brings it a little closer while it is pressed.
+    public func wallOpening(_ view: WallView? = nil, isPressed: Bool = false) -> some View {
       anchorPreference(key: WallParts.self, value: .bounds) {
-        [WallPart(isBand: false, bounds: $0)]
+        [WallPart(isBand: false, bounds: $0, view: view, isPressed: isPressed)]
       }
     }
     /// Words on the `Wall` around them, with quiet stone behind them.

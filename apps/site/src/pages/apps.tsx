@@ -133,10 +133,10 @@ const demoHref = (path: string) => `${DEMO}/${path && `${path}/`}`;
 
 const planned = PLANNED.filter(({ id }) => !apps.some((app) => app.id === id));
 
-/** Windows in a row of the wall. One at least is still dark, for the next app. The wall holds 16. */
+/** Windows in a row of the wall. One at least is still dark, for the next app. The wall holds 20. */
 const NEEDED = apps.length + Math.max(1, planned.length);
 const ROW = Math.min(4, Math.max(3, NEEDED));
-const WINDOWS = Math.min(16, Math.ceil(NEEDED / ROW) * ROW);
+const WINDOWS = Math.min(20, Math.ceil(NEEDED / ROW) * ROW);
 
 /** The icon of an app that has none yet: the plate and the arch of the others, only sketched. */
 const Sketch = () => (

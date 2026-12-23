@@ -4,26 +4,28 @@
   @_exported import TupaScenes
   import TupaTokens
 
-  /// One window of a `Wall`: an icon in an arched opening, and below it on quiet stone a name and one
-  /// line about it. Put it in a button with `WindowButton`.
-  public struct WallWindow<Inside: View>: View {
+  /// One window of a `Wall`: a scene or someone in an arched opening, and below it on quiet stone a
+  /// name and one line about it. The wall draws what is in the opening, in its own grain. Put it in a
+  /// button with `WindowButton`.
+  public struct WallWindow: View {
     let name: String
     let detail: String
     let tall: CGFloat?
-    let inside: Inside
+    let view: WallView?
+    @Environment(\.isWindowPressed) private var isPressed
 
     /// Without `tall` the opening takes the height that is left, beside a stack of smaller ones.
-    /// What is `inside` stands on the sill.
-    public init(
-      _ name: String, detail: String, tall: CGFloat?, @ViewBuilder inside: () -> Inside
-    ) {
-      (self.name, self.detail, self.tall, self.inside) = (name, detail, tall, inside())
+    public init(_ view: WallView?, _ name: String, detail: String, tall: CGFloat?) {
+      (self.view, self.name, self.detail, self.tall) = (view, name, detail, tall)
+    }
+    public init(_ icon: TupaIcon, _ name: String, detail: String, tall: CGFloat = 84) {
+      self.init(.scene(icon.rawValue), name, detail: detail, tall: tall)
     }
 
     public var body: some View {
       VStack(spacing: 0) {
         Opening(tall: tall) {
-          inside.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).wallOpening()
+          Color.clear.wallOpening(view, isPressed: isPressed)
         }
         VStack(spacing: 1) {
           // Several words may take two lines. A single one gets smaller, so that it never breaks.
@@ -44,45 +46,7 @@
     }
   }
 
-  extension WallWindow where Inside == WindowIcon {
-    /// `isLit` colors the icon for a window with its lamp on.
-    public init(_ icon: TupaIcon, _ name: String, detail: String, isLit: Bool, tall: CGFloat = 84) {
-      self.init(name, detail: detail, tall: tall) {
-        WindowIcon(icon: icon, isLit: isLit, tall: tall)
-      }
-    }
-  }
-
-  public struct WindowIcon: View {
-    let icon: TupaIcon
-    let isLit: Bool
-    let tall: CGFloat
-    @Environment(\.isWindowPressed) private var isPressed
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    /// The lights on the sill stay clear of it.
-    private var size: CGFloat { tall < 90 ? 30 : 34 }
-
-    public var body: some View {
-      TupaIconView(
-        icon, light: isLit ? TupaTokens.ColorValue.lit : TupaTokens.ColorValue.glow
-      )
-      .environment(\.onGlass, false)
-      .frame(width: size, height: size)
-      .foregroundStyle(
-        isLit
-          ? Color(TupaTokens.ColorValue.glow).mix(with: .white, by: 0.5) : Color.onWall
-      )
-      .animation(.easeOut(duration: 0.35), value: isLit)
-      .offset(y: isPressed && !reduceMotion ? -3 : 0)
-      .opacity(isPressed && reduceMotion ? 0.6 : 1)
-      .animation(TupaTokens.Motion.lift, value: isPressed)
-      .padding(.bottom, tall * 0.37)
-      .accessibilityHidden(true)
-    }
-  }
-
-  /// The thing in the window lifts a little under the finger. The wall stands still.
+  /// The view in the window comes a little closer under the finger. The wall stands still.
   public struct WindowButton: ButtonStyle {
     public init() {}
     public func makeBody(configuration: Configuration) -> some View {
