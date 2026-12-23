@@ -198,7 +198,7 @@ fun TripForm(
 }
 
 /** Photo services know places best by their English name. */
-private suspend fun TripDestination.searchName(): String {
+internal suspend fun TripDestination.searchName(): String {
   val (north, east) = (latitude ?: return name) to (longitude ?: return name)
   return withContext(Dispatchers.Default) {
     val city = Cities.all.nearest(north, east, Locale.ENGLISH)

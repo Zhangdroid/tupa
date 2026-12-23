@@ -16,10 +16,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.LocalTime
-import java.util.Locale
 import one.tupa.account.homeCurrency
 import one.tupa.app.LocalSpeech
 import one.tupa.design.Choices
@@ -130,7 +130,7 @@ fun formLabels(save: String = "common.save"): FormLabels {
 
 /** What amounts start in for this person. */
 @Composable
-fun homeCurrency(): String = LocalSpeech.current.choices.homeCurrency(Locale.getDefault())
+fun homeCurrency(): String = LocalSpeech.current.choices.homeCurrency(LocalConfiguration.current.locales[0])
 
 fun Formats.problem(mistake: Checked.Mistake): String =
   mistake.example?.let { t(mistake.text, "example" to it) } ?: t(mistake.text)
