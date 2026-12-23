@@ -1,10 +1,12 @@
-WHAT CHANGED IN 2.0
-Trip is rebuilt. Trips used to stay on the iPhone and sync through iCloud. They now live on a Tupa server that the user owns, so the same trips open on iPhone and on the web, and several people can edit one trip.
-- New home and trip pages, with a map of the trip and photos of the destination
-- Several destinations in one trip
-- Add a plan or an expense by typing or saying one sentence
-- Invite people to a trip with a link
-- Split costs and settle in one currency
+WHAT CHANGED IN 2.0.1
+- Fixes: the window buttons on iPad no longer cover Back and Close, large text stays inside the page, plans keep their day and booking when a trip changes.
+- New and optional: "Ask Tupa", an assistant.
+
+THE ASSISTANT (optional, off until someone turns it on)
+There are two ways, and nothing is sent before the person agrees.
+- Own key: in the settings under "Ask Tupa" the person chooses a company, such as Anthropic, and enters their own key. The page names the company and its address, says what is sent, and has the button "Agree and save".
+- A model of the server: whoever runs a server can offer a small model from Cloudflare. Before the first question a page asks "Let Cloudflare answer?". It says what Cloudflare receives: the question with the conversation, the records needed for it and sentences that fill a form. The buttons are "Agree" and "Not now". The settings turn it off again.
+The developer receives nothing and sells nothing. The assistant only suggests changes, and nothing is saved before the person agrees. The test server has no model, so the home page shows no assistant there. You can see the first way in the settings without a key.
 
 WHY THE APP ASKS FOR A SERVER AND AN ACCOUNT
 Tupa is free, open-source software (https://github.com/Zhangdroid/tupa) that people run on their own server. We host no user data and have no central account. Signing in connects the app to the place where this person's trips are stored. Without it there is nothing to sync, share or restore. No purchase is needed or offered.
@@ -22,7 +24,7 @@ THINGS TO TRY
 - Open the Kyoto trip and scroll through the days. Tap a plan for its details and directions.
 - Tap the plus and type: dinner tomorrow at 7 pm. Saying it asks for the microphone and speech recognition. Speech becomes text on the iPhone.
 - Turn on airplane mode, change a plan, and turn it off again. The change is sent.
-- Delete the account: tap the picture at the top right, then "Your data", then "Delete account". Please try this last, because it removes the test account.
+- Delete the account: tap the picture at the top right, then "Copy or delete", then "Delete account". Please try this last, because it removes the test account.
 
 PERMISSIONS
 Camera: only to scan a sign-in code shown on a computer. Microphone and speech: only for adding by voice.
