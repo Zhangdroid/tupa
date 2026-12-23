@@ -21,6 +21,9 @@ let starting: ReturnType<typeof sqlite> | undefined;
 /** The engine is loaded once, however many servers follow. */
 const engine = () => (starting ??= sqlite());
 
+/** Loads the engine before anyone needs it. */
+export const warmEngine = () => void engine();
+
 /** Brings a database up to date, as the start of a real server does. */
 function migrate(db: Database) {
   db.exec('PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS migrations(name TEXT PRIMARY KEY)');
@@ -90,6 +93,8 @@ export interface EngineOptions {
   origin: string;
   /** What `save` returned before. Without it the server starts empty. */
   data?: Uint8Array | undefined;
+  /** Changes the records before the server starts on them. */
+  adapt?: ((db: Database) => void) | undefined;
   objects?: ObjectAdapter;
   /** Says where the records are, for the status of the server. */
   records?: Partial<MetadataAdapter>;
@@ -100,6 +105,7 @@ export interface EngineOptions {
 export async function startEngine({
   origin,
   data,
+  adapt,
   objects = memoryObjects(),
   records = {},
   platform = {},
@@ -114,6 +120,7 @@ export async function startEngine({
     );
   }
   migrate(db);
+  adapt?.(db);
   const parts = services({}, { metadata: () => metadata(db, records), objects: () => objects });
   const full: Platform = {
     ...parts,

@@ -13,6 +13,17 @@ interface Situation {
   platform: Partial<Platform>;
 }
 
+/** Proves that a server is one's own while it has no account. */
+export const bootstrap = 'example-setup-key';
+/** The parts that stay the same through every restart. */
+export const fixed = (origin: string, platform: Partial<Platform>): Partial<Platform> => ({
+  pepper: 'tupa-demo',
+  registration: 'invite',
+  bootstrap,
+  connectPage: `${origin}/connect`,
+  ...platform,
+});
+
 const services: Partial<Platform> = { world: sampleWorld, assistantFetch: modelAt(35) };
 
 /** On Cloudflare without a paid plan, with what its free plan covers. */

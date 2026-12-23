@@ -34,6 +34,9 @@ async function openDatabase(name: string): Promise<OfflineSQLite> {
     try {
       const pool = await sqlite.installOpfsSAHPoolVfs({ name, directory: `/${name}` });
       db = new pool.OpfsSAHPoolDb('/records.sqlite');
+      // Only the leading tab opens these files. So what was read stays true, and the journal can stay
+      // where it is. Each change is still on the disk before anyone hears that it was kept.
+      db.exec('PRAGMA locking_mode=EXCLUSIVE; PRAGMA journal_mode=PERSIST;');
       break;
     } catch (error) {
       // A tab that has just closed can hold its files for a moment.

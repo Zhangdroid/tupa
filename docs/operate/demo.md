@@ -15,8 +15,8 @@ demo.tupa.one [goes out by itself](release.md) after a push to `main`. For a dem
 
 The code of the real server runs in the browser of the visitor, as the service worker of the site, with SQLite in memory. The apps are the same ones that every server has and ask it as they would ask any other. So a new page, table or tool appears in the demo without any work, and nothing can be left behind.
 
-- The Worker `tupa-demo` only hands out files. There is no API, database, account or key behind it.
-- What a visitor changes is kept in their browser with IndexedDB, survives a reload and is never sent anywhere. Until they change something, the examples are made again each day, because they are planned around today.
+- The site is only files. Cloudflare hands them out for free, and the Worker `tupa-demo` answers just the addresses that are no file, such as the page of one trip. There is no API, database, account or key behind it, so many visitors at once cost and slow down nothing.
+- What a visitor changes is kept in their browser with IndexedDB, survives a reload and is never sent anywhere. Until they change something, the examples come anew each day, because they are planned around today.
 - Weather, places, exchange rates and the answers of the assistant are made up in [world.ts](../../apps/demo/src/world.ts) and [answers.ts](../../apps/demo/src/answers.ts). Every answer says that it was written in advance. No shared quota is used and no model runs. Only some photos of the example trips load from Unsplash and Wikipedia.
 - The server needs a service worker. A private window of some browsers has none, and the page then says so.
 
@@ -24,10 +24,19 @@ The code of the real server runs in the browser of the visitor, as the service w
 | --------------------------------------------------- | --------------------------------------------------------------------------------- |
 | [engine.ts](../../apps/demo/src/engine.ts)          | The server without a host. The developer site runs its examples on it too         |
 | [worker.ts](../../apps/demo/src/worker.ts)          | Answers the pages, keeps the library, signs the visitor in                        |
+| [prepare.ts](../../apps/demo/src/prepare.ts)        | Writes the examples during the build, one library for each language               |
+| [prepared.ts](../../apps/demo/src/prepared.ts)      | Moves such a library to the day and the browser of the visitor                    |
+| [welcome.ts](../../apps/demo/src/welcome.ts)        | The first words, and what starts before the code of the app                       |
 | [library.ts](../../apps/demo/src/library.ts)        | Fills the server through its own API: samples of each app, people, links, the bin |
 | [examples.ts](../../apps/demo/src/examples.ts)      | The texts and files outside of the apps                                           |
 | [situations.ts](../../apps/demo/src/situations.ts)  | An ordinary day, a disk nearly full, something that fails, a new server and so on |
 | [account/src/demo](../../packages/account/src/demo) | The button, its sheet and all that the pages know about the demo                  |
+
+### Why it opens fast
+
+Writing the examples takes seconds, so the build does it through the API of the real server, at noon of its day. The browser fetches the finished database and moves it: a stamp of the server keeps its distance to now, and a day in a trip keeps its distance to today at the place of the trip. Photos and papers come when someone looks at them, and the reader for PDFs when one is added.
+
+Until the page is there, it says that this is a demo. These words stand in the HTML, so they need no code. Measure a change with an empty browser profile, and remember that a computer without a graphics card draws the pictures slowly.
 
 The photos in `apps/demo/public/demo` come from [Poly Haven](https://polyhaven.com) and are in the public domain (CC0). The papers, the film and the tune were made for the demo.
 
@@ -36,7 +45,7 @@ The photos in `apps/demo/public/demo` come from [Poly Haven](https://polyhaven.c
 An app that follows the [new app guide](../build/new-app.md) appears with its own `addSamples`, and a new page of it works at once. Look at three things:
 
 1. **Something to see.** A page without examples is empty here. Add them to `addSamples` of the app, or to the examples of the demo for what lies outside of an app. Include what is not going well.
-2. **A way there.** A page that opens only through a link from someone else, such as an invitation, needs a visit in [lists.ts](../../packages/account/src/demo/lists.ts) and `library.ts`.
+2. **A way there.** A page that opens only through a link from someone else, such as an invitation, needs a visit in [lists.ts](../../packages/account/src/demo/lists.ts) and [people.ts](../../apps/demo/src/people.ts).
 3. **A made-up answer** when the server asks a new outside service or model.
 
 `isDemo` from `@tupa/account/demo` is for telling the visitor something, never for leaving something out. A test lists every place that uses it, with the reason.

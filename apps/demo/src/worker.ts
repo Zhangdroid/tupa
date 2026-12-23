@@ -1,17 +1,18 @@
 /// <reference lib="webworker" />
+import type { Database } from '@sqlite.org/sqlite-wasm';
 import {
   demoAddress,
-  demoPerson,
   type DemoAnswer,
   type DemoOpening,
   type DemoRequest,
   type DemoState,
   type DemoVisit,
 } from '@tupa/account/demo';
-import { type Engine, startEngine } from './engine';
-import { fill, signOutAll, visit } from './library';
-import { type Library, situations } from './situations';
-import { follow, staged } from './clock';
+import { follow } from './clock';
+import { type Engine, startEngine, warmEngine } from './engine';
+import { visit } from './people';
+import { libraryName, moveIn, preparedAddress, unpack } from './prepared';
+import { bootstrap, fixed, type Library, situations } from './situations';
 import { kept, keptObjects } from './store';
 import { nameSources } from './world';
 
@@ -35,6 +36,8 @@ interface About {
   last: number;
   /** The ID of Alex in this library. */
   person?: string;
+  /** The files behind its examples, by their hash. */
+  files?: Record<string, string>;
   /** Stands in for the cookie, which a service worker can't set. */
   deviceKey?: string;
   /** The one from before this browser became the new phone, for a visitor who turns back. */
@@ -65,8 +68,15 @@ const jsonOf = (body: unknown) => ({
   body: JSON.stringify(body),
 });
 
-/** Proves that a server is one's own while it has no account. */
-const bootstrap = 'example-setup-key';
+/** The database is loaded while the page asks its first question. */
+warmEngine();
+
+/** The examples as the build wrote them. */
+async function preparedLibrary(name: string) {
+  const file = await fetch(preparedAddress(build, name));
+  if (!file.ok || !file.body) throw Error(`The examples ${name} answer ${file.status}.`);
+  return unpack(file.body);
+}
 
 async function start(library: Library): Promise<Running> {
   const { locale, app, label, settings } = state.opening;
@@ -74,8 +84,15 @@ async function start(library: Library): Promise<Running> {
   const saved = await kept.read<{ data?: Uint8Array; about: About }>(library);
   const made = [new Date().toDateString(), locale, build, app === '/sample/' && app].join(' ');
   const { platform } = situations[state.situation];
-  const server = (data?: Uint8Array) =>
-    startEngine({ origin, data, objects: keptObjects(library), platform: fixed(platform) });
+  let files = saved?.about.files ?? {};
+  const server = (data?: Uint8Array, adapt?: (db: Database) => void) =>
+    startEngine({
+      origin,
+      data,
+      adapt,
+      objects: keptObjects(library, () => files),
+      platform: fixed(origin, platform),
+    });
   if (saved?.data) {
     const engine = await server(saved.data);
     if (saved.about.made === made || (await lastChange(engine)) > saved.about.last)
@@ -84,50 +101,40 @@ async function start(library: Library): Promise<Running> {
   }
   // New examples: a new day, another language or a new version, and nothing that would be lost.
   await kept.removeAll(`${library}/`);
-  const engine = await server();
   const about: About = { made, last: 0 };
-  if (library !== 'setup') {
-    await staged((set) => fill({ engine, set, locale, origin, isEmpty: library === 'empty', app }));
-    await signOutAll(engine);
-    // Fills the search, as the timer of a real server does.
-    const session = await ask<{ accessToken: string }>(engine, '/v1/auth/login', demoPerson);
-    const headers = {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${session.accessToken}`,
-    };
-    for (let i = 0; i < 100; i++) {
-      const response = await engine.request('/v1/memory/process', {
-        ...jsonOf({ limit: 10 }),
-        headers,
+  let engine: Engine;
+  if (library === 'setup') engine = await server();
+  else {
+    const { about: prepared, data } = await preparedLibrary(
+      libraryName(locale, { isEmpty: library === 'empty', app }),
+    );
+    // Each library has a person of its own, so that no app mistakes the last copy for this one.
+    const person = crypto.randomUUID();
+    engine = await server(data, (db) =>
+      moveIn(db, prepared, { now: Date.now(), person, origin, label }),
+    );
+    files = prepared.files;
+    Object.assign(about, { person, files, deviceKey: prepared.deviceKey });
+    if (Object.keys(settings).length) {
+      const { deviceKey } = prepared;
+      const session = await ask<{ accessToken: string }>(engine, '/v1/auth/device/session', {
+        deviceKey,
       });
-      const { processed } = (await response.json()) as { processed?: number };
-      if (!processed) break;
-    }
-    if (Object.keys(settings).length)
       await engine.request('/v1/me/settings', {
-        ...jsonOf({ settings }),
         method: 'PATCH',
-        headers,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.accessToken}`,
+        },
+        body: JSON.stringify({ settings }),
       });
-    const me = await engine.request('/v1/me', { headers });
-    about.person = ((await me.json()) as { id: string }).id;
-    const device = await engine.request('/v1/auth/device', { ...jsonOf({ label }), headers });
-    about.deviceKey = ((await device.json()) as { deviceKey: string }).deviceKey;
+    }
   }
   about.last = await lastChange(engine);
   const running = { library, engine, about };
   await save(running);
   return running;
 }
-
-/** The parts that stay the same through every restart of this worker. */
-const fixed = (platform: (typeof situations)['everyday']['platform']) => ({
-  pepper: 'tupa-demo',
-  registration: 'invite' as const,
-  bootstrap,
-  connectPage: `${origin}/connect`,
-  ...platform,
-});
 
 async function ask<Result>(engine: Engine, path: string, body: unknown) {
   const response = await engine.request(path, jsonOf(body));
@@ -161,7 +168,7 @@ const current = () => {
 async function arrange({ engine }: Running) {
   const { more, platform } = situations[state.situation];
   engine.change({
-    ...fixed(platform),
+    ...fixed(origin, platform),
     ...(state.situation === 'failing' && {
       storage: { ...engine.platform.storage, get: () => Promise.reject(Error('unreachable')) },
     }),

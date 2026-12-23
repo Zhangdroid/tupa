@@ -5,7 +5,9 @@ import { staged } from './clock';
 import demoHost from '../../../server/runtime/demo';
 import { type Engine, startEngine } from './engine';
 import { fill, signOutAll } from './library';
-import { situations } from './situations';
+import { prepare } from './prepare';
+import { moveIn, unpack } from './prepared';
+import { fixed, situations } from './situations';
 
 const origin = 'https://demo.example';
 beforeAll(() => {
@@ -51,19 +53,72 @@ const signIn = async (engine: Engine) => {
   return { get, send };
 };
 
-test('the trip under way is on its second day, also just after midnight there', async () => {
-  // One in the morning in Kyoto.
-  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-23T16:00:00Z') });
+/** What a visitor gets who comes at this time. */
+async function visitAt(now: number, file: Uint8Array) {
+  const { about, data } = await unpack(new Blob([new Uint8Array(file)]).stream());
+  const visitor = { now, person: crypto.randomUUID(), origin, label: 'Chrome, Mac' };
+  const engine = await startEngine({
+    origin,
+    data,
+    adapt: (db) => moveIn(db, about, visitor),
+    platform: fixed(origin, situations.everyday.platform),
+  });
+  return { engine, about, visitor };
+}
+type Trips = { items: { payload: { title: string; tripV1?: { startDay?: string } } }[] };
+
+test('the trip under way is on its second day whenever someone comes', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-11-08T07:00:00Z') });
   try {
-    const { get } = await signIn(await library('en'));
-    const { items } = (await get('/v1/me/records?type=tupa.trip&limit=100')) as {
-      items: { payload: { title: string; tripV1?: { startDay?: string } } }[];
-    };
-    const trip = items.find(({ payload }) => payload.title === 'Seven days in Kyoto');
-    expect(trip?.payload.tripV1?.startDay).toBe('2026-12-23');
+    const file = await prepare('en');
+    for (const [now, start] of [
+      // One in the morning in Kyoto, weeks after the build and minutes before midnight there.
+      ['2026-12-23T16:00:00Z', '2026-12-23'],
+      ['2026-12-23T14:50:00Z', '2026-12-22'],
+      ['2026-11-08T07:00:00Z', '2026-11-07'],
+    ] as const) {
+      vi.setSystemTime(Date.parse(now));
+      const { engine } = await visitAt(Date.parse(now), file);
+      const { get } = await signIn(engine);
+      const { items }: Trips = await get('/v1/me/records?type=tupa.trip&limit=100');
+      const trip = items.find(({ payload }) => payload.title === 'Seven days in Kyoto');
+      expect(trip?.payload.tripV1?.startDay).toBe(start);
+      engine.close();
+    }
   } finally {
     vi.useRealTimers();
   }
+}, 60_000);
+
+test('a prepared library works like one that was written here', async () => {
+  const now = Date.now() + 9 * 24 * 3_600_000;
+  const { engine, about, visitor } = await visitAt(now, await prepare('en'));
+  const { all } = engine.platform.db;
+  // Everything keeps its distance to now, and nothing is left of the build.
+  const [last] = await all<{ at: number }>('SELECT max(created) AS at FROM blobs');
+  expect(last!.at).toBeLessThanOrEqual(now);
+  expect(last!.at).toBeGreaterThan(now - 24 * 3_600_000);
+  const tables = await all<{ name: string }>("SELECT name FROM sqlite_schema WHERE type='table'");
+  for (const { name } of tables) {
+    const rows = JSON.stringify(await all(`SELECT * FROM "${name}"`), (_, value) =>
+      value instanceof Uint8Array ? null : value,
+    );
+    for (const old of [about.person, 'demo-browser']) expect(rows, name).not.toContain(old);
+  }
+  expect(await all('PRAGMA foreign_key_check')).toEqual([]);
+  expect(await all('PRAGMA integrity_check')).toEqual([{ integrity_check: 'ok' }]);
+  const { get } = await signIn(engine);
+  expect(await get('/v1/me')).toMatchObject({ id: visitor.person });
+  const found: { items: unknown[] } = await get('/v1/me/data/records', { q: 'Kyoto' });
+  expect(found.items.length).toBeGreaterThan(0);
+  // Whoever changes something is still heard by the other apps.
+  const session = await engine.request('/v1/auth/device/session', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ deviceKey: about.deviceKey }),
+  });
+  expect(session.status).toBe(200);
+  engine.close();
 }, 60_000);
 
 test.each(['en', 'zh-Hans'])(

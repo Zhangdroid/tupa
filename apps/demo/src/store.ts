@@ -41,14 +41,26 @@ export const kept = {
     use(place, 'readwrite', (store) => store.delete(IDBKeyRange.bound(start, `${start}\uffff`))),
 };
 
-/** The files of one library, as a bucket would keep them. */
-export const keptObjects = (library: string): ObjectAdapter => {
+/**
+ * The files of one library, as a bucket would keep them. Those of the examples lie on the site and
+ * come when someone looks at them. `examples` names them by their hash.
+ */
+export const keptObjects = (
+  library: string,
+  examples: () => Record<string, string>,
+): ObjectAdapter => {
   const place = (key: string) => `${library}/${key}`;
   return {
     protocol: 'tupa.objects.v1',
     name: 'Browser',
     storage: {
-      get: async (key) => (await kept.read<ArrayBuffer>(place(key), 'files')) ?? null,
+      get: async (key) => {
+        const own = await kept.read<ArrayBuffer>(place(key), 'files');
+        const name = examples()[key.split('/').at(-2) ?? ''];
+        if (own || !name) return own ?? null;
+        const file = await fetch(`/demo/${name}`);
+        return file.ok ? await file.arrayBuffer() : null;
+      },
       put: async (key, body) => void (await kept.write(place(key), body, 'files')),
       delete: async (key) => void (await kept.remove(place(key), 'files')),
     },

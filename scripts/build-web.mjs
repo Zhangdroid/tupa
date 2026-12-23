@@ -18,6 +18,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+import { prepareDemo } from './demo-libraries.mjs';
 
 const demo = process.argv.includes('--demo');
 const chosen = process.argv.slice(2).filter((one) => !one.startsWith('--'));
@@ -116,19 +117,28 @@ if (demo) {
     );
   }
   // The server of the demo is the service worker of the site.
-  const { status } = spawnSync(
-    process.execPath,
-    [
-      resolve('node_modules/vite/bin/vite.js'),
-      'build',
-      '--outDir',
-      output,
-      '--emptyOutDir',
-      'false',
-    ],
-    { cwd: 'apps/demo', stdio: 'inherit', env: { ...process.env, VITE_TUPA_DEMO: build } },
-  );
-  if (status !== 0) throw Error('Could not build the server of the demo.');
+  for (const mode of ['production', 'pdf']) {
+    const { status } = spawnSync(
+      process.execPath,
+      [
+        resolve('node_modules/vite/bin/vite.js'),
+        'build',
+        ...['--mode', mode, '--outDir', output, '--emptyOutDir', 'false'],
+      ],
+      { cwd: 'apps/demo', stdio: 'inherit', env: { ...process.env, VITE_TUPA_DEMO: build } },
+    );
+    if (status !== 0) throw Error('Could not build the server of the demo.');
+  }
+  const welcome = await prepareDemo({ output, build });
+  for (const path of paths) {
+    const file = join(output, path, 'index.html');
+    // Not before the styles, so that the words never show without them.
+    const page = readFileSync(file, 'utf8').replace(
+      '</head>',
+      () => `<script>${welcome}</script></head>`,
+    );
+    writeFileSync(file, page);
+  }
 } else {
   // What the browser keeps, so the apps open without a connection.
   const all = readdirSync(output, { recursive: true, withFileTypes: true })

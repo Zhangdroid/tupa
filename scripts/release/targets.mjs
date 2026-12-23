@@ -40,10 +40,16 @@ export const targets = {
     // It builds the apps itself.
     run: ['scripts/demo.mjs', 'deploy'],
     // The code of the server runs in it, in the browser of the visitor.
-    from: [...SHARED, ...WEB_APPS, 'server/', 'scripts/demo.mjs'],
+    from: [...SHARED, ...WEB_APPS, 'server/', 'scripts/demo.mjs', 'scripts/demo-libraries.mjs'],
     alsoFrom: isWebApp,
     shell: 'dist/demo/index.html',
-    pages: [['/trip/', 200, 'Trip']],
+    pages: [
+      ['/trip/', 200, 'Trip'],
+      // No file has this address, so the Worker answers with the page of the app.
+      ['/trip/any-trip', 200, 'Trip'],
+      ['/sw.js', 200, 'tupa'],
+      ['/no-such-file.js', 404, ''],
+    ],
   },
   sandbox: {
     worker: 'tupa-sandbox',

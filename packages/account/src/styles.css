@@ -813,6 +813,47 @@
     left: 12px;
   }
 }
+/* What a visitor reads while the server of the demo starts. It leaves as the page arrives. */
+.ta-demo-welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  color: var(--t-ink);
+  font: 16px/1.5 var(--t-font);
+  pointer-events: none;
+}
+/* Its logo stands where the next one will, which has the height of the photo beside it. */
+.ta-demo-welcome .ta-brand {
+  height: 44px;
+  box-sizing: content-box;
+  max-width: 1072px;
+  width: auto;
+  margin: 0;
+}
+.ta-demo-welcome [role] {
+  place-self: center;
+  max-width: 520px;
+  padding: 0 24px 76px;
+  text-align: center;
+}
+.ta-demo-welcome [role] p + p {
+  margin-top: 12px;
+  color: var(--t-muted);
+}
+.ta-demo-welcome[data-later] {
+  animation: ta-demo-later 0.3s 0.7s both;
+}
+.ta-demo-welcome[data-over] {
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+@keyframes ta-demo-later {
+  from {
+    opacity: 0;
+  }
+}
 /* The end of a page is not behind it. */
 body:has(.ta-demo) .ta-page {
   padding-bottom: 58px;
