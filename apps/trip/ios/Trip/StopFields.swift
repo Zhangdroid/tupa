@@ -314,17 +314,20 @@ struct FormMistake: Error { let text: String }
 
 extension StopValues {
   @MainActor init(_ plan: TripPlan, day: Day?, time: String? = nil, stop: Stop? = nil, idea: Idea? = nil) {
-    let price = stop?.details.price
+    let waiting = idea?.planned
+    let price = (stop?.details ?? waiting?.details)?.price
     self.init(currency: price?.currency ?? plan.details.currency ?? preferences.homeCurrency)
     kind = stop?.kind ?? idea?.kind ?? .activity
     self.day = stop?.day ?? day
-    self.time = (stop.map { $0.anytime ? nil : $0.start.clock(in: $0.timeZone) } ?? time)
+    self.time = (stop.map { $0.anytime ? nil : $0.start.clock(in: $0.timeZone) } ?? waiting?.time ?? time)
       .flatMap(Self.clock)
-    endTime = stop.flatMap { stop in stop.end.flatMap { Self.clock($0.clock(in: stop.endTimeZone)) } }
+    endTime =
+      stop.map { stop in stop.end.flatMap { Self.clock($0.clock(in: stop.endTimeZone)) } }
+      ?? waiting?.endTime.flatMap(Self.clock)
     nights = max(1, stop.flatMap { stop in stop.endDay.map { stop.day.days(until: $0) } } ?? 1)
-    place = stop?.place ?? ""
-    notes = stop?.notes ?? idea?.notes ?? ""
-    details = stop?.details ?? StopDetails()
+    place = stop?.place ?? waiting?.place ?? ""
+    notes = stop?.notes ?? (waiting == nil ? idea?.notes : waiting?.notes) ?? ""
+    details = stop?.details ?? waiting?.details ?? StopDetails()
     going = Set(details.people ?? plan.people.map(\.id))
     self.price = price.map { amountText($0.minor, $0.currency) } ?? ""
   }

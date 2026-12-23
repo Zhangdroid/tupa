@@ -214,6 +214,8 @@
     "withPeople": "Going with",
     "addPersonExample": "Type a name and press Enter",
     "moved": "Your plans move along with the start date",
+    "stayed": "Your plans stay on their days",
+    "newDates": "Dates changed",
     "remove": "Remove {name}",
     "photo": "Background",
     "nights": "{count, plural, =0 {A day trip} one {# night} other {# nights}}",
@@ -337,6 +339,7 @@
     "isIdea": "Moved to ideas",
     "moved": "Moved to {day}",
     "addPrice": "Add to expenses",
+    "seeExpense": "See the expense",
     "copyShort": "Copy"
   },
   "example": {

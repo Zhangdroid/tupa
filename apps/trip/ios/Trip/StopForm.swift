@@ -53,6 +53,11 @@ struct StopForm: View {
     switch form.values.input(title: title, in: plan, before: stop) {
     case .failure(let problem): return problem.text
     case .success(let input):
+      if let stop, input.day == nil {
+        let undo = try store.shelve(stop, as: input, in: plan.trip)
+        toasts.show(t("stop.isIdea"), undoLabel: t("common.undo")) { try? undo() }
+        return nil
+      }
       router.show(try store.saveStop(input, in: plan.trip, stop: stop, idea: idea), of: plan)
       return nil
     }

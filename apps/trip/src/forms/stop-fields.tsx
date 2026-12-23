@@ -19,6 +19,7 @@ import { useCurrencies } from '../app/currencies';
 import { useFormats } from '../app/format';
 import { saveStop } from '../core/actions';
 import {
+  plannedOf,
   kindOf,
   type IdeaRecord,
   type StopKind,
@@ -84,7 +85,8 @@ export function useStop({
   const t = useTranslations();
   const store = useRecords();
   const before = stop?.payload;
-  const known = before?.itineraryV1;
+  const waiting = idea && plannedOf(idea);
+  const known = before?.itineraryV1 ?? waiting;
   const placed =
     stop && trip.days.flatMap(({ stops }) => stops).find((s) => s.record.id === stop.id);
   const everyone = trip.people.map((person) => person.id);
@@ -93,8 +95,8 @@ export function useStop({
     () => ({
       kind: kindOf(known?.kind ?? idea?.payload.kind),
       day: placed?.day ?? suggested,
-      time: stop && !before?.anytime ? clockOf(stop, 'start') : free,
-      endTime: stop?.payload.end ? clockOf(stop, 'end') : '',
+      time: stop && !before?.anytime ? clockOf(stop, 'start') : (waiting?.time ?? free),
+      endTime: stop?.payload.end ? clockOf(stop, 'end') : (waiting?.endTime ?? ''),
       nights: placed?.endDay ? Math.max(1, daysBetween(placed.day, placed.endDay)) : 1,
       spot: {
         place: known?.place ?? '',
@@ -158,7 +160,7 @@ export function useStop({
     // A flight may land on the day before, on the other side of the Pacific.
     const flight = kind === 'flight' ? flown : undefined;
     const over = flight?.nights ?? (stay ? nights : span > 1 || span < 0 ? span : undefined);
-    const added = await saveStop(
+    const { plan, idea: opened } = await saveStop(
       store,
       trip,
       {
@@ -189,7 +191,7 @@ export function useStop({
       },
       { ...(stop ? { stop } : {}), ...(idea ? { idea } : {}) },
     );
-    return { added };
+    return { added: plan, opened };
   };
 
   return { ...layers, values, trip, known, link, price, more, setMore, save, onName };

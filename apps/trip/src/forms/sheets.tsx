@@ -8,7 +8,14 @@ import { useTranslations } from '@tupa/app-web/i18n';
 import { toast } from '@tupa/controls';
 import { useTrip } from '../app/trips';
 import type { AddKind } from '../core/fill';
-import type { IdeaRecord, PurchaseRecord, Stop, StopRecord, TripView } from '../core/model';
+import {
+  expenseOf,
+  type IdeaRecord,
+  type PurchaseRecord,
+  type Stop,
+  type StopRecord,
+  type TripView,
+} from '../core/model';
 import { SettleSheet } from '../money/settle-sheet';
 import { AddSheet } from './add-sheet';
 import { ExpenseForm } from './expense-form';
@@ -158,5 +165,8 @@ const from = (
   show: (request: FormRequest) => void,
 ) => ({
   onEdit: () => show({ kind: 'stop', trip, stop: view.record, day: view.day }),
-  onAddCost: () => show({ kind: 'expense', trip, about: view }),
+  onAddCost: () => {
+    const purchase = expenseOf(trip, view);
+    show({ kind: 'expense', trip, ...(purchase ? { purchase } : { about: view }) });
+  },
 });
