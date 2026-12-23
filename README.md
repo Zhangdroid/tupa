@@ -17,7 +17,7 @@
 
 </div>
 
-Your life is spread over dozens of services. Each keeps its own piece, on its own server, for its own subscription, and none of them knows the others. Tupa turns that around. What you keep goes into one place that belongs to you, and apps and AI come to it.
+Your stuff is spread over dozens of services. Each keeps its own piece, on its own server, for its own subscription, and none of them knows the others. Tupa turns that around. What you keep goes into one place that belongs to you, and apps and AI come to it.
 
 ## Install it with your agent
 

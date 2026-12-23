@@ -127,8 +127,8 @@ const en: Copy = {
   },
   demo: 'Try the demo',
   hero: {
-    before: ['Your life,', 'scattered across', '*other people’s apps.*'],
-    title: ['Your life,', 'under *your*', '*own roof.*'],
+    before: ['Your stuff,', 'scattered across', '*other people’s apps.*'],
+    title: ['Your stuff,', 'under *your*', '*own roof.*'],
     lead: 'Tupa is *one place you own*, for all your apps and your AI. It runs on *your own server*.',
     ask: 'Try a question',
     open: 'Show me a memory',
@@ -289,7 +289,7 @@ const en: Copy = {
     picture: 'A letter on its way into a lit door',
   },
   footer: {
-    line: ['Your life,', 'under *your own roof.*'],
+    line: ['Your stuff,', 'under *your own roof.*'],
     source: 'Tupa is open source. Read it, change it and run it yourself.',
     explore: 'Explore',
     more: 'More',
@@ -312,8 +312,8 @@ const zh: Copy = {
   },
   demo: '先试试演示',
   hero: {
-    before: ['你的生活，', '散落在*别人的应用里。*'],
-    title: ['你的生活，', '住进*自己的家。*'],
+    before: ['你的东西，', '散落在*别人的应用里。*'],
+    title: ['你的东西，', '住进*自己的家。*'],
     lead: 'Tupa 是*属于你自己的地方*，应用和 AI 共用同一份数据，就装在*你自己的服务器*上。',
     ask: '试着问一句',
     open: '翻一段记忆',
@@ -436,7 +436,7 @@ const zh: Copy = {
     picture: '一封信正要送进亮着灯的门',
   },
   footer: {
-    line: ['你的生活，', '住进*自己的家。*'],
+    line: ['你的东西，', '住进*自己的家。*'],
     source: 'Tupa 是开源的，可以看，可以改，也可以自己运行。',
     explore: '看看',
     more: '更多',
