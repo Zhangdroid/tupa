@@ -62,3 +62,16 @@ it('reads the free space of its own disk, and leaves a quota that the operator c
   const chosen = await fixture({ version: 1, policy: { initialQuotaBytes: 100 } });
   expect((await chosen.client.storage()).account?.quota).toBe(100);
 });
+
+it('uses the configured quota when a capacity adapter returns an invalid number or throws synchronously', async () => {
+  const { owner, hold } = await server(20);
+  for (const value of [NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    hold(async () => value);
+    expect((await owner.storage()).account?.quota).toBe(4);
+  }
+  hold(() => {
+    throw Error('unavailable');
+  });
+  expect(await outcome(upload(owner, '12345'))).toBe('quota_exceeded');
+  expect(await outcome(upload(owner, '1234'))).toBe('kept');
+});

@@ -67,7 +67,8 @@ export type Copy = {
     /** The first rule whose data is allowed gives the answer. */
     talk: {
       ask: string;
-      rules: { needs: Access; say: string }[];
+      /** `shows` is the memory beside the answer, if it is not the usual one behind that door. */
+      rules: { needs: Access; say: string; shows?: number }[];
       missing: string;
       /** The answer is a suggestion. It is written only after a press on `add`. */
       write?: { add: string; done: string; undo: string };
@@ -76,6 +77,8 @@ export type Copy = {
   apps: {
     title: string[];
     lead: string;
+    /** Leads to the page with all apps. */
+    all: string;
     first: string;
     rest: string;
     wall: string;
@@ -123,7 +126,7 @@ const en: Copy = {
     title: ['Your life,', 'under *your*', '*own roof.*'],
     lead: 'Trips, photos, mail and bills in a family of apps that share *one memory*, kept on *your own server*.',
     ask: 'Try a question',
-    open: 'Open a brick',
+    open: 'Show me a memory',
     close: 'Close',
     groups: [
       'Those days in Kyoto. The photo, boarding pass, email and bill came from different apps, but they are one memory.',
@@ -195,7 +198,7 @@ const en: Copy = {
     names: ['Claude', 'ChatGPT', 'In Tupa', 'No AI'],
     rights: () => 'What the AI can see',
     access: { trips: 'Trips', mail: 'Mail', photos: 'Photos', bills: 'Bills' },
-    note: 'It is told to show you a list before it saves. You can undo it all at once.',
+    note: 'We tell Claude and ChatGPT to show you a list before they save. You can undo it all at once.',
     noteInside: 'It reads what you keep in Tupa and writes nothing before you agree.',
     open: 'Open',
     shut: 'Closed',
@@ -215,7 +218,11 @@ const en: Copy = {
         ask: 'How much should I get back for dinner?',
         rules: [
           { needs: 'bills', say: '¥9,000. You paid ¥12,000 for four people.' },
-          { needs: 'photos', say: 'About ¥9,000. A photo of the receipt says ¥12,000 for four.' },
+          {
+            needs: 'photos',
+            say: 'About ¥9,000. A photo of the receipt says ¥12,000 for four.',
+            shows: 3,
+          },
         ],
         missing: 'I can’t see your bills or photos, so I don’t know.',
       },
@@ -235,6 +242,7 @@ const en: Copy = {
   apps: {
     title: ['*One window* lit.', '*A hundred* to go.'],
     lead: 'Each window is an app. They work alike and share *one memory*, so a new app *knows you* from the day it moves in.',
+    all: 'Where each app runs',
     first: 'Trip works today.',
     rest: 'The others are ideas, and there are many more. You can also ask your AI to build one just for you on the same foundation.',
     wall: 'Apps we would like to build',
@@ -271,7 +279,7 @@ const en: Copy = {
     support: 'Support',
     privacy: 'Privacy',
     terms: 'Terms',
-    top: 'Back to the door',
+    top: 'Back to the top',
   },
 };
 
@@ -291,7 +299,7 @@ const zh: Copy = {
     title: ['你的生活，', '住进*自己的家。*'],
     lead: '旅行、照片、邮件、账单，一套应用共用*一份记忆*，存在*你自己的服务器*上。',
     ask: '试着问一句',
-    open: '翻开一块砖',
+    open: '翻一段记忆',
     close: '收起',
     groups: [
       '京都那几天。照片、登机牌、邮件和账单来自不同的应用，却是同一段记忆。',
@@ -366,7 +374,7 @@ const zh: Copy = {
         ask: '那天的晚饭，我该收回多少钱？',
         rules: [
           { needs: 'bills', say: '¥9,000。你付了 ¥12,000，四个人平分。' },
-          { needs: 'photos', say: '大约 ¥9,000。收据照片上写着四个人 ¥12,000。' },
+          { needs: 'photos', say: '大约 ¥9,000。收据照片上写着四个人 ¥12,000。', shows: 3 },
         ],
         missing: '我看不到账单和照片，所以不知道。',
       },
@@ -381,6 +389,7 @@ const zh: Copy = {
   apps: {
     title: ['先亮*一扇窗*，', '再亮*一百扇*。'],
     lead: '每扇窗是一个应用。它们用起来像一家人，也共用*同一份记忆*，所以新应用搬进来的第一天，就*认识你*了。',
+    all: '各应用在哪儿能用',
     first: 'Trip 已经能用了。',
     rest: '其他是我们想做的，还没开始，后面还有很多。你也可以让 AI 照着同一套基础，做一个只给自己用的。',
     wall: '我们想做的应用',
@@ -414,7 +423,7 @@ const zh: Copy = {
     support: '支持',
     privacy: '隐私',
     terms: '条款',
-    top: '回到门口',
+    top: '回到顶部',
   },
 };
 

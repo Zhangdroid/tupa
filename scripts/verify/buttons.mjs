@@ -1,4 +1,5 @@
-// Presses every button of the built web apps once and says which ones do nothing or fail.
+// Presses every button of the built web apps once and says which ones do nothing or fail,
+// and where a part of the page jumps to its new place instead of gliding.
 //
 //   pnpm check:buttons            all apps
 //   pnpm check:buttons trip       one of them
@@ -10,6 +11,7 @@ import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { harmless, notice, standIns, withoutDrawing } from './abilities.mjs';
 import { findBrowser } from './browser.mjs';
+import { watchMotion } from './motion-rules.mjs';
 import { serveApps } from './serve.mjs';
 
 const root = resolve('dist/demo');
@@ -26,7 +28,7 @@ const browser = await chromium.launch({ executablePath });
 
 const openMenu = '.t-add-toggle[aria-expanded=true]';
 const found = [];
-/** Buttons that did nothing the first time. */
+/** Buttons that did nothing or made something jump the first time. */
 const doubts = [];
 const pressed = new Set();
 /** Each entry is a page and the buttons that lead to what is tried next. */
@@ -89,7 +91,7 @@ async function open({ app, address, way }) {
     storageState: examples.get(app),
     locale: 'en-US',
     viewport: { width: 390, height: 844 },
-    reducedMotion: 'reduce',
+    reducedMotion: 'no-preference',
     hasTouch: true,
     isMobile: true,
   });
@@ -112,6 +114,7 @@ async function open({ app, address, way }) {
   await page.addInitScript(standIns);
   await page.addInitScript(withoutDrawing);
   await page.addInitScript(setUp);
+  await page.addInitScript(watchMotion);
   await page.goto(origin + address);
   await page.locator('h1').first().waitFor();
   // The first visitor of the demo waits for its server.
@@ -128,6 +131,10 @@ async function open({ app, address, way }) {
 /** A page that still fills would get other buttons a moment later. */
 async function settled(page) {
   const end = Date.now() + 5000;
+  // A page says so while it waits for its records.
+  await page
+    .waitForFunction(() => !document.querySelector('[data-page][aria-busy=true]'))
+    .catch(() => {});
   // Between a menu that closes and the sheet that follows, nothing changes for a moment.
   for (let last, same = 0; same < 3 && Date.now() < end;) {
     const now = await notice(page);
@@ -148,6 +155,7 @@ async function tryButton(place, button, at) {
   at.now ??= await open(place);
   const { page, errors, context } = at.now;
   const before = await notice(page);
+  await page.evaluate(() => window.tupaMotion.start());
   await press(page, button);
   const end = Date.now() + 2500;
   let changed = false;
@@ -156,6 +164,7 @@ async function tryButton(place, button, at) {
     changed = (await notice(page)) !== before;
   }
   await settled(page);
+  const jumps = await page.evaluate(() => window.tupaMotion.stop()).catch(() => []);
   const sheet = await page.evaluate(() => {
     const top = [...document.querySelectorAll('dialog:modal')].at(-1);
     const named = top?.getAttribute('aria-label') || top?.querySelector('h1, h2')?.innerText;
@@ -171,13 +180,15 @@ async function tryButton(place, button, at) {
     await context.close();
     at.now = undefined;
   }
-  return { changed, sheet, menu, errors: said };
+  return { changed, sheet, menu, errors: said, jumps };
 }
 
 async function visit(place) {
   const { app, address, way, name: from = '' } = place;
   const first = await open(place);
   const all = await buttons(first.page);
+  // Otherwise a page that never got its records would pass without a single button of its own.
+  if (!way.length && all.length < 4) found.push(`${address} has almost nothing to press.`);
   if (!way.length)
     for (const href of await first.page.$$eval('a[href]', (all) => all.map(({ href }) => href))) {
       const next = new URL(href);
@@ -196,8 +207,8 @@ async function visit(place) {
     if (pressed.has(key) || relatives >= (place.menu ? 9 : 3)) continue;
     pressed.add(key);
     const where = `${address}${from && `, ${from}`}: “${name || 'without a name'}”`;
-    const { changed, sheet, menu, errors } = await tryButton(place, button, at);
-    if (!changed) doubts.push({ place, button, where });
+    const { changed, sheet, menu, errors, jumps } = await tryButton(place, button, at);
+    if (!changed || jumps.length) doubts.push({ place, button, where });
     for (const error of new Set(errors)) found.push(`${where} fails: ${error}`);
     if (menu && way.length < 3 && !sheets.has(`${pageKind(address)} ${name}`)) {
       sheets.add(`${pageKind(address)} ${name}`);
@@ -235,9 +246,10 @@ await Promise.all(
 // A busy computer may only have been late, so they get a second chance one by one.
 for (const { place, button, where } of doubts) {
   const at = {};
-  const { changed } = await tryButton(place, button, at);
+  const { changed, jumps } = await tryButton(place, button, at);
   await at.now?.context.close();
   if (!changed) found.push(`${where} does nothing.`);
+  for (const jump of jumps) found.push(`${where} makes something jump: ${jump}`);
 }
 await browser.close();
 close();

@@ -95,6 +95,7 @@ class SettingsTest(private val name: String, device: String) {
   }
 
   init {
+    warmUpGraphics()
     RuntimeEnvironment.setQualifiers(device)
   }
 
@@ -105,6 +106,7 @@ class SettingsTest(private val name: String, device: String) {
 
   private fun pass(milliseconds: Long) =
     repeat(4) {
+      deliverChanges()
       rule.mainClock.advanceTimeBy(milliseconds / 4)
       ShadowLooper.idleMainLooper()
       Thread.sleep(40)

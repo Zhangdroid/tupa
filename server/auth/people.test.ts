@@ -154,3 +154,132 @@ it('ends all access at once, and erases when a running upload is over', async ()
   await owner.removePerson(lin.id, password);
   expect((await owner.people()).items).toHaveLength(1);
 });
+
+it('lists a membership even when its custom header title is not text', async () => {
+  const { owner, within, zone, register } = await household();
+  const item = await within(owner, zone).create('example.collection.entry', {
+    title: 42,
+    name: 'Library',
+  });
+  const invite = await owner.invite(zone, { label: 'Library', app: 'library', recordId: item.id });
+  const visitor = await register('visitor', invite.link.split('#')[1]!);
+  const person = (await owner.people()).items.find(({ id }) => id === visitor.id);
+  expect(person?.zones[0]?.title).toBe('Library');
+});
+
+it('leaves the account and its invitations alone if the administrator session expires during removal', async () => {
+  const { owner, platform, register, link, app } = await household();
+  const visitor = await register('visitor', await link());
+  const batch = platform.db.batch.bind(platform.db);
+  let expired = false;
+  platform.db.batch = async (statements) => {
+    if (!expired && statements.some(([sql]) => sql.includes('UPDATE users SET deleting=1'))) {
+      expired = true;
+      await platform.db.run(
+        'UPDATE sessions SET expires=0 WHERE user IN (SELECT id FROM users WHERE admin=1)',
+      );
+    }
+    return batch(statements);
+  };
+  // Observe one request. The SDK would automatically renew and send a new one.
+  const request = await app.request('/v1/me/people/' + visitor.id, {
+    method: 'DELETE',
+    headers: {
+      Authorization: 'Bearer ' + owner.credentials.accessToken,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ password }),
+  });
+  expect(request.status).toBe(401);
+  expect(expired).toBe(true);
+  expect((await visitor.client.account()).id).toBe(visitor.id);
+  expect(await platform.db.all('SELECT id FROM zone_invites')).toHaveLength(1);
+});
+
+it('resumes a large removal after storage fails without repeating completed files or touching another account', async () => {
+  const { owner, register, link, platform } = await household();
+  const lin = await register('lin', await link());
+  const { zoneId } = await lin.client.account();
+  const other = (await owner.account()).zoneId;
+  const { db, storage } = platform;
+  await db.run(
+    `WITH RECURSIVE seq(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM seq WHERE n<110)
+    INSERT INTO asset_objects SELECT printf('part-%03d',n),?,0,0 FROM seq`,
+    zoneId,
+  );
+  await db.run(
+    `INSERT INTO blobs(zone,hash,size,created,storage_key)
+    SELECT zone,key,1,1,key FROM asset_objects WHERE zone=? AND key<>'part-110'`,
+    zoneId,
+  );
+  await db.run(
+    "INSERT INTO blobs(zone,hash,size,created) VALUES (?,'legacy',1,1),(?,'legacy',1,1)",
+    zoneId,
+    other,
+  );
+  const removed: string[] = [];
+  let failed = false;
+  storage.delete = async (key) => {
+    if (!failed && removed.length === 103) {
+      failed = true;
+      throw Error('storage unavailable');
+    }
+    removed.push(key);
+  };
+  let batches = 0;
+  const batch = db.batch.bind(db);
+  db.batch = async (sql) => {
+    if (sql.some(([query]) => query.includes('DELETE FROM blobs'))) batches++;
+    await batch(sql);
+  };
+  expect(await failure(owner.removePerson(lin.id, password))).toBe('503 deletion_incomplete');
+  expect(removed).toHaveLength(103);
+  expect(await db.all('SELECT 1 FROM users WHERE id=? AND deleting=1', lin.id)).toHaveLength(1);
+  await owner.removePerson(lin.id, password);
+  expect(removed).toHaveLength(111);
+  expect(new Set(removed).size).toBe(111);
+  expect(removed).toContain(zoneId + '/legacy');
+  expect(removed).toContain('part-110');
+  expect(await db.all('SELECT zone,hash FROM blobs')).toEqual([{ zone: other, hash: 'legacy' }]);
+  expect(await db.all('SELECT key FROM asset_objects')).toEqual([]);
+  expect(batches).toBeLessThanOrEqual(4);
+});
+
+it('keeps a failed storage batch retryable and confines bulk removal to the departing account', async () => {
+  const { owner, register, link, platform } = await household();
+  const lin = await register('lin', await link());
+  const data = new TextEncoder().encode('same content in separate accounts').buffer;
+  const hash = await digest(data);
+  await lin.client.upload(hash, data);
+  await owner.upload(hash, data);
+  const { zoneId } = await lin.client.account();
+  const { storage, db } = platform;
+  const keys = async () =>
+    (
+      await db.all<{ key: string }>(
+        'SELECT key FROM asset_objects WHERE zone=? ORDER BY key',
+        zoneId,
+      )
+    ).map(({ key }) => key);
+  await db.run(
+    'INSERT INTO asset_objects VALUES (?,?,0,0)',
+    'assets/' + zoneId + '/' + hash + '/' + 'a'.repeat(64),
+    zoneId,
+  );
+  const expected = await keys();
+  const pages: string[][] = [];
+  const remove = storage.delete.bind(storage);
+  storage.deleteMany = async (page) => {
+    pages.push([...page].sort());
+    for (const key of page) {
+      await remove(key);
+      if (pages.length === 1) throw Error('interrupted');
+    }
+  };
+  expect(await failure(owner.removePerson(lin.id, password))).toBe('503 deletion_incomplete');
+  expect(await keys()).toEqual(expected);
+  await owner.removePerson(lin.id, password);
+  expect(pages).toEqual([expected, expected]);
+  expect(await keys()).toEqual([]);
+  expect(await owner.download(hash)).toEqual(data);
+});

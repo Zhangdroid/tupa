@@ -19,6 +19,8 @@ All of Trip except speech, a model that reads along, "People on this server" for
 
 An invitation opens the app with `tupa-trip://join`. The page `/join` offers this on an iPhone only, until people can install the Android app.
 
+A link with a trip in it, `https://tupa.one/i#…`, opens a preview. It can also be pasted into the line behind the plus. Until the app has a release key and tupa.one names it in `/.well-known/assetlinks.json`, Android opens such a link in the browser, unless someone chose Trip for it in the settings of the phone.
+
 The map needs the engine of MapLibre, which exists on a phone and an emulator only. In the tests the signs lie on plain paper.
 
 ## Start another app

@@ -1,4 +1,5 @@
-import { Dock, Stage } from '@tupa/controls';
+import { Dock, Icon, Stage } from '@tupa/controls';
+import { Berth, Logo, useInside } from '@tupa/controls/site';
 import { Outlet, useRouter, useRouterState } from '@tanstack/react-router';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { LangContext, spoken, useCopy } from './content';
@@ -6,11 +7,12 @@ import { Footer, Page } from './pages/kit';
 import { Search } from './pages/search';
 import { arrive } from './travel';
 
-const PLACES = ['start', 'api', 'tools', 'guides', 'quality'] as const;
+const PLACES = ['start', 'api', 'guides', 'quality'] as const;
 type Place = (typeof PLACES)[number];
 /** Pages that belong to one in the navigation. */
 const WITHIN: Record<string, Place> = {
   types: 'api',
+  tools: 'api',
   features: 'quality',
   screens: 'quality',
   coverage: 'quality',
@@ -24,23 +26,33 @@ export const useShown = () =>
   });
 
 const Nav = ({ path }: { path: string }) => {
-  const { nav, name } = useCopy();
+  const { nav, name, search } = useCopy();
+  const [finding, setFinding] = useState(false);
+  useInside();
   const { history } = useRouter();
   const [, first = ''] = path.split('/');
   const open = PLACES.find((place) => place === (WITHIN[first] ?? first));
   return (
     <>
       <Dock
-        pages={PLACES.map((place) => ({ value: place, label: nav[place], href: `/${place}` }))}
+        pages={[
+          ...PLACES.map((place) => ({ value: place, label: nav[place], href: `/${place}` })),
+          {
+            value: 'find' as const,
+            label: (
+              <span className="find" role="img" aria-label={search.open}>
+                <Icon name="search" />
+              </span>
+            ),
+          },
+        ]}
         value={open}
-        onValueChange={(place) => history.push(`/${place}`)}
+        brand={<Berth />}
+        onValueChange={(place) => (place === 'find' ? setFinding(true) : history.push(`/${place}`))}
         labels={{ navigation: nav.label, add: '', close: '', undo: '' }}
       />
-      <a className="logo" href="/" aria-label={name}>
-        <img src="/tupa.svg" alt="" width="40" height="40" />
-        <span>Tupa</span>
-      </a>
-      <Search />
+      <Logo href="/" src="/tupa.svg" label={name} after="Developer" />
+      <Search open={finding} onOpenChange={setFinding} />
     </>
   );
 };

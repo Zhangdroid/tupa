@@ -23,7 +23,10 @@ export interface ToolEntry {
   about: string;
   /** Changes nothing. */
   reads: boolean;
+}
+export interface ToolDetail {
   takes: Field[];
+  example?: Example;
 }
 /** One value of a request or an answer. Values inside it follow in `fields`. */
 export interface Field {
@@ -241,13 +244,21 @@ export const api = (root: string, guides: () => GuideGroup[]): Plugin => {
         groups: groupsOf(all),
         types: Object.keys(all.types).map((type) => ({ slug: slugify(type), type })),
         values: all.values,
-        tools: all.tools.map(({ name, description, inputSchema, annotations }) => ({
+        tools: all.tools.map(({ name, description, annotations }) => ({
           name,
           about: description,
           reads: annotations?.readOnlyHint ?? false,
-          takes: readFields(inputSchema).inside(),
         })),
       } satisfies Api;
+    },
+    async tools() {
+      const { tools, calls } = await said();
+      return Object.fromEntries(
+        tools.map(({ name, inputSchema }) => [
+          name,
+          { takes: readFields(inputSchema).inside(), example: calls[name] },
+        ]),
+      );
     },
     async types() {
       const { types, records } = await said();

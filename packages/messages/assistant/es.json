@@ -1,0 +1,133 @@
+{
+  "assistant": {
+    "title": "Preguntar a Tupa",
+    "ask": "Pregunta o planea algo",
+    "send": "Enviar",
+    "stop": "Parar",
+    "fresh": "Nueva",
+    "earlier": "Anteriores",
+    "back": "Atrás",
+    "loading": "Cargando",
+    "you": "Tú",
+    "intro": "Conoce lo que guardas en Tupa. Antes de cambiar algo, siempre te lo enseña.",
+    "ideas": {
+      "trip": {
+        "one": "Planea un viaje conmigo",
+        "two": "¿Qué viene ahora en mi viaje?",
+        "three": "¿Cuánto hemos gastado?"
+      },
+      "other": {
+        "one": "¿Qué tengo próximamente?",
+        "two": "Planea un viaje conmigo",
+        "three": "¿Qué guardo en Tupa?"
+      }
+    },
+    "thinking": "Pensando",
+    "seconds": "Pensando, {count} s",
+    "looking": "Buscando en tus datos",
+    "looked": "Ha buscado en tus datos",
+    "preparing": "Preparando los cambios",
+    "prepared": "Cambios preparados",
+    "notPrepared": "Ha intentado preparar cambios",
+    "stopped": "Parado.",
+    "again": "Reintentar",
+    "openSettings": "Cambiar el modelo o la clave",
+    "failures": {
+      "key_rejected": "El proveedor no ha aceptado tu clave.",
+      "no_credit": "Tu cuenta con el proveedor no tiene saldo.",
+      "busy": "El proveedor está ocupado o has llegado a tu límite. Inténtalo en un minuto.",
+      "model_missing": "Este modelo ya no está disponible. Elige otro.",
+      "declined": "El modelo no ha querido responder a esto.",
+      "too_long": "La respuesta es demasiado larga. Pide una parte más pequeña.",
+      "unreachable": "El servidor no ha podido conectar con el modelo.",
+      "failed": "Algo ha fallado. Inténtalo de nuevo.",
+      "used_up": "La cantidad gratuita de hoy se ha agotado."
+    },
+    "offline": "No se puede conectar con tu servidor. Revisa tu conexión.",
+    "busyElsewhere": "Esta conversación aún se está respondiendo en otro sitio.",
+    "full": "Esta conversación es muy larga. Empieza una nueva.",
+    "limited": "Demasiadas preguntas a la vez. Inténtalo más tarde.",
+    "waiting": "Aún no se ha guardado nada.",
+    "action": {
+      "create": "Añadir",
+      "update": "Cambiar",
+      "remove": "Quitar"
+    },
+    "person": "Va en el viaje",
+    "more": "Mostrar {count} más",
+    "accept": "Guardar todo",
+    "accepting": "Guardando",
+    "accepted": "Guardado",
+    "dismiss": "Descartar",
+    "undo": "Deshacer todo",
+    "undoing": "Deshaciendo",
+    "openApp": "Abrir {name}",
+    "status": {
+      "applied": "Guardado.",
+      "dismissed": "Descartado. No se ha guardado nada.",
+      "undone": "Deshecho. Todo está como antes.",
+      "expired": "Esta propuesta tiene más de un día. Pregunta otra vez para renovarla."
+    },
+    "changedSince": "Algo se ha editado mientras tanto. Pregunta otra vez para tener una propuesta nueva.",
+    "changedUndo": "Algo se ha editado mientras tanto, así que no se puede deshacer todo junto.",
+    "changeFailed": "No ha funcionado. No se ha cambiado nada.",
+    "gone": "Esta propuesta ya no está en el servidor.",
+    "noConversations": "Tus conversaciones aparecerán aquí.",
+    "remove": "Eliminar",
+    "removeHold": "Mantén para eliminar",
+    "off": "Pregunta por todo lo que guardas en Tupa y deja que te prepare planes. Usa el modelo que elijas, con tu propia clave.",
+    "on": "Usa {model}. Tus preguntas, los datos necesarios y las frases que rellenan un formulario van a {host}.",
+    "readsHost": "Un modelo pequeño en {host} lee las frases que rellenan un formulario. Lo activó quien lleva tu servidor.",
+    "readsServer": "Un modelo pequeño en tu servidor lee las frases que rellenan un formulario. No van a ningún otro sitio.",
+    "where": " Está arriba a la derecha, junto a tu foto.",
+    "setUp": "Configurar",
+    "change": "Cambiar",
+    "setUpIntro": "Elige quién responde. Usas tu propia cuenta y Tupa no se queda con nada.",
+    "provider": "Quién responde",
+    "providers": {
+      "anthropic": "Claude",
+      "openai": "OpenAI",
+      "deepseek": "DeepSeek",
+      "own": "El tuyo"
+    },
+    "key": "Clave de API",
+    "keySaved": "Clave de API (guardada)",
+    "keyOptional": "Clave de API, si hace falta",
+    "needKey": "Escribe tu clave.",
+    "getKey": "Conseguir una clave",
+    "address": "Dirección del modelo",
+    "addressHint": "Para Ollama y programas parecidos. La dirección la abre tu servidor de Tupa, así que debe estar en el mismo ordenador o usar HTTPS. El modelo debe poder usar herramientas.",
+    "needAddress": "Escribe una dirección.",
+    "badAddress": "Usa una dirección en el mismo ordenador que el servidor, o una con HTTPS.",
+    "goesTo": "Tus preguntas, los datos necesarios y las frases que rellenan un formulario se envían a {host}. La clave se cifra en tu servidor y no se vuelve a mostrar.",
+    "bills": " El proveedor cobra cada pregunta a tu cuenta.",
+    "check": "Comprobar y guardar",
+    "checking": "Comprobando",
+    "model": "Modelo",
+    "automatic": "Automático (recomendado)",
+    "eachKind": "Uno por tarea",
+    "chosenByTupa": "Auto ({model})",
+    "tiers": {
+      "quick": {
+        "name": "Rellenar un formulario",
+        "hint": "Lee una frase. Basta el modelo más rápido y barato."
+      },
+      "daily": {
+        "name": "Preguntas del día a día",
+        "hint": "Busca cosas y hace pequeños cambios."
+      },
+      "deep": {
+        "name": "Planes grandes",
+        "hint": "Planea un viaje entero. Más lento y el más caro."
+      }
+    },
+    "noModels": "No se ha encontrado ningún modelo ahí.",
+    "turnOff": "Mantén para quitar",
+    "turnOffHint": "Quita la clave de tu servidor. Tus conversaciones se quedan.",
+    "done": "Listo",
+    "onServer": "Un modelo pequeño en {host} responde, y nadie necesita una clave. Tus preguntas, los datos necesarios y las frases que rellenan un formulario van allí. Lo activó quien lleva tu servidor. Cada día hay una cantidad gratuita.",
+    "ownKey": "Usar mi clave",
+    "ownKeyIntro": "Con tu propia cuenta responde un modelo más potente y el límite de este servidor ya no importa. Tupa no se queda con nada.",
+    "renews": " Vuelve a empezar a las {time}. Con tu propia clave puedes seguir ahora."
+  }
+}

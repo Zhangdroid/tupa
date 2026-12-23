@@ -5,7 +5,7 @@ import { Asks, Mail, type Text } from './kit';
 const en: Text = {
   tab: 'Privacy · Tupa',
   title: ['Your data', '*stays with you.*'],
-  lead: 'This is our privacy policy. It says *where your data is kept*, and *every service that is asked for something*, with exactly what it gets.',
+  lead: 'This is our privacy policy. It says *where your data is kept*, and *every outside service* that Tupa uses, with exactly what each one gets.',
   since: 'In effect since December 23, 2026',
   brief: {
     title: 'In short',

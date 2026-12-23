@@ -3,7 +3,7 @@ import { useTranslations } from '@tupa/app-web/i18n';
 import type { ReactNode } from 'react';
 import { useFormats } from '../app/format';
 import { mapLinks } from '../core/maps';
-import type { Stop, TripView } from '../core/model';
+import { expenseOf, type Stop, type TripView } from '../core/model';
 import { Destinations, Sight } from '../plan/sight';
 
 /** Everything about one plan, to read on the way: when, where, how to get there and the booking. */
@@ -48,7 +48,13 @@ export function StopSheet({
             footer: (
               <div className="stop-actions">
                 <Button onClick={onAddCost}>
-                  {t(details.price ? 'stop.addPrice' : 'stop.addCost')}
+                  {t(
+                    expenseOf(trip, stop)
+                      ? 'stop.seeExpense'
+                      : details.price
+                        ? 'stop.addPrice'
+                        : 'stop.addCost',
+                  )}
                 </Button>
                 <Button onClick={onEdit}>{t('common.edit')}</Button>
               </div>

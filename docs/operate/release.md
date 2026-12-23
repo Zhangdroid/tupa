@@ -2,12 +2,12 @@
 
 A push to `main` releases itself. Nobody has to deploy anything, and the repository holds no key.
 
-1. The workflow [Report](../../.github/workflows/report.yml) runs every check. When one fails, nothing is released. A film that failed holds nothing up.
+1. The workflow [Report](../../.github/workflows/report.yml) runs [every check that the push can break](../build/repository.md#check-a-change). When one fails, nothing is released, and the next push has to pass it too. A film that failed holds nothing up.
 2. When they pass, it moves the branch `live` ahead to that commit. Never push to `live` yourself.
 3. Cloudflare watches `live`, builds it and runs [release.mjs](../../scripts/release.mjs). For each site it compares the commit that is live with the new one, and deploys only what changed. A site that someone brought to a newer commit by hand stays as it is.
 4. It opens the site and looks at a few pages. If one is wrong after two minutes, the version before comes back and the build fails.
 
-This takes about 20 minutes. While a run is under way, only the newest commit waits for the next.
+This takes about 10 minutes for a change of the server and 25 for one of all apps. While a run is under way, only the newest commit waits for the next.
 
 | Site             | Worker           | Goes out                                                         |
 | ---------------- | ---------------- | ---------------------------------------------------------------- |
@@ -41,9 +41,10 @@ App Review signs in at review.tupa.one. It is a usual server, not a sandbox, bec
 ```sh
 node scripts/review.mjs deploy    # the first time: creates what is missing, then deploys
 node scripts/review.mjs trips     # makes the accounts that are missing and renews the example trips
+node scripts/review.mjs home      # the same for the main app, with photos, files and notes
 ```
 
-Run `trips` again shortly before a submission. One trip is then under way for the next seven days and one is coming up. The email and password of the reviewer are in `~/.tupa/review.json` on that computer, and never in the repository.
+Run `trips` again shortly before a submission. One trip is then under way for the next seven days and one is coming up. The email and password of the reviewer are in `~/.tupa/review.json` on that computer, and never in the repository. The main app has a reviewer of its own in `~/.tupa/review-home.json`, so preparing one review never touches the other. `trips` replaces trips that a reviewer may be looking at: do not run it for an app that is in review.
 
 ## Go back
 

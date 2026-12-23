@@ -39,7 +39,8 @@ extension Messages {
         if character == " " || character == "\n" {
           end()
           close(space: true)
-        } else if character.standsAlone {
+        } else if character.standsAlone, run.last != "\u{a0}" {
+          // After a no-break space it stays with what stands before, such as a number.
           end()
           // Chinese and Japanese have no spaces. A line can end anywhere but before a mark.
           if let last = words.indices.last, !words[last].space { words[last].breaks = true }

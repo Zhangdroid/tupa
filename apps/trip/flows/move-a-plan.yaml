@@ -40,6 +40,27 @@ name: Take a plan off its day, back to the ideas
     text: .*Dinner in Pontocho.*
     label: The day does not have it any more
 - tapOn:
+    text: Undo
+    label: Take it back
+- assertVisible:
+    text: .*Dinner in Pontocho.*
+    label: The dinner is back on its day
+- tapOn:
+    text: .*Dinner in Pontocho.*
+    label: Open it once more
+- tapOn:
+    text: Edit
+    label: Change it again
+- tapOn:
+    text: Day .*
+    label: Choose another day again
+- tapOn:
+    text: Decide later
+    label: No day after all
+- tapOn:
+    text: Save
+    label: Save that
+- tapOn:
     text: Ideas.*
     label: Look at the ideas
 - assertVisible:

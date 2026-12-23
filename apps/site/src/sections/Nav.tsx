@@ -1,22 +1,22 @@
 import { Dock } from '@tupa/controls';
+import { Berth, Logo } from '@tupa/controls/site';
 import type { MouseEvent } from 'react';
 import { homeHref, logoHref, pageHref, SOURCE } from '../address';
 import { useCopy } from '../content';
 import { GitHub } from './Logos';
 
 /**
- * The places of the whole website, on every page the same. These five are
- * enough: a new app goes
- * under Apps, a policy or a way to get help into the footer. See "The navigation" in README.md.
+ * The places of the whole website, on every page the same. These five are enough: a new app goes
+ * into the list behind Apps, a policy or a way to get help into the footer. See "The navigation" in README.md.
  */
 const PLACES = ['product', 'apps', 'start', 'docs', 'github'] as const;
 export type Place = (typeof PLACES)[number];
 /** The places that are parts of the home page. */
-export type HomePlace = Exclude<Place, 'docs' | 'github'>;
+export type HomePlace = Exclude<Place, 'apps' | 'docs' | 'github'>;
 
 const HREF = {
   product: () => homeHref(),
-  apps: () => homeHref('apps'),
+  apps: () => pageHref('apps'),
   start: () => homeHref('start'),
   docs: () => pageHref('docs'),
   github: () => SOURCE,
@@ -43,7 +43,7 @@ export const Nav = ({
     ),
   };
   const open = (place: Place) => {
-    if (onOpen && place !== 'docs' && place !== 'github') onOpen(place);
+    if (onOpen && place !== 'apps' && place !== 'docs' && place !== 'github') onOpen(place);
     else location.assign(HREF[place]());
   };
   const onLogo = (event: MouseEvent) => {
@@ -60,15 +60,11 @@ export const Nav = ({
           href: HREF[place](),
         }))}
         value={value}
-        brand={<span className="berth" />}
+        brand={<Berth />}
         onValueChange={open}
         labels={{ navigation: nav.label, add: '', close: hero.close, undo: '' }}
       />
-      {/* It starts in the corner and moves into the navigation when the scroll goes inside. */}
-      <a className="logo" href={homeHref()} aria-label="Tupa" onClick={onLogo}>
-        <img src={logoHref()} alt="" width="40" height="40" />
-        <span>Tupa</span>
-      </a>
+      <Logo href={homeHref()} src={logoHref()} onClick={onLogo} />
     </>
   );
 };

@@ -1,6 +1,7 @@
 // Goes from page to page on the built developer site. The logo, the toolbar and the menu at the side
 // have to stay: the same elements, never pale, never moved. Only the content may fade, and it has to
-// be whole again at the end.
+// be whole again at the end. Then everything that folds or switches inside a page: it has to go both ways,
+// and its height has to move, not jump.
 //
 //   pnpm --filter @tupa/dev-site build && node scripts/verify/dev-pages.mjs
 import { existsSync, readFileSync } from 'node:fs';
@@ -54,6 +55,8 @@ const STEPS = [
   [side('/api/records/create-a-record'), '/api/records/create-a-record', '.side'],
   [side('/api/sync'), '/api/sync', '.side'],
   [side('/types'), '/types', '.side'],
+  [side('/tools'), '/tools', '.side'],
+  [side('/tools/get_context'), '/tools/get_context', '.side'],
   [dock('guides'), '/guides'],
   ['.board a', undefined, '.side'],
   [dock('quality'), '/quality'],
@@ -173,10 +176,76 @@ await settle();
 if (!page.url().endsWith('/create-a-record') || !(await page.evaluate(isWhole)))
   problems.push('Two quick presses leave the page pale or elsewhere.');
 
+// A tool had a place on one page before it got its own.
+await page.goto(`${origin}/tools#create_note`);
+await page
+  .waitForURL('**/tools/create_note', { timeout: 20_000 })
+  .catch(() => problems.push('/tools#create_note does not lead to the page of the tool.'));
+
+/** Presses something and notes the height of an element in every frame until it rests. */
+const heights = (press, box) =>
+  page.evaluate(
+    async ([press, box]) => {
+      const seen = [];
+      const height = () => Math.round(document.querySelector(box).getBoundingClientRect().height);
+      seen.push(height());
+      document.querySelector(press).click();
+      for (let still = 0; still < 40;) {
+        await new Promise(requestAnimationFrame);
+        still = height() === seen.at(-1) ? still + 1 : 0;
+        if (!still) seen.push(height());
+      }
+      return seen;
+    },
+    [press, box],
+  );
+const moves = (what, seen) => {
+  if (seen.length < 4) problems.push(`${what}: the height jumps (${seen.join(', ')})`);
+};
+await page.goto(`${origin}/api/records/create-a-record`);
+await page.waitForSelector('.answer .fold');
+await settle();
+const wordsOfAnswer = () => page.locator('.answer pre').textContent();
+const open = await wordsOfAnswer();
+const folds = await page.locator('.answer .fold').count();
+for (let at = 0; at < folds; at++) {
+  const fold = page.locator('.answer .fold').nth(at);
+  await fold.click();
+  if ((await wordsOfAnswer()) === open)
+    problems.push(`Part ${at + 1} of the answer does not fold.`);
+  await fold.click();
+  if ((await wordsOfAnswer()) !== open) problems.push(`Part ${at + 1} of the answer stays folded.`);
+}
+moves('Folding an answer', await heights('.answer .fold', '.answer .t-grow'));
+moves('Unfolding an answer', await heights('.answer .fold', '.answer .t-grow'));
+
+await page.goto(origin);
+await page.waitForSelector('.try .console');
+await settle();
+const tab = (at) => `.try > div:first-child .t-segmented > :nth-child(${at} of label, button)`;
+moves('Another example', await heights(tab(3), '.try .console > .t-card'));
+moves('The first example again', await heights(tab(1), '.try .console > .t-card'));
+
+// The logo moves into the navigation as on tupa.one.
+await page.evaluate(() => scrollTo(0, 900));
+await page
+  .waitForFunction(
+    () => {
+      const logo = document.querySelector('.logo img').getBoundingClientRect();
+      const dock = document.querySelector('.t-dock-nav').getBoundingClientRect();
+      return logo.left > dock.left - 60 && logo.right < dock.right;
+    },
+    undefined,
+    { timeout: 20_000, polling: 100 },
+  )
+  .catch(() => problems.push('The logo does not move into the navigation.'));
+
 await browser.close();
 server.close();
 if (problems.length) {
   console.error(problems.join('\n'));
   process.exit(1);
 }
-console.log(`${STEPS.length} changes of page. The logo, the toolbar and the menus stayed.`);
+console.log(
+  `${STEPS.length} changes of page. The logo, the toolbar and the menus stayed, and every part unfolds again.`,
+);

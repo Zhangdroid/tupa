@@ -3,7 +3,9 @@ import { z } from 'zod';
 import type { CloudApp } from '../api/types';
 import { thumbnailLimit } from '@tupa/schemas/thumbnails';
 import { appAttachment } from '../apps/attachments';
+import { recheckPrincipal } from '../auth/credentials';
 import { encode, photoResponse, photoType } from '../auth/profile';
+import { sharedGuard, recheckShared } from '../sharing/members';
 import { quotaOfZone } from './quota';
 import { maxBytes, streamLimit, partSize } from './limits';
 
@@ -187,8 +189,20 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
     }),
   );
 
-  async function readAsset(zone: string, hash: string, request: Request) {
-    const asset = await findAsset(zone, hash);
+  // Integrity verification may take longer than the remaining life of a grant.
+  // Close any open file handle before returning the authorization failure.
+  async function release(response: Response, check: () => Promise<unknown>) {
+    try {
+      await check();
+      return response;
+    } catch (error) {
+      await response.body?.cancel().catch(() => {});
+      throw error;
+    }
+  }
+
+  async function readAsset(zone: string, hash: string, request: Request, known?: Asset) {
+    const asset = known ?? (await findAsset(zone, hash));
     requireThat(asset, 404, 'asset_not_found');
     const { size } = asset;
     const etag = '"sha256-' + hash + '"';
@@ -501,13 +515,10 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
     const receipt = p.app && appAttachment(db, p, hash);
     await receipt?.readable();
     const response = await readAsset(p.zoneId, hash, c.req.raw);
-    try {
-      await receipt?.readable();
-      return response;
-    } catch (error) {
-      await response.body?.cancel();
-      throw error;
-    }
+    if (receipt) return release(response, () => receipt.readable());
+    // Shared zones are checked at release by the membership middleware.
+    if (p.guest) return response;
+    return release(response, () => recheckPrincipal(platform, p));
   });
 
   app.put('/v1/assets/:hash', async (c) => {
@@ -515,12 +526,14 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
     const zone = p.zoneId;
     const hash = parseHash(c.req.param('hash'));
     const receipt = p.app && appAttachment(db, p, hash);
+    const member = p.member && sharedGuard(p);
     await receipt?.check();
     const body = await readBytes(c.req.raw, maxBytes);
     requireThat((await digest(body)) === hash, 422, 'hash_mismatch');
     if (!receipt) await cleanup(zone);
     const asset = await findAsset(zone, hash);
     if (asset) {
+      if (member) await recheckShared(platform, p, true);
       await receipt?.remember();
       return c.json({ hash, size: asset.size }, receipt ? 201 : 200);
     }
@@ -544,7 +557,7 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
           `INSERT INTO blobs(zone, hash, size, created, storage_key)
          SELECT zones.id, ?, ?, ?, ? ${owner} ${withinQuota}
            AND EXISTS (SELECT 1 FROM asset_objects WHERE key = ? AND expires > ?)
-           AND ${receipt?.guard ?? '1'}
+           AND ${member?.[0] ?? receipt?.guard ?? '1'}
          ON CONFLICT(zone, hash) DO NOTHING`,
           hash,
           body.byteLength,
@@ -557,8 +570,9 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
           quota,
           key,
           now,
-          ...(receipt?.args ?? []),
+          ...(member?.slice(1) ?? receipt?.args ?? []),
         );
+        if (member) await recheckShared(platform, p, true);
         await receipt?.check();
         requireThat(await findAsset(zone, hash), 413, 'quota_exceeded');
         if (receipt) await receipt.remember();
@@ -614,19 +628,28 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
   });
 
   app.post('/v1/assets/:hash/downloads', async (c) => {
-    const zone = c.get('principal').zoneId;
+    const p = c.get('principal');
+    const zone = p.zoneId;
     const hash = parseHash(c.req.param('hash'));
     const token = random();
     const now = Date.now();
     const expires = now + downloadLifetime;
     await db.run('DELETE FROM downloads WHERE zone = ? AND expires <= ?', zone, now);
     const inserted = await db.run(
-      'INSERT INTO downloads(token, zone, hash, expires) SELECT ?, zone, hash, ? FROM blobs WHERE zone = ? AND hash = ?',
+      `INSERT INTO downloads(token, zone, hash, expires)
+       SELECT ?, b.zone, b.hash, ? FROM blobs b JOIN zones z ON z.id=b.zone
+       JOIN spaces s ON s.id=z.space JOIN users u ON u.id=s.owner JOIN sessions a ON a.user=u.id
+       WHERE b.zone=? AND b.hash=? AND u.deleting=0 AND a.token=? AND a.user=?
+         AND a.scope IN ('session','write') AND (a.zone IS NULL OR a.zone=b.zone)
+         AND min(a.expires,a.until_ms)>unixepoch('subsec')*1000`,
       await digest(token),
       expires,
       zone,
       hash,
+      p.token,
+      p.user,
     );
+    if (!inserted) await recheckPrincipal(platform, p);
     requireThat(inserted, 404, 'asset_not_found');
     return c.json({ url: `/download/${token}`, expiresAt: new Date(expires).toISOString() }, 201);
   });
@@ -634,12 +657,20 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
   app.get('/download/:token', async (c) => {
     const token = c.req.param('token');
     requireThat(hashInput.safeParse(token).success, 404, 'download_not_found');
-    const [download] = await db.all<{ zone: string; hash: string }>(
-      'SELECT zone, hash FROM downloads WHERE token = ? AND expires > ?',
-      await digest(token),
-      Date.now(),
-    );
-    requireThat(download, 404, 'download_not_found');
-    return readAsset(download.zone, download.hash, c.req.raw);
+    const key = await digest(token);
+    const current = async () => {
+      const [asset] = await db.all<Asset & { zone: string }>(
+        `SELECT b.zone,b.hash,b.size,b.storage_key FROM downloads d
+         JOIN blobs b ON b.zone=d.zone AND b.hash=d.hash
+         JOIN zones z ON z.id=d.zone JOIN spaces s ON s.id=z.space JOIN users u ON u.id=s.owner
+         WHERE d.token=? AND d.expires>unixepoch('subsec')*1000 AND u.deleting=0`,
+        key,
+      );
+      requireThat(asset, 404, 'download_not_found');
+      return asset;
+    };
+    const asset = await current();
+    const response = await readAsset(asset.zone, asset.hash, c.req.raw, asset);
+    return release(response, current);
   });
 }

@@ -1,6 +1,5 @@
 ---
-name: Make your own app
-short: Make an app
+name: Make an app
 title: Your app, | on *the same foundation*
 lead: Sign-in, sync, offline, settings and design *are done*. You bring *the idea*.
 thing: computer
@@ -44,7 +43,7 @@ An app describes its records in a small file. The server needs no change and no 
 
 Apps in the folder `apps` are part of your Tupa. The next time you start or [update](docs:backup#update) the server, the app is on its start page.
 
-## Go on {#more}
+## Read more {#more}
 
 - [Make a new app](repo:docs/build/new-app.md), all ten steps
 - [Give an app its own record types](repo:docs/build/app-data.md)

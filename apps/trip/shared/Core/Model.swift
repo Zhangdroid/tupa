@@ -298,6 +298,59 @@ public struct Idea: Hashable, Sendable, Identifiable {
   public var latitude: Double? = nil
   public var longitude: Double? = nil
   public var address: String? = nil
+  /// What a plan has and the fields above don't, such as a booking. It waits for a day.
+  public var planned: Planned? = nil
+}
+
+/// Everything that an idea knows for the day it becomes a plan.
+public struct Planned: Hashable, Sendable {
+  public var place: String?
+  public var notes: String?
+  public var time: String?
+  public var endTime: String?
+  public var details = StopDetails()
+  var timeZone: String?
+  var endTimeZone: String?
+
+  init() {}
+  /// `notes` is what the idea says now. An app that doesn't know these fields may have changed it, and
+  /// then its words count.
+  init?(_ payload: Payload?, notes said: String?) {
+    guard let payload else { return nil }
+    (place, notes) = (payload["place"]?.string, payload["notes"]?.string)
+    if Self.words(place, notes) != said { (place, notes) = (nil, said) }
+    (time, endTime) = (payload["time"]?.string, payload["endTime"]?.string)
+    (timeZone, endTimeZone) = (payload["timeZone"]?.string, payload["endTimeZone"]?.string)
+    details = StopDetails(payload)
+  }
+  init(_ stop: Stop) {
+    (place, notes, details) = (stop.place, stop.notes, stop.details)
+    time = stop.anytime ? nil : stop.start.clock(in: stop.timeZone)
+    endTime = stop.end?.clock(in: stop.endTimeZone)
+    (timeZone, endTimeZone) = (stop.timeZone.identifier, stop.endTimeZone.identifier)
+  }
+
+  /// The place and the notes in the one field that every app shows for an idea.
+  static func words(_ place: String?, _ notes: String?) -> String? {
+    let words = [place, notes].map {
+      ($0 ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }.filter { !$0.isEmpty }.joined(separator: "\n")
+    return words.isEmpty ? nil : words
+  }
+
+  /// Nothing where the fields of the idea itself say everything.
+  var payload: JSON? {
+    var kept = details.payload.compactMapValues(\.self)
+    let plain = Set(["address", "latitude", "longitude"])
+    (kept["time"], kept["endTime"]) = (time.map(JSON.string), endTime.map(JSON.string))
+    if kept.keys.allSatisfy(plain.contains) { return nil }
+    let place = Self.words(place, nil)
+    let notes = Self.words(nil, notes)
+    (kept["place"], kept["notes"]) = (place.map(JSON.string), notes.map(JSON.string))
+    kept["timeZone"] = timeZone.map(JSON.string)
+    kept["endTimeZone"] = endTimeZone.map(JSON.string)
+    return .object(kept)
+  }
 }
 
 public struct TripTask: Hashable, Sendable, Identifiable {
@@ -311,6 +364,20 @@ public struct Expense: Hashable, Sendable, Identifiable {
   public let purchase: Purchase
   /// A payment for it was recorded. The server then refuses any change to it.
   public let locked: Bool
+}
+
+extension TripPlan {
+  /// The expense for the price of a plan, so that nobody adds it twice.
+  public func expense(of stop: Stop) -> Expense? {
+    func name(_ title: String?) -> String {
+      (title ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+    guard let price = stop.details.price else { return nil }
+    return expenses.first {
+      $0.purchase.totalMinor == price.minor && $0.purchase.currency == price.currency
+        && name($0.purchase.title) == name(stop.title)
+    }
+  }
 }
 
 /// Everything in one trip.
@@ -519,7 +586,8 @@ extension TripPlan {
         kind: StopKind(known: $0.payload["kind"]?.string), notes: $0.payload["notes"]?.string,
         latitude: $0.payload["location"]?["lat"]?.double,
         longitude: $0.payload["location"]?["lng"]?.double,
-        address: $0.payload["address"]?.string)
+        address: $0.payload["address"]?.string,
+        planned: Planned($0.payload["planV1"]?.object, notes: $0.payload["notes"]?.string))
     }
     tasks = of("tupa.task").map {
       TripTask(

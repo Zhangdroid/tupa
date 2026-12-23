@@ -6,7 +6,7 @@ import {
   type AssistantSettings,
 } from '@tupa/schemas/assistant';
 import { bytes, Failure, requireThat, type Platform, type Principal } from '../core/platform';
-import { hosted, hostedModels, ownModels, ProviderError } from './providers';
+import { hosted, hostedModels, ownModels, providerBase, ProviderError } from './providers';
 import { candidates, chosenFrom } from './models';
 import type { Protocol } from './wire';
 
@@ -19,7 +19,8 @@ export interface Choice {
   models: AssistantModelChoice;
   key: string | undefined;
 }
-type Row = Omit<Choice, 'key' | 'models'> & { key: string | null; models: string | null };
+type SavedChoice = Choice & { updated: number };
+type Row = Omit<SavedChoice, 'key' | 'models'> & { key: string | null; models: string | null };
 
 /** Before there were kinds of work, one model did everything. These were chosen by Tupa. */
 const formerDefaults = ['claude-opus-5-6', 'gpt-6.2-sol', 'gpt-6.1-sol', 'deepseek-flash'];
@@ -70,9 +71,12 @@ async function unlock(platform: Platform, user: string, stored: string) {
   }
 }
 
-export async function readChoice(platform: Platform, user: string): Promise<Choice | undefined> {
+export async function readChoice(
+  platform: Platform,
+  user: string,
+): Promise<SavedChoice | undefined> {
   const [row] = await platform.db.all<Row>(
-    'SELECT provider,protocol,endpoint,model,models,key FROM assistant_settings WHERE user=?',
+    'SELECT provider,protocol,endpoint,model,models,key,updated FROM assistant_settings WHERE user=?',
     user,
   );
   if (!row) return;
@@ -84,13 +88,16 @@ export async function readChoice(platform: Platform, user: string): Promise<Choi
   return { ...row, models, key: row.key ? await unlock(platform, user, row.key) : undefined };
 }
 
+const savedBase = (endpoint: string) =>
+  endpoint.replace(/\/(?:api\/chat|v1\/chat\/completions)$/, '');
+
 export const shown = ({ provider, model, models, endpoint, key }: Choice): AssistantSettings => ({
   provider,
   model,
   models,
   hasKey: key !== undefined,
   host: new URL(endpoint).host,
-  ...(provider === 'own' ? { endpoint: endpoint.replace(/(\/api|\/v1)\/.*$/, '') } : {}),
+  ...(provider === 'own' ? { endpoint: savedBase(endpoint) } : {}),
 });
 
 /** A server's own address can reach things on its network, so only its owner may enter one. */
@@ -112,7 +119,7 @@ export async function models(platform: Platform, choice: Choice): Promise<Assist
     requireThat(key, 422, 'key_rejected');
     items = await hostedModels(transport, provider, key).catch(refused);
   } else {
-    const base = endpoint.replace(/(\/api|\/v1)\/.*$/, '');
+    const base = savedBase(endpoint);
     ({ items } = await ownModels(transport, base, key).catch(refused));
   }
   return { items, recommended: chosenFrom({ ...choice, models: {} }, items) };
@@ -130,7 +137,8 @@ export async function saveChoice(platform: Platform, p: Principal, raw: unknown)
     const address = input.endpoint ?? (before?.provider === 'own' && shown(before).endpoint);
     requireThat(address, 422, 'invalid_endpoint');
     // A saved key belongs to the address it was entered for.
-    if (before?.provider === 'own' && shown(before).host === hostOf(address)) key ??= before.key;
+    if (before?.provider === 'own' && shown(before).endpoint === normalizedBase(address))
+      key ??= before.key;
     found = await ownModels(transport, address, key).catch(refused);
   } else {
     if (before?.provider === provider) key ??= before.key;
@@ -160,9 +168,15 @@ export async function saveChoice(platform: Platform, p: Principal, raw: unknown)
       items.includes(name),
     ) ?? last;
   const stored = key ? await lock(platform, p.user, key) : null;
-  await platform.db.run(
+  // A slow model listing must not restore settings removed in another window.
+  const saved = await platform.db.run(
     `INSERT INTO assistant_settings(user,provider,protocol,endpoint,model,models,key,updated)
-     VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(user) DO UPDATE SET provider=excluded.provider,
+     SELECT ?,?,?,?,?,?,?,?
+     WHERE (SELECT updated FROM assistant_settings WHERE user=?) IS ?
+       AND EXISTS(SELECT 1 FROM sessions a JOIN users u ON u.id=a.user
+         WHERE a.token=? AND a.user=? AND a.scope='session' AND u.deleting=0
+         AND min(a.expires,a.until_ms)>unixepoch('subsec')*1000)
+     ON CONFLICT(user) DO UPDATE SET provider=excluded.provider,
        protocol=excluded.protocol,endpoint=excluded.endpoint,model=excluded.model,
        models=excluded.models,key=excluded.key,updated=excluded.updated`,
     p.user,
@@ -172,14 +186,19 @@ export async function saveChoice(platform: Platform, p: Principal, raw: unknown)
     model,
     JSON.stringify(chosen),
     stored,
-    Date.now(),
+    Math.max(Date.now(), (before?.updated ?? 0) + 1),
+    p.user,
+    before?.updated ?? null,
+    p.token,
+    p.user,
   );
+  requireThat(saved, 409, 'settings_changed');
   return shown({ provider, protocol, endpoint, model, models: chosen, key });
 }
 
-const hostOf = (address: string) => {
+const normalizedBase = (address: string) => {
   try {
-    return new URL(address).host;
+    return providerBase(address);
   } catch {
     return undefined;
   }
@@ -187,3 +206,30 @@ const hostOf = (address: string) => {
 
 export const forgetChoice = (platform: Platform, user: string) =>
   platform.db.run('DELETE FROM assistant_settings WHERE user=?', user);
+
+// Recheck before another model request or tool call. An older question can
+// also have been stopped by a new one, or its conversation removed.
+export async function currentChoice(
+  platform: Platform,
+  p: Principal,
+  choice: SavedChoice | undefined,
+  answer?: string,
+) {
+  const [row] = await platform.db.all(
+    `SELECT 1 FROM users u JOIN sessions a ON a.user=u.id
+     LEFT JOIN assistant_settings s ON s.user=u.id
+     WHERE u.id=? AND s.updated IS ? AND s.provider IS ? AND s.endpoint IS ? AND s.model IS ?
+       AND a.token=? AND a.scope='session' AND u.deleting=0
+       AND min(a.expires,a.until_ms)>unixepoch('subsec')*1000
+       AND (? IS NULL OR EXISTS(SELECT 1 FROM assistant_messages WHERE id=? AND state='running'))`,
+    p.user,
+    choice?.updated ?? null,
+    choice?.provider ?? null,
+    choice?.endpoint ?? null,
+    choice?.model ?? null,
+    p.token,
+    answer ?? null,
+    answer ?? null,
+  );
+  return !!row;
+}

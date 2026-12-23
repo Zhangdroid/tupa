@@ -1,2 +1,3 @@
 CFBundleDisplayName = "Sample";
 NSCameraUsageDescription = "Scan the code on your computer to sign in.";
+NSSpeechRecognitionUsageDescription = "What you say becomes text on this iPhone. It is not sent anywhere.";

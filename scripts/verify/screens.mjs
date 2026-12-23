@@ -194,6 +194,13 @@ async function look({ app, locale, photos, colors }) {
     }
   };
   const checkColors = async (where) => {
+    // The first grains of a picture take a few seconds without a graphics card. Until then its place is one
+    // color, which makes a very small file.
+    const slot = page.locator('[data-scene]').first();
+    for (let i = 0; values.pictures && i < 15 && (await slot.count()); i++) {
+      if ((await slot.screenshot({ timeout: 5000 }).catch(() => '')).length > 20_000) break;
+      await page.waitForTimeout(1000);
+    }
     for (const size of sizes.filter(({ name }) => colorSizes.has(name))) {
       await page.setViewportSize(size);
       for (const colorScheme of ['light', 'dark']) {
@@ -241,7 +248,14 @@ async function look({ app, locale, photos, colors }) {
     };
     await open();
     const kind = kindOf(new URL(origin + address));
-    const title = await page.evaluate(() => document.querySelector('h1')?.innerText ?? '');
+    // The records may arrive a moment after the frame, and the title with them.
+    const title = await page
+      .waitForFunction(() => document.querySelector('h1')?.innerText, null, {
+        polling: 100,
+        timeout: 5000,
+      })
+      .then((found) => found.jsonValue())
+      .catch(() => '');
     const name =
       `${app}: ${title.replaceAll('\n', ' ')} ${new URL(origin + address).search}`.trim();
     if (!colors || !visited.has(kind)) await check(name);

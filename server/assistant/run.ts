@@ -5,8 +5,10 @@ import {
   type AssistantPart,
 } from '@tupa/schemas/assistant';
 import { z } from 'zod';
+import { DailyLimit, type SmallModel } from '../ai/small';
 import { digest, Failure, type Platform } from '../core/platform';
 import { authorization, ProviderError, send } from './providers';
+import { brief, lean } from './brief';
 import type { Choice } from './settings';
 import { wires, WireError, type Item, type WireResult, type WireTool } from './wire';
 
@@ -40,6 +42,22 @@ Writing. Answer in the language of the person's last message. Be brief and concr
 Each question starts with a context block that the app adds. It tells the time and what is open on the screen, so "this trip" means what is open.`;
 
 const maximumSteps = 16;
+
+/**
+ * Without these words a small model says that everything is done, and later changes something else
+ * that it finds in the saved records.
+ */
+const notSaved = (id: string) =>
+  `Prepared as ${id}, but NOT saved. The person now sees every change on a card with a button. Write it like this, in their language: "Prepared: dinner at 8 pm. Save it on the card if it is right." Never write that something was added, changed or updated. Nothing in it exists yet, so change cannot reach it. If they want it different, propose all of it again with the difference and replaces ${id}.`;
+
+const readBefore = '(Read for an earlier question. It may differ by now, so read it again.)';
+/** Earlier questions without what was read for them. It is long, and saving a proposal changes it. */
+const forget = (items: readonly Item[]) =>
+  items.map((item) =>
+    item.role === 'tool' && String(item.content).length > 800
+      ? { ...item, content: readBefore }
+      : item,
+  );
 
 const schemaOf = (tool: Tool): WireTool => {
   const { $schema: _, ...schema } = z.toJSONSchema(tool.input, { io: 'input' }) as Item;
@@ -76,28 +94,58 @@ export interface Outcome {
   replay?: { fingerprint: string; items: Item[] };
 }
 
+/** The model that a person chose, or the one that the server brings along. */
+export type Answerer =
+  | Pick<Choice, 'provider' | 'protocol' | 'endpoint' | 'model' | 'key'>
+  | SmallModel;
+
 /** Lets the model read and propose until it has an answer. */
 export async function run(
   platform: Platform,
-  choice: Choice,
-  tools: readonly Tool[],
+  answerer: Answerer,
+  offered: readonly Tool[],
   question: Question,
   emit: (event: AssistantEvent) => void,
   signal: AbortSignal,
+  current: () => Promise<boolean>,
   onStep: (parts: readonly AssistantPart[]) => Promise<void> = async () => {},
 ): Promise<Outcome> {
-  const { provider, protocol, endpoint, model, key } = choice;
+  const small = 'converse' in answerer ? answerer : undefined;
+  const { provider, protocol, endpoint, model, key } =
+    'converse' in answerer
+      ? {
+          provider: 'server' as const,
+          protocol: 'chat-completions' as const,
+          endpoint: answerer.host,
+          model: answerer.model,
+          key: undefined,
+        }
+      : answerer;
   const wire = wires[protocol];
   const transport = platform.assistantFetch ?? fetch;
-  const own = provider === 'own';
-  // A local model has room for about 16,000 tokens, the others for many times more.
-  const room = own ? { past: 14_000, result: 10_000 } : { past: 400_000, result: 60_000 };
-  const described = tools.map(schemaOf);
+  // A local model has room for about 16,000 tokens, and one with an allowance pays for each of them
+  // again at every step. The others have room for many times more.
+  const room =
+    small || provider === 'own'
+      ? { past: 14_000, result: 10_000 }
+      : { past: 400_000, result: 60_000 };
+  // Another step to look up positions costs a third more, and a small model makes them up. The apps
+  // find most of them by themselves.
+  const tools = small ? offered.filter(({ effect }) => effect !== 'complete') : offered;
+  const described = tools
+    .map(schemaOf)
+    .map((tool) => (small ? { ...tool, schema: brief(tool.schema) } : tool));
   const fingerprint = await digest(JSON.stringify([provider, endpoint, model, system, described]));
 
   // Providers check that their earlier thoughts still follow the same words. So the past is either
   // exactly what they saw, or only what was said.
-  const { past } = question;
+  const past = small
+    ? question.past.map((message) =>
+        message.replay
+          ? { ...message, replay: { ...message.replay, items: forget(message.replay.items) } }
+          : message,
+      )
+    : question.past;
   const exact =
     past.every(({ replay }, index) =>
       past[index]!.role === 'user' ? replay : replay?.fingerprint === fingerprint,
@@ -142,7 +190,14 @@ export async function run(
     try {
       const value = await tool.run(parsed.data as never);
       const id = (value as { changeSet?: { id?: unknown } } | null)?.changeSet?.id;
-      const result = answer(value, true);
+      const result = answer(
+        !small
+          ? value
+          : tool.effect === 'propose' && typeof id === 'string'
+            ? notSaved(id)
+            : lean(value),
+        true,
+      );
       if (tool.effect === 'propose' && typeof id === 'string') show({ type: 'change-set', id });
       if (result.text.length > room.result)
         return answer(
@@ -163,22 +218,27 @@ export async function run(
   try {
     for (let step = 0; step < maximumSteps; step++) {
       signal.throwIfAborted();
-      const response = await send(transport, endpoint, {
-        method: 'POST',
-        headers: authorization(provider, key),
-        body: JSON.stringify(
-          wire.body({
-            model,
-            system,
-            tools: described,
-            items,
-            cache: provider === 'anthropic',
-            plain,
-          }),
-        ),
-        signal,
+      if (!(await current())) return end('stopped');
+      const request = wire.body({
+        model,
+        system,
+        tools: described,
+        items,
+        cache: provider === 'anthropic',
+        plain,
       });
-      const answer = await wire.read(response.body!, (text) => {
+      const body =
+        provider === 'server'
+          ? await small!.converse(request, signal)
+          : (
+              await send(transport, endpoint, {
+                method: 'POST',
+                headers: authorization(provider, key),
+                body: JSON.stringify(request),
+                signal,
+              })
+            ).body!;
+      const answer = await wire.read(body, (text) => {
         show({ type: 'text', text });
         if (Date.now() - saved < 2000) return;
         saved = Date.now();
@@ -197,6 +257,7 @@ export async function run(
       const results: WireResult[] = [];
       for (const wanted of answer.calls) {
         signal.throwIfAborted();
+        if (!(await current())) return end('stopped');
         show({ type: 'tool', name: wanted.name });
         const result = await call(wanted);
         show({ type: 'tool-done', ok: result.ok });
@@ -212,10 +273,11 @@ export async function run(
         signal.reason instanceof DOMException && signal.reason.name === 'TimeoutError';
       return timedOut ? end('failed', 'busy') : end('stopped');
     }
+    if (error instanceof DailyLimit) return end('failed', 'used_up');
     if (error instanceof ProviderError) return end('failed', error.failure);
     if (error instanceof WireError) return end('failed', 'failed');
     // A connection that breaks in the middle of an answer surfaces as a plain error.
-    console.error(JSON.stringify({ event: 'assistant_failed', name: (error as Error)?.name }));
+    console.error(JSON.stringify({ event: 'assistant_failed' }));
     return end('failed', 'failed');
   }
 }

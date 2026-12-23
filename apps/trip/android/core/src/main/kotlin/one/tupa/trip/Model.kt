@@ -2,7 +2,9 @@ package one.tupa.trip
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -19,6 +21,7 @@ import one.tupa.records.number
 import one.tupa.records.text
 import one.tupa.records.tupaJson
 import one.tupa.records.whole
+import one.tupa.time.clock
 import one.tupa.time.day
 import one.tupa.time.dayOf
 import one.tupa.time.daysUntil
@@ -333,7 +336,84 @@ data class Idea(
   val kind: StopKind,
   val notes: String?,
   val point: Point? = null,
+  val address: String? = null,
+  /** What a plan has and the fields above don't, such as a booking. It waits for a day. */
+  val planned: Planned? = null,
 )
+
+/** Everything that an idea knows for the day it becomes a plan. */
+data class Planned(
+  val place: String? = null,
+  val notes: String? = null,
+  val time: LocalTime? = null,
+  val endTime: LocalTime? = null,
+  val details: StopDetails = StopDetails(),
+  val timeZone: ZoneId? = null,
+  val endTimeZone: ZoneId? = null,
+) {
+  /** Null where the fields of the idea itself say everything. */
+  internal val payload: JsonElement?
+    get() {
+      val kept =
+        details.payload.filterValues { it != null } +
+          listOf("time" to clockText(time), "endTime" to clockText(endTime)).filter { it.second != null }
+      if (kept.keys.all { it in setOf("address", "latitude", "longitude") }) return null
+      val words =
+        mapOf(
+          "place" to filled(place),
+          "notes" to filled(notes),
+          "timeZone" to word(timeZone?.id),
+          "endTimeZone" to word(endTimeZone?.id),
+        )
+      return known(kept + words)
+    }
+
+  internal companion object {
+    /**
+     * [said] is what the idea says now. An app that doesn't know these fields may have changed it,
+     * and then its words count.
+     */
+    fun of(payload: Payload, said: String?): Planned {
+      val place = payload["place"].text
+      val notes = payload["notes"].text
+      val same = words(place, notes) == said
+      return Planned(
+        place = place.takeIf { same },
+        notes = if (same) notes else said,
+        time = clockOf(payload["time"].text),
+        endTime = clockOf(payload["endTime"].text),
+        details = StopDetails(payload),
+        timeZone = zoneOf(payload["timeZone"].text),
+        endTimeZone = zoneOf(payload["endTimeZone"].text),
+      )
+    }
+
+    fun of(stop: Stop) =
+      Planned(
+        stop.place,
+        stop.notes,
+        stop.start.clock(stop.timeZone).takeUnless { stop.anytime },
+        stop.end?.clock(stop.endTimeZone),
+        stop.details,
+        stop.timeZone,
+        stop.endTimeZone,
+      )
+
+    /** The place and the notes in the one field that every app shows for an idea. */
+    fun words(place: String?, notes: String?): String? =
+      listOfNotNull(place, notes)
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .joinToString("\n")
+        .ifEmpty { null }
+
+    private fun clockOf(text: String?) =
+      text?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
+
+    private fun clockText(time: LocalTime?) =
+      word(time?.truncatedTo(ChronoUnit.MINUTES)?.toString())
+  }
+}
 
 data class TripTask(val id: String, val title: String, val done: Boolean)
 
@@ -544,7 +624,9 @@ data class TripPlan(
               it.payload["name"].text.orEmpty(),
               kind,
               it.payload["notes"].text,
-              pointOf(it.payload["latitude"].number, it.payload["longitude"].number),
+              it.payload["location"].fields?.let { at -> pointOf(at["lat"].number, at["lng"].number) },
+              it.payload["address"].text,
+              it.payload["planV1"].fields?.let { kept -> Planned.of(kept, it.payload["notes"].text) },
             )
           },
         tasks =
@@ -568,5 +650,15 @@ data class TripPlan(
           },
       )
     }
+  }
+}
+
+/** The expense for the price of a plan, so that nobody adds it twice. */
+fun TripPlan.expenseOf(stop: Stop): Expense? {
+  val price = stop.details.price ?: return null
+  return expenses.find { (_, purchase) ->
+    purchase.totalMinor == price.minor &&
+      purchase.currency == price.currency &&
+      purchase.title.orEmpty().trim().equals(stop.title.trim(), ignoreCase = true)
   }
 }

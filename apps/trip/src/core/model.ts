@@ -46,7 +46,10 @@ export type IdeaRecord = Typed<{
   /** Where it is, when an assistant knew. */
   location?: { lat: number; lng: number };
   address?: string;
+  /** What a plan has and the fields above don't, such as a booking. It waits for a day. */
+  planV1?: Planned;
 }>;
+export type Planned = Partial<ItineraryDetails> & { time?: string; endTime?: string };
 export type PersonRecord = Typed<{
   name: string;
   emoji?: string;
@@ -282,6 +285,31 @@ export function readTrip(
       return !payload.anytime && Date.parse(until ?? payload.start) >= now.getTime();
     }),
   };
+}
+
+/** The place and the notes of a plan, in the one field that every app shows for an idea. */
+export const ideaNotes = (place?: string, notes?: string) =>
+  [place?.trim(), notes?.trim()].filter(Boolean).join('\n');
+
+/** Everything that an idea knows for the day it becomes a plan. */
+export function plannedOf({ payload }: IdeaRecord): Planned | undefined {
+  const { planV1, notes = '' } = payload;
+  if (!planV1 || ideaNotes(planV1.place, planV1.notes) === notes) return planV1;
+  // An app that doesn't know these fields changed the words, so its words count.
+  const { place: _, ...rest } = planV1;
+  return { ...rest, notes };
+}
+
+/** The expense for the price of a plan, so that nobody adds it twice. */
+export function expenseOf(trip: Pick<TripView, 'purchases'>, { record: { payload } }: Stop) {
+  const { price } = payload.itineraryV1;
+  const name = (title = '') => title.trim().toLowerCase();
+  return trip.purchases.find(
+    ({ payload: { purchase } }) =>
+      price?.minor === purchase.totalMinor &&
+      price.currency === purchase.currency &&
+      name(purchase.title) === name(payload.title),
+  );
 }
 
 const anytimeLast = (a: Stop, b: Stop) =>

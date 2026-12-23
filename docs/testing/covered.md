@@ -2,7 +2,7 @@
 
 Each feature of an app and the [flow](flows.md) that plays it. A feature without a flow is not finished. Change this list together with the feature.
 
-Three more checks need no list. `pnpm check:demo` opens every page in the public demo and fails when one is missing there. `pnpm check:buttons` presses every button of the demo once and fails when one does nothing. `pnpm check:flows` fails when an app uses the microphone, the clipboard, sharing, files, the location or notifications and no flow of that app does.
+More checks need no list. `pnpm check:demo` opens every page in the public demo and fails when one is missing there. `pnpm check:buttons` presses every button of the demo once and fails when one does nothing or makes something jump. `pnpm check:app` fails when an app still holds words, samples or the icon of the template. `pnpm check:flows` fails when an app uses the microphone, the clipboard, sharing, files, the location or notifications and no flow of that app does.
 
 ## Trip
 
@@ -30,7 +30,9 @@ Three more checks need no list. `pnpm check:demo` opens every page in the public
 | Open and use it without a connection, find it on another phone later  | offline                |
 | Change the language                                                   | language               |
 | Delete a trip, undo                                                   | delete-a-trip          |
-| Take a plan off its day, back to the ideas                            | move-a-plan            |
+| Take a plan off its day, back to the ideas, undo                      | move-a-plan            |
+| Put the price of a plan into the expenses only once                   | expense-once           |
+| Make a trip longer while the plans keep their days, undo              | make-a-trip-longer     |
 | Move a plan straight to another day                                   | none                   |
 | Change the dates and the people of a trip                             | change-a-trip          |
 | Settle in one currency, type a rate                                   | settle-in-one-currency |
@@ -45,6 +47,8 @@ Three more checks need no list. `pnpm check:demo` opens every page in the public
 | Feature                                                 | Flow                  |
 | ------------------------------------------------------- | --------------------- |
 | Keep photos and papers, notice what is there already    | keep-photos           |
+| Add anything, it sorts itself, give a file another kind | sort-by-itself        |
+| Take back what was just added, and only that            | undo-adding           |
 | Delete, undo, bin, erase for good                       | delete-and-bring-back |
 | See and copy the original record                        | see-what-is-kept      |
 | Set up a new server with a passkey, come back with it   | set-up-a-server       |
@@ -54,6 +58,7 @@ Three more checks need no list. `pnpm check:demo` opens every page in the public
 | Make recovery codes, add a passkey, change the password | ways-to-sign-in       |
 | Show and remove the people on the server                | people-on-the-server  |
 | See how the server is doing, as its administrator       | see-the-server        |
+| Ask the assistant for a plan, save it, take it back     | ask-the-assistant     |
 | End the access of an assistant                          | connect-an-assistant  |
 | See who can open a trip, and end a link                 | end-access            |
 | End the access of a person                              | take-access-back      |

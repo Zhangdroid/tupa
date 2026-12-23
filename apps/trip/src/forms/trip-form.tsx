@@ -24,7 +24,7 @@ import { useMemo, useState } from 'react';
 import { useCurrencies } from '../app/currencies';
 import { useFormats } from '../app/format';
 import { useTripPhoto } from '../app/photo';
-import { createTrip, removeTrip, updateTrip } from '../core/actions';
+import { createTrip, daysMoved, removeTrip, updateTrip } from '../core/actions';
 import type { TripView } from '../core/model';
 import { amountText, parseAmount } from '../core/money';
 import { guessPlace, isZone, zones } from '../core/places';
@@ -144,6 +144,19 @@ export function TripForm({
     setPerson('');
   };
 
+  /** What new dates do to the plans, said before anyone saves them. */
+  const after = { startDay: dates.start, endDay: dates.end || dates.start };
+  const isNew =
+    !!before?.startDay &&
+    !!dates.start &&
+    (after.startDay !== before.startDay || after.endDay !== (before.endDay ?? before.startDay));
+  const hint =
+    isNew && trip?.days.some(({ stops }) => stops.length)
+      ? daysMoved(before, after)
+        ? 'form.moved'
+        : 'form.stayed'
+      : undefined;
+
   const save = async () => {
     const zoneOk = isZone(timeZone);
     if (!zoneOk) setMore(true);
@@ -170,7 +183,8 @@ export function TripForm({
     const names = person.trim() ? [...people, person.trim()] : people;
     if (photo && !isOwn(photo) && photo.id !== kept?.id) offered.use(photo);
     if (trip) {
-      await updateTrip(store, trip, input);
+      const undo = await updateTrip(store, trip, input);
+      if (undo) toast(t('form.newDates'), { onUndo: () => void undo() });
       if (names.length)
         await store.write(
           trip.zoneId,
@@ -265,9 +279,7 @@ export function TripForm({
         clearLabel={t('form.noDates')}
         summary={(from, to) => t('form.nights', { count: daysBetween(from, to) })}
       />
-      {trip?.details.startDay && dates.start && dates.start !== trip.details.startDay && (
-        <p className="hint">{t('form.moved')}</p>
-      )}
+      {hint && <p className="hint">{t(hint)}</p>}
       <PhotoChoice
         label={t('form.photo')}
         photos={photos}

@@ -69,7 +69,7 @@ const messages: AccountMessages = {
   monday: 'Lunes',
   saturday: 'Sábado',
   sunday: 'Domingo',
-  data: 'Tus datos',
+  data: 'Copiar o borrar',
   dataSummary: 'Guardar una copia o borrarlo todo',
   copyOfAll: 'Una copia de todo',
   dataHint: 'Con tus archivos originales, sin cifrar.',

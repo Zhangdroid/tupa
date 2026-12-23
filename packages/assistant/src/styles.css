@@ -6,35 +6,73 @@
 .ts-open:active {
   scale: 0.94;
 }
+/* Where the face looks, from -1 to 1. */
+@property --look-x {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --look-y {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
 .ts-face {
   flex: none;
   display: block;
   width: var(--size);
   height: var(--size);
-  fill: var(--t-stone);
-}
-.ts-face g {
-  fill: color-mix(in srgb, var(--t-stone), #000 45%);
-  translate: var(--look-x, 0px) var(--look-y, 0px);
   transition:
-    translate 0.25s var(--t-ease-out),
-    fill 0.6s;
+    --look-x 0.25s var(--t-ease-out),
+    --look-y 0.25s var(--t-ease-out);
 }
-.ts-face[data-lit] g {
-  fill: var(--t-lit);
+/* The light comes from the upper right, as in the pictures. */
+.ts-bright {
+  stop-color: color-mix(in srgb, var(--t-stone), white 20%);
+}
+.ts-stone {
+  stop-color: var(--t-stone);
+}
+.ts-shade {
+  stop-color: color-mix(in srgb, var(--t-stone), black 25%);
+}
+.ts-deep {
+  stop-color: color-mix(in srgb, var(--t-stone), black 72%);
+}
+.ts-lit {
+  stop-color: var(--t-lit);
+}
+.ts-warm {
+  stop-color: color-mix(in srgb, var(--t-lit), var(--t-glow) 40%);
+}
+.ts-glow {
+  stop-color: var(--t-glow);
+}
+.ts-eyes {
+  translate: calc(var(--look-x) * 2.6px) calc(var(--look-y) * 1.8px);
+}
+.ts-lamp {
+  translate: calc(var(--look-x) * 1.7px) calc(var(--look-y) * 1.9px);
+}
+.ts-light {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.ts-face[data-lit] .ts-light {
+  opacity: 1;
 }
 /* The windows close from the top, like blinds. */
-.ts-face g path {
+.ts-pane {
   transform-box: fill-box;
   transform-origin: bottom;
 }
-.ts-face[data-lit] g path {
+.ts-face[data-lit] .ts-pane {
   animation: ts-blink 0.32s 0.7s;
 }
-.ts-open:hover .ts-face g path {
+.ts-open:hover .ts-pane {
   animation: ts-blink-near 0.32s;
 }
-.ts-face[data-busy] g {
+.ts-face[data-busy] {
   animation: ts-look 2.4s var(--t-ease-out) infinite;
 }
 @keyframes ts-arrive {
@@ -56,22 +94,26 @@
 @keyframes ts-look {
   0%,
   100% {
-    translate: -4px 0;
+    --look-x: -1;
+    --look-y: 0;
   }
   25% {
-    translate: -3px -3px;
+    --look-x: -0.7;
+    --look-y: -1;
   }
   50% {
-    translate: 4px -2px;
+    --look-x: 1;
+    --look-y: -0.7;
   }
   75% {
-    translate: 3px 1px;
+    --look-x: 0.7;
+    --look-y: 0.4;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .ts-open,
-  .ts-face g,
-  .ts-face g path {
+  .ts-face,
+  .ts-pane {
     animation: none !important;
     transition: none;
   }

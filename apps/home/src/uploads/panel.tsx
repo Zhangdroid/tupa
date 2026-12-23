@@ -48,7 +48,7 @@ function useDrop(onDrop: (data: DataTransfer) => void) {
 }
 
 /** How far the files are, and what became of those that did not make it. */
-export const UploadPanel = ({ words }: { words: Words }) => {
+export const UploadPanel = ({ words, onBin }: { words: Words; onBin?: () => void }) => {
   const { text } = words;
   const { queue, uploads } = useUploads();
   const isOver = useDrop((data) => {
@@ -56,12 +56,15 @@ export const UploadPanel = ({ words }: { words: Words }) => {
       if (files.length) void queue?.add(files);
     });
   });
-  const { waiting, added, known, failures } = uploads;
+  const { waiting, added, known, fresh, failures } = uploads;
   const wasBusy = useRef(false);
   useEffect(() => {
-    if (wasBusy.current && !waiting && added + known) toast(text.addedToast(added, known));
+    if (wasBusy.current && !waiting && added + known) {
+      const onUndo = () => void queue?.undo(fresh).catch(() => toast(text.notMoved));
+      toast(text.addedToast(added, known), fresh.length ? { onUndo } : {});
+    }
     wasBusy.current = waiting > 0;
-  }, [added, known, text, waiting]);
+  }, [added, fresh, known, queue, text, waiting]);
   return (
     <div className="thd-panel">
       <Grow>
@@ -76,7 +79,12 @@ export const UploadPanel = ({ words }: { words: Words }) => {
                 </div>
               )
             )}
-            {uploads.stopped === 'full' && <Button onClick={queue?.resume}>{text.retry}</Button>}
+            {uploads.stopped === 'full' && (
+              <div className="thd-actions">
+                {onBin && <Button onClick={onBin}>{text.bin}</Button>}
+                <Button onClick={queue?.resume}>{text.retry}</Button>
+              </div>
+            )}
             {failures.length > 0 && (
               <>
                 <h2 className="t-heading" role="alert">
@@ -112,7 +120,7 @@ const Under = ({ uploads, words: { text, bytes, gap } }: { uploads: Uploads; wor
     stopped === 'offline'
       ? [text.waitsOffline(waiting), fragile ? text.stayOpen : text.waitsHint]
       : stopped === 'full'
-        ? [text.isFull, text.fullHint(waiting)]
+        ? [text.isFull, text.fullHint(waiting) + gap + text.binToo]
         : stopped === 'signed-out'
           ? [text.signedOut, text.waitsHint]
           : [

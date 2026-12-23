@@ -1,69 +1,75 @@
 import { repository } from '../built';
 import { useCopy } from '../content';
+import { usePlatform } from '../platform';
+import { newest, type Platform, type Summary } from '../report';
 import { fileOf, useRuns } from '../data';
-import { newest, type Summary } from '../report';
-import { Mark, Page, Waiting } from './kit';
+import { Mark, Page, Platforms, Waiting } from './kit';
 
-const lastOf = (runs: Summary[], id: string) => {
-  const run = newest(runs, ({ flows }) => flows.some((flow) => flow.id === id));
-  const flow = run?.flows.find((one) => one.id === id);
+export const lastOf = (runs: Summary[], id: string, platform: Platform) => {
+  const is = (flow: Summary['flows'][number]) => flow.id === id && flow.platform === platform;
+  const run = newest(runs, ({ flows }) => flows.some(is));
+  const flow = run?.flows.find(is);
   return run && flow ? { ...flow, cover: fileOf(run.id, flow.cover) } : undefined;
 };
 
 export const Features = () => {
-  const { features: words, quality } = useCopy();
+  const { features: words, quality, platforms } = useCopy();
+  const platform = usePlatform();
   const runs = useRuns();
   return (
     <Page title={words.title} lead={words.lead} tab={quality.features}>
+      <div className="choices">
+        <Platforms />
+      </div>
       {!runs && <Waiting of={runs} />}
       {runs &&
-        repository.features.map(({ app, features }) => {
+        repository.features.map(({ app, features, platforms: has }) => {
+          if (!has.includes(platform))
+            return (
+              <section key={app} className="part">
+                <h2 className="t-heading">{app}</h2>
+                <p className="none">{platforms.noApp(app, platform)}</p>
+              </section>
+            );
           const rows = features.map((feature) => ({
             ...feature,
-            flows: feature.flows.map((id) => ({ id, last: lastOf(runs, id) })),
+            films: feature.flows.flatMap((id) => {
+              const last = lastOf(runs, id, platform);
+              return last ? [{ id, last }] : [];
+            }),
           }));
-          const filmed = rows.filter(({ flows }) => flows.some(({ last }) => last)).length;
+          const open = rows.filter(({ films }) => !films.length);
           return (
             <section key={app} className="part">
               <header className="named">
                 <h2 className="t-heading">{app}</h2>
-                <p>{words.count(filmed, features.length)}</p>
+                <p>{words.count(features.length - open.length, features.length)}</p>
               </header>
               <ul className="board films">
-                {rows.map(({ name, flows }) =>
-                  flows.length ? (
-                    flows.map(({ id, last }) => (
-                      <li key={name + id}>
-                        <a href={`/features/${id}`}>
-                          <span className="cover">
-                            {last && (
-                              <img
-                                src={last.cover}
-                                alt=""
-                                loading="lazy"
-                                width="292"
-                                height="633"
-                              />
-                            )}
-                          </span>
-                          <b>{name}</b>
-                          {last ? (
-                            <Mark is={last.passed ? 'passed' : 'failed'} />
-                          ) : (
-                            <small>{words.without}</small>
-                          )}
-                        </a>
-                      </li>
-                    ))
-                  ) : (
-                    <li key={name} data-open>
-                      <span className="cover" />
-                      <b>{name}</b>
-                      <small>{words.open}</small>
+                {rows.flatMap(({ name, films }) =>
+                  films.map(({ id, last }) => (
+                    <li key={name + id}>
+                      <a href={`/features/${id}`}>
+                        <span className="cover">
+                          <img src={last.cover} alt="" loading="lazy" width="292" height="633" />
+                        </span>
+                        <b>{name}</b>
+                        <Mark is={last.passed ? 'passed' : 'failed'} />
+                      </a>
                     </li>
-                  ),
+                  )),
                 )}
               </ul>
+              {open.length > 0 && (
+                <div className="open">
+                  <h3>{platforms.untested(platform)}</h3>
+                  <ul>
+                    {open.map(({ name }) => (
+                      <li key={name}>{name}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </section>
           );
         })}

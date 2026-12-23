@@ -43,6 +43,7 @@ const WAYS = [
   ['/docs/install', 'apps'],
   ['/docs', 'product'],
   ['/privacy', 'docs'],
+  ['/apps', 'docs'],
   ['/', 'docs'],
   ['/#start', 'docs'],
   ['/#start', 'reload'],

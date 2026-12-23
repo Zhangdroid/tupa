@@ -21,6 +21,7 @@ import one.tupa.app.JoinSheet
 import one.tupa.app.LocalSpeech
 import one.tupa.app.Onboarding
 import one.tupa.app.fillScreen
+import one.tupa.trip.LinkContent
 import one.tupa.trip.addSamples
 
 internal val trip =
@@ -36,8 +37,15 @@ class MainActivity : ComponentActivity() {
   /** The invitation that opened the app. */
   private var joining by mutableStateOf<JoinLink?>(null)
 
+  /** Holds a trip or a part of one, and opened the app. */
+  private var link by mutableStateOf<String?>(null)
+
   private fun open(intent: Intent?) {
     val address = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return
+    if (LinkContent.isLink(address)) {
+      link = address
+      return
+    }
     try {
       joining = JoinLink.read(address)
     } catch (_: AccountProblem) {
@@ -70,7 +78,7 @@ class MainActivity : ComponentActivity() {
           }
         },
       ) {
-        TripScreens(it, entered) { entered = null }
+        TripScreens(it, entered, { entered = null }, link) { link = null }
       }
     }
   }

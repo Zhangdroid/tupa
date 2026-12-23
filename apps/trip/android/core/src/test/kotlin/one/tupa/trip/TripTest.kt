@@ -11,9 +11,12 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import one.tupa.messages.Messages
 import one.tupa.records.JoinedZone
 import one.tupa.records.RecordStore
+import one.tupa.records.Write
 import one.tupa.time.ComputerPatterns
 import one.tupa.time.Days
 import one.tupa.time.clock
@@ -117,6 +120,91 @@ class TripTest {
     assertEquals(time("12:30"), today.single().start.clock(tokyo))
   }
 
+  /** A trip that gets longer leaves its bookings alone, and undo brings the dates back. */
+  @Test
+  fun keepsPlansWhenOneEndMoves() {
+    store.saveStop(trip, lunch)
+    fun save(from: String, to: String) = store.updateTrip(plan, input.copy(details = details(from, to)))
+    save("2027-04-04", "2027-04-07")
+    assertEquals(day("2027-04-06"), plan.next?.day)
+    save("2027-04-03", "2027-04-08")
+    assertEquals(day("2027-04-06"), plan.next?.day)
+    val undo = save("2027-04-10", "2027-04-16")!!
+    assertEquals(day("2027-04-13"), plan.next?.day)
+    undo()
+    assertEquals(day("2027-04-06"), plan.next?.day)
+    assertEquals(day("2027-04-03") to day("2027-04-08"), trip.details.startDay to trip.details.endDay)
+    assertNull(save("2027-04-03", "2027-04-08"))
+  }
+
+  private val booked =
+    StopDetails(confirmation = "KX-88", seat = "12A", price = Price(4_200, "JPY"), latitude = 35.0, longitude = 135.7)
+
+  /** Without a day, a booking waits with everything it knows. */
+  @Test
+  fun keepsABookingWhileItsDayIsOpen() {
+    store.saveStop(
+      trip,
+      lunch.copy(endTime = time("13:30"), place = "Giro Giro", notes = "Window", details = booked),
+    )
+    val stop = plan.next!!
+    val undo = store.shelve(trip, stop, StopInput("Lunch", StopKind.Meal, place = stop.place, notes = stop.notes))
+    val idea = plan.ideas.single()
+    assertEquals("Giro Giro\nWindow", idea.notes)
+    assertEquals(booked to 35.0, idea.planned?.details to idea.point?.latitude)
+    // The form of an idea shows all of it.
+    val form = StopValues.of(plan, "USD", idea = idea)
+    assertEquals(listOf<Any?>("Giro Giro", "Window", time("12:30"), "4200"), listOf(form.place, form.notes, form.time, form.price))
+    val back = store.schedule(trip, idea, day("2027-04-07"))
+    val after = plan.next!!
+    assertEquals(day("2027-04-07"), after.day)
+    assertEquals(time("12:30") to time("13:30"), after.start.clock(tokyo) to after.end?.clock(tokyo))
+    assertEquals(Triple("Giro Giro", "Window", booked), Triple(after.place, after.notes, after.details))
+    back()
+    undo()
+    assertTrue(plan.ideas.isEmpty())
+    assertEquals(day("2027-04-06"), plan.next?.day)
+  }
+
+  @Test
+  fun forgetsWhatSomeoneEmptiedInAnIdea() {
+    val open = lunch.copy(day = null, time = null, details = StopDetails(confirmation = "KX-88"))
+    store.saveStop(trip, open)
+    assertEquals("KX-88", plan.ideas.single().planned?.details?.confirmation)
+    store.saveStop(trip, open.copy(details = StopDetails()), idea = plan.ideas.single())
+    assertNull(plan.ideas.single().planned)
+  }
+
+  @Test
+  fun believesNewerNotesOfAnotherApp() {
+    store.saveStop(trip, lunch.copy(day = null, notes = "Window", details = booked))
+    val notes = JsonObject(mapOf("notes" to JsonPrimitive("Terrace")))
+    store.write(trip.zoneId, listOf(Write.Update(plan.ideas.single().id, notes)))
+    val kept = plan.ideas.single().planned
+    assertEquals("Terrace" to "KX-88", kept?.notes to kept?.details?.confirmation)
+  }
+
+  /** An assistant may know where an idea is. */
+  @Test
+  fun anIdeaTakesItsPlaceToTheDay() {
+    val at = JsonObject(mapOf("lat" to JsonPrimitive(35.0), "lng" to JsonPrimitive(135.7)))
+    val place = mapOf("name" to JsonPrimitive("Tea house"), "address" to JsonPrimitive("1 Lane"), "location" to at)
+    store.write(trip.zoneId, listOf(Write.Create("tupa.place", JsonObject(place))))
+    store.schedule(trip, plan.ideas.single(), day("2027-04-06"))
+    assertEquals(StopDetails("1 Lane", 35.0, 135.7), today.single().details)
+  }
+
+  @Test
+  fun findsTheExpenseOfAPlan() {
+    store.saveStop(trip, lunch.copy(details = booked))
+    val who = trip.people.first().id
+    val cost = ExpenseInput("Lunch", 900, "JPY", lunch.day!!, who, listOf(who))
+    store.saveExpense(trip, cost)
+    assertNull(plan.expenseOf(today.single()))
+    store.saveExpense(trip, cost.copy(title = " lunch", minor = 4_200))
+    assertEquals(4_200L, plan.expenseOf(today.single())?.purchase?.totalMinor)
+  }
+
   /** A plan keeps its hours on another day, and undo brings it back. */
   @Test
   fun movesOnePlan() {
@@ -155,6 +243,8 @@ class TripTest {
     }
     assertNull(parseAmount("9.5", "JPY"))
     assertEquals("0.05", amountText(5, "EUR"))
+    val examples = listOf(null, 1.1, 0.9, 0.0064, 0.0007).map(::exampleAmount)
+    assertEquals(listOf("1", "1", "1", "100", "1000"), examples)
   }
 
   @Test

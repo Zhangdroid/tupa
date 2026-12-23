@@ -1,17 +1,17 @@
-import { Segmented } from '@tupa/controls';
 import { repository } from '../built';
 import { useRef, useState } from 'react';
 import { ago, useCopy, useLang } from '../content';
 import { fileOf, useRun, useRuns } from '../data';
-import { newest, type Summary } from '../report';
+import { newest, type Platform, type Summary } from '../report';
 import { Code } from './code';
-import { Mark, Page, SOURCE, Waiting } from './kit';
+import { usePlatform } from '../platform';
+import { Mark, Page, Platforms, SOURCE, Waiting } from './kit';
 
-const has = (id: string, platform: string) => (run: Summary) =>
+const has = (id: string, platform: Platform) => (run: Summary) =>
   run.flows.some((flow) => flow.id === id && flow.platform === platform);
 
 /** The film, with its steps beside it. A touch on a step goes to that moment. */
-const Film = ({ runId, id, platform }: { runId: string; id: string; platform: string }) => {
+const Film = ({ runId, id, platform }: { runId: string; id: string; platform: Platform }) => {
   const { flow: words } = useCopy();
   const film = useRef<HTMLVideoElement>(null);
   const [now, setNow] = useState(0);
@@ -70,15 +70,7 @@ export const Flow = ({ id }: { id: string }) => {
   const runs = useRuns();
   const source = repository.flows[id];
   const title = source?.name ?? id;
-  const platforms = [
-    ...new Set(
-      runs?.flatMap(({ flows }) =>
-        flows.filter((flow) => flow.id === id).map(({ platform }) => platform),
-      ),
-    ),
-  ].toSorted((a, b) => Number(b === 'Web') - Number(a === 'Web'));
-  const [chosen, setChosen] = useState<string>();
-  const platform = chosen ?? platforms[0] ?? 'Web';
+  const platform = usePlatform();
   const run = runs ? newest(runs, has(id, platform)) : undefined;
   const earlier = (runs ?? []).filter((one) => one.id !== run?.id && has(id, platform)(one));
   return (
@@ -87,20 +79,15 @@ export const Flow = ({ id }: { id: string }) => {
         <a href="/features">{quality.features}</a>
         {run && <span>{words.filmed(ago(lang, run.at))}</span>}
       </p>
-      {platforms.length > 1 && (
-        <Segmented
-          aria-label={words.phone}
-          items={platforms.map((value) => ({ value, label: value }))}
-          value={platform}
-          onValueChange={setChosen}
-        />
-      )}
+      <div className="choices">
+        <Platforms />
+      </div>
       {run ? (
         <Film key={run.id + platform} runId={run.id} id={id} platform={platform} />
       ) : (
-        <Waiting of={runs} none={words.noFilm} />
+        <Waiting of={runs} none={words.noFilm(platform)} />
       )}
-      {source && (
+      {source && platform === 'Web' && (
         <section className="part">
           <h2 className="t-heading">{words.play}</h2>
           <Code language="sh" code={`pnpm check:flows ${id}`} />

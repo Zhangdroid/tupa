@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { demoPerson } from '@tupa/account/demo';
 import { afterAll, beforeAll, expect, test, vi } from 'vite-plus/test';
 import { staged } from './clock';
+import demoHost from '../../../server/runtime/demo';
 import { type Engine, startEngine } from './engine';
 import { fill, signOutAll } from './library';
 import { situations } from './situations';
@@ -39,21 +40,37 @@ const signIn = async (engine: Engine) => {
   const { accessToken } = (await (await post('/v1/auth/login', demoPerson)).json()) as {
     accessToken: string;
   };
-  return async (path: string, body?: object) =>
-    (
-      await engine.request(path, {
-        method: body ? 'POST' : 'GET',
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        ...(body && { body: JSON.stringify(body) }),
-      })
-    ).json() as Promise<never>;
+  const send = (path: string, body?: object, method = body ? 'POST' : 'GET') =>
+    engine.request(path, {
+      method,
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      ...(body && { body: JSON.stringify(body) }),
+    });
+  const get = async (path: string, body?: object) =>
+    (await send(path, body)).json() as Promise<never>;
+  return { get, send };
 };
+
+test('the trip under way is on its second day, also just after midnight there', async () => {
+  // One in the morning in Kyoto.
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-23T16:00:00Z') });
+  try {
+    const { get } = await signIn(await library('en'));
+    const { items } = (await get('/v1/me/records?type=tupa.trip&limit=100')) as {
+      items: { payload: { title: string; tripV1?: { startDay?: string } } }[];
+    };
+    const trip = items.find(({ payload }) => payload.title === 'Seven days in Kyoto');
+    expect(trip?.payload.tripV1?.startDay).toBe('2026-12-23');
+  } finally {
+    vi.useRealTimers();
+  }
+}, 60_000);
 
 test.each(['en', 'zh-Hans'])(
   'the server accepts every example in %s',
   async (locale) => {
     const engine = await library(locale);
-    const get = await signIn(engine);
+    const { get } = await signIn(engine);
     const { zones } = (await get('/v1/me/data')) as {
       zones: { people: { via: string }[]; types: { type: string }[] }[];
     };
@@ -77,3 +94,63 @@ test.each(['en', 'zh-Hans'])(
   },
   30_000,
 );
+
+/*
+ * Anyone may use the public demo as much as they like, so nothing in it may cost its owner money.
+ * Whatever a visitor chooses there, the answers were written in advance.
+ */
+test('no visitor can reach a real model, in any situation and with any provider', async () => {
+  const engine = await library('en');
+  const { send } = await signIn(engine);
+  const outside: string[] = [];
+  const files = globalThis.fetch;
+  vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) => {
+    const address = input instanceof Request ? input.url : String(input);
+    if (/^\w+:/.test(address)) outside.push(address);
+    return files(input, init);
+  });
+  try {
+    for (const { platform } of Object.values(situations)) {
+      // A model that comes with the server would answer without a key, at the expense of its owner.
+      expect(platform).toHaveProperty('assistantFetch');
+      expect([platform.smallModel, platform.models]).toEqual([undefined, undefined]);
+    }
+    const models = new Set(
+      Object.values(situations).flatMap(({ platform }) => platform.assistantFetch ?? []),
+    );
+    for (const assistantFetch of models) {
+      engine.change({ ...engine.platform, assistantFetch });
+      for (const provider of ['anthropic', 'openai', 'deepseek', 'own']) {
+        const place = provider === 'own' ? { endpoint: 'http://localhost:11434' } : {};
+        const key = 'any-key';
+        await send('/v1/assistant/settings', { provider, key, ...place }, 'PUT');
+        const answer = await send('/v1/assistant/questions', { text: 'What do you know?' });
+        const words = [...(await answer.text()).matchAll(/"(?:text|failure)":"([^"]*)"/g)];
+        expect(words.map(([, word]) => word).join('')).toMatch(/written in advance|key_rejected/);
+      }
+    }
+    expect(outside).toEqual([]);
+  } finally {
+    vi.stubGlobal('fetch', files);
+    engine.close();
+  }
+}, 60_000);
+
+test('the host of the demo has files and nothing else', async () => {
+  const config = /const config = \{[\s\S]*?\n\};/.exec(
+    await readFile(new URL('../../../scripts/demo.mjs', import.meta.url), 'utf8'),
+  )![0];
+  // A model, a database, a key or a variable would each need a line of its own here.
+  expect([...config.matchAll(/^ {2}(\w+)/gm)].map(([, name]) => name)).toEqual([
+    'name',
+    'main',
+    'compatibility_date',
+    'workers_dev',
+    'preview_urls',
+    'observability',
+  ]);
+  const WEB = { fetch: async () => new Response(null, { status: 404 }) };
+  const asked = new Request(`${origin}/v1/assistant/questions`, { method: 'POST', body: '{}' });
+  const { status } = await demoHost.fetch(asked, { WEB } as never);
+  expect(status).toBe(404);
+});

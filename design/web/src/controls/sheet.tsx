@@ -29,6 +29,9 @@ export const Sheet = ({ open, onOpenChange, title, children, footer, id }: Sheet
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const holderRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const grabberRef = useRef<HTMLDivElement>(null);
   const progress = useSpring(0, 'morph');
@@ -108,6 +111,9 @@ export const Sheet = ({ open, onOpenChange, title, children, footer, id }: Sheet
     });
     const stopSheet = addSheet({
       element: dialog,
+      body: bodyRef.current!,
+      holder: holderRef.current!,
+      canvas: canvasRef.current!,
       scrim: () => clamp(progress.x) * 0.42,
       glass: () => ({
         ...materials.bar(),
@@ -192,7 +198,12 @@ export const Sheet = ({ open, onOpenChange, title, children, footer, id }: Sheet
         <h2 ref={headingRef} id={titleId}>
           {title}
         </h2>
-        <div className="t-sheet-body">{children}</div>
+        <div ref={bodyRef} className="t-sheet-body">
+          <div ref={holderRef} className="t-sheet-glass" aria-hidden="true">
+            <canvas ref={canvasRef} />
+          </div>
+          <div className="t-sheet-content">{children}</div>
+        </div>
         {footer && <div className="t-sheet-footer">{footer}</div>}
         <div className="t-note" role="status" data-on={noted || undefined} inert={!noted}>
           <span key={note?.at}>{note?.message}</span>

@@ -11,7 +11,7 @@ import { createWall, type Plan } from './renderer';
 export interface WallProps {
   /** How bright each opening is, from 0 to 1, in the order of the `data-opening` elements inside. */
   lamps: readonly number[];
-  /** What lies in each opening. One thing is one light. */
+  /** What lies in each opening. One thing is one small lit window, in even rows from the sill. */
   things?: readonly number[];
   /** The part of `things` that shines, from 0 to 1. The rest stays dim. Without it all of them do. */
   bright?: readonly number[];
@@ -43,7 +43,7 @@ export function Wall({
   things = none,
   bright: given,
   door,
-  rim = 44,
+  rim = 16,
   dark,
   className = '',
   children,

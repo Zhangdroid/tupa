@@ -190,7 +190,7 @@ it('counts members and links that are still open as sharing, before it restores 
   const { db } = platform;
   await db.run("INSERT INTO users(id,email,pass,name,quota,created) VALUES('lin','lin','','',0,0)");
   await db.run(
-    "INSERT INTO zone_members SELECT zone,'lin','view','list',record,id,0 FROM zone_invites",
+    "INSERT INTO zone_members(zone,user,role,app,record,invite,joined) SELECT zone,'lin','view','list',record,id,0 FROM zone_invites",
   );
   await client.revokeInvite(zoneId, invite.id);
   await expect(client.undoChangeSet(draft.id)).rejects.toMatchObject({ status: 409 });

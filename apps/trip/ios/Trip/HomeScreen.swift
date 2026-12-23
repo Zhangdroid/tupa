@@ -133,13 +133,15 @@ struct HomeScreen: View {
 /// The mark of Tupa with the day, and the person. The mark names the page, so no title follows it.
 private struct Mast: View {
   @Environment(Router.self) private var router
+  @Environment(RecordStore.self) private var store
 
   var body: some View {
-    HStack {
+    HStack(spacing: 8) {
       TimelineView(.everyMinute) { clock in
         Brand("Trip", note: formats.longDay(clock.date.day(in: .current)))
       }
       Spacer()
+      AssistantButton(t) { Task { await store.sync() } }
       AccountAvatarButton(t("settings.title")) { router.showsSettings = true }
     }
   }
@@ -319,15 +321,28 @@ private struct Poster: View {
 
   /// How far along the trip is, and what the clock and the sky say there.
   private var chip: some View {
-    // Large text takes a second line, so that the card never grows wider than the page.
+    // Where one line has no room for everything, the time there goes first: the page of the trip has it
+    // too. Only large text takes a second line, so that the card never grows wider than the page.
     ViewThatFits(in: .horizontal) {
       Line(spacing: 10) {
         phase
-        if height != nil { conditions }
+        if height != nil {
+          localTime
+          weather
+        }
+      }
+      Line(spacing: 10) {
+        phase
+        if height != nil { weather }
       }
       VStack(alignment: .leading, spacing: 0) {
         phase
-        if height != nil { Line(spacing: 10) { conditions } }
+        if height != nil {
+          Line(spacing: 10) {
+            localTime
+            weather
+          }
+        }
       }
     }
     .font(tupaFont(14, relativeTo: .footnote))
@@ -336,9 +351,9 @@ private struct Poster: View {
   }
   private var phase: some View {
     Text(trip.phase == .upcoming(days: 0) ? t("common.today") : formats.phase(trip.phase))
-      .fontWeight(.bold)
+      .fontWeight(.bold).lineLimit(1)
   }
-  @ViewBuilder private var conditions: some View {
+  private var localTime: some View {
     TimelineView(.everyMinute) { clock in
       let elsewhere =
         trip.timeZone.secondsFromGMT(for: clock.date)
@@ -347,6 +362,8 @@ private struct Poster: View {
         Text(formats.clock(clock.date.clock(in: trip.timeZone))).monospacedDigit()
       }
     }
+  }
+  private var weather: some View {
     WithWeather(trip: trip) { weather in
       if let now = weather?.now {
         let (emoji, move) = skyOf(now.condition, daylight: now.daylight)
@@ -369,7 +386,13 @@ private struct Poster: View {
             TupaIconView(stop.kind.icon).frame(width: 26, height: 26)
             VStack(alignment: .leading, spacing: 0) {
               TimelineView(.everyMinute) { clock in
-                small(t(stop.start <= clock.date ? "trip.nowOn" : waits) + " · " + when(stop))
+                let isOn = stop.start <= clock.date
+                let state = t(isOn ? "trip.nowOn" : waits)
+                // On a narrow screen the time would stand alone on a second line, so one of the two goes.
+                ViewThatFits(in: .horizontal) {
+                  small(state + " · " + when(stop))
+                  small(isOn ? state : when(stop))
+                }
               }
               Text(stop.title).font(tupaFont(16, .semibold, relativeTo: .callout))
                 .multilineTextAlignment(.leading)

@@ -11,7 +11,7 @@ export const Gate = ({ open }: { open: number }) => {
   const lamps = useMemo(() => [open ? 0.55 + open * 0.45 : 0], [open]);
   return (
     <div className="th-door">
-      <Wall dark={dark} lamps={lamps} door={open} rim={72}>
+      <Wall dark={dark} lamps={lamps} door={open} rim={24}>
         <div data-opening />
       </Wall>
       <Ground light="50%" />

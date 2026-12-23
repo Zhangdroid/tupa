@@ -14,6 +14,8 @@ export interface Uploads {
   added: number;
   /** Files that were on the server before. */
   known: number;
+  /** The records of the added ones, to take exactly those back. */
+  fresh: readonly string[];
   waiting: number;
   bytes: number;
   failures: readonly Failure[];
@@ -29,6 +31,7 @@ export interface Uploads {
 export const noUploads: Uploads = {
   added: 0,
   known: 0,
+  fresh: [],
   waiting: 0,
   bytes: 0,
   failures: [],
@@ -42,7 +45,7 @@ export interface UploadServer {
   /** The largest file that it takes. */
   limit(): Promise<number>;
   /** The record of the same file, also a deleted one. */
-  find(type: string, source: string): Promise<CloudRecord | undefined>;
+  find(source: string): Promise<CloudRecord | undefined>;
   send(file: Blob, hash: string): Promise<void>;
   push(change: Mutation): Promise<void>;
 }
@@ -106,7 +109,11 @@ export function createUploads({
     tries.delete(item.id);
     count(became());
   };
-  const added = () => ({ added: state.added + 1, changes: state.changes + 1 });
+  const added = (record: string) => () => ({
+    added: state.added + 1,
+    fresh: [...state.fresh, record],
+    changes: state.changes + 1,
+  });
   const fail = async (item: Waiting, reason: Reason) => {
     const { id, name } = item;
     if (reason === 'refused') await store.put({ ...item, refused: true }).catch(() => {});
@@ -119,7 +126,7 @@ export function createUploads({
   };
 
   async function send(item: Waiting) {
-    const { id, op, name, file } = item;
+    const { id, op, name, file, folder } = item;
     if (limit === undefined) set({ limit: (limit = await server.limit()) });
     if (file.size > limit) return fail(item, 'large');
     let digest: string;
@@ -133,15 +140,21 @@ export function createUploads({
     const { type, payload } = record;
     // One name for the same bytes, so that a folder can be added again and only the new ones count.
     const source = `upload:${digest}`;
-    const before = await server.find(type, source);
+    const before = await server.find(source);
     if (before && before.id !== id) {
       if (before.deleted) await server.push({ id: before.id, op, deleted: false });
-      return leave(item, before.deleted ? added : () => ({ known: state.known + 1 }));
+      return leave(item, before.deleted ? added(before.id) : () => ({ known: state.known + 1 }));
     }
     await server.send(file, digest);
     await prepare?.(file, digest, type).catch(() => {});
-    await server.push({ id, op, type, source, patch: payload });
-    await leave(item, added);
+    await server.push({
+      id,
+      op,
+      type,
+      source,
+      patch: { ...payload, ...(folder ? { folder } : {}) },
+    });
+    await leave(item, added(id));
   }
 
   const wait = (stopped: 'offline' | 'full' | 'signed-out') => {
@@ -200,7 +213,7 @@ export function createUploads({
 
   /** A round that is over makes room for the count of the next one. */
   const begin = () => {
-    if (!open.size) set({ added: 0, known: 0 });
+    if (!open.size) set({ added: 0, known: 0, fresh: [] });
   };
   const enter = (items: readonly Waiting[]) => {
     for (const item of items) {
@@ -234,13 +247,14 @@ export function createUploads({
       if (waiting.length) begin();
       enter(waiting);
     },
-    async add(files: readonly { name: string; file: Blob }[]) {
+    async add(files: readonly { name: string; file: Blob; folder?: string }[]) {
       begin();
-      const items = files.map(({ name, file }): Waiting => ({
+      const items = files.map(({ name, file, folder }): Waiting => ({
         id: uuid7(),
         op: uuid7(),
         name,
         file,
+        ...(folder ? { folder: folder.slice(0, 1024) } : {}),
       }));
       for (const item of items) unsaved.add(item.id);
       // They count at once. Each one starts as soon as this device has its own copy.
@@ -259,6 +273,14 @@ export function createUploads({
       count();
     },
     resume,
+    /** Puts what a round has added into the bin. What was there before stays. */
+    async undo(records: readonly string[]) {
+      try {
+        for (const id of records) await server.push({ id, op: uuid7(), deleted: true });
+      } finally {
+        set({ changes: state.changes + 1 });
+      }
+    },
     /** Some files are only in the memory of this page. */
     atRisk: () => unsaved.size > 0,
     retry() {

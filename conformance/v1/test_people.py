@@ -70,6 +70,14 @@ class People(Case):
     def test_removal_erases_the_account_and_ends_the_links(self):
         guest, person = self.register("Guest")
         added = guest.in_zone(self.zone).create("tupa.note", {"title": "Map", "content": "Paper"})
+        # Identical bytes belong to two independent accounts. Only the
+        # departing person's copies and links should disappear.
+        photo = b"shared photo fixture"
+        path = "assets/" + hashlib.sha256(photo).hexdigest()
+        guest.call("PUT", path, photo, 201)
+        self.api.call("PUT", path, photo, 201)
+        link = guest.post(path + "/downloads", {}, 201)["url"]
+        self.assertEqual(self.public.get(link), photo)
         self.remove(person, 401, "wrong " + PASSWORD)
         self.remove(self.owner.get("me")["id"], 403)
         self.remove(hashlib.sha256(b"nobody").hexdigest(), 404)
@@ -78,9 +86,19 @@ class People(Case):
         guest.delete("zones/" + self.zone + "/members/" + person)
         self.remove(person)
         self.assertNotIn(person, self.listed())
+        self.public.get(link, 404)
+        self.assertEqual(self.api.get(path), photo)
         guest.get("me", 401)
         self.public.post("auth/login", {
             "email": "guest." + self.zone + "@example.test", "password": PASSWORD}, 401)
         self.register("Guest", 404)
         self.assertEqual(self.api.get("records/" + added["id"])["payload"], added["payload"])
         self.remove(person, 404)
+
+    def test_custom_header_uses_only_text_labels(self):
+        record = self.api.create("example.library.list", {"title": 42, "name": "Library"})
+        invite = self.owner.post("zones/" + self.zone + "/invites", {
+            "label": "Library", "app": "library", "recordId": record["id"]}, 201)
+        self.other.post("join", {"secret": invite["link"].split("/join#")[1]})
+        person = self.listed()[self.other.get("me")["id"]]
+        self.assertIn((self.zone, "Library"), [(z["id"], z["title"]) for z in person["zones"]])

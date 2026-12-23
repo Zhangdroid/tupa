@@ -1,7 +1,7 @@
 ---
 name: Trip
 title: Every *trip*, | from idea *to last bill*
-lead: Plan *each day*, keep the maybes, and split *what you spend*. It works offline too.
+lead: Plan *each day*, collect ideas, and split *what you spend*. It works offline too.
 thing: suitcase
 about: Plan days, keep ideas and split costs
 ---

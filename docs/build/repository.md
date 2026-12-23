@@ -54,7 +54,7 @@ The `compose*.yaml` files and the `Dockerfile` run the service in a container. [
 
 ## Check a change
 
-Run this before every push. GitHub does the same on its own after each push to `main` and shows the result on [dev.tupa.one](../testing/dev-site.md). A pull request gets the checks that match it from [CI](../../.github/workflows/ci.yml).
+Run this before every push. GitHub does the same after each push to `main`, by the same rules, and shows the result on [dev.tupa.one](../testing/dev-site.md). A pull request gets the checks that match it from [CI](../../.github/workflows/ci.yml).
 
 ```sh
 pnpm verify                  # the checks that match the change
@@ -62,7 +62,22 @@ TUPA_VERIFY_JOBS=2 pnpm verify  # run at most two checks at a time on a busy hos
 pnpm verify --all            # everything, before a release
 ```
 
-It compares the working tree with `origin/main`, so fetch first. Every change gets the format, lint and type check. Changes in `design`, `apps` or `packages` add the frontend tests and builds, and then open [every screen in six sizes](new-app.md#before-you-show-it). Any other change adds the backend checks, except guides. Packages that only the frontend uses are listed in [changes.mjs](../../scripts/verify/changes.mjs) and skip the backend. `--backend` and `--frontend` choose a side.
+It compares the working tree with `origin/main`, so fetch first. Every change gets the format, lint and type check. The rest depends on what the change can break:
+
+| Changed                                                  | Checked                                                                                                         |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `apps/trip/src`                                          | Trip in a browser: tests, [every screen](new-app.md#before-you-show-it), flow and button                        |
+| `apps/trip/android`                                      | Trip for Android. `apps/trip/shared` counts for every platform                                                  |
+| A package or a part of the design                        | Every app and website that is built from it                                                                     |
+| `server`, `conformance` and the scripts for operators    | The backend, the unit tests of apps that start the real server, and each page of the home page and of a new app |
+| `packages/schemas` and `packages/sdk`                    | The backend and every app                                                                                       |
+| A unit test of an app or a package                       | The unit tests there                                                                                            |
+| A guide                                                  | The site for developers, which is made from it                                                                  |
+| The lockfile, shared settings, a file that no rule knows | Everything                                                                                                      |
+
+Each change of an app or of the backend also builds the container, which is what people install.
+
+The rules are in [affected.mjs](../../scripts/verify/affected.mjs), for this command and for GitHub. A new app needs no entry: its folder says what it is, and its `package.json` what it is built from. A new kind of file in another place needs a rule. Until then it starts everything, and `pnpm verify` says so. Rules can miss something, so once a day [everything runs](../testing/dev-site.md). `--backend` and `--frontend` choose a side.
 
 The last lines name the checks that could not run, with the reason. They need Docker, `restic`, `poppler-utils`, Chrome or the full Git history. The installer check uses the last commit, so commit before the final run.
 
@@ -71,6 +86,20 @@ On GitHub the checks run on two computers: `--group pages` opens pages in a brow
 To run one side or everything on GitHub, start CI by hand: Actions, CI, Run workflow. Use it for a release, or when a check that matters could not run locally. Use only standard runners in a workflow. They cost nothing in a public repository, larger ones do.
 
 `pnpm main-status` says whether `main` is sound. When it is not, it names what failed and every commit since everything passed. Whoever pushes looks about half an hour later, and mends or takes back what they broke. Nothing is released before.
+
+## Push to main
+
+The history of `main` is one straight line, in which each commit is one change with a clear message. So bring your own commits on top of it, instead of merging `main` into your branch:
+
+```sh
+git pull --rebase origin main    # your commits move to the top
+pnpm verify                      # they changed, so check again what they affect
+git push origin HEAD:main
+```
+
+When someone else was faster, do the same again. Join small steps into one or two commits before the push, for example with `git reset --soft origin/main` and one new commit. A pull request lands as one commit by itself. What is on `main` stays as it is, so never force a push there.
+
+`pnpm verify` stops at a merge commit. It also switches on a [hook](../../scripts/hooks/pre-push) in your clone, with which Git refuses to push one to `main`.
 
 ## Develop and deploy
 

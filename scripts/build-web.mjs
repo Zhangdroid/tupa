@@ -2,6 +2,7 @@
 // names its path in package.json: "tupa": { "path": "trip", "name": "Trip" }.
 // Optional `names` and `about` hold the name and one sentence for each language.
 // The one without a path answers at the root. `"tupa": false` marks a website that no server serves.
+// With names of folders in apps it builds only these, such as `home trip`.
 // With --demo it builds the public demo into dist/demo instead: the same apps, and a server that runs
 // in the browser of the visitor. See docs/operate/demo.md.
 import { spawnSync } from 'node:child_process';
@@ -19,10 +20,16 @@ import {
 import { join, relative, resolve, sep } from 'node:path';
 
 const demo = process.argv.includes('--demo');
+const chosen = process.argv.slice(2).filter((one) => !one.startsWith('--'));
 const build = String(Date.now());
 const output = resolve(demo ? 'dist/demo' : 'dist/web');
 const apps = readdirSync('apps', { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && existsSync(join('apps', entry.name, 'vite.config.ts')))
+  .filter(
+    (entry) =>
+      entry.isDirectory() &&
+      (!chosen.length || chosen.includes(entry.name)) &&
+      existsSync(join('apps', entry.name, 'vite.config.ts')),
+  )
   .flatMap(({ name }) => {
     const folder = join('apps', name);
     const { tupa } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'));
@@ -78,6 +85,36 @@ const installed = apps
 writeFileSync(join(output, 'apps.json'), JSON.stringify(installed));
 
 if (demo) {
+  // A link to the demo shows a card where people post it. Nobody posts a link to their own server.
+  const origin = process.env.TUPA_ORIGIN ?? 'https://demo.tupa.one';
+  const attribute = (text) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+  for (const { path, name, about } of apps) {
+    const own = `apps/demo/public/preview-${path}.jpg`;
+    const picture = path && existsSync(own) ? `preview-${path}.jpg` : 'preview.jpg';
+    const card = {
+      'og:type': 'website',
+      'og:url': `${origin}/${path ? `${path}/` : ''}`,
+      'og:title': path ? `Tupa ${name}, to try in your browser` : 'Tupa, to try in your browser',
+      'og:description': `${path && about?.en ? about.en : 'Your trips, photos and papers on a server of your own.'} Look around without an account. Everything in this demo is made up.`,
+      'og:image': `${origin}/${picture}`,
+      'og:image:width': '1200',
+      'og:image:height': '630',
+    };
+    const tags = [
+      `<meta name="description" content="${attribute(card['og:description'])}"/>`,
+      ...Object.entries(card).map(
+        ([key, text]) => `<meta property="${key}" content="${attribute(text)}"/>`,
+      ),
+      '<meta name="twitter:card" content="summary_large_image"/>',
+    ].join('');
+    const file = join(output, path ?? '', 'index.html');
+    const page = readFileSync(file, 'utf8');
+    if (!page.includes('</title>')) throw Error(`${file} has no title.`);
+    writeFileSync(
+      file,
+      page.replace('</title>', () => `</title>${tags}`),
+    );
+  }
   // The server of the demo is the service worker of the site.
   const { status } = spawnSync(
     process.execPath,

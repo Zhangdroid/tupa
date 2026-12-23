@@ -1,0 +1,42 @@
+appId: one.tupa.home
+name: Take back what was added by mistake
+tags:
+  - server
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa on your own server
+- tapOn:
+    text: Your data.*
+    label: Open everything you keep
+- addMedia:
+    files:
+      - media/Train ticket.pdf
+    label: Have a ticket at hand
+- tapOn:
+    text: Add files
+    label: Add it
+- assertVisible:
+    text: Train ticket.*
+    label: The ticket is there
+- addMedia:
+    files:
+      - media/Train ticket.pdf
+      - media/Morning walk.jpg
+      - media/Song of the river.mp3
+    label: Have the same ticket and two more things at hand
+- tapOn:
+    text: Add files
+    label: Add all three
+- assertVisible:
+    text: 2 added, 1 was here already
+    label: It knows the ticket
+- tapOn:
+    text: Undo
+    label: That was a mistake
+- assertNotVisible:
+    text: Morning walk.*
+    label: The two new things are gone again
+- assertVisible:
+    text: Train ticket.*
+    label: The ticket from before is still there

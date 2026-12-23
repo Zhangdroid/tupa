@@ -96,7 +96,7 @@
     "removing": "Wird entfernt…"
   },
   "data": {
-    "title": "Deine Daten",
+    "title": "Kopieren oder löschen",
     "summary": "Kopie sichern oder alles löschen",
     "copy": "Eine Kopie von allem",
     "save": "Sichern",
@@ -121,7 +121,7 @@
     "failed": "Das hat nicht geklappt. Prüf die Verbindung zu deinem Server und versuch es noch mal.",
     "retry": "Noch mal versuchen",
     "another": "Neuer Link",
-    "demo": "Die Demo läuft nur in deinem Browser. Niemand sonst kann diesen Link öffnen.",
+    "demo": "Das sind Beispiele. Niemand sonst kann eine Einladung dazu öffnen.",
     "noServer": "Melde dich zuerst bei deinem Server an. Dann genügt ein Link zum Einladen."
   },
   "join": {

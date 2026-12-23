@@ -70,6 +70,8 @@ struct MessagesTests {
     let ja = Messages.words([.text("ホットだ。")])
     #expect(ja.map(\.text) == ["ホ", "ッ", "ト", "だ", "。"])
     #expect(ja.map(\.breaks) == [false, true, true, false, true])
+    let held = Messages.words([.text("另外 2\u{a0}个")])
+    #expect(held.map(\.text) == ["另", "外", "2\u{a0}个"])
     #expect(Messages.words([.text("교토 여행")]).map(\.text) == ["교토", "여행"])
   }
 }

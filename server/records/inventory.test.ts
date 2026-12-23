@@ -202,6 +202,32 @@ it('keeps one small copy beside a photo, and lists those that have none', async 
   expect(answer.status).toBe(403);
 });
 
+it('paginates same-millisecond deletions in server order, even after a restore', async () => {
+  const { client } = await fixture();
+  const notes = [];
+  for (const title of ['First', 'Second', 'Third']) {
+    notes.push(await client.create('tupa.note', { title, content: title }));
+  }
+  notes.sort((a, b) => a.id.localeCompare(b.id));
+  const clock = `${Date.now() + 5000}-000000-${notes[0]!.id}`;
+  for (const { id } of notes.toReversed()) {
+    await client.push([{ op: id, id, deleted: true, patch: {}, clock }]);
+  }
+  const page = await client.bin({ limit: 2 });
+  expect(page.items.map(({ record }) => record.id)).toEqual(notes.slice(0, 2).map((n) => n.id));
+  const after = page.next!;
+  const remaining = async () =>
+    (await client.bin({ after, limit: 1 })).items.map(({ record }) => record.id);
+  expect(await remaining()).toEqual([notes[2]!.id]);
+  expect(await client.setDeleted(after.zoneId, [page.items[1]!.record], false)).toEqual([]);
+  expect(await remaining()).toEqual([notes[2]!.id]);
+  const first = (await client.bin({ limit: 1 })).next!;
+  await client.erase({ zoneId: first.zoneId, id: first.id });
+  expect((await client.bin({ after: first })).items.map(({ record }) => record.id)).toEqual([
+    notes[2]!.id,
+  ]);
+});
+
 it('keeps deleted things in the bin, a trip as one, and brings a trip back whole', async () => {
   const { client, personal, trip, header, flight, note } = await filled();
   const bin = async (query: Parameters<typeof client.bin>[0] = {}) =>
@@ -234,10 +260,7 @@ it('keeps deleted things in the bin, a trip as one, and brings a trip back whole
   expect(zones.find(({ id }) => id === trip.id)).toMatchObject({ header: null, types: [] });
 
   const { items } = await client.bin({ zoneId: trip.id });
-  // Both can go within the same millisecond, and then their order means nothing.
-  expect(items.map(({ record }) => record.id).toSorted()).toEqual(
-    [header.id, flight.id].toSorted(),
-  );
+  expect(items.map(({ record }) => record.id)).toEqual([header.id, flight.id]);
   await client.setDeleted(
     trip.id,
     items.map(({ record }) => record),
@@ -306,4 +329,41 @@ it('erases a large trip in steps and ends every way into it', async () => {
   const { items } = await client.zoneRecords(trip.id);
   expect(items).toEqual([]);
   await expect(mia.zoneRecords(trip.id)).rejects.toMatchObject({ status: 404 });
+});
+
+it('keeps a restored trip, its contents and sharing when the last erase page races a restore', async () => {
+  const { client, trip, platform, header, flight } = await filled();
+  await client.invite(trip.id, { label: 'Trip', app: 'trip', recordId: header.id });
+  await client.setDeleted(trip.id, [header], true);
+  const [deleted] = (await client.bin({ zoneId: trip.id })).items;
+  const batch = platform.db.batch.bind(platform.db);
+  let raced = false;
+  platform.db.batch = async (statements) => {
+    if (!raced && statements.some(([sql]) => sql.includes("search='',source=NULL"))) {
+      raced = true;
+      await client.setDeleted(trip.id, [deleted!.record], false);
+    }
+    return batch(statements);
+  };
+  await expect(client.erase({ zoneId: trip.id, id: header.id })).rejects.toMatchObject({
+    status: 409,
+  });
+  expect(raced).toBe(true);
+  expect((await client.invites(trip.id)).items).toHaveLength(1);
+  const page = await client.zoneRecords(trip.id);
+  expect(page.items).toEqual(
+    expect.arrayContaining([expect.objectContaining({ id: header.id }), flight]),
+  );
+});
+
+it('erases a live empty app record and its older versions with its zone', async () => {
+  const { client, trip, header } = await filled();
+  client.credentials.zoneId = trip.id;
+  const empty = await client.create('app.test.list', {});
+  await client.setDeleted(trip.id, [header], true);
+  await client.erase({ zoneId: trip.id, id: header.id });
+  expect(await client.get(empty.id)).toMatchObject({ deleted: true, payload: {} });
+  expect((await client.pull()).items.filter(({ record }) => record.id === empty.id)).toHaveLength(
+    1,
+  );
 });

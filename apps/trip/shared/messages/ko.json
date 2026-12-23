@@ -214,6 +214,8 @@
     "withPeople": "함께 가는 사람",
     "addPersonExample": "이름을 쓰고 Enter를 누르세요",
     "moved": "출발일이 바뀌면 일정도 함께 옮겨져요",
+    "stayed": "일정은 원래 날짜에 그대로 있어요",
+    "newDates": "날짜를 바꿨어요",
     "remove": "{name} 빼기",
     "photo": "배경",
     "nights": "{count, plural, =0 {당일치기} other {#박}}",
@@ -337,6 +339,7 @@
     "isIdea": "아이디어로 옮겼어요",
     "moved": "{day}로 옮겼어요",
     "addPrice": "지출에 추가",
+    "seeExpense": "지출 보기",
     "copyShort": "복사"
   },
   "example": {

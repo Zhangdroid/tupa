@@ -1,5 +1,6 @@
 import HomeCore
 import SwiftUI
+import TupaAccount
 import TupaAppUI
 import TupaMessages
 import TupaTokens
@@ -10,8 +11,7 @@ struct HomeScreen: View {
   @Environment(Library.self) private var library
   @Environment(Uploads.self) private var uploads
   @Environment(\.words) private var words
-  @Environment(\.colorScheme) private var scheme
-  @State private var adding = Adding.Source?.none
+  @State private var adds = false
   @State private var preparing = false
 
   @State private var finds = false
@@ -24,7 +24,8 @@ struct HomeScreen: View {
         if !finds {
           VStack(spacing: 0) {
             header
-            UploadCard(preparing: preparing)
+            ServerNotice()
+            UploadCard(preparing: preparing) { path.append(.bin) }
           }
           .transition(.opacity)
         }
@@ -43,30 +44,21 @@ struct HomeScreen: View {
       // Only the empty page fills the window. A list that is offered a height squeezes its texts.
       .frame(minHeight: isEmpty ? height : nil, alignment: .top)
     }
-    .plusMenu(t("nav.add"), isHidden: finds) {
-      Button {
-        adding = .photos
-      } label: {
-        MenuLabel(t("nav.photos"), .photo, scheme)
-      }
-      Button {
-        adding = .files
-      } label: {
-        MenuLabel(t("nav.files"), .receipt, scheme)
-      }
-    }
-    .modifier(Adding(source: $adding, preparing: $preparing))
+    .plusButton(t("nav.add"), isHidden: finds) { adds = true }
+    .modifier(Adding(isOpen: $adds, preparing: $preparing))
   }
 
   private var header: some View {
     VStack(alignment: .leading, spacing: 10) {
-      HStack(alignment: .top, spacing: 16) {
-        // It is large already. Any larger, and its longest word would break.
-        Headline(t("home.headline"), size: 38)
-          .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+      HStack(spacing: 16) {
+        Brand()
         Spacer(minLength: 0)
-        SettingsButton(t)
+        SettingsButton(t, house: AnyView(HouseWall()), onSaved: library.changed)
       }
+      .padding(.bottom, 14)
+      // It is large already. Any larger, and its longest word would break.
+      Headline(t("home.headline"), size: 38)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
       if let overview = library.overview, overview.things > 0 {
         Sentence(summary(overview), leading: 0) { _ in EmptyView() }
           .font(tupaFont(18, relativeTo: .title3)).foregroundStyle(.muted)
@@ -91,7 +83,9 @@ struct HomeScreen: View {
     }
     let who =
       names.count > 2
-      ? t("home.more", ["first": names[0], "count": names.count - 1]) : words.list(names)
+      ? t("home.more", ["first": names[0], "count": names.count - 1])
+        // A number stays with what it counts.
+        .replacing(#/(\d) /#) { $0.1 + "\u{a0}" } : words.list(names)
     let opens = t.pieces("home.openTo", ["names": who, "count": count])
     return total + [gap] + words.apart(opens)
   }
@@ -102,13 +96,11 @@ struct HomeScreen: View {
       Text(t("home.empty")).font(tupaFont(28, .bold, relativeTo: .title)).tracking(-0.4)
         .accessibilityAddTraits(.isHeader)
       Text(t("home.emptyBody")).foregroundStyle(.muted)
-      Button(t("nav.photos")) { adding = .photos }.buttonStyle(PrimaryButton()).padding(.top, 14)
-      HStack(spacing: 28) {
-        Button(t("nav.files")) { adding = .files }
-        Button(t("nav.bin")) { path.append(.bin) }
-      }
-      .buttonStyle(QuietButton())
-      .frame(maxWidth: .infinity)
+        .fixedSize(horizontal: false, vertical: true)
+      Button(t("nav.add")) { adds = true }.buttonStyle(PrimaryButton()).padding(.top, 14)
+      Button(t("nav.bin")) { path.append(.bin) }
+        .buttonStyle(QuietButton())
+        .frame(maxWidth: .infinity)
     }
     .quietForScene()
   }

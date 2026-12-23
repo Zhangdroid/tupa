@@ -1,3 +1,4 @@
+import { preferences, regional } from '@tupa/account/preferences';
 import { Button, IconButton, Sheet, TextArea } from '@tupa/controls';
 import type { AssistantConversationSummary, AssistantPart } from '@tupa/schemas/assistant';
 import {
@@ -78,7 +79,7 @@ export const Chat = ({
     <Sheet
       open={isOpen}
       onOpenChange={onOpenChange}
-      title={shown === 'earlier' ? text.earlier : needsSetUp ? text.assistant : text.title}
+      title={shown === 'earlier' ? text.earlier : text.title}
       footer={
         shown === 'chat' && (
           <form
@@ -125,7 +126,7 @@ export const Chat = ({
                 {text.fresh}
               </Button>
               <Button variant="ghost" onClick={() => setView('settings')}>
-                {settings?.model ?? '\u00a0'}
+                {settings?.model ?? state?.server?.host ?? '\u00a0'}
               </Button>
             </div>
           </form>
@@ -138,6 +139,7 @@ export const Chat = ({
             conversation.clearRefusal();
             setView('chat');
           }}
+          onBack={needsSetUp ? undefined : () => setView('chat')}
         />
       )}
       {isOpen && shown === 'earlier' && (
@@ -226,6 +228,9 @@ const Messages = ({
     };
   }, []);
   const count = messages.length;
+  const newest = messages
+    .flatMap(({ parts }) => parts)
+    .findLast((part) => part.type === 'change-set')?.id;
   useLayoutEffect(() => {
     follows.current = true;
     const scroller = list.current?.closest('.t-sheet-body');
@@ -244,6 +249,7 @@ const Messages = ({
           <Answer
             key={message.id}
             message={message}
+            newest={newest}
             {...(index === count - 1
               ? {
                   onAgain: () => {
@@ -287,14 +293,25 @@ export function shownParts(parts: readonly AssistantPart[]): Shown[] {
 
 const Answer = ({
   message: { state, parts, failure },
+  newest,
   onAgain,
   onSettings,
 }: {
   message: Message;
+  newest: string | undefined;
   onAgain?: () => void;
   onSettings?: () => void;
 }) => {
-  const { text } = useAssistantContext();
+  const { text, language, state: assistant } = useAssistantContext();
+  const renewsAt = assistant?.server?.renewsAt;
+  const clock = (time: string) =>
+    new Intl.DateTimeFormat(regional(language, preferences.values), { timeStyle: 'short' }).format(
+      new Date(time),
+    );
+  /** What another try would not change. */
+  const inSettings =
+    failure !== undefined &&
+    ['key_rejected', 'no_credit', 'model_missing', 'used_up'].includes(failure);
   const running = state === 'running';
   const shown = shownParts(parts);
   const last = shown.at(-1);
@@ -307,7 +324,7 @@ const Answer = ({
             <RichText text={part.text} />
           </div>
         ) : part.type === 'change-set' ? (
-          <ChangeSetCard key={part.id} id={part.id} />
+          <ChangeSetCard key={part.id} id={part.id} newest={newest} />
         ) : (
           <p key={index} className="ts-quiet">
             {part.busy && running
@@ -326,18 +343,13 @@ const Answer = ({
       {state === 'stopped' && <p className="ts-quiet">{text.stopped}</p>}
       {state === 'failed' && (
         <div className="ts-failure" role="alert">
-          <p>{text.failures[failure ?? 'failed']}</p>
+          <p>
+            {text.failures[failure ?? 'failed']}
+            {failure === 'used_up' && renewsAt && onAgain && text.renews(clock(renewsAt))}
+          </p>
           {onAgain && failure !== 'declined' && (
-            <Button
-              onClick={
-                failure === 'key_rejected' || failure === 'no_credit' || failure === 'model_missing'
-                  ? onSettings
-                  : onAgain
-              }
-            >
-              {failure === 'key_rejected' || failure === 'no_credit' || failure === 'model_missing'
-                ? text.openSettings
-                : text.again}
+            <Button onClick={inSettings ? onSettings : onAgain}>
+              {failure === 'used_up' ? text.ownKey : inSettings ? text.openSettings : text.again}
             </Button>
           )}
         </div>

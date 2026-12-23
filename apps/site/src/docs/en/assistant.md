@@ -2,8 +2,8 @@
 name: Ask inside the apps
 title: Ask *Tupa* | about *your own life*
 lead: An assistant that knows *what you keep*. You choose the model, and it writes *nothing* before you agree.
-thing: computer
-about: The assistant in every web app, with your own key
+thing: phone
+about: The assistant in every web app, with your own key or a small free model
 ---
 
 ## Turn it on {#on}
@@ -12,9 +12,15 @@ about: The assistant in every web app, with your own key
 
 In the settings of any web app, open **Assistant** and choose who answers. Claude, OpenAI and DeepSeek need **an API key**. A model of your own needs its address.
 
-Then it appears at the top right, next to your picture. Until then no app shows it. The iPhone app doesn’t have it yet.
+Then it appears at the top right, next to your picture. Until then no app shows it. It is the same on the iPhone.
 
 An API key is not the same as a subscription to Claude or ChatGPT. The provider charges your account for each question.
+
+## Without a key {#small}
+
+A server on Cloudflare can bring a small model along. The owner turns it on, and then the assistant answers everyone there without a key. It is free for about 35 questions a day. After that it says when it goes on.
+
+It is fine for finding things and for small changes. For planning a whole trip, a model with your own key does better.
 
 ## A model of your own {#own}
 
@@ -38,4 +44,4 @@ It reads what it needs from everything you keep. When it wants to change a trip,
 
 ![A question goes through your server to the provider you chose. With your own model it stays at home](draw:question)
 
-Your questions, and the records needed to answer them, go to the provider that you chose. Tupa gets nothing. The key is encrypted on your server and is never shown again. Your conversations stay on your server until you delete them, and nobody else there can read them.
+Your questions, and the records needed to answer them, go to the provider that you chose, or to Cloudflare if your server uses its small model. Tupa gets nothing. The key is encrypted on your server and is never shown again. Your conversations stay on your server until you delete them, and nobody else there can read them.

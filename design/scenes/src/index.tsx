@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { systemIsDark } from './dark';
 import type { SceneName } from './names';
+import { Pace } from './pace';
 import { SceneStage } from './stage';
 
 export { sceneNames, type SceneName } from './names';
 export type { Place } from './renderer';
+export { standsStill } from './pace';
 export { SceneStage } from './stage';
 
 /**
@@ -40,10 +42,10 @@ export function Scene({
   useEffect(() => {
     // A lost WebGL context cannot be used again, so every mount gets a new canvas.
     const canvas = document.createElement('canvas');
-    canvas.style.cssText =
-      'display:block;width:100%;height:100%' +
-      (spill ? ';position:fixed;inset:0;pointer-events:none' : '');
-    box.current!.append(canvas);
+    canvas.style.cssText = 'display:block;width:100%;height:100%';
+    const pace = spill ? new Pace(canvas) : undefined;
+    const outer = pace?.element ?? canvas;
+    box.current!.append(outer);
     let current: SceneStage | undefined;
     try {
       current = new SceneStage(
@@ -53,10 +55,11 @@ export function Scene({
         spill ? box.current! : undefined,
         first.quiet,
         first.ground,
+        pace,
       );
       ref.current = current;
     } catch {
-      canvas.remove();
+      outer.remove();
     }
     const listening = new AbortController();
     if (spill && current) {
@@ -79,7 +82,7 @@ export function Scene({
       listening.abort();
       ref.current = null;
       current?.dispose();
-      canvas.remove();
+      outer.remove();
     };
   }, [first, ref, spill]);
   useEffect(() => ref.current?.show(scene), [scene, ref]);

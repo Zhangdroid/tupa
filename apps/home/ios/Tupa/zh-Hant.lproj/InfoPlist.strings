@@ -1,2 +1,3 @@
 CFBundleDisplayName = "Tupa";
 NSCameraUsageDescription = "掃描電腦上的 QR Code 來登入。";
+NSSpeechRecognitionUsageDescription = "你說的話在這台 iPhone 上變成文字，不會傳送到別處。";

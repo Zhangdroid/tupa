@@ -43,12 +43,14 @@ import one.tupa.trip.Stop
 import one.tupa.trip.StopKind
 import one.tupa.trip.StopValues
 import one.tupa.trip.TripPlan
+import one.tupa.trip.expenseOf
 import one.tupa.trip.input
 import one.tupa.trip.isReady
 import one.tupa.trip.of
 import one.tupa.trip.remove
 import one.tupa.trip.saveExpense
 import one.tupa.trip.saveStop
+import one.tupa.trip.shelve
 
 /** Something about a trip that opens in a sheet. */
 sealed interface TripSheet {
@@ -108,6 +110,9 @@ fun TripSheets(
           plan,
           stop,
           onEdit = { onChange(TripSheet.EditStop(stop.id)) }.takeUnless { plan.trip.readOnly },
+          onCost =
+            { onChange(TripSheet.Cost(plan.expenseOf(stop)?.id, about = stop.id)) }
+              .takeUnless { plan.trip.readOnly },
           onClosed = { onChange(null) },
         )
       } ?: close()
@@ -225,7 +230,12 @@ private fun StopForm(
       when (val checked = form.values.input(title, plan, stop)) {
         is Checked.Mistake -> formats.problem(checked)
         is Checked.Ready -> {
-          val _ = store.saveStop(plan.trip, checked.input, stop, idea)
+          if (stop != null && checked.input.day == null) {
+            val undo = store.shelve(plan.trip, stop, checked.input)
+            notices.show(t("stop.isIdea"), t("common.undo"), undo)
+          } else {
+            val _ = store.saveStop(plan.trip, checked.input, stop, idea)
+          }
           null
         }
       }

@@ -1,6 +1,5 @@
 ---
-name: Back up, update and move
-short: Backup and updates
+name: Backup and updates
 title: Keep it *safe*, | keep it *current*
 lead: Nobody else has a copy. So make *a backup*, *test it* once, and update with an easy mind.
 thing: nas

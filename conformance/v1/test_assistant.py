@@ -12,7 +12,12 @@ class Assistant(Case):
         self.assertFalse(state["ownAddress"])
         self.assertTrue(self.owner.get("assistant")["ownAddress"])
         self.other.get("assistant/models", 409)
-        self.other.post("assistant/questions", {"text": "Hello"}, 409)
+        # A server may bring a model of its own along. It names the host, and is not asked here.
+        server = state.get("server")
+        if server:
+            self.assertLessEqual({"model", "host", "renewsAt"}, set(server))
+        else:
+            self.other.post("assistant/questions", {"text": "Hello"}, 409)
         self.assertEqual(self.other.get("assistant/conversations"), {"items": []})
         self.other.get("assistant/conversations/" + str(uuid.uuid4()), 404)
         self.other.delete("assistant/conversations/" + str(uuid.uuid4()), 404)

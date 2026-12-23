@@ -1,4 +1,4 @@
-import { Icon } from '@tupa/controls';
+import { Grow, Icon } from '@tupa/controls';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useCopy } from '../content';
 import { highlight, LANGUAGES, type Line, type Piece, readLines } from '../highlight';
@@ -61,6 +61,8 @@ const Json = ({ code, label }: { code: string; label: string }) => {
   const rows: ReactNode[] = [];
   for (let i = 0; i < lines.length; i++) {
     const { pieces, end } = lines[i] as Line;
+    // The loop moves on past what is folded, and the button must not.
+    const at = i;
     const closed = end !== undefined && folded.has(i);
     rows.push(
       <span key={i} className="line">
@@ -72,7 +74,7 @@ const Json = ({ code, label }: { code: string; label: string }) => {
             aria-label={words.fold}
             onClick={() => {
               const next = new Set(folded);
-              if (!next.delete(i)) next.add(i);
+              if (!next.delete(at)) next.add(at);
               setFolded(next);
             }}
           >
@@ -96,9 +98,11 @@ const Json = ({ code, label }: { code: string; label: string }) => {
     if (closed) i = end;
   }
   return (
-    <pre tabIndex={0} aria-label={label} data-folds="">
-      <code>{rows}</code>
-    </pre>
+    <Grow>
+      <pre tabIndex={0} aria-label={label} data-folds="">
+        <code>{rows}</code>
+      </pre>
+    </Grow>
   );
 };
 

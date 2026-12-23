@@ -1,6 +1,7 @@
 import { identityCluster } from './entity-cluster';
 import { timelineHistory, multiZoneHistory } from './history-timeline';
 import { previewDuplicates } from './duplicate-preview';
+import { recheckPrincipal } from '../auth/credentials';
 import { changeHints } from './sync-watch';
 import { entityGraph, graphNeighborhood } from './entity-graph';
 import { candidates, confirmDuplicate, revokeDuplicate } from './duplicates';
@@ -18,6 +19,16 @@ import type { Platform } from '../core/platform';
 
 export function recordRoutes(app: CloudApp, platform: Platform) {
   const db = platform.db;
+  // App and personal tokens can be revoked while preparing a page.
+  // These routes include both direct requests and in-process MCP tool calls.
+  for (const path of ['/v1/records/*', '/v1/search', '/v1/timeline', '/v1/sync']) {
+    app.use(path, async (c, next) => {
+      await next();
+      const p = c.get('principal');
+      // The shared-zone middleware handles members and guests.
+      if (!p.guest && p.scope !== 'session' && c.res.ok) await recheckPrincipal(platform, p);
+    });
+  }
   // A failed import or batch can have committed a prefix. A wake only prompts
   // the zone to recheck its durable change feed, never an optimistic response.
   app.use('*', async (c, next) => {

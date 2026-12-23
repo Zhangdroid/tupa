@@ -1,6 +1,6 @@
 ---
 name: Install Tupa
-title: Move in | *in a few minutes*
+title: Your own server, | *within minutes*
 lead: Let *your AI* do it, or follow the steps yourself. Every way runs *the same Tupa*.
 about: On your computer, a NAS or Cloudflare
 ---
@@ -9,7 +9,7 @@ about: On your computer, a NAS or Cloudflare
 
 ![Tupa can live on your computer, on a NAS at home or on Cloudflare](draw:places)
 
-You can move later. All three run the same Tupa, and for most people each of them costs [little or nothing](docs:cost). To look around first, [try the demo](https://demo.tupa.one).
+You can move later. Every place runs the same Tupa, and for most people it costs [little or nothing](docs:cost). To look around first, [try the demo](https://demo.tupa.one).
 
 ## Let your AI install it {#ai}
 
@@ -85,7 +85,7 @@ Afterwards, keep a private copy of `server/.wrangler/install-secrets.json`. With
 
 ## On AWS {#aws}
 
-This way is new and has not run in a real AWS account yet. It rents one small machine for [a fixed price](docs:cost#aws), and you need a hostname of your own. The [guide for AWS](repo:docs/operate/aws.md) has the steps.
+This way is new and not yet tested in a real AWS account. It rents one small machine for [a fixed price](docs:cost#aws), and you need a hostname of your own. The [guide for AWS](repo:docs/operate/aws.md) has the steps.
 
 ## Reach it from outside {#outside}
 

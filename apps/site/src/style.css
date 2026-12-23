@@ -71,8 +71,7 @@ html:not([data-dusk]) :is(.t-dock, .logo) {
 /* Large words are thin and pale, and the few that carry the point are heavy and dark. */
 .before,
 .t-display,
-.t-title,
-.foot .line {
+.t-title {
   font-weight: 370;
   color: color-mix(in oklab, var(--t-ink) 60%, var(--t-page));
 }
@@ -84,7 +83,7 @@ html:not([data-dusk]) :is(.t-dock, .logo) {
 .after > p {
   color: color-mix(in oklab, var(--t-ink) 74%, var(--t-page));
 }
-:is(.before, .t-display, .t-title, .line) strong {
+:is(.before, .t-display, .t-title) strong {
   font-weight: 800;
   color: var(--t-ink);
 }
@@ -142,45 +141,10 @@ html:not([data-dusk]) :is(.t-dock, .logo) {
 }
 
 /* ---------- navigation ---------- */
-/* 0 while the logo is in the corner, 1 once it has moved into the navigation. */
-@property --join {
-  syntax: '<number>';
-  inherits: true;
-  initial-value: 0;
-}
 html {
   /* What the bars of a phone's browser cover until they slide away. */
   --bars: calc(100lvh - 100svh);
   --nav: 380px;
-  --berth: 50px;
-  transition: --join 0.85s var(--quick);
-}
-html[data-inside] {
-  --join: 1;
-}
-/* Coming from another page, the logo starts where it was there. */
-html[data-logo='corner'],
-html[data-logo='inside'] {
-  --join: 0;
-  transition: none;
-}
-html[data-logo='inside'] {
-  --join: 1;
-}
-.t-dock {
-  top: 18px;
-  bottom: auto;
-  height: 50px;
-}
-.t-dock-nav,
-.t-dock-brand {
-  height: 50px;
-}
-.t-dock-nav {
-  width: var(--nav);
-}
-.t-dock-nav a {
-  font-size: 15px;
 }
 .mark-only {
   display: grid;
@@ -189,43 +153,6 @@ html[data-logo='inside'] {
   width: 19px;
   height: 19px;
 }
-.berth {
-  display: block;
-  width: calc(var(--berth) * var(--join));
-}
-.logo {
-  --size: calc(40px - 4px * var(--join));
-  position: fixed;
-  z-index: 13;
-  left: calc(
-    (1 - var(--join)) * var(--side) + var(--join) * (50vw - (var(--nav) + var(--berth)) / 2 + 11px)
-  );
-  top: calc(43px - var(--size) / 2 + var(--join) * (1 - var(--join)) * 46px);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border: 0;
-  padding: 0;
-  background: none;
-  color: var(--t-ink);
-  text-decoration: none;
-  font-size: 21px;
-  font-weight: 680;
-  letter-spacing: -0.01em;
-  cursor: pointer;
-}
-.logo img {
-  width: var(--size);
-  height: var(--size);
-  border-radius: calc(10px + 8px * var(--join));
-  rotate: calc(var(--join) * (1 - var(--join)) * -50deg);
-}
-.logo span {
-  opacity: calc(1 - 2.5 * var(--join));
-  width: calc(70px * (1 - var(--join)));
-  text-align: left;
-}
-
 /* ---------- first screen ---------- */
 .hero {
   /* On a phone the picture is as tall as the screen gets once the bars of the browser are gone. */
@@ -286,7 +213,7 @@ html[data-logo='inside'] {
 }
 .after > *,
 .actions,
-.ask > * {
+.ask > div {
   opacity: var(--text, 1);
 }
 .after > p {
@@ -297,10 +224,12 @@ html[data-logo='inside'] {
   line-height: 1.55;
 }
 .ask {
+  margin: 22px -4px 0;
+}
+.ask > div {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin: 22px -4px 0;
 }
 .actions {
   display: flex;
@@ -308,7 +237,7 @@ html[data-logo='inside'] {
   margin-top: 34px;
 }
 .actions > *,
-[data-phase='1'] .ask > * {
+[data-phase='1'] .ask > div > * {
   pointer-events: auto;
 }
 .ask .t-button {
@@ -686,8 +615,13 @@ html[data-logo='inside'] {
   max-width: 54em;
   text-wrap: pretty;
 }
-.note a {
+.note span {
   flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+.note a {
   color: var(--t-ink);
   font-weight: 640;
 }
@@ -732,7 +666,7 @@ html[data-logo='inside'] {
   position: absolute;
   left: 70px;
   right: -12px;
-  top: 30px;
+  top: 28px;
   height: 2px;
   background: radial-gradient(circle, var(--t-ink) 1px, #0000 1.3px) 0 0 / 9px 2px;
   clip-path: inset(0 100% 0 0);
@@ -824,22 +758,6 @@ html[data-logo='inside'] {
 @media (max-width: 860px) {
   html {
     --nav: min(340px, 100vw - 84px);
-    --berth: 50px;
-  }
-  .t-dock {
-    top: auto;
-    bottom: max(14px, env(safe-area-inset-bottom));
-  }
-  /* The navigation is at the bottom here, so the logo has further to go. */
-  .logo {
-    top: calc(
-      (1 - var(--join)) * 23px + var(--join) *
-        (100% - max(14px, env(safe-area-inset-bottom)) - 25px - var(--size) / 2)
-    );
-    left: calc(
-      (1 - var(--join)) * var(--side) + var(--join) *
-        (50vw - (var(--nav) + var(--berth) - 12px) / 2 + 9px)
-    );
   }
   .hosts,
   .agents,
@@ -869,19 +787,6 @@ html[data-logo='inside'] {
     max-width: 480px;
     width: 100%;
     margin: 0 auto;
-  }
-  .foot {
-    grid-template-columns: 1fr 1fr;
-  }
-  .foot .line {
-    grid-column: 1 / -1;
-  }
-  .base {
-    flex-direction: column;
-    align-items: start;
-  }
-  .sign {
-    margin-bottom: 72px;
   }
 }
 @media (max-aspect-ratio: 1/1) {
@@ -926,6 +831,8 @@ html[data-logo='inside'] {
   .ask {
     grid-row: 2;
     margin-top: 20px;
+  }
+  .ask > div {
     gap: 8px;
   }
   .ask .t-chip,
@@ -934,8 +841,8 @@ html[data-logo='inside'] {
     font-size: 14px;
   }
   /* One row, so the words stay below the door. A tap on the arch opens a brick here too. */
-  .ask > :nth-child(2),
-  .ask > :last-child {
+  .ask > div > :nth-child(2),
+  .ask > div > :last-child {
     display: none;
   }
   .caption {

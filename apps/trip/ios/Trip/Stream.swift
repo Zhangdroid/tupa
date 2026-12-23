@@ -616,10 +616,11 @@ enum StopChange {
             t("stop.moved", ["day": formats.day(day)]), undoLabel: t("common.undo")
           ) { try? undo() }
         case .idea:
-          try store.saveStop(
-            StopInput(title: stop.title, kind: stop.kind, place: stop.place, notes: stop.notes),
-            in: plan.trip, stop: stop)
-          toasts.show(t("stop.isIdea"))
+          let undo = try store.shelve(
+            stop,
+            as: StopInput(title: stop.title, kind: stop.kind, place: stop.place, notes: stop.notes),
+            in: plan.trip)
+          toasts.show(t("stop.isIdea"), undoLabel: t("common.undo")) { try? undo() }
         case .gone:
           let undo = try store.remove(stop.id, from: plan.trip)
           toasts.show(t("common.deleted"), undoLabel: t("common.undo")) { try? undo() }

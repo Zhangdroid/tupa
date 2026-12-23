@@ -225,9 +225,9 @@ export const HoldButton = ({
       timer = 0;
       fill.to(0, 'lead');
     };
-    const begin = () => {
+    const begin = ({ timeStamp }: Event) => {
       if (timer || button.disabled) return;
-      started = performance.now();
+      started = timeStamp;
       timer = window.setTimeout(() => {
         cancel();
         confirm.current();
@@ -237,14 +237,20 @@ export const HoldButton = ({
     const controller = new AbortController();
     const { signal } = controller;
     button.addEventListener('pointerdown', begin, { signal });
-    for (const type of ['pointerup', 'pointerleave', 'pointercancel', 'keyup', 'blur']) {
+    // A busy page may hear of the release before its own timer. Whoever held long enough still did.
+    const release = ({ timeStamp }: Event) => {
+      const isHeld = timer && timeStamp - started >= HOLD_MS;
+      cancel();
+      if (isHeld) confirm.current();
+    };
+    for (const type of ['pointerup', 'keyup']) button.addEventListener(type, release, { signal });
+    for (const type of ['pointerleave', 'pointercancel', 'blur'])
       button.addEventListener(type, cancel, { signal });
-    }
     button.addEventListener('contextmenu', (event) => event.preventDefault(), { signal });
     button.addEventListener(
       'keydown',
       (event) => {
-        if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) begin();
+        if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) begin(event);
       },
       { signal },
     );

@@ -15,14 +15,15 @@ Open **Your data** on the start page of your server. Everything is sorted by kin
 - what is in it, and the original record behind it
 - everyone who can open it, what they may do and until when
 
-Hold **Hold to end** beside someone to take their access away at once.
+Press and hold **Hold to end** next to a person or an app, and their access ends at once.
 
-**People** shows only what you share with someone. **AI and apps** shows what a connected assistant can open.
+**Shared** shows only what other people can open. **AI and apps** shows what a connected assistant can open.
 
 ## Add photos and files {#add}
 
-Use the plus, or drop files and whole folders on the page. Add as many as you like.
+Use the plus, or drop files and whole folders on the page. Add as many as you like, of any kind.
 
+- Tupa sorts them into photos, videos, audio, documents and other files by what is in them. Where it is wrong, open the file and choose another **Kind**.
 - Every file is kept exactly as it was, also photos in the format of an iPhone.
 - A photo brings its time and place with it.
 - The same file is kept only once, so you can add a folder again and only the new files are added.

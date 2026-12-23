@@ -4,6 +4,10 @@ Use `GET /v1/sync/watch?cursor=0&waitMs=15000` to wake a connected client when i
 
 Use the same authentication and zone selection as [ordinary sync](../data/protocol.md#sync-and-storage-lifecycle). An account session can watch an owned zone. Scoped read and write credentials stay within their grants. Guests must specify an authorized shared zone, including temporary read-only shares. Use the separate guest listener when configured. App evidence, proposal and personal projection credentials cannot watch. The server checks permission again before every response, including timeout responses. Expiry or revocation during a wait causes denial on the next wake or timeout.
 
+The server also rechecks app credentials and personal tokens before returning record, search, timeline and sync pages.
+
+App credentials receive a hint only for changes to types they can read as whole records, including deletions. Field-only grants do not open the sync feed. A zero-wait app check reads the zone cursor and tests visibility in one indexed query without fetching record contents.
+
 ## Client loop
 
 1. Run ordinary sync at startup and after reconnecting. Persist the resulting cursor only after committing each page locally. Keep pending edits until acknowledged.

@@ -17,7 +17,7 @@ export const densityOf = ({ width, height }: ArchPlan) => Math.min(1.5, 220_000 
 /** How far the stone reaches around the opening: the arch itself, and what crumbles into the page. */
 export const reachOf = (width: number) => {
   const wall = Math.min(42, width * 0.12);
-  return { wall, fade: Math.min(120, width * 0.29) };
+  return { wall, fade: Math.min(28, width * 0.08) };
 };
 
 interface Arch {

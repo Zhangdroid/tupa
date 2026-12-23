@@ -155,8 +155,21 @@ export const PathNav = ({
         behavior: calm() ? 'instant' : 'smooth',
       });
     };
-    const unfolded = setTimeout(show, 480);
-    return () => clearTimeout(unfolded);
+    // While the last group folds, the line is not in its place yet, and a slow computer takes longer.
+    let gone = false;
+    const unfolded = setTimeout(async () => {
+      const moves = nav.current!.getAnimations({ subtree: true });
+      await Promise.allSettled(
+        moves
+          .filter(({ effect }) => Number.isFinite(effect?.getComputedTiming().endTime))
+          .map(({ finished }) => finished),
+      );
+      if (!gone) show();
+    }, 480);
+    return () => {
+      gone = true;
+      clearTimeout(unfolded);
+    };
   }, [at]);
 
   const go = (event: MouseEvent, href: string) => {

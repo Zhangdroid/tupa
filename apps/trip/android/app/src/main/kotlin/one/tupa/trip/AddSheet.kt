@@ -52,6 +52,7 @@ import one.tupa.trip.Checked
 import one.tupa.trip.ExpenseValues
 import one.tupa.trip.Formats
 import one.tupa.trip.Layers
+import one.tupa.trip.LinkContent
 import one.tupa.trip.StopValues
 import one.tupa.trip.TripPlan
 import one.tupa.trip.addTask
@@ -71,6 +72,7 @@ fun AddSheet(plan: TripPlan, store: RecordStore, ask: TripSheet.Add, onNewTrip: 
   val t = formats.t
   val notices = LocalNotices.current
   val focus = LocalFocusManager.current
+  val openLink = LocalOpenLink.current
   val home = homeCurrency()
   var draft by remember {
     val today = Instant.now().day(plan.trip.timeZone)
@@ -100,7 +102,14 @@ fun AddSheet(plan: TripPlan, store: RecordStore, ask: TripSheet.Add, onNewTrip: 
     save = { draft.save(plan, store, formats, notices::show) },
     ready = draft.isReady,
   ) { dismiss ->
-    Line(draft, onWrite = { draft = draft.write(it) }, onDone = { focus.clearFocus() }) {
+    val write = { text: String ->
+      // A link from an assistant or a friend can be pasted here as well.
+      if (LinkContent.isLink(text)) {
+        dismiss()
+        openLink(text)
+      } else draft = draft.write(text)
+    }
+    Line(draft, onWrite = write, onDone = { focus.clearFocus() }) {
       draft = draft.settle()
     }
     KindGrid(AddKind.all, 4, draft.kind) {

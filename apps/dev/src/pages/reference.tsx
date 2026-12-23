@@ -1,11 +1,12 @@
 import { Icon, Niche, type PathGroup } from '@tupa/controls';
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useCallback, useMemo } from 'react';
 import type { ApiGroup, Field, RequestDetail } from '../api';
 import { api, repository } from '../built';
 import { useCopy } from '../content';
 import { iconOfPart, kindsOf } from '../icons';
 import type { Example } from '../live/record';
 import { Console, Sample } from './console';
+import { groupTools } from '../tools';
 import { Page } from './kit';
 import { Shelf } from './side';
 
@@ -17,20 +18,26 @@ const hrefOfType = (type: string) =>
   `/types/${api.types.find((known) => known.type === type)!.slug}`;
 const kinds = kindsOf(api.types.map(({ type }) => type));
 
+/** The name of a part of the API in the language of the reader. */
+export const useNameOf = () => {
+  const { api: words } = useCopy();
+  return useCallback(({ slug, name }: ApiGroup) => words.parts[slug] ?? name, [words]);
+};
+
 const useGroups = (): PathGroup[] => {
-  const { types } = useCopy();
+  const { types, tools } = useCopy();
+  const nameOf = useNameOf();
   return useMemo(
     () => [
-      ...api.groups.map((group) => ({
-        id: group.slug,
-        label: group.name,
-        icon: iconOfPart(group.slug),
-        href: hrefOf(group),
-        pages: group.requests.map((request) => ({
-          label: request.summary,
-          href: hrefOf(group, request),
-        })),
-      })),
+      {
+        id: 'tools',
+        label: tools.name,
+        icon: 'assistant' as const,
+        href: '/tools',
+        pages: groupTools(api.tools).flatMap((group) =>
+          group.tools.map(({ name }) => ({ label: name, href: `/tools/${name}` })),
+        ),
+      },
       {
         id: 'types',
         label: types.name,
@@ -40,8 +47,18 @@ const useGroups = (): PathGroup[] => {
           types.map((type) => ({ label: type, href: hrefOfType(type) })),
         ),
       },
+      ...api.groups.map((group) => ({
+        id: group.slug,
+        label: nameOf(group),
+        icon: iconOfPart(group.slug),
+        href: hrefOf(group),
+        pages: group.requests.map((request) => ({
+          label: request.summary,
+          href: hrefOf(group, request),
+        })),
+      })),
     ],
-    [types],
+    [types, tools, nameOf],
   );
 };
 /** All parts of the API beside each of its pages. */
@@ -89,7 +106,7 @@ export const Fields = ({ of }: { of: Field[] }) => {
   );
 };
 
-const Part = ({ title, of }: { title: string; of: Field[] }) =>
+export const Part = ({ title, of }: { title: string; of: Field[] }) =>
   of.length > 0 && (
     <section className="part">
       <h2 className="t-heading">{title}</h2>
@@ -131,33 +148,42 @@ const Address = ({ request }: { request: Request }) => (
 );
 
 export const Reference = () => {
-  const { api: words, nav, types } = useCopy();
+  const { api: words, nav, tools, types } = useCopy();
+  const nameOf = useNameOf();
   return (
     <Page title={words.title} lead={words.lead} tab={nav.api}>
       <p>
         <a href="/openapi.json">{words.file}</a>
       </p>
       <ul className="board groups">
-        {api.groups.map((group) => (
-          <li key={group.slug}>
-            <a href={hrefOf(group)}>
-              <Icon name={iconOfPart(group.slug)} />
-              <b>{group.name}</b>
-              <span>
-                <Told text={group.about} />
-              </span>
-              <small>{group.requests.length}</small>
-            </a>
-          </li>
-        ))}
+        <li>
+          <a href="/tools">
+            <Icon name="assistant" />
+            <b>{tools.name}</b>
+            <span>{tools.lead.replaceAll('*', '')}</span>
+            <small>{words.count.tools(api.tools.length)}</small>
+          </a>
+        </li>
         <li>
           <a href="/types">
             <Icon name="books" />
             <b>{types.name}</b>
             <span>{types.lead.replaceAll('*', '')}</span>
-            <small>{api.types.length}</small>
+            <small>{words.count.types(api.types.length)}</small>
           </a>
         </li>
+        {api.groups.map((group) => (
+          <li key={group.slug}>
+            <a href={hrefOf(group)}>
+              <Icon name={iconOfPart(group.slug)} />
+              <b>{nameOf(group)}</b>
+              <span>
+                <Told text={group.about} />
+              </span>
+              <small>{words.count.requests(group.requests.length)}</small>
+            </a>
+          </li>
+        ))}
       </ul>
       <section className="part">
         <h2 className="t-heading">{words.rules}</h2>
@@ -176,11 +202,12 @@ export const Reference = () => {
 
 export const GroupPage = ({ group }: { group: ApiGroup }) => {
   const { api: words } = useCopy();
+  const name = useNameOf()(group);
   return (
     <Page
-      title={`*${group.name}*`}
+      title={`*${name}*`}
       lead={group.about.replaceAll('`', '')}
-      tab={group.name}
+      tab={name}
       over={<a href="/api">{words.all}</a>}
     >
       <ul className="board requests">
@@ -232,16 +259,19 @@ export const RequestPage = ({
   group: ApiGroup;
   request: Request;
   detail: RequestDetail;
-}) => (
-  <Page
-    title={`*${request.summary}*`}
-    tab={request.summary}
-    over={<a href={hrefOf(group)}>{group.name}</a>}
-  >
-    <Address request={request} />
-    <Described request={request} detail={detail} />
-  </Page>
-);
+}) => {
+  const nameOf = useNameOf();
+  return (
+    <Page
+      title={`*${request.summary}*`}
+      tab={request.summary}
+      over={<a href={hrefOf(group)}>{nameOf(group)}</a>}
+    >
+      <Address request={request} />
+      <Described request={request} detail={detail} />
+    </Page>
+  );
+};
 
 export const Types = () => {
   const { types: words } = useCopy();

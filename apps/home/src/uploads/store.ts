@@ -5,6 +5,7 @@ export interface Waiting {
   op: string;
   name: string;
   file: Blob;
+  folder?: string;
   /** The server refused it. It waits here until the person decides. */
   refused?: boolean;
 }

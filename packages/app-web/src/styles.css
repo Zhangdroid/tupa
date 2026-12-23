@@ -122,6 +122,28 @@
   opacity: 1;
   scale: 1;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .a-photos button[data-new] {
+    animation: make-room 0.42s var(--t-ease-out);
+  }
+  .a-faces .a-face[data-new] {
+    animation: join-row 0.42s var(--t-ease-out);
+  }
+}
+@keyframes join-row {
+  from {
+    width: 0;
+    margin-left: 0;
+    opacity: 0;
+  }
+}
+@keyframes make-room {
+  from {
+    flex-basis: 0;
+    margin-inline-end: -8px;
+    opacity: 0;
+  }
+}
 /* The way to an own picture. Its icon is a sign, not a check mark. */
 .a-photos .a-photo-own {
   display: flex;

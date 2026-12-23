@@ -13,7 +13,13 @@ describe('private assets', () => {
 
   beforeEach(() => {
     sqlite = new DatabaseSync(':memory:');
-    for (const migration of ['0001_cloud.sql', '0002_auth.sql', '0003_assets.sql']) {
+    for (const migration of [
+      '0001_cloud.sql',
+      '0002_auth.sql',
+      '0003_assets.sql',
+      '0008_app_grants.sql',
+      '0037_download_indexes.sql',
+    ]) {
       sqlite.exec(
         readFileSync(new URL('../storage/migrations/' + migration, import.meta.url), 'utf8'),
       );
@@ -32,6 +38,8 @@ describe('private assets', () => {
     sqlite
       .prepare('INSERT INTO zones(id, space, name) VALUES (?, ?, ?)')
       .run('other', 'a', 'other');
+    sqlite.exec(`INSERT INTO sessions(token,user,device,expires,until_ms,scope,zone,created)
+       SELECT id,space,'device',9007199254740991,9007199254740991,'write',id,0 FROM zones`);
     const db: DB = {
       all: async (sql, ...args) => sqlite.prepare(sql).all(...args) as never[],
       run: async (sql, ...args) => Number(sqlite.prepare(sql).run(...args).changes),
@@ -61,7 +69,8 @@ describe('private assets', () => {
         user,
         zoneId,
         device: 'device',
-        token: 'token',
+        token: zoneId,
+        appGrant: null,
         scope: 'write',
         zone: zoneId,
         space: user,

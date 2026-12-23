@@ -1,7 +1,7 @@
 import { Icon, toast } from '@tupa/controls';
 import { useTranslations } from '../i18n';
 import { photoAddress, PhotoCredit } from './credit';
-import { draftPhoto, preparePicture, type AnyPhoto, type Cover } from './own';
+import { draftPhoto, isOwn, preparePicture, type AnyPhoto, type Cover } from './own';
 import { useRef } from 'react';
 
 /** Photos to choose from in one row, and the drawing for no photo. Put it in a form. */
@@ -24,6 +24,8 @@ export function PhotoChoice({
 }) {
   const t = useTranslations('photo');
   const files = useRef<HTMLInputElement>(null);
+  /** A picture that was just chosen makes room for itself. The others make way. */
+  const atFirst = useRef(new Set(photos.map(({ id }) => id)));
   const take = async (file: File | undefined) => {
     if (!file) return;
     try {
@@ -57,12 +59,19 @@ export function PhotoChoice({
           <button
             key={photo.id}
             type="button"
+            data-new={(isOwn(photo) && !atFirst.current.has(photo.id)) || undefined}
             aria-pressed={photo.id === value?.id}
             aria-label={('alt' in photo && photo.alt) || t('number', { number: index + 1 })}
             style={{ background: photo.color }}
             onClick={() => onValueChange(photo)}
           >
-            <img src={photoAddress(photo, 300)} alt="" loading="lazy" />
+            {/* Without a connection its color stands in, not the browser's mark for a missing picture. */}
+            <img
+              src={photoAddress(photo, 300)}
+              alt=""
+              loading="lazy"
+              onError={(event) => (event.currentTarget.hidden = true)}
+            />
             <Icon name="check" />
           </button>
         ))}

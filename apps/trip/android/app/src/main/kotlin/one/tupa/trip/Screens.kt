@@ -70,7 +70,7 @@ private const val GROW = 460
 
 /**
  * All pages of the app over the records of one person. [entered] is the zone that they have just
- * joined, and its name.
+ * joined, and its name. [link] holds a trip or a part of one, and opened the app.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -78,6 +78,8 @@ fun TripScreens(
   store: RecordStore,
   entered: Pair<String, String>? = null,
   onEntered: () -> Unit = {},
+  link: String? = null,
+  onLinkDone: () -> Unit = {},
 ) {
   val session = LocalSession.current
   val speech = LocalSpeech.current
@@ -136,6 +138,7 @@ fun TripScreens(
   // The trip under way, while something is added to it from the first page.
   var adding by remember { mutableStateOf<String?>(null) }
   var starting by remember { mutableStateOf(false) }
+  var pasted by remember { mutableStateOf<String?>(null) }
   var settings by rememberSaveable { mutableStateOf(false) }
   val calm = Tupa.reduceMotion
   val length = if (calm) 120 else GROW
@@ -143,6 +146,7 @@ fun TripScreens(
 
   CompositionLocalProvider(
     LocalFormats provides remember(speech) { Formats(speech.days) },
+    LocalOpenLink provides { pasted = it },
   ) {
     SharedTransitionLayout {
       CompositionLocalProvider(LocalShared provides this.takeUnless { calm }) {
@@ -217,6 +221,21 @@ fun TripScreens(
               }
             },
         )
+      }
+    }
+    (link ?: pasted)?.let { address ->
+      ImportSheet(
+        address,
+        trips,
+        store,
+        {
+          pasted = null
+          onLinkDone()
+        },
+      ) { id, page ->
+        map = false
+        part = page
+        open = id
       }
     }
     if (settings) SettingsSheet(more = { SightsCard() }) { settings = false }

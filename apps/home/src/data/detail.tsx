@@ -6,6 +6,7 @@ import {
   HoldButton,
   Icon,
   type IconName,
+  Menu,
   Segmented,
   toast,
 } from '@tupa/controls';
@@ -13,7 +14,9 @@ import type { AssistantState } from '@tupa/schemas/assistant';
 import type { InventoryItem, InventoryZone } from '@tupa/schemas/inventory';
 import { useEffect, useState } from 'react';
 import { factsOf, opensInBrowser, sniff } from './facts';
+import { fileTypes, type FileType } from './formats';
 import { readyPicture, saveAs } from './files';
+import { isFile } from '../uploads/refile';
 import { describeType, type Kind } from './kinds';
 import type { Reader } from './readers';
 import type { Words } from './words';
@@ -138,7 +141,9 @@ const Readers = ({
   return (
     <section>
       <h3 className="t-heading">{text.who}</h3>
-      {readers.length === 0 && <p className="th-hint">{text.isPrivate}</p>}
+      {readers.length === 0 && (
+        <p className="th-hint">{assistant ? text.isPrivateButAssistant : text.isPrivate}</p>
+      )}
       <ul className="thd-readers">
         {readers.map((reader) => (
           <li key={`${reader.kind} ${reader.id}`}>
@@ -193,6 +198,8 @@ export interface DetailProps {
   onEnded: () => void;
   /** Missing for what is deleted in its own app, such as a plan inside a trip. */
   onDelete: (() => void) | undefined;
+  /** Missing for what is not a file of its own. */
+  onRefile?: ((type: FileType) => void) | undefined;
   /** It is in the bin, so nobody opens it now. */
   isDeleted?: boolean;
   words: Words;
@@ -230,6 +237,7 @@ const Readable = ({
   onInside,
   onEnded,
   onDelete,
+  onRefile,
   isDeleted,
   words,
 }: DetailProps) => {
@@ -302,6 +310,20 @@ const Readable = ({
           )}
         </div>
       )}
+      {onRefile && (
+        <div className="thd-kind">
+          <span>{text.kindOf}</span>
+          <Menu
+            aria-label={text.kindOf}
+            value={record.type as FileType}
+            onValueChange={onRefile}
+            items={fileTypes.map((value) => {
+              const { kind, icon } = describeType(value);
+              return { value, icon, label: words.kind({ id: kind }) };
+            })}
+          />
+        </div>
+      )}
       {facts.length > 0 && (
         <dl className="thd-facts">
           {facts.map((fact, index) => (
@@ -338,6 +360,9 @@ const Readable = ({
         <h3 className="t-heading">{text.state}</h3>
         <dl className="thd-facts">
           <Line label={text.where}>{location.host}</Line>
+          {isFile(record) && typeof record.payload.folder === 'string' && (
+            <Line label={text.folder}>{record.payload.folder}</Line>
+          )}
           <Line label={text.added}>{words.moment(record.createdAt)}</Line>
           <Line label={isDeleted ? text.deletedOn : text.changed}>
             {words.moment(Number(record.updatedAt.slice(0, 13)))}

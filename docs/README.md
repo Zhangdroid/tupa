@@ -13,6 +13,7 @@ New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.
 - [Keep files at another service](operate/file-stores.md), such as Backblaze B2
 - [Show a public demo](operate/demo.md)
 - [Release the websites](operate/release.md), which a push to `main` does by itself
+- [Release an iPhone app](operate/release-iphone.md) with a tag
 - [Reach a home NAS remotely](operate/cloud-nas.md)
 - [Back up, restore and upgrade](operate/recovery.md)
 - [Rehearse an upgrade and monitor a host](operate/upgrade-rehearsal.md)
@@ -76,6 +77,7 @@ New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.
 
 - [Find your way around this repository](build/repository.md), test and release it
 - [Make a new app](build/new-app.md) for the web and iPhone
+- [Say why before you build](build/reasons.md) a feature, and let someone doubt it
 - [Put an app in the App Store](build/app-store.md), with one look for the pictures of every app
 - [Work on the Android apps](build/android.md)
 - [Choose a backend integration and test it](build/app-readiness.md)
@@ -94,5 +96,6 @@ New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.
 - [Generate synthetic data and measure performance](testing/synthetic-data.md)
 - [Play a feature and film it](testing/flows.md)
 - [What a flow plays](testing/covered.md)
+- [Let someone else find the faults](testing/critic.md) of an app or page before the owner sees it
 - [The developer site](testing/dev-site.md), dev.tupa.one: the API to try, and the tests on film
 - [Measure memory quality](testing/memory-quality.md)

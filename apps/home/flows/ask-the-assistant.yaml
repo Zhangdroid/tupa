@@ -1,0 +1,28 @@
+appId: one.tupa.home
+name: Plan a trip with the assistant, save it and take it back
+---
+- launchApp:
+    label: Open Tupa
+- tapOn:
+    text: Ask Tupa
+    label: The assistant is at the top, next to the person
+- tapOn:
+    text: Plan a trip with me
+    label: Ask with one of the examples
+- scrollUntilVisible:
+    timeout: 30000
+    element:
+      text: Save all
+    label: It shows every change first, and nothing is saved yet
+- tapOn:
+    text: Save all
+    label: Save it
+- assertVisible:
+    text: Saved\.
+    label: The trip is there
+- tapOn:
+    text: Undo all
+    label: Take it all back
+- assertVisible:
+    text: Undone\..*
+    label: Everything is as before

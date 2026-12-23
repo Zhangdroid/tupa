@@ -17,7 +17,7 @@
     "openTo": "<b>{names}</b>能打开其中<b> {count} 样</b>。",
     "more": "{first} 和另外 {count} 个",
     "empty": "这里还没有东西",
-    "emptyBody": "把照片和文件放进来吧。你在其他 Tupa 应用里添加的内容，也会自动出现在这里。",
+    "emptyBody": "照片、视频、音乐、文档，什么都可以放进来。你在其他 Tupa 应用里添加的内容，也会自动出现在这里。",
     "failed": "没能读取你的数据",
     "failedBody": "检查一下网络，然后再试一次。",
     "retry": "再试一次",
@@ -30,8 +30,9 @@
   },
   "nav": {
     "add": "添加",
-    "photos": "照片",
-    "files": "文件",
+    "recent": "照片和视频",
+    "fromFiles": "从文件里选",
+    "take": "{count, plural, other {添加 # 项}}",
     "bin": "回收站",
     "search": "搜索",
     "all": "全部",
@@ -42,7 +43,9 @@
   "kind": {
     "trips": "旅行",
     "photos": "照片",
-    "files": "文件",
+    "videos": "视频",
+    "audio": "音频",
+    "documents": "文档",
     "notes": "笔记",
     "plans": "日程",
     "books": "书",
@@ -72,11 +75,16 @@
     "deleted": "删除于",
     "versions": "历史版本",
     "size": "文件大小",
-    "clear": "清空"
+    "folder": "来自文件夹",
+    "clear": "清空",
+    "kind": "种类",
+    "moved": "“{name}”已归到{kind}",
+    "notMoved": "没能改种类，请再试一次。"
   },
   "who": {
     "title": "谁能打开",
     "private": "没有别人。没有共享给人，也没有授权给应用或 AI。",
+    "privateButAssistant": "别人和其他应用都打不开。",
     "edit": "可以查看和修改",
     "view": "可以查看",
     "suggest": "可以提修改建议，由你决定",
@@ -123,6 +131,7 @@
     "offlineBody": "文件已经存在这台 iPhone 上，联网后会自动接着传。",
     "full": "你的服务器<b>满了</b>",
     "fullBody": "{count, plural, other {# 个文件先留在这台 iPhone 上，等有空间再传。}}",
+    "binToo": "回收站里的东西也占地方。",
     "signedOut": "重新登录后接着传",
     "done": "{count, plural, other {已添加 # 个}}",
     "doneKnown": "已添加 {added} 个，另有 {known} 个之前就有",
@@ -144,8 +153,9 @@
     "trip": "旅行",
     "photo": "照片",
     "video": "视频",
-    "audio": "录音",
-    "file": "文件",
+    "audio": "音频",
+    "file": "文档",
+    "other": "文件",
     "document": "文档",
     "folder": "文件夹",
     "note": "笔记",
@@ -228,6 +238,142 @@
     "page": "页码",
     "tags": "标签"
   },
+  "server": {
+    "fine": "一切正常",
+    "well": "一切正常，还能存 {room}。",
+    "left": "{status}，还能存",
+    "grain": "一粒光是 {size}，{count} 粒是你的。",
+    "more": "再放 {count} 张照片",
+    "photosMore": "再放多少照片",
+    "after": "之后还剩 {room}",
+    "each": "按一张 {size} 算",
+    "setUp": "设置",
+    "setUpTitle": "设置{service}",
+    "setUpHow": "把这段话发给帮你管理服务器的 AI 助手。",
+    "gratis": "存储不花钱。Cloudflare 的免费套餐包含 {size}，Tupa 会在用满之前停下。",
+    "own": "存储不另外花钱，都在服务器自己的硬盘上。",
+    "aws": "这台服务器和它的存储由 AWS 收费。",
+    "numbers": "详细数字",
+    "ask": "请帮我给 {address} 上的 Tupa 服务器设置「{service}」。先读 https://tupa.one/setup.md，告诉我需要准备什么、要不要花钱，我同意后再动手。",
+    "again": "再检查一次",
+    "unreachable": "服务器没有回应",
+    "retry": "请检查网络，然后再试一次。",
+    "about": {
+      "photos": "给旅行配上当地的照片。",
+      "places": "输入地名时给出建议。",
+      "weather": "旅行里每一天的天气。",
+      "landmarks": "景点的照片和简短介绍。",
+      "rates": "把外币花费换成你的货币。",
+      "flights": "用航班号查时间和登机口。",
+      "model": "把一句话变成计划或花费。",
+      "assistants": "经你允许后，它们可以读写 Tupa。"
+    },
+    "issues": {
+      "files_unavailable": {
+        "title": "有些文件打不开",
+        "advice": "服务器读不到存文件的地方。请检查它的硬盘或存储服务有没有连上，再重启 Tupa。"
+      },
+      "disk_low": {
+        "title": "硬盘快满了",
+        "advice": "请在服务器的硬盘上腾出空间，或者把 Tupa 搬到更大的硬盘上。"
+      },
+      "account_low": {
+        "title": "你的空间快用完了",
+        "advice": "请清掉不再需要的文件。回收站里的内容也会占空间。"
+      },
+      "records_low": {
+        "title": "数据库快满了",
+        "advice": "免费额度用完后，新内容就存不进去了。请在那之前换成付费套餐。"
+      }
+    },
+    "openData": "打开我的数据",
+    "runs": "运行在",
+    "places": {
+      "local": "你自己的机器",
+      "cloudflare": "Cloudflare",
+      "aws": "AWS"
+    },
+    "disk": "硬盘",
+    "free": "还剩 {free}，共 {total}",
+    "yourFiles": "你的文件",
+    "used": "用了 {used}，共 {total}",
+    "allFiles": "服务器上的全部文件",
+    "records": "数据库",
+    "keptIn": "{size}，存在 {name}",
+    "included": "免费额度 {size}",
+    "connected": "连接的服务",
+    "canConnect": "随时可以连接",
+    "services": {
+      "photos": "地点照片",
+      "places": "地点搜索",
+      "weather": "天气",
+      "landmarks": "景点介绍",
+      "rates": "汇率",
+      "flights": "航班",
+      "model": "听懂短句的 AI",
+      "assistants": "ChatGPT 和 Claude"
+    }
+  },
+  "topics": {
+    "plans": {
+      "title": "日程",
+      "detail": "日程、预订、地点、旧版旅行"
+    },
+    "tasks": {
+      "title": "待办",
+      "detail": "任务、提醒"
+    },
+    "notes": {
+      "title": "笔记和阅读",
+      "detail": "笔记、文档、书签、书籍"
+    },
+    "people": {
+      "title": "人物",
+      "detail": "人物、组织、联系人"
+    },
+    "media": {
+      "title": "照片和录音",
+      "detail": "照片、视频、音频的信息"
+    },
+    "messages": {
+      "title": "消息",
+      "detail": "邮件、对话、消息"
+    },
+    "fitness": {
+      "title": "健身",
+      "detail": "训练、动作"
+    }
+  },
+  "connect": {
+    "title": "连接 ChatGPT 或 Claude",
+    "steps": "在 ChatGPT 里打开“插件”，点 +，添加自定义 MCP 服务器。在 Claude 里打开“连接器”，添加自定义连接器。填入这个地址后，它会带你回到这里，选择它可以做什么。",
+    "hint": "它只能用到你选的内容。",
+    "modes": {
+      "none": "不使用",
+      "read": "读取",
+      "write": "编辑"
+    },
+    "end": "你可以随时在设置里断开。",
+    "sees": "*{name}* 能打开什么",
+    "nobody": "还没有*连接助手*",
+    "another": "再连接一个",
+    "address": "把这个地址填进去",
+    "which": "助手",
+    "failed": "没能读到连接了谁"
+  },
+  "house": {
+    "title": "谁能进来",
+    "devices": "设备",
+    "assistants": "助手",
+    "people": "其他人",
+    "server": "服务器",
+    "signedIn": "{count} 台已登录",
+    "none": "还没有",
+    "onlyYou": "只有你",
+    "left": "还剩 {room}",
+    "problem": "需要处理",
+    "away": "没有回应"
+  },
   "web": {
     "back": "首页",
     "entrance": "我的数据",
@@ -236,7 +382,7 @@
     "insideOf": "{name}里面",
     "leave": "回到全部",
     "you": "只有你",
-    "add": "添加照片和文件",
+    "add": "添加文件",
     "letGo": "松手就存到这里",
     "left": "还剩 {size}。",
     "mayClose": "可以关掉这个页面，下次打开会接着传。",

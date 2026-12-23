@@ -131,6 +131,24 @@ class Inventory(Case):
         user.delete(path)
         user.get(path + "/thumbnail", 404)
 
+    def test_bin_breaks_deletion_time_ties_by_server_order_across_zones(self):
+        user, home = self.account("bin-order")
+        trip = user.post("zones", {"name": "Lisbon"}, 201)["id"]
+        note = user.in_zone(home).create("tupa.note", {"title": "Pack", "content": "Socks"})
+        header = user.in_zone(trip).create("tupa.trip", {"title": "Lisbon"})
+        first, last = sorted([note, header], key=lambda item: item["id"], reverse=True)
+        stamp = max(int(item["updatedAt"][:13]) for item in (note, header)) + 5000
+        for item in (first, last):
+            edit = {"op": item["id"], "id": item["id"], "deleted": True,
+                    "clock": f"{stamp:013d}-000000-{item['id']}", "expected": item["updatedAt"]}
+            user.in_zone(item["zoneId"]).post("sync", {"operations": [edit]})
+        page = user.post(BIN, {"limit": 1})
+        self.assertEqual(page["items"][0]["record"]["id"], last["id"])
+        rest = user.post(BIN, {"limit": 1, "after": page["next"]})
+        self.assertEqual(rest["items"][0]["record"]["id"], first["id"])
+        self.assertEqual(page["items"][0]["occurred"], rest["items"][0]["occurred"])
+        self.assertIsNone(rest["next"])
+
     def test_bin_brings_back_and_erases(self):
         user, home = self.account("bin")
         mine = user.in_zone(home)
@@ -184,7 +202,9 @@ class Inventory(Case):
         last = [item["record"] for item in feed["items"] if item["record"]["id"] == ticket["id"]]
         self.assertEqual([(one["deleted"], one["payload"]) for one in last], [(True, {})])
 
+        empty = user.in_zone(trip).create("example.travel.directory", {})
         while not erase(user, trip, header)["done"]:
             pass
         self.assertEqual(ids(), [])
         self.assertNotIn("Flight", str(user.in_zone(trip).get("sync?cursor=0&limit=100")))
+        self.assertTrue(user.in_zone(trip).get("records/" + empty["id"])["deleted"])

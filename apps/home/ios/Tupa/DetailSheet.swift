@@ -50,6 +50,9 @@ struct DetailSheet: View {
         if page == .details {
           CardStack {
             if item.assetId != nil { FileCard(item: item) }
+            if let type = record.fileType, !record.deleted, zone?.personal == true {
+              KindCard(type: type) { refile(as: $0) }
+            }
             FactsCard(record: record)
             if isWhole, !record.deleted, let zone, !zone.contents.isEmpty { inside(zone) }
             if !record.deleted, let zone { ReadersCard(record: record, zone: zone) }
@@ -135,6 +138,22 @@ struct DetailSheet: View {
     }
   }
 
+  /// The windows of the page below show where it went.
+  private func refile(as type: FileType) {
+    guard type != record.fileType else { return }
+    let (library, toasts, record) = (library, toasts, record)
+    let kind = t("kind." + describe(type.rawValue).id)
+    let name = words.title(record)
+    dismiss()
+    Task {
+      do {
+        try await library.server.refile(record, as: type)
+        toasts.show(t("item.moved", ["name": name, "kind": kind]))
+      } catch { toasts.show(t("item.notMoved")) }
+      library.changed()
+    }
+  }
+
   private var restoring: some View {
     VStack(spacing: 10) {
       Button(t("bin.restore")) {
@@ -167,7 +186,41 @@ struct DetailSheet: View {
   }
 }
 
-private struct CardTitle: View {
+/// The kind that a file was given by itself, and the way to give it another one.
+private struct KindCard: View {
+  let type: FileType
+  let onChange: @MainActor (FileType) -> Void
+  @Environment(\.colorScheme) private var scheme
+
+  var body: some View {
+    // The whole row opens the choice, also its name on the left.
+    Menu {
+      Picker(t("item.kind"), selection: Binding(get: { type }, set: { onChange($0) })) {
+        ForEach(FileType.allCases, id: \.self) { type in
+          MenuLabel(name(type), icon(type), scheme).tag(type)
+        }
+      }
+    } label: {
+      HStack(spacing: 8) {
+        Text(t("item.kind")).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+        Spacer(minLength: 14)
+        TupaIconView(icon(type)).frame(width: 22, height: 22)
+        Text(name(type)).font(tupaFont(17, .semibold))
+        TupaIconView(.down).frame(width: 16, height: 16).foregroundStyle(.muted)
+      }
+      .frame(minHeight: TupaTokens.Size.control)
+      .contentShape(.rect)
+    }
+    .accessibilityLabel(t("item.kind")).accessibilityValue(name(type))
+    .card(padding: 14)
+  }
+  private func name(_ type: FileType) -> String { t("kind." + describe(type.rawValue).id) }
+  private func icon(_ type: FileType) -> TupaIcon {
+    TupaIcon(rawValue: describe(type.rawValue).icon) ?? .chip
+  }
+}
+
+struct CardTitle: View {
   let title: String
   init(_ title: String) { self.title = title }
   var body: some View {
@@ -176,7 +229,7 @@ private struct CardTitle: View {
 }
 
 /// A name and what it says. Long words get the whole width below their name.
-private struct FactRow: View {
+struct FactRow: View {
   let name: String
   let value: String
   var body: some View {
@@ -319,7 +372,10 @@ private struct ReadersCard: View {
     let readers = library.overview?.readers(of: record) ?? []
     VStack(alignment: .leading, spacing: 12) {
       CardTitle(t("who.title"))
-      if readers.isEmpty { Text(t("who.private")).foregroundStyle(.muted) }
+      if readers.isEmpty {
+        Text(t(library.overview?.assistant == nil ? "who.private" : "who.privateButAssistant"))
+          .foregroundStyle(.muted)
+      }
       ForEach(readers, id: \.self) { reader in
         SettingRow(
           Text(words.reader(reader)), detail: Text(detail(reader, readers)), icon: reader.icon,
@@ -400,6 +456,9 @@ private struct StateCard: View {
           name: t(record.deleted ? "item.deleted" : "item.changed"), value: words.moment(changed))
       }
       FactRow(name: t("item.versions"), value: versions ?? " ")
+      if item.record.fileType != nil, let folder = item.record.payload["folder"]?.string {
+        FactRow(name: t("item.folder"), value: folder)
+      }
       if let bytes = item.bytes { FactRow(name: t("item.size"), value: words.bytes(bytes)) }
     }
     .card()
@@ -412,7 +471,6 @@ private struct StateCard: View {
 
 private struct Original: View {
   let record: Record
-  @State private var copied = false
   var body: some View {
     let text = Self.text(record)
     VStack(alignment: .leading, spacing: 14) {
@@ -422,11 +480,7 @@ private struct Original: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(.recess, in: .rect(cornerRadius: TupaTokens.Radius.field, style: .continuous))
-      Button(t(copied ? "item.copied" : "item.copy")) {
-        UIPasteboard.general.string = text
-        copied = true
-      }
-      .buttonStyle(SoftButton())
+      CopyButton(text: text).buttonStyle(SoftButton())
     }
     .card()
   }
@@ -434,6 +488,27 @@ private struct Original: View {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
     return (try? encoder.encode(record)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+  }
+}
+
+/// It says that it worked, because nothing else on the page changes.
+struct CopyButton: View {
+  let text: String
+  @State private var copied = 0
+  @State private var isDone = false
+  var body: some View {
+    Button(t(isDone ? "item.copied" : "item.copy")) {
+      UIPasteboard.general.string = text
+      copied += 1
+    }
+    .contentTransition(.opacity)
+    .sensoryFeedback(.success, trigger: copied)
+    .task(id: copied) {
+      guard copied > 0 else { return }
+      isDone = true
+      try? await Task.sleep(for: .seconds(2))
+      if !Task.isCancelled { isDone = false }
+    }
   }
 }
 

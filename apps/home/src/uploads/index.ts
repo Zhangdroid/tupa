@@ -7,6 +7,7 @@ import { assetCapabilities, uploadAsset } from '@tupa/sdk/large-assets';
 import { useEffect, useSyncExternalStore } from 'react';
 import { sendThumbnail } from '../data/files';
 import { describeFile } from './describe';
+import { findUpload } from './refile';
 import { createUploads, noUploads, type UploadQueue } from './queue';
 import { browserUploads } from './store';
 
@@ -48,13 +49,7 @@ function open(account: Account, user: { id: string; zoneId: string }): UploadQue
         direct = directMaxBytes;
         return Math.max(directMaxBytes, multipartMaxBytes);
       },
-      async find(type, source) {
-        for (const deleted of ['0', '1']) {
-          const [found] = (await server().timeline({ type, source, deleted })).items;
-          if (found) return found;
-        }
-        return undefined;
-      },
+      find: async (source) => findUpload(server(), source),
       async send(file, hash) {
         if (file.size <= direct) {
           const data = await file.arrayBuffer();

@@ -4,6 +4,8 @@ import { hasStage, onFrame, wake } from '../engine/stage';
 import { useBrowserLayoutEffect } from '../hooks';
 
 const MS = 420;
+/** The most that one frame moves on, so that every change is seen on the way. */
+const SLOWEST = 34;
 const EASING = 'cubic-bezier(0.3, 0.9, 0.25, 1)';
 /** Something inside that already animates its own height is followed, not animated twice. */
 const RESIZES = ['height', 'gridTemplateRows', 'maxHeight', 'blockSize'];
@@ -58,7 +60,8 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
       return animation;
     };
     const step = (dt: number) => {
-      elapsed += dt * 1000;
+      // A device that is busy would jump to the end. It takes a little longer there instead.
+      elapsed += Math.min(dt * 1000, SLOWEST);
       for (const animation of [growing, ...glides.values()]) {
         if (!animation || !isGoing(animation)) continue;
         if (elapsed < MS) animation.currentTime = elapsed;
@@ -73,7 +76,7 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
       const walk = (parent: Element, depth: number) => {
         for (const element of parent.children) {
           if (!isBlock(element) || !visit(element, parent)) continue;
-          if (depth < 7 && !growers.has(element)) walk(element, depth + 1);
+          if (depth < 8 && !growers.has(element)) walk(element, depth + 1);
         }
       };
       walk(box, 0);
@@ -182,7 +185,12 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
     const watched = new Set<Element>();
     const size = new ResizeObserver(follow);
     const watch = () => {
-      const now = new Set([...box.children, ...(scrolls?.children ?? [])]);
+      const inside = [...(scrolls?.children ?? [])];
+      const now = new Set([
+        ...box.children,
+        ...inside,
+        ...inside.flatMap((element) => [...element.children]),
+      ]);
       if (scrolls) now.delete(scrolls);
       for (const element of watched) {
         if (now.has(element)) continue;
@@ -202,7 +210,12 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
       for (const element of box.querySelectorAll('[data-growth]')) growers.get(element)?.();
       follow();
     });
-    changes.observe(box, { childList: true, characterData: true, subtree: true });
+    changes.observe(box, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+      attributeFilter: ['open'], // A folded part changes nothing but this.
+    });
     box.setAttribute('data-growth', '');
     watch();
     follow();

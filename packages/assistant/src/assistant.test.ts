@@ -103,7 +103,7 @@ test('shows one line for several look-ups and none for a proposal that has its c
 });
 
 test('reads lists and paragraphs', () => {
-  expect(blocks('# Plan\n\nOne\ntwo\n\n- a\n\n- b\n2. c\n3. d')).toEqual([
+  expect(blocks('# Plan\n\nOne\ntwo\n\n- a\n\n- b\n2. c\n3. d\n-')).toEqual([
     { lines: ['**Plan**'] },
     { lines: ['One', 'two'] },
     { list: 'ul', start: 1, lines: ['a', 'b'] },

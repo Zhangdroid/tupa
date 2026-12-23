@@ -5,6 +5,8 @@ const WEB_APPS = ['design/', 'packages/', 'server/web/', 'scripts/build-web.mjs'
 /** Files that never reach a site: tests, guides and the apps for phones. */
 const ELSEWHERE = /\.(test\.tsx?|swift|kt|kts)$|^(apps\/[^/]+|design)\/(ios|android|flows)\//;
 const isWebApp = (path) => path.startsWith('apps/') && !/^apps\/(site|dev)\//.test(path);
+/** The list of apps on the website names every app and shows its icon. */
+const isInList = (path) => /^apps\/[^/]+\/(package\.json|public\/icon\.svg)$/.test(path);
 const server = (path) => path.startsWith('server/') || path === 'scripts/deploy.mjs';
 
 export const targets = {
@@ -13,6 +15,7 @@ export const targets = {
     origin: 'https://tupa.one',
     run: ['scripts/site.mjs', 'deploy'],
     from: [...SHARED, 'apps/site/', 'design/', 'docs/operate/agent-setup.md', 'scripts/site.mjs'],
+    alsoFrom: isInList,
     // `shell` is the start page of the build. The site has to show it after the release.
     build: ['pnpm', '--filter', '@tupa/site', 'build'],
     shell: 'apps/site/dist/index.html',
@@ -20,6 +23,7 @@ export const targets = {
     pages: [
       ['/setup.md', 200, 'Tupa'],
       ['/docs/install', 200, 'Tupa'],
+      ['/apps', 200, 'Trip'],
       ['/privacy', 200, 'Tupa'],
       ['/i', 200, 'Tupa'],
       ['/no-such-page', 404, 'Tupa'],
@@ -59,7 +63,12 @@ export const targets = {
     origin: 'https://dev.tupa.one',
     run: ['scripts/dev-site.mjs', 'deploy'],
     // Its pages come from the workflow Report.
-    from: ['apps/dev/src/worker/', 'scripts/dev-site.mjs'],
+    from: [
+      'apps/dev/src/worker/',
+      // It says which runs stay.
+      'apps/dev/src/report.ts',
+      'scripts/dev-site.mjs',
+    ],
     pages: [['/data/index.json', 200, '']],
   },
   /** Where reviewers of the App Store sign in. A push during a review must not change it. */

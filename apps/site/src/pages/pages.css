@@ -22,8 +22,11 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
   text-decoration-color: currentcolor;
 }
 .text code {
-  font: inherit;
-  font-weight: 600;
+  font:
+    600 0.9em/1.4 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
   overflow-wrap: anywhere;
 }
 
@@ -91,8 +94,9 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
 [data-page='privacy'] {
   --thing: url('../models/cabinet.webp');
 }
+/* Nothing in the house stands for terms. */
 [data-page='terms'] {
-  --thing: url('../models/house.webp');
+  --thing: none;
 }
 .text header .t-small {
   margin-top: 14px;
@@ -300,7 +304,7 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
       grid-column: 1 / -1;
     }
     > .board {
-      margin-top: 44px;
+      margin-top: clamp(56px, 6vw, 84px);
     }
   }
 }
@@ -374,12 +378,36 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
 .guide a.next {
   display: grid;
   gap: 2px;
-  /* The light on the ground ends above the words. */
-  padding-top: 28px;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 22px;
+  justify-self: start;
   text-decoration: none;
 }
 .next b {
   font-size: 20px;
+}
+/* The next page is a lit door. It stands on the ground, and its light falls over it. */
+.next .t-niche {
+  --size: 76px;
+  grid-row: 1 / 4;
+  align-self: end;
+}
+.next > :last-child {
+  padding-bottom: 14px;
+}
+/* As wide as such a small door throws it. */
+.onward .t-ground i {
+  width: 190px;
+  height: 46px;
+  background: linear-gradient(color-mix(in srgb, var(--t-lit) 60%, transparent), #0000);
+  clip-path: polygon(33% 0, 67% 0, 100% 100%, 0 100%);
+}
+.next > .t-small {
+  align-self: end;
+}
+.onward {
+  display: grid;
+  padding-bottom: 64px;
 }
 /* Something to paste somewhere else. */
 .copyable {
@@ -402,7 +430,9 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
 }
 .copyable pre {
   margin: 0;
-  white-space: pre-wrap;
+  overflow-x: auto;
+  overscroll-behavior: none;
+  scrollbar-width: none;
   outline-offset: 6px;
 }
 .copyable code {
@@ -457,6 +487,8 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
 /* A real screen. Things of a phone have its frame, a page has the frame of a window. */
 .shot {
   display: block;
+  /* It keeps its room while the picture loads. */
+  width: 100%;
   /* design: the frame of a phone is dark in both schemes, as a real one is */
   --rim: #121614;
 }
@@ -484,10 +516,13 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
 .shot[data-frame='piece'] > span {
   border-radius: 26px;
 }
+/* A sheet has round corners of its own, so the picture ends inside them in every size. */
+.shot[data-frame='sheet'] > span {
+  border-radius: 13% / calc(13% * var(--shape));
+}
 /* No larger than on the phone that it comes from. */
-.shot[data-frame='piece'] {
+.shot:is([data-frame='piece'], [data-frame='sheet']) {
   max-width: 390px;
-  margin-inline: auto;
 }
 .shot[data-frame='phone'] {
   max-width: 268px;
@@ -534,11 +569,9 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
 .parts section[data-beside] {
   grid-template-columns: minmax(0, 1fr) 268px;
   gap: 24px clamp(28px, 4vw, 56px);
-  align-items: start;
+  align-items: center;
 }
-/* The words begin where the screen of the phone does. */
 .parts section[data-beside] > div {
-  padding-top: 26px;
   display: grid;
   gap: 18px;
 }
@@ -550,12 +583,16 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
   gap: 24px clamp(18px, 2.6vw, 34px);
   margin-top: 6px;
 }
+/* The sentences stand on one line, also when one picture is lower. */
 .parts .steps > li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 18px;
+  grid-template: subgrid / minmax(0, 1fr);
+  grid-row: span 2;
+  row-gap: 18px;
   padding: 0;
+}
+.parts .steps .shot {
+  align-self: center;
 }
 .parts .steps > li::before {
   content: none;
@@ -582,6 +619,9 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
   font-size: 15px;
   font-weight: 700;
 }
+.parts .steps + .prose {
+  margin-top: 14px;
+}
 .steps .prose {
   font-size: 16px;
   line-height: 1.5;
@@ -589,7 +629,7 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
 
 /* Drawings, made of the things that stand on the home page. */
 .drawn {
-  margin: 0;
+  margin: 0 0 14px;
 }
 .way {
   display: flex;
@@ -787,28 +827,21 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
   width: 30px;
   height: 30px;
 }
-/* The start page: a window and a phone, as people have them. */
+/* The start page: the same server in a window and on a phone. Both stand on one line, and the phone
+   covers nothing that can be read. */
 .front {
-  position: relative;
-  padding: 0 11% 0 9%;
-  margin-bottom: clamp(64px, 7vw, 104px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24%;
+  gap: 4%;
+  align-items: end;
 }
 .front .shot[data-frame='phone'] {
-  position: absolute;
-  right: 0;
-  bottom: -44px;
-  width: 23%;
+  width: 100%;
   max-width: none;
-  padding: 0.6%;
+  padding: 3%;
 }
 .front .mark {
   display: none;
-}
-.front > img {
-  position: absolute;
-  left: -3%;
-  bottom: -40px;
-  width: 14.5%;
 }
 .guide[data-start] .steps .prose {
   grid-column: auto;
@@ -822,16 +855,7 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
 }
 @media (max-width: 860px) {
   .front {
-    padding: 0 9% 0 0;
-    margin: 0 0 88px;
-  }
-  .front > img {
-    left: -3%;
-    bottom: -52px;
-    width: 26%;
-  }
-  .front .shot[data-frame='phone'] {
-    width: 30%;
+    margin-bottom: 40px;
   }
 }
 @media (max-width: 700px) {
@@ -1134,10 +1158,12 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
   .asks > div {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* A command never breaks, or nobody could type it. The button takes the row above it. */
   .copyable {
-    flex-direction: column;
+    flex-direction: column-reverse;
     align-items: stretch;
-    padding: 18px;
+    gap: 6px;
+    padding: 8px 10px 18px 20px;
   }
   .copyable .t-button {
     align-self: end;

@@ -4,6 +4,7 @@
 //   node scripts/dev-site.mjs start [<report>…]     on this computer, at http://127.0.0.1:8788
 //   node scripts/dev-site.mjs publish <report>…     a report that `pnpm report` made
 //   node scripts/dev-site.mjs publish site          the pages, once built
+//   node scripts/dev-site.mjs publish apps          what scripts/ops/app-status.mjs found out
 //   node scripts/dev-site.mjs deploy                the Worker, once and after it changes
 //
 // TUPA_ORIGIN names another address than https://dev.tupa.one.
@@ -82,7 +83,10 @@ async function publish(folder, path) {
 }
 async function publishAll(names) {
   for (const name of names)
-    if (name === 'site') {
+    if (name === 'apps') {
+      await send('PUT', '/data/apps.json', readFileSync('dist/app-status.json'));
+      console.log(`${origin} knows where each app can be used.`);
+    } else if (name === 'site') {
       if (!existsSync(join(pages, 'index.html'))) buildPages();
       await publish(pages, `/data/site/${Date.now().toString(36)}`);
     } else {
@@ -109,6 +113,8 @@ function configure() {
       observability: { enabled: false },
       // The number of this repository on GitHub. Its workflows may publish.
       vars: { REPOSITORY_ID: process.env.TUPA_REPOSITORY_ID ?? '1502438387' },
+      // It looks into the App Store, see apps/dev/src/worker/store.ts.
+      triggers: { crons: ['41 * * * *'] },
       r2_buckets: [{ binding: 'FILES', bucket_name: 'tupa-dev' }],
       // The zone must already be in the same Cloudflare account.
       ...(action === 'deploy' && { routes: [{ pattern: hostname, custom_domain: true }] }),

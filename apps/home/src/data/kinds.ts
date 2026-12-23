@@ -4,8 +4,10 @@ import type { InventoryQuery, InventoryZone } from '@tupa/schemas/inventory';
 /** What people call a group of record types. A type of an installed app belongs to its app. */
 const builtin = {
   trips: ['suitcase', 'trip'],
-  photos: ['photo', 'photo video'],
-  files: ['receipt', 'file folder document audio'],
+  photos: ['photo', 'photo'],
+  videos: ['film', 'video'],
+  audio: ['music', 'audio'],
+  documents: ['receipt', 'file document folder'],
   notes: ['notebook', 'note bookmark collection tag'],
   plans: ['calendar', 'event booking task reminder visit'],
   books: ['books', 'book highlight'],
@@ -37,9 +39,9 @@ const kindOf = new Map<string, [BuiltinKind, IconName]>(
 );
 const order = Object.keys(builtin);
 
-/** `app.herbs` for `app.herbs.item`, and nothing for a type of Tupa itself. */
+/** `app.herbs` for `app.herbs.item`, and nothing for a type of Tupa itself or of this app. */
 export const appOf = (type: string) =>
-  type.startsWith('tupa.') ? undefined : type.split('.').slice(0, 2).join('.');
+  /^(tupa|app\.home)\./.test(type) ? undefined : type.split('.').slice(0, 2).join('.');
 
 export function describeType(type: string): { kind: string; icon: IconName } {
   const app = appOf(type);
@@ -59,9 +61,17 @@ export function kindsIn(zones: readonly InventoryZone[]): Kind[] {
       kind.count += count;
       kinds.set(id, kind);
     }
-  const place = ({ id }: Kind) =>
-    id === 'other' ? order.length + 1 : id.startsWith('app:') ? order.length : order.indexOf(id);
-  return [...kinds.values()].sort((a, b) => place(a) - place(b) || a.id.localeCompare(b.id));
+  return [...kinds.values()].sort(inOrder);
+}
+const place = ({ id }: Kind) =>
+  id === 'other' ? order.length + 1 : id.startsWith('app:') ? order.length : order.indexOf(id);
+const inOrder = (a: Kind, b: Kind) => place(a) - place(b) || a.id.localeCompare(b.id);
+
+/** A kind that ran out keeps its window, so the wall stands still when someone deletes the last one. */
+export function keepKinds(kinds: readonly Kind[], before: readonly Kind[]): readonly Kind[] {
+  const gone = before.filter(({ id }) => !kinds.some((kind) => kind.id === id));
+  if (!gone.length) return kinds;
+  return [...kinds, ...gone.map((kind) => ({ ...kind, count: 0 }))].sort(inOrder);
 }
 
 /** What a zone holds besides the record that stands for it. */

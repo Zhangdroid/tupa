@@ -1,5 +1,5 @@
-import { expect, test } from 'vite-plus/test';
-import type { Run, Summary } from '../report';
+import { afterEach, expect, test, vi } from 'vite-plus/test';
+import { isAbout, newest, picturesOf, type Run, type Summary } from '../report';
 import worker, { type Bucket, type Env } from './index';
 import { isWorkflow } from './publisher';
 
@@ -60,7 +60,7 @@ const setUp = () => {
     worker.fetch(new Request(ORIGIN + path, init), env);
   const send = (method: string, path: string, body?: string, key = 'thekey') =>
     ask(path, { method, body: body ?? null, headers: { Authorization: `Bearer ${key}` } });
-  return { files, ask, send };
+  return { env, files, ask, send };
 };
 const runOf = (id: string, at: string, change: Partial<Run> = {}): Run => ({
   ...{ id, at, seconds: 60, commit: 'a'.repeat(40), subject: 'fix: one', branch: 'main' },
@@ -99,6 +99,49 @@ test('only known kinds of files in their own folder are kept', async () => {
   expect(site.files.size).toBe(0);
 });
 
+test('keeps where each app can be used', async () => {
+  const site = setUp();
+  expect((await site.ask('/data/apps.json')).status).toBe(404);
+  expect((await site.send('PUT', '/data/apps.json', '{}', 'wrong')).status).toBe(401);
+  expect((await site.send('PUT', '/data/apps.json', '{"apps":{}}')).status).toBe(201);
+  const answer = await site.ask('/data/apps.json');
+  expect(answer.headers.get('Cache-Control')).toBe('no-cache');
+  expect(await answer.json()).toEqual({ apps: {} });
+});
+
+const store = (...results: object[]) =>
+  vi.stubGlobal('fetch', async () => Response.json({ results }));
+afterEach(() => vi.unstubAllGlobals());
+
+test('looks into the App Store by itself, and keeps what it knew when the store is silent', async () => {
+  const site = setUp();
+  const look = async () => {
+    await worker.scheduled({}, site.env);
+    const answer = await site.ask('/data/apps.json');
+    return answer.ok ? answer.json() : undefined;
+  };
+  store();
+  expect(await look()).toBeUndefined();
+  const url = 'https://apps.apple.com/app/id7';
+  const ios = {
+    bundle: 'one.tupa.trip',
+    version: '2.0',
+    store: { version: '1.0', url },
+    next: { version: '2.0', state: 'review' },
+  };
+  const before = { checkedAt: '2026-01-01T00:00:00.000Z', apps: { trip: { ios, android: null } } };
+  await site.send('PUT', '/data/apps.json', JSON.stringify(before));
+
+  vi.stubGlobal('fetch', async () => new Response('', { status: 503 }));
+  expect(await look()).toEqual(before);
+  store({ bundleId: 'one.tupa.trip', version: '1.0', trackId: 7 });
+  expect(await look()).toMatchObject({ apps: before.apps });
+  store({ bundleId: 'one.tupa.trip', version: '2.0', trackId: 7 });
+  const after = (await look()) as typeof before;
+  expect(after.apps.trip.ios).toEqual({ ...ios, store: { version: '2.0', url }, next: null });
+  expect(after.checkedAt > before.checkedAt).toBe(true);
+});
+
 test('a run is listed once it is complete, newest first', async () => {
   const site = setUp();
   expect(await listed(site)).toEqual([]);
@@ -119,7 +162,7 @@ test('two runs that finish at once both get in', async () => {
 
 test('old runs go, but the newest film of each feature stays', async () => {
   const site = setUp();
-  const flow = { id: 'trip/a', name: 'A', platform: 'iOS', passed: true };
+  const flow = { id: 'trip/a', name: 'A', platform: 'iOS' as const, passed: true };
   const film = { ...flow, film: 'a.mp4', cover: 'a.webp', steps: [] };
   await publish(site, runOf('film', '2026-01-01T00:00:00Z', { flows: [film] }));
   await publish(site, runOf('old', '2026-01-02T00:00:00Z'));
@@ -130,6 +173,39 @@ test('old runs go, but the newest film of each feature stays', async () => {
   expect(ids).toContain('film');
   expect(ids).not.toContain('old');
   expect(site.files.has('data/runs/old/run.json')).toBe(false);
+});
+
+test('a run of one platform keeps its pictures and says nothing about Tupa as a whole', async () => {
+  const site = setUp();
+  const screen = {
+    app: 'trip',
+    name: 'Trips',
+    size: 'phone',
+    scheme: 'light',
+    picture: 'a.webp',
+  } as const;
+  const checks = [{ name: 'Backend tests', result: 'passed' }] as const;
+  await publish(site, runOf('web', '2026-01-01T00:00:00Z', { checks: [...checks] }));
+  await publish(
+    site,
+    runOf('ios', '2026-01-02T00:00:00Z', {
+      platforms: ['iOS'],
+      checks: [...checks],
+      screens: [{ ...screen, platform: 'iOS' }],
+    }),
+  );
+  for (let i = 0; i < 40; i++)
+    await publish(
+      site,
+      runOf(`n${i}`, new Date(Date.UTC(2026, 5, 1, i)).toISOString(), {
+        checks: [],
+        screens: [screen],
+      }),
+    );
+  const runs = await listed(site);
+  expect(runs.map(({ id }) => id).slice(-2)).toEqual(['ios', 'web']);
+  expect(newest(runs, (run) => picturesOf(run, 'iOS') > 0)?.id).toBe('ios');
+  expect(newest(runs, (run) => isAbout(run) && run.checks.passed > 0)?.id).toBe('web');
 });
 
 test('a film can be asked for in parts', async () => {

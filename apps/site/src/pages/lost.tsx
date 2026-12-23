@@ -51,7 +51,7 @@ export const Lost = ({ lang }: { lang: Lang }) => {
         </div>
       </div>
       <div className="vacant" data-lit={near || undefined} aria-hidden="true">
-        <Wall dark={dark} lamps={near ? lit : unlit} door={near ? 0.8 : 0} rim={80}>
+        <Wall dark={dark} lamps={near ? lit : unlit} door={near ? 0.8 : 0} rim={24}>
           <div data-opening />
         </Wall>
         <Ground light="50%" />

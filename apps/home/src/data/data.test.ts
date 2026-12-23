@@ -4,7 +4,7 @@ import type { InventoryZone } from '@tupa/schemas/inventory';
 import { describe, expect, it } from 'vite-plus/test';
 import { inOrder } from './bin';
 import { factsOf, readable, sniff, titleOf } from './facts';
-import { kindsIn, thingsIn } from './kinds';
+import { keepKinds, kindsIn, thingsIn } from './kinds';
 import { appScopes, doorsOf, openKinds, openThings, readersOf } from './readers';
 
 const id = (n: number) => `01900000-0000-7000-8000-${String(n).padStart(12, '0')}`;
@@ -69,6 +69,12 @@ describe('kinds', () => {
       ['app:x.odd', 1],
       ['other', 9],
     ]);
+  });
+  it('keeps the window of a kind that ran out', () => {
+    const before = kindsIn([personal, trip]);
+    const now = before.filter(({ id }) => id !== 'photos');
+    expect(keepKinds(now, before).map(({ id, count }) => [id, count])[1]).toEqual(['photos', 0]);
+    expect(keepKinds(before, now)).toBe(before);
   });
   it('counts a trip once', () => {
     expect([personal, trip].map(thingsIn)).toEqual([10, 1]);

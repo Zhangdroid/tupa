@@ -44,6 +44,9 @@ export function r2(bucket: R2Bucket): ObjectAdapter {
     async put(key, value) {
       await bucket.put(key, value);
     },
+    async deleteMany(keys) {
+      await bucket.delete([...keys]);
+    },
     async delete(key) {
       await bucket.delete(key);
     },

@@ -166,6 +166,13 @@ public func convert(_ minor: Int, _ from: String, to: String, rate: Double) -> I
   return Int((units * rate * pow(10, Double(fractionDigits(to)))).rounded())
 }
 
+/// Enough of a weak currency to be worth something in the other one. One yen is less than a cent,
+/// which says nothing about the rate.
+public func exampleAmount(rate: Double?) -> String {
+  guard let rate, rate > 0 else { return "1" }
+  return String(Int(pow(10, max(0, (-log10(rate)).rounded(.down)))))
+}
+
 /// Everything spent, in one currency. Nil while a rate is missing.
 public func total(_ purchases: [Purchase], in currency: String, _ rateOf: RateOf) -> Int? {
   var total = 0

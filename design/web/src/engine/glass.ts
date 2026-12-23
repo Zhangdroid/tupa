@@ -114,6 +114,18 @@ export interface Frame {
   sheet: GlassItem[];
   sheetCtl: GlassItem[];
   sheetLens: GlassItem[];
+  /** The part of the sheet that scrolls. Its glass scrolls along on a canvas of its own. */
+  sheetBody: SheetBody | undefined;
+}
+
+export interface SheetBody {
+  /** Lies in the scrolling part, is as large as its content and holds only the canvas. */
+  holder: HTMLElement;
+  canvas: HTMLCanvasElement;
+  box: DOMRect;
+  scroll: number;
+  controls: GlassItem[];
+  lenses: GlassItem[];
 }
 
 /** Darkens a photo towards the page color, so that words on it can be read. */
@@ -711,6 +723,8 @@ void main(){
       e.tagName === 'SCRIPT' ||
       // What is only hidden, such as by `Activity`, can be large, and none of it can be seen.
       (e instanceof HTMLElement && e.style.display === 'none') ||
+      // What is folded away has a place all the same as soon as someone asks for it.
+      (e.parentElement?.tagName === 'DETAILS' && !e.checkVisibility()) ||
       (root === mainRoot && (e.tagName === 'DIALOG' || e.hasAttribute('data-notext')));
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
       acceptNode: (node) => {
@@ -1027,15 +1041,7 @@ void main(){
       layer(items, f, { exact: alone });
     if (alone) {
       clear ??= target(cw, ch);
-      const u = use(P.copy, clear);
-      gl.disable(gl.BLEND);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      bind(0, tex.acc.t, u.uA);
-      bind(1, tex.acc.m!, u.uM);
-      bind(2, tex.back.t, u.uB1);
-      gl.uniform1f(u.uMode, 4);
-      for (const box of f.photo ? [[0, 0, cw, ch] as Box] : near) quad(u, ...box);
+      takeOut(clear, f.photo ? [[0, 0, cw, ch]] : near);
     }
     keptAt = near;
     reused = 0;
@@ -1106,8 +1112,89 @@ void main(){
       layer(f.sheetLens, f);
       lift(c2, boxOf(f.sheet, 60), true);
     }
+    if (f.sheetBody) sheetBody(f, f.sheetBody);
     blit(tex.base, tex.acc, kept);
     present(f, glass);
+  }
+  /** Copies the glass without the picture behind it, which was kept in `back` before it was drawn. */
+  function takeOut(onto: Target, boxes: Box[]) {
+    const u = use(P.copy, onto);
+    gl.disable(gl.BLEND);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    bind(0, tex!.acc.t, u.uA);
+    bind(1, tex!.acc.m!, u.uM);
+    bind(2, tex!.back.t, u.uB1);
+    gl.uniform1f(u.uMode, 4);
+    for (const box of boxes) quad(u, ...box);
+  }
+  /** Where the scrolling part of each sheet was in the frame before. */
+  const bodyAt = new WeakMap<HTMLElement, number>();
+  /**
+   * The browser scrolls words at once, and a frame drawn for them comes later. So the glass in the
+   * part of a sheet that scrolls lies on a canvas among the words, and both move as one.
+   */
+  function sheetBody(f: Frame, { holder, canvas, box, scroll, controls, lenses }: SheetBody) {
+    if (!tex) return;
+    // In a fast scroll the words can be far ahead of the next frame, so more is drawn on that side.
+    const speed = scroll - (bodyAt.get(holder) ?? scroll);
+    bodyAt.set(holder, scroll);
+    const most = OV - 20 + (speed > 0 ? box.top : H - box.bottom);
+    const ahead =
+      Math.abs(speed) < 12 ? 0 : (Math.sign(speed) * Math.round(Math.max(0, most) * D)) / D;
+    const move = ([x, y, w, h, r]: Shape): Shape => [x, y - ahead, w, h, r];
+    const moved = (items: GlassItem[]) =>
+      items.map((item) => ({
+        ...item,
+        s: item.s.map(move),
+        ...(item.clip && { clip: move(item.clip) }),
+      }));
+    const [below, above] = [moved(controls), moved(lenses)];
+    const lit = { ...f, py: f.py - ahead };
+    // What comes into view next is drawn already, and has to look as if the sheet went on below it.
+    const surface = f.sheet[0];
+    if (surface && f.scrim > 0) {
+      const [x, y, w, h, r] = surface.s[0]!;
+      const beyond = (top: number, bottom: number): GlassItem => ({
+        ...surface,
+        s: [[x - REACH, -2 * OV, w + 2 * REACH, H + 4 * OV, 0]],
+        clip: [x, top, w, bottom - top, 0],
+        sh: 0,
+        rim: 0,
+      });
+      layer([beyond(-OV, y + r), beyond(y + h - r, H + OV)], f);
+    }
+    const near = around(boxOf([...below, ...above], REACH));
+    blit(tex.acc, tex.back, near);
+    dirtyBack = true;
+    clearMask();
+    layer(below, lit, { exact: true });
+    layer(above, lit, { exact: true });
+    takeOut(tex.src, near);
+    const u = use(P.copy, null);
+    gl.disable(gl.BLEND);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    bind(0, tex.src.t, u.uA);
+    bind(1, tex.back.t, u.uM);
+    gl.uniform1f(u.uMode, 1);
+    for (const part of near) quad(u, ...part);
+
+    const x = Math.max(0, Math.floor(box.left * D));
+    const width = Math.min(cw, Math.ceil(box.right * D)) - x;
+    if (width <= 0) return;
+    if (canvas.width !== width || canvas.height !== ch) {
+      canvas.width = width;
+      canvas.height = ch;
+      canvas.style.width = width / D + 'px';
+      canvas.style.height = ch / D + 'px';
+    }
+    // Its pixels lie on those of the screen, wherever the sheet and the words are.
+    const from = holder.getBoundingClientRect();
+    canvas.style.transform = `translate(${x / D - from.left}px,${ahead - OV - from.top}px)`;
+    const context = canvas.getContext('2d')!;
+    context.clearRect(0, 0, width, ch);
+    context.drawImage(cv, -x, 0);
   }
   const show = ({ style }: HTMLCanvasElement, used: boolean) => {
     const display = used ? '' : 'none';

@@ -1,4 +1,4 @@
-import { Card, Icon, type IconName } from '@tupa/controls';
+import { Card, Grow, Icon, type IconName } from '@tupa/controls';
 import { createContext, type ReactNode, useContext, useId, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -65,7 +65,10 @@ export const Fold = ({
           </span>
           <span className="t-band" data-band>
             {title}
-            <small>{summary}</small>
+            <small>
+              {/* Longer words make the wall higher, and it follows. */}
+              <Grow>{summary}</Grow>
+            </small>
           </span>
         </button>
         {chosen &&

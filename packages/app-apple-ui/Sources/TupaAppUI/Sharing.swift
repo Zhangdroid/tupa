@@ -184,6 +184,7 @@
     @State private var password = ""
     @State private var problem: String?
     @State private var busy = false
+    @State private var isIn = false
     @State private var attempt = 0
     @FocusState private var focus: Field?
 
@@ -199,8 +200,9 @@
       GlassSheet("", close: t("common.close")) {
         ScrollView {
           VStack(alignment: .leading, spacing: 20) {
+            door
             switch step {
-            case .loading: ProgressView().frame(maxWidth: .infinity, minHeight: 240)
+            case .loading: ProgressView().frame(maxWidth: .infinity, minHeight: 160)
             case .ready(let preview): invitation(preview)
             case .ended: note("join.ended", "join.endedBody")
             case .unreachable:
@@ -214,6 +216,7 @@
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
       }
+      .coversPicture()
       .interactiveDismissDisabled(busy)
       .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: step)
       .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: knowsServer)
@@ -221,6 +224,22 @@
       .sensoryFeedback(.error, trigger: problem) { _, now in now != nil }
       .task(id: attempt) { await look() }
       .onChange(of: [name, email, password]) { problem = nil }
+    }
+
+    /// It opens a little with each step, and wide once someone is in. After the end nobody is home.
+    private var door: some View {
+      let open: Double =
+        switch step {
+        case .ready:
+          isIn ? 1 : busy ? 0.55 : account.user != nil || !password.isEmpty ? 0.36 : 0.2
+        default: 0
+        }
+      return Wall(lamps: [step == .ended ? 0 : 1], door: open) {
+        Color.clear.frame(width: 104, height: 142).wallOpening()
+          .padding(.top, 26)
+          .frame(maxWidth: 230).frame(height: 168)
+      }
+      .frame(maxWidth: .infinity).padding(.top, 30).padding(.bottom, 6)
     }
 
     @ViewBuilder private func invitation(_ preview: JoinPreview) -> some View {
@@ -353,6 +372,9 @@
           if account.user == nil { try await enter() }
           let zone = try await account.join(link)
           guard case .ready(let preview) = step else { return }
+          isIn = true
+          // The door is seen to open before the sheet leaves.
+          if !reduceMotion { try? await Task.sleep(for: .milliseconds(650)) }
           dismiss()
           joined(zone, preview.label)
         } catch AccountError.invitationEnded {

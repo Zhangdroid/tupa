@@ -1,4 +1,5 @@
-import { assistantMessages } from '@tupa/assistant/messages';
+import en from '@tupa/messages/assistant/en';
+import zhHans from '@tupa/messages/assistant/zh-Hans';
 import { recommended } from '../../../server/assistant/models';
 
 /*
@@ -245,8 +246,10 @@ function answer(messages: Message[]): Step {
     found,
   };
   const scene = scenes.find(([words]) => words.test(question))?.[1];
-  const ideas = assistantMessages(chinese ? 'zh-Hans' : 'en').ideas;
-  const questions = [...new Set([...ideas.trip, ...ideas.other])].map((idea) => `- ${idea}`);
+  const { ideas } = (chinese ? zhHans : en).assistant;
+  const questions = [...new Set([...Object.values(ideas.trip), ...Object.values(ideas.other)])].map(
+    (idea) => `- ${idea}`,
+  );
   const step = scene
     ? scene(moment)
     : say(

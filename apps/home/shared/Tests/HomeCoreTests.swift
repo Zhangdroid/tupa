@@ -25,8 +25,12 @@ struct ReadingTests {
       .init(type: "tupa.trip", count: 1), .init(type: "app.herbs.item", count: 2),
       .init(type: "tupa.novelty", count: 1), .init(type: "tupa.relation", count: 9),
     ])
-    #expect(found.map(\.id) == ["trips", "photos", "app:app.herbs", "other"])
-    #expect(found[1].count == 4 && found[1].types == ["tupa.photo", "tupa.video"])
+    #expect(found.map(\.id) == ["trips", "photos", "videos", "app:app.herbs", "other"])
+    #expect(found[1].count == 3 && found[1].types == ["tupa.photo"])
+    let now = found.filter { $0.id != "photos" }
+    let kept = keep(found, beside: now)
+    #expect(kept.map(\.id) == found.map(\.id) && kept[1].count == 0)
+    #expect(keep(now, beside: found) == found)
   }
 
   @Test func setsLatinNamesApartInChinese() throws {
@@ -68,6 +72,17 @@ struct ReadingTests {
   ]) func tellsFilesByTheirBytes(head: String, mime: String) {
     #expect(sniff(Data(head.utf8)) == mime)
     #expect(sniff(Data("hello".utf8)) == nil)
+  }
+
+  /// The web app runs the same list.
+  @Test func sortsFilesByThemselves() throws {
+    let list = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "files.json")
+    for file in try JSONDecoder().decode([[String?]].self, from: Data(contentsOf: list)) {
+      let data = Data(file[1]!.unicodeScalars.map { UInt8($0.value) })
+      let mime = sniff(data) ?? Formats.shared.mime(ofName: file[0]!)
+      #expect(mime == file[3], "\(file[0]!)")
+      #expect(Formats.shared.type(of: mime).rawValue == file[2], "\(file[0]!)")
+    }
   }
 
   @Test func readsTheClockOfTheCamera() {
@@ -125,6 +140,12 @@ struct ReaderTests {
     #expect(readers(of: home, doors: doors, record: record("tupa.photo")).map(\.id) == ["t1"])
 
     let apps = doors.filter { $0.reader.sort == .app }
+    // The token reads all of it. ChatGPT has the trip and one photo that was picked.
+    let all = openKinds([home, trip], doors: doors, who: .apps)
+    #expect(all.total == 6 && all.kinds["photos"] == 3 && all.kinds["plans"] == 5)
+    #expect(openKinds([home, trip], doors: apps, who: .apps).total == 2)
+    let shared = openKinds([home, trip], doors: doors, who: .people)
+    #expect(shared.total == 1 && shared.kinds["photos"] == nil)
     let open = openThings([home, trip], doors: apps)
     #expect(open.count == 2)
     #expect(open.readers.map { $0.name ?? $0.id } == ["ChatGPT", "Mia"])
@@ -158,8 +179,8 @@ struct WordTests {
   }
   @Test func namesEveryKindInEveryLanguage() throws {
     let all = [
-      "trips", "photos", "files", "notes", "plans", "books", "people", "places", "money", "letters",
-      "fitness", "other",
+      "trips", "photos", "videos", "audio", "documents", "notes", "plans", "books", "people",
+      "places", "money", "letters", "fitness", "other",
     ]
     for language in Messages.languages {
       let words = try words(language)
@@ -198,9 +219,11 @@ final class FakeServer: Sendable {
         let found = state.records.values.filter {
           $0["source"]?.string == value("source")
             && $0["deleted"]?.bool == (value("deleted") == "1")
+            && (value("type") == nil || $0["type"]?.string == value("type"))
         }
         return try JSONEncoder().encode(["items": found])
       }
+      if path == "me/data/erase" { return Data(#"{"done":true}"#.utf8) }
       let input = try JSONDecoder().decode(JSON.self, from: body ?? Data("{}".utf8))
       let operations = input["operations"]?.array ?? []
       if operations.contains(where: { state.refuses.contains($0["id"]!.string!) }) {
@@ -265,6 +288,26 @@ extension Record { fileprivate var fields: Payload { (try? JSON(encoding: self).
     #expect(server.state.withLock { $0.records.count } == 2)
   }
 
+  @Test func givesAFileAnotherKind() async throws {
+    let uploads = try uploads()
+    try uploads.add(file("hello"), name: "Something.xyz")
+    try await settle(uploads) { uploads.waiting == 0 }
+    let old = try #require(server.state.withLock { $0.records.values.first })
+    let record = try JSONDecoder().decode(Record.self, from: JSONEncoder().encode(old))
+    #expect(record.fileType == .other)
+    try await server.api.refile(record, as: .document)
+    let now = server.state.withLock { $0.records.values.filter { $0["deleted"]?.bool != true } }
+    #expect(now.count == 1 && now[0]["type"]?.string == "tupa.file")
+    #expect(now[0]["payload"] == old["payload"] && now[0]["source"] == old["source"])
+    #expect(server.state.withLock { $0.calls.contains("POST me/data/erase") })
+
+    // It is still known, whatever kind it has now.
+    uploads.begin()
+    try uploads.add(file("hello"), name: "Something.xyz")
+    try await settle(uploads) { uploads.waiting == 0 }
+    #expect(uploads.known == 1)
+  }
+
   /// The library of the phone can be slower than the server.
   @Test func countsEverythingThatWasChosenTogether() async throws {
     let uploads = try uploads()
@@ -276,6 +319,23 @@ extension Record { fileprivate var fields: Payload { (try? JSON(encoding: self).
     #expect(uploads.added == 2)
     uploads.begin()
     #expect(uploads.added == 0)
+  }
+
+  @Test func takesBackExactlyWhatARoundHasAdded() async throws {
+    let uploads = try uploads()
+    try uploads.add(file("%PDF-1"), name: "Old.pdf")
+    try await settle(uploads) { uploads.waiting == 0 }
+    let old = uploads.fresh
+    uploads.begin()
+    try uploads.add(file("%PDF-1"), name: "Old.pdf")
+    try uploads.add(file("%PDF-2"), name: "New.pdf")
+    try await settle(uploads) { uploads.waiting == 0 }
+    #expect(uploads.known == 1 && uploads.fresh.count == 1)
+    try await uploads.undo(uploads.fresh)
+    let left = server.state.withLock { state in
+      state.records.filter { $0.value["deleted"]?.bool != true }.map(\.key)
+    }
+    #expect(left == old)
   }
 
   @Test func bringsADeletedFileBack() async throws {
@@ -429,4 +489,78 @@ struct BinTests {
     // No app opens anything, so the list is empty and not everything.
     #expect(apps.view == .things && apps.within == [])
   }
+}
+
+/// The same cases as `src/server/room.test.ts`.
+struct ServerTests {
+  static let billion = 1_000_000_000
+  static func status(_ place: String, disk: Int?, files: Int?, records: Int?, quota: Int) throws
+    -> ServerStatus
+  {
+    func text(_ number: Int?) -> String { number.map(String.init) ?? "null" }
+    let json = """
+      {"version": 1, "place": "\(place)", "issues": ["from_a_newer_server", "disk_low"],
+       "records": {"name": "D1", "bytes": 1000, "included": \(text(records))},
+       "files": {"name": "R2", "state": "ok", "bytes": \(billion), "count": 3, "included": \(text(files))},
+       "disk": \(disk.map { "{\"free\": \($0), \"total\": \(100 * billion)}" } ?? "null"),
+       "account": {"used": \(billion), "quota": \(quota)},
+       "services": [{"id": "photos", "name": null, "on": false}]}
+      """
+    return try JSONDecoder().decode(ServerStatus.self, from: Data(json.utf8))
+  }
+
+  @Test func saysHowMuchFitsAndWhatItCosts() throws {
+    let billion = Self.billion
+    let cloud = try Self.status(
+      "cloudflare", disk: nil, files: 10 * billion, records: billion, quota: 9 * billion)
+    #expect(cloud.room == 8 * billion && cloud.cost == .gratis)
+    #expect(cloud.problems == [.diskLow])
+    #expect(abs(cloud.share() - 1 / 9) < 0.001)
+    let large = try Self.status(
+      "cloudflare", disk: nil, files: 10 * billion, records: billion, quota: 20 * billion)
+    #expect(large.cost == nil)
+    let home = try Self.status(
+      "local", disk: 5 * billion, files: nil, records: nil, quota: 9 * billion)
+    #expect(home.room == 5 * billion && home.cost == .own)
+    #expect(try Self.status("aws", disk: nil, files: nil, records: nil, quota: 1).cost == .aws)
+    #expect(try Self.status("aws", disk: nil, files: nil, records: nil, quota: 1).room == 0)
+  }
+
+  @Test func theSliderHasRoundSteps() {
+    #expect([1, 150, 201, 2586, 60_000].map { step(for: $0) } == [1, 1, 2, 20, 500])
+  }
+}
+
+@Test func listsWhatEachAssistantCanOpen() {
+  let known: JSON = [
+    "apps": [
+      [
+        "appId": "gpt",
+        "grants": [
+          [
+            "kind": "app", "zoneId": "home", "expiresAt": 1_800_000_000_000, "types": [],
+            "connection": ["clientName": "ChatGPT", "redirectHost": "chatgpt.com"],
+            "access": [
+              ["type": "tupa.note", "mode": "read"], ["type": "tupa.book", "mode": "read"],
+            ],
+            "apps": [["app": "trip", "mode": "write"]],
+          ]
+        ],
+      ],
+      [
+        "appId": "herbs",
+        "grants": [["kind": "app", "zoneId": "home", "types": ["app.herbs.item"]]],
+      ],
+    ]
+  ]
+  let home = Inventory.Zone(
+    id: "home", name: "home", personal: true, header: nil,
+    types: [.init(type: "tupa.note", count: 2), .init(type: "tupa.book", count: 3)], files: 0,
+    bytes: 0, changedAt: nil, people: [])
+  let overview = Overview(
+    inventory: Inventory(zones: [home], quota: 1), doors: doors(of: known), assistant: nil)
+  let assistants = overview.assistants
+  #expect(assistants.map(\.name) == ["ChatGPT"] && assistants[0].host == "chatgpt.com")
+  #expect(assistants[0].can == [.topic(.notes): .view, .trips: .edit])
+  #expect(overview.count(.topic(.notes)) == 5 && overview.count(.trips) == 0)
 }

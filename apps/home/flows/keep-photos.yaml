@@ -19,7 +19,7 @@ tags:
       - media/Train ticket.pdf
     label: Have two photos and a ticket at hand, one photo from an iPhone
 - tapOn:
-    text: Add photos and files
+    text: Add files
     label: Choose all three together
 - assertVisible:
     text: 3 added
@@ -48,7 +48,7 @@ tags:
       - media/Morning walk.jpg
     label: Take a photo that is there already
 - tapOn:
-    text: Add photos and files
+    text: Add files
     label: Add it a second time by mistake
 - assertVisible:
     text: It was here already

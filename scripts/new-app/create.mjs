@@ -96,10 +96,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   pnpm install
   pnpm --filter @tupa/${path} dev
 
-Then follow docs/build/new-app.md from step 1. Still to replace, because only you know them:
-the icon in public/icon.svg, the texts in shared/messages, the samples in shared/, the sentence
-about the app in package.json, and the records in src/core/model.ts, shared/Core/Model.swift and
-Model.kt. The iPhone app is in ios/, for Xcode. The one for Android is in android/.`);
+Then follow docs/build/new-app.md from step 1, which starts with APP.md. The iPhone app is in ios/,
+for Xcode. The one for Android is in android/. This lists what is still of the template:
+
+  pnpm check:app ${path}`);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

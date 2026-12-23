@@ -1,0 +1,31 @@
+[
+  ["Ticket.pdf", "%PDF-1.7", "tupa.file", "application/pdf"],
+  ["Wrong ending.mp3", "%PDF-1.7", "tupa.file", "application/pdf"],
+  ["Evening.HEIC", "\u0000\u0000\u0000\u0018ftypheic", "tupa.photo", "image/heic"],
+  ["Scan.tif", "II*\u0000", "tupa.photo", "image/tiff"],
+  ["Film.mov", "\u0000\u0000\u0000\u0014ftypqt  ", "tupa.video", "video/quicktime"],
+  ["Film.mp4", "\u0000\u0000\u0000\u0018ftypisom", "tupa.video", "video/mp4"],
+  ["Old phone.3gp", "\u0000\u0000\u0000\u0018ftyp3gp4", "tupa.video", "video/3gpp"],
+  ["Film.avi", "RIFF1234AVI ", "tupa.video", "video/x-msvideo"],
+  ["Film.mkv", "\u001aE\u00df\u00a3\u0001B\u0082\u0088matroska", "tupa.video", "video/x-matroska"],
+  ["Film.webm", "\u001aE\u00df\u00a3\u0001B\u0082\u0084webm", "tupa.video", "video/webm"],
+  ["Song.mp3", "ID3\u0004", "tupa.audio", "audio/mpeg"],
+  ["Song without a label", "\u00ff\u00fb\u0090\u0064", "tupa.audio", "audio/mpeg"],
+  ["Song.aac", "\u00ff\u00f1\u0050\u0080", "tupa.audio", "audio/aac"],
+  ["Song.flac", "fLaC", "tupa.audio", "audio/flac"],
+  ["Song.ogg", "OggS\u0000\u0002", "tupa.audio", "audio/ogg"],
+  ["Memo.m4a", "\u0000\u0000\u0000\u001cftypM4A ", "tupa.audio", "audio/mp4"],
+  ["Memo.wav", "RIFF1234WAVEfmt ", "tupa.audio", "audio/wav"],
+  ["Text in two bytes.txt", "\u00ff\u00feh\u0000i\u0000", "tupa.file", "text/plain"],
+  [
+    "Letter.DOCX",
+    "PK\u0003\u0004",
+    "tupa.file",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  ],
+  ["Letter.pages", "PK\u0003\u0004", "tupa.file", "application/vnd.apple.pages"],
+  ["Everything.zip", "PK\u0003\u0004", "app.home.other", "application/zip"],
+  ["Drawing.svg", "<svg", "app.home.other", "image/svg+xml"],
+  ["Something.xyz", "hello", "app.home.other", null],
+  ["Without an ending", "hello", "app.home.other", null]
+]

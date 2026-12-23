@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { CloudError } from '@tupa/sdk';
 import { TupaClient } from '@tupa/sdk';
-import { expect, it } from 'vite-plus/test';
+import { expect, it, vi } from 'vite-plus/test';
 import { machine } from '../runtime/host';
 import { fixture } from '../runtime/test-installation';
 import { digest, type Host } from './platform';
@@ -131,4 +131,61 @@ it('reads the disk that holds the data, and takes only a plain name for the plac
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+it('bounds optional host measurements and falls back to the configured quota', async () => {
+  const { client, platform } = await fixture();
+  await platform.db.run('UPDATE users SET quota=17');
+  const stuck = Promise.withResolvers<number>();
+  const started = Promise.withResolvers<void>();
+  on(platform, { place: 'local', disk: async () => ({ free: await stuck.promise, total: 100 }) });
+  Object.assign(platform, {
+    recordBytes: async () => stuck.promise,
+    fileLimit: async () => {
+      started.resolve();
+      return stuck.promise;
+    },
+  });
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    const result = client.serverStatus();
+    await started.promise;
+    await vi.advanceTimersByTimeAsync(5100);
+    stuck.resolve(60);
+    expect(await result).toMatchObject({
+      records: { bytes: null },
+      disk: null,
+      account: { quota: 17 },
+    });
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    stuck.resolve(60);
+    vi.useRealTimers();
+  }
+});
+
+it('recognizes corruption even when storage returns the expected size', async () => {
+  const { client, platform } = await fixture();
+  await upload(client, 'photo');
+  platform.storage.get = async () => new TextEncoder().encode('wrong').buffer;
+  expect(await client.serverStatus()).toMatchObject({
+    files: { state: 'failing' },
+    issues: ['files_unavailable'],
+  });
+});
+
+it('rechecks the administrator before releasing delayed host measurements', async () => {
+  const { client, app, platform } = await fixture();
+  on(platform, {
+    place: 'local',
+    disk: async () => {
+      await platform.db.run('DELETE FROM sessions');
+      return { free: 40e9, total: 60e9 };
+    },
+  });
+  const response = await app.request('/v1/me/server', {
+    headers: { Authorization: 'Bearer ' + client.credentials.accessToken },
+  });
+  expect(response.status).toBe(401);
+  expect(await response.json()).toEqual({ error: 'invalid_token' });
 });

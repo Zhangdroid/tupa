@@ -20,6 +20,7 @@ let package = Package(
       name: "TupaAppUI",
       dependencies: [
         "TupaTokens", "TupaUI", "TupaMessages", "TupaAccount", "TupaScenes", "TupaSpoken",
+        .product(name: "TupaAssistant", package: "TupaApp"),
         .product(name: "TupaRecords", package: "TupaApp"),
         .product(name: "TupaTime", package: "TupaApp"),
         .product(name: "TupaUnderstanding", package: "TupaApp"),

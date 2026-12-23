@@ -1,3 +1,4 @@
+import { isDemo } from './demo';
 import {
   arrivalScript,
   Ground,
@@ -16,7 +17,8 @@ import { usePreferences } from './use-preferences';
  * A note, such as the day, stands below the name. Children sit at the end.
  */
 export const Brand = ({
-  app,
+  // The demo looks like a real server, so it says in the same place that it is not one.
+  app = isDemo ? 'Demo' : undefined,
   note,
   children,
 }: {

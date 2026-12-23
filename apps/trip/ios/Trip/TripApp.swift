@@ -6,6 +6,7 @@ import TupaTokens
 import TupaUI
 
 @main struct TripApp: App {
+  @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
   @State private var session = Session()
   @State private var router = Router()
   @State private var scenes = SceneHost(.arch)
@@ -20,6 +21,7 @@ import TupaUI
         .foregroundStyle(.ink)
         .tint(.ink)
         .environment(session)
+        .environment(session.assistant)
         .environment(router)
         .environment(scenes)
         .environment(photos)

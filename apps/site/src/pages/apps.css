@@ -1,0 +1,253 @@
+/* The list of all apps: a wall with a window for each, and a board that says where each one runs. */
+.all-apps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, clamp(370px, 44vw, 560px));
+  column-gap: clamp(40px, 6vw, 96px);
+  align-items: end;
+  padding-top: clamp(96px, 13vh, 132px);
+  padding-bottom: clamp(56px, 7vw, 104px);
+}
+.all-apps > header {
+  align-self: center;
+}
+.all-apps h1 {
+  font-size: clamp(38px, 4.4vw, 62px);
+}
+.all-apps .t-lead {
+  max-width: 28em;
+  margin-top: 18px;
+  text-wrap: balance;
+}
+.all-apps > :is(.t-ground, table, .apps-end) {
+  grid-column: 1 / -1;
+}
+.lit-wall {
+  --across: 4;
+  --tall: clamp(88px, 13.5vh, 128px);
+}
+.lit-wall .t-wall {
+  position: relative;
+  padding: 22px 18px 0;
+}
+.lit-wall .t-arches {
+  gap: 14px 4px;
+}
+/* The windows of the last row stand on the ground. */
+.lit-wall .t-arches > div {
+  align-content: start;
+}
+.lit-wall a {
+  text-decoration: none;
+}
+.lit-wall .t-opening {
+  padding-bottom: calc(var(--tall) * 0.12);
+}
+.lit-wall .t-band {
+  min-height: 34px;
+  padding-block: 4px 6px;
+  font-size: 15px;
+}
+.lit-wall img {
+  width: min(56%, 54px);
+  height: auto;
+  border-radius: 24%;
+  transition: translate 0.4s var(--quick);
+}
+.lit-wall a:hover img {
+  translate: 0 -3px;
+}
+
+.all-apps table {
+  width: 100%;
+  margin-top: 26px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: left;
+}
+.all-apps :is(th, td) {
+  padding: 18px 28px 18px 0;
+  vertical-align: top;
+  font-weight: inherit;
+}
+.all-apps thead th {
+  padding-block: 0 8px;
+  font-size: 14.5px;
+  color: var(--t-muted);
+}
+.all-apps thead th:first-child {
+  width: 36%;
+}
+/* The iPhone has the most to say. */
+.all-apps thead th:nth-child(3) {
+  width: 28%;
+}
+.all-apps tbody tr {
+  border-top: 1px solid var(--t-line);
+  scroll-margin-top: 96px;
+}
+.all-apps tbody th span {
+  display: block;
+  text-wrap: pretty;
+}
+.all-apps tbody th span + span {
+  max-width: 25em;
+  margin-top: 2px;
+  color: var(--t-muted);
+}
+.all-apps td {
+  position: relative;
+  padding-left: 26px;
+}
+.all-apps thead th:not(:first-child) {
+  padding-left: 26px;
+}
+.all-apps td > div {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+.all-apps td :is(a, b) {
+  white-space: nowrap;
+}
+.all-apps td b {
+  font-weight: 660;
+}
+.all-apps td span {
+  color: var(--t-muted);
+}
+.all-apps a:not(.t-arches a) {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentcolor 40%, transparent);
+  text-underline-offset: 4px;
+}
+.all-apps a:not(.t-arches a):hover {
+  text-decoration-color: currentcolor;
+}
+/* A small window of the house. */
+.all-apps td i {
+  position: absolute;
+  left: 0;
+  top: 23px;
+  width: 13px;
+  height: 18px;
+  border-radius: 7px 7px 2px 2px;
+  background: color-mix(in srgb, var(--t-ink) 16%, transparent);
+}
+.all-apps td i[data-light='on'] {
+  background: var(--t-lit);
+  box-shadow: 0 0 12px 1px color-mix(in srgb, var(--t-lit) 50%, transparent);
+}
+/* The light stands low: someone is at work inside. */
+.all-apps td i[data-light='soon'] {
+  background: linear-gradient(
+    color-mix(in srgb, var(--t-ink) 22%, transparent) 62%,
+    var(--t-lit) 62%
+  );
+}
+/* Written into the page on its way, so the words of the empty file are never seen. */
+html:not([data-ready]) .all-apps td:nth-child(n + 3) {
+  visibility: hidden;
+}
+.apps-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 40px;
+  padding-top: 26px;
+  border-top: 1px solid var(--t-line);
+}
+.apps-end a + a {
+  margin-left: 24px;
+}
+.apps-end .t-small {
+  color: var(--t-muted);
+}
+
+@media (max-width: 860px) {
+  .all-apps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lit-wall {
+    width: min(100%, 640px);
+    justify-self: center;
+    margin-top: 56px;
+  }
+  .all-apps :is(th, td) {
+    padding-right: 16px;
+  }
+  .all-apps thead th:nth-child(1) {
+    width: 32%;
+  }
+}
+@media (max-width: 700px) {
+  .all-apps {
+    padding-top: 100px;
+  }
+  .all-apps h1 {
+    font-size: clamp(33px, 9.6vw, 44px);
+  }
+  /* A band from edge to edge with one row, so that the list begins on the first screen. */
+  .lit-wall {
+    width: auto;
+    justify-self: stretch;
+    margin: 40px calc(var(--side) * -1) 0;
+    --tall: 92px;
+    overflow-x: clip;
+  }
+  .lit-wall .t-arches > :nth-child(n + 5):is(div) {
+    display: none;
+  }
+  .all-apps thead {
+    display: none;
+  }
+  .all-apps :is(table, tbody, tr, th, td) {
+    display: block;
+  }
+  .all-apps table {
+    margin-top: 8px;
+  }
+  .all-apps tbody tr {
+    padding: 22px 0;
+  }
+  .all-apps tbody tr:first-child {
+    border-top: 0;
+  }
+  .all-apps tbody th {
+    padding: 0 0 10px;
+  }
+  .all-apps td {
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr);
+    padding: 7px 0 7px 26px;
+  }
+  .all-apps td::before {
+    content: attr(data-label);
+    color: var(--t-muted);
+  }
+  .all-apps td i {
+    top: 11px;
+  }
+  .all-apps td > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 14px;
+  }
+  .all-apps td > div a ~ span {
+    flex-basis: 100%;
+  }
+  .apps-end p:first-child {
+    display: grid;
+    gap: 8px;
+  }
+  .apps-end a + a {
+    margin: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lit-wall img {
+    transition: none;
+  }
+}

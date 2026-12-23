@@ -220,6 +220,16 @@ describe('record page plans', () => {
         '旅行',
       );
       expect(unicode.some(({ detail }) => detail.includes('unicode_timeline'))).toBe(true);
+      const source = await store.db.all<{ detail: string }>(
+        `EXPLAIN QUERY PLAN SELECT doc FROM records WHERE zone=? AND deleted=? AND source=?
+        ORDER BY occurred DESC,id DESC LIMIT ? OFFSET ?`,
+        'z',
+        0,
+        'upload:1',
+        31,
+        0,
+      );
+      expect(source.some(({ detail }) => detail.includes('INDEX sources'))).toBe(true);
       for (const type of ['', "AND type='app.test.item'"]) {
         const plan = await store.db.all<{ detail: string }>(
           `EXPLAIN QUERY PLAN SELECT doc FROM records WHERE zone='z' AND deleted=0

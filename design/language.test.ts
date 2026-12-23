@@ -70,3 +70,16 @@ test('icons come from the Tupa set', () => {
     'Draw a missing icon in design/icons/draw.py',
   ).toEqual([]);
 });
+
+test('every app shows whose it is at the top left', () => {
+  for (const [app, files] of [
+    ...globSync('apps/*/ios', { cwd: root }).map((app) => [app, `${app}/**/*.swift`] as const),
+    ...globSync('apps/{home,trip}', { cwd: root }).map(
+      (app) => [app, `${app}/src/**/*.tsx`] as const,
+    ),
+  ])
+    expect(
+      read(files).some(({ lines }) => /<(Brand|HomePage)\b|\bBrand\(/.test(lines.join('\n'))),
+      `${app} needs Brand on its first screen, see design/language.md`,
+    ).toBe(true);
+});

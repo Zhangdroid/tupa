@@ -52,6 +52,11 @@ h1 {
   justify-items: start;
   color: var(--t-ink);
 }
+/* Its sentences change with the plans. What lies below follows, and nothing is cut off. */
+.head > .t-grow {
+  justify-self: stretch;
+  overflow: visible;
+}
 .greeting {
   font-size: clamp(18px, 1.1vw + 13px, 22px);
   font-weight: 560;
@@ -1526,6 +1531,19 @@ summary.day-head::-webkit-details-marker {
   padding: 0;
   display: grid;
 }
+.trip-top,
+.ideas {
+  display: grid;
+  gap: 14px;
+}
+/* With nothing in it, it takes no room between the parts of the page. */
+.t-grow:has(> div > .trip-top:empty) {
+  display: none;
+}
+/* The shadow of a card is wider than the room that Grow keeps for it. */
+.t-grow:has(> div > :is(.posters, .trip-top, .ideas)) {
+  overflow: visible;
+}
 .idea.t-card {
   gap: 14px;
   padding: 12px 20px 12px 14px;
@@ -1962,7 +1980,7 @@ input.task-words {
   min-height: 100svh;
   margin: 0 auto;
   padding: calc(28px + env(safe-area-inset-top)) var(--side)
-    calc(48px + env(safe-area-inset-bottom));
+    calc(72px + env(safe-area-inset-bottom));
 }
 .lost-scene {
   flex: 1;

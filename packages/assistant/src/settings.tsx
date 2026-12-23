@@ -41,22 +41,32 @@ export const AssistantSection = () => {
   if (!assistant) return null;
   const { state, isReady, reader, text } = assistant;
   const settings = state?.settings;
+  // It answers until the person chooses another one, and reads the lines of forms as well.
+  const server = settings ? undefined : state?.server;
   return (
     <Card as="section" className="ts-section">
       <header>
         <Face lit={isReady} />
-        <h2 className="t-heading">{text.assistant}</h2>
+        <h2 className="t-heading">{text.title}</h2>
       </header>
       {/* In place, because a settings sheet cannot open a second sheet over itself. */}
       {open ? (
-        <SetUp onDone={() => setOpen(false)} />
+        <SetUp onDone={() => setOpen(false)} onBack={() => setOpen(false)} />
       ) : (
         <>
-          <p>{settings ? `${text.on(settings.model, settings.host)}${text.where}` : text.off}</p>
-          {reader?.by === 'server' && <p className="ts-quiet">{text.reads(reader.host)}</p>}
+          <p>
+            {settings
+              ? `${text.on(settings.model, settings.host)}${text.where}`
+              : server
+                ? `${text.onServer(server.host)}${text.where}`
+                : text.off}
+          </p>
+          {reader?.by === 'server' && !server && (
+            <p className="ts-quiet">{text.reads(reader.host)}</p>
+          )}
           <div>
             <Button disabled={!state} onClick={() => setOpen(true)}>
-              {settings ? text.change : text.setUp}
+              {settings ? text.change : server ? text.ownKey : text.setUp}
             </Button>
           </div>
         </>
@@ -77,7 +87,14 @@ const explain = (error: unknown, text: AssistantMessages) => {
 class Unfinished extends Error {}
 
 /** Choosing who answers. Nothing is saved before the provider has accepted the key. */
-export const SetUp = ({ onDone }: { onDone: () => void }) => {
+export const SetUp = ({
+  onDone,
+  onBack,
+}: {
+  onDone: () => void;
+  /** Leaves without a choice, where there is something to go back to. */
+  onBack?: (() => void) | undefined;
+}) => {
   const { client, state, setState, text } = useAssistantContext();
   const saved = state?.settings ?? null;
   const [provider, setProvider] = useState<AssistantProvider>(saved?.provider ?? 'anthropic');
@@ -90,7 +107,7 @@ export const SetUp = ({ onDone }: { onDone: () => void }) => {
     value.trim() ? null : text.needAddress,
   );
   const show = (settings: AssistantState['settings']) =>
-    setState({ ownAddress: state?.ownAddress ?? false, settings });
+    setState({ ownAddress: false, server: null, ...state, settings });
 
   const save = async () => {
     setProblem('');
@@ -108,7 +125,7 @@ export const SetUp = ({ onDone }: { onDone: () => void }) => {
   );
   return (
     <div className="ts-setup">
-      <p>{text.setUpIntro}</p>
+      <p>{state?.server ? text.ownKeyIntro : text.setUpIntro}</p>
       <SelectField
         label={text.provider}
         value={provider}
@@ -144,7 +161,7 @@ export const SetUp = ({ onDone }: { onDone: () => void }) => {
           {...key.props}
         />
         <p className="ts-quiet">
-          {own ? text.addressHint : `${text.goesTo(providers[provider].host)} ${text.bills}`}{' '}
+          {own ? text.addressHint : `${text.goesTo(providers[provider].host)}${text.bills}`}{' '}
           {!own && (
             <a href={providers[provider].keys} target="_blank" rel="noreferrer noopener">
               {text.getKey}
@@ -167,6 +184,11 @@ export const SetUp = ({ onDone }: { onDone: () => void }) => {
           {text.check}
         </AsyncButton>
       </form>
+      {!saved && onBack && (
+        <Button variant="ghost" onClick={onBack}>
+          {text.back}
+        </Button>
+      )}
       {isSaved && (
         <>
           <ModelChoice onProblem={(error) => setProblem(explain(error, text))} onSaved={show} />

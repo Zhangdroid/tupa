@@ -18,7 +18,7 @@ Put a new guide in the matching [docs](docs/README.md) folder and add it to that
 
 ## Interface and design
 
-Before you change anything a person sees, read the [design language](design/language.md). It is the only source for how Tupa looks, moves and speaks. Use its shared components, go through its checklist before you show the work, look at every screen on a phone, a MacBook and a very large screen (`pnpm check:screens`), and attach light and dark screenshots. Do not invent a decoration, color, icon or animation inside an app. Propose it to the project owner first.
+Before you give people something new to do or to choose, [write down why it works that way](docs/build/reasons.md) and what the other way would have been. Never ask for what the app can find out. Before you change anything a person sees, read the [design language](design/language.md). It is the only source for how Tupa looks, moves and speaks. Use its shared components, go through its checklist before you show the work, look at every screen on a phone, a MacBook and a very large screen (`pnpm check:screens`), and attach light and dark screenshots. Do not invent a decoration, color, icon or animation inside an app. Propose it to the project owner first. Before the owner sees a new app or a page that matters, a fresh [critic](docs/testing/critic.md) looks for its faults. When the owner points something out, look for it on every screen of every app and turn it into a check, so that nobody has to say it twice.
 
 ## How to work
 
@@ -27,7 +27,7 @@ Before you change anything a person sees, read the [design language](design/lang
 3. Make the smallest coherent change. Prefer existing contracts. Prevent recurring mistakes with types, tests or CI before adding more instructions.
 4. Review the final diff for unintended changes. Run `pnpm verify` before every push. It runs [the checks that match the change](docs/build/repository.md#check-a-change). GitHub Actions checks pull requests and every push to `main`, and puts the results and films of `main` on [dev.tupa.one](docs/testing/dev-site.md). About 30 minutes after a push to `main`, run `pnpm main-status` and fix or revert what you broke. When the checks pass there, the websites [release themselves](docs/operate/release.md). Never push to the branch `live`. Exercise the affected path, including a relevant failure case. For a feature that people see, write its [flow](docs/testing/flows.md) first and hand over the film. Without a flow in the [list](docs/testing/covered.md) it is not finished. Report what passed and what remains unverified.
 
-Use English in the repository and Conventional Commits. Before release run the [release checks](docs/build/repository.md#check-a-change). For portability changes, verify affected hosts and exercise mixed storage with `node scripts/verify/roundtrip.mjs --s3` and local OCR with `node scripts/verify/memory-smoke.mjs` where relevant.
+Use English in the repository and Conventional Commits. Keep the history of `main` one straight line: [put your commits on top of it](docs/build/repository.md#push-to-main), never merge `main` into your branch and push that. Before release run the [release checks](docs/build/repository.md#check-a-change). For portability changes, verify affected hosts and exercise mixed storage with `node scripts/verify/roundtrip.mjs --s3` and local OCR with `node scripts/verify/memory-smoke.mjs` where relevant.
 
 ## Backend compatibility
 

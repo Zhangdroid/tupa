@@ -78,10 +78,15 @@
   left: calc(50% - 50vw);
   width: 100vw;
 }
-/* Six windows side by side are too narrow for a word such as "Photos" on a phone. */
+/* More than four side by side are too narrow for a word such as "Documents" on a phone. */
 @media (max-width: 479px) {
-  .thd-wall .t-arches[data-rows] {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+  .thd-wall .t-arches {
+    grid-template-columns: repeat(var(--across-small, 4), minmax(0, 1fr));
+  }
+}
+@media (max-width: 379px) {
+  .thd-wall .t-arches {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 .thd-ask {
@@ -98,6 +103,13 @@
   position: relative;
   align-self: end;
   padding: 18px 10px 0;
+}
+/* On a small screen the wall is a band from edge to edge, so only its upper edge crumbles. */
+@media (max-width: 959px) {
+  .thd-wall {
+    margin-inline: -24px;
+    padding-inline: 20px;
+  }
 }
 .thd-list button:focus-visible,
 .thd-photos button:focus-visible,
@@ -186,9 +198,10 @@
   grid-template-columns: 44px minmax(0, 1fr);
   align-items: center;
   gap: 2px 14px;
-  width: calc(100% + 24px);
-  margin: 0 -12px;
-  padding: 12px;
+  /* As far as `Grow` lets it reach. */
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+  padding: 12px 10px;
   border: 0;
   border-radius: 22px;
   background: none;
@@ -391,6 +404,18 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+.thd-kind {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.thd-kind > span {
+  color: var(--t-muted);
+}
+.thd-kind .t-menu {
+  width: min(230px, 65%);
 }
 .thd-facts {
   display: grid;

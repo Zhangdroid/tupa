@@ -113,6 +113,57 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(plan.days[1].stops[0].start.clock(in: tokyo) == "12:30")
   }
 
+  /// A trip that gets longer leaves its bookings alone, and undo brings the dates back.
+  @Test func keepsPlansWhenOneEndMoves() throws {
+    try store.saveStop(lunch(), in: plan.trip)
+    func save(_ from: String, _ to: String) throws -> (@MainActor () throws -> Void)? {
+      try store.updateTrip(
+        plan, TripInput(title: "Kyoto", details: Self.details(from, to), scene: .tower))
+    }
+    _ = try save("2027-04-04", "2027-04-07")
+    #expect(plan.next?.day == "2027-04-06")
+    _ = try save("2027-04-03", "2027-04-08")
+    #expect(plan.next?.day == "2027-04-06")
+    let undo = try #require(try save("2027-04-10", "2027-04-16"))
+    #expect(plan.next?.day == "2027-04-13")
+    try undo()
+    #expect(plan.next?.day == "2027-04-06")
+    #expect(plan.details.startDay == "2027-04-03")
+    #expect(plan.details.endDay == "2027-04-08")
+    #expect(try save("2027-04-03", "2027-04-08") == nil)
+  }
+
+  /// Without a day, a booking waits with everything it knows.
+  @Test func keepsABookingWhileItsDayIsOpen() throws {
+    try store.saveStop(
+      lunch {
+        $0.endTime = "13:30"
+        ($0.place, $0.notes) = ("Giro Giro", "Window")
+        var details = StopDetails()
+        details.confirmation = "KX-88"
+        details.price = Price(minor: 4200, currency: "JPY")
+        $0.details = details
+      }, in: plan.trip)
+    let stop = try #require(plan.next)
+    let undo = try store.shelve(
+      stop, as: StopInput(title: "Lunch", kind: .meal, place: stop.place, notes: stop.notes),
+      in: plan.trip)
+    let idea = try #require(plan.ideas.first)
+    #expect(idea.notes == "Giro Giro\nWindow")
+    #expect(idea.planned?.details.confirmation == "KX-88")
+    let back = try store.schedule(idea, on: "2027-04-07", in: plan.trip)
+    let after = try #require(plan.next)
+    #expect(after.day == "2027-04-07")
+    #expect(after.start.clock(in: tokyo) == "12:30")
+    #expect(after.end?.clock(in: tokyo) == "13:30")
+    #expect((after.place, after.notes) == ("Giro Giro", "Window"))
+    #expect(after.details == stop.details)
+    try back()
+    try undo()
+    #expect(plan.ideas.isEmpty)
+    #expect(plan.next?.day == "2027-04-06")
+  }
+
   /// A plan keeps its hours on another day, and undo brings it back.
   @Test func movesOnePlan() throws {
     try store.saveStop(lunch { $0.endTime = "13:30" }, in: plan.trip)
@@ -149,6 +200,8 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     }
     #expect(parseAmount("9.5", "JPY") == nil)
     #expect(amountText(5, "EUR") == "0.05")
+    let examples = [nil, 1.1, 0.9, 0.0064, 0.0007].map { exampleAmount(rate: $0) }
+    #expect(examples == ["1", "1", "1", "100", "1000"])
   }
 
   @Test func cancelsDebtsSettlesAndKeepsHistory() throws {

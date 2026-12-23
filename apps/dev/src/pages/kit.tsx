@@ -1,8 +1,9 @@
-import { Ground, Headline, Words } from '@tupa/controls';
-import { type ReactNode, useEffect } from 'react';
-import { COPY, useCopy, useLang } from '../content';
-import type { Summary } from '../report';
-import { hasFailed } from '../report';
+import { enterPart, Headline, Segmented, Words } from '@tupa/controls';
+import { Foot } from '@tupa/controls/site';
+import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
+import { CHECKS, COPY, lasted, useCopy, useLang } from '../content';
+import { choosePlatform, usePlatform } from '../platform';
+import { type Check, hasFailed, PLATFORMS, type Summary } from '../report';
 
 export const SOURCE = 'https://github.com/Zhangdroid/tupa';
 
@@ -88,20 +89,122 @@ export const Mark = ({ is }: { is: 'passed' | 'failed' | 'skipped' }) => {
 };
 export const markOf = (run: Summary) => (hasFailed(run) ? 'failed' : 'passed');
 
-export const Footer = () => {
-  const { foot } = useCopy();
+/** Goes from the pages in a browser to the iPhone and Android. The choice stays on the next page. */
+export const Platforms = () => {
+  const { platforms } = useCopy();
+  const platform = usePlatform();
   return (
-    <footer className="wide">
-      <p>{foot.line}</p>
-      <nav>
-        <a href="/changes">{foot.changes}</a>
-        <a href="/openapi.json">{foot.openapi}</a>
-        <a href="/llms.txt">{foot.llms}</a>
-        <a href={SOURCE}>{foot.source}</a>
-        <a href="https://tupa.one">{foot.site}</a>
-        <a href="https://demo.tupa.one">{foot.demo}</a>
-      </nav>
-      <Ground light="50%" stones />
-    </footer>
+    <Segmented
+      aria-label={platforms.name}
+      items={PLATFORMS.map((value) => ({ value, label: value }))}
+      value={platform}
+      onValueChange={choosePlatform}
+    />
+  );
+};
+
+/** Every check under what it is about. A platform without one is not left out. */
+export const Checks = ({ checks, whole }: { checks: Check[]; whole?: boolean }) => {
+  const lang = useLang();
+  const { platforms, run } = useCopy();
+  return (['shared', ...PLATFORMS] as const).map((group) => {
+    const own = checks.filter(({ name }) => (CHECKS[name]?.on ?? 'shared') === group);
+    if (!own.length && (!whole || group === 'shared')) return null;
+    return (
+      <section key={group} className="group">
+        <h3>{group === 'shared' ? platforms.shared : group}</h3>
+        {own.length ? (
+          <ul className="board checks">
+            {own.map(({ name, result, seconds, reason, kept }) => (
+              <li key={name}>
+                <Mark is={result} />
+                <b>{name}</b>
+                <span>{reason ?? CHECKS[name]?.[lang]}</span>
+                <small>
+                  {kept ? (
+                    <a href={`/runs/${kept.run}`}>{run.kept(kept.commit.slice(0, 7))}</a>
+                  ) : seconds === undefined ? (
+                    run.skipped
+                  ) : (
+                    lasted(lang, seconds)
+                  )}
+                </small>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="none">{platforms.noChecks}</p>
+        )}
+      </section>
+    );
+  });
+};
+
+/** Content that is exchanged where it stands. The new one fades in as soon as `of` differs. */
+export const Swap = ({ of, children }: { of: string; children: ReactNode }) => {
+  const part = useRef<HTMLDivElement>(null);
+  const shown = useRef(of);
+  useLayoutEffect(() => {
+    if (shown.current === of) return;
+    shown.current = of;
+    enterPart([part.current!]);
+  }, [of]);
+  return (
+    <div ref={part} className="swap">
+      {children}
+    </div>
+  );
+};
+
+/** The end of every page, with everything that this site holds. */
+export const Footer = () => {
+  const { api, foot, nav, types, tools, quality, start } = useCopy();
+  const link = (label: string, href: string) => ({ label, href });
+  return (
+    <Foot
+      line={foot.line.map((line, i) => (
+        <Fragment key={line}>
+          {i > 0 && <br />}
+          <Words of={line} />
+        </Fragment>
+      ))}
+      groups={[
+        {
+          title: foot.build,
+          links: [
+            link(nav.start, '/start'),
+            link(start.paths.app[0]!, '/guides/build/new-app'),
+            link(nav.guides, '/guides'),
+            link(foot.changes, '/changes'),
+          ],
+        },
+        {
+          title: nav.api,
+          links: [
+            link(api.all, '/api'),
+            link(tools.name, '/tools'),
+            link(types.name, '/types'),
+            link(foot.openapi, '/openapi.json'),
+            link(foot.llms, '/llms.txt'),
+          ],
+        },
+        {
+          title: quality.parts,
+          links: PARTS.map((part) =>
+            link(part === 'quality' ? quality.name : quality[part], `/${part}`),
+          ),
+        },
+        {
+          title: foot.more,
+          links: [
+            link('GitHub', SOURCE),
+            link(foot.site, 'https://tupa.one'),
+            link(foot.demo, 'https://demo.tupa.one'),
+          ],
+        },
+      ]}
+      note={foot.note}
+      top={foot.top}
+    />
   );
 };

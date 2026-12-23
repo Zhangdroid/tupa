@@ -1,14 +1,20 @@
-import { IconButton, SearchField, Sheet } from '@tupa/controls';
+import { SearchField, Sheet } from '@tupa/controls';
 import { useRouter } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, repository } from '../built';
 import { useCopy } from '../content';
 import { entriesOf, find } from '../find';
 
-export const Search = () => {
+/** What the button in the navigation opens, and the keys `/` and Command-K anywhere. */
+export const Search = ({
+  open,
+  onOpenChange: setOpen,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) => {
   const { search: words } = useCopy();
   const router = useRouter();
-  const [open, setOpen] = useState(false);
   const [asked, setAsked] = useState('');
   const field = useRef<HTMLInputElement>(null);
   const entries = useMemo(() => entriesOf(api, repository), []);
@@ -26,7 +32,7 @@ export const Search = () => {
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, []);
+  }, [setOpen]);
   useEffect(() => {
     if (open) field.current?.focus();
   }, [open]);
@@ -36,13 +42,6 @@ export const Search = () => {
   };
   return (
     <>
-      <IconButton
-        className="find"
-        icon="search"
-        label={words.open}
-        variant="ghost"
-        onClick={() => setOpen(true)}
-      />
       <Sheet open={open} onOpenChange={setOpen} title={words.title}>
         <form
           className="found"

@@ -14,7 +14,9 @@ export const ID = {
   task: id(9),
   deleted: id(10),
   trip: id(11),
-  plan: id(12),
+  file: id(12),
+  alex: id(13),
+  meiInTrip: id(14),
   new: id(20),
   op: id(21),
   key: id(22),
@@ -34,7 +36,10 @@ const hashOf = async (bytes: Uint8Array<ArrayBuffer>) =>
 const READING = {
   version: 2,
   appId: 'example.reading',
-  access: [{ type: 'tupa.book', mode: 'read' }],
+  access: [
+    { type: 'tupa.book', mode: 'read' },
+    { type: 'tupa.person', fields: ['name'] },
+  ],
   types: {
     'example.reading.session': {
       title: 'book',
@@ -79,7 +84,7 @@ export const openWorld = async () => {
   const add = (name: keyof typeof ID, type: string, payload: object) =>
     post('/v1/records', { id: ID[name], type, payload }, owner);
   await add('note', 'tupa.note', {
-    title: 'Bike lock',
+    title: 'Keys at home',
     content: 'The spare key is behind the blue pot.',
     tags: ['home'],
   });
@@ -112,6 +117,7 @@ export const openWorld = async () => {
     assetId: hash,
     takenAt: '2027-04-02T01:20:00Z',
   });
+  await add('file', 'tupa.file', { title: 'Rental contract', assetId: hash, mime: 'image/png' });
   await add('task', 'tupa.task', { title: 'Renew the passport', done: false });
   await add('deleted', 'tupa.note', { title: 'Old shopping list', content: 'Milk, bread' });
   await server(`/v1/records/${ID.deleted}`, {
@@ -135,7 +141,15 @@ export const openWorld = async () => {
     payload: {
       title: 'Kyoto in spring',
       tripV1: {
-        destinations: [{ name: 'Kyoto', country: 'JP', timeZone: 'Asia/Tokyo' }],
+        destinations: [
+          {
+            name: 'Kyoto',
+            country: 'JP',
+            timeZone: 'Asia/Tokyo',
+            latitude: 35.0116,
+            longitude: 135.7681,
+          },
+        ],
         startDay: '2027-04-01',
         endDay: '2027-04-05',
         timeZone: 'Asia/Tokyo',
@@ -143,6 +157,8 @@ export const openWorld = async () => {
       },
     },
   });
+  await inTrip({ id: ID.alex, type: 'tupa.participant', payload: { name: 'Alex' } });
+  await inTrip({ id: ID.meiInTrip, type: 'tupa.participant', payload: { name: 'Mei' } });
   const invite = await post<{ id: string; link: string }>(
     `/v1/zones/${trip.id}/invites`,
     { role: 'edit', label: 'Kyoto in spring', app: 'trip', recordId: ID.trip },
@@ -159,32 +175,41 @@ export const openWorld = async () => {
     { label: 'My script', scope: 'write' },
     owner,
   );
-  // An assistant has proposed a trip, and another one a better note. Both wait for a decision.
-  const proposed = await server('/mcp', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token.token}`,
-      'Content-Type': 'application/json',
-      Accept: 'application/json, text/event-stream',
-    },
-    body: JSON.stringify({
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'tools/call',
-      params: {
-        name: 'propose_trip',
-        arguments: {
-          title: 'Weekend in Turku',
-          destinations: [{ name: 'Turku' }],
-          startDay: '2027-06-05',
-          endDay: '2027-06-06',
-          timeZone: 'Europe/Helsinki',
-          plans: [{ title: 'Castle', kind: 'activity', day: '2027-06-05', time: '11:00' }],
-        },
+  /** What an assistant asks for. It gets a change set, which nobody has agreed to yet. */
+  const propose = async (name: string, values: object) => {
+    const response = await server('/mcp', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token.token}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
       },
-    }),
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name, arguments: values },
+      }),
+    });
+    const found = /"changeSet\\*":\{\\*"id\\*":\\*"([\w-]+)/.exec(await response.text());
+    if (!found) throw Error(`The proposal was refused: ${response.status}`);
+    return found[1]!;
+  };
+  // One change is saved already. After it, an assistant has proposed a trip, and another one a better
+  // note. Both wait for a decision.
+  const saved = await propose('propose_trip_changes', {
+    trip: ID.trip,
+    addPlans: [{ title: 'Tea ceremony', kind: 'activity', day: '2027-04-02', time: '15:00' }],
   });
-  if (!proposed.ok) throw Error(`The proposal was refused: ${proposed.status}`);
+  await post(`/v1/change-sets/${saved}/apply`, {}, owner);
+  const changeSet = await propose('propose_trip', {
+    title: 'Weekend in Turku',
+    destinations: [{ name: 'Turku' }],
+    startDay: '2027-06-05',
+    endDay: '2027-06-06',
+    timeZone: 'Europe/Helsinki',
+    plans: [{ title: 'Castle', kind: 'activity', day: '2027-06-05', time: '11:00' }],
+  });
   const grant = await post<{ id: string; token: string }>(
     '/v1/me/proposal-grants',
     { appId: 'example.editor', zoneId: personal, recordId: ID.note, fields: ['content'] },
@@ -198,7 +223,6 @@ export const openWorld = async () => {
   const get = async <T>(path: string) =>
     (await (await server(path, { headers: { Authorization: `Bearer ${owner}` } })).json()) as T;
   const { expectedOp } = await get<{ expectedOp: string }>(`/v1/me/proposals/${suggestion.id}`);
-  const changeSets = await get<{ items: { id: string }[] }>('/v1/change-sets');
   const twins = await get<{ items: { revision: string; otherRevision: string }[] }>(
     `/v1/entities/${ID.mei}/duplicates`,
   );
@@ -219,7 +243,8 @@ export const openWorld = async () => {
       secret: invite.link.split('#')[1]!,
       credential: app.id,
       token: token.id,
-      changeSet: changeSets.items[0]!.id,
+      changeSet,
+      saved,
       grant: grant.id,
       suggestion: suggestion.id,
       expectedOp,

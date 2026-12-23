@@ -30,18 +30,22 @@ fun StopValues.Companion.of(
   stop: Stop? = null,
   idea: Idea? = null,
 ): StopValues {
-  val price = stop?.details?.price
+  val waiting = idea?.planned
+  val details = stop?.details ?: waiting?.details ?: StopDetails()
+  val price = details.price
   return StopValues(
     currency = price?.currency ?: plan.currency(home),
     kind = stop?.kind ?: idea?.kind ?: StopKind.Activity,
     day = stop?.day ?: day,
-    time = if (stop == null) time else stop.start.clock(stop.timeZone).takeUnless { stop.anytime },
-    endTime = stop?.end?.clock(stop.endTimeZone),
+    time =
+      if (stop == null) waiting?.time ?: time
+      else stop.start.clock(stop.timeZone).takeUnless { stop.anytime },
+    endTime = if (stop == null) waiting?.endTime else stop.end?.clock(stop.endTimeZone),
     nights = maxOf(1, stop?.endDay?.let(stop.day::daysUntil) ?: 1),
-    place = stop?.place.orEmpty(),
-    notes = stop?.notes ?: idea?.notes.orEmpty(),
-    details = stop?.details ?: StopDetails(),
-    going = (stop?.details?.people ?: plan.trip.people.map { it.id }).toSet(),
+    place = (stop?.place ?: waiting?.place).orEmpty(),
+    notes = (stop?.notes ?: if (waiting == null) idea?.notes else waiting.notes).orEmpty(),
+    details = details,
+    going = (details.people ?: plan.trip.people.map { it.id }).toSet(),
     price = price?.let { amountText(it.minor, it.currency) }.orEmpty(),
   )
 }

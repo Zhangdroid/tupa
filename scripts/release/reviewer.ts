@@ -1,7 +1,9 @@
+import { readFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { TupaClient } from '@tupa/sdk';
 import { sqliteDriver } from '@tupa/sdk/offline';
 import { replicaStore } from '../../packages/app-web/src/records/replica';
+import { addThings } from '../../apps/demo/src/things';
 import { addSamples, removeSamples } from '../../apps/trip/src/core/samples';
 
 interface Person {
@@ -16,9 +18,11 @@ interface Person {
  */
 export async function prepare(
   origin: string,
-  bootstrap: string,
-  { owner, reviewer }: { owner: Person; reviewer: Person },
+  bootstrap: string | undefined,
+  { owner, reviewer }: { owner?: Person; reviewer: Person },
   now: Date,
+  /** The folder with the files of the examples. With it the account also gets photos, files and notes. */
+  files?: string,
 ) {
   const open = () => new TupaClient(origin, undefined, (url, init) => fetch(url, init));
   const ask = async <T>(path: string, body: unknown, token?: string) => {
@@ -36,7 +40,10 @@ export async function prepare(
 
   const { open: waits, sandbox } = await open().setupState();
   if (sandbox) throw Error('Anyone who signs in to a sandbox can erase it. Use another server.');
+  const missing =
+    'An account is missing. Run node scripts/review.mjs trips where the server was made.';
   if (waits) {
+    if (!owner || !bootstrap) throw Error(missing);
     const { ticket } = await ask<{ ticket: string }>('setup', { bootstrap });
     await open().register(owner.email, owner.password, {
       name: owner.name,
@@ -53,6 +60,7 @@ export async function prepare(
     },
   );
   if (!known) {
+    if (!owner) throw Error(missing);
     const admin = open();
     await admin.login(owner.email, owner.password);
     const { token } = await ask<{ token: string }>(
@@ -80,6 +88,17 @@ export async function prepare(
   await store.sync();
   const { sync, pending, records } = store.getSnapshot();
   await store.close();
+  if (files) {
+    if (!(await client.ownedRecords('tupa.photo', { limit: 1 })).items.length)
+      await addThings(
+        client,
+        (english) => english,
+        async (name) => new Uint8Array(await readFile(`${files}/${name}`)).buffer,
+      );
+    // Someone else can open one trip, so there is something to see and to end.
+    const [trip] = (await client.ownedRecords('tupa.trip', { limit: 1 })).items;
+    if (trip) await client.share(trip.zoneId, 'Grandma', 'view');
+  }
   await client.logout();
   if (sync !== 'synced' || pending) throw Error(`The trips did not all arrive: ${sync}.`);
   return records.filter(({ type }) => type === 'tupa.trip').map(({ payload }) => payload.title);

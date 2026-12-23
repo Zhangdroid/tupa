@@ -1,0 +1,57 @@
+# Release an iPhone app
+
+Push a tag, and GitHub builds the app, signs it, uploads it and submits it for review. Nobody needs a Mac.
+
+```sh
+git tag trip-ios-v2.0.1 origin/main
+git push origin trip-ios-v2.0.1
+```
+
+The tag is the folder in `apps`, then `-ios-v` and the version. The main app is `home`, so its tag looks like `home-ios-v1.0.1`. You can also make the tag on GitHub: Releases, Draft a new release, Choose a tag.
+
+## Before the tag
+
+1. Write what is new in `apps/<app>/store/texts`, in every language. The release stops when one still has the text of the version in the store.
+2. Push it to `main`. The tag goes on a commit of `main`.
+
+The version and the build number in Xcode can stay as they are. The version comes from the tag, and the build number is the next one that is free.
+
+## What happens
+
+The workflow [iPhone](../../.github/workflows/iphone.yml) runs [ios.mjs](../../scripts/release/ios.mjs):
+
+1. It waits until every check of the commit has passed, as the [websites](release.md) do.
+2. It asks the App Store whether it takes this version. Apple allows one new version at a time, so an earlier one must be released or taken back first.
+3. It builds and signs the app, lets Apple check it and uploads it.
+4. When Apple has processed the build, it renews the example trips on the server for reviewers, fills in the store page and submits. The pictures and the reviewer's account stay those of the version before.
+
+When a step fails, nothing after it happens. Open the run on GitHub to read why, and use Re-run failed jobs. A build that was uploaded is not uploaded again.
+
+After the approval a person releases the version in App Store Connect. To let an app release itself, add `apps/<app>/store/release.json`:
+
+```json
+{ "afterApproval": "automatic" }
+```
+
+The first version of an app is [filled in and submitted by hand](../build/app-store.md). New pictures are filled in by hand too.
+
+GitHub has few Macs with this version of Xcode. When none is free, the job gives up after some 15 minutes, and [another workflow](../../.github/workflows/iphone-again.yml) asks again until one is.
+
+If the reviewer deleted the test account, the last step says so. Run `node scripts/review.mjs trips`, or `home` for the main app, on the computer that made that server, then run the job again.
+
+## Try it without a release
+
+A tag that ends in `-test`, such as `trip-ios-v2.0.1-test`, builds and signs the app and lets Apple check it. It uploads nothing and may sit on any commit. Delete the tag afterwards.
+
+## The keys
+
+The repository is public, so the keys are in the GitHub environment `app-store`. Only a tag that matches `*-ios-v*` can read them. A pull request, a fork and a push to a branch can't. Whoever may push to the repository can push such a tag, so give that right with care.
+
+| Secret                                        | What it is                                                      |
+| --------------------------------------------- | --------------------------------------------------------------- |
+| `ASC_KEY`, `ASC_KEY_ID`, `ASC_ISSUER`         | The key for App Store Connect, with the role App Manager        |
+| `IOS_CERTIFICATE`, `IOS_CERTIFICATE_PASSWORD` | A certificate that only GitHub signs with. It ends after a year |
+
+[ios-connect.mjs](../../scripts/release/ios-connect.mjs) makes the certificate and sets all five. Run it again before the certificate ends or after you change the key. To stop releases at once, delete the environment and revoke the key and the certificate at Apple. Apps in the store stay there.
+
+The workflow names one version of Xcode. Raise it on purpose, because a newer one can change how an app looks.

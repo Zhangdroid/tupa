@@ -1,0 +1,26 @@
+# Trip
+
+## Why it works this way
+
+How a reason is written: [Say why before you build](../../docs/build/reasons.md).
+
+### Change the dates of a trip
+
+- **Someone wants to** go a week later, or stay a day longer.
+- **Ways:** (A) Ask each time whether the plans come along. Exact, but one more question for something the dates already say. (B) Always move the plans with the first day. Simple, but arriving a day earlier moves a booked hotel. (C) Move them when both ends go the same way, otherwise leave them.
+- **Chosen:** C. The form says which of the two will happen before it is saved, and one press takes it back. Someone who moves the trip by a day and also stays longer gets the plans moved.
+- **Ten times more:** a trip with a hundred plans works the same. One Undo brings all of them back.
+
+### Take the day from a plan
+
+- **Someone wants to** decide later when to go to a restaurant that is already booked.
+- **Ways:** (A) Keep only the name and the notes, as for any idea. Short, but the booking number is gone. (B) Keep everything and show it again once there is a day.
+- **Chosen:** B. The idea looks as before, and its form has everything.
+- **Ten times more:** the list of ideas stays as short as it is, because an idea shows only its name and notes.
+
+### An expense that was paid back cannot change
+
+- **Someone wants to** correct an amount after a payment was recorded, or after it was taken back.
+- **Ways:** (A) Unlock the expense once its payment is taken back. (B) Keep it locked and let people add a second one that corrects it.
+- **Chosen:** B, because the server refuses to change an expense that ever had a payment, so that nobody's share of paid money changes afterwards. The form says so. The cost is one more line in the list.
+- **Ten times more:** the history of the money stays complete, however many people pay each other.

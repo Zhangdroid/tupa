@@ -30,7 +30,7 @@ export const entriesOf = (api: Api, repository: Repository): Entry[] => [
     kind: 'tool' as const,
     title: name,
     about,
-    href: `/tools#${name}`,
+    href: `/tools/${name}`,
   })),
   ...Object.entries(repository.flows).map(([id, { name }]) => ({
     kind: 'feature' as const,

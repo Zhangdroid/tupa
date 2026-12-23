@@ -64,6 +64,10 @@ class FilmApp : TripApp() {
 class FilmTest {
   @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
+  init {
+    warmUpGraphics()
+  }
+
   private val folder = File(System.getProperty("screens")!!, "film")
   private val frames = mutableListOf<JsonObject>()
   private val steps = mutableListOf<JsonObject>()

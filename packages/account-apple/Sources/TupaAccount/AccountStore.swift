@@ -15,6 +15,7 @@ import Observation
 
   @ObservationIgnored private let vault: any DeviceVault
   @ObservationIgnored private let transport: AccountTransport
+  @ObservationIgnored private let stream: AccountLines
   @ObservationIgnored private let photos: PhotoFile
   @ObservationIgnored private var access: String?
   @ObservationIgnored private var renewal: Task<String, any Error>?
@@ -22,11 +23,12 @@ import Observation
   /// Reads the shared sign-in at once, so an app can open on its content without a network.
   public init(
     vault: any DeviceVault = KeychainVault(), transport: AccountTransport? = nil,
-    folder: URL = .applicationSupportDirectory
+    lines: AccountLines? = nil, folder: URL = .applicationSupportDirectory
   ) {
     self.vault = vault
     photos = PhotoFile(folder: folder)
     self.transport = transport ?? ServerClient.network
+    stream = lines ?? ServerClient.lines
     signIn = try? vault.read()
     photo = photos.read(signIn?.user.photo)
   }
@@ -195,15 +197,31 @@ import Observation
   public func data(
     _ path: String, method: String = "GET", zone: String? = nil, body: Data? = nil
   ) async throws -> Data {
+    try await signedIn { client, token in
+      try await client.send("/v1/" + path, method: method, token: token, zone: zone, body: body)
+    }
+  }
+
+  /// Sends JSON as the signed-in person, and gives the lines of the answer while they are written.
+  public func lines(_ path: String, body: Data) async throws
+    -> AsyncThrowingStream<String, any Error>
+  {
+    try await signedIn { [stream] client, token in
+      try await client.lines("/v1/" + path, token: token, body: body, through: stream)
+    }
+  }
+
+  private func signedIn<Answer: Sendable>(
+    _ send: (ServerClient, String) async throws -> Answer
+  ) async throws -> Answer {
     guard let value = signIn else { throw AccountError.signedOut }
     let client = client(value.server)
     var token = try await token(for: value, rejected: nil)
     for attempt in 0..<2 {
       do {
-        let data = try await client.send(
-          "/v1/" + path, method: method, token: token, zone: zone, body: body)
+        let answer = try await send(client, token)
         guard value.isSame(as: signIn) else { throw AccountError.accountChanged }
-        return data
+        return answer
       } catch AccountError.rejected(401, let code)
         // A wrong password is not a sign-in that ran out.
         where attempt == 0 && code != "invalid_credentials"
@@ -345,7 +363,16 @@ import Observation
   // MARK: People
 
   /// Everyone with an account on the server. Only for the one who runs it.
-  func people() async throws -> [ServerPerson] {
+  /// Whether ChatGPT, Claude and the like can be connected to this server.
+  public func takesAssistants() async -> Bool {
+    guard let server else { return false }
+    let answer = try? await ServerClient(server: server, transport: transport)
+      .send("/.well-known/oauth-authorization-server")
+    // A server without it may answer with a web page.
+    return answer.map { (try? JSONSerialization.jsonObject(with: $0)) != nil } ?? false
+  }
+
+  public func people() async throws -> [ServerPerson] {
     struct Answer: Decodable { let items: [ServerPerson] }
     let answer: Answer = try decode(await data("me/people"))
     return answer.items

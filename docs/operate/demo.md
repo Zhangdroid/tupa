@@ -48,6 +48,14 @@ pnpm check:demo
 
 `check:demo` takes the list of pages from the routes of the apps and opens each of them in the demo, in every situation. It fails when nothing leads to a page, when a page sends the visitor somewhere else, when the server refuses something, and when words come from outside. `pnpm verify` runs it.
 
+## A link to it
+
+Where people post a link to the demo, it shows a card with a title, a sentence and a picture. The build with `--demo` writes them into the first page of each app, and no other server has them. An app without a picture of its own shows the one of the start page. Take the pictures again when the first screens change:
+
+```sh
+node scripts/build-web.mjs --demo && node scripts/ops/demo-previews.mjs
+```
+
 ## What can't be shown
 
 Nobody outside of the browser can reach this server. The code for a phone, an invitation and the address for ChatGPT or Claude therefore lead nowhere, and say so. The sheet of the demo shows what would come next.

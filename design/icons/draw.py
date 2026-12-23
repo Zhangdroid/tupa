@@ -118,8 +118,8 @@ THINGS = {
     ),
     # The assistant looks out of two windows, the only thing with more than one opening.
     "assistant": dict(
-        body="M3.5 16.25v-4.75a8.5 8.5 0 0 1 17 0v4.75a4 4 0 0 1-4 4h-9a4 4 0 0 1-4-4Z",
-        lit=door(9.25, 14.5, 3, 5.25) + door(14.75, 14.5, 3, 5.25),
+        body="M12 3.25C17.19 3.25 20.5 6.92 20.5 12.02V15.06C20.5 18.64 18.89 20.25 15.31 20.25H8.69C5.11 20.25 3.5 18.64 3.5 15.06V12.02C3.5 6.92 6.81 3.25 12 3.25Z",
+        lit=door(8.8, 14.75, 3.5, 5.75) + door(15.2, 14.75, 3.5, 5.75),
     ),
     "chip": dict(
         body=box(5.25, 5.25, 13.5, 13.5, 3.75),
@@ -531,7 +531,6 @@ public struct TupaIconView: View {
 
   public var body: some View {
     let paths = icon.paths
-    let light = lit ? light : TupaTokens.ColorValue.page
     GeometryReader { proxy in
       let unit = min(proxy.size.width, proxy.size.height) / 24
       ZStack {
@@ -548,8 +547,10 @@ public struct TupaIconView: View {
           }
         }
         if let window = paths.lit {
+          // Off, it is a paler part of the thing. The gap around it still shows its shape.
+          IconShape(data: window).opacity(lit ? 0 : 0.72)
           IconShape(data: window).fill(Self.color(scheme == .dark ? light.dark : light.light))
-            .opacity(lit ? 1 : 0.32)
+            .opacity(lit ? 1 : 0)
           if onGlass, let (x, y, half) = icon.gloss?.lamp {
             IconShape(data: window)
               .fill(Self.spread(Gloss.lamp, x + half * 0.1, y - half * 0.2, half * 1.5 * unit))

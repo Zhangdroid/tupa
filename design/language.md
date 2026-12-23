@@ -19,6 +19,7 @@ If a screen needs something that is not here, first try to do without it. If it 
 ## Light
 
 - One warm light in a group, on the thing that is chosen, open or active. The rest stay dark. `Niche` does this.
+- A `Niche` is the door of the logo. The chosen thing stands in green stone with the light on the ground behind it, the others in a shallow hollow of the wall. The thing is in the middle and fills two thirds of the width. Change the size with `--size`, never the proportions.
 - Light never colors a button, a background or small text, and is never there for mood alone.
 - **Owner.** The largest headline on a screen may carry a faint trace of light, only on its main words. It passes over them once when the headline arrives and follows the mouse. With reduced motion it does not pass. `<Headline lit>` does this.
 - On and selected use the ink, as controls do. Light is for things and places, not for switches.
@@ -59,8 +60,9 @@ A page should not look bare, and its decoration must come from the house. There 
 - **Owner.** One look in every app: the same green stone, the same warm light, the same size of grain. No app chooses a color of its own. `@tupa/scenes` holds the scenes, the colors and the light, and takes no color from outside. The website draws its own models.
 - The light of a scene comes from the upper right. Edges catch it, corners stay dark, and a lamp or the low sun warms what is near. The shared code does this, so a new scene only says what its surfaces are made of.
 - A surface is closed. The page never shines through it, and only its rim crumbles into finer grain.
+- **Owner.** The rim is tight. Grains that fly far from the edge look untidy, above all on a phone. A wall and an arch crumble over 12 to 28 pixels and no more, and on a phone a wall is a band from edge to edge, so that only its upper edge crumbles.
 - A picture may measure something, such as the space that is used. Then every grain counts the same and the number stands beside it in words. `Heap` does this on the page of the server.
-- When people count or choose among things that belong to them, such as what is kept, what an assistant may see or who has a key, show them as the windows of a house. `Wall` does this: a window is lit when it is chosen or open, each thing behind it is one small light, and its state stands below in words. With `door` it is the entrance that opens as someone comes nearer to being let in. The words and buttons on it are real ones. One wall on a page, and none where a photo is.
+- When people count or choose among things that belong to them, such as what is kept, what an assistant may see or who has a key, show them as the windows of a house. `Wall` does this: a window is lit when it is chosen or open, each thing behind it is one small lit window in even rows, and its state stands below in words. With `door` it is the entrance that opens as someone comes nearer to being let in. The words and buttons on it are real ones. One wall on a page, and none where a photo is.
 - **Owner.** A strong picture never makes a page slow. It draws only while something changes and it is in sight, and it rests with reduced motion. `node scripts/verify/quiet.mjs` finds a page that keeps drawing.
 - One picture on a screen. It stands on the ground, with its light falling forward.
 - No grain lies below the ground, so the picture never covers the words under it. Pass the line to `Scene` as `ground`. The picture and the line move together when the page grows.
@@ -125,6 +127,7 @@ A map shows the way through someone's days. It is paper that carries our signs, 
 
 ## Layout
 
+- **Owner.** Whoever opens an app sees at once which one it is. The first screen of every app, also on a phone, has the mark of Tupa with the name of the app at the top left, and the person at the top right. `Brand` does this on the web and on iPhone. The main app is only called Tupa.
 - **Owner.** Every page is finished, also setup and sign-in: the logo, a footer, and something worth looking at.
 - **Owner.** Every page that matters is as good as the first screen of the website and the page of the server. What people came to see is readable at a glance: how each thing stands, how much there is, and who can open it. None of it waits behind a tap or a sheet. The picture carries this information and is not a decoration beside it.
 - **Owner.** Both halves of a wide window have something to say. Words stand on one side and the picture on the other, or two columns of the same weight, and no half stays empty.
@@ -140,6 +143,7 @@ A map shows the way through someone's days. It is paper that carries our signs, 
 - **Owner.** The name of a field, a button or a choice stays on one line. Shorten it first, also in the longest language. In a row with a name and a value, show the short value, such as “Los Angeles” instead of “America/Los Angeles”. If both still do not fit, the value stands under the name. `pnpm check:screens` finds short names on two lines.
 - Three equal cards with an icon, a title and a line are not a design. Show the thing itself.
 - **Owner.** Every app has the same frame. The person's avatar stands at the top right and opens the settings, so settings are never a tab. One plus button in the bottom right corner adds things. Use `AvatarButton` and `Dock`.
+- **Owner.** The plus asks a person only what Tupa can't find out by itself. A file is a photo, a song or a document by what is in it, so nobody picks a kind first.
 - **Owner.** The avatar is a quiet part of the page: 44 px, the face or photo of the person, and nothing around it. Behind a face lies a soft, pale color that fits it. Never a dark circle, a ring or a letter in place of someone we know. The face looks in from below once for each visit, and tilts its head when the pointer reaches it.
 - **Owner.** A bar of pages is only for parts of an app that people switch between all the time. Without them, `Dock` shows only the plus.
 - **Owner.** A guide has a list beside its pages that is designed and unfolds with a motion. The list and the words stand close together in the middle of the window, with no empty half. Use `PathNav`: its groups are openings, its pages the stops of a path, and one light walks to what is read. The list stays where it is while the words change.
@@ -210,6 +214,7 @@ One font, Tupa Rounded (our smaller version of WenYuan Rounded SC), for all lang
 - **Owner.** Everything that switches uses the shared controls with their motion. A switch that jumps is unfinished.
 - **Owner.** Whatever changes the height of a sheet or a card, its edge moves smoothly, what lies below glides along and what is new fades in. `Sheet`, `Card` and `Grow` do this by themselves, so never build your own panel and never fix a height to hide a jump.
 - **Owner.** Everything on a page moves as one. Words never leave their card and a picture never leaves its ground, also at the edge of a scroll. On the web the page, sheets and every other scrolling part stop at the edge without an elastic bounce: `overscroll-behavior: none`. The shared controls do this for the page and for sheets. An app sets it on each scrolling part of its own.
+- **Owner.** Words and what they stand on scroll as one, however fast and on a busy computer. The browser scrolls a part before the next frame of glass is drawn, so its glass lies in the part that scrolls, as in `Sheet`. Put no control with glass into another scrolling part or into one that stays while the page scrolls. `node scripts/verify/scroll.mjs` checks sheets and pages.
 - **Owner.** Models that show an idea move a little, to show what they mean. They must run smoothly, without flicker or stray shadows, also under the pointer.
 - **Owner.** Inputs and checkboxes have no directional wipes. Nothing reacts to the pointer while it is still opening.
 - Light and dark melt into each other in 0.45 s, on every platform. The cards of a sheet trail a little behind it when it opens.

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sqliteDatabase } from '../storage/local';
-import { id } from '../core/platform';
+import { id, type Arg } from '../core/platform';
 import { fixture } from '../runtime/test-installation';
 
 // Two invented apps. Nothing in the server mentions either of them.
@@ -401,4 +401,68 @@ it('retries a write under the current declaration when validation races an insta
     message: 'invalid_app_fields',
   });
   expect((await client.pull()).items).toEqual([]);
+});
+
+it.each(['sync', 'records', 'record', 'history', 'search', 'timeline'])(
+  'withholds %s results when an app is revoked during the read',
+  async (route) => {
+    const {
+      client,
+      platform: { db },
+      connect,
+      app: server,
+    } = await installed();
+    const { issued } = await connect('example.piano');
+    const record = await client.create(practice, session);
+    const path =
+      route === 'record'
+        ? 'records/' + record.id
+        : route === 'history'
+          ? 'records/' + record.id + '/history'
+          : route;
+    const all = db.all.bind(db);
+    let revoked = false;
+    db.all = async <T>(sql: string, ...args: Arg[]) => {
+      const rows = await all<T>(sql, ...args);
+      if (!revoked && JSON.stringify(rows).includes(session.piece)) {
+        revoked = true;
+        await client.revokeApplication('example.piano');
+      }
+      return rows;
+    };
+    const result = await server.request('/v1/' + path, {
+      headers: { Authorization: 'Bearer ' + issued.token },
+    });
+    expect(revoked).toBe(true);
+    expect(result.status).toBe(401);
+    expect(await result.text()).not.toContain(session.piece);
+  },
+);
+
+it('checks app watch visibility without loading documents or renewing an elapsed wait', async () => {
+  const {
+    client,
+    connect,
+    platform: { db },
+  } = await installed();
+  const { app } = await connect('example.piano');
+  await client.create('tupa.note', { title: 'Diary', content: 'Other type' });
+  const all = db.all.bind(db);
+  let queries = 0;
+  let loaded = 0;
+  db.all = async <T>(sql: string, ...args: Arg[]) => {
+    const rows = await all<T>(sql, ...args);
+    if (sql.includes('FROM changes')) {
+      queries++;
+      loaded += rows.filter((row) => Object.hasOwn(row as object, 'doc')).length;
+    }
+    return rows;
+  };
+  expect(await app.watchSync(0, 0)).toEqual({ changed: false });
+  const hiddenQueries = queries;
+  await client.create(practice, session);
+  queries = 0;
+  loaded = 0;
+  expect(await app.watchSync(0, 0)).toEqual({ changed: true });
+  expect({ hiddenQueries, queries, loaded }).toEqual({ hiddenQueries: 1, queries: 1, loaded: 0 });
 });

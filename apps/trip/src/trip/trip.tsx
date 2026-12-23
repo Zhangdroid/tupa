@@ -1,6 +1,6 @@
 import { getRouteApi, useNavigate, useRouter } from '@tanstack/react-router';
 import { useOpenRecord } from '@tupa/assistant';
-import { Button, Card, enterPart, Icon, leavePart, toast } from '@tupa/controls';
+import { Button, Card, enterPart, Grow, Icon, leavePart, toast } from '@tupa/controls';
 import { stepBack } from '@tupa/app-web/app/back';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Faces, SyncNote } from '@tupa/app-web/parts';
@@ -59,6 +59,7 @@ export function Trip() {
   const navigate = useNavigate();
   const router = useRouter();
   const trip = useTrip(tripId);
+  const { ready, sync } = useSnapshot();
 
   useOpenRecord(trip && { type: 'tupa.trip', id: trip.record.id, title: trip.title });
 
@@ -148,6 +149,15 @@ export function Trip() {
     };
   }, [trip]);
 
+  // On a new device it only arrives with the first sync.
+  if (!trip && (!ready || sync === 'syncing'))
+    return (
+      <div className="lost" data-page aria-busy="true">
+        <SceneSlot scene="arch" className="lost-scene" />
+        <h1 className="t-title">{t('trip.opening')}</h1>
+        <p>{t('trip.openingBody')}</p>
+      </div>
+    );
   if (!trip)
     return (
       <div className="lost" data-page>
@@ -245,7 +255,9 @@ export function Trip() {
               }
             >
               {main && (
-                <Greeting trip={trip} onOpen={(view) => open({ kind: 'view', trip, view })} />
+                <Grow>
+                  <Greeting trip={trip} onOpen={(view) => open({ kind: 'view', trip, view })} />
+                </Grow>
               )}
             </Head>
           </div>
@@ -254,8 +266,12 @@ export function Trip() {
         {/* The days are the largest part of a trip. They only hide, so coming back is quick. */}
         <Activity mode={plan ? 'visible' : 'hidden'}>
           <div className="trip-body" data-page={onPhoto ? undefined : true}>
-            <NextCard trip={trip} onTurn={(to) => void turn(to)} />
-            <TripMap trip={trip} />
+            <Grow>
+              <div className="trip-top">
+                <NextCard trip={trip} onTurn={(to) => void turn(to)} />
+                <TripMap trip={trip} />
+              </div>
+            </Grow>
             <Stream trip={trip} asked={day} />
             {foot}
           </div>

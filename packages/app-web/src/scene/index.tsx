@@ -9,7 +9,14 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { type Place, Scene, sceneNames, type SceneName, type SceneStage } from '@tupa/scenes';
+import {
+  type Place,
+  Scene,
+  sceneNames,
+  type SceneName,
+  type SceneStage,
+  standsStill,
+} from '@tupa/scenes';
 
 interface Claim {
   slot: HTMLElement;
@@ -76,6 +83,7 @@ export function SceneCanvas({
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const started = performance.now();
     let frame = 0;
+    let still = false;
     const put = () => {
       cancelAnimationFrame(frame);
       const { x, y, width, height } = slot.getBoundingClientRect();
@@ -90,11 +98,16 @@ export function SceneCanvas({
               height: at(from.height, height),
             }
           : { x, y, width, height };
-      stage.current?.moveTo(place.current);
+      stage.current?.moveTo(place.current, still);
       if (t < 1) frame = requestAnimationFrame(put);
     };
-    put();
-    const observer = new ResizeObserver(put);
+    // On a wide screen the picture may stay beside the part that scrolls.
+    const settle = () => {
+      still = standsStill(slot);
+      put();
+    };
+    settle();
+    const observer = new ResizeObserver(settle);
     observer.observe(slot);
     observer.observe(document.body);
     addEventListener('scroll', put, { passive: true });

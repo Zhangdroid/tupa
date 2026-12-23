@@ -4,6 +4,8 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.Currency
 import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.roundToLong
 import kotlinx.serialization.Serializable
@@ -100,6 +102,23 @@ fun equalShares(total: Long, among: List<String>): List<Share> =
     Share(person, total / among.size + if (index < total % among.size) 1 else 0)
   }
 
+/** Splits by [weights]. Whoever loses most by rounding down gets a unit that is left over. */
+internal fun weightedShares(total: Long, weights: Map<String, Long>): List<Share> {
+  val sum = weights.values.sum()
+  if (sum <= 0) return emptyList()
+  val exact = weights.mapValues { total.toBigInteger() * it.value.toBigInteger() }
+  val whole = sum.toBigInteger()
+  val left = total - exact.values.sumOf { (it / whole).toLong() }
+  val first =
+    exact.entries.sortedWith(compareByDescending<Map.Entry<String, java.math.BigInteger>> { it.value % whole }.thenBy { it.key })
+      .take(left.toInt())
+      .map { it.key }
+      .toSet()
+  return exact
+    .map { (person, part) -> Share(person, (part / whole).toLong() + if (person in first) 1 else 0) }
+    .filter { it.minor > 0 }
+}
+
 /** How many decimals a currency has. */
 fun fractionDigits(currency: String): Int =
   runCatching { Currency.getInstance(currency).defaultFractionDigits }.getOrNull()?.takeIf { it >= 0 }
@@ -188,6 +207,13 @@ fun convert(minor: Long, from: String, to: String, rate: Double): Long {
   val units = minor / 10.0.pow(fractionDigits(from))
   return (units * rate * 10.0.pow(fractionDigits(to))).roundToLong()
 }
+
+/**
+ * Enough of a weak currency to be worth something in the other one. One yen is less than a cent,
+ * which says nothing about the rate.
+ */
+fun exampleAmount(rate: Double?): String =
+  if (rate == null || rate <= 0) "1" else 10.0.pow(floor(-log10(rate)).coerceAtLeast(0.0)).toLong().toString()
 
 /** Everything spent, in one currency. Null while a rate is missing. */
 fun total(purchases: Collection<Purchase>, currency: String, rates: Rates): Long? =

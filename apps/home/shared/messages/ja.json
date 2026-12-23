@@ -17,7 +17,7 @@
     "openTo": "<b>{names}</b>がそのうち<b>{count} 件</b>を見られます。",
     "more": "{first}とほか {count} 件",
     "empty": "まだ何もありません",
-    "emptyBody": "写真やファイルをここにしまいましょう。Tupa のアプリで追加したものも自動で並びます。",
+    "emptyBody": "写真も動画も音楽も書類も、何でもここにしまえます。Tupa のアプリで追加したものも自動で並びます。",
     "failed": "データを読み込めませんでした",
     "failedBody": "接続を確認して、もう一度お試しください。",
     "retry": "もう一度",
@@ -30,8 +30,9 @@
   },
   "nav": {
     "add": "追加",
-    "photos": "写真",
-    "files": "ファイル",
+    "recent": "写真とビデオ",
+    "fromFiles": "「ファイル」から選ぶ",
+    "take": "{count, plural, other {#件を追加}}",
     "bin": "ゴミ箱",
     "search": "検索",
     "all": "すべて",
@@ -42,7 +43,9 @@
   "kind": {
     "trips": "旅",
     "photos": "写真",
-    "files": "ファイル",
+    "videos": "動画",
+    "audio": "オーディオ",
+    "documents": "書類",
     "notes": "メモ",
     "plans": "予定",
     "books": "本",
@@ -72,11 +75,16 @@
     "deleted": "削除",
     "versions": "バージョン",
     "size": "サイズ",
-    "clear": "消去"
+    "folder": "元のフォルダー",
+    "clear": "消去",
+    "kind": "種類",
+    "moved": "「{name}」を{kind}に移しました",
+    "notMoved": "種類を変更できませんでした。もう一度お試しください。"
   },
   "who": {
     "title": "見られる人",
     "private": "ほかにはいません。人にも、アプリにも、AI にも見えません。",
+    "privateButAssistant": "ほかの人やアプリは開けません。",
     "edit": "見ることと変更ができます",
     "view": "見ることができます",
     "suggest": "変更を提案できます。決めるのはあなたです。",
@@ -123,6 +131,7 @@
     "offlineBody": "この iPhone に保存してあり、つながると自動で続きます。",
     "full": "サーバーが<b>いっぱい</b>です",
     "fullBody": "{count, plural, other {空きができるまで、# 件をこの iPhone に残しておきます。}}",
+    "binToo": "ゴミ箱の中のものも容量を使っています。",
     "signedOut": "続けるにはもう一度ログインしてください",
     "done": "{count, plural, other {# 件を追加しました}}",
     "doneKnown": "{added} 件を追加しました。{known} 件はすでにありました",
@@ -144,8 +153,9 @@
     "trip": "旅行",
     "photo": "写真",
     "video": "動画",
-    "audio": "録音",
-    "file": "ファイル",
+    "audio": "オーディオ",
+    "file": "書類",
+    "other": "ファイル",
     "document": "書類",
     "folder": "フォルダ",
     "note": "メモ",
@@ -228,6 +238,142 @@
     "page": "ページ",
     "tags": "タグ"
   },
+  "server": {
+    "fine": "すべて正常です",
+    "well": "すべて正常です。あと{room}保存できます。",
+    "left": "{status}。残り",
+    "grain": "光の粒ひとつが{size}。{count}粒があなたのものです。",
+    "more": "写真をあと{count}枚",
+    "photosMore": "追加する写真",
+    "after": "そのあとの残りは{room}",
+    "each": "1枚{size}で計算",
+    "setUp": "設定",
+    "setUpTitle": "{service}の設定",
+    "setUpHow": "サーバーを管理しているAIエージェントに、この文を渡してください。",
+    "gratis": "保存に費用はかかりません。Cloudflareの無料プランは{size}までで、Tupaはその手前で止まります。",
+    "own": "保存に追加の費用はかかりません。すべてサーバー自身のディスクにあります。",
+    "aws": "このサーバーと保存の料金はAWSから請求されます。",
+    "numbers": "くわしい数字",
+    "ask": "{address} のTupaサーバーに「{service}」を設定してください。まず https://tupa.one/setup.md を読み、必要なものと費用を教えてください。私が同意してから変更してください。",
+    "again": "もう一度確認",
+    "unreachable": "サーバーが応答しません",
+    "retry": "接続を確認して、もう一度お試しください。",
+    "about": {
+      "photos": "旅行先の写真を添えます。",
+      "places": "入力中に場所の候補を出します。",
+      "weather": "旅行の毎日の天気です。",
+      "landmarks": "名所の写真と短い紹介です。",
+      "rates": "外貨の費用を自分の通貨に直します。",
+      "flights": "便名から時刻と搭乗口を調べます。",
+      "model": "ひと言を予定や費用に変えます。",
+      "assistants": "許可すると、Tupaを読み書きできます。"
+    },
+    "issues": {
+      "files_unavailable": {
+        "title": "開けないファイルがあります",
+        "advice": "サーバーがファイルの保存先を読み取れません。ディスクやストレージサービスの接続を確認し、Tupaを再起動してください。"
+      },
+      "disk_low": {
+        "title": "ディスクの空きが残りわずかです",
+        "advice": "サーバーのディスクを整理するか、Tupaを大きなディスクに移してください。"
+      },
+      "account_low": {
+        "title": "あなたの容量が残りわずかです",
+        "advice": "不要なファイルを消去してください。ゴミ箱の中身も容量を使います。"
+      },
+      "records_low": {
+        "title": "データベースの空きが残りわずかです",
+        "advice": "無料プランの上限に達すると、新しい内容を保存できません。その前に有料プランに切り替えてください。"
+      }
+    },
+    "openData": "自分のデータを開く",
+    "runs": "動いている場所",
+    "places": {
+      "local": "自分のマシン",
+      "cloudflare": "Cloudflare",
+      "aws": "AWS"
+    },
+    "disk": "ディスク",
+    "free": "空き{free}（全体{total}）",
+    "yourFiles": "あなたのファイル",
+    "used": "{total}中{used}を使用",
+    "allFiles": "サーバーの全ファイル",
+    "records": "データベース",
+    "keptIn": "{size}（{name}）",
+    "included": "無料プランは{size}まで",
+    "connected": "接続するサービス",
+    "canConnect": "いつでも接続できます",
+    "services": {
+      "photos": "場所の写真",
+      "places": "場所の検索",
+      "weather": "天気",
+      "landmarks": "名所の紹介",
+      "rates": "為替レート",
+      "flights": "フライト",
+      "model": "短い文を読み取るAI",
+      "assistants": "ChatGPTとClaude"
+    }
+  },
+  "topics": {
+    "plans": {
+      "title": "カレンダー",
+      "detail": "予定、予約、場所、以前の旅行"
+    },
+    "tasks": {
+      "title": "タスク",
+      "detail": "タスク、リマインダー"
+    },
+    "notes": {
+      "title": "メモと読みもの",
+      "detail": "メモ、書類、ブックマーク、本"
+    },
+    "people": {
+      "title": "人物",
+      "detail": "人物、組織、連絡先"
+    },
+    "media": {
+      "title": "写真と録音",
+      "detail": "写真、動画、音声の情報"
+    },
+    "messages": {
+      "title": "メッセージ",
+      "detail": "メール、会話、メッセージ"
+    },
+    "fitness": {
+      "title": "フィットネス",
+      "detail": "ワークアウト、種目"
+    }
+  },
+  "connect": {
+    "title": "ChatGPTやClaudeをつなぐ",
+    "steps": "ChatGPTでは「プラグイン」を開き、＋からカスタムMCPサーバーを追加します。Claudeでは「コネクタ」を開き、カスタムコネクタを追加します。このアドレスを貼り付けると、ここに戻って、できることを選べます。",
+    "hint": "あなたが選んだものだけを使えます。",
+    "modes": {
+      "none": "なし",
+      "read": "閲覧",
+      "write": "編集"
+    },
+    "end": "設定からいつでも終了できます。",
+    "sees": "*{name}*が開けるもの",
+    "nobody": "*アシスタント*は未接続です",
+    "another": "別のアシスタントをつなぐ",
+    "address": "このアドレスを貼り付けます",
+    "which": "アシスタント",
+    "failed": "接続中の相手を読み込めませんでした"
+  },
+  "house": {
+    "title": "入れる人ともの",
+    "devices": "デバイス",
+    "assistants": "アシスタント",
+    "people": "ほかの人",
+    "server": "サーバー",
+    "signedIn": "{count}台",
+    "none": "まだなし",
+    "onlyYou": "あなただけ",
+    "left": "残り{room}",
+    "problem": "要確認",
+    "away": "応答なし"
+  },
   "web": {
     "back": "ホーム",
     "entrance": "あなたのデータ",
@@ -236,7 +382,7 @@
     "insideOf": "{name}の中",
     "leave": "すべてに戻る",
     "you": "あなただけ",
-    "add": "写真とファイルを追加",
+    "add": "ファイルを追加",
     "letGo": "離すとここに保存します",
     "left": "残り {size}。",
     "mayClose": "このページは閉じても大丈夫です。次に開くと続きから送ります。",

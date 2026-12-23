@@ -221,6 +221,109 @@ export const SAMPLES: Record<string, Sample> = {
   },
 };
 
+/** One call of a tool. `as` is the token, because a tool may exist only for an app or a script. */
+export interface ToolSample {
+  values?: Record<string, unknown>;
+  as?: 'app' | 'script';
+}
+
+/** A call of each tool on the made-up library. */
+export const TOOLS: Record<string, ToolSample> = {
+  get_context: { values: { q: 'Where is the spare key?', timeZone: 'Europe/Helsinki' } },
+  search_memory: { values: { q: 'tea with Mei', limit: 2 } },
+  search: { values: { q: 'passport' } },
+  list_memories: { as: 'app', values: { limit: 3 } },
+  get_timeline: { values: { from: '2027-04-01', to: '2027-05-01' } },
+  list_records: { values: { type: 'tupa.note', limit: 2 } },
+  get_record: { values: { id: '{note}' } },
+  get_related: { values: { id: '{tea}' } },
+  find_people: { values: { q: 'Mei' } },
+  find_places: { values: { lat: 34.99, lng: 135.78, km: 5 } },
+  list_files: { values: { limit: 2 } },
+  get_file: { values: { id: '{file}' } },
+  list_trips: {},
+  get_trip: { values: { trip: '{trip}' } },
+  propose_trip: {
+    values: {
+      title: 'Weekend in Turku',
+      destinations: [
+        {
+          name: 'Turku',
+          country: 'FI',
+          timeZone: 'Europe/Helsinki',
+          latitude: 60.4518,
+          longitude: 22.2666,
+        },
+      ],
+      startDay: '2027-06-05',
+      endDay: '2027-06-06',
+      timeZone: 'Europe/Helsinki',
+      ideas: [{ title: 'Row around the castle', kind: 'activity' }],
+    },
+  },
+  propose_trip_changes: {
+    values: {
+      trip: '{trip}',
+      addPlans: [
+        {
+          title: 'Kiyomizu-dera',
+          kind: 'activity',
+          day: '2027-04-03',
+          time: '09:00',
+          place: 'Kiyomizu-dera',
+          address: '1-294 Kiyomizu, Higashiyama Ward, Kyoto, Japan',
+          latitude: 34.9949,
+          longitude: 135.785,
+        },
+      ],
+    },
+  },
+  propose_expenses: {
+    values: {
+      trip: '{trip}',
+      expenses: [{ title: 'Dinner', day: '2027-04-02', amount: 12000, currency: 'JPY' }],
+    },
+  },
+  apply_changes: { values: { id: '{changeSet}' } },
+  complete_proposal: {
+    values: {
+      id: '{changeSet}',
+      places: [
+        {
+          ref: 'd1',
+          country: 'FI',
+          timeZone: 'Europe/Helsinki',
+          latitude: 60.4518,
+          longitude: 22.2666,
+        },
+      ],
+    },
+  },
+  undo_changes: { values: { id: '{saved}' } },
+  recent_changes: {},
+  create_note: {
+    values: { title: 'Paint for the fence', content: 'Dark green, two cans.' },
+  },
+  create_record: {
+    values: { type: 'tupa.task', payload: { title: 'Water the plants', done: false } },
+  },
+  update_record: { values: { id: '{task}', patch: { done: true } } },
+  create_relation: {
+    values: { from: '{tea}', to: '{temple}', kind: 'tupa.entity.v1.venue' },
+  },
+  describe_access: { as: 'app' },
+  read_shared_fields: { as: 'app', values: { type: 'tupa.person' } },
+};
+export const callOf = (name: string, { values = {}, as = 'script' }: ToolSample): Sample => ({
+  as,
+  body: {
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'tools/call',
+    params: { name, arguments: values },
+  },
+});
+
 export interface Ready {
   method: string;
   path: string;

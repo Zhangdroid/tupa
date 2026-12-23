@@ -13,16 +13,12 @@
     /// The glass that every sheet is made of. The page shows through. A sheet to fill in is `calm`: in
     /// the light hardly anything shows behind its fields.
     public func glassSheet(calm: Bool = false) -> some View {
-      environment(\.onGlass, true)
-        .presentationDragIndicator(.visible)
-        .presentationCornerRadius(TupaTokens.Radius.sheet)
-        .presentationBackground {
-          SheetGlass(calm: calm)
-            .background(ClearBehind())
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-        }
+      environment(\.onGlass, true).modifier(SheetSurface(calm: calm))
     }
+
+    /// For what a sheet shows that opens over a large picture, such as a wall or a photo. Through glass
+    /// the picture would lie as stains behind the words, so the sheet is one plain color.
+    public func coversPicture() -> some View { environment(\.coversPicture, true) }
 
     /// Lies on glass. The icons in it catch the light, so use this in place of `glassEffect`.
     public func onGlass(_ glass: Glass = .regular, in shape: some Shape) -> some View {
@@ -79,7 +75,10 @@
       let shown = sizes(subviews).filter { $0.width > 0 }
       let gaps = spacing * CGFloat(max(0, shown.count - 1))
       return CGSize(
-        width: shown.reduce(gaps) { $0 + $1.width }, height: shown.map(\.height).max() ?? 0)
+        // A whole number comes back unchanged from the padding around it. A fraction may come back a
+        // hair smaller, and then `ViewThatFits` measures one line and shows two.
+        width: shown.reduce(gaps) { $0 + $1.width }.rounded(.up),
+        height: shown.map(\.height).max() ?? 0)
     }
     public func placeSubviews(
       in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
@@ -92,11 +91,32 @@
     }
   }
 
+  extension EnvironmentValues {
+    @Entry var coversPicture = false
+  }
+
+  private struct SheetSurface: ViewModifier {
+    let calm: Bool
+    @Environment(\.coversPicture) private var coversPicture
+    func body(content: Content) -> some View {
+      content
+        .presentationDragIndicator(.visible)
+        .presentationCornerRadius(TupaTokens.Radius.sheet)
+        .presentationBackground {
+          SheetGlass(calm: calm, isPlain: coversPicture)
+            .background(ClearBehind())
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+        }
+    }
+  }
+
   private struct SheetGlass: View {
     let calm: Bool
+    let isPlain: Bool
     @Environment(\.colorScheme) private var scheme
     var body: some View {
-      if calm, scheme == .light {
+      if isPlain || (calm && scheme == .light) {
         // Glass turns patchy under white fields, so by day a form lies on one plain color.
         Rectangle().fill(.page)
       } else {

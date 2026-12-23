@@ -38,29 +38,53 @@ export async function eraseFiles(platform: Platform, space: string) {
       space,
     );
     for (;;) {
-      const objects = await platform.db.all<{ key: string }>(
-        `SELECT key FROM asset_objects a JOIN zones z ON z.id=a.zone WHERE z.space=?
-         UNION
-         SELECT coalesce(b.storage_key,b.zone||'/'||b.hash) AS key
-         FROM blobs b JOIN zones z ON z.id=b.zone WHERE z.space=? LIMIT 100`,
+      // Read one page without sorting the entire account. Published files
+      // come first, followed by leftover upload objects without a blob.
+      const objects = await platform.db.all<{ key: string; zone: string; hash: string | null }>(
+        `SELECT coalesce(b.storage_key,b.zone||'/'||b.hash) AS key,b.zone,b.hash
+         FROM blobs b JOIN zones z ON z.id=b.zone WHERE z.space=?
+         UNION ALL
+         SELECT a.key,a.zone,NULL FROM asset_objects a JOIN zones z ON z.id=a.zone
+         WHERE z.space=? AND NOT EXISTS(SELECT 1 FROM blobs b WHERE b.storage_key=a.key)
+         LIMIT 100`,
         space,
         space,
       );
-      if (objects.length === 0) break;
-      for (const { key } of objects) {
-        await platform.storage.delete(key);
-        await platform.db.batch([
-          [
-            'DELETE FROM asset_objects WHERE key=? AND zone IN (SELECT id FROM zones WHERE space=?)',
-            key,
-            space,
-          ],
-          [
-            "DELETE FROM blobs WHERE coalesce(storage_key,zone||'/'||hash)=? AND zone IN (SELECT id FROM zones WHERE space=?)",
-            key,
-            space,
-          ],
-        ]);
+      if (!objects.length) break;
+      // Object stores can fail partway through a page. Retire only the
+      // completed prefix and keep the remaining keys available for retry.
+      const removed: typeof objects = [];
+      try {
+        if (platform.storage.deleteMany) {
+          await platform.storage.deleteMany(objects.map(({ key }) => key));
+          removed.push(...objects);
+        } else {
+          for (const entry of objects) {
+            await platform.storage.delete(entry.key);
+            removed.push(entry);
+          }
+        }
+      } finally {
+        if (removed.length)
+          await platform.db.batch([
+            [
+              `DELETE FROM asset_objects WHERE key IN (SELECT value FROM json_each(?))
+               AND zone IN (SELECT id FROM zones WHERE space=?)`,
+              JSON.stringify(removed.map(({ key }) => key)),
+              space,
+            ],
+            [
+              `DELETE FROM blobs WHERE (zone,hash) IN (
+                 SELECT json_extract(value,'$.zone'),json_extract(value,'$.hash') FROM json_each(?)
+               ) AND zone IN (SELECT id FROM zones WHERE space=?)`,
+              JSON.stringify(
+                removed
+                  .filter(({ hash }) => hash !== null)
+                  .map(({ zone, hash }) => ({ zone, hash })),
+              ),
+              space,
+            ],
+          ]);
       }
     }
   } catch {

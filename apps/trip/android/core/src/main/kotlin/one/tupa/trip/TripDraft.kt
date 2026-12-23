@@ -167,6 +167,18 @@ data class TripDraft(
     )
   }
 
+  /** What new dates do to the plans, said before anyone saves them. */
+  val datesHint: String?
+    get() {
+      val before = plan?.trip?.details ?: return null
+      val from = before.startDay ?: return null
+      val to = start ?: return null
+      val last = end ?: to
+      if (plan.stops.isEmpty() || (to == from && last == (before.endDay ?: from))) return null
+      val moved = before.daysMoved(TripDetails(startDay = to, endDay = last))
+      return if (moved == 0) "form.stayed" else "form.moved"
+    }
+
   /** Everyone added here, with the name still in the field. */
   val people
     get() = names + listOfNotNull(name.trim().takeIf { it.isNotEmpty() })

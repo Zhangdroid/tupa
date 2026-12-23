@@ -13,18 +13,20 @@
     let t: Messages
     let leaveSamples: (() -> Void)?
     let understanding: Understanding?
+    let house: AnyView?
     let more: More
 
     /// `leaveSamples` is set while the app shows samples. `more` holds a `SettingsCard` for each thing
     /// of this app alone. An app that reads sentences passes its `understanding`, so that people know
-    /// who reads them.
+    /// who reads them. The main app shows the person, devices and people in its own `house`, in place of
+    /// the rows here.
     public init(
       _ messages: Messages, leaveSamples: (() -> Void)? = nil,
-      understanding: Understanding? = nil,
+      understanding: Understanding? = nil, house: AnyView? = nil,
       @ViewBuilder more: () -> More = { EmptyView() }
     ) {
       (t, self.leaveSamples, self.more) = (messages, leaveSamples, more())
-      self.understanding = understanding
+      (self.understanding, self.house) = (understanding, house)
     }
 
     public var body: some View {
@@ -40,10 +42,13 @@
               }
               .buttonStyle(PrimaryButton())
             }
+          } else if let house {
+            house
           } else {
             AccountSection()
           }
           more
+          AssistantCard(t: t)
           PreferencesSection()
           if let reader = understanding?.reader {
             SettingsCard(t("settings.reads.title"), detail: readBy(reader)) { EmptyView() }
@@ -53,8 +58,10 @@
             // What people need once in a while takes one line each. Signing out is always in view.
             VStack(alignment: .leading, spacing: 4) {
               DataSection(t: t)
-              DevicesSection()
-              PeopleSection()
+              if house == nil {
+                DevicesSection()
+                PeopleSection()
+              }
               SignOutButton().padding(.top, 10)
             }
             .card()

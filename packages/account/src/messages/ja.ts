@@ -69,7 +69,7 @@ const messages: AccountMessages = {
   monday: '月曜日',
   saturday: '土曜日',
   sunday: '日曜日',
-  data: 'あなたのデータ',
+  data: 'コピーと削除',
   dataSummary: 'コピーを保存、またはすべて消去',
   copyOfAll: 'すべてのコピー',
   dataHint: '元のファイルも含みます。暗号化はされません。',

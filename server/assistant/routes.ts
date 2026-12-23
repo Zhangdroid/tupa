@@ -13,18 +13,18 @@ import type { CloudApp } from '../api/types';
 import { rateLimit } from '../auth/credentials';
 import { id, requireThat, type Platform, type Principal } from '../core/platform';
 import { candidates } from './models';
-import { run, type Past } from './run';
+import { run, type Answerer, type Past } from './run';
 import {
+  currentChoice,
   forgetChoice,
   mayUseOwnAddress,
   models,
   readChoice,
   saveChoice,
   shown,
-  type Choice,
 } from './settings';
 import { assistantTools, changeSetLines } from './tools';
-import { tierOf, understand, understandingOf } from './understand';
+import { tierOf, understand, understandingOf, usable } from './understand';
 import type { Item } from './wire';
 
 /** An answer may take this long. After that a `running` one was left behind by a lost connection. */
@@ -78,7 +78,14 @@ export function assistantRoutes(app: CloudApp, platform: Platform) {
   own.get('/', async (c) => {
     const p = c.get('principal');
     const choice = await readChoice(platform, person(p));
-    return c.json({ settings: choice ? shown(choice) : null, ownAddress: mayUseOwnAddress(p) });
+    const small = platform.smallModel;
+    return c.json({
+      settings: choice ? shown(choice) : null,
+      ownAddress: mayUseOwnAddress(p),
+      server: small
+        ? { model: small.model, host: small.host, renewsAt: small.renews().toISOString() }
+        : null,
+    });
   });
   own.put('/settings', async (c) => {
     const p = c.get('principal');
@@ -104,7 +111,12 @@ export function assistantRoutes(app: CloudApp, platform: Platform) {
     const user = person(c.get('principal'));
     await rateLimit(platform, 'assistant-understanding', user, 200);
     return c.json(
-      await understand(platform, user, (await json(c)) as UnderstandInput, c.req.raw.signal),
+      await understand(
+        platform,
+        c.get('principal'),
+        (await json(c)) as UnderstandInput,
+        c.req.raw.signal,
+      ),
     );
   });
 
@@ -150,9 +162,9 @@ export function assistantRoutes(app: CloudApp, platform: Platform) {
     const input = assistantQuestion.parse(await json(c));
     await rateLimit(platform, 'assistant-question', user, 120);
     const choice = await readChoice(platform, user);
-    requireThat(choice, 409, 'assistant_off');
-    // The server's secret changed since the key was saved.
-    requireThat(choice.key || choice.provider === 'own', 409, 'assistant_off');
+    // Someone who chose a model never gets another one without knowing, even when its key is lost.
+    const small = choice ? undefined : platform.smallModel;
+    requireThat(small || usable(choice), 409, 'assistant_off');
 
     const now = Date.now();
     const rows = input.conversationId
@@ -245,20 +257,16 @@ export function assistantRoutes(app: CloudApp, platform: Platform) {
           emit({ type: 'start', conversationId, questionId, answerId });
           const asked = rows.findLast(({ role }) => role === 'user');
           const before = (asked && (JSON.parse(asked.body) as Body))?.parts[0];
-          const tier = await tierOf(
-            platform,
-            choice,
-            { text: input.text, before: before?.type === 'text' ? before.text : undefined },
-            signal,
-          );
-          const answerWith = (model: string) =>
+          const current = () => currentChoice(platform, p, choice, answerId);
+          const answerWith = (answerer: Answerer) =>
             run(
               platform,
-              { ...choice, model } satisfies Choice,
-              assistantTools(platform, p),
+              answerer,
+              assistantTools(platform, p, [...changes.keys()]),
               { text, past, changeSets: changes },
               emit,
               signal,
+              current,
               (parts) =>
                 db
                   .run(
@@ -268,13 +276,24 @@ export function assistantRoutes(app: CloudApp, platform: Platform) {
                   )
                   .then(() => {}),
             );
-          const [first, ...others] = candidates(choice, tier);
-          let outcome = await answerWith(first!);
-          // Not every key can use every model, and providers retire them.
-          for (const model of others) {
-            if (outcome.failure !== 'model_missing' || outcome.parts.length) break;
-            outcome = await answerWith(model);
-          }
+          const fromChoice = async (chosen: NonNullable<typeof choice>) => {
+            const tier = await tierOf(
+              platform,
+              chosen,
+              { text: input.text, before: before?.type === 'text' ? before.text : undefined },
+              signal,
+              current,
+            );
+            const [first, ...others] = candidates(chosen, tier);
+            let outcome = await answerWith({ ...chosen, model: first! });
+            // Not every key can use every model, and providers retire them.
+            for (const model of others) {
+              if (outcome.failure !== 'model_missing' || outcome.parts.length) break;
+              outcome = await answerWith({ ...chosen, model });
+            }
+            return outcome;
+          };
+          const outcome = await (choice ? fromChoice(choice) : answerWith(small!));
           const { state, failure, parts, replay } = outcome;
           await db.run(
             "UPDATE assistant_messages SET state=?,body=?,replay=? WHERE id=? AND state='running'",
@@ -345,10 +364,8 @@ function events(
       // Thinking can be silent for longer than some proxies wait.
       const beat = setInterval(() => write(': \n\n'), 15_000);
       const working = work((event) => write(`data: ${JSON.stringify(event)}\n\n`))
-        .catch((error: unknown) => {
-          console.error(
-            JSON.stringify({ event: 'assistant_not_saved', name: (error as Error)?.name }),
-          );
+        .catch(() => {
+          console.error(JSON.stringify({ event: 'assistant_not_saved' }));
           write('data: {"type":"end","state":"failed","failure":"failed"}\n\n');
         })
         .finally(() => {

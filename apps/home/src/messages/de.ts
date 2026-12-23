@@ -1,3 +1,5 @@
+import shared from '../../shared/messages/de.json';
+import { serverText } from '../server/text';
 import type { Messages } from './en';
 
 const messages: Messages = {
@@ -9,11 +11,10 @@ const messages: Messages = {
   settings: 'Einstellungen',
   done: 'Fertig',
   tools: 'Tupa anders nutzen',
-  assistant: 'ChatGPT oder Claude verbinden',
-  assistantHint: 'Nur was du auswählst, sonst nichts.',
+  assistant: shared.connect.title,
+  assistantHint: shared.connect.hint,
   showAddress: 'Adresse zeigen',
-  assistantSteps:
-    'Öffne in ChatGPT die Plugins, tippe auf + und füge einen eigenen MCP-Server hinzu. Öffne in Claude die Konnektoren und füge einen eigenen Konnektor hinzu. Setz dort diese Adresse ein. Danach kommst du hierher zurück und wählst, was erlaubt ist.',
+  assistantSteps: shared.connect.steps,
   copy: 'Kopieren',
   copied: 'Kopiert',
   apps: 'Deine Apps',
@@ -33,83 +34,7 @@ const messages: Messages = {
   codeFailed: 'Der Code ließ sich nicht erstellen. Prüf deine Verbindung.',
   paired: (device) => `${device} ist angemeldet`,
   aDevice: 'Dein Gerät',
-  server: {
-    fine: 'Alles läuft',
-    well: (room) => `Alles läuft. Noch ${room} frei für dich.`,
-    left: (status) => `${status}. Noch frei`,
-    grain: (size, count) => `Ein Lichtkorn ist ${size}. ${count} sind deine.`,
-    more: (count) => `${count} Fotos mehr`,
-    photosMore: 'Mehr Fotos',
-    after: (room) => `Danach noch ${room} frei`,
-    each: (size) => `Bei ${size} pro Foto`,
-    setUp: 'Einrichten',
-    setUpTitle: (service) => `Einrichten: ${service}`,
-    setUpHow: 'Gib das dem KI-Agenten, der sich um deinen Server kümmert.',
-    gratis: (size) =>
-      `Speichern kostet nichts. Der Gratis-Tarif von Cloudflare umfasst ${size}, und Tupa hört vorher auf.`,
-    own: () => 'Speichern kostet nichts extra. Alles liegt auf der Festplatte des Servers.',
-    aws: () => 'AWS berechnet dir diesen Server und seinen Speicher.',
-    numbers: 'In Zahlen',
-    ask: (service, address) =>
-      `Richte „${service}“ auf meinem Tupa-Server unter ${address} ein. Lies zuerst https://tupa.one/setup.md. Sag mir, was es braucht und kostet, bevor du etwas änderst.`,
-    again: 'Noch mal prüfen',
-    unreachable: 'Der Server antwortet nicht',
-    retry: 'Prüfe deine Verbindung und versuch es noch mal.',
-    about: {
-      photos: 'Bilder von den Orten deiner Reisen.',
-      places: 'Vorschläge, während du einen Ort tippst.',
-      weather: 'Das Wetter für jeden Reisetag.',
-      landmarks: 'Bilder und ein paar Worte zu Sehenswürdigkeiten.',
-      rates: 'Rechnet Ausgaben in deine Währung um.',
-      flights: 'Findet Zeiten und Gates zur Flugnummer.',
-      model: 'Macht aus einem Satz einen Plan oder eine Ausgabe.',
-      assistants: 'Mit deiner Erlaubnis lesen und schreiben sie in Tupa.',
-    },
-    issues: {
-      files_unavailable: {
-        title: 'Manche Dateien lassen sich nicht öffnen',
-        advice:
-          'Der Server kann seinen Dateispeicher nicht lesen. Prüfe, ob Festplatte oder Speicherdienst verbunden sind, und starte Tupa neu.',
-      },
-      disk_low: {
-        title: 'Die Festplatte ist fast voll',
-        advice:
-          'Schaffe Platz auf der Festplatte des Servers oder zieh mit Tupa auf eine größere um.',
-      },
-      account_low: {
-        title: 'Dein Speicherplatz ist fast voll',
-        advice: 'Lösche Dateien, die du nicht mehr brauchst. Auch der Papierkorb belegt Platz.',
-      },
-      records_low: {
-        title: 'Die Datenbank ist fast voll',
-        advice:
-          'Ist der Gratis-Tarif ausgeschöpft, lässt sich nichts Neues speichern. Wechsle vorher zum bezahlten Tarif.',
-      },
-    },
-    openData: 'Deine Daten öffnen',
-    runs: 'Wo er läuft',
-    places: { local: 'Auf deinem eigenen Gerät', cloudflare: 'Cloudflare', aws: 'AWS' },
-    disk: 'Festplatte',
-    free: (free, total) => `${free} von ${total} frei`,
-    yourFiles: 'Deine Dateien',
-    used: (used, total) => `${used} von ${total} belegt`,
-    allFiles: 'Alle Dateien auf dem Server',
-    records: 'Datenbank',
-    keptIn: (size, name) => `${size} in ${name}`,
-    included: (size) => `Im Gratis-Tarif enthalten: ${size}`,
-    connected: 'Verbundene Dienste',
-    canConnect: 'Jederzeit bereit',
-    services: {
-      photos: 'Fotos von Orten',
-      places: 'Ortssuche',
-      weather: 'Wetter',
-      landmarks: 'Sehenswürdigkeiten',
-      rates: 'Wechselkurse',
-      flights: 'Flüge',
-      model: 'KI für kurze Sätze',
-      assistants: 'ChatGPT und Claude',
-    },
-  },
+  server: serverText(shared.server),
   sandbox: 'Testserver',
   sandboxHint: 'Löscht Konto, Einträge und Dateien und beginnt die Einrichtung von vorn.',
   erase: 'Halten, um alles zu löschen',
@@ -209,7 +134,7 @@ const messages: Messages = {
   connectStarted: 'Ich habe das gerade gestartet',
   connectConfirmStart: 'Bestätige, dass du diese Verbindung gestartet hast.',
   connectTrip: 'In Trip erlaubt',
-  connectTripModes: { none: 'Nichts', read: 'Lesen', write: 'Ändern' },
+  connectTripModes: shared.connect.modes,
   connectTripHint:
     'Vor dem Sichern soll dir eine Liste gezeigt und nachgefragt werden. Du kannst alles auf einmal zurücknehmen.',
   connectMayRead: 'Außerhalb von Trip lesbar',
@@ -218,21 +143,13 @@ const messages: Messages = {
     'Kalender, Aufgaben, Notizen, Personen, Fotos, Nachrichten und Fitness, auch was später dazukommt. Die Suche nach Bedeutung ist dabei.',
   connectChoose: 'Wähl aus, was in Trip erlaubt ist oder was sonst gelesen werden darf.',
   connectWindows: 'Tippe auf ein Fenster, um es zu öffnen.',
-  topics: {
-    plans: { title: 'Kalender', detail: 'Termine, Buchungen, Orte, ältere Reisen' },
-    tasks: { title: 'Aufgaben', detail: 'Aufgaben, Erinnerungen' },
-    notes: { title: 'Notizen und Lektüre', detail: 'Notizen, Dokumente, Lesezeichen, Bücher' },
-    people: { title: 'Personen', detail: 'Personen, Organisationen, Kontakte' },
-    media: { title: 'Fotos und Aufnahmen', detail: 'Angaben zu Fotos, Videos, Ton' },
-    messages: { title: 'Nachrichten', detail: 'E-Mails, Unterhaltungen, Nachrichten' },
-    fitness: { title: 'Fitness', detail: 'Trainings, Übungen' },
-  },
+  topics: shared.topics,
   connectMemory: 'Suche nach Bedeutung',
   connectMemoryHint:
     'Nutzt auch Fakten und Texte, die Tupa in den gewählten Einträgen gefunden hat.',
   connectFor: 'Wie lange',
   connectDurations: { '30': '30 Tage', '90': '90 Tage', '365': '1 Jahr', always: 'Immer' },
-  connectEnd: 'Du kannst es jederzeit in den Einstellungen beenden.',
+  connectEnd: shared.connect.end,
   connectAllow: 'Erlauben',
   connectAllowing: 'Wird verbunden',
   connectAllowed: 'Verbunden',

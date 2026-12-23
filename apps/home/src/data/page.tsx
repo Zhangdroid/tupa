@@ -1,6 +1,7 @@
 import {
   Button,
   Ground,
+  Grow,
   Headline,
   HoldButton,
   Icon,
@@ -28,14 +29,16 @@ import { Wall } from '@tupa/scenes/wall';
 import { emptyBin, moveToBin, takeOut } from './bin';
 import { Detail } from './detail';
 import { fillThumbnails } from './files';
-import { contentsOf, describeType, kindsIn, thingsIn, type Kind } from './kinds';
+import type { FileType } from './formats';
+import { contentsOf, describeType, keepKinds, kindsIn, thingsIn, type Kind } from './kinds';
 import { appScopes, openKinds, openThings, readersOf, type Reader } from './readers';
 import { Thumb } from './thumb';
-import { type Overview, useList, useOverview, useSteady } from './use-data';
+import { type List, type Overview, useList, useOverview, useSteady } from './use-data';
 import { useWords, type Words } from './words';
 import { useUploads } from '../uploads';
 import { UploadPanel } from '../uploads/panel';
 import { pickFiles } from '../uploads/pick';
+import { isFile, refile } from '../uploads/refile';
 
 export type Who = 'all' | 'people' | 'apps';
 export interface Filter {
@@ -61,6 +64,12 @@ export const DataPage = ({
 }) => {
   const { queue, uploads } = useUploads();
   const [edits, setEdits] = useState(0);
+  // Erasing makes room, so files that wait for it try again.
+  const isFull = useRef(false);
+  isFull.current = uploads.stopped === 'full';
+  useEffect(() => {
+    if (edits && isFull.current) queue?.resume();
+  }, [edits, queue]);
   const version = useSteady(uploads.changes, 2500) + edits;
   const onChange = useCallback(() => setEdits((count) => count + 1), []);
   const { overview, failed, retry } = useOverview(user, version);
@@ -91,7 +100,13 @@ export const DataPage = ({
     () => (place ? [place] : (overview?.inventory.zones ?? noZones)),
     [overview, place],
   );
-  const kinds = useMemo(() => kindsIn(shown), [shown]);
+  const found = useMemo(() => kindsIn(shown), [shown]);
+  const [wall, setWall] = useState({ found, inside: place?.id, kinds: found as readonly Kind[] });
+  if (wall.found !== found) {
+    const before = wall.inside === place?.id ? wall.kinds : [];
+    setWall({ found, inside: place?.id, kinds: keepKinds(found, before) });
+  }
+  const { kinds } = wall;
   const kind = kinds.find(({ id }) => id === filter.kind);
   const who = filter.who ?? 'all';
   const doors = overview?.doors;
@@ -104,21 +119,23 @@ export const DataPage = ({
       <section className="thd-top" data-plain={filter.bin}>
         <header className="thd-head">
           <Headline as="h1" of={text.title} lit />
-          <p className="t-lead" role="status">
-            {overview ? (
-              isEmpty ? (
-                <>
-                  <b>{text.empty}</b>
-                  {words.gap}
-                  {text.emptyHint}
-                </>
+          <Grow>
+            <p className="t-lead" role="status">
+              {overview ? (
+                isEmpty ? (
+                  <>
+                    <b>{text.empty}</b>
+                    {words.gap}
+                    {text.emptyHint}
+                  </>
+                ) : (
+                  <Summary overview={overview} words={words} />
+                )
               ) : (
-                <Summary overview={overview} words={words} />
-              )
-            ) : (
-              '\u00a0'
-            )}
-          </p>
+                '\u00a0'
+              )}
+            </p>
+          </Grow>
           {overview && !filter.bin && (
             <div className="thd-ask">
               {isEmpty ? (
@@ -169,7 +186,10 @@ export const DataPage = ({
           ))}
         {!filter.bin && <Ground />}
       </section>
-      <UploadPanel words={words} />
+      <UploadPanel
+        words={words}
+        {...(filter.bin ? {} : { onBin: () => onFilter({ bin: true }) })}
+      />
       {overview && filter.bin ? (
         <Bin
           overview={overview}
@@ -310,7 +330,12 @@ const Kinds = ({
         aria-label={words.text.kinds}
         className="t-arches"
         data-rows={items.length > 5 ? '' : undefined}
-        style={{ '--across': across(items.length) } as CSSProperties}
+        style={
+          {
+            '--across': across(items.length),
+            '--across-small': acrossSmall(items.length),
+          } as CSSProperties
+        }
         onKeyDown={onKeyDown}
         onPointerLeave={() => setNear(undefined)}
       >
@@ -367,7 +392,7 @@ const Waiting = ({ isEmpty, words }: { isEmpty: boolean | undefined; words: Word
 };
 const firstKinds = [
   ['photos', 'photo'],
-  ['files', 'receipt'],
+  ['documents', 'receipt'],
   ['trips', 'suitcase'],
   ['notes', 'notebook'],
 ] as const;
@@ -375,6 +400,9 @@ const firstLamp = [1];
 
 /** One storey while there is little, and then two or more of the same width. */
 const across = (count: number) => (count > 5 ? Math.min(6, Math.ceil(count / 2)) : count);
+
+/** Four at most on a phone, so that a word such as "Documents" stays whole. No row holds a single one. */
+const acrossSmall = (count: number) => Math.ceil(count / Math.ceil(count / 4));
 
 const Shelf = ({
   overview: { inventory, doors, assistant, apps },
@@ -455,6 +483,19 @@ const Shelf = ({
     onChange();
   };
 
+  const change = async ({ record }: InventoryItem, type: FileType) => {
+    if (type === record.type) return;
+    setIsOpen(false);
+    try {
+      await refile(account!.client, record, type);
+      const kind = words.kind({ id: describeType(type).kind });
+      toast(text.refiled(words.title(record), kind));
+    } catch {
+      toast(text.notRefiled);
+    }
+    onChange();
+  };
+
   return (
     <>
       <div className="thd-tools">
@@ -472,36 +513,38 @@ const Shelf = ({
           <IconButton icon="trash" label={text.bin} onClick={() => onFilter({ bin: true })} />
         </div>
       </div>
-      {list ? (
-        <section key={list.key} className="thd-arrive" aria-live="polite">
-          {list.items.length ? (
-            <Items
-              items={list.items.filter(({ record }) => record.id !== place?.header?.id)}
-              asWall={kind?.id === 'photos'}
-              zones={zones}
-              inside={place?.id}
-              readersFor={readersFor}
-              onOpen={openItem}
-              words={words}
-            />
-          ) : q ? (
-            <Nothing title={text.notFound} hint={text.notFoundHint} />
-          ) : who === 'people' ? (
-            <Nothing title={text.nobody} hint={text.nobodyHint} />
-          ) : who === 'apps' ? (
-            <Nothing title={text.noApps} hint={text.noAppsHint} />
-          ) : (
-            <Nothing title={text.empty} hint={text.emptyHint} />
-          )}
-          {list.next && <More onSeen={more} />}
-        </section>
-      ) : (
-        failed && (
-          <Nothing title={text.failed} hint={text.failedHint}>
-            <Button onClick={retry}>{text.retry}</Button>
-          </Nothing>
-        )
-      )}
+      <Grow>
+        {list ? (
+          <section key={list.key} className="thd-arrive" aria-live="polite">
+            {list.items.length ? (
+              <Items
+                items={list.items.filter(({ record }) => record.id !== place?.header?.id)}
+                asWall={isWall(list)}
+                zones={zones}
+                inside={place?.id}
+                readersFor={readersFor}
+                onOpen={openItem}
+                words={words}
+              />
+            ) : q ? (
+              <Nothing title={text.notFound} hint={text.notFoundHint} />
+            ) : who === 'people' ? (
+              <Nothing title={text.nobody} hint={text.nobodyHint} />
+            ) : who === 'apps' ? (
+              <Nothing title={text.noApps} hint={text.noAppsHint} />
+            ) : (
+              <Nothing title={text.empty} hint={text.emptyHint} />
+            )}
+            {list.next && <More onSeen={more} />}
+          </section>
+        ) : (
+          failed && (
+            <Nothing title={text.failed} hint={text.failedHint}>
+              <Button onClick={retry}>{text.retry}</Button>
+            </Nothing>
+          )
+        )}
+      </Grow>
       <Sheet
         open={isOpen}
         onOpenChange={setIsOpen}
@@ -530,6 +573,11 @@ const Shelf = ({
             }}
             onEnded={onChange}
             onDelete={canDelete ? () => void remove(open) : undefined}
+            onRefile={
+              canDelete && zone.personal && isFile(open.record)
+                ? (type) => void change(open, type)
+                : undefined
+            }
             words={words}
           />
         )}
@@ -580,44 +628,46 @@ const Bin = ({
         <h2 className="t-heading">{text.bin}</h2>
         <Button onClick={onLeave}>{text.leave}</Button>
       </div>
-      {list ? (
-        <section className="thd-arrive" aria-live="polite">
-          {list.items.length ? (
-            <>
-              <div className="thd-place">
-                <p className="th-hint">{text.binLead}</p>
-                <HoldButton
-                  disabled={busy || !client}
-                  onConfirm={() => void run(() => emptyBin(client!), text.erased, text.notErased)}
-                >
-                  {busy ? text.erasing : text.holdToEmpty}
-                </HoldButton>
-              </div>
-              <Items
-                items={list.items}
-                asWall={false}
-                zones={zones}
-                inside={undefined}
-                readersFor={undefined}
-                onOpen={(item) => {
-                  setOpen(item);
-                  setIsOpen(true);
-                }}
-                words={words}
-              />
-            </>
-          ) : (
-            <Nothing title={text.binEmpty} hint={text.binEmptyHint} />
-          )}
-          {list.next && <More onSeen={more} />}
-        </section>
-      ) : (
-        failed && (
-          <Nothing title={text.failed} hint={text.failedHint}>
-            <Button onClick={retry}>{text.retry}</Button>
-          </Nothing>
-        )
-      )}
+      <Grow>
+        {list ? (
+          <section className="thd-arrive" aria-live="polite">
+            {list.items.length ? (
+              <>
+                <div className="thd-place">
+                  <p className="th-hint">{text.binLead}</p>
+                  <HoldButton
+                    disabled={busy || !client}
+                    onConfirm={() => void run(() => emptyBin(client!), text.erased, text.notErased)}
+                  >
+                    {busy ? text.erasing : text.holdToEmpty}
+                  </HoldButton>
+                </div>
+                <Items
+                  items={list.items}
+                  asWall={false}
+                  zones={zones}
+                  inside={undefined}
+                  readersFor={undefined}
+                  onOpen={(item) => {
+                    setOpen(item);
+                    setIsOpen(true);
+                  }}
+                  words={words}
+                />
+              </>
+            ) : (
+              <Nothing title={text.binEmpty} hint={text.binEmptyHint} />
+            )}
+            {list.next && <More onSeen={more} />}
+          </section>
+        ) : (
+          failed && (
+            <Nothing title={text.failed} hint={text.failedHint}>
+              <Button onClick={retry}>{text.retry}</Button>
+            </Nothing>
+          )
+        )}
+      </Grow>
       <Sheet
         open={isOpen}
         onOpenChange={setIsOpen}
@@ -700,6 +750,11 @@ const More = ({ onSeen }: { onSeen: () => void }) => {
   }, [onSeen]);
   return <div ref={ref} className="thd-more" />;
 };
+
+/** Goes by the question that was answered, because the old list stays until the next one is there. */
+const isWall = ({ key, items }: List) =>
+  Boolean((JSON.parse(key) as InventoryQuery).types) &&
+  items.every(({ record }) => describeType(record.type).kind === 'photos');
 
 const Items = ({
   items,

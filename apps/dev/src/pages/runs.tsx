@@ -1,7 +1,8 @@
 import { repository } from '../built';
-import { ago, CHECKS, lasted, useCopy, useLang } from '../content';
+import { ago, lasted, useCopy, useLang } from '../content';
 import { fileOf, useRun, useRuns } from '../data';
-import { Mark, markOf, Page, SOURCE, Waiting } from './kit';
+import { PLATFORMS } from '../report';
+import { Checks, Mark, markOf, Page, SOURCE, Waiting } from './kit';
 
 export const Runs = () => {
   const lang = useLang();
@@ -21,7 +22,12 @@ export const Runs = () => {
                   {[
                     words[run.where],
                     !run.main && words.unfinished,
-                    run.flows.length > 0 && words.films(run.flows.length),
+                    // A long list would say as little as none.
+                    run.only && run.only.length < 4 && words.only(run.only),
+                    ...PLATFORMS.map((platform) => {
+                      const films = run.flows.filter((flow) => flow.platform === platform);
+                      return films.length > 0 && words.films(films.length, platform);
+                    }),
                   ]
                     .filter(Boolean)
                     .join(', ')}
@@ -69,6 +75,12 @@ export const RunPage = ({ id }: { id: string }) => {
           <dt>{words.where}</dt>
           <dd>{list[run.where]}</dd>
         </div>
+        {run.only && (
+          <div>
+            <dt>{words.about}</dt>
+            <dd>{run.only.join(', ') || list.only([])}</dd>
+          </div>
+        )}
         <div>
           <dt>{words.took}</dt>
           <dd>{lasted(lang, run.seconds)}</dd>
@@ -82,42 +94,38 @@ export const RunPage = ({ id }: { id: string }) => {
       {run.checks.length > 0 && (
         <section className="part">
           <h2 className="t-heading">{words.checks}</h2>
-          <ul className="board checks">
-            {run.checks.map(({ name, result, seconds, reason }) => (
-              <li key={name}>
-                <Mark is={result} />
-                <b>{name}</b>
-                <span>{reason ?? CHECKS[name]?.[lang]}</span>
-                <small>{seconds === undefined ? words.skipped : lasted(lang, seconds)}</small>
-              </li>
-            ))}
-          </ul>
+          <Checks checks={run.checks} />
         </section>
       )}
-      {run.flows.length > 0 && (
-        <section className="part">
-          <h2 className="t-heading">{words.films}</h2>
-          <ul className="gallery" data-size="phone">
-            {run.flows.map((flow) => (
-              <li key={flow.film}>
-                <a href={fileOf(run.id, flow.film)} target="_blank" rel="noreferrer">
-                  <img
-                    src={fileOf(run.id, flow.cover)}
-                    alt=""
-                    loading="lazy"
-                    width="390"
-                    height="844"
-                  />
-                  <span>
-                    <Mark is={flow.passed ? 'passed' : 'failed'} />
-                    {repository.flows[flow.id]?.name ?? flow.name}
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {PLATFORMS.map((platform) => {
+        const films = run.flows.filter((flow) => flow.platform === platform);
+        return (
+          films.length > 0 && (
+            <section key={platform} className="part">
+              <h2 className="t-heading">{words.films(platform)}</h2>
+              <ul className="gallery" data-size="phone">
+                {films.map((flow) => (
+                  <li key={flow.film}>
+                    <a href={fileOf(run.id, flow.film)} target="_blank" rel="noreferrer">
+                      <img
+                        src={fileOf(run.id, flow.cover)}
+                        alt=""
+                        loading="lazy"
+                        width="390"
+                        height="844"
+                      />
+                      <span>
+                        <Mark is={flow.passed ? 'passed' : 'failed'} />
+                        {repository.flows[flow.id]?.name ?? flow.name}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        );
+      })}
     </Page>
   );
 };

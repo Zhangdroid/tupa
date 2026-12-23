@@ -64,6 +64,7 @@ function build(language: string, own: typeof en) {
     waitsHint: web.offlineBody,
     isFull: strong('upload.full'),
     fullHint: (count: number) => say('web.fullBody', { count }),
+    binToo: upload.binToo,
     signedOut: upload.signedOut,
     addedToast: (added: number, known: number) =>
       !known
@@ -132,6 +133,9 @@ function build(language: string, own: typeof en) {
     openIn: (app: string) => say('web.openIn', { app }),
     inside: item.inside,
     showInside: item.showInside,
+    kindOf: item.kind,
+    refiled: (name: string, kind: string) => say('item.moved', { name, kind }),
+    notRefiled: item.notMoved,
     state: item.state,
     where: item.where,
     added: item.added,
@@ -139,7 +143,9 @@ function build(language: string, own: typeof en) {
     versions: item.versions,
     versionCount: (count: string) => say('web.versions', { count }),
     size: item.size,
+    folder: item.folder,
     isPrivate: who.private,
+    isPrivateButAssistant: who.privateButAssistant,
     can: { edit: who.edit, view: who.view, suggest: who.suggest, fields: who.part },
     only: (fields: string) => say('who.fields', { fields }),
     until: (day: string) => say('who.until', { day }),

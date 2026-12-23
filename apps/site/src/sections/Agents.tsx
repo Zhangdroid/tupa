@@ -92,9 +92,9 @@ export const Agents = () => {
   const isOpen = (name: Access) => (inside || allowed[name]) && !off;
   const turn = (name: Access) => setAllowed((now) => ({ ...now, [name]: !now[name] }));
   const { playing, stop } = useShow(section, turn);
-  const source = (name: Access) => (
+  const source = (name: Access, shows = BEHIND[name]) => (
     <span className="from">
-      <Memory index={BEHIND[name]} lang={lang} />
+      <Memory index={shows} lang={lang} />
       {agents.from(agents.access[name])}
     </span>
   );
@@ -154,10 +154,14 @@ export const Agents = () => {
                   <p className="me">{ask}</p>
                   <div className="answers">
                     {/* Every answer keeps its room, so the page never moves when one changes. */}
-                    {rules.map(({ needs, say }) => (
+                    {rules.map(({ needs, say, shows }) => (
                       <div className="it" key={`room-${needs}`} data-known data-room aria-hidden>
                         <p>{say}</p>
-                        {write ? <span className="t-button">{write.add}</span> : source(needs)}
+                        {write ? (
+                          <span className="t-button">{write.add}</span>
+                        ) : (
+                          source(needs, shows)
+                        )}
                       </div>
                     ))}
                     <div className="it" data-room aria-hidden>
@@ -171,7 +175,7 @@ export const Agents = () => {
                       data-fades={rule || off ? undefined : true}
                     >
                       <p>{say}</p>
-                      {rule && !write && source(rule.needs)}
+                      {rule && !write && source(rule.needs, rule.shows)}
                       {rule && write && (
                         <Button
                           variant={done ? 'default' : 'primary'}

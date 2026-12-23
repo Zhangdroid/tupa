@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
-import { openVersion, parseTexts, pictureLanguage, readReviewer, submit } from './app-store.mjs';
+import { dirname, join } from 'node:path';
+import {
+  openVersion,
+  pageOf,
+  parseTexts,
+  pictureLanguage,
+  readReviewer,
+  submit,
+} from './app-store.mjs';
 
 const app = { id: 'app' };
 const version = (state, releaseType = 'MANUAL') => ({
@@ -30,12 +38,35 @@ await test('every text of every app fits the store', () => {
   for (const file of files) assert.doesNotThrow(() => parseTexts(readFileSync(file, 'utf8')), file);
 });
 
+// The package that all iPhone apps share contains dictation, and Apple refuses a build without these,
+// also when the app never starts it.
+await test('every iPhone app says why it contains dictation', () => {
+  const plists = globSync(['apps/*/ios/*/Info.plist', 'scripts/new-app/template/ios/*/Info.plist']);
+  assert.ok(plists.length >= 3);
+  for (const plist of plists) {
+    assert.match(readFileSync(plist, 'utf8'), /NSSpeechRecognitionUsageDescription/, plist);
+    const texts = globSync(join(dirname(plist), '*.lproj/InfoPlist.strings'));
+    assert.equal(texts.length, 8, plist);
+    for (const file of texts)
+      assert.match(readFileSync(file, 'utf8'), /^NSSpeechRecognitionUsageDescription = /m, file);
+    const privacy = readFileSync(join(dirname(plist), 'PrivacyInfo.xcprivacy'), 'utf8');
+    assert.match(privacy, /ActiveKeyboards/, plist);
+  }
+});
+
 await test('a text that is too long or missing stops before anything changes', () => {
   const page = (subtitle) =>
     `# English\n\n## Subtitle\n\n${subtitle}\n\n## Promotional text\n\na\n\n## Keywords\n\na\n\n## What's new\n\na\n\n## Description\n\na\n`;
   assert.equal(parseTexts(page('Short')).subtitle, 'Short');
   assert.throws(() => parseTexts(page('x'.repeat(31))), /31 characters/);
   assert.throws(() => parseTexts('## Subtitle\n\na\n'), /promotionalText is missing/);
+});
+
+await test('the first version has no news, and every later one needs them', () => {
+  const text = { subtitle: 'a', description: 'b' };
+  assert.ok(!('whatsNew' in pageOf({ ...text, whatsNew: 'c' }, true, 'en-US')));
+  assert.throws(() => pageOf(text, false, 'en-US'), /en-US: whatsNew is missing/);
+  assert.equal(pageOf({ ...text, whatsNew: 'c' }, false, 'en-US').whatsNew, 'c');
 });
 
 await test('pictures use the languages of the app', () => {
@@ -54,6 +85,8 @@ await test('a new version waits for a person after the approval', async () => {
   const { api, changes } = store();
   await openVersion(api, app, '2.0');
   assert.equal(changes[0][2].attributes.releaseType, 'MANUAL');
+  await openVersion(api, app, '2.0', 'AFTER_APPROVAL');
+  assert.equal(changes[1][2].attributes.releaseType, 'AFTER_APPROVAL');
 });
 
 await test('a live version is never changed', async () => {

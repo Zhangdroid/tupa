@@ -145,18 +145,21 @@ export const HeroSection = ({ onOpen }: { onOpen: (part: Part) => void }) => {
             </Button>
           </div>
           <div className="ask" data-fades inert={phase === 0} role="group" aria-label={words.ask}>
-            {words.questions.map((q, i) => (
-              <Chip
-                key={q.ask}
-                pressed={asked === i}
-                onPressedChange={(on) => (on ? ask(i) : close())}
-              >
-                {q.ask}
-              </Chip>
-            ))}
-            <Button variant="ghost" onClick={() => openMemory([0, 6, 12, 10][turn.current++ % 4]!)}>
-              {words.open}
-            </Button>
+            {/* This part goes with the scroll, and its glass with it. */}
+            <div data-fades>
+              {words.questions.map((q, i) => (
+                <Chip
+                  key={q.ask}
+                  pressed={asked === i}
+                  onPressedChange={(on) => (on ? ask(i) : close())}
+                >
+                  {q.ask}
+                </Chip>
+              ))}
+              <Button onClick={() => openMemory([0, 6, 12, 10][turn.current++ % 4]!)}>
+                {words.open}
+              </Button>
+            </div>
           </div>
         </div>
         <div className="caption" aria-live="polite">
