@@ -164,14 +164,6 @@ export function MapPage({ trip, day: asked }: { trip: TripView; day?: string | u
   useEffect(() => {
     if (!chosen) row.current?.scrollTo({ left: 0, behavior: 'instant' });
   }, [day]);
-  const first = useRef(day);
-  // It opens on today, as soon as the plans of today are known.
-  const known = shown.length;
-  useEffect(() => {
-    if (first.current && known) map.current?.show(shown);
-    first.current = '';
-    // Only once.
-  }, [known]);
 
   const choose = (id: string | undefined) => {
     const place = placed.find((one) => one.id === id);
