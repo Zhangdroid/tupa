@@ -4,6 +4,7 @@ import type { CloudApp } from '../api/types';
 import { thumbnailLimit } from '@tupa/schemas/thumbnails';
 import { appAttachment } from '../apps/attachments';
 import { encode, photoResponse, photoType } from '../auth/profile';
+import { quotaOfZone } from './quota';
 import { maxBytes, streamLimit, partSize } from './limits';
 
 const pageSize = 100;
@@ -53,7 +54,7 @@ const withinQuota = `
       AND NOT EXISTS (
         SELECT 1 FROM blobs WHERE zone = asset_uploads.zone AND hash = asset_uploads.hash
       )
-  ), 0) <= users.quota
+  ), 0) <= max(users.quota, ?)
 `;
 
 const unreferencedObject = `
@@ -164,7 +165,8 @@ function partCount(size: number) {
   return Math.ceil(size / partSize);
 }
 
-export function assetRoutes(app: CloudApp, { db, storage }: Platform) {
+export function assetRoutes(app: CloudApp, platform: Platform) {
+  const { db, storage } = platform;
   async function findAsset(zone: string, hash: string) {
     const [asset] = await db.all<Asset>(
       'SELECT hash, size, storage_key FROM blobs WHERE zone = ? AND hash = ?',
@@ -326,6 +328,7 @@ export function assetRoutes(app: CloudApp, { db, storage }: Platform) {
     const { hash, size } = input.data;
     requireThat(size <= multipartMaxBytes, 413, 'asset_too_large');
     await cleanup(zone);
+    const quota = await quotaOfZone(platform, zone);
     const now = Date.now();
     await db.run(
       `INSERT INTO asset_uploads(id, zone, hash, size, expires)
@@ -340,6 +343,7 @@ export function assetRoutes(app: CloudApp, { db, storage }: Platform) {
       size,
       now,
       hash,
+      quota,
       hash,
     );
     const [upload] = await db.all<Upload>(
@@ -520,12 +524,14 @@ export function assetRoutes(app: CloudApp, { db, storage }: Platform) {
       await receipt?.remember();
       return c.json({ hash, size: asset.size }, receipt ? 201 : 200);
     }
+    const quota = await quotaOfZone(platform, zone);
     const [available] = await db.all<{ id: string }>(
       `SELECT zones.id ${owner} ${withinQuota}`,
       zone,
       body.byteLength,
       Date.now(),
       hash,
+      quota,
     );
     requireThat(available, 413, 'quota_exceeded');
     await withObject(
@@ -548,6 +554,7 @@ export function assetRoutes(app: CloudApp, { db, storage }: Platform) {
           body.byteLength,
           now,
           hash,
+          quota,
           key,
           now,
           ...(receipt?.args ?? []),
