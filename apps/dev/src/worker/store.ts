@@ -39,8 +39,10 @@ export const compare = (a: string, b: string) => {
 
 /** The version for sale, or null. Throws when the store gives no answer. */
 export async function lookUp(bundle: string, send: typeof fetch = fetch): Promise<Sold | null> {
+  // Apple keeps answers to the same address for hours, so an address without the time can still name
+  // the version before.
   const answer = await send(
-    `https://itunes.apple.com/lookup?bundleId=${encodeURIComponent(bundle)}&country=us`,
+    `https://itunes.apple.com/lookup?bundleId=${encodeURIComponent(bundle)}&country=us&t=${Date.now()}`,
     { signal: AbortSignal.timeout(20_000) },
   );
   if (!answer.ok) throw Error(`The App Store answers ${answer.status}`);
