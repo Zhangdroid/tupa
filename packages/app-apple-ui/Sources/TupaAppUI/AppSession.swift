@@ -43,6 +43,7 @@
     public init(_ app: AppInfo) {
       self.app = app
       account.onDeletion = { [weak self] in self?.erase() }
+      ProblemWatch.shared.start(app: app.id.replacing(/^app\./, with: ""))
     }
 
     /// Someone who deleted their account leaves nothing on the device either.
@@ -101,12 +102,23 @@
       store.resume()
       learnAssistant()
       Task { await declare(for: key) }
+      sendProblems()
+    }
+
+    /// What ended the app before goes to the server of this person, and nowhere else.
+    private func sendProblems() {
+      Task { [account] in
+        await ProblemWatch.shared.send { try await account.data("me/problems", method: "POST", body: $0) }
+      }
     }
 
     func resume() {
       store?.resume()
       learnAssistant()
-      if let opened { Task { await declare(for: opened) } }
+      if let opened {
+        Task { await declare(for: opened) }
+        sendProblems()
+      }
     }
     func pause() { store?.pause() }
     /// Someone may have chosen a model on another device in the meantime.

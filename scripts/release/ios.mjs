@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import {
   appendFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -331,6 +332,9 @@ async function build(tag) {
       ...['-configuration', 'Release', '-destination', 'generic/platform=iOS'],
       ...['-archivePath', archive, '-derivedDataPath', join(work, 'derived'), '-quiet'],
     ]);
+    // The names of the functions, for scripts/ops/read-crash.mjs. The workflow keeps them.
+    if (process.env.RUNNER_TEMP)
+      cpSync(join(archive, 'dSYMs'), join(process.env.RUNNER_TEMP, 'symbols'), { recursive: true });
     const options = join(work, 'export.plist');
     writeFileSync(
       options,

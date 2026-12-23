@@ -10,6 +10,7 @@ let package = Package(
     .library(name: "TupaWorld", targets: ["TupaWorld"]),
     .library(name: "TupaUnderstanding", targets: ["TupaUnderstanding"]),
     .library(name: "TupaAssistant", targets: ["TupaAssistant"]),
+    .library(name: "TupaProblems", targets: ["TupaProblems"]),
   ],
   dependencies: [.package(name: "TupaMessages", path: "../messages")],
   targets: [
@@ -18,9 +19,11 @@ let package = Package(
     .target(name: "TupaWorld"),
     .target(name: "TupaUnderstanding", dependencies: ["TupaRecords"]),
     .target(name: "TupaAssistant"),
+    .target(name: "TupaProblems"),
     .testTarget(name: "TupaRecordsTests", dependencies: ["TupaRecords"]),
     .testTarget(name: "TupaTimeTests", dependencies: ["TupaTime"]),
     .testTarget(name: "TupaWorldTests", dependencies: ["TupaWorld"]),
     .testTarget(name: "TupaUnderstandingTests", dependencies: ["TupaUnderstanding"]),
     .testTarget(name: "TupaAssistantTests", dependencies: ["TupaAssistant"]),
+    .testTarget(name: "TupaProblemsTests", dependencies: ["TupaProblems"]),
   ])

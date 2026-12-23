@@ -74,6 +74,12 @@ jobs:
           ASC_ISSUER: ${{ secrets.ASC_ISSUER }}
           IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
           IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+      # Without these nobody can read a crash of this build. The code is public, so they may be too.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: symbols-${{ github.ref_name }}
+          path: ${{ runner.temp }}/symbols
+          retention-days: 90
 
   # Apart from the build, so that it can run again without another upload.
   submit:
