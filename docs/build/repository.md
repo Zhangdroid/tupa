@@ -72,6 +72,20 @@ To run one side or everything on GitHub, start CI by hand: Actions, CI, Run work
 
 `pnpm main-status` says whether `main` is sound. When it is not, it names what failed and every commit since everything passed. Whoever pushes looks about half an hour later, and mends or takes back what they broke. Nothing is released before.
 
+## Push to main
+
+The history of `main` is one straight line, in which each commit is one change with a clear message. So bring your own commits on top of it, instead of merging `main` into your branch:
+
+```sh
+git pull --rebase origin main    # your commits move to the top
+pnpm verify                      # they changed, so check again what they affect
+git push origin HEAD:main
+```
+
+When someone else was faster, do the same again. Join small steps into one or two commits before the push, for example with `git reset --soft origin/main` and one new commit. A pull request lands as one commit by itself. What is on `main` stays as it is, so never force a push there.
+
+`pnpm verify` stops at a merge commit. It also switches on a [hook](../../scripts/hooks/pre-push) in your clone, with which Git refuses to push one to `main`.
+
 ## Develop and deploy
 
 ```sh

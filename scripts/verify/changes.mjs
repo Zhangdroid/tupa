@@ -96,6 +96,7 @@ const affectsAndroid = (path) =>
     path,
   );
 
+const works = (name, ...args) => spawnSync(name, args, { stdio: 'ignore' }).status === 0;
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 function changed() {
   const base = git('merge-base', 'origin/main', 'HEAD');
@@ -105,6 +106,24 @@ function changed() {
   ]
     .flatMap((list) => list.split('\n'))
     .filter(Boolean);
+}
+
+// The history of main is one straight line. On GitHub a pull request is checked as a merge, and lands
+// as one commit.
+if (!process.env.CI && existsSync('.git')) {
+  if (!works('git', 'config', 'core.hooksPath')) git('config', 'core.hooksPath', 'scripts/hooks');
+  let merges = '';
+  try {
+    merges = git('log', '--merges', '--format=  %h %s', 'origin/main..HEAD');
+  } catch {
+    // Without origin/main there is nothing to compare with, which is said below.
+  }
+  if (merges) {
+    console.error(
+      `main takes no merge commits:\n${merges}\nPut your own commits on top of main instead: git pull --rebase origin main`,
+    );
+    process.exit(1);
+  }
 }
 
 /** The website, or the controls that it is made of. */
@@ -138,7 +157,6 @@ console.log(
 /** Steps that wait for one another, as the first of them. */
 const inTurn = (...steps) =>
   steps.filter(Boolean).reduceRight((then, step) => ({ ...step, then }), undefined);
-const works = (name, ...args) => spawnSync(name, args, { stdio: 'ignore' }).status === 0;
 const portIsFree = (port) =>
   new Promise((done) => {
     const server = createServer()

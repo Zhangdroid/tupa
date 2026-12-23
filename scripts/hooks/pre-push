@@ -1,0 +1,13 @@
+#!/bin/sh
+# Keeps the history of main one straight line. `pnpm verify` switches this on in a clone.
+while read -r _ commit target known; do
+  [ "$target" = refs/heads/main ] || continue
+  git cat-file -e "$known" 2>/dev/null || known=origin/main
+  merges=$(git log --merges --format='  %h %s' "$known..$commit") || exit 1
+  [ -z "$merges" ] && continue
+  echo "main takes no merge commits:" >&2
+  echo "$merges" >&2
+  echo "Put your own commits on top of main instead: git pull --rebase origin main" >&2
+  echo "Then check again what the change affects, and push." >&2
+  exit 1
+done
