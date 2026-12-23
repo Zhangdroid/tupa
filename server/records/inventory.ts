@@ -126,16 +126,17 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
       ),
       quotaOf(platform, p.user),
     ]);
+    // Bucket once, preserving SQL order even for zones without a record or a reader.
+    const byType = Map.groupBy(types, (row) => row.zone);
+    const byReader = Map.groupBy(people, (row) => row.zone);
     const page: Inventory = {
       version: 1,
       zones: zones.map((zone) => ({
         ...zone,
         header: zone.header ? upgrade(JSON.parse(zone.header) as CloudRecord) : null,
         personal: zone.name === 'Personal',
-        types: types.flatMap(({ zone: id, type, count }) =>
-          id === zone.id ? [{ type, count }] : [],
-        ),
-        people: people.flatMap(({ zone: id, ...person }) => (id === zone.id ? [person] : [])),
+        types: (byType.get(zone.id) ?? []).map(({ type, count }) => ({ type, count })),
+        people: (byReader.get(zone.id) ?? []).map(({ zone: _zone, ...person }) => person),
       })),
       quota,
     };

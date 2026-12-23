@@ -1,8 +1,8 @@
 import { serverPeople } from '@tupa/schemas/people';
 import type { CloudApp } from '../api/types';
-import { requireThat, type Platform } from '../core/platform';
+import { Failure, requireThat, type Platform } from '../core/platform';
 import { confirmOwner, eraseFiles } from './ownership';
-import { audit } from './credentials';
+import { audit, recheckPrincipal } from './credentials';
 import { photoResponse } from './profile';
 import { confirmation, input } from './validation';
 
@@ -46,14 +46,16 @@ export function peopleRoutes(me: CloudApp, platform: Platform) {
       joinedAt: number;
     }>(
       `SELECT m.user,m.zone AS id,m.joined AS joinedAt,
-       coalesce(json_extract(r.doc,'$.payload.title'),json_extract(r.doc,'$.payload.name')) AS title
+       CASE WHEN json_type(r.doc,'$.payload.title')='text' THEN json_extract(r.doc,'$.payload.title')
+            WHEN json_type(r.doc,'$.payload.name')='text' THEN json_extract(r.doc,'$.payload.name') END AS title
        FROM zone_members m JOIN zones z ON z.id=m.zone
        LEFT JOIN records r ON r.zone=m.zone AND r.id=m.record
        WHERE z.space=? ORDER BY m.joined,m.zone`,
       p.space,
     );
+    const memberships = Map.groupBy(joined, (row) => row.user);
     const items = people.map(({ admin, deleting, ...person }) => {
-      const zones = joined.filter(({ user }) => user === person.id);
+      const zones = memberships.get(person.id) ?? [];
       return {
         ...person,
         admin: !!admin,
@@ -63,6 +65,7 @@ export function peopleRoutes(me: CloudApp, platform: Platform) {
         through: zones.find(({ joinedAt }) => joinedAt === person.createdAt)?.id ?? null,
       };
     });
+    await recheckPrincipal(platform, p);
     return c.json(serverPeople.parse({ items }));
   });
 
@@ -72,6 +75,7 @@ export function peopleRoutes(me: CloudApp, platform: Platform) {
       c.req.param('id'),
     );
     requireThat(photo, 404, 'not_found');
+    await recheckPrincipal(platform, c.get('principal'));
     return photoResponse(c, photo);
   });
 
@@ -83,7 +87,7 @@ export function peopleRoutes(me: CloudApp, platform: Platform) {
     const p = c.get('principal');
     const user = c.req.param('id');
     const { password } = input(confirmation, await c.req.json().catch(() => null));
-    await confirmOwner(platform, p, password);
+    const confirmed = await confirmOwner(platform, p, password);
     const [person] = await db.all<{ admin: number; space: string }>(
       'SELECT u.admin,s.id AS space FROM users u JOIN spaces s ON s.owner=u.id WHERE u.id=?',
       user,
@@ -91,30 +95,40 @@ export function peopleRoutes(me: CloudApp, platform: Platform) {
     requireThat(person, 404, 'person_not_found');
     requireThat(!person.admin, 403, 'administrator_stays');
     const leaving = 'EXISTS(SELECT 1 FROM users WHERE id=? AND deleting=1)';
-    await db.batch([
-      [
-        `UPDATE users SET deleting=1 WHERE id=? AND admin=0
-         AND EXISTS(SELECT 1 FROM sessions a JOIN users o ON o.id=a.user
-           WHERE a.token=? AND a.until_ms>? AND o.admin=1 AND o.deleting=0)`,
-        user,
-        p.token,
-        Date.now(),
-      ],
-      [`DELETE FROM sessions WHERE user=? AND ${leaving}`, user, user],
-      // Any link of an administrator makes accounts, and they may still have one of a zone they left.
-      [
-        `DELETE FROM zone_invites WHERE ${leaving} AND zone IN(
+    // Confirm the same administrator session and password inside the batch,
+    // including retries of an interrupted removal.
+    try {
+      await db.batch([
+        [
+          `INSERT INTO change_set_guard(valid) SELECT EXISTS(
+           SELECT 1 FROM sessions a JOIN users o ON o.id=a.user
+           WHERE a.token=? AND a.user=? AND a.scope='session' AND o.pass=?
+             AND min(a.expires,a.until_ms)>unixepoch('subsec')*1000
+             AND o.admin=1 AND o.deleting=0)`,
+          p.token,
+          p.user,
+          confirmed,
+        ],
+        ['UPDATE users SET deleting=1 WHERE id=? AND admin=0', user],
+        [`DELETE FROM sessions WHERE user=? AND ${leaving}`, user, user],
+        // Any link of an administrator makes accounts, and they may still have one of a zone they left.
+        [
+          `DELETE FROM zone_invites WHERE ${leaving} AND zone IN(
            SELECT z.id FROM zones z JOIN spaces s ON s.id=z.space
            JOIN users o ON o.id=s.owner WHERE o.admin=1)`,
-        user,
-      ],
-      // So does an invitation to their address.
-      [
-        `DELETE FROM codes WHERE ${leaving} AND email=(SELECT email FROM users WHERE id=?)`,
-        user,
-        user,
-      ],
-    ]);
+          user,
+        ],
+        // So does an invitation to their address.
+        [
+          `DELETE FROM codes WHERE ${leaving} AND email=(SELECT email FROM users WHERE id=?)`,
+          user,
+          user,
+        ],
+      ]);
+    } catch (error) {
+      if (String(error).includes('change_set_stale')) throw new Failure(401, 'invalid_token');
+      throw error;
+    }
     const [state] = await db.all<{ uploading: number }>(
       `SELECT EXISTS(SELECT 1 FROM asset_objects a JOIN zones z ON z.id=a.zone
          WHERE z.space=? AND a.pending=1 AND a.expires>?) AS uploading
