@@ -26,7 +26,7 @@ about: 账号、手机和设置
 
 **放到主屏幕上**：在 Safari 里点分享，再点添加到主屏幕。在 Chrome 里打开菜单，选添加到主屏幕。以后打开 Tupa 就像打开应用一样。
 
-iPhone 还有一个应用，叫 Trip。[App Store 里的](https://apps.apple.com/app/id6849414581)还是第一版，不能连接服务器。新版目前需要在 Mac 上用 Xcode 从源代码构建，在里面点**扫码登录**，扫的也是这个二维码。
+iPhone 上还可以安装 [App Store 里的 Trip](https://apps.apple.com/app/id6849414581)。在里面点**扫码登录**，扫的也是这个二维码。
 
 ## 按你的习惯来 {#settings}
 

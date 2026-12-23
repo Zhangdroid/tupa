@@ -1,9 +1,9 @@
 ---
 name: Trip connector
 title: From the chat | *into your trip*
-lead: Without a server of your own, *Claude, ChatGPT or Gemini* can still hand trips, bookings and receipts to Trip. You get *one link*, look at what is in it, and save it.
+lead: Your assistant needs *no access to your server* to hand trips, bookings and receipts to Trip. It gives you *one link*. You look at what is in it, and save it.
 thing: suitcase
-about: Links from Claude, ChatGPT or Gemini, without a server
+about: Links from Claude, ChatGPT or Gemini, without access to your server
 ---
 
 ## How it works {#how}
@@ -12,8 +12,8 @@ about: Links from Claude, ChatGPT or Gemini, without a server
 
 Ask your assistant to add something to Trip, and it answers with a link. Open it and look at what is in it. Nothing is saved before you agree.
 
-- **With [Trip from the App Store](https://apps.apple.com/app/id6849414581)**, the link opens the app on your iPhone.
-- **With Trip on your own server**, open the link in a browser, enter the address of your server and choose **Open on my server**. You can also press [the plus](docs:trip#say) and paste the link into the first field.
+- **With [Trip from the App Store](https://apps.apple.com/app/id6849414581)**, the link opens the app on your iPhone. To save what is in it, the app has to be connected to your server.
+- **With Trip in a browser**, open the link there, enter the address of your server and choose **Open on my server**. You can also press [the plus](docs:trip#say) and paste the link into the first field.
 - **Without either**, [this website](page:i) shows what is in the link. Everything in it stays on your device.
 
 If you have a server, better [connect your assistant to it](docs:ai). Then it can also read your trips and change them. The connector can’t reach your server.

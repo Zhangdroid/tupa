@@ -163,7 +163,7 @@ Tell the person:
 - the address of their server, and where the data and this folder are
 - how to start and stop it, for a local installation
 - that the start page lists the apps, and that the settings hold passkeys, recovery codes and the choice of an AI
-- how to use it on a phone: choose Show code on the start page, point the phone's camera at it and open the link. It works in any phone's browser that can reach the server, so not with an installation on this computer. The iPhone app in the App Store is an older one that cannot connect
+- how to use it on a phone: choose Show code on the start page, point the phone's camera at it and open the link. It works in any phone's browser that can reach the server, so not with an installation on this computer. On an iPhone, Trip from the App Store reads the same code with Scan a code
 - what it costs a month, and what would raise that
 - what you could not check
 
