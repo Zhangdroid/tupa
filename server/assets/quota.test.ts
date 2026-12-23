@@ -36,6 +36,13 @@ it('lets whoever runs the server use what the storage has, and nobody else', asy
   expect(await outcome(upload(owner, 'to'))).toBe('kept');
 });
 
+it('leaves the room to the real server when it is a sandbox', async () => {
+  const { owner, platform } = await server(20);
+  Object.assign(platform, { sandbox: true });
+  expect((await owner.storage()).account?.quota).toBe(4);
+  expect(await outcome(upload(owner, '12345'))).toBe('quota_exceeded');
+});
+
 it('keeps the usual quota when the storage is full or gives no answer', async () => {
   const { owner, hold } = await server(0);
   expect((await owner.storage()).account?.quota).toBe(4);
