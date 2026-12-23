@@ -7,6 +7,7 @@ import { unlinkSync, existsSync, mkdirSync, readFileSync, writeFileSync } from '
 import { randomBytes } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
 import { createRequire } from 'node:module';
 
 const configPath = 'server/wrangler.generated.json';
@@ -69,6 +70,31 @@ export async function addressOf(
       `Your account has no workers.dev address yet. Open ${dashboard}workers-and-pages once, choose one there and run this again.`,
     );
   return `https://${spec.resources.worker}.${result.subdomain}.workers.dev`;
+}
+/**
+ * Waits until the new database keeps answering. In its first minutes it can fail for a while, also after
+ * it has accepted something, and the first account would run into that.
+ */
+export async function settle(origin, { request = fetch, wait = delay, log = console.log } = {}) {
+  const needed = 6;
+  let good = 0;
+  log('Waiting until the new database answers every time.');
+  for (let attempt = 0; attempt < 60 && good < needed; attempt++) {
+    // A sign-in for an account that cannot exist reads and writes, and leaves nothing behind.
+    const response = await request(origin + '/v1/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: `check-${attempt}@example.invalid`,
+        password: 'not-a-password',
+      }),
+      signal: AbortSignal.timeout(20_000),
+    }).catch(() => null);
+    good = response?.status === 401 ? good + 1 : 0;
+    if (good < needed) await wait(5000);
+  }
+  if (good < needed)
+    log('The database still fails at times. Wait some minutes before you open the link.');
 }
 export function provision(
   spec,
@@ -254,6 +280,7 @@ export const cloudflare = {
     execute(process.execPath, ['scripts/build-web.mjs']);
     provision(spec);
   },
+  settle,
   ownerArgs: ['--worker'],
   retries: 25,
 };

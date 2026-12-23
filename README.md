@@ -42,9 +42,9 @@ cd tupa
 node scripts/start.mjs local --apply
 ```
 
-When it says that Tupa is verified, leave that terminal open. In a second one, run `node scripts/setup.mjs --link` in the same folder and open the link it prints to create your account. Tupa then runs at [localhost:8787](http://localhost:8787).
+Open the link it prints at the end to create your account, and leave that terminal open. Tupa then runs at [localhost:8787](http://localhost:8787).
 
-For a NAS, Docker or Cloudflare, follow the [install page](https://tupa.one/docs/install).
+For a NAS, Docker or Cloudflare, follow the [install page](https://tupa.one/docs/install). For most people each of them [costs nothing or very little](https://tupa.one/docs/cost) a month.
 
 </details>
 

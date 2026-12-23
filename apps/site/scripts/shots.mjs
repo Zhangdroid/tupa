@@ -37,6 +37,8 @@ const PHONE = { width: 390, height: 780 };
 const WINDOW = { width: 960, height: 720 };
 /** The address that the docs name, whatever port the server got. */
 const ADDRESS = 'http://localhost:8787';
+/** The same server at an address that a phone could reach, where the start page shows a code. */
+const OUTSIDE = 'http://tupa.localhost:8787';
 /** An afternoon in Kyoto in spring, so the pictures of Trip are the same each time. */
 const SPRING = new Date('2027-04-06T17:00:00+09:00');
 /** A time zone where it is morning now. The clock of a server cannot be set. */
@@ -149,7 +151,11 @@ const open = async (lang, { port, viewport = PHONE, ...more } = {}) => {
     executablePath: findBrowser(),
     args: [
       ...['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-      ...(port ? [`--host-resolver-rules=MAP localhost:8787 127.0.0.1:${port}`] : []),
+      ...(port
+        ? [
+            `--host-resolver-rules=MAP localhost:8787 127.0.0.1:${port},MAP tupa.localhost:8787 127.0.0.1:${port}`,
+          ]
+        : []),
     ],
   });
   const context = await browser.newContext({
@@ -168,8 +174,8 @@ const button = (page, name) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true }).first();
 
 /** Signs in to a server that has an account. */
-const signIn = async (page, { email, password }) => {
-  await page.goto(ADDRESS);
+const signIn = async (page, { email, password }, address = ADDRESS) => {
+  await page.goto(address);
   await page.locator('input[name=email]').fill(email);
   await page.locator('input[name=password]').fill(password);
   await page.locator('input[name=password]').press('Enter');
@@ -247,7 +253,13 @@ const withServer = (work) => async (lang) => {
   const { browser, page } = opened;
   try {
     await signIn(page, server.person);
-    await work({ ...opened, lang, take: camera(page, lang), ...(await wordsOf(lang)) });
+    await work({
+      ...opened,
+      person: server.person,
+      lang,
+      take: camera(page, lang),
+      ...(await wordsOf(lang)),
+    });
   } finally {
     await browser.close();
     server.close();
@@ -366,7 +378,7 @@ const GROUPS = {
     }
   },
   /** The home page of a server, and everything that someone keeps there. */
-  home: withServer(async ({ page, take, home, shared }) => {
+  home: withServer(async ({ page, person, take, home, shared }) => {
     await addExamples(page, shared.examples);
     await page.goto(ADDRESS);
     await take('home', { marks: [page.locator('.th-apps a').first()] });
@@ -375,9 +387,10 @@ const GROUPS = {
     await page.setViewportSize(PHONE);
     await tool.evaluate((row) => row.scrollIntoView({ block: 'center' }));
     await take('home-tools', { of: tool, marks: [button(page, phone)] });
+    await signIn(page, person, OUTSIDE);
     await button(page, phone).click();
     await take('home-code', { of: page.locator('dialog[open] .t-sheet'), room: 0 });
-    await page.keyboard.press('Escape');
+    await page.goto(ADDRESS);
     await button(page, connect).click();
     await take('home-address', { of: page.locator('dialog[open] .t-sheet'), room: 0 });
 

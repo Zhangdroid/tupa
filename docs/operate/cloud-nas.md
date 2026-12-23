@@ -20,7 +20,7 @@ tailscale serve --bg http://127.0.0.1:8787
 tailscale serve status
 ```
 
-Create the first owner with `node scripts/setup.mjs --nas` on the Docker host, or follow the [headless steps](setup.md#nas-or-docker). Use this address in your apps. Passkeys and remote browser clients need HTTPS. An IP address on a LAN is unsuitable for enrollment.
+Print the link for the owner account with `docker compose exec cloud node setup.mjs --here --link` and open it on one of your devices. Use this address in your apps. Passkeys and remote browser clients need HTTPS. An IP address on a LAN is unsuitable for enrollment.
 
 ## Guest access with a public hostname
 

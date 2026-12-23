@@ -160,6 +160,7 @@ async function main() {
   await driver.apply(spec, { install, execute, bindings: modelBindings(env) });
   const origin = reachable();
   await verify(origin, driver.retries ?? 4);
+  await driver.settle?.(origin);
   if (driver.ownerArgs && (await hasNoOwner(origin))) {
     const setup = ['scripts/setup.mjs', ...driver.ownerArgs, '--link'];
     // A local server answers from this process, so do not block it.

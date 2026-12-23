@@ -47,6 +47,7 @@ Two more checks need no list. `pnpm check:buttons` presses every button of the d
 | Set up a new server with a passkey, come back with it   | set-up-a-server       |
 | Sign in with a password, after a wrong one              | sign-in               |
 | Sign in with a recovery code                            | recovery-code         |
+| Sign in a phone with its camera, without an app         | bring-a-phone         |
 | Make recovery codes, add a passkey, change the password | ways-to-sign-in       |
 | Show and remove the people on the server                | people-on-the-server  |
 | See how the server is doing, as its administrator       | see-the-server        |

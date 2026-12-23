@@ -18,16 +18,16 @@ You need a terminal on the computer where Tupa will run, or on one that can reac
 
 Ask where Tupa should live. Suggest a trial on this computer if they are unsure.
 
-| Place                | Good for                                   | They need                                                       | Reachable from                              |
-| -------------------- | ------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------- |
-| This computer        | A first look                               | Nothing else                                                    | This computer only, while Tupa runs         |
-| Cloudflare           | Everyday use, also on a phone              | Their own Cloudflare account with R2 enabled. It may cost       | Anywhere, at a public address with sign-in  |
-| AWS (new)            | People who already use AWS                 | Their own AWS account and a hostname they own. About $7 a month | Anywhere, at a public address with sign-in  |
-| NAS or home computer | Keeping everything at home, always running | Docker with Compose v2, and Tailscale or similar for a phone    | That machine, until remote access is set up |
+| Place                | Good for                                   | They need                                                              | Reachable from                              |
+| -------------------- | ------------------------------------------ | ---------------------------------------------------------------------- | ------------------------------------------- |
+| This computer        | A first look                               | Nothing else                                                           | This computer only, while Tupa runs         |
+| Cloudflare           | Everyday use, also on a phone              | Their own Cloudflare account with a payment method. Usually $0 a month | Anywhere, at a public address with sign-in  |
+| AWS (new)            | People who already use AWS                 | Their own AWS account and a hostname they own. About $8 a month        | Anywhere, at a public address with sign-in  |
+| NAS or home computer | Keeping everything at home, always running | Docker with Compose v2, and Tailscale or similar for a phone           | That machine, until remote access is set up |
 
 Then ask only what that place needs:
 
-- **Cloudflare:** a name for the address, such as `tupa` in `tupa.example.workers.dev`. The middle part is their workers.dev subdomain, shown in the Cloudflare dashboard under Workers. Passkeys work only at the address where they were made, so choose a name to keep.
+- **Cloudflare:** a name for the start of the address, such as `tupa` in `tupa.example.workers.dev`. The installer finds the rest. Passkeys work only at the address where they were made, so choose a name to keep.
 - **AWS:** the region closest to them, and a hostname they own, such as `tupa.example.com`, whose DNS records they can change. Passkeys work only at that address. If they have no domain, suggest another place. Say that this way is new and that few have used it.
 - **NAS:** how you reach it, such as SSH, and whether they want to use it away from home.
 
@@ -59,11 +59,11 @@ These commands change nothing. They print what would happen and what the place r
 ```sh
 node scripts/start.mjs local --plan --json
 node scripts/start.mjs nas --plan --json
-node scripts/start.mjs cloudflare --worker NAME.SUBDOMAIN.workers.dev --plan --json
+node scripts/start.mjs cloudflare --worker NAME --plan --json
 node scripts/start.mjs aws --region REGION --address HOSTNAME --plan --json
 ```
 
-Run the one for their place. Tell the person in a few lines where the data will live, who can reach the server, what will be created, what they must do themselves and what it may cost. For Cloudflare, check its current prices for Workers, D1 and R2 instead of quoting them from memory. For AWS, read "What it costs" in `docs/operate/aws.md` and check the pages it links, above all the end of the free plan for a new account. Wait for a yes.
+Run the one for their place. Tell the person in a few lines where the data will live, who can reach the server, what will be created, what they must do themselves and what it costs. The plan names the cost, and <https://tupa.one/docs/cost> explains it. For Cloudflare, say that it asks for a payment method to turn on file storage (R2), although the first 10 GB are free, and that a budget alert there only informs and stops nothing. For AWS, read "What it costs" in `docs/operate/aws.md` and check the pages it links, above all the end of the free plan for a new account. Wait for a yes.
 
 ## 4. Install
 
@@ -82,15 +82,18 @@ It is ready when `tupa.log` says "Verified Tupa". That takes from a few seconds 
 
 ### Cloudflare
 
-1. Run `pnpm install --frozen-lockfile`.
-2. Run `pnpm exec wrangler login`. It opens a browser, where the person signs in and allows access. If they have several accounts, ask which one and set `CLOUDFLARE_ACCOUNT_ID`.
-3. Install. The command in the plan leaves out the variables at the front. The first lets them connect Claude or ChatGPT later. Nothing is connected until they allow it. The second turns on the small model. Leave it out if they said no.
+1. Ask the person to open <https://dash.cloudflare.com/?to=/:account/r2/overview>, create an account if they have none, and turn on R2. Only they can do it, because Cloudflare asks for a payment method there. Skip this if R2 is already on.
+2. Run `pnpm install --frozen-lockfile`. A note about packages awaiting approval is normal. Approve nothing.
+3. Run `pnpm exec wrangler login`. It opens a browser, where the person signs in and allows access. If they have several accounts, ask which one and set `CLOUDFLARE_ACCOUNT_ID`.
+4. Install. The variable at the front turns on the small model. Leave it out if they said no.
 
    ```sh
-   TUPA_CONNECT_PAGE=https://NAME.SUBDOMAIN.workers.dev/connect TUPA_CLOUDFLARE_AI=on node scripts/start.mjs cloudflare --worker NAME.SUBDOMAIN.workers.dev --apply
+   TUPA_CLOUDFLARE_AI=on node scripts/start.mjs cloudflare --worker NAME --apply
    ```
 
-4. Ask the person to keep a private copy of `server/.wrangler/install-secrets.json`, for example in a password manager. Do not open or print it. Without it, existing passwords stop working if the server must be rebuilt.
+   It takes about five minutes and says what it is doing. Let it run for at least ten. Warnings about the size of a file are normal. At the end it waits until the new database answers every time, and prints the setup link.
+
+5. Ask the person to keep a private copy of `server/.wrangler/install-secrets.json`, for example in a password manager. Do not open or print it. Without it, existing passwords stop working if the server must be rebuilt.
 
 If it stops partway, some resources may already exist. Read the error, look at what is there with the person, and do not run it again under the same name.
 
@@ -116,14 +119,14 @@ Work on the machine that runs Docker, also for step 2.
 docker compose up -d --build --wait
 ```
 
-It starts again by itself with Docker. Keep the `cloud-data` volume, because everything is in it. For use away from home, follow "Owner access" in `docs/operate/cloud-nas.md` before the first account is created, because passkeys belong to one address.
+It starts again by itself with Docker. Keep the `cloud-data` volume, because everything is in it. For use away from home, follow "Owner access" in `docs/operate/cloud-nas.md` before you hand over the link, because passkeys belong to one address.
 
 ## 5. Check
 
 ```sh
 node scripts/start.mjs local --check
 node scripts/start.mjs nas --check
-node scripts/start.mjs cloudflare --worker NAME.SUBDOMAIN.workers.dev --check
+node scripts/start.mjs cloudflare --worker NAME --check
 node scripts/start.mjs aws --region REGION --address HOSTNAME --check
 ```
 
@@ -131,20 +134,18 @@ Run the one for their place. It passes when the server answers and refuses to sh
 
 ## 6. Hand over the link
 
-Make a link to the setup page:
+The installation prints a link to the setup page at its end. On a local installation it is in `tupa.log`. Docker prints none, so make one there, and also when a link has expired:
 
-| Place         | Command                                  |
-| ------------- | ---------------------------------------- |
-| This computer | `node scripts/setup.mjs --link`          |
-| Cloudflare    | `node scripts/setup.mjs --worker --link` |
-| AWS           | `node scripts/setup.mjs --aws --link`    |
-| NAS           | `node scripts/setup.mjs --nas --link`    |
+| Place                | Command                                                  |
+| -------------------- | -------------------------------------------------------- |
+| This computer        | `node scripts/setup.mjs --link`                          |
+| Cloudflare           | `node scripts/setup.mjs --worker --link`                 |
+| AWS                  | `node scripts/setup.mjs --aws --link`                    |
+| NAS or home computer | `docker compose exec cloud node setup.mjs --here --link` |
 
 Give the link to the person and to nobody else, because whoever opens it first can become the owner. It works for ten minutes. Add `--day` if they may be away, and it works for a day. You can make a new one until the first account exists. Do not open it yourself. Without `--link` the command asks for an email and a password: leave that to the person.
 
 If they do not want the link in this chat, give them the command to run in their own terminal.
-
-On a NAS without a screen or Node.js, follow "NAS or Docker" in `docs/operate/setup.md`.
 
 ## 7. Finish
 
@@ -153,6 +154,8 @@ Tell the person:
 - the address of their server, and where the data and this folder are
 - how to start and stop it, for a local installation
 - that the start page lists the apps, and that the settings hold passkeys, recovery codes and the choice of an AI
+- how to use it on a phone: choose Show code on the start page, point the phone's camera at it and open the link. It works in any phone's browser that can reach the server, so not with an installation on this computer. The iPhone app in the App Store is an older one that cannot connect
+- what it costs a month, and what would raise that
 - what you could not check
 
 Offer to help with backups next. `docs/operate/recovery.md` covers a computer or NAS.

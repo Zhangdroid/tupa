@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { plan } from './targets.mjs';
-import { addressOf, provision } from './cloudflare.mjs';
+import { addressOf, provision, settle } from './cloudflare.mjs';
 import { provision as provisionAws } from './aws.mjs';
 
 const hostname = 'tupa.example.workers.dev';
@@ -437,4 +437,27 @@ await test('AWS stops before it spends more, or touches a machine it did not mak
     );
     assert.equal(existsSync(join(f.root, 'server/.aws/install.json')), false);
   }
+});
+
+await test('a new Cloudflare installation waits until its database answers every time', async () => {
+  const answers = [401, 500, null, 401, 500];
+  const tries = [];
+  const logs = [];
+  const request = async (url, { body }) => {
+    tries.push([url, JSON.parse(body).email]);
+    const status = answers.length ? answers.shift() : 401;
+    if (!status) throw Error('timeout');
+    return { status };
+  };
+  const wait = async () => {};
+  await settle('https://tupa.example.workers.dev', { request, wait, log: (v) => logs.push(v) });
+  assert.equal(tries.length, 5 + 6);
+  assert.equal(new Set(tries.map(([, email]) => email)).size, tries.length);
+  assert.equal(logs.length, 1);
+
+  await settle('https://tupa.example.workers.dev', {
+    request: async () => ({ status: 500 }),
+    ...{ wait, log: (v) => logs.push(v) },
+  });
+  assert.match(logs.at(-1), /Wait some minutes/);
 });
