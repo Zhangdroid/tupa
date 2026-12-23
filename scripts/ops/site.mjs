@@ -1,5 +1,5 @@
 // Puts the pages from apps/site into a build of the earlier website, whose Worker still answers the
-// first Trip app and whose files let links open it: node scripts/ops/site.mjs <folder of apps/web on the archive branch>
+// first Trip app and whose files let links open it: node scripts/ops/site.mjs <its apps/web folder>
 // Build both first. It deploys nothing. See apps/site/README.md for the steps around it.
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';

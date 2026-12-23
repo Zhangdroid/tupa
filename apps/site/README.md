@@ -46,11 +46,11 @@ https://tupa.one/docs explains Tupa to the people who use it. The [guides in thi
 
 ## Put it on tupa.one
 
-The Worker `tupa-web` serves the website. The earlier site on the `archive` branch still holds the services of the first Trip app and the files that let links open it, so the new pages are laid over a build of it:
+The Worker `tupa-web` serves the website. The earlier site, whose source is kept outside this repository, still holds the services of the first Trip app and the files that let links open it, so the new pages are laid over a build of it:
 
 ```sh
 pnpm --filter @tupa/site build
-# In a checkout of `archive`, in apps/web:
+# In the source of the earlier site, in apps/web:
 TUPA_APPLE_TEAM_ID=<team> pnpm build
 # Back here:
 node scripts/ops/site.mjs <that apps/web>
