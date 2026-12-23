@@ -31,6 +31,55 @@ const en = {
   codeFailed: 'Could not make a code. Check your connection.',
   paired: (device: string) => `${device} is signed in`,
   aDevice: 'Your device',
+  server: {
+    title: 'Your server',
+    well: (room: string) => `Everything works. Room for ${room} more.`,
+    issues: {
+      files_unavailable: {
+        title: 'Some files can’t be opened',
+        advice:
+          'The server can’t read its file storage. Check that its disk or storage service is connected, then restart Tupa.',
+      },
+      disk_low: {
+        title: 'The disk is almost full',
+        advice: 'Make room on the disk of the server, or move Tupa to a larger one.',
+      },
+      account_low: {
+        title: 'Your space is almost used up',
+        advice: 'Erase files you no longer need. What is in the bin still takes up space.',
+      },
+      records_low: {
+        title: 'The database is almost full',
+        advice:
+          'When the free plan is used up, nothing new can be saved. Switch to the paid plan before that.',
+      },
+    },
+    openData: 'Open your data',
+    runs: 'Where it runs',
+    places: { local: 'A machine of your own', cloudflare: 'Cloudflare', aws: 'AWS' },
+    disk: 'Disk',
+    free: (free: string, total: string) => `${free} of ${total} free`,
+    yourFiles: 'Your files',
+    used: (used: string, total: string) => `${used} of ${total} used`,
+    allFiles: 'All files on the server',
+    records: 'Database',
+    keptIn: (size: string, name: string) => `${size} in ${name}`,
+    included: (size: string) => `The free plan covers ${size}`,
+    connected: 'Connected',
+    canConnect: 'Ready to connect',
+    services: {
+      photos: 'Photos of places',
+      places: 'Search for places',
+      weather: 'Weather',
+      landmarks: 'Sights',
+      rates: 'Exchange rates',
+      flights: 'Flights',
+      model: 'AI for short sentences',
+      assistants: 'ChatGPT and Claude',
+    },
+    missing: (names: string) =>
+      `Not set up: ${names}. The AI agent that installed Tupa can add them.`,
+  },
   sandbox: 'Test server',
   sandboxHint: 'Erases the account, records and files, then starts the setup again.',
   erase: 'Hold to erase everything',

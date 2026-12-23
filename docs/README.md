@@ -14,6 +14,7 @@ New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.
 - [Reach a home NAS remotely](operate/cloud-nas.md)
 - [Back up, restore and upgrade](operate/recovery.md)
 - [Rehearse an upgrade and monitor a host](operate/upgrade-rehearsal.md)
+- [See how the server is doing](operate/server-status.md) on the home page
 - [Diagnose a problem](operate/agent-diagnostics.md)
 - [Inspect local storage](operate/storage-report.md)
 - [Export a space or move it to another host](operate/cloud-archive.md)

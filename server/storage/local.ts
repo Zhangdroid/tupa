@@ -52,7 +52,18 @@ export function sqliteDatabase(root: string, migrations: string): MetadataAdapte
     },
   };
   enableVectorClock(db, sqlite);
-  return { protocol: 'tupa.sqlite.v1', db, close: () => sqlite.close() };
+  return {
+    protocol: 'tupa.sqlite.v1',
+    name: 'SQLite',
+    db,
+    async size() {
+      const [row] = await db.all<{ bytes: number }>(
+        'SELECT page_count*page_size AS bytes FROM pragma_page_count(),pragma_page_size()',
+      );
+      return row!.bytes;
+    },
+    close: () => sqlite.close(),
+  };
 }
 export function localFiles(root: string): ObjectAdapter {
   function path(key: string) {
