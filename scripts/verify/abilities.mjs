@@ -18,6 +18,7 @@ export const abilities = {
  *   voice  a recording that the microphone gives, such as `zh`, so that the real model listens to it
  *   microphone  `allow`, `deny`, or nothing while the person has not answered the question
  *   reads  what a model of the server finds in a line, as JSON. It takes 1.5 s
+ *   breaks  the button after which the app fails, with a word of the person in the error
  *   speech  the words of the language: `ready`, `download` (takes 6 s), `stuck` or `missing`
  */
 export function standIns() {
@@ -63,6 +64,16 @@ export function standIns() {
   addEventListener(
     'click',
     ({ target }) => target instanceof HTMLInputElement && target.type === 'file' && note('files'),
+    true,
+  );
+  addEventListener(
+    'click',
+    ({ target }) => {
+      if (!given.breaks || target.closest?.('button')?.textContent.trim() !== given.breaks) return;
+      Intl.DateTimeFormat = function () {
+        throw new TypeError("Cannot read properties of undefined (reading 'Mia')");
+      };
+    },
     true,
   );
   // Every phone can share, and the choices there include a copy of the link.

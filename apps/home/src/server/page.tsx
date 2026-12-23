@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { useWords } from '../data/words';
 import { useMessages } from '../messages';
 import { useLanguage } from '../preferences';
+import { Problems, type ProblemsProps } from './problems';
 import { costOf, roomOf, stepFor } from './room';
 import './server.css';
 
@@ -28,7 +29,8 @@ const PHOTO = 3e6;
 export function ServerPage({
   status,
   onRefresh,
-}: {
+  ...problems
+}: ProblemsProps & {
   status: ServerStatus | undefined;
   onRefresh: () => Promise<unknown>;
 }) {
@@ -36,7 +38,7 @@ export function ServerPage({
   return (
     <main className="ths">
       {status ? (
-        <Details status={status} onRefresh={onRefresh} />
+        <Details status={status} onRefresh={onRefresh} {...problems} />
       ) : (
         <div className="ths-top">
           <header className="ths-head" data-page>
@@ -64,7 +66,8 @@ const Again = ({ onRefresh }: { onRefresh: () => Promise<unknown> }) => {
 const Details = ({
   status,
   onRefresh,
-}: {
+  ...problems
+}: ProblemsProps & {
   status: ServerStatus;
   onRefresh: () => Promise<unknown>;
 }) => {
@@ -96,7 +99,15 @@ const Details = ({
             <h1 className="t-title">{text.issues.files_unavailable.title}</h1>
           ) : (
             <h1 className="ths-room">
-              <span>{text.left(issue ? text.issues[issue].title : text.fine)}</span>{' '}
+              <span>
+                {text.left(
+                  issue
+                    ? text.issues[issue].title
+                    : problems.problems.length
+                      ? text.problems.line
+                      : text.fine,
+                )}
+              </span>{' '}
               <strong>
                 {bytes(room)
                   .split(/([\d.,\u202f]+)/)
@@ -154,6 +165,7 @@ const Details = ({
           </div>
         )}
       </div>
+      <Problems {...problems} />
       <Services services={status.services} />
       <Numbers status={status} />
     </>

@@ -11,6 +11,7 @@ import {
 } from '@tupa/schemas/members';
 import { serverPeople } from '@tupa/schemas/people';
 import { serverStatus } from '@tupa/schemas/server-status';
+import { type ProblemReport, problemReports, problems } from '@tupa/schemas/problems';
 import { userSettings, type UserSettingsChange } from '@tupa/schemas/profile';
 import {
   worldCapabilities,
@@ -787,6 +788,18 @@ export class TupaClient implements SyncProvider {
   /** How the server is doing: space, storage and services. Only its administrator may ask. */
   async serverStatus() {
     return serverStatus.parse(await this.json('me/server'));
+  }
+  /** What broke in the apps and the server, the latest first. Only its administrator may ask. */
+  async problems() {
+    return problems.parse(await this.json('me/problems'));
+  }
+  /** Tells the server what broke in an app. */
+  async reportProblems(items: ProblemReport[]) {
+    await this.send('me/problems', 'POST', problemReports.parse({ items }));
+  }
+  /** Takes one off the list. It comes back when it happens again. */
+  async forgetProblem(id: string) {
+    await this.send('me/problems/' + encodeURIComponent(id), 'DELETE');
   }
   /** The picture of someone whose `photo` is set. */
   async personPhoto(id: string) {

@@ -8,6 +8,7 @@ import { accountMessages } from './messages';
 export { AccountProvider, type AccountProviderProps, useAccount } from './context';
 export { DemoOnlyHere } from './demo/only-here';
 export { loadAccountMessages } from './messages';
+export { BrokenPage } from './broken';
 export { RecoveryCodes } from './recovery-codes';
 export { AccountAvatar, AccountSection, AccountWindow, EditAccount, useOwnLook } from './profile';
 export { faces } from './faces';

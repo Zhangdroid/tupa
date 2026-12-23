@@ -312,6 +312,22 @@
       "flights": "Vuelos",
       "model": "IA para frases cortas",
       "assistants": "ChatGPT y Claude"
+    },
+    "problems": {
+      "title": "Lo que falló",
+      "line": "Algo falló hace poco",
+      "about": "Se guarda 90 días en tu servidor. Dice en qué parte del código, nunca lo que escribiste. Nadie más lo ve si no lo envías.",
+      "error": "{app} tuvo un error",
+      "crash": "{app} se cerró sin avisar",
+      "hang": "{app} dejó de responder",
+      "server": "El servidor",
+      "web": "Navegador",
+      "ios": "iPhone",
+      "android": "Android",
+      "last": "última vez: {when}",
+      "sendHow": "Esto es todo lo que enviarías. Será una nota pública en GitHub, y tú la publicas allí.",
+      "send": "Enviar a los desarrolladores",
+      "forget": "Quitar de la lista"
     }
   },
   "topics": {

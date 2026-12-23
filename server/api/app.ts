@@ -10,8 +10,10 @@ import { openapi } from './openapi';
 import { Hono, type HonoRequest } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
+import { matchedRoutes } from 'hono/route';
 import { z } from 'zod';
 import { Failure, requireThat, type Platform } from '../core/platform';
+import { keepServerProblem } from '../core/problems';
 import { recordRoutes } from '../records/routes';
 import { syncRoutes } from '../records/sync';
 import { zoneRoutes } from '../sharing/zones';
@@ -43,6 +45,14 @@ export function createApp(platform: Platform) {
     // Adapter messages and custom error names may quote private values.
     const storage = /^(D1_ERROR|Network connection lost)/.exec(e.message)?.[1];
     console.error(JSON.stringify({ event: 'request_failed', method: c.req.method, storage }));
+    // The pattern of the route, because the address itself may name something of a person.
+    const route = matchedRoutes(c).findLast(({ path }) => !path.endsWith('*'))?.path;
+    const written = keepServerProblem(platform, e, `${c.req.method} ${route ?? 'unknown'}`);
+    try {
+      c.executionCtx.waitUntil(written);
+    } catch {
+      // Outside of a Worker nothing has to be kept alive for it.
+    }
     return c.json({ error: 'internal_error' }, 500);
   });
   app.use('*', async (c, next) => {

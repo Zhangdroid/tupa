@@ -18,6 +18,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+import { version } from './version.mjs';
 
 const demo = process.argv.includes('--demo');
 const chosen = process.argv.slice(2).filter((one) => !one.startsWith('--'));
@@ -45,7 +46,12 @@ mkdirSync(output, { recursive: true });
 for (const { folder, path = '', name = 'Tupa' } of apps) {
   const { status } = spawnSync(
     process.execPath,
-    [resolve('node_modules/vite/bin/vite.js'), 'build'],
+    [
+      resolve('node_modules/vite/bin/vite.js'),
+      'build',
+      // A page that breaks looks up where in the code it was. Nobody else loads these files.
+      ...(demo ? [] : ['--sourcemap', 'hidden']),
+    ],
     {
       cwd: folder,
       stdio: 'inherit',
@@ -56,6 +62,22 @@ for (const { folder, path = '', name = 'Tupa' } of apps) {
   const built = join(folder, 'dist/client');
   if (!existsSync(join(built, 'index.html'))) throw Error(`${folder} has no index.html.`);
   cpSync(built, join(output, path), { recursive: true });
+  // Only the places are needed, because the code itself is public. It makes them a third as large.
+  for (const file of readdirSync(join(output, path, 'assets'))) {
+    if (!file.endsWith('.map')) continue;
+    const map = join(output, path, 'assets', file);
+    const { sources, mappings } = JSON.parse(readFileSync(map, 'utf8'));
+    writeFileSync(map, JSON.stringify({ version: 3, sources, names: [], mappings }));
+  }
+  // In the page, not in the code, so that the browser keeps the files that did not change.
+  const page = join(output, path, 'index.html');
+  writeFileSync(
+    page,
+    readFileSync(page, 'utf8').replace(
+      '</title>',
+      () => `</title><meta name="tupa-version" content="${version()}"/>`,
+    ),
+  );
   // Lets a phone keep the app on its home screen, where it opens without the bars of the browser.
   // Signing in and the start page belong to every app, so none leaves its window for them.
   const base = path ? `/${path}/` : '/';
@@ -143,7 +165,7 @@ if (demo) {
 } else {
   // What the browser keeps, so the apps open without a connection.
   const all = readdirSync(output, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
+    .filter((entry) => entry.isFile() && !entry.name.endsWith('.map'))
     .map((entry) => relative(output, join(entry.parentPath, entry.name)).split(sep).join('/'))
     .toSorted();
   const lists = { apps: {}, large: {} };

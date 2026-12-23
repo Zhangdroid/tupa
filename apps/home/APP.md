@@ -30,3 +30,10 @@
 - **Ways:** (A) Say it in the settings and in small print under the box. Nothing in the way, but most people have sent their words before they read it. (B) Ask in the settings only, off until then. Honest, but nobody finds the assistant. (C) Show the button, and ask once when it is pressed for the first time.
 - **Chosen:** C. It costs one press, once for each person. The company and what it receives stand on the page, not behind a link. “Not now” saves nothing and the question comes again the next time. Turning it off in the settings hides the button.
 - **Ten times more:** a server that changes to another company asks again, with that name. A key of one's own needs no such page, because the page where it is entered names the company.
+
+### See what went wrong
+
+- **Someone wants to** know whether an app is broken or they pressed something wrong, and to have it repaired, without telling a stranger what they keep.
+- **Ways:** (A) Send every fault to the developers by itself, as most apps do. Repaired soonest, but data leaves the server without a question. (B) A box with a yes or no after each fault. Honest, but it stops people in the middle of something else, and nobody reads it. (C) Keep it on their own server, name it in the quiet line at the end of the page, and let them read and send it when they like.
+- **Chosen:** C. The report names places in the code and never what someone wrote, and the words on the screen are exactly those that are sent. Sending opens a prefilled public note on GitHub, so Tupa needs no service of its own and the person sees what others will see. The cost is that the developers learn of fewer faults, and that sending needs a GitHub account. **Copy** is there for everyone else.
+- **Ten times more:** the same fault is one line with a number. An app or a phone that is new reports by itself, and the oldest lines go after 90 days or 200 faults.

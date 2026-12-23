@@ -19,6 +19,8 @@ The server checks the size and digest of one small file. This sample can reveal 
 
 Disk space, database size and storage capacity are optional measurements. Each has a five-second timeout. A missing or invalid measurement leaves that figure unknown. If the capacity check fails, the administrator keeps the configured quota until a later check succeeds.
 
+When an app or the server broke, the line at the end of the home page says so, and the page lists [what went wrong](problems.md).
+
 ## Name the place
 
 A Node.js server says that it runs on a machine of your own. Set `TUPA_PLACE` to a short lowercase name, such as `aws`, to show another place. Cloudflare is recognized.

@@ -209,6 +209,25 @@ export const SAMPLES: Record<string, Sample> = {
   'GET /v1/me/bindings': {},
   'GET /v1/world': {},
   'GET /v1/me/server': {},
+  'GET /v1/me/problems': {},
+  'POST /v1/me/problems': {
+    body: {
+      items: [
+        {
+          app: 'garden',
+          platform: 'web',
+          version: '1.0',
+          system: 'Chrome 143, Mac',
+          kind: 'error',
+          name: 'TypeError',
+          message: 'is not a function',
+          frames: ['apps/garden/src/plant.tsx:20:8'],
+          at: 1798000000000,
+          count: 1,
+        },
+      ],
+    },
+  },
   'GET /v1/me/people': {},
   'POST /mcp': {
     as: 'script',

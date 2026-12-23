@@ -14,6 +14,7 @@ import { Account, type AccountState } from './index';
 import type { AccountMessages } from './messages';
 import { keepPages } from './offline';
 import { preferences } from './preferences';
+import { sendProblemsTo } from './problems';
 
 interface AccountContext {
   account: Account | null;
@@ -54,12 +55,31 @@ export const AccountProvider = ({ children, language, account: given }: AccountP
   }, [given]);
   useEffect(keepPages, []);
   usePreferenceSync(account);
+  useProblemReports(account);
   return (
     <Context value={{ account, language }}>
       {children}
       {isDemo && <DemoNote language={language} />}
     </Context>
   );
+};
+
+/** What broke in this browser goes to the server once it can be reached with a sign-in. */
+const useProblemReports = (account: Account | null) => {
+  useEffect(() => {
+    if (!account) return;
+    const follow = () => {
+      const { state } = account;
+      const ready = state.status === 'signed-in' && !state.offline;
+      sendProblemsTo(ready ? account.client : undefined);
+    };
+    follow();
+    const stop = account.subscribe(follow);
+    return () => {
+      stop();
+      sendProblemsTo(undefined);
+    };
+  }, [account]);
 };
 
 /** Coming back to a tab looks for changes from other devices, at most this often. */

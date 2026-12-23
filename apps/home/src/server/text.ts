@@ -21,4 +21,11 @@ export const serverText = (own: (typeof shared)['server']) => ({
   used: (used: string, total: string) => fill(own.used, { used, total }),
   keptIn: (size: string, name: string) => fill(own.keptIn, { size, name }),
   included: (size: string) => fill(own.included, { size }),
+  problems: {
+    ...own.problems,
+    error: (app: string) => fill(own.problems.error, { app }),
+    crash: (app: string) => fill(own.problems.crash, { app }),
+    hang: (app: string) => fill(own.problems.hang, { app }),
+    last: (when: string) => fill(own.problems.last, { when }),
+  },
 });

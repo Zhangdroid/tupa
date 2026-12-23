@@ -312,6 +312,22 @@
       "flights": "Vols",
       "model": "IA pour les phrases courtes",
       "assistants": "ChatGPT et Claude"
+    },
+    "problems": {
+      "title": "Ce qui a mal tourné",
+      "line": "Un problème est survenu récemment",
+      "about": "Gardé 90 jours sur votre serveur. On y lit l’endroit dans le code, jamais ce que vous avez écrit. Personne d’autre ne le voit si vous ne l’envoyez pas.",
+      "error": "{app} : une erreur",
+      "crash": "{app} s’est arrêté tout seul",
+      "hang": "{app} ne répondait plus",
+      "server": "Le serveur",
+      "web": "Navigateur",
+      "ios": "iPhone",
+      "android": "Android",
+      "last": "dernière fois : {when}",
+      "sendHow": "C’est tout ce que vous enverriez. Cela devient une note publique sur GitHub, que vous y publiez vous-même.",
+      "send": "Envoyer aux développeurs",
+      "forget": "Retirer de la liste"
     }
   },
   "topics": {

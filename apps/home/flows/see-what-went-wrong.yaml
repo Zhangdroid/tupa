@@ -1,0 +1,54 @@
+appId: one.tupa.home
+name: See what went wrong in an app
+tags:
+  - server
+---
+- launchApp:
+    label: Open Tupa on your own server
+    arguments:
+      breaks: New trip
+- assertVisible:
+    text: Everything works\. Room for .* more\.
+    label: Nothing has gone wrong yet
+- openLink:
+    link: ${SERVER}/trip/
+    label: Open Trip
+- tapOn:
+    text: New trip
+    label: A fault in the app stops this page
+- assertVisible:
+    text: What you saved is still there\..*
+    label: The page says so, and that nothing is lost
+- tapOn:
+    text: Open again
+    label: Open it again
+- assertVisible:
+    text: New trip
+    label: It is back
+- openLink:
+    link: ${SERVER}/
+    label: Go to the home page
+- tapOn:
+    text: Something went wrong lately
+    label: The quiet line at the end tells it
+- tapOn:
+    text: Trip stopped by itself.*
+    label: Look at what the server wrote down
+- assertVisible:
+    text: '.*Cannot read properties of undefined.*'
+    label: Which fault, and where in the code
+- assertNotVisible:
+    text: .*Mia.*
+    label: The name inside the error is not there
+- assertVisible:
+    text: Send to the developers
+    label: Only a press sends it, and this is all it would send
+- tapOn:
+    text: Take off the list
+    label: Take it off
+- assertNotVisible:
+    text: Trip stopped by itself.*
+    label: It is gone
+- assertVisible:
+    text: Everything works\. Room left .*
+    label: All is well again

@@ -312,6 +312,22 @@
       "flights": "Flights",
       "model": "AI for short sentences",
       "assistants": "ChatGPT and Claude"
+    },
+    "problems": {
+      "title": "What went wrong",
+      "line": "Something went wrong lately",
+      "about": "Kept on your server for 90 days. It says where in the code, never what you wrote. Nobody else sees it unless you send it.",
+      "error": "{app} had an error",
+      "crash": "{app} stopped by itself",
+      "hang": "{app} stopped answering",
+      "server": "The server",
+      "web": "Browser",
+      "ios": "iPhone",
+      "android": "Android",
+      "last": "last {when}",
+      "sendHow": "This is everything you would send. It becomes a public note on GitHub, and you post it there yourself.",
+      "send": "Send to the developers",
+      "forget": "Take off the list"
     }
   },
   "topics": {

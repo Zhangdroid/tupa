@@ -1,5 +1,6 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { version } from './version.mjs';
 
 /** What `respond` in server/web/apps.ts says about every file, for those that go out without it. */
 const headers = [
@@ -14,8 +15,9 @@ const headers = [
   '',
 ].join('\n');
 
-/** Adds the web apps built by build-web.mjs to a Wrangler configuration in server/. */
+/** Adds the web apps built by build-web.mjs, and the version, to a Wrangler configuration in server/. */
 export function addWebApps(config, root = '.', folder = 'dist/web') {
+  config.define = { ...config.define, __TUPA_VERSION__: JSON.stringify(version()) };
   if (!existsSync(join(root, folder, 'index.html'))) return;
   writeFileSync(join(root, folder, '_headers'), headers);
   config.assets = {

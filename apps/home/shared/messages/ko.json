@@ -312,6 +312,22 @@
       "flights": "항공편",
       "model": "짧은 문장을 읽는 AI",
       "assistants": "ChatGPT와 Claude"
+    },
+    "problems": {
+      "title": "생긴 문제",
+      "line": "최근에 문제가 있었어요",
+      "about": "내 서버에 90일 동안 보관돼요. 코드의 어디에서 생겼는지만 담고, 입력한 내용은 담지 않아요. 보내지 않으면 아무도 볼 수 없어요.",
+      "error": "{app}: 오류가 생겼어요",
+      "crash": "{app}: 저절로 멈췄어요",
+      "hang": "{app}: 응답하지 않았어요",
+      "server": "서버",
+      "web": "브라우저",
+      "ios": "iPhone",
+      "android": "Android",
+      "last": "마지막: {when}",
+      "sendHow": "보내는 내용은 위에 있는 것이 전부예요. GitHub에 공개 글로 올라가며, 거기서 직접 등록해요.",
+      "send": "개발자에게 보내기",
+      "forget": "목록에서 빼기"
     }
   },
   "topics": {

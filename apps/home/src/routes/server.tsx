@@ -13,7 +13,7 @@ function Server() {
   const { back } = useDataMessages();
   const { state } = useAccount();
   const navigate = useNavigate();
-  const { isAdmin, status, failed, refresh } = useServerStatus();
+  const { isAdmin, status, problems, failed, refresh, forget } = useServerStatus();
   const outside = state.status === 'signed-out' || (state.status === 'signed-in' && !isAdmin);
   useEffect(() => {
     if (outside) void navigate({ to: '/', replace: true });
@@ -29,7 +29,7 @@ function Server() {
               {back}
             </Link>
           </Brand>
-          <ServerPage status={status} onRefresh={refresh} />
+          <ServerPage status={status} problems={problems} onRefresh={refresh} onForget={forget} />
           <Footer />
         </div>
       )}

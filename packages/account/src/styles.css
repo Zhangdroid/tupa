@@ -720,6 +720,21 @@
 .ta-fold > h2 > [aria-expanded='true'] > .t-icon:last-child {
   rotate: 180deg;
 }
+/* Stands alone on a page that broke. */
+.ta-broken {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 16px;
+  padding: 48px 24px;
+}
+.ta-broken p {
+  max-width: 30em;
+  text-wrap: pretty;
+}
+.ta-broken .t-button {
+  margin-top: 14px;
+}
 /* What is behind a window of the wall, in the room below it. */
 .ta-window-body {
   display: grid;

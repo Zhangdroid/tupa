@@ -312,6 +312,22 @@
       "flights": "航班",
       "model": "听懂短句的 AI",
       "assistants": "ChatGPT 和 Claude"
+    },
+    "problems": {
+      "title": "出过的问题",
+      "line": "最近出过问题",
+      "about": "在你的服务器上保留 90 天。只写代码里哪一处出错，不写你输入过什么。你不发送，别人就看不到。",
+      "error": "{app} 出错了",
+      "crash": "{app} 意外停止了",
+      "hang": "{app} 没有反应了",
+      "server": "服务器",
+      "web": "浏览器",
+      "ios": "iPhone",
+      "android": "安卓",
+      "last": "最近一次：{when}",
+      "sendHow": "要发送的全部内容就是上面这些。它会成为 GitHub 上的一条公开记录，由你自己在那里提交。",
+      "send": "发给开发者",
+      "forget": "从列表移除"
     }
   },
   "topics": {

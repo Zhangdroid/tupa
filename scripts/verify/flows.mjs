@@ -193,6 +193,7 @@ const commands = {
     );
     await context.grantPermissions(['clipboard-read', 'clipboard-write', ...allowed], { origin });
     const voice = value?.arguments?.voice;
+    stage.breaks = value?.arguments?.breaks;
     await page.addInitScript((given) => Object.assign(window.tupaStandIns, given), {
       microphone: value?.permissions?.microphone,
       ...value?.arguments,
@@ -446,6 +447,8 @@ async function play(flow, alone = false) {
     });
     page.on('console', (message) => {
       // The browser also reports each request that was refused above or that needs a sign-in.
+      // `breaks` makes an error on purpose.
+      if (stage.breaks && message.text().includes("(reading 'Mia')")) return;
       if (message.type() === 'error' && !message.text().startsWith('Failed to load resource'))
         problems.push(`The page reported: ${message.text()}`);
     });

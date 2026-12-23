@@ -86,6 +86,7 @@ export function setupRoutes(app: CloudApp, platform: Platform) {
       ['DELETE FROM users'],
       ['DELETE FROM codes'],
       ['DELETE FROM limits'],
+      ['DELETE FROM problems'],
       ['DELETE FROM installation'],
     ]);
     return c.json(await issueTicket(platform), 201);

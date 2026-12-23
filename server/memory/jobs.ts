@@ -3,6 +3,7 @@ import { scheduleIndexBatch } from '../jobs/reindex';
 import { maxBytes } from '../assets/limits';
 import type { CloudRecord } from '@tupa/schemas';
 import { digest, random, type Platform, type Statement } from '../core/platform';
+import { keepServerProblem } from '../core/problems';
 import { documentParts } from './documents';
 import { coordinatePart } from './regions';
 import { declaredType } from '../apps/declarations';
@@ -288,7 +289,10 @@ export function startIndexer(platform: Platform) {
     timer = setTimeout(() => {
       pending = processJobs(platform, 4).then(
         (r) => schedule(r.processed ? 50 : 3000),
-        () => schedule(15000),
+        (error: unknown) => {
+          void keepServerProblem(platform, error, 'scheduled');
+          schedule(15000);
+        },
       );
     }, delay);
   }

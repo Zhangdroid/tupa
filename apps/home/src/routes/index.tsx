@@ -84,7 +84,7 @@ const Apps = ({ name }: { name: string }) => {
   const navigate = useNavigate();
   const [apps, setApps] = useState(lastApps);
   const [sheet, setSheet] = useState<'phone' | 'assistant' | null>(null);
-  const { isAdmin, status } = useServerStatus();
+  const { isAdmin, status, problems } = useServerStatus();
   const [now] = useState(() => new Date());
   const { greeting, scene } = partOfDay(now.getHours());
   const assistants = useAssistants();
@@ -167,7 +167,7 @@ const Apps = ({ name }: { name: string }) => {
             onOpen={() => setSheet('assistant')}
           />
         )}
-        {isAdmin && <ServerLine status={status} />}
+        {isAdmin && <ServerLine status={status} problems={problems} />}
       </section>
       <Footer />
       <Sheet

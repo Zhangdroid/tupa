@@ -52,6 +52,7 @@ A flow with two people starts as Dana. `clearState` then hands over to someone w
       hear: Dinner with Mia tomorrow at 7
       speech: download # or ready, stuck, missing
       voice: zh # a recording for the model that tells the language
+      breaks: New trip # the button after which the app fails
       speaks: zh # recognizers for other languages hear nonsense
 ```
 

@@ -2,8 +2,11 @@ import { mkdirSync, copyFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { build } from 'esbuild';
+import { version } from './version.mjs';
+
 await build({
   entryPoints: ['server/runtime/node.ts'],
+  define: { __TUPA_VERSION__: JSON.stringify(version()) },
   platform: 'node',
   format: 'esm',
   target: 'node24',

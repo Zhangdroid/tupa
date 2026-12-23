@@ -1,3 +1,4 @@
+import { reportProblem } from '@tupa/account/problems';
 import type { AppDeclarationInput } from '@tupa/schemas/apps';
 import type { Reply, Request } from './leader.worker';
 import { emptySnapshot, type RecordStore, type Snapshot } from './types';
@@ -64,7 +65,10 @@ export function browserStore(options: {
   addEventListener('online', poke);
   document.addEventListener('visibilitychange', poke);
 
-  worker.onerror = () => {
+  worker.onerror = (event) => {
+    reportProblem(event, 'crash');
+    // Said here, so the page does not hear of it a second time.
+    event.preventDefault();
     snapshot = { ...snapshot, failed: true };
     for (const { reject } of waiting.values()) reject(Error('storage_unavailable'));
     waiting.clear();

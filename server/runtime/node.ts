@@ -15,6 +15,7 @@ import { createApp } from '../api/app';
 import { webApps } from '../web/apps';
 import { localWebFiles } from './web-files';
 import { environment } from './environment';
+import { watchCrashes } from './crashes';
 import { machine } from './host';
 import { backupBeforeMigration } from './preflight';
 const env = environment();
@@ -42,6 +43,7 @@ const store = services(
   },
   extensions,
 );
+await watchCrashes(store.db, join(root, 'crash.json'));
 const path = join(root, 'bootstrap');
 if (!env.TUPA_BOOTSTRAP && !existsSync(path))
   writeFileSync(path, random(), { mode: 0o600, flag: 'wx' });

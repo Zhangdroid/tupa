@@ -489,6 +489,15 @@ export const reference: ReferenceGroup[] = [
         'See how the server is doing',
         'Space, services and problems. Only for its administrator.',
       ],
+      'GET /v1/me/problems': [
+        'See what broke',
+        'Errors and crashes of the apps and the server, the same one counted together. Only for its administrator.',
+      ],
+      'POST /v1/me/problems': [
+        'Report what broke in an app',
+        'Says where in the code, never what someone was doing. Send a few at once and rarely.',
+      ],
+      'DELETE /v1/me/problems/{id}': 'Take a problem off the list until it happens again',
       'GET /v1/me/people': 'List who has an account',
       'GET /v1/me/people/{id}/photo': 'Read the photo of a person',
       'DELETE /v1/me/people/{id}': 'Remove an account',

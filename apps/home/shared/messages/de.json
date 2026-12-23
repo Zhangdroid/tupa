@@ -312,6 +312,22 @@
       "flights": "Flüge",
       "model": "KI für kurze Sätze",
       "assistants": "ChatGPT und Claude"
+    },
+    "problems": {
+      "title": "Was schiefging",
+      "line": "Zuletzt ging etwas schief",
+      "about": "Bleibt 90 Tage auf deinem Server. Es sagt, wo im Code, nie was du geschrieben hast. Niemand sonst sieht es, wenn du es nicht sendest.",
+      "error": "{app} hatte einen Fehler",
+      "crash": "{app} hat sich beendet",
+      "hang": "{app} hat nicht mehr reagiert",
+      "server": "Der Server",
+      "web": "Browser",
+      "ios": "iPhone",
+      "android": "Android",
+      "last": "zuletzt {when}",
+      "sendHow": "Das ist alles, was du senden würdest. Es wird ein öffentlicher Eintrag auf GitHub, den du dort selbst abschickst.",
+      "send": "An die Entwickler senden",
+      "forget": "Von der Liste nehmen"
     }
   },
   "topics": {

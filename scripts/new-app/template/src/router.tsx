@@ -1,4 +1,5 @@
 import { createRouter } from '@tanstack/react-router';
+import { BrokenPage } from '@tupa/account/react';
 import { pageTransition } from '@tupa/controls';
 import { routeTree } from './routeTree.gen';
 
@@ -8,6 +9,7 @@ export function getRouter() {
     basepath: '/sample',
     scrollRestoration: true,
     defaultViewTransition: pageTransition,
+    defaultErrorComponent: BrokenPage,
   });
 }
 

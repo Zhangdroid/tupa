@@ -18,6 +18,7 @@ New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.
 - [Back up, restore and upgrade](operate/recovery.md)
 - [Rehearse an upgrade and monitor a host](operate/upgrade-rehearsal.md)
 - [See how the server is doing](operate/server-status.md) on the home page
+- [Find out what went wrong](operate/problems.md) in an app or the server, and what the App Store and Google Play tell
 - [Diagnose a problem](operate/agent-diagnostics.md)
 - [Inspect local storage](operate/storage-report.md)
 - [Export a space or move it to another host](operate/cloud-archive.md)

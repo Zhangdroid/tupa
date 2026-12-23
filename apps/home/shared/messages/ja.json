@@ -312,6 +312,22 @@
       "flights": "フライト",
       "model": "短い文を読み取るAI",
       "assistants": "ChatGPTとClaude"
+    },
+    "problems": {
+      "title": "起きた問題",
+      "line": "最近、問題がありました",
+      "about": "あなたのサーバーに90日間残ります。コードのどこで起きたかだけで、入力した内容は含みません。送らないかぎり、ほかの人には見えません。",
+      "error": "{app}でエラーが起きました",
+      "crash": "{app}が突然終了しました",
+      "hang": "{app}が応答しなくなりました",
+      "server": "サーバー",
+      "web": "ブラウザ",
+      "ios": "iPhone",
+      "android": "Android",
+      "last": "最後は{when}",
+      "sendHow": "送る内容は上のものがすべてです。GitHubの公開の投稿になり、そこで自分で送信します。",
+      "send": "開発者に送る",
+      "forget": "一覧から外す"
     }
   },
   "topics": {

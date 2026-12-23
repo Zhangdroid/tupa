@@ -4,6 +4,7 @@ import { services, type Extensions } from '../core/extensions';
 import { createApp } from '../api/app';
 import { webApps, workerFiles } from '../web/apps';
 import { processJobs } from '../memory/jobs';
+import { keepServerProblem } from '../core/problems';
 import type { ModelEnv } from '../ai/config';
 import { workersAI, type WorkersAI } from '../ai/workers-ai';
 import type { MemoryEnv } from '../memory/engine';
@@ -55,7 +56,13 @@ export function createWorker(configure?: (env: Env) => Extensions) {
   return {
     async scheduled(_event: unknown, env: Env) {
       // Once a minute. A free account allows 50 database calls in one run, and a record needs three.
-      await processJobs(platform(env), 8);
+      const parts = platform(env);
+      try {
+        await processJobs(parts, 8);
+      } catch (error) {
+        await keepServerProblem(parts, error, 'scheduled');
+        throw error;
+      }
     },
     async fetch(
       request: Request,
