@@ -10,7 +10,7 @@ Retrouvez au même endroit tout ce que gardent vos apps Tupa, ajoutez photos et 
 
 ## Keywords
 
-auto-hébergé,cloud privé,photos,fichiers,sauvegarde,stockage,notes,open source,serveur,partage
+auto-hébergé,données,photos,fichiers,sauvegarde,stockage,notes,open source,serveur,partage
 
 ## Description
 

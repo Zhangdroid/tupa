@@ -10,7 +10,7 @@ Sieh an einem Ort, was deine Tupa-Apps aufheben, füge Fotos und Dateien hinzu u
 
 ## Keywords
 
-selbst gehostet,private Cloud,Fotos,Dateien,Backup,Speicher,Notizen,Open Source,Server,teilen
+selbst gehostet,Daten,Fotos,Dateien,Backup,Speicher,Notizen,Open Source,Server,teilen
 
 ## Description
 

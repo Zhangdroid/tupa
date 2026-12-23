@@ -10,7 +10,7 @@ Ve en un solo lugar todo lo que guardan tus apps de Tupa, añade fotos y archivo
 
 ## Keywords
 
-autoalojado,nube privada,fotos,archivos,copia,almacenamiento,notas,código abierto,servidor,compartir
+autoalojado,datos,fotos,archivos,copia,almacenamiento,notas,código abierto,servidor,compartir
 
 ## Description
 

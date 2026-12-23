@@ -10,7 +10,7 @@ See everything your Tupa apps keep in one place, add photos and files, and decid
 
 ## Keywords
 
-self hosted,private cloud,photos,files,backup,storage,notes,open source,personal,server,sharing,AI
+self hosted,own server,photos,files,backup,storage,notes,open source,personal,sharing,archive,AI
 
 ## Description
 
