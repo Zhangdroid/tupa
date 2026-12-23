@@ -36,7 +36,7 @@ Why it works this way:
 The rest of the rules:
 
 - These four places are the most it may have, each one that many people look for. A place that is only a part of a page does not belong here.
-- Install helps to decide and hands over the letter for an AI. The commands stay in the docs, and it links to those of the chosen place.
+- Install hands over the letter for an AI first. The places come below it, smaller, because the AI asks for one anyway. Say that Tupa is free and open source, and write every price as paid to its provider. The commands stay in the docs, and it links to those of the chosen place.
 - Apps leads to the [list of apps](#the-list-of-apps). A new app appears there by itself, may get a page of its own at `/apps/<name>` later, and never gets a place in the navigation.
 - The demo has its place on the second screen, next to Install, once it is clear what Tupa is, and in the Apps part. It is not in the navigation.
 - News, such as a blog and a list of changes, shares one page and starts in the footer.
