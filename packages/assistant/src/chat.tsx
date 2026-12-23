@@ -137,9 +137,13 @@ export const Chat = ({
               >
                 {text.fresh}
               </Button>
-              <Button variant="ghost" onClick={() => setView('settings')}>
-                {settings?.model ?? state?.server?.host ?? '\u00a0'}
-              </Button>
+              {/* Only a model that the person chose. Who runs the one of the server stands where they
+                  agreed to it, and in the settings. */}
+              {settings && (
+                <Button variant="ghost" onClick={() => setView('settings')}>
+                  {settings.model}
+                </Button>
+              )}
             </div>
           </form>
         )
