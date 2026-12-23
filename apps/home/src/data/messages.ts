@@ -34,8 +34,11 @@ function build(language: string, own: typeof en) {
     undo: web.undo,
     title: home.headline,
     total: (count: number, size: string) => strong('home.total', { count, size }),
-    onlyYou: strong('home.onlyYou'),
+    /** Without files there is no size worth a word. */
+    totalOnly: (count: number) => strong('home.totalOnly', { count }),
+    onlyYou: (count: number) => strong('home.onlyYou', { count }),
     openTo: (names: string, count: number) => strong('home.openTo', { names, count }),
+    openToAll: (names: string, count: number) => strong('home.openToAll', { names, count }),
     andMore: (first: string, count: number) => say('home.more', { first, count }),
     lastChange: (when: string) => say('web.lastChange', { when }),
     justNow: common.justNow,

@@ -70,6 +70,16 @@ public struct Words: Sendable {
     default: reader.name == nil || reader.name == reader.id ? appName(reader.id) : reader.name!
     }
   }
+  /// Their names for a sentence. Links come last, where their words stand inside it.
+  public func readers(_ all: [Reader]) -> [String] {
+    let known = all.filter { $0.sort != .link }.map(reader).reduce(into: [String]()) {
+      names, name in
+      if !names.contains(name) { names.append(name) }
+    }
+    guard all.contains(where: { $0.sort == .link }) else { return known }
+    let link = t("who.link")
+    return known + [known.isEmpty ? link : link.prefix(1).lowercased() + link.dropFirst()]
+  }
   public func list(_ names: [String]) -> String {
     var seen: Set<String> = []
     let names = names.filter { seen.insert($0).inserted }
@@ -113,7 +123,7 @@ public struct Words: Sendable {
     return date.formatted(style)
   }
   public func bytes(_ count: Int) -> String {
-    Int64(count).formatted(.byteCount(style: .file).locale(locale))
+    Int64(count).formatted(.byteCount(style: .file, spellsOutZero: false).locale(locale))
   }
   public func count(_ number: Int) -> String { number.formatted(.number.locale(locale)) }
 

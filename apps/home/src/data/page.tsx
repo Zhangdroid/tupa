@@ -242,18 +242,18 @@ const Summary = ({ overview, words }: { overview: Overview; words: Words }) => {
   const names = words.readers(readers);
   const changed = Math.max(...zones.map(({ changedAt }) => changedAt ?? 0));
   if (!things) return '\u00a0';
+  const who = names.length > 2 ? text.andMore(names[0]!, names.length - 1) : words.list(names);
   return (
     <>
-      <Emphasis of={text.total(things, words.bytes(bytes))} />
+      <Emphasis of={bytes ? text.total(things, words.bytes(bytes)) : text.totalOnly(things)} />
       {gap}
       <Emphasis
         of={
-          count
-            ? text.openTo(
-                names.length > 2 ? text.andMore(names[0]!, names.length - 1) : words.list(names),
-                count,
-              )
-            : text.onlyYou
+          !count
+            ? text.onlyYou(things)
+            : count < things
+              ? text.openTo(who, count)
+              : text.openToAll(who, things)
         }
       />
       {changed > 0 && gap + text.lastChange(words.ago(changed))}

@@ -165,6 +165,15 @@ struct WordTests {
       try messages(language: language), locale: Locale(identifier: language),
       home: TimeZone(identifier: "America/Los_Angeles")!)
   }
+  @Test func namesReadersInsideASentence() throws {
+    let (en, link) = (try words("en"), Reader(id: "link", sort: .link, can: .view))
+    let sam = Reader(id: "sam", sort: .person, name: "Sam", can: .edit)
+    #expect(en.readers([link]) == ["Anyone with the link"])
+    #expect(en.list(en.readers([link, sam, sam])) == "Sam and anyone with the link")
+    #expect(!en.bytes(0).contains("Zero"))
+    #expect(
+      en.t("home.openToAll", ["names": "Sam", "count": 1]).contains("open it."))
+  }
   @Test func writesValuesInTheLanguage() throws {
     let (en, zh) = (try words("en"), try words("zh-Hans"))
     let taken = Fact(path: ["takenAt"], value: "2026-10-04T17:12:00+09:00")

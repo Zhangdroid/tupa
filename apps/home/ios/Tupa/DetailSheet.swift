@@ -95,7 +95,7 @@ struct DetailSheet: View {
   }
 
   private func deleting(isWhole: Bool) -> some View {
-    let names = library.overview?.readers(of: record).map(words.reader) ?? []
+    let names = library.overview.map { words.readers($0.readers(of: record)) } ?? []
     let parts = [
       isWhole ? t("bin.whole") : nil,
       t("bin.apps"),

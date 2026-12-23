@@ -73,23 +73,26 @@ struct HomeScreen: View {
 
   /// How much there is, and who else can open it.
   private func summary(_ overview: Overview) -> [Messages.Piece] {
-    let total = t.pieces(
-      "home.total", ["count": overview.things, "size": words.bytes(overview.bytes)])
+    let things = overview.things
+    // Without files there is no size worth a word.
+    let total =
+      overview.bytes > 0
+      ? t.pieces("home.total", ["count": things, "size": words.bytes(overview.bytes)])
+      : t.pieces("home.totalOnly", ["count": things])
     let gap = Messages.Piece.text(words.gap)
     let (count, readers) = openThings(overview.zones, doors: overview.doors)
-    guard count > 0 else { return total + [gap] + t.pieces("home.onlyYou") }
+    guard count > 0 else { return total + [gap] + t.pieces("home.onlyYou", ["count": things]) }
     // A name stays on one line, unless it is as long as a line.
-    let names = readers.map(words.reader).map { name in
+    let names = words.readers(readers).map { name in
       name.count > 20 ? name : name.replacing(" ", with: "\u{a0}")
-    }.reduce(into: [String]()) { names, name in
-      if !names.contains(name) { names.append(name) }
     }
     let who =
       names.count > 2
       ? t("home.more", ["first": names[0], "count": names.count - 1])
         // A number stays with what it counts.
         .replacing(#/(\d) /#) { $0.1 + "\u{a0}" } : words.list(names)
-    let opens = t.pieces("home.openTo", ["names": who, "count": count])
+    let opens = t.pieces(
+      count < things ? "home.openTo" : "home.openToAll", ["names": who, "count": count])
     return total + [gap] + words.apart(opens)
   }
 
