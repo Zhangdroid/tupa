@@ -16,11 +16,12 @@ const usage =
   Object.keys(targets).join('|') +
   '] [target options] [--ai shortcut] [--plan [--json] | --apply | --check]';
 function execute(name, args, env = process.env) {
-  const result = spawnSync(name, args, {
-    stdio: 'inherit',
-    env,
-    shell: process.platform === 'win32' && name === 'pnpm',
-  });
+  const options = { stdio: 'inherit', env };
+  // On Windows pnpm is a script, which only a shell can start. Our arguments need no quotes.
+  const result =
+    process.platform === 'win32' && name === 'pnpm'
+      ? spawnSync([name, ...args].join(' '), { ...options, shell: true })
+      : spawnSync(name, args, options);
   if (result.error?.code === 'ENOENT')
     throw Error('Install ' + name + ' before continuing. See docs/operate/setup.md.');
   if (result.status !== 0) throw Error(name + ' did not finish successfully.');
