@@ -71,17 +71,22 @@ export function watchMotion() {
               return true;
             };
             if (!rests(before[side], at - 1, -1) || !rests(after[side], at, 1)) continue;
-            if (!worst || Math.abs(step) > Math.abs(worst.step)) worst = { one, side, step };
+            if (!worst || Math.abs(step) > Math.abs(worst.step)) worst = { one, side, step, at };
           }
         }
       }
       if (!worst) return [];
-      const { one, side, step } = worst;
+      const { one, side, step, at } = worst;
       const text = (one.getAttribute('aria-label') ?? one.innerText).replace(/\s+/g, ' ').trim();
       const way = { height: ['shorter', 'taller'], top: ['up', 'down'], left: ['left', 'right'] };
       const by = `${Math.abs(Math.round(step))} pixels ${way[side][Number(step > 0)]}`;
+      /** The time and the place in the frames around it, for a finding that no one can repeat. */
+      const path = frames
+        .slice(Math.max(0, at - 5), at + 6)
+        .map((frame) => `${Math.round(frame.at)} ms ${Math.round(frame.places.get(one)?.[side])}`)
+        .join(', ');
       return [
-        `${by} at once, “${text.slice(0, 50)}” (${one.tagName.toLowerCase()}.${one.className})`,
+        `${by} at once, “${text.slice(0, 50)}” (${one.tagName.toLowerCase()}.${one.className}): ${path}`,
       ];
     },
   };
