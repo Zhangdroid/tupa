@@ -8,6 +8,8 @@ about: The API, MCP, the parts and all technical guides
 
 ## The parts {#parts}
 
+This page is the short version. [dev.tupa.one](https://dev.tupa.one) is the site for developers.
+
 ![Apps stand on the server. The server stands on a database, files and an AI model that you choose](draw:floors)
 
 | Part         | What it does                                    | Can be                                       |

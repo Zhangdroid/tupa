@@ -1,6 +1,6 @@
 import { AsyncButton, Ground, Icon, type IconName } from '@tupa/controls';
 import { type MouseEvent, useRef } from 'react';
-import { CONNECTOR, docHref, homeHref, pageHref, type PageName, SOURCE } from '../address';
+import { CONNECTOR, DEV, docHref, homeHref, pageHref, type PageName, SOURCE } from '../address';
 import { COPY, type Lang } from '../content';
 import { Lines, Words } from '../sections/Lines';
 import { ChatGPT, Claude } from '../sections/Logos';
@@ -16,12 +16,16 @@ const WORDS = {
     start: 'Overview',
     next: 'Next',
     address: 'Address for your assistant',
+    dev: 'Developer site',
+    devAbout: 'dev.tupa.one, with guides and tests',
   },
   zh: {
     all: '全部页面',
     start: '总览',
     next: '下一页',
     address: '填给助手的地址',
+    dev: '开发者网站',
+    devAbout: 'dev.tupa.one，有指南和测试',
   },
 };
 
@@ -136,6 +140,9 @@ const Part = ({ of: { id, title, beside, body }, lang }: { of: DocPart; lang: La
   );
 };
 
+/** The part for developers. It also leads to their own site. */
+const LAST = GROUPS.at(-1)!.title.en;
+
 /** Every page, one line each. The start page of the docs shows it whole. */
 const Board = ({ lang }: { lang: Lang }) => (
   <nav className="board" aria-label={WORDS[lang].all}>
@@ -155,6 +162,15 @@ const Board = ({ lang }: { lang: Lang }) => (
               </li>
             );
           })}
+          {title.en === LAST && (
+            <li>
+              <a href={DEV}>
+                <Icon name="books" />
+                <b>{WORDS[lang].dev}</b>
+                <span>{WORDS[lang].devAbout}</span>
+              </a>
+            </li>
+          )}
         </ul>
       </section>
     ))}
