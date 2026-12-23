@@ -2,10 +2,10 @@ package one.tupa.trip.app
 
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onRoot
@@ -14,11 +14,14 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
+import androidx.core.view.WindowCompat
 import java.io.File
 import one.tupa.messages.AccountTexts
 import one.tupa.messages.Messages
 import one.tupa.trip.Trip
 import one.tupa.trip.TripPlan
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,6 +74,15 @@ class ScreensTest(private val name: String, private val device: String) {
     file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 90, it) }
   }
 
+  /** The clock and the three buttons of the phone have to be readable on what lies behind them. */
+  private fun barsFit(isDark: Boolean) {
+    val window = rule.activity.window
+    val bars = WindowCompat.getInsetsController(window, window.decorView)
+    assertEquals(!isDark, bars.isAppearanceLightStatusBars)
+    assertEquals(!isDark, bars.isAppearanceLightNavigationBars)
+    assertFalse(window.isNavigationBarContrastEnforced)
+  }
+
   @Test
   fun everyPage() {
     rule.mainClock.autoAdvance = false
@@ -103,6 +115,7 @@ class ScreensTest(private val name: String, private val device: String) {
     rule.runOnUiThread { session.openSamples(t.language) }
     pass(3000)
     keep("2-home")
+    barsFit(isDark = name == "zh-dark")
     rule.onNode(hasContentDescription(t("nav.add"))).performClick()
     pass(1200)
     keep("2b-add-at-home")
@@ -154,6 +167,14 @@ class ScreensTest(private val name: String, private val device: String) {
     rule.onAllNodes(hasText(trip.title)).onFirst().performClick()
     pass(3600)
     keep("4-trip")
+    // This page is always dark, also after the phone went from night to day.
+    barsFit(isDark = true)
+    rule.runOnUiThread {
+      val activity = rule.activity
+      activity.window.decorView.dispatchConfigurationChanged(activity.resources.configuration)
+    }
+    pass(300)
+    barsFit(isDark = true)
     val plan = TripPlan.of(trip.id, session.open.value.store!!.content.value.records)!!
     rule.onNode(hasContentDescription(plan.next!!.title, substring = true)).performClick()
     pass(1200)
