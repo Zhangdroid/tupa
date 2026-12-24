@@ -48,6 +48,16 @@ h1 {
   gap: 4px 12px;
 }
 /* It stays on the right when it wraps below the sentence. */
+.split-ways {
+  display: grid;
+  justify-items: end;
+}
+.split-ways > span {
+  grid-area: 1 / 1;
+}
+.split-ways > [aria-hidden] {
+  visibility: hidden;
+}
 .split .t-button {
   margin: 0 -16px 0 auto;
 }

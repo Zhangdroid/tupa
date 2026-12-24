@@ -233,7 +233,11 @@ export function ExpenseFields({
             </p>
             {(own || sharedBy.length > 1) && (
               <Button variant="ghost" onClick={() => set({ own: own ? undefined : {} })}>
-                {t(own ? 'form.even' : 'form.uneven')}
+                {/* As wide as the longer one, so the button stays where it was pressed. */}
+                <span className="split-ways">
+                  <span aria-hidden={!own || undefined}>{t('form.even')}</span>
+                  <span aria-hidden={Boolean(own) || undefined}>{t('form.uneven')}</span>
+                </span>
               </Button>
             )}
           </div>
