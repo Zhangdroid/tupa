@@ -52,6 +52,16 @@ const flows = () =>
     })
     .filter(({ tags }) => !tags.some((tag) => ['server', 'web', `no-${kind}`].includes(tag)));
 
+/** What a program started may outlive it and keep its output open, so nothing waits for that. */
+const end = (child) => new Promise((done) => child.once('exit', done));
+
+/** It was told to stop. If it hangs, it is made to. */
+async function stopped(child, ended) {
+  const force = setTimeout(() => child.kill('SIGKILL'), 60_000);
+  await ended;
+  clearTimeout(force);
+}
+
 /** Records until it is told to stop. An answer says when the first picture was taken. */
 async function record(device, to) {
   if (kind === 'ios') {
@@ -60,7 +70,7 @@ async function record(device, to) {
       ['simctl', 'io', device, 'recordVideo', '--codec', 'h264', '--force', to],
       { stdio: ['ignore', 'ignore', 'pipe'] },
     );
-    const ended = new Promise((done) => child.on('close', done));
+    const ended = end(child);
     await new Promise((done) => {
       child.stderr.on('data', (text) => `${text}`.includes('Recording started') && done());
       void ended.then(done);
@@ -69,7 +79,8 @@ async function record(device, to) {
       start: Date.now(),
       stop: async () => {
         child.kill('SIGINT');
-        await ended;
+        await stopped(child, ended);
+        if (!existsSync(to)) return console.log('There is no film.');
         // The simulator writes 100 MB a minute, which takes longer to send than to play.
         const small = `${to}.small.mp4`;
         const { status } = spawnSync(
@@ -95,7 +106,7 @@ async function record(device, to) {
     ['-s', device, 'shell', 'screenrecord', '--time-limit', '0', '--bit-rate', '6M', onPhone],
     { stdio: 'ignore' },
   );
-  const ended = new Promise((done) => child.on('close', done));
+  const ended = end(child);
   await wait(700);
   return {
     start: Date.now(),
@@ -105,7 +116,7 @@ async function record(device, to) {
       } catch {
         // It has ended by itself, for example because the phone has no room left.
       }
-      await ended;
+      await stopped(child, ended);
       try {
         execFileSync('adb', ['-s', device, 'pull', onPhone, to], { stdio: 'ignore' });
       } catch {
@@ -246,7 +257,7 @@ async function play({ id, path, name }, device, output) {
       for (const helper of ['dev.mobile.maestro.test', 'dev.mobile.maestro'])
         spawnSync('adb', ['-s', device, 'uninstall', helper], { timeout: 30_000 });
   }, 20 * 60_000);
-  const code = await new Promise((done) => maestro.on('close', done));
+  const code = await end(maestro);
   clearTimeout(limit);
   await wait(800);
   await stop();

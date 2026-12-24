@@ -24,10 +24,10 @@ name: See the trip on a map, also when nobody knows where it is
 - scrollUntilVisible:
     element: .*Grandma's birthday.*
     label: The day shows the plan
+# While a trip is under way, today comes first and the map after it.
 - scrollUntilVisible:
-    direction: UP
     element: Map of the trip
-    label: Go up to the map
+    label: Go on to the map
 - tapOn:
     text: Map of the trip
     label: Open the map

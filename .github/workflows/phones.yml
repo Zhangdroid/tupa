@@ -98,7 +98,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1/4, 2/4, 3/4, 4/4]
+        shard: [1/5, 2/5, 3/5, 4/5, 5/5]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -128,6 +128,8 @@ jobs:
           xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
           xcrun simctl install "$udid" iphone-apps/Trip.app
       - name: Play the flows
+        # What was filmed until then still has to be sent.
+        timeout-minutes: 105
         run: node scripts/verify/phone-flows.mjs ios "$PHONE" "$RUNNER_TEMP/phone" $FLOWS --shard ${{ matrix.shard }} --minutes 75
         env:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
