@@ -78,6 +78,8 @@ const messages: AccountMessages = {
   dataHint: '包括原始文件，没有加密。',
   downloading: '正在准备',
   downloaded: '已下载',
+  filesMissing: (count: number) =>
+    `已下载，但有 ${count} 个文件在服务器上找不到，写在 missing.json 里。`,
   deleteAccount: '删除账号',
   deleteShort: '彻底抹掉这里的全部内容。',
   deleteIt: '删除',
@@ -160,6 +162,7 @@ const messages: AccountMessages = {
   confirmPassword: '你的密码',
   wrongPassword: '密码不对。',
   hasPasskey: '这台设备已经有你的通行密钥了。',
+  codesOnce: '请先复制或下载恢复码，之后就看不到了。',
   codesHint: '丢了通行密钥或密码时，每个恢复码可以登录一次。',
   copy: '复制',
   copied: '已复制',

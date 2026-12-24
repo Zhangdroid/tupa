@@ -38,8 +38,22 @@
 
 - **Someone wants to** know who the “5 more” are.
 - **Ways:** (A) Look at every thing, one by one. (B) All names in the sentence. Too long from the third on. (C) A list behind the sentence, with how much each of them can open.
-- **Chosen:** C. Ending an access stays in the settings and under each thing.
+- **Chosen:** C. An app, an assistant or a token can end right there, because whoever finds an unknown name wants it out at once. People keep their place under each thing, since they may share several, and their line names those.
 - **Ten times more:** the list grows, whoever opens the most stands first.
+
+### Correct the kind of a file
+
+- **Someone wants to** put a ticket under Documents that went to Other.
+- **Ways:** (A) The server makes a new record for the new kind, so the file counts as added today. Simple, but the date is wrong. (B) The new record remembers the day of the first one, and an Undo takes the choice back.
+- **Chosen:** B. Sorting is not adding, and a wrong press should cost one press.
+- **Ten times more:** the day travels along however often the kind changes.
+
+### Take a copy of everything
+
+- **Someone wants to** have all of it on their own disk.
+- **Ways:** (A) Stop when the server cannot give one file. Nothing is ever missing unnoticed, but one broken file keeps thousands of good ones back. (B) Leave that file out, name it in `missing.json` and say how many there are.
+- **Chosen:** B. A lost connection still stops it, because then trying again helps.
+- **Ten times more:** the list of missing files grows, the message stays one line.
 
 ### Touch the picture
 

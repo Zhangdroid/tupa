@@ -33,6 +33,8 @@ export const AccessSection = () => {
   const text = accountMessages(useAccountContext().language);
   const [access, setAccess] = useState<Access | null>(null);
   const [task, setTask] = useState<Task>('passkey');
+  /** Whether closing the sheet would lose new codes, and whether that was said already. */
+  const [guard, setGuard] = useState<'off' | 'on' | 'told'>('off');
   const [open, setOpen] = useState(false);
   const [changes, setChanges] = useState(0);
   const online = state.status === 'signed-in' && !state.offline;
@@ -102,7 +104,12 @@ export const AccessSection = () => {
       </Row>
       <Sheet
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={(next) => {
+          // Codes are shown only once, so a tap beside the sheet must not take them away.
+          if (!next && guard === 'on') return setGuard('told');
+          setGuard('off');
+          setOpen(next);
+        }}
         title={titleOf(task, access?.hasPassword ?? true, text)}
       >
         {open && access && (
@@ -110,7 +117,12 @@ export const AccessSection = () => {
             task={task}
             hasPassword={access.hasPassword}
             onChanged={() => setChanges((count) => count + 1)}
-            onClose={() => setOpen(false)}
+            isTold={guard === 'told'}
+            onCodes={(lost) => setGuard(lost ? 'on' : 'off')}
+            onClose={() => {
+              setGuard('off');
+              setOpen(false);
+            }}
           />
         )}
       </Sheet>
@@ -127,11 +139,17 @@ const titleOf = (task: Task, hasPassword: boolean, text: AccountMessages) => {
 const AccessTask = ({
   task,
   hasPassword,
+  isTold,
+  onCodes,
   onChanged,
   onClose,
 }: {
   task: Task;
   hasPassword: boolean;
+  /** Someone tried to close the sheet before the codes were kept. */
+  isTold: boolean;
+  /** Whether closing the sheet would lose codes. */
+  onCodes: (lost: boolean) => void;
   onChanged: () => void;
   onClose: () => void;
 }) => {
@@ -159,7 +177,11 @@ const AccessTask = ({
         : account!.changePassword(next.value, proof));
       setTimeout(onClose, 1100);
     } else {
-      const made = await account!.createRecoveryCodes(proof);
+      onCodes(true);
+      const made = await account!.createRecoveryCodes(proof).catch((error: unknown) => {
+        onCodes(false);
+        throw error;
+      });
       setTimeout(() => setCodes(made), 700);
     }
     onChanged();
@@ -168,7 +190,10 @@ const AccessTask = ({
     return (
       <div className="ta-task">
         <p>{text.codesHint}</p>
-        <RecoveryCodes codes={codes} onSaved={onClose} />
+        <RecoveryCodes codes={codes} onKept={() => onCodes(false)} onSaved={onClose} />
+        <p className="ta-problem" role="alert">
+          {isTold && text.codesOnce}
+        </p>
       </div>
     );
   return (

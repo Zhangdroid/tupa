@@ -186,7 +186,10 @@ export function openThings(zones: readonly InventoryZone[], doors: readonly Door
   return { count, readers: [...readers.values()] };
 }
 
-/** Everyone who can open something, with how many things that is. Who can open the most comes first. */
+/**
+ * Everyone who can open something, with how many things that is. Who can open the most comes first.
+ * `ids` are all that one name goes by, so that it can end at once, and `places` what they share.
+ */
 export function reachOf(zones: readonly InventoryZone[], doors: readonly Door[]) {
   const alone = zones.map((zone) => ({ ...zone, people: [] }));
   // Links have no name, so all of them are one line.
@@ -195,17 +198,13 @@ export function reachOf(zones: readonly InventoryZone[], doors: readonly Door[])
   const all = new Map(openThings(zones, doors).readers.map((one) => [keyOf(one), one]));
   return [...all]
     .map(([key, reader]) => {
-      const { count } =
-        reader.kind === 'app' || reader.kind === 'token'
-          ? openThings(
-              alone,
-              doors.filter((door) => keyOf(door) === key),
-            )
-          : openThings(
-              zones.filter((zone) => readersOf(zone, []).some((one) => keyOf(one) === key)),
-              [],
-            );
-      return { reader, count };
+      if (reader.kind === 'app' || reader.kind === 'token') {
+        const own = doors.filter((door) => keyOf(door) === key);
+        const ids = [...new Set(own.map(({ id }) => id))];
+        return { reader, count: openThings(alone, own).count, ids, places: [] };
+      }
+      const places = zones.filter((zone) => readersOf(zone, []).some((one) => keyOf(one) === key));
+      return { reader, count: openThings(places, []).count, ids: [], places };
     })
     .toSorted((a, b) => b.count - a.count);
 }

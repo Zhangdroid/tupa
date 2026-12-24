@@ -63,6 +63,12 @@ struct ReadingTests {
     ])
     #expect(twice.count { $0.path.last == "timeZone" } == 1)
     #expect(twice.count { $0.path.last == "minor" } == 2)
+    let place: JSON = ["name": "Nara", "country": "JP", "timeZone": "Asia/Tokyo"]
+    let trip = facts(of: [
+      "photo": ["url": "https://example.org/1.jpg", "author": "Ana"],
+      "destinations": [place, place],
+    ])
+    #expect(trip.map(\.value) == ["Nara, Nara"])
     #expect(title(of: record("tupa.note", ["content": "First line\nSecond"])) == "First line")
     #expect(title(of: record("tupa.visit")) == nil)
     #expect(readable("startDay") == "Start day" && readable("itineraryV1") == "Itinerary")
@@ -311,7 +317,10 @@ extension Record { fileprivate var fields: Payload { (try? JSON(encoding: self).
     try await server.api.refile(record, as: .document)
     let now = server.state.withLock { $0.records.values.filter { $0["deleted"]?.bool != true } }
     #expect(now.count == 1 && now[0]["type"]?.string == "tupa.file")
-    #expect(now[0]["payload"] == old["payload"] && now[0]["source"] == old["source"])
+    // The day it was added stays, although the record is new.
+    var says = try #require(old["payload"]?.object)
+    says["addedAt"] = .string(record.createdAt)
+    #expect(now[0]["payload"] == .object(says) && now[0]["source"] == old["source"])
     #expect(server.state.withLock { $0.calls.contains("POST me/data/erase") })
 
     // It is still known, whatever kind it has now.

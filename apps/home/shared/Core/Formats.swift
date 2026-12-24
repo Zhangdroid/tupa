@@ -59,17 +59,22 @@ extension Record {
 
 extension DataServer {
   /// Gives a file another kind. A record keeps its type for good, so a new one takes over all that it
-  /// says, and the old one goes. Trying again after a failure goes on where it stopped.
-  public func refile(_ record: Record, as type: FileType) async throws {
+  /// says, with the day it was added, and the old one goes. Trying again after a failure goes on
+  /// where it stopped. Gives the ID of the new record back.
+  @discardableResult
+  public func refile(_ record: Record, as type: FileType) async throws -> String {
     let source = record.source
     var before: Record?
     if let source { before = try await find(source: source, type: type, zone: record.zoneId) }
-    var change: Payload = ["op": .string(uuid7()), "patch": .object(record.payload)]
-    if let before {
-      change["id"] = .string(before.id)
+    var payload = record.payload
+    if payload["addedAt"] == nil { payload["addedAt"] = .string(record.createdAt) }
+    let next = before?.id ?? uuid7()
+    var change: Payload = [
+      "id": .string(next), "op": .string(uuid7()), "patch": .object(payload),
+    ]
+    if before != nil {
       change["deleted"] = false
     } else {
-      change["id"] = .string(uuid7())
       change["type"] = .string(type.rawValue)
       if let source { change["source"] = .string(source) }
     }
@@ -77,5 +82,15 @@ extension DataServer {
     try await delete(record, isWhole: false)
     // Everything is in the new one. If this fails, the old one waits in the bin.
     try? await erase(record)
+    return next
+  }
+
+  /// One record as the server has it now.
+  public func record(_ id: String, zone: String) async throws -> Record {
+    let data = try await send("records/" + id, "GET", zone, nil)
+    guard let record = try? JSONDecoder().decode(Record.self, from: data) else {
+      throw DataFailure.invalid
+    }
+    return record
   }
 }

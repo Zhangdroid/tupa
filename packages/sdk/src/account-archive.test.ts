@@ -24,7 +24,8 @@ it('exports every space so that the archive command can check it', async () => {
     ids.push(id);
   }
 
-  const archive = await exportAccount(client, new Date('2026-12-21T12:00:00Z'));
+  const { file: archive, missing } = await exportAccount(client, new Date('2026-12-21T12:00:00Z'));
+  expect(missing).toBe(0);
   const path = join(root, 'tupa.zip');
   writeFileSync(path, Buffer.from(await archive.arrayBuffer()));
   // Another program reads it, so the format is right and not only the same as ours.
@@ -38,6 +39,29 @@ it('exports every space so that the archive command can check it', async () => {
   const lines = readFileSync(join(folder, 'records.ndjson'), 'utf8').trim().split('\n');
   expect(lines.map((line) => (JSON.parse(line) as { id: string }).id).sort()).toEqual(ids.sort());
   expect(readFileSync(join(folder, 'assets', hash), 'utf8')).toBe('a photo');
+});
+
+it('leaves out a file that the server lost, says so, and keeps the rest', async () => {
+  const { client, platform } = await fixture();
+  const hashes = await Promise.all(
+    ['kept', 'lost'].map(async (text) => {
+      const file = new TextEncoder().encode(text).buffer;
+      const hash = await assetHash(file);
+      await client.upload(hash, file);
+      return hash;
+    }),
+  );
+  const { id } = await client.create('tupa.photo', { title: 'Lost', assetId: hashes[1]! });
+  const { get } = platform.storage;
+  platform.storage.get = async (key, ...rest) =>
+    key.includes(hashes[1]!) ? null : get.call(platform.storage, key, ...rest);
+
+  const { file, missing } = await exportAccount(client);
+  const text = new TextDecoder('latin1').decode(await file.arrayBuffer());
+  expect(missing).toBe(1);
+  expect(text).toContain(`assets/${hashes[0]}`);
+  expect(text).not.toContain(`assets/${hashes[1]}`);
+  expect(text).toMatch(new RegExp(`${hashes[1]}[^\\]]*${id}`));
 });
 
 it('writes the checksum that ZIP asks for', async () => {

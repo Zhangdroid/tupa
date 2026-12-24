@@ -1,0 +1,19 @@
+appId: one.tupa.home
+name: Download a copy of everything
+tags:
+  - server
+---
+- launchApp:
+    label: Open Tupa on your own server
+- tapOn:
+    text: .*Settings.*
+    label: Open the settings
+- tapOn:
+    text: Copy or delete.*
+    label: Look at what can be done with the data
+- tapOn:
+    text: Download
+    label: Take a copy of everything
+- assertVisible:
+    text: Downloaded
+    label: It is on this device now

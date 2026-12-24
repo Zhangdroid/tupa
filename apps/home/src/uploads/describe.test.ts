@@ -28,6 +28,7 @@ describe('another kind', () => {
     zoneId: 'home',
     type: 'app.home.other',
     source: 'upload:1',
+    createdAt: '2026-01-01T00:00:00Z',
     payload: { title: 'Ticket', assetId: '1' },
   } as unknown as CloudRecord;
   const client = (found: Partial<CloudRecord>[] = []) => ({
@@ -35,6 +36,7 @@ describe('another kind', () => {
     push: vi.fn(async (_: object[]) => ({ items: [] })),
     setDeleted: vi.fn(async (): Promise<CloudRecord[]> => []),
     erase: vi.fn(async () => {}),
+    get: vi.fn(async (id: string) => ({ ...record, id })),
   });
   const run = (fake: ReturnType<typeof client>) =>
     refile(fake as unknown as TupaClient, record, 'tupa.file');
@@ -43,10 +45,13 @@ describe('another kind', () => {
     expect(isFile(record)).toBe(true);
     expect(isFile({ ...record, payload: {} })).toBe(false);
     const fake = client();
-    await run(fake);
+    const moved = await run(fake);
     const [change] = fake.push.mock.calls[0]![0];
     const { source, payload: patch } = record;
     expect(change).toMatchObject({ type: 'tupa.file', source, patch });
+    // The day it was added stays, also after the kind changes once more.
+    expect(change).toMatchObject({ patch: { addedAt: record.createdAt } });
+    expect(fake.get).toHaveBeenCalledWith(moved.id);
     expect(fake.setDeleted).toHaveBeenCalledWith('home', [record], true);
     expect(fake.erase).toHaveBeenCalledWith({ zoneId: 'home', id: 'old' });
   });
@@ -58,7 +63,11 @@ describe('another kind', () => {
     const again = client([{ id: 'new' }]);
     await run(again);
     expect(again.push.mock.calls[0]![0]).toEqual([
-      expect.objectContaining({ id: 'new', deleted: false, patch: record.payload }),
+      expect.objectContaining({
+        id: 'new',
+        deleted: false,
+        patch: expect.objectContaining(record.payload),
+      }),
     ]);
   });
 });

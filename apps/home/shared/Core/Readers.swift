@@ -105,13 +105,13 @@ public func doors(of authorizations: JSON, selections: [String: [String]] = [:])
 }
 
 /// The types that the door leads to in a zone.
-private enum Reach {
+private enum Opening {
   case nothing, everything
   case types([String])
 }
 
 extension Door {
-  fileprivate func reach(_ zone: Inventory.Zone) -> Reach {
+  fileprivate func reach(_ zone: Inventory.Zone) -> Opening {
     if let zoneId, zoneId != zone.id { return .nothing }
     let here = zone.types.map(\.type)
     if let header {
@@ -190,6 +190,10 @@ public func openThings(_ zones: [Inventory.Zone], doors: [Door]) -> (count: Int,
 public struct Reach: Identifiable, Sendable {
   public var reader: Reader
   public var count: Int
+  /// All that one name goes by, so that an app, an assistant or a token can end at once.
+  public var ids: [String] = []
+  /// What a person or a link shares.
+  public var places: [Inventory.Zone] = []
   public var id: Reader { reader }
 }
 
@@ -212,12 +216,15 @@ public func reach(_ zones: [Inventory.Zone], doors: [Door]) -> [Reach] {
     switch reader.sort {
     case .app, .token:
       let own = doors.filter { isSame($0.reader, reader) }
-      return Reach(reader: reader, count: openThings(alone, doors: own).count)
+      return Reach(
+        reader: reader, count: openThings(alone, doors: own).count,
+        ids: Set(own.map(\.reader.id)).sorted())
     case .person, .link:
       let shared = zones.filter { zone in
         readers(of: zone, doors: []).contains { isSame($0, reader) }
       }
-      return Reach(reader: reader, count: openThings(shared, doors: []).count)
+      return Reach(
+        reader: reader, count: openThings(shared, doors: []).count, places: shared)
     }
   }.sorted { $0.count > $1.count }
 }

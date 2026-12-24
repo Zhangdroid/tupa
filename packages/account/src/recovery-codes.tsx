@@ -4,7 +4,16 @@ import { useAccountContext } from './context';
 import { accountMessages } from './messages';
 
 /** Shows new recovery codes. The person cannot see them again. */
-export const RecoveryCodes = ({ codes, onSaved }: { codes: string[]; onSaved: () => void }) => {
+export const RecoveryCodes = ({
+  codes,
+  onKept,
+  onSaved,
+}: {
+  codes: string[];
+  /** They were copied or downloaded, so nothing is lost when they go. */
+  onKept?: () => void;
+  onSaved: () => void;
+}) => {
   const { account, language } = useAccountContext();
   const text = accountMessages(language);
   const [copied, setCopied] = useState(false);
@@ -20,6 +29,7 @@ export const RecoveryCodes = ({ codes, onSaved }: { codes: string[]; onSaved: ()
     link.download = `tupa-recovery-codes-${host.replace(/[^a-z0-9.-]/gi, '-')}.txt`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    onKept?.();
   };
   return (
     <div className="ta-codes">
@@ -32,7 +42,10 @@ export const RecoveryCodes = ({ codes, onSaved }: { codes: string[]; onSaved: ()
         <Button
           onClick={() => {
             navigator.clipboard.writeText(codes.join('\n')).then(
-              () => setCopied(true),
+              () => {
+                setCopied(true);
+                onKept?.();
+              },
               () => setCopied(false),
             );
           }}

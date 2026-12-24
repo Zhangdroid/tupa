@@ -78,6 +78,8 @@ const messages: AccountMessages = {
   dataHint: '元のファイルも含みます。暗号化はされません。',
   downloading: '準備中',
   downloaded: 'ダウンロードしました',
+  filesMissing: (count: number) =>
+    `ダウンロードしましたが、サーバーに見つからないファイルが${count}件ありました。missing.jsonに書いてあります。`,
   deleteAccount: 'アカウントを削除',
   deleteShort: 'ここにあるものをすべて完全に消去します。',
   deleteIt: '削除',
@@ -175,6 +177,7 @@ const messages: AccountMessages = {
   confirmPassword: '現在のパスワード',
   wrongPassword: 'パスワードが違います。',
   hasPasskey: 'この端末にはもうパスキーがあります。',
+  codesOnce: '先にコードをコピーするかダウンロードしてください。もう一度は表示できません。',
   codesHint: 'パスキーやパスワードをなくしたとき、1つのコードで1回ログインできます。',
   copy: 'コピー',
   copied: 'コピーしました',

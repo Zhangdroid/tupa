@@ -12,13 +12,28 @@ export interface Fact {
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 /** For machines, or shown elsewhere on the sheet. The original has all of it. */
 const quiet = new Set([
-  ...['assetId', 'color', 'width', 'height', 'version', 'scene'],
+  ...['assetId', 'addedAt', 'color', 'width', 'height', 'version', 'scene'],
   ...['id', 'alt', 'sample', 'latitude', 'longitude', 'lat', 'lng'],
 ]);
 /** An address inside a photo or a place is for the app. One of the thing itself, such as a bookmark, stays. */
 const isAddress = (value: Json, path: string[]) =>
   path.length > 2 && typeof value === 'string' && /^https?:\/\//.test(value);
 const names = ['title', 'name', 'subject', 'label'];
+
+type Fields = { [key: string]: Json };
+const isFields = (value: Json): value is Fields =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Who took the picture on the cover stands on the picture. It is not about the trip. */
+const isPicture = (value: Json, path: string[]) =>
+  path.at(-1) === 'photo' && isFields(value) && typeof value.url === 'string';
+
+/** A place on the map also has a country, a currency and a time zone. People want its name. */
+const placeIn = (value: Json) => {
+  if (!isFields(value) || typeof value.name !== 'string' || typeof value.timeZone !== 'string')
+    return;
+  return value.name;
+};
 
 const isEmpty = (value: Json) => value === null || value === '';
 
@@ -33,14 +48,23 @@ export function factsOf(payload: CloudRecord['payload']): Fact[] {
   const facts: Fact[] = [];
   const walk = (value: Json, path: string[]) => {
     if (isEmpty(value) || quiet.has(path.at(-1) ?? '') || isAddress(value, path)) return;
-    if (Array.isArray(value)) {
-      const plain = value.filter((entry) => typeof entry !== 'object' && !isEmpty(entry));
-      const words = plain.filter((entry) => !uuid.test(String(entry)));
-      if (words.length) facts.push({ path, value: words.join(', ') });
-      for (const entry of value) if (entry && typeof entry === 'object') walk(entry, path);
+    if (isPicture(value, path)) return;
+    const place = path.length > 0 && placeIn(value);
+    if (place) {
+      facts.push({ path, value: place });
       return;
     }
-    if (value && typeof value === 'object') {
+    if (Array.isArray(value)) {
+      const plain = value
+        .map((entry) => placeIn(entry) ?? entry)
+        .filter((entry) => typeof entry !== 'object' && !isEmpty(entry));
+      const words = plain.filter((entry) => !uuid.test(String(entry)));
+      if (words.length) facts.push({ path, value: words.join(', ') });
+      for (const entry of value)
+        if (typeof entry === 'object' && !placeIn(entry)) walk(entry, path);
+      return;
+    }
+    if (isFields(value)) {
       for (const [key, inner] of Object.entries(value)) walk(inner, [...path, key]);
       return;
     }

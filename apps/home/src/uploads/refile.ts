@@ -22,18 +22,22 @@ export const isFile = ({ type, payload }: CloudRecord) =>
 
 /**
  * Gives a file another kind. A record keeps its type for good, so a new one takes over all that it
- * says, and the old one goes. Trying again after a failure goes on where it stopped.
+ * says, with the day it was added, and the old one goes. Trying again after a failure goes on where
+ * it stopped. Gives the new record back.
  */
 export async function refile(client: TupaClient, record: CloudRecord, type: FileType) {
-  const { id, zoneId, source, payload } = record;
-  const before = source && (await findUpload(client, source, type));
+  const { id, zoneId, source } = record;
+  const payload = { ...record.payload, addedAt: record.payload.addedAt ?? record.createdAt };
+  const before = source ? await findUpload(client, source, type) : undefined;
+  const next = before?.id ?? uuid7();
   await client.push([
     before
-      ? { id: before.id, op: uuid7(), deleted: false, patch: payload }
-      : { id: uuid7(), op: uuid7(), type, patch: payload, ...(source ? { source } : {}) },
+      ? { id: next, op: uuid7(), deleted: false, patch: payload }
+      : { id: next, op: uuid7(), type, patch: payload, ...(source ? { source } : {}) },
   ]);
   const kept = await client.setDeleted(zoneId, [record], true);
   if (kept.length) throw Error('not_refiled');
   // Everything is in the new one. If this fails, the old one waits in the bin.
   await client.erase({ zoneId, id }).catch(() => {});
+  return client.get(next);
 }

@@ -18,7 +18,8 @@ export const DataSection = () => {
   const download = async () => {
     setProblem(undefined);
     const now = new Date();
-    const file = await exportAccount(account.client, now);
+    const { file, missing } = await exportAccount(account.client, now);
+    if (missing) setProblem(text.filesMissing(missing));
     const link = document.createElement('a');
     link.href = URL.createObjectURL(file);
     const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()];
