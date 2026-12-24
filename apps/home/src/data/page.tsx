@@ -128,8 +128,9 @@ export const DataPage = ({
           count: kind.count,
           shown: open ? (open.kinds.get(kind.id) ?? 0) : kind.count,
         }))
-        // Nobody looks for what is not there. Only what is chosen stays when it runs out.
-        .filter(({ id, shown }) => shown || id === filter.kind),
+        // Nobody looks for what is not there. What ran out during this visit stays, so that nothing
+        // moves when someone deletes the last one, and it is still in its place when they undo it.
+        .filter(({ id, count, shown }) => shown || id === filter.kind || (!open && !count)),
     ];
   }, [filter.kind, kinds, open, shown, text, words]);
   const [room, setRoom] = useState(most);

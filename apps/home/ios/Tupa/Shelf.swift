@@ -74,8 +74,9 @@ struct Shelf: View {
           id: kind.id, icon: TupaIcon(rawValue: kind.icon) ?? .chip, name: words.kind(kind),
           things: kind.count, shown: open.map { $0.kinds[kind.id] ?? 0 } ?? kind.count)
       }
-      // Nobody looks for what is not there. Only what is chosen stays when it runs out.
-      .filter { $0.shown > 0 || $0.id == chosen }
+      // Nobody looks for what is not there. What ran out during this visit stays, so that nothing
+      // moves when someone deletes the last one, and it is still in its place when they undo it.
+      .filter { $0.shown > 0 || $0.id == chosen || (open == nil && $0.things == 0) }
   }
 
   /// Who can open it, and the way to find it. The search takes the whole line while it is in use.
