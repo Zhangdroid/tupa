@@ -57,7 +57,7 @@ a {
   position: relative;
   display: flex;
   align-items: end;
-  min-height: 180px;
+  min-height: 204px;
   overflow: hidden;
   isolation: isolate;
   border-radius: var(--t-radius-card);
@@ -95,13 +95,10 @@ a {
 .ph-memory span::before {
   content: '';
   position: absolute;
-  inset: -64px 0 0;
+  inset: -36px 0 0;
   z-index: -1;
-  background: linear-gradient(
-    transparent,
-    color-mix(in srgb, var(--t-shade) 58%, transparent) 64px,
-    color-mix(in srgb, var(--t-shade) 74%, transparent)
-  );
+  /* Short and without green: a long one turns the sky of a morning into mud. */
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.54) 36px, rgb(0 0 0 / 0.68));
 }
 .ph-memory small {
   font-size: 14px;
@@ -124,7 +121,7 @@ a {
     min-height: clamp(230px, 40svh, 460px);
   }
   .ph-memory span::before {
-    inset: -80px 0 0;
+    inset: -56px 0 0;
   }
   .ph-memory b {
     font-size: 32px;
