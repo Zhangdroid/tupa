@@ -85,14 +85,15 @@ extension Question {
 
   /// `inside` looks into a trip, and `kind` lists single records.
   public static func list(
-    of overview: Overview, kind: Kind?, who: Who, search: String, inside: Inventory.Zone? = nil
+    of overview: Overview, kind: Kind?, who: Who, search: String, inside: Inventory.Zone? = nil,
+    also: Query.Also? = nil
   ) -> Question {
     let search = search.trimmingCharacters(in: .whitespacesAndNewlines)
     // Whoever looks for words also means what is inside a trip.
     let isWhole = kind == nil && inside == nil && search.isEmpty
     var query = Query(view: isWhole ? .things : .entries)
     query.types = kind?.types
-    if !search.isEmpty { query.q = String(search.prefix(256)) }
+    if !search.isEmpty { (query.q, query.also) = (String(search.prefix(256)), also) }
     if who == .people { query.shared = true }
     if who == .apps {
       query.within = appScopes(
@@ -125,7 +126,12 @@ extension Question {
     case .bin: return try await server.bin(after: after)
     case .things(var query):
       query.after = after
-      return try await server.records(query)
+      do { return try await server.records(query) } catch {
+        // A server from before this looks for the words alone.
+        guard query.also != nil, !(error is CancellationError) else { throw error }
+        query.also = nil
+        return try await server.records(query)
+      }
     }
   }
   private func take(_ question: Question, _ items: [Item], _ next: Page.Cursor?) {

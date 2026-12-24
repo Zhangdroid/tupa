@@ -36,7 +36,10 @@ struct Shelf: View {
     let found = kinds(in: inside?.contents ?? overview.zones.flatMap(\.types))
     let kinds = keep(windows, beside: found)
     let kind = kinds.first { $0.id == chosen }
-    let question = Question.list(of: overview, kind: kind, who: who, search: search, inside: inside)
+    let meaning = meaning(
+      of: search, kinds: found.map { ($0, words.kind($0)) }, locale: words.locale)
+    let question = Question.list(
+      of: overview, kind: kind, who: who, search: search, inside: inside, also: meaning?.also)
     VStack(alignment: .leading, spacing: 18) {
       if !finds {
         let choices = choices(of: kinds, in: inside.map { [$0] } ?? overview.zones)
@@ -47,6 +50,10 @@ struct Shelf: View {
           .transition(.opacity)
       }
       tools
+      if let meaning {
+        Text(meaning.says.joined(separator: " · ")).foregroundStyle(.muted)
+          .transition(.opacity)
+      }
       list(photos: kinds.first { $0.id == "photos" }?.types, question: question)
     }
     .onChange(of: found, initial: true) { windows = kinds }
