@@ -55,6 +55,8 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Keep photos and papers, notice what is there already    | keep-photos           |
 | Add anything, it sorts itself, give a file another kind | sort-by-itself        |
 | Look at one kind only, also from More, and at all again | find-by-kind          |
+| Find a plan inside a trip, go back with one step        | find-inside-a-trip    |
+| See everyone who can open something                     | find-inside-a-trip    |
 | Take back what was just added, and only that            | undo-adding           |
 | Delete, undo, bin, erase for good                       | delete-and-bring-back |
 | See and copy the original record                        | see-what-is-kept      |

@@ -501,6 +501,10 @@ struct BinTests {
     else { return }
     // No app opens anything, so the list is empty and not everything.
     #expect(apps.view == .things && apps.within == [])
+    // Words are looked for inside the trips too.
+    guard case .things(let words) = Question.list(of: overview, kind: nil, who: .all, search: "tea")
+    else { return }
+    #expect(words.view == .entries && words.within == nil)
   }
 }
 

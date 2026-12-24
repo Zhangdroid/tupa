@@ -154,6 +154,31 @@
   align-items: center;
   gap: 10px;
 }
+/* On a phone the words that one types get the whole width. */
+@media (max-width: 719px) {
+  .thd-find {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .thd-find > :first-child {
+    grid-column: 1 / -1;
+  }
+  .thd-find > .t-chip {
+    justify-self: start;
+  }
+}
+/* Stands in the sentence that says how much others can open. */
+.thd-all {
+  margin: -12px -6px;
+  padding: 12px 6px;
+  border: 0;
+  background: none;
+  color: var(--t-ink);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--t-muted);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
 .thd-place {
   display: flex;
   flex-wrap: wrap;

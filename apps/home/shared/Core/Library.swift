@@ -87,9 +87,11 @@ extension Question {
   public static func list(
     of overview: Overview, kind: Kind?, who: Who, search: String, inside: Inventory.Zone? = nil
   ) -> Question {
-    var query = Query(view: kind == nil && inside == nil ? .things : .entries)
-    query.types = kind?.types
     let search = search.trimmingCharacters(in: .whitespacesAndNewlines)
+    // Whoever looks for words also means what is inside a trip.
+    let isWhole = kind == nil && inside == nil && search.isEmpty
+    var query = Query(view: isWhole ? .things : .entries)
+    query.types = kind?.types
     if !search.isEmpty { query.q = String(search.prefix(256)) }
     if who == .people { query.shared = true }
     if who == .apps {

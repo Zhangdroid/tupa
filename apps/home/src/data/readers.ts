@@ -186,6 +186,30 @@ export function openThings(zones: readonly InventoryZone[], doors: readonly Door
   return { count, readers: [...readers.values()] };
 }
 
+/** Everyone who can open something, with how many things that is. Who can open the most comes first. */
+export function reachOf(zones: readonly InventoryZone[], doors: readonly Door[]) {
+  const alone = zones.map((zone) => ({ ...zone, people: [] }));
+  // Links have no name, so all of them are one line.
+  const keyOf = ({ kind, id, name }: Pick<Reader, 'kind' | 'id' | 'name'>) =>
+    kind === 'link' ? kind : `${kind} ${name ?? id}`;
+  const all = new Map(openThings(zones, doors).readers.map((one) => [keyOf(one), one]));
+  return [...all]
+    .map(([key, reader]) => {
+      const { count } =
+        reader.kind === 'app' || reader.kind === 'token'
+          ? openThings(
+              alone,
+              doors.filter((door) => keyOf(door) === key),
+            )
+          : openThings(
+              zones.filter((zone) => readersOf(zone, []).some((one) => keyOf(one) === key)),
+              [],
+            );
+      return { reader, count };
+    })
+    .toSorted((a, b) => b.count - a.count);
+}
+
 /** The same for the server, to list what apps and assistants can open. */
 export function appScopes(
   zones: readonly InventoryZone[],

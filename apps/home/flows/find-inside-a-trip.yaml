@@ -1,0 +1,73 @@
+appId: one.tupa.home
+name: Find a plan without knowing its trip, and come back with one step
+tags:
+  - server
+---
+- launchApp:
+    label: Open Tupa on your own server
+- tapOn:
+    text: Trip.*
+    label: Open Trip
+- tapOn:
+    text: New trip
+    label: Start a trip
+- tapOn:
+    text: Where to
+    label: Name a place
+- inputText: Kyoto
+- tapOn:
+    text: Create trip
+    label: Create the trip
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: What would you like to add.*
+    label: Say what is planned
+- inputText: Lantern workshop tomorrow at 1 pm
+- tapOn:
+    text: Add
+    label: Save it
+- assertVisible:
+    text: .*Lantern workshop.*
+    label: The plan is in the trip
+- tapOn:
+    text: People
+    label: Open the people of the trip
+- tapOn:
+    text: Invite with a link
+    label: Make a link that lets others in
+- assertVisible:
+    text: Works until .*
+    label: The link is ready
+- launchApp:
+    label: Later, go back to Tupa
+- tapOn:
+    text: Your data.*
+    label: Look at everything you keep
+- tapOn:
+    text: Who can open it
+    label: Ask who else can open something
+- assertVisible:
+    text: Anyone with the link.*
+    label: The link is there, with how much it opens
+- back:
+    label: Go back, which closes the list
+- tapOn:
+    text: Search
+    label: Look for the plan by its name
+- inputText: lantern
+- tapOn:
+    text: Lantern workshop.*
+    label: It is found, with the trip that it is in
+- assertVisible:
+    text: Original
+    label: The plan is open
+- back:
+    label: Go back
+- assertNotVisible:
+    text: Original
+    label: The plan is closed
+- assertVisible:
+    text: Lantern workshop.*
+    label: The search still stands

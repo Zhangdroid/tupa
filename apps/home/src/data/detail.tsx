@@ -87,7 +87,7 @@ const Line = ({ label, children }: { label: string; children: React.ReactNode })
 );
 
 /** A link and a token work for anyone who holds them, like a key. */
-const icons = {
+export const readerIcons = {
   person: 'person',
   link: 'key',
   app: 'assistant',
@@ -147,7 +147,7 @@ const Readers = ({
       <ul className="thd-readers">
         {readers.map((reader) => (
           <li key={`${reader.kind} ${reader.id}`}>
-            <Icon name={icons[reader.kind]} />
+            <Icon name={readerIcons[reader.kind]} />
             <span>
               {words.reader(reader)}
               <small>
@@ -270,6 +270,16 @@ const Readable = ({
       throw error;
     }
   };
+  // A trip is known by what is in it and who can open it, not by its fields.
+  const list = facts.length > 0 && (
+    <dl className="thd-facts">
+      {facts.map((fact, index) => (
+        <Line key={index} label={words.field(fact)}>
+          {words.value(fact, typeof currency === 'string' ? currency : undefined)}
+        </Line>
+      ))}
+    </dl>
+  );
   return (
     <>
       {has && (
@@ -324,15 +334,7 @@ const Readable = ({
           />
         </div>
       )}
-      {facts.length > 0 && (
-        <dl className="thd-facts">
-          {facts.map((fact, index) => (
-            <Line key={index} label={words.field(fact)}>
-              {words.value(fact, typeof currency === 'string' ? currency : undefined)}
-            </Line>
-          ))}
-        </dl>
-      )}
+      {!inside && list}
       {inside && inside.length > 0 && (
         <section>
           <h3 className="t-heading">{text.inside}</h3>
@@ -356,6 +358,7 @@ const Readable = ({
           words={words}
         />
       )}
+      {inside && list}
       <section>
         <h3 className="t-heading">{text.state}</h3>
         <dl className="thd-facts">

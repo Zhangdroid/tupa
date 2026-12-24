@@ -14,6 +14,7 @@ struct HomeScreen: View {
   @Environment(\.words) private var words
   @State private var adds = false
   @State private var preparing = false
+  @State private var showsReaders = false
 
   @State private var finds = false
   /// A touch on the picture of the empty page shows the next one.
@@ -65,6 +66,15 @@ struct HomeScreen: View {
       if let overview = library.overview, overview.things > 0 {
         Sentence(summary(overview), leading: 0) { _ in EmptyView() }
           .font(tupaFont(18, relativeTo: .title3)).foregroundStyle(.muted)
+        if !reach(overview.zones, doors: overview.doors).isEmpty {
+          Button {
+            showsReaders = true
+          } label: {
+            Text(t("who.title")).underline().frame(minHeight: 44).contentShape(.rect)
+          }
+          .buttonStyle(.plain)
+          .sheet(isPresented: $showsReaders) { ReadersSheet() }
+        }
       }
       // The card of the uploads says it already.
       if uploads.waiting == 0 || uploads.stopped != .offline { SyncNote(t) }

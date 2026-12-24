@@ -20,6 +20,27 @@
 - **The settings** had the same fault: devices, ways to sign in, assistants and people opened only through the wall. Each has its line below it now.
 - **Ten times more:** the line stays as it is, and the list scrolls. An app whose name is that of a kind, such as Books, joins that kind. Past about thirty kinds the list needs groups.
 
+### Find something by its words
+
+- **Someone wants to** find a dinner or a ticket, and does not know which trip it is in.
+- **Ways:** (A) Under All, look only at what stands there: files, notes, and trips by their name. The list and the search show the same, but a dinner is “not found” although it is kept. (B) Look everywhere, and say under each find which trip it is in.
+- **Chosen:** B. Without words, All still shows a trip as one thing.
+- **Ten times more:** with thousands of finds the kinds above narrow them down.
+
+### Look at one thing and come back
+
+- **Someone wants to** read about one thing, then go on where they were.
+- **Ways:** (A) The way back of the browser leaves the page, and only Close closes the sheet. (B) An open thing is a step, so the way back closes it first.
+- **Chosen:** B, because phones have a gesture for it that everyone uses. A trip says what is in it and who can open it before its fields, and what only machines read stays under Original.
+- **Ten times more:** more apps store more fields. They stay below.
+
+### See who can open what
+
+- **Someone wants to** know who the “5 more” are.
+- **Ways:** (A) Look at every thing, one by one. (B) All names in the sentence. Too long from the third on. (C) A list behind the sentence, with how much each of them can open.
+- **Chosen:** C. Ending an access stays in the settings and under each thing.
+- **Ten times more:** the list grows, whoever opens the most stands first.
+
 ### Touch the picture
 
 - **Someone wants to** be surprised a little by a page they open every day.

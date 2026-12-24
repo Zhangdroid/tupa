@@ -9,7 +9,10 @@ public struct Fact: Hashable, Sendable {
 }
 
 /// For machines, or shown elsewhere. The original has all of it.
-private let quiet: Set = ["assetId", "color", "width", "height", "version", "scene"]
+private let quiet: Set = [
+  "assetId", "color", "width", "height", "version", "scene", "id", "alt", "sample", "latitude",
+  "longitude", "lat", "lng",
+]
 private let names = ["title", "name", "subject", "label"]
 private func isID(_ text: String) -> Bool { text.count == 36 && UUID(uuidString: text) != nil }
 
@@ -20,7 +23,10 @@ public func facts(of payload: Payload) -> [Fact] {
     if let name = path.last, quiet.contains(name) { return }
     switch value {
     case .null: return
-    case .string(let text): if text.isEmpty || isID(text) { return }
+    case .string(let text):
+      // An address inside a photo or a place is for the app. One of the thing itself stays.
+      let isAddress = path.count > 2 && (text.hasPrefix("https://") || text.hasPrefix("http://"))
+      if text.isEmpty || isID(text) || isAddress { return }
     case .array(let entries):
       let words = entries.compactMap { entry -> String? in
         switch entry {

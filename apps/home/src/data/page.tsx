@@ -26,17 +26,20 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useNavigate } from '@tanstack/react-router';
 import { useAccount } from '@tupa/account/react';
 import { Wall } from '@tupa/scenes/wall';
 import { emptyBin, moveToBin, takeOut } from './bin';
-import { Detail } from './detail';
+import { Detail, readerIcons } from './detail';
 import { fillThumbnails } from './files';
 import type { FileType } from './formats';
 import { contentsOf, describeType, keepKinds, kindsIn, thingsIn, type Kind } from './kinds';
-import { appScopes, openKinds, openThings, readersOf, type Reader } from './readers';
+import { appScopes, openKinds, openThings, reachOf, readersOf, type Reader } from './readers';
+import { useStep } from './step';
 import { Thumb } from './thumb';
 import { type List, type Overview, useList, useOverview, useSteady } from './use-data';
 import { useWords, type Words } from './words';
+import { useMessages } from '../messages';
 import { useUploads } from '../uploads';
 import { UploadPanel } from '../uploads/panel';
 import { pickFiles } from '../uploads/pick';
@@ -245,12 +248,16 @@ const Nothing = ({
 /** How much there is, and who else can open it. */
 const Summary = ({ overview, words }: { overview: Overview; words: Words }) => {
   const { text, gap } = words;
+  const { settings } = useMessages();
+  const navigate = useNavigate();
   const { zones } = overview.inventory;
   const things = zones.reduce((sum, zone) => sum + thingsIn(zone), 0);
   const bytes = zones.reduce((sum, zone) => sum + zone.bytes, 0);
   const { count, readers } = openThings(zones, overview.doors);
   const names = words.readers(readers);
   const changed = Math.max(...zones.map(({ changedAt }) => changedAt ?? 0));
+  const [isOpen, setOpen] = useStep('readers');
+  const reach = useMemo(() => reachOf(zones, overview.doors), [zones, overview.doors]);
   if (!things) return '\u00a0';
   const who = names.length > 2 ? text.andMore(names[0]!, names.length - 1) : words.list(names);
   return (
@@ -267,6 +274,32 @@ const Summary = ({ overview, words }: { overview: Overview; words: Words }) => {
         }
       />
       {changed > 0 && gap + text.lastChange(words.ago(changed))}
+      {reach.length > 0 && (
+        <>
+          {gap}
+          <button type="button" className="thd-all" onClick={() => setOpen(true)}>
+            {text.who}
+          </button>
+          <Sheet open={isOpen} onOpenChange={setOpen} title={text.who}>
+            <div className="thd-detail">
+              <ul className="thd-readers">
+                {reach.map(({ reader, count }) => (
+                  <li key={`${reader.kind} ${reader.id}`}>
+                    <Icon name={readerIcons[reader.kind]} />
+                    <span>
+                      {words.reader(reader)}
+                      <small>{reader.waiting ? text.notYet : text.kept(count)}</small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <div className="thd-actions">
+                <Button onClick={() => void navigate({ to: '/settings' })}>{settings}</Button>
+              </div>
+            </div>
+          </Sheet>
+        </>
+      )}
     </>
   );
 };
@@ -571,7 +604,8 @@ const Shelf = ({
   const q = useDeferredValue(search.trim());
   const zones = useMemo(() => new Map(inventory.zones.map((zone) => [zone.id, zone])), [inventory]);
   const who = filter.who ?? 'all';
-  const view = kind || place ? 'entries' : 'things';
+  // Whoever looks for words also means what is inside a trip.
+  const view = kind || place || q ? 'entries' : 'things';
   const query = useMemo((): InventoryQuery => {
     const within = who === 'apps' ? appScopes(shown, doors, view) : undefined;
     return {
@@ -590,7 +624,7 @@ const Shelf = ({
 
   // The sheet keeps its content while it closes.
   const [open, setOpen] = useState<InventoryItem>();
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useStep('thing');
   const openItem = (item: InventoryItem) => {
     setOpen(item);
     setIsOpen(true);
@@ -690,7 +724,7 @@ const Shelf = ({
         )}
       </Grow>
       <Sheet
-        open={isOpen}
+        open={isOpen && Boolean(open)}
         onOpenChange={setIsOpen}
         title={open ? words.title(open.record) : ''}
         footer={
@@ -710,7 +744,7 @@ const Shelf = ({
             assistant={assistant}
             inside={standsForAll ? kindsIn([contentsOf(zone)]) : undefined}
             onInside={() => {
-              setIsOpen(false);
+              // Going inside takes the place of the open sheet.
               setSearch('');
               onFilter({ inside: zone.id });
               scrollTo({ top: 0, behavior: 'smooth' });
@@ -749,7 +783,7 @@ const Bin = ({
   const zones = useMemo(() => new Map(inventory.zones.map((zone) => [zone.id, zone])), [inventory]);
   const { list, failed, more, retry } = useList('bin', version);
   const [open, setOpen] = useState<InventoryItem>();
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useStep('thing');
   const [busy, setBusy] = useState(false);
   const zone = open && zones.get(open.record.zoneId);
   const run = async (work: () => Promise<void>, done: string, problem: string) => {
@@ -813,7 +847,7 @@ const Bin = ({
         )}
       </Grow>
       <Sheet
-        open={isOpen}
+        open={isOpen && Boolean(open)}
         onOpenChange={setIsOpen}
         title={open ? words.title(open.record) : ''}
         footer={

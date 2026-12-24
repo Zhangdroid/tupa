@@ -11,7 +11,13 @@ export interface Fact {
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 /** For machines, or shown elsewhere on the sheet. The original has all of it. */
-const quiet = new Set(['assetId', 'color', 'width', 'height', 'version', 'scene']);
+const quiet = new Set([
+  ...['assetId', 'color', 'width', 'height', 'version', 'scene'],
+  ...['id', 'alt', 'sample', 'latitude', 'longitude', 'lat', 'lng'],
+]);
+/** An address inside a photo or a place is for the app. One of the thing itself, such as a bookmark, stays. */
+const isAddress = (value: Json, path: string[]) =>
+  path.length > 2 && typeof value === 'string' && /^https?:\/\//.test(value);
 const names = ['title', 'name', 'subject', 'label'];
 
 const isEmpty = (value: Json) => value === null || value === '';
@@ -26,7 +32,7 @@ const says = (one: Fact, other: Fact) =>
 export function factsOf(payload: CloudRecord['payload']): Fact[] {
   const facts: Fact[] = [];
   const walk = (value: Json, path: string[]) => {
-    if (isEmpty(value) || quiet.has(path.at(-1) ?? '')) return;
+    if (isEmpty(value) || quiet.has(path.at(-1) ?? '') || isAddress(value, path)) return;
     if (Array.isArray(value)) {
       const plain = value.filter((entry) => typeof entry !== 'object' && !isEmpty(entry));
       const words = plain.filter((entry) => !uuid.test(String(entry)));

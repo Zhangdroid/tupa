@@ -186,6 +186,42 @@ public func openThings(_ zones: [Inventory.Zone], doors: [Door]) -> (count: Int,
   return (count, all)
 }
 
+/// Someone who can open something, and how many things that is.
+public struct Reach: Identifiable, Sendable {
+  public var reader: Reader
+  public var count: Int
+  public var id: Reader { reader }
+}
+
+/// Everyone who can open something, with how many things that is. Who can open the most comes first.
+public func reach(_ zones: [Inventory.Zone], doors: [Door]) -> [Reach] {
+  // Links have no name, so all of them are one line.
+  func isSame(_ one: Reader, _ other: Reader) -> Bool {
+    one.sort == other.sort
+      && (one.sort == .link || (one.name ?? one.id) == (other.name ?? other.id))
+  }
+  let alone = zones.map { zone in
+    var zone = zone
+    zone.people = []
+    return zone
+  }
+  let all = openThings(zones, doors: doors).readers.reduce(into: [Reader]()) { all, reader in
+    if !all.contains(where: { isSame($0, reader) }) { all.append(reader) }
+  }
+  return all.map { reader in
+    switch reader.sort {
+    case .app, .token:
+      let own = doors.filter { isSame($0.reader, reader) }
+      return Reach(reader: reader, count: openThings(alone, doors: own).count)
+    case .person, .link:
+      let shared = zones.filter { zone in
+        readers(of: zone, doors: []).contains { isSame($0, reader) }
+      }
+      return Reach(reader: reader, count: openThings(shared, doors: []).count)
+    }
+  }.sorted { $0.count > $1.count }
+}
+
 /// How many things of each kind other people, or apps and assistants, can open. Without the
 /// records that were picked one by one, `total` is their sum.
 public func openKinds(_ zones: [Inventory.Zone], doors: [Door], who: Who) -> (

@@ -53,9 +53,11 @@ struct DetailSheet: View {
             if let type = record.fileType, !record.deleted, zone?.personal == true {
               KindCard(type: type) { refile(as: $0) }
             }
-            FactsCard(record: record)
+            // A trip is known by what is in it and who can open it, not by its fields.
+            if !isWhole { FactsCard(record: record) }
             if isWhole, !record.deleted, let zone, !zone.contents.isEmpty { inside(zone) }
             if !record.deleted, let zone { ReadersCard(record: record, zone: zone) }
+            if isWhole { FactsCard(record: record) }
             StateCard(item: item)
             // What is inside a trip is deleted in its app, which knows what else hangs on it.
             if !record.deleted, isWhole || zone?.personal == true { deleting(isWhole: isWhole) }

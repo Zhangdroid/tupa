@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { inOrder } from './bin';
 import { factsOf, readable, sniff, titleOf } from './facts';
 import { keepKinds, kindsIn, thingsIn } from './kinds';
-import { appScopes, doorsOf, openKinds, openThings, readersOf } from './readers';
+import { appScopes, doorsOf, openKinds, openThings, reachOf, readersOf } from './readers';
 
 const id = (n: number) => `01900000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 const zone = (n: number, types: Record<string, number>, more: Partial<InventoryZone> = {}) =>
@@ -118,6 +118,24 @@ describe('who can open it', () => {
     expect(readersOf(personal, doors)).toEqual([]);
     expect(openThings([personal, trip], doors).count).toBe(10);
   });
+  it('says how many things each of them can open, most first', () => {
+    const doors = granted(app({ access: [{ type: 'tupa.note', mode: 'read' }] }));
+    const ana = { id: id(70), name: 'Ana', role: 'view', via: 'member', state: 'active' } as const;
+    const shared = zone(
+      2,
+      { 'tupa.trip': 1, 'tupa.event': 9 },
+      {
+        people: [{ ...ana, expiresAt: null }],
+      },
+    );
+    expect(
+      reachOf([personal, shared], doors).map(({ reader, count }) => [reader.kind, count]),
+    ).toEqual([
+      ['person', 10],
+      ['app', 3],
+    ]);
+    expect(reachOf([personal, trip], [])).toEqual([]);
+  });
   it('shows the most that one app can do, and hides an end that is a lifetime away', () => {
     const doors = granted(
       app({ access: [{ type: 'tupa.note', fields: ['title'] }] }),
@@ -225,6 +243,15 @@ describe('reading any record', () => {
       shares: [{ minor: 620 }, { minor: 620 }],
     }).map(({ path }) => path.at(-1));
     expect(names).toEqual(['name', 'timeZone', 'minor', 'minor']);
+  });
+  it('keeps the addresses that a person kept, and not those of a picture inside', () => {
+    const facts = factsOf({
+      url: 'https://example.org/tea',
+      hero: { photo: { url: 'https://example.org/1.jpg', alt: 'Tea' } },
+      sample: true,
+      destination: { name: 'Uji', id: 'place.1' },
+    });
+    expect(facts.map(({ path }) => path.join('.'))).toEqual(['url', 'destination.name']);
   });
   it('calls a record by its name', () => {
     expect(titleOf({ payload: { purchase: { title: 'Dinner' } } })).toBe('Dinner');

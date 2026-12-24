@@ -4,6 +4,7 @@ import { PageSwitch } from '@tupa/controls';
 import { useEffect } from 'react';
 import { useDataMessages } from '../data/messages';
 import { DataPage, type Filter } from '../data/page';
+import { useHasStep } from '../data/step';
 import { Footer } from '../frame';
 
 const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
@@ -27,6 +28,7 @@ function Data() {
   const { state } = useAccount();
   const navigate = useNavigate();
   const filter = Route.useSearch();
+  const hasStep = useHasStep();
   const signedOut = state.status === 'signed-out';
   useEffect(() => {
     if (signedOut) void navigate({ to: '/', replace: true });
@@ -47,8 +49,8 @@ function Data() {
               void navigate({
                 to: '/data',
                 search,
-                // Choosing a kind is no step to go back through. Looking inside a trip or the bin is.
-                replace: search.inside === filter.inside && search.bin === filter.bin,
+                // What is open gives way. Choosing a kind is no step to go back through. Looking inside a trip or the bin is.
+                replace: hasStep || (search.inside === filter.inside && search.bin === filter.bin),
                 resetScroll: false,
                 // The bin is another page. The wall goes for it and comes back.
                 viewTransition: search.bin !== filter.bin,
