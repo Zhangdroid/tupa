@@ -33,7 +33,12 @@ interface Sample {
   length?: number;
   people: string[];
   plans?: SamplePlan[];
-  ideas?: { kind: StopKind; name: string; notes?: string }[];
+  ideas?: {
+    kind: StopKind;
+    name: string;
+    notes?: string;
+    location?: { lat: number; lng: number };
+  }[];
   tasks?: { title: string; done: boolean }[];
   /** People are positions in `people`. */
   purchases?: { day: number; title: string; minor: number; payer: number; sharedBy: number[] }[];

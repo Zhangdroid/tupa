@@ -254,16 +254,28 @@
       {
         "kind": "activity",
         "name": "走走哲学之道",
-        "notes": "从银阁寺往南走"
+        "notes": "从银阁寺往南走",
+        "location": {
+          "lat": 35.0265,
+          "lng": 135.7954
+        }
       },
       {
         "kind": "meal",
-        "name": "一保堂喝茶"
+        "name": "一保堂喝茶",
+        "location": {
+          "lat": 35.0171,
+          "lng": 135.7677
+        }
       },
       {
         "kind": "activity",
         "name": "贵船神社",
-        "notes": "点灯以后最好看"
+        "notes": "点灯以后最好看",
+        "location": {
+          "lat": 35.1217,
+          "lng": 135.7628
+        }
       },
       {
         "kind": "activity",
@@ -582,12 +594,20 @@
       {
         "kind": "activity",
         "name": "罗卡角看日落",
-        "notes": "欧洲大陆的最西端"
+        "notes": "欧洲大陆的最西端",
+        "location": {
+          "lat": 38.7804,
+          "lng": -9.4989
+        }
       },
       {
         "kind": "meal",
         "name": "贝伦蛋挞",
-        "notes": "趁热，撒点肉桂"
+        "notes": "趁热，撒点肉桂",
+        "location": {
+          "lat": 38.6975,
+          "lng": -9.2032
+        }
       },
       {
         "kind": "activity",
@@ -595,7 +615,11 @@
       },
       {
         "kind": "activity",
-        "name": "周日逛 LX Factory"
+        "name": "周日逛 LX Factory",
+        "location": {
+          "lat": 38.7031,
+          "lng": -9.1786
+        }
       }
     ],
     "tasks": [
@@ -686,7 +710,11 @@
       {
         "kind": "activity",
         "name": "马若雷勒花园",
-        "notes": "提前在网上订票"
+        "notes": "提前在网上订票",
+        "location": {
+          "lat": 31.6417,
+          "lng": -8.0033
+        }
       },
       {
         "kind": "stay",
@@ -694,7 +722,11 @@
       },
       {
         "kind": "meal",
-        "name": "德吉玛广场吃塔吉锅"
+        "name": "德吉玛广场吃塔吉锅",
+        "location": {
+          "lat": 31.6258,
+          "lng": -7.9891
+        }
       },
       {
         "kind": "activity",
@@ -897,7 +929,11 @@
       {
         "kind": "activity",
         "name": "胡萨维克看鲸鱼",
-        "notes": "下次再去"
+        "notes": "下次再去",
+        "location": {
+          "lat": 66.0449,
+          "lng": -17.3389
+        }
       }
     ],
     "tasks": [

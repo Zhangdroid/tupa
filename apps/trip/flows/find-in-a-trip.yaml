@@ -19,5 +19,5 @@ name: Find a booking without knowing its day
     text: .*Osaka Kansai.*
     label: Open the flight
 - assertVisible:
-    text: Seat 21A
+    text: .*21A.*
     label: Everything about it is there

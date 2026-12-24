@@ -22,6 +22,13 @@ public struct Unplaced: Hashable, Sendable {
       loose: stop.place == nil)
   }
 
+  /// The same for an idea, which may be anything, such as "Try a public bath".
+  public init?(_ idea: Idea) {
+    guard idea.latitude == nil || idea.longitude == nil else { return nil }
+    let place = idea.planned?.place
+    self.init(id: idea.id, name: place ?? idea.name, address: idea.address, loose: place == nil)
+  }
+
   /// "Ueno Park" and "Ueno Park, Tokyo" are one place. "Lunch" and "Lunch Box Deli" are not, and
   /// "Sleep in" is no "Sleep Inn", so whole words have to match where a language has them.
   public func fits(_ found: String) -> Bool {

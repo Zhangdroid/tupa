@@ -131,7 +131,7 @@
     background 0.2s,
     color 0.2s;
 }
-.map-top nav button:first-child {
+.map-top nav button:not(:has(b)) {
   flex: none;
   padding: 0 13px;
 }

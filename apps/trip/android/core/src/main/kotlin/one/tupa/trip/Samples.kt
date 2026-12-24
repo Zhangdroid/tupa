@@ -65,7 +65,15 @@ private class Sample(
     val who: List<Int>? = null,
   )
 
-  @Serializable class Idea(val kind: StopKind, val name: String, val notes: String? = null)
+  @Serializable
+  class Idea(
+    val kind: StopKind,
+    val name: String,
+    val notes: String? = null,
+    val location: Location? = null,
+  )
+
+  @Serializable class Location(val lat: Double, val lng: Double)
 
   @Serializable class Item(val title: String, val done: Boolean)
 

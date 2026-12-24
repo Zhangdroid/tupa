@@ -31,6 +31,11 @@ private struct Sample: Decodable {
     let kind: StopKind
     let name: String
     let notes: String?
+    let location: Location?
+  }
+  struct Location: Codable {
+    let lat: Double
+    let lng: Double
   }
   struct Item: Codable {
     let title: String

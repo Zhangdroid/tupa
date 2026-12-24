@@ -98,6 +98,7 @@ import one.tupa.map.TupaMap
 import one.tupa.map.mapPicture
 import one.tupa.records.RecordStore
 import one.tupa.time.clock
+import one.tupa.trip.Idea
 import one.tupa.trip.MapLinks
 import one.tupa.trip.Phase
 import one.tupa.trip.Placed
@@ -117,11 +118,15 @@ import one.tupa.world.nearby
 
 /** What a map of this trip can show. It looks for the plans that have only a name. */
 @Composable
-private fun placesOf(plan: TripPlan): TripPlaces {
+private fun placesOf(plan: TripPlan, ideas: Boolean = false): TripPlaces {
   val open = LocalOpen.current
   val language = LocalFormats.current.t.language
   val spots = open.world.spots
-  val missing = remember(plan) { plan.stops.mapNotNull { it.unplaced }.distinct() }
+  val missing =
+    remember(plan, ideas) {
+      val thoughts = if (ideas) plan.ideas.mapNotNull { it.unplaced } else emptyList()
+      (plan.stops.mapNotNull { it.unplaced } + thoughts).distinct()
+    }
   val areas = remember(plan) { plan.trip.areas }
   val owner = LocalLifecycleOwner.current
   if (!open.isDemo) {
@@ -317,7 +322,10 @@ private fun MapSign(group: MapGroup<Placed>, chosen: Boolean, modifier: Modifier
       ) {
         val color = if (chosen) TupaTokens.ColorValue.OnLit.light else colors.onMapSign
         if (group.places.size == 1 || chosen) {
-          Icon(group.places[0].stop.kind.icon, size = 19.dp, color = color)
+          val first = group.places[0]
+          // Among the plans of a day an idea has to look like something else.
+          val icon = if (first.isIdea && quiet) TupaIcon.Idea else first.stop.kind.icon
+          Icon(icon, size = 19.dp, color = color)
         } else Text("${group.places.size}", style = tupaText(15, 700, color, digits = true))
       }
       Box(
@@ -337,13 +345,15 @@ private val pageRoom = MapRoom(56f, 190f, 56f, 230f)
 @Composable
 fun MapPage(plan: TripPlan, store: RecordStore, now: Instant, onBack: () -> Unit) {
   val t = LocalFormats.current.t
-  val places = placesOf(plan)
+  val places = placesOf(plan, ideas = true)
   val map = remember { MapState() }
   var day by rememberSaveable {
     // During the trip, today matters most.
     val today = plan.openingDay(now).takeIf { plan.trip.phase is Phase.Now }
     mutableStateOf(today?.takeIf { places.placed.any { place -> place.stop.day == it } })
   }
+  /** Only what has no day yet. */
+  var onlyIdeas by rememberSaveable { mutableStateOf(false) }
   // Someone who opens it on the way wants the next place, not the first one of the morning.
   val next = remember {
     plan.next
@@ -352,8 +362,10 @@ fun MapPage(plan: TripPlan, store: RecordStore, now: Instant, onBack: () -> Unit
   }
   var chosen by rememberSaveable { mutableStateOf(next) }
   var sheet by remember { mutableStateOf<TripSheet?>(null) }
-  val shown = places.placed.filter { day == null || it.stop.day == day }
-  val lost = places.lost.filter { day == null || it.day == day }
+  val placed = if (onlyIdeas) places.ideas else places.placed.filter { day == null || it.day == day }
+  // An idea that was pressed has its card beside those of the day.
+  val shown = if (onlyIdeas) placed else placed + places.ideas.filter { it.stop.id == chosen }
+  val lost = if (onlyIdeas) emptyList() else places.lost.filter { day == null || it.day == day }
   val row = rememberLazyListState()
   SystemBars(light = Tupa.colors.isDark)
 
@@ -368,19 +380,19 @@ fun MapPage(plan: TripPlan, store: RecordStore, now: Instant, onBack: () -> Unit
       map.show(camera ?: MapCamera.of(Point(20.0, 20.0), 1.0))
     }
     // A place that was just found should be seen, unless someone looks at something.
-    LaunchedEffect(places, day, width, height) {
+    LaunchedEffect(places, day, onlyIdeas, width, height) {
       if (chosen == null || chosen == next || map.camera == null) look(shown.ifEmpty { places.placed })
     }
     TupaMap(map, t.language, Modifier.fillMaxSize().clearAndSetSemantics {}) { chosen = null }
     map.camera?.let { camera ->
-      Ways(places.ways(day), camera) { 1f }
+      Ways(if (onlyIdeas) emptyList() else places.ways(day), camera) { 1f }
       val groups =
         gather(
-          places.placed.map {
+          (places.placed + places.ideas).map {
             val rank =
               when {
                 it.stop.id == chosen -> MapRank.Chosen
-                day == null || it.stop.day == day -> MapRank.Usual
+                it.isIdea == onlyIdeas && (onlyIdeas || day == null || it.day == day) -> MapRank.Usual
                 else -> MapRank.Quiet
               }
             Triple(it, camera.spot(it.point, width, height), rank)
@@ -411,7 +423,10 @@ fun MapPage(plan: TripPlan, store: RecordStore, now: Instant, onBack: () -> Unit
                     isChosen -> group.places.getOrNull(1) ?: return@clickable
                     else -> group.places[0]
                   }
-                if (day != null && next.stop.day != day) day = next.stop.day
+                if (!next.isIdea) {
+                  if (onlyIdeas || day != null) day = next.day
+                  onlyIdeas = false
+                }
                 chosen = next.stop.id
               }
               .semantics { contentDescription = name },
@@ -420,15 +435,16 @@ fun MapPage(plan: TripPlan, store: RecordStore, now: Instant, onBack: () -> Unit
       }
     }
     // The row follows what was chosen on the map, and begins again with each day.
-    LaunchedEffect(chosen, day) {
+    LaunchedEffect(chosen, day, onlyIdeas) {
       val index = shown.indexOfFirst { it.stop.id == chosen }
       if (index >= 0) row.animateScrollToItem(index) else if (chosen == null) row.scrollToItem(0)
     }
-    Top(plan, places, day, onBack) {
+    Top(plan, places, day, onlyIdeas, onBack) { to, ideas ->
       chosen = null
-      day = it
+      day = to
+      onlyIdeas = ideas
     }
-    Bottom(plan, shown, lost, day, chosen, row, { sheet = it }) {
+    Bottom(plan, shown, lost, places.lostIdeas.takeIf { onlyIdeas }.orEmpty(), day, chosen, row, { sheet = it }) {
       chosen = it.stop.id
       look(listOf(it))
     }
@@ -443,8 +459,9 @@ private fun BoxScope.Top(
   plan: TripPlan,
   places: TripPlaces,
   day: LocalDate?,
+  onlyIdeas: Boolean,
   onBack: () -> Unit,
-  onDay: (LocalDate?) -> Unit,
+  onDay: (day: LocalDate?, onlyIdeas: Boolean) -> Unit,
 ) {
   val formats = LocalFormats.current
   val colors = Tupa.colors
@@ -466,17 +483,22 @@ private fun BoxScope.Top(
     val scroll = rememberScrollState()
     val density = LocalDensity.current
     LaunchedEffect(day) {
-      val index = plan.days.indexOfFirst { it.day == day } + 1
+      val index = plan.days.indexOfFirst { it.day == day } + if (plan.ideas.isEmpty()) 1 else 2
       // The chosen day comes to the middle.
       scroll.animateScrollTo(with(density) { (index * 48 - 100).coerceAtLeast(0).dp.roundToPx() })
     }
     Row(panel.clip(CircleShape).horizontalScroll(scroll).padding(4.dp)) {
-      Choice(day == null, false, formats.t("trip.allDays"), { onDay(null) }) {
+      Choice(day == null && !onlyIdeas, false, formats.t("trip.allDays"), { onDay(null, false) }) {
         Text(formats.t("trip.allDays"), Modifier.padding(horizontal = 8.dp), style = tupaText(15, 600))
+      }
+      if (plan.ideas.isNotEmpty()) {
+        Choice(onlyIdeas, false, formats.t("trip.ideas"), { onDay(null, true) }) {
+          Text(formats.t("trip.ideas"), Modifier.padding(horizontal = 8.dp), style = tupaText(15, 600))
+        }
       }
       for (date in plan.days) {
         val empty = places.placed.none { it.stop.day == date.day }
-        Choice(day == date.day, empty, formats.days.long(date.day), { onDay(date.day) }) {
+        Choice(day == date.day, empty, formats.days.long(date.day), { onDay(date.day, false) }) {
           Text(formats.days.weekday(date.day), style = tupaText(12, 600), softWrap = false)
           Text("${date.day.dayOfMonth}", style = tupaText(17, 700, digits = true))
         }
@@ -520,6 +542,7 @@ private fun BoxScope.Bottom(
   plan: TripPlan,
   shown: List<Placed>,
   lost: List<Stop>,
+  lostIdeas: List<Idea>,
   day: LocalDate?,
   chosen: String?,
   row: LazyListState,
@@ -543,10 +566,27 @@ private fun BoxScope.Bottom(
       itemsIndexed(shown, key = { _, it -> it.stop.id }) { _, place ->
         PlaceCard(plan, place, day == null, chosen == place.stop.id) {
           // The first press shows where it is, the next one opens it.
-          if (chosen == place.stop.id) onSheet(TripSheet.View(place.stop.id)) else onChoose(place)
+          when {
+            chosen != place.stop.id -> onChoose(place)
+            !place.isIdea -> onSheet(TripSheet.View(place.stop.id))
+            !plan.trip.readOnly -> onSheet(TripSheet.EditIdea(place.stop.id))
+          }
         }
       }
-      if (lost.isNotEmpty()) item(key = "lost") { LostCard(plan, lost, onSheet) }
+      if (lost.isNotEmpty()) {
+        item(key = "lost") {
+          LostCard("trip.unplaced", plan.trip.readOnly, lost.map { it.id to it.title }) {
+            onSheet(if (plan.trip.readOnly) TripSheet.View(it) else TripSheet.EditStop(it))
+          }
+        }
+      }
+      if (lostIdeas.isNotEmpty()) {
+        item(key = "lostIdeas") {
+          LostCard("trip.unplacedIdeas", plan.trip.readOnly, lostIdeas.map { it.id to it.name }) {
+            if (!plan.trip.readOnly) onSheet(TripSheet.EditIdea(it))
+          }
+        }
+      }
     }
     val credit = buildAnnotatedString {
       withLink(LinkAnnotation.Url("https://openfreemap.org")) { append("OpenFreeMap") }
@@ -601,7 +641,12 @@ private fun PlaceCard(
         else formats.days.clock(stop.start.clock(stop.timeZone))
       Text(stop.title, style = tupaText(16, 600))
       Text(
-        if (saysDay) formats.days.short(stop.day) + " · " + time else time,
+        when {
+          place.isIdea -> stop.notes?.lineSequence()?.first() ?: formats.t("trip.ideas")
+          saysDay -> formats.days.short(stop.day) + " · " + time
+          else -> time
+        },
+        maxLines = if (place.isIdea) 1 else Int.MAX_VALUE,
         style = tupaText(14, color = Tupa.colors.muted, digits = true),
       )
     }
@@ -618,32 +663,36 @@ private fun PlaceCard(
 }
 
 @Composable
-private fun LostCard(plan: TripPlan, lost: List<Stop>, onSheet: (TripSheet) -> Unit) {
+private fun LostCard(
+  title: String,
+  readOnly: Boolean,
+  /** The id and the name of each. */
+  lost: List<Pair<String, String>>,
+  onOpen: (String) -> Unit,
+) {
   val t = LocalFormats.current.t
   Column(
     Modifier.floats().width(304.dp).padding(vertical = 16.dp),
     Arrangement.spacedBy(4.dp),
   ) {
     val side = Modifier.padding(horizontal = 16.dp)
-    Text(t("trip.unplaced", "count" to lost.size), side, style = tupaText(16, 600))
-    if (!plan.trip.readOnly) {
+    Text(t(title, "count" to lost.size), side, style = tupaText(16, 600))
+    if (!readOnly) {
       Text(t("trip.unplacedBody"), side, style = tupaText(14, color = Tupa.colors.muted))
     }
     Row(
       Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()).then(side),
       Arrangement.spacedBy(8.dp),
     ) {
-      for (stop in lost) {
+      for ((id, name) in lost) {
         Box(
-          Modifier.pressable {
-              onSheet(if (plan.trip.readOnly) TripSheet.View(stop.id) else TripSheet.EditStop(stop.id))
-            }
+          Modifier.pressable { onOpen(id) }
             .background(Tupa.colors.field, CircleShape)
             .heightIn(min = 44.dp)
             .padding(horizontal = 15.dp),
           Alignment.Center,
         ) {
-          Text(stop.title, style = tupaText(15, 600), softWrap = false)
+          Text(name, style = tupaText(15, 600), softWrap = false)
         }
       }
     }

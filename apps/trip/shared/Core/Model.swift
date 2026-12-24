@@ -266,6 +266,18 @@ public struct Stop: Hashable, Sendable, Identifiable {
     day = start.day(in: zone)
     endDay = end?.day(in: endTimeZone)
   }
+
+  /// An idea as a plan without its time, for what only asks where it is, such as directions.
+  public init(_ idea: Idea, at latitude: Double, _ longitude: Double) {
+    (record, title, kind, notes) = (idea.record, idea.name, idea.kind, idea.notes)
+    (start, end, anytime, endDay) = (Date(timeIntervalSince1970: 0), nil, true, nil)
+    (timeZone, endTimeZone) = (.gmt, .gmt)
+    place = idea.planned?.place
+    var details = StopDetails()
+    (details.address, details.latitude, details.longitude) = (idea.address, latitude, longitude)
+    self.details = details
+    day = "1970-01-01"
+  }
 }
 
 extension Stop {
