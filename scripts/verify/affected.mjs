@@ -74,7 +74,7 @@ const RULES = [
     (app) => ({ web: [app], android: [app], ios: [app] }),
   ],
   // The public demo is a server for all of them.
-  [/^apps\/demo\//, { web: 'apps' }],
+  [/^apps\/demo\/|^scripts\/demo-libraries\.mjs$/, { web: 'apps' }],
   // The website and the demo count with it.
   [/^apps\/counts\/src\/client\.ts$/, { web: 'all' }],
   // The site for developers lists them.
