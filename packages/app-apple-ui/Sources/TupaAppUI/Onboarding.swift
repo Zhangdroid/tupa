@@ -142,9 +142,12 @@
           .overlay { examples }
         Ground().padding(.bottom, 24)
         VStack(alignment: .leading, spacing: 24) {
-          // The tallest page sets the height, so the picture and the buttons stay in place.
+          // The tallest page sets the height, so the picture and the buttons stay in place. With very
+          // large text that height would push the button off the screen, with nothing to show for it.
           ZStack(alignment: .topLeading) {
-            ForEach(pages.indices, id: \.self) { page in
+            ForEach(
+              pages.indices.filter { !typeSize.isAccessibilitySize || $0 == index }, id: \.self
+            ) { page in
               words(pages[page], at: CGFloat(page)).accessibilityHidden(page != index)
             }
           }

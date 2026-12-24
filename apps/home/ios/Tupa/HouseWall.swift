@@ -20,6 +20,8 @@ struct HouseWall: View {
   @State private var open: Window?
   @State private var devices: [AccountDevice] = []
   @State private var people: [ServerPerson]?
+  /// Which answers have come, or will not come because the server is away.
+  @State private var asked: Set<Window> = []
 
   private var isAdmin: Bool { account.user?.admin == true }
   private var windows: [Window] {
@@ -37,7 +39,7 @@ struct HouseWall: View {
             open = window
           } label: {
             SettingRow(
-              Text(t("house.\(window.rawValue)")), detail: Text(detail(window, assistants)),
+              Text(t("house.\(window.rawValue)")), detail: detail(window, assistants).map { Text($0) },
               icon: icon(window)
             ) {
               TupaIconView(.right).frame(width: 20, height: 20).foregroundStyle(.muted)
@@ -52,8 +54,14 @@ struct HouseWall: View {
       .accessibilityElement(children: .contain)
       .accessibilityLabel(t("house.title"))
     }
-    .task { if let all = try? await account.devices() { devices = all } }
-    .task { if isAdmin { people = try? await account.people() } }
+    .task {
+      if let all = try? await account.devices() { devices = all }
+      asked.insert(.devices)
+    }
+    .task {
+      if isAdmin { people = try? await account.people() }
+      asked.insert(.people)
+    }
     .task { if isAdmin { await watch.look() } }
     .sheet(item: $open) { window in
       switch window {
@@ -81,7 +89,8 @@ struct HouseWall: View {
           button(window) { WallWindow(.scene(icon(window).rawValue), tall: tall) }
         }
       }
-      .padding(.top, 18).padding(.horizontal, 18)
+      // Some stone below the windows too, so that nobody in them is cut off.
+      .padding(.top, 18).padding(.horizontal, 18).padding(.bottom, 12)
       .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
     // A band that ends just beyond the edges of the sheet, so only its upper edge crumbles.
@@ -130,12 +139,13 @@ struct HouseWall: View {
     }
   }
 
-  /// A space keeps the line until it is known.
-  private func detail(_ window: Window, _ assistants: [Assistant]) -> String {
+  /// A space keeps the line until it is known. Without an answer there is no line, only the name.
+  private func detail(_ window: Window, _ assistants: [Assistant]) -> String? {
+    let unknown = asked.contains(window) ? nil : " "
     switch window {
-    case .person: return ""
+    case .person: return nil
     case .devices:
-      return devices.isEmpty ? " " : t("house.signedIn", ["count": devices.count])
+      return devices.isEmpty ? unknown : t("house.signedIn", ["count": devices.count])
     case .assistants:
       if library.overview == nil { return " " }
       return assistants.isEmpty
@@ -146,7 +156,7 @@ struct HouseWall: View {
       return status.problems.isEmpty
         ? t("house.left", ["room": words.bytes(status.room)]) : t("house.problem")
     case .people:
-      guard let people else { return " " }
+      guard let people else { return unknown }
       return people.count > 1 ? words.count(people.count - 1) : t("house.onlyYou")
     }
   }
