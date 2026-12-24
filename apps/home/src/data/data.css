@@ -190,6 +190,10 @@
 .thd-place h2 {
   overflow-wrap: anywhere;
 }
+.thd-meaning {
+  margin: 0 0 6px;
+  color: var(--t-muted);
+}
 .thd-arrive {
   animation: thd-arrive 0.3s ease-out;
 }

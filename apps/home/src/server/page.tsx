@@ -122,8 +122,14 @@ const Details = ({
             </div>
           ))}
           {(issue === 'account_low' || issue === 'disk_low') && (
-            <Link to="/data" className="ths-link">
+            <Link to="/data" search={{ by: 'size' }} className="ths-link">
               {text.openData}
+              <Icon name="right" />
+            </Link>
+          )}
+          {!issue && account.used > 0 && (
+            <Link to="/data" search={{ by: 'size' }} className="ths-link">
+              {words.text.largest}
               <Icon name="right" />
             </Link>
           )}

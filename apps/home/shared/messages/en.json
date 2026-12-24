@@ -83,7 +83,10 @@
     "clear": "Clear",
     "kind": "Kind",
     "moved": "{name} is under {kind} now",
-    "notMoved": "Could not change the kind. Try again."
+    "notMoved": "Could not change the kind. Try again.",
+    "renamed": "{old} is called {name} now",
+    "notRenamed": "Could not change the name. Try again.",
+    "share": "Share"
   },
   "who": {
     "title": "Who can open it",
@@ -425,6 +428,7 @@
     "openIn": "Open in {app}",
     "versions": "{count}",
     "close": "Close",
-    "undo": "Undo"
+    "undo": "Undo",
+    "largest": "Largest files"
   }
 }

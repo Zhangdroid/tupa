@@ -83,7 +83,10 @@
     "clear": "清除",
     "kind": "種類",
     "moved": "「{name}」已歸到{kind}",
-    "notMoved": "無法更改種類，請再試一次。"
+    "notMoved": "無法更改種類，請再試一次。",
+    "renamed": "{old} 改名為 {name}",
+    "notRenamed": "無法改名，請再試一次。",
+    "share": "分享"
   },
   "who": {
     "title": "誰能打開",
@@ -425,6 +428,7 @@
     "openIn": "在 {app} 裡打開",
     "versions": "{count} 個",
     "close": "關閉",
-    "undo": "復原"
+    "undo": "復原",
+    "largest": "最佔空間的檔案"
   }
 }

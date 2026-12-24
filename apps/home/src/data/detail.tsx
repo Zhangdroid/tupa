@@ -8,6 +8,7 @@ import {
   type IconName,
   Menu,
   Segmented,
+  TextField,
   toast,
 } from '@tupa/controls';
 import type { AssistantState } from '@tupa/schemas/assistant';
@@ -209,6 +210,8 @@ export interface DetailProps {
   onDelete: (() => void) | undefined;
   /** Missing for what is not a file of its own. */
   onRefile?: ((type: FileType) => void) | undefined;
+  /** Missing for what has its name from its app. Says whether it worked. */
+  onRename?: ((title: string) => Promise<boolean>) | undefined;
   /** It is in the bin, so nobody opens it now. */
   isDeleted?: boolean;
   words: Words;
@@ -237,6 +240,36 @@ export const Detail = (props: DetailProps) => {
   );
 };
 
+/** The name of a file, which counts as soon as someone leaves the field or presses Enter. */
+const Name = ({
+  name,
+  onRename,
+  words: { text },
+}: {
+  name: string;
+  onRename: (title: string) => Promise<boolean>;
+  words: Words;
+}) => {
+  const [value, setValue] = useState(name);
+  const save = async () => {
+    const title = value.trim();
+    if (title === name) return;
+    if (!title || !(await onRename(title))) setValue(name);
+  };
+  return (
+    <TextField
+      label={text.nameOf}
+      value={value}
+      maxLength={200}
+      onChange={(event) => setValue(event.currentTarget.value)}
+      onBlur={() => void save()}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') event.currentTarget.blur();
+      }}
+    />
+  );
+};
+
 const Readable = ({
   item,
   zone,
@@ -247,6 +280,7 @@ const Readable = ({
   onEnded,
   onDelete,
   onRefile,
+  onRename,
   isDeleted,
   words,
 }: DetailProps) => {
@@ -260,6 +294,10 @@ const Readable = ({
   const currency = facts.find(({ path }) => path.at(-1) === 'currency')?.value;
   const mime = record.payload.mime;
   const canOpen = !isPhoto && typeof mime === 'string' && opensInBrowser(mime);
+  // Chrome on Linux has no sheet to share with, and Firefox has none for files.
+  const shareType = typeof mime === 'string' ? mime : isPhoto ? 'image/jpeg' : '';
+  const canShare =
+    has && navigator.canShare?.({ files: [new File([], name, { type: shareType })] });
   const open = async () => {
     // Opened before the wait, because a browser blocks a window that comes later.
     const page = window.open('', '_blank');
@@ -321,6 +359,23 @@ const Readable = ({
             >
               {text.saveFile}
             </AsyncButton>
+            {canShare && (
+              <AsyncButton
+                action={async () => {
+                  const { data, type = shareType } = file ?? (await load());
+                  const files = [new File([data], fileName(name, type), { type })];
+                  // The person may close the sheet of the system again, which is no failure.
+                  await navigator.share({ files }).catch((error: unknown) => {
+                    if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
+                  });
+                }}
+                busy={text.loading}
+                done={text.share}
+                onError={() => setProblem(true)}
+              >
+                {text.share}
+              </AsyncButton>
+            )}
           </div>
           {problem && (
             <p className="th-hint" role="alert">
@@ -329,6 +384,7 @@ const Readable = ({
           )}
         </div>
       )}
+      {onRename && <Name key={name} name={name} onRename={onRename} words={words} />}
       {onRefile && (
         <div className="thd-kind">
           <span>{text.kindOf}</span>

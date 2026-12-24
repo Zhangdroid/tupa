@@ -83,7 +83,10 @@
     "clear": "Effacer",
     "kind": "Type",
     "moved": "{name} est maintenant dans {kind}",
-    "notMoved": "Impossible de changer le type. Réessayez."
+    "notMoved": "Impossible de changer le type. Réessayez.",
+    "renamed": "{old} s’appelle maintenant {name}",
+    "notRenamed": "Impossible de changer le nom. Réessayez.",
+    "share": "Partager"
   },
   "who": {
     "title": "Qui peut l’ouvrir",
@@ -425,6 +428,7 @@
     "openIn": "Ouvrir dans {app}",
     "versions": "{count}",
     "close": "Fermer",
-    "undo": "Annuler"
+    "undo": "Annuler",
+    "largest": "Fichiers les plus lourds"
   }
 }

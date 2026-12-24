@@ -78,6 +78,18 @@ it('lists a trip as one thing, and everything inside it on request', async () =>
   ]);
   expect(await ids({ within: [{ zoneId: note.zoneId, ids: [note.id] }] })).toEqual([note.id]);
   expect(await ids({ q: 'UMBRELLA' })).toEqual([note.id]);
+  // The order of the words does not matter, but all of them do.
+  const { title } = note.payload as { title: string };
+  expect(await ids({ q: `umbrella ${title}` })).toEqual([note.id]);
+  expect(await ids({ q: 'umbrella elephant' })).toEqual([]);
+  const january = { from: '2026-01-01T00:00:00Z', to: '2026-02-01T00:00:00Z' };
+  expect(await ids({ q: 'january', also: { during: [january] } })).toEqual([pdf.id, note.id]);
+  expect(await ids({ q: 'january', also: { during: [january], types: ['tupa.note'] } })).toEqual([
+    note.id,
+  ]);
+  expect(await ids({ q: 'x', also: { during: [january], q: 'umbrella' } })).toEqual([note.id]);
+  // Words alone are no reason to find everything.
+  expect(await ids({ q: 'elephant', also: {} })).toEqual([]);
   expect(await ids({ shared: true })).toEqual([]);
   await client.share(trip.id, 'Mia');
   expect(await ids({ shared: true })).toEqual([header.id]);
@@ -101,6 +113,26 @@ it('pages through ties without losing or repeating a record', async () => {
     after = page.next;
   } while (after);
   expect(seen).toEqual(['4', '3', '2', '1', '0']);
+});
+
+it('lists what takes the most room first, page by page', async () => {
+  const { client, pdf } = await filled();
+  client.credentials.zoneId = pdf.zoneId;
+  for (const size of [3, 5, 5]) {
+    const data = crypto.getRandomValues(new Uint8Array(size + file.length));
+    const assetId = await hash(data);
+    await client.upload(assetId, data.buffer);
+    await client.create('tupa.file', { title: `${size}`, assetId });
+  }
+  const seen: unknown[] = [];
+  let after: Awaited<ReturnType<typeof client.inventoryRecords>>['next'] | undefined;
+  do {
+    const query = { view: 'entries', by: 'size', limit: 1 } as const;
+    const page = await client.inventoryRecords({ ...query, ...(after ? { after } : {}) });
+    seen.push(...page.items.map(({ record }) => record.payload.title));
+    after = page.next;
+  } while (after);
+  expect(seen).toEqual(['5', '5', '3', 'Booking.pdf']);
 });
 
 it('answers only the owner, and only about their own zones', async () => {

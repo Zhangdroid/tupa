@@ -5,6 +5,7 @@ import {
   inventoryQuery,
   type Inventory,
   type InventoryPage,
+  type InventoryQuery,
   type InventoryZone,
 } from '@tupa/schemas/inventory';
 import { thumbnailLimit } from '@tupa/schemas/thumbnails';
@@ -40,6 +41,43 @@ const deletedAt = `strftime('%Y-%m-%dT%H:%M:%fZ',CAST(substr(r.stamp,1,13) AS IN
 // one server-wide sequence per write, indexed by (zone, op).
 const deletionOrder = '(SELECT seq FROM changes WHERE zone=r.zone AND op=r.op)';
 
+const sizeOf = `(SELECT b.size FROM blobs b
+  WHERE b.zone=r.zone AND b.hash=json_extract(r.doc,'$.payload.assetId'))`;
+
+type Condition = { where: string; params: Arg[] };
+/** Every word is somewhere in the record. */
+const says = (q: string): Condition => ({
+  where: "NOT EXISTS(SELECT 1 FROM json_each(?) w WHERE instr(r.search,w.value)=0)",
+  params: [JSON.stringify([...new Set(normalize(q).split(/\s+/).filter(Boolean))])],
+});
+const fits = ({ types, during, q }: NonNullable<InventoryQuery['also']>): Condition | undefined => {
+  const all: Condition[] = [];
+  if (types)
+    all.push({
+      where: 'r.type IN (SELECT value FROM json_each(?))',
+      params: [JSON.stringify(types)],
+    });
+  if (during)
+    all.push({
+      where: `EXISTS(SELECT 1 FROM json_each(?) d WHERE r.occurred>=json_extract(d.value,'$.from')
+        AND r.occurred<json_extract(d.value,'$.to'))`,
+      params: [
+        JSON.stringify(
+          during.map(({ from, to }) => ({
+            from: new Date(from).toISOString(),
+            to: new Date(to).toISOString(),
+          })),
+        ),
+      ],
+    });
+  if (!all.length) return;
+  if (q) all.push(says(q));
+  return {
+    where: `(${all.map(({ where }) => where).join(' AND ')})`,
+    params: all.flatMap(({ params }) => params),
+  };
+};
+
 // Someone can still open the zone, or accept an invitation to it.
 const readable = "g.expires>? AND c.expires>? AND (c.state='active' OR c.redeem_by>?)";
 const liveLink = `i.expires>? AND i.joined<${peoplePerLink}`;
@@ -48,13 +86,14 @@ const liveLink = `i.expires>? AND i.joined<${peoplePerLink}`;
 export function inventoryRoutes(me: CloudApp, platform: Platform) {
   const { db } = platform;
 
-  /** One page. `time` is what it is sorted by. */
+  /** One page. `time` is what it says for each, and `order` what it is sorted by. */
   async function list(
     where: readonly string[],
     params: readonly Arg[],
     time: string,
     limit: number,
     tie = 'r.id',
+    order = time,
   ): Promise<InventoryPage> {
     // Order the narrow rows first, and read the documents of one page only.
     const rows = await db.all<{
@@ -64,15 +103,15 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
       thumbnail: number;
     }>(
       `WITH page AS MATERIALIZED (
-         SELECT r.rowid AS row,${time} AS at_time,${tie} AS tie,r.zone AS zone
+         SELECT r.rowid AS row,${time} AS at_time,${order} AS rank,${tie} AS tie,r.zone AS zone
          FROM zones z JOIN records r ON r.zone=z.id
-         WHERE ${where.join(' AND ')} ORDER BY at_time DESC,tie DESC,r.zone DESC LIMIT ?
+         WHERE ${where.join(' AND ')} ORDER BY rank DESC,tie DESC,r.zone DESC LIMIT ?
        )
        SELECT r.doc,page.at_time AS occurred,b.size AS bytes,
          EXISTS(SELECT 1 FROM thumbnails t WHERE t.zone=b.zone AND t.hash=b.hash) AS thumbnail
        FROM page JOIN records r ON r.rowid=page.row
        LEFT JOIN blobs b ON b.zone=r.zone AND b.hash=json_extract(r.doc,'$.payload.assetId')
-       ORDER BY page.at_time DESC,page.tie DESC,page.zone DESC`,
+       ORDER BY page.rank DESC,page.tie DESC,page.zone DESC`,
       ...params,
       limit + 1,
     );
@@ -87,7 +126,12 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
       items,
       next:
         rows.length > limit && last
-          ? { occurred: last.occurred, id: last.record.id, zoneId: last.record.zoneId }
+          ? {
+              occurred: last.occurred,
+              id: last.record.id,
+              zoneId: last.record.zoneId,
+              ...(order === sizeOf && { bytes: last.bytes! }),
+            }
           : null,
     };
   }
@@ -158,9 +202,8 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
 
   me.post('/data/records', async (c) => {
     const p = c.get('principal');
-    const { view, types, within, shared, thumbnail, q, after, limit } = inventoryQuery.parse(
-      await json(c),
-    );
+    const { view, types, within, shared, thumbnail, q, also, by, after, limit } =
+      inventoryQuery.parse(await json(c));
     const where = ['z.space=?', 'r.deleted=0', `NOT ${binned}`];
     const params: Arg[] = [p.space];
     const add = (condition: string, ...values: Arg[]) => {
@@ -200,9 +243,27 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
           AND NOT EXISTS(SELECT 1 FROM thumbnails t WHERE t.zone=b.zone AND t.hash=b.hash))`,
         thumbnailLimit,
       );
-    if (q) add('instr(r.search,?)>0', normalize(q));
-    if (after) add('(r.occurred,r.id,r.zone)<(?,?,?)', after.occurred, after.id, after.zoneId);
-    const page = await list(where, params, 'r.occurred', limit);
+    if (q) {
+      const [direct, meant] = [says(q), also && fits(also)];
+      if (meant) add(`(${direct.where} OR ${meant.where})`, ...direct.params, ...meant.params);
+      else add(direct.where, ...direct.params);
+    }
+    if (by === 'size') {
+      add(`${sizeOf} IS NOT NULL`);
+      if (after) {
+        requireThat(after.bytes !== undefined);
+        add(`(${sizeOf},r.id,r.zone)<(?,?,?)`, after.bytes, after.id, after.zoneId);
+      }
+    } else if (after)
+      add('(r.occurred,r.id,r.zone)<(?,?,?)', after.occurred, after.id, after.zoneId);
+    const page = await list(
+      where,
+      params,
+      'r.occurred',
+      limit,
+      'r.id',
+      by === 'size' ? sizeOf : 'r.occurred',
+    );
     await recheckPrincipal(platform, p);
     return c.json(page);
   });
