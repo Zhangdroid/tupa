@@ -27,6 +27,15 @@ name: Give a trip a photo of your own
       - tapOn:
           text: Photo taken on .*
           label: Take the newest one
+# All photos together have a name too, made of the names of each.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: Photo, ((?!Photo, ).)*
+          index: 0
+          label: Take the newest one
 - tapOn:
     text: Save
     label: Save it

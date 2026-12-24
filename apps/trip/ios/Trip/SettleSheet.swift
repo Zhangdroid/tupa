@@ -76,13 +76,21 @@ struct SettleSheet: View {
   }
 }
 
-private func row(_ label: String, @ViewBuilder _ value: () -> some View) -> some View {
+/// A name and its value. Where the value is typed, a tap anywhere in the row starts that, and the name
+/// is read once, with the field.
+private func row(
+  _ label: String, typing: FocusState<Bool>.Binding? = nil, @ViewBuilder _ value: () -> some View
+) -> some View {
   HStack(spacing: 12) {
-    Text(label)
+    Text(label).accessibilityHidden(typing != nil)
     Spacer(minLength: 8)
     value()
   }
   .frame(minHeight: 56)
+  .contentShape(.rect)
+  .gesture(
+    TapGesture().onEnded { typing?.wrappedValue = true },
+    including: typing == nil ? .subviews : .all)
 }
 
 /// What one unit is worth. Typing takes the place of the rate that was found.
@@ -110,7 +118,7 @@ private struct RateRow: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      row(t("settle.rate", ["from": from, "to": to])) {
+      row(t("settle.rate", ["from": from, "to": to]), typing: $typing) {
         TextField("", text: $text, prompt: Text(verbatim: "0").foregroundStyle(Color.muted))
           .accessibilityLabel(t("settle.rate", ["from": from, "to": to]))
           .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
@@ -154,6 +162,7 @@ private struct Converter: View {
   @State private var from: String
   @State private var to: String
   @State private var text = ""
+  @FocusState private var typing: Bool
 
   init(plan: TripPlan) {
     self.plan = plan
@@ -171,10 +180,11 @@ private struct Converter: View {
     VStack(alignment: .leading, spacing: 12) {
       Text(t("settle.convert")).font(tupaFont(18, .semibold)).accessibilityAddTraits(.isHeader)
       VStack(spacing: 0) {
-        row(t("settle.amount")) {
+        row(t("settle.amount"), typing: $typing) {
           TextField("", text: $text, prompt: Text(verbatim: example).foregroundStyle(Color.muted))
             .accessibilityLabel(t("settle.amount"))
             .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
+            .focused($typing)
           CurrencyMenu(selection: $from, likely: [plan.details.currency])
         }
         Rectangle().fill(.line).frame(height: 1)

@@ -22,6 +22,19 @@ name: Add things by writing, by speaking or by hand, in one sheet
     label: The form opens below the line
 - scrollUntilVisible:
     element: Notes
+# On the iPhone the keyboard still covers the notes, and Maestro does not notice.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: 50%,60%
+          end: 50%,25%
+          duration: 800
+      - swipe:
+          start: 50%,60%
+          end: 50%,25%
+          duration: 800
 - tapOn:
     text: Notes
     label: Go on to the notes. The day and the time have moved into their fields
