@@ -3,7 +3,9 @@ import { expect, test } from 'vite-plus/test';
 import { tripAhead } from './glance';
 
 const trip = (title: string, tripV1: object, deleted = false) =>
-  ({ header: { type: 'tupa.trip', deleted, payload: { title, tripV1 } } }) as InventoryZone;
+  ({
+    header: { type: 'tupa.trip', deleted, payload: { title, tripV1 } },
+  }) as unknown as InventoryZone;
 const ahead = (...zones: InventoryZone[]) => tripAhead(zones, () => '2027-04-06');
 
 test('the trip that a person is on comes before the next one', () => {
