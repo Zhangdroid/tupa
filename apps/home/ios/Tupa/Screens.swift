@@ -53,12 +53,29 @@ import TupaUI
   private(set) var status: ServerStatus?
   /// It did not answer the last time.
   private(set) var isAway = false
+  /// What broke lately, in the apps or in the server.
+  private(set) var problems: [Problem] = []
   private let server: DataServer
   init(_ server: DataServer) { self.server = server }
 
   func look() async {
-    do { (status, isAway) = (try await server.status(), false) } catch {
+    // A server that is older than this list has none.
+    async let found = try? server.problems()
+    do {
+      let now = try await server.status()
+      (status, isAway, problems) = (now, false, await found ?? [])
+    } catch {
       if !Task.isCancelled { (status, isAway) = (nil, true) }
+    }
+  }
+
+  func forget(_ problem: Problem) async {
+    do {
+      try await server.forget(problem)
+      problems.removeAll { $0.id == problem.id }
+    } catch {
+      // The page then says what is there, or that nobody answers.
+      await look()
     }
   }
 }

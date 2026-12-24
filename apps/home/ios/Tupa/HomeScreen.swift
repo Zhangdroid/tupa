@@ -68,6 +68,7 @@ struct HomeScreen: View {
       }
       // The card of the uploads says it already.
       if uploads.waiting == 0 || uploads.stopped != .offline { SyncNote(t) }
+      ProblemsLine()
     }
   }
 

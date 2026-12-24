@@ -540,6 +540,61 @@ struct ServerTests {
   }
 }
 
+struct ProblemTests {
+  static func problem(_ report: String) throws -> Problem {
+    let json = """
+      {"id": "\(String(repeating: "a", count: 32))", "firstAt": 1798000000000,
+       "lastAt": 1798100000000, "count": 3, "report": \(report)}
+      """
+    return try JSONDecoder().decode(Problem.self, from: Data(json.utf8))
+  }
+
+  /// The same words as `problemText` in `packages/schemas/src/problems.ts`.
+  @Test func saysExactlyWhatWouldBeSent() throws {
+    let crash = try Self.problem(
+      """
+      {"app": "trip", "platform": "ios", "version": "2.0.1", "system": "iOS 26.1", "kind": "crash",
+       "name": "SIGSEGV", "message": null, "frames": ["Trip+0x1a2b3c"], "build": "AB-12"}
+      """)
+    #expect(
+      crash.text == """
+        trip (ios) stopped by itself
+        SIGSEGV
+
+          Trip+0x1a2b3c
+
+        Version: 2.0.1
+        System: iOS 26.1
+        Build: AB-12
+        Times: 3, from 2026-12-23 to 2026-12-24
+        """)
+    let address = crash.address.absoluteString
+    #expect(address.contains("Trip%2B0x1a2b3c") && !address.contains("+"))
+    let sent = URLComponents(url: crash.address, resolvingAgainstBaseURL: false)?.queryItems
+    #expect(sent?.last?.value == "```\n\(crash.text)\n```")
+  }
+
+  @Test func namesTheAppAndThePlace() throws {
+    let words = Words(try messages(language: "en"), locale: Locale(identifier: "en_US"))
+    let web = try Self.problem(
+      """
+      {"app": "home", "platform": "web", "version": "1", "system": "Chrome 143, Mac",
+       "kind": "from_a_newer_server", "name": "TypeError", "message": "is not a function",
+       "frames": []}
+      """)
+    #expect(words.title(web) == "Tupa had an error")
+    #expect(words.detail(web).hasPrefix("Browser · last ") && words.detail(web).hasSuffix(" · 3×"))
+    #expect(web.text.contains("TypeError: is not a function\n\nVersion: 1"))
+    let server = try Self.problem(
+      """
+      {"app": "server", "platform": "server", "version": "1", "system": "Node 24", "kind": "error",
+       "name": "Error", "message": null, "frames": []}
+      """)
+    #expect(words.title(server) == "The server had an error")
+    #expect(words.detail(server).hasPrefix("last "))
+  }
+}
+
 @Test func listsWhatEachAssistantCanOpen() {
   let known: JSON = [
     "apps": [

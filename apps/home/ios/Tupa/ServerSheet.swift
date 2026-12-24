@@ -12,6 +12,24 @@ struct ServerSheet: View {
   @State private var looking = false
 
   var body: some View {
+    ScrollViewReader { page in
+      scroll.onChange(of: watch.problems) { before, now in
+        // The report that stood open was taller than a phone, so what is left would lie above.
+        guard now.count < before.count else { return }
+        withAnimation(TupaTokens.Motion.morph) {
+          page.scrollTo(now.isEmpty ? Part.top : .problems, anchor: .top)
+        }
+      }
+    }
+    .scrolls(below: SheetTitle(t("house.server"), close: t("common.close")))
+    .font(tupaFont(17)).foregroundStyle(.ink).tint(.ink)
+    .glassSheet()
+    .animation(TupaTokens.Motion.morph, value: watch.isAway)
+    .animation(TupaTokens.Motion.morph, value: watch.problems)
+    .task { await watch.look() }
+  }
+
+  private var scroll: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         if let status = watch.status {
@@ -28,12 +46,8 @@ struct ServerSheet: View {
       }
       .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, TupaTokens.Space.lg)
       .frame(maxWidth: 640).frame(maxWidth: .infinity)
+      .id(Part.top)
     }
-    .scrolls(below: SheetTitle(t("house.server"), close: t("common.close")))
-    .font(tupaFont(17)).foregroundStyle(.ink).tint(.ink)
-    .glassSheet()
-    .animation(TupaTokens.Motion.morph, value: watch.isAway)
-    .task { await watch.look() }
   }
 
   private var again: some View {
@@ -51,6 +65,9 @@ struct ServerSheet: View {
   }
 }
 
+/// Where the page can go by itself.
+private enum Part { case top, problems }
+
 private struct HeapArch: View {
   let real: Double
   let shown: Double
@@ -67,6 +84,7 @@ private struct HeapArch: View {
 private struct Details<Again: View>: View {
   let status: ServerStatus
   let again: Again
+  @Environment(ServerWatch.self) private var watch
   @Environment(\.words) private var words
   @State private var photos = 0.0
   @State private var grains = 0
@@ -84,7 +102,8 @@ private struct Details<Again: View>: View {
       real: status.share(), shown: status.share(adding: added * photo), isLit: !isAway
     ) { grains = $0 }
     if !isAway { trial(added, of: most).padding(.horizontal, 12).padding(.top, 22) }
-    services.padding(.top, 28)
+    ProblemsCard().padding(.top, 28).id(Part.problems)
+    services.padding(.top, watch.problems.isEmpty ? 28 : 14)
     numbers.padding(.top, 14)
   }
 
@@ -101,7 +120,9 @@ private struct Details<Again: View>: View {
       if isAway {
         Headline(t("server.issues.files_unavailable.title"), size: 34)
       } else {
-        let line = first.map { t("server.issues.\($0.rawValue).title") } ?? t("server.fine")
+        let line =
+          first.map { t("server.issues.\($0.rawValue).title") }
+          ?? t(watch.problems.isEmpty ? "server.fine" : "server.problems.line")
         Text(t("server.left", ["status": line]))
           .font(tupaFont(20, .bold, relativeTo: .title3))
           .fixedSize(horizontal: false, vertical: true)

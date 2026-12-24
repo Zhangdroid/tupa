@@ -1,6 +1,6 @@
 # Find out what went wrong
 
-When an app or the server breaks, a short report goes to your own server and nowhere else. The home page then says **Something went wrong lately** in its last line. A tap opens the list, the latest first, where the same fault is one line with a number. Only the administrator sees it.
+When an app or the server breaks, a short report goes to your own server and nowhere else. The home page then says **Something went wrong lately** in its last line. A tap opens the list, the latest first, where the same fault is one line with a number. Only the administrator sees it. The Tupa app for iPhone says it below the headline and shows the same list on the page of the server.
 
 ## What a report holds
 
