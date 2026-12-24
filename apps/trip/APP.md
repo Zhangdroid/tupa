@@ -69,6 +69,13 @@ If the plan before ends later than one would have to leave, a time to leave woul
 - **Chosen:** C. It looks through plans, ideas, expenses and the list, also in notes and booking numbers, and shows the line that has the words. What is opened from there lies on top, so the finds are still there after.
 - **Ten times more:** a trip of three months works the same, two words narrow it down.
 
+### Ideas on the map
+
+- **Someone wants to** know which of the saved ideas is near what is planned for a day.
+- **Ways:** (A) Say the distance under each idea in the list, which needs a place to measure from. (B) Show all ideas like plans, and the way through the day is lost among them. (C) Small light bulbs in the background, and a choice “Ideas” beside the days that shows only them.
+- **Chosen:** C. A bulb that is pressed has its card beside those of the day, with the way there. Ideas are not counted on the small map of the trip page, which shows the plan.
+- **Ten times more:** ideas close together share one sign, as plans do.
+
 ### Two plans at the same time
 
 - **Someone wants to** notice that a new plan runs into another one.

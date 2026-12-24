@@ -254,16 +254,28 @@
       {
         "kind": "activity",
         "name": "Pasear por el Camino de la Filosofía",
-        "notes": "Hacia el sur desde Ginkaku-ji"
+        "notes": "Hacia el sur desde Ginkaku-ji",
+        "location": {
+          "lat": 35.0265,
+          "lng": 135.7954
+        }
       },
       {
         "kind": "meal",
-        "name": "Té en Ippodo"
+        "name": "Té en Ippodo",
+        "location": {
+          "lat": 35.0171,
+          "lng": 135.7677
+        }
       },
       {
         "kind": "activity",
         "name": "Santuario Kifune",
-        "notes": "Mejor con los faroles encendidos"
+        "notes": "Mejor con los faroles encendidos",
+        "location": {
+          "lat": 35.1217,
+          "lng": 135.7628
+        }
       },
       {
         "kind": "activity",
@@ -582,12 +594,20 @@
       {
         "kind": "activity",
         "name": "Atardecer en el Cabo da Roca",
-        "notes": "El punto más occidental del continente"
+        "notes": "El punto más occidental del continente",
+        "location": {
+          "lat": 38.7804,
+          "lng": -9.4989
+        }
       },
       {
         "kind": "meal",
         "name": "Pastéis de Belém",
-        "notes": "Comerlos calientes, con canela"
+        "notes": "Comerlos calientes, con canela",
+        "location": {
+          "lat": 38.6975,
+          "lng": -9.2032
+        }
       },
       {
         "kind": "activity",
@@ -595,7 +615,11 @@
       },
       {
         "kind": "activity",
-        "name": "LX Factory en domingo"
+        "name": "LX Factory en domingo",
+        "location": {
+          "lat": 38.7031,
+          "lng": -9.1786
+        }
       }
     ],
     "tasks": [
@@ -686,7 +710,11 @@
       {
         "kind": "activity",
         "name": "Jardín Majorelle",
-        "notes": "Reservar antes por internet"
+        "notes": "Reservar antes por internet",
+        "location": {
+          "lat": 31.6417,
+          "lng": -8.0033
+        }
       },
       {
         "kind": "stay",
@@ -694,7 +722,11 @@
       },
       {
         "kind": "meal",
-        "name": "Tajín en Yamaa el Fna"
+        "name": "Tajín en Yamaa el Fna",
+        "location": {
+          "lat": 31.6258,
+          "lng": -7.9891
+        }
       },
       {
         "kind": "activity",
@@ -897,7 +929,11 @@
       {
         "kind": "activity",
         "name": "Ver ballenas en Húsavík",
-        "notes": "La próxima vez"
+        "notes": "La próxima vez",
+        "location": {
+          "lat": 66.0449,
+          "lng": -17.3389
+        }
       }
     ],
     "tasks": [

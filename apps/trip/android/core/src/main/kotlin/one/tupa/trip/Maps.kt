@@ -1,6 +1,7 @@
 package one.tupa.trip
 
 import java.net.URLEncoder
+import java.time.Instant
 import java.time.LocalDate
 import one.tupa.world.Area
 import one.tupa.world.Point
@@ -68,6 +69,10 @@ val Stop.unplaced: Unplaced?
     if (details.point != null || kind in setOf(StopKind.Flight, StopKind.Train, StopKind.Transport)) null
     else Unplaced(place ?: title, details.address, loose = place == null)
 
+/** The same for an idea, which may be anything, such as "Try a public bath". */
+val Idea.unplaced: Unplaced?
+  get() = if (point != null) null else Unplaced(planned?.place ?: name, address, loose = planned?.place == null)
+
 /** Where the trip goes, for looking things up near it. */
 val Trip.areas: List<Area>
   get() = destinations.map { area(it) }
@@ -82,8 +87,12 @@ fun Trip.area(place: TripDestination) =
     pointOf(place.latitude, place.longitude),
   )
 
-/** A plan and where it is, by its own position or the one that was found for its name. */
-data class Placed(val stop: Stop, val point: Point)
+/** A plan or an idea and where it is, by its own position or the one that was found for its name. */
+data class Placed(val stop: Stop, val point: Point, val isIdea: Boolean = false) {
+  /** Null for an idea, which has none yet. */
+  val day: LocalDate?
+    get() = stop.day.takeUnless { isIdea }
+}
 
 /** What a map of a trip can show. */
 data class TripPlaces(
@@ -92,6 +101,8 @@ data class TripPlaces(
   val lost: List<Stop>,
   /** Where the trip goes, for a map without any plans. */
   val center: Point?,
+  val ideas: List<Placed> = emptyList(),
+  val lostIdeas: List<Idea> = emptyList(),
 ) {
   /** The way through each day. Lines from one day to the next would only cross them. */
   fun ways(day: LocalDate? = null): List<List<Point>> =
@@ -104,6 +115,22 @@ data class TripPlaces(
       .map { way -> way.map { it.point } }
 }
 
+/** An idea as a plan without its time, for what only asks where it is, such as directions. */
+private fun Idea.at(point: Point, trip: Trip) =
+  Stop(
+    record,
+    name,
+    kind,
+    Instant.EPOCH,
+    null,
+    trip.timeZone,
+    trip.timeZone,
+    planned?.place,
+    notes,
+    StopDetails(address = address, latitude = point.latitude, longitude = point.longitude),
+    anytime = true,
+  )
+
 /** [isDemo] looks nothing up, so what has no position is lost at once. */
 fun TripPlan.places(known: Spots.Known, isDemo: Boolean): TripPlaces {
   val areas = trip.areas
@@ -115,5 +142,14 @@ fun TripPlan.places(known: Spots.Known, isDemo: Boolean): TripPlaces {
     if (point != null) placed += Placed(stop, point)
     else if (one != null && (isDemo || known.isLost(one, areas))) lost += stop
   }
-  return TripPlaces(placed, lost, areas.firstNotNullOfOrNull(known::point))
+  val thoughts = mutableListOf<Placed>()
+  val lostIdeas = mutableListOf<Idea>()
+  for (idea in ideas) {
+    val one = idea.unplaced
+    val point = idea.point ?: one?.let { known.point(it, areas) }
+    if (point != null) thoughts += Placed(idea.at(point, trip), point, isIdea = true)
+    else if (one != null && (isDemo || known.isLost(one, areas))) lostIdeas += idea
+  }
+  val center = areas.firstNotNullOfOrNull(known::point)
+  return TripPlaces(placed, lost, center, thoughts, lostIdeas)
 }

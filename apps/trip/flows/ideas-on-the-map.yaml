@@ -1,0 +1,31 @@
+appId: one.tupa.trip
+name: See which idea is near the plans of a day
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- scrollUntilVisible:
+    element: Map of the trip
+    label: Go to the map
+- tapOn:
+    text: Map of the trip
+    label: Open it
+- tapOn:
+    text: Ideas
+    label: See what has no day yet
+- assertVisible:
+    text: Head south from Ginkaku-ji
+    label: The path of the philosophers is there, with what was noted
+- tapOn:
+    text: .*Philosopher’s Path.*
+    label: See where it is
+- tapOn:
+    text: .*Philosopher’s Path.*
+    label: Open it to give it a day
+- assertVisible:
+    text: Edit idea
+    label: One more tap gives it a day

@@ -254,16 +254,28 @@
       {
         "kind": "activity",
         "name": "Walk the Philosopher’s Path",
-        "notes": "Head south from Ginkaku-ji"
+        "notes": "Head south from Ginkaku-ji",
+        "location": {
+          "lat": 35.0265,
+          "lng": 135.7954
+        }
       },
       {
         "kind": "meal",
-        "name": "Tea at Ippodo"
+        "name": "Tea at Ippodo",
+        "location": {
+          "lat": 35.0171,
+          "lng": 135.7677
+        }
       },
       {
         "kind": "activity",
         "name": "Kifune Shrine",
-        "notes": "Best once the lanterns are lit"
+        "notes": "Best once the lanterns are lit",
+        "location": {
+          "lat": 35.1217,
+          "lng": 135.7628
+        }
       },
       {
         "kind": "activity",
@@ -582,12 +594,20 @@
       {
         "kind": "activity",
         "name": "Sunset at Cabo da Roca",
-        "notes": "The westernmost point of the continent"
+        "notes": "The westernmost point of the continent",
+        "location": {
+          "lat": 38.7804,
+          "lng": -9.4989
+        }
       },
       {
         "kind": "meal",
         "name": "Pastéis de Belém",
-        "notes": "Eat them warm, with cinnamon"
+        "notes": "Eat them warm, with cinnamon",
+        "location": {
+          "lat": 38.6975,
+          "lng": -9.2032
+        }
       },
       {
         "kind": "activity",
@@ -595,7 +615,11 @@
       },
       {
         "kind": "activity",
-        "name": "LX Factory on Sunday"
+        "name": "LX Factory on Sunday",
+        "location": {
+          "lat": 38.7031,
+          "lng": -9.1786
+        }
       }
     ],
     "tasks": [
@@ -686,7 +710,11 @@
       {
         "kind": "activity",
         "name": "Majorelle Garden",
-        "notes": "Book online in advance"
+        "notes": "Book online in advance",
+        "location": {
+          "lat": 31.6417,
+          "lng": -8.0033
+        }
       },
       {
         "kind": "stay",
@@ -694,7 +722,11 @@
       },
       {
         "kind": "meal",
-        "name": "Tagine on Jemaa el-Fnaa"
+        "name": "Tagine on Jemaa el-Fnaa",
+        "location": {
+          "lat": 31.6258,
+          "lng": -7.9891
+        }
       },
       {
         "kind": "activity",
@@ -897,7 +929,11 @@
       {
         "kind": "activity",
         "name": "Whale watching in Húsavík",
-        "notes": "Next time"
+        "notes": "Next time",
+        "location": {
+          "lat": 66.0449,
+          "lng": -17.3389
+        }
       }
     ],
     "tasks": [

@@ -104,6 +104,7 @@
     "map": "旅の地図",
     "allDays": "全日程",
     "unplaced": "{count, plural, other {地図にない予定が # 件}}",
+    "unplacedIdeas": "{count, plural, other {まだ地図にないアイデアが#件}}",
     "unplacedBody": "場所を選ぶと、ここに表示されます。",
     "timeLeft": "残り{duration}",
     "startsIn": "{duration}後",
