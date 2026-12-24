@@ -2485,7 +2485,7 @@ input.task-words {
   gap: 8px;
   margin-top: 22px;
 }
-.stop-links a {
+:is(.stop-links, .stop-moves) > :is(a, button) {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -2496,7 +2496,17 @@ input.task-words {
   font-size: 15px;
   font-weight: 600;
 }
-.stop-links svg {
+/* The days below the button that asks for them. They reach both edges of the sheet. */
+.stop-moves {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 14px;
+}
+.stop-moves .idea-days {
+  justify-self: stretch;
+}
+:is(.stop-links, .stop-moves) svg {
   width: 20px;
   height: 20px;
 }

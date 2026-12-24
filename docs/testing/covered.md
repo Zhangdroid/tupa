@@ -15,6 +15,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | See when to leave for the next place, and how long the walk takes     | walk-there             |
 | Add a plan or an expense in one line, by hand or both                 | add-in-one-sheet       |
 | A model finds in a line what the rules miss                           | read-by-a-model        |
+| Move a plan to another day without its form                           | another-day            |
 | Find a trip on a long home page                                       | find-a-trip            |
 | Say it instead, on a browser that has to get ready first              | say-it                 |
 | Speak another language than the one of the app                        | say-in-chinese         |

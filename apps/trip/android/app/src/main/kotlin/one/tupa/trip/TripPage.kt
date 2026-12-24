@@ -946,6 +946,8 @@ fun StopSheet(
   onEdit: (() -> Unit)?,
   /** Opens what it cost, or adds that. */
   onCost: (() -> Unit)?,
+  /** To another day, or to the ideas when there is none. */
+  onMove: ((LocalDate?) -> Unit)?,
   onClosed: () -> Unit,
 ) {
   val formats = LocalFormats.current
@@ -1025,6 +1027,15 @@ fun StopSheet(
             else -> "stop.addCost"
           }
         QuietButton(t(label), Modifier.fillMaxWidth(), onClick = onCost)
+      }
+      if (onMove != null) {
+        var moving by remember { mutableStateOf(false) }
+        if (moving) {
+          Days(plan, Instant.now(), t("stop.move"), except = stop.day, onSchedule = onMove)
+          QuietButton(t("stop.toIdeas"), Modifier.fillMaxWidth()) { onMove(null) }
+        } else {
+          QuietButton(t("stop.move"), Modifier.fillMaxWidth()) { moving = true }
+        }
       }
     }
   }

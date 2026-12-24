@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { useFormats } from '../app/format';
 import { KindIcon } from '../app/kinds';
 import { saveStop } from '../core/actions';
-import { today } from '../core/time';
+import { DayChoice, daysToChoose } from '../plan/day-choice';
 import { kindOf, type IdeaRecord, type TripView } from '../core/model';
 import { SightText, useIdeaSight, useNear } from '../plan/sight';
 
@@ -92,12 +92,7 @@ function Idea({
       toast(t('common.saveFailed'));
     }
   };
-  // A day that is over takes no more plans.
-  const days = trip.readOnly
-    ? []
-    : trip.phase.kind === 'now'
-      ? trip.days.filter(({ day }) => day >= today(trip.timeZone))
-      : trip.days;
+  const days = daysToChoose(trip);
   const [head, near] = useNear<HTMLButtonElement>();
   const sight = useIdeaSight(idea, trip.destinations[0], near);
   const [shown, setShown] = useState(false);
@@ -137,23 +132,7 @@ function Idea({
       </button>
       {open && days.length > 0 && <p className="idea-when">{t('ideas.schedule')}</p>}
       {open && days.length > 0 && (
-        <div className="idea-days" role="group" aria-label={t('ideas.day')}>
-          {days.map(({ day, stops }) => (
-            <button
-              key={day}
-              type="button"
-              aria-label={`${formats.longDay(day)}, ${
-                stops.length ? t('ideas.others', { count: stops.length }) : t('ideas.openDay')
-              }`}
-              onClick={(event) => void plan(day, event.currentTarget)}
-            >
-              <small>{formats.weekday(day)}</small>
-              <b className="t-num">{Number(day.slice(8))}</b>
-              {/* A dot for each plan, so an open day can be seen. */}
-              <i aria-hidden="true">{'·'.repeat(Math.min(stops.length, 4))}</i>
-            </button>
-          ))}
-        </div>
+        <DayChoice days={days} onChoose={(day, button) => void plan(day, button)} />
       )}
       {open && sight && (
         <div className="sight">
