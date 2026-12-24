@@ -6,13 +6,21 @@ import TupaMap
 import TupaTokens
 import TupaUI
 
-/// A plan and where it is, by its own position or the one that was found for its name.
+/// The choice beside the days that shows what has no day yet.
+private let ideasOnly: Day = "ideas"
+
+/// A plan or an idea and where it is, by its own position or the one that was found for its name.
 private struct Placed: Identifiable, Hashable {
   let stop: Stop
+  var isIdea = false
   let latitude: Double
   let longitude: Double
   var id: String { stop.id }
   var point: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
+  /// Where it is among the choices above the map.
+  var day: Day { isIdea ? ideasOnly : stop.day }
+  /// An idea stays in the background until someone wants to see the ideas.
+  func isShown(on day: Day?) -> Bool { day == nil ? !isIdea : self.day == day }
 }
 
 /// What a map of this trip can show.
@@ -20,9 +28,10 @@ private struct Placed: Identifiable, Hashable {
   var placed: [Placed] = []
   /// Plans whose place nobody knows. Those that are still looked for are in neither list.
   var lost: [Stop] = []
+  var lostIdeas: [Idea] = []
   var center: CLLocationCoordinate2D?
 
-  init(_ plan: TripPlan, isDemo: Bool) {
+  init(_ plan: TripPlan, isDemo: Bool, ideas: Bool = false) {
     for stop in plan.days.flatMap(\.stops) {
       if let latitude = stop.details.latitude, let longitude = stop.details.longitude,
         CLLocationCoordinate2DIsValid(.init(latitude: latitude, longitude: longitude))
@@ -38,6 +47,25 @@ private struct Placed: Identifiable, Hashable {
         }
       }
     }
+    for idea in ideas ? plan.ideas : [] {
+      func add(_ latitude: Double, _ longitude: Double) {
+        placed.append(
+          Placed(
+            stop: Stop(idea, at: latitude, longitude), isIdea: true, latitude: latitude,
+            longitude: longitude))
+      }
+      if let latitude = idea.latitude, let longitude = idea.longitude {
+        if CLLocationCoordinate2DIsValid(.init(latitude: latitude, longitude: longitude)) {
+          add(latitude, longitude)
+        }
+      } else if let one = Unplaced(idea) {
+        switch Spots.shared.answer(one, near: plan.destinations) {
+        case .at(let point): add(point.latitude, point.longitude)
+        case .nowhere: lostIdeas.append(idea)
+        case nil: if isDemo { lostIdeas.append(idea) }
+        }
+      }
+    }
     center = plan.destinations.lazy.compactMap { Positions.shared.point(of: $0) }.first
       .map { .init(latitude: $0.latitude, longitude: $0.longitude) }
   }
@@ -46,9 +74,12 @@ private struct Placed: Identifiable, Hashable {
 /// Looks for the plans that have only a name, one after another.
 private struct Looks: ViewModifier {
   let plan: TripPlan
+  var ideas = false
   @Environment(Session.self) private var session
   func body(content: Content) -> some View {
-    let missing = plan.days.flatMap(\.stops).compactMap(Unplaced.init)
+    let missing =
+      plan.days.flatMap(\.stops).compactMap { Unplaced($0) }
+      + (ideas ? plan.ideas.compactMap { Unplaced($0) } : [])
     content.task(id: missing) {
       guard !session.isDemo else { return }
       while !Task.isCancelled {
@@ -167,7 +198,7 @@ private func close(_ places: [Placed]) -> [Placed] {
 
 /// The way through each day. Lines from one day to the next would only cross them.
 private func ways(_ places: [Placed]) -> [[Placed]] {
-  Dictionary(grouping: close(places), by: \.stop.day).sorted { $0.key < $1.key }.map(\.value)
+  Dictionary(grouping: close(places.filter { !$0.isIdea }), by: \.day).sorted { $0.key < $1.key }.map(\.value)
     .filter { $0.count > 1 }
 }
 
@@ -215,7 +246,7 @@ private struct Spot: Identifiable {
     }
   }
   private static func rank(_ place: Placed, _ chosen: String?, _ day: Day?) -> Int {
-    place.id == chosen ? 0 : day == nil || place.stop.day == day ? 1 : 2
+    place.id == chosen ? 0 : place.isShown(on: day) ? 1 : 2
   }
 }
 
@@ -317,7 +348,9 @@ private struct MapSign: View {
     VStack(spacing: 3) {
       Group {
         if spot.places.count == 1 || chosen {
-          TupaIconView(spot.places[0].stop.kind.icon).frame(width: 19, height: 19)
+          let first = spot.places[0]
+          // Among the plans of a day an idea has to look like something else.
+          TupaIconView(first.isIdea && spot.quiet ? .idea : first.stop.kind.icon).frame(width: 19, height: 19)
         } else {
           Text(String(spot.places.count)).font(tupaFont(15, .bold, relativeTo: .footnote))
             .monospacedDigit()
@@ -357,8 +390,9 @@ private struct WholeMap: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    let places = Places(plan, isDemo: session.isDemo)
-    let shown = places.placed.filter { day == nil || $0.stop.day == day }
+    let places = Places(plan, isDemo: session.isDemo, ideas: true)
+    // An idea that was pressed has its card beside those of the day.
+    let shown = places.placed.filter { $0.isShown(on: day) || $0.isIdea && $0.id == chosen }
     let lost = places.lost.filter { day == nil || $0.day == day }
     ZStack(alignment: .topLeading) {
       Rectangle().fill(.mapPaper)
@@ -401,12 +435,14 @@ private struct WholeMap: View {
     }
     .ignoresSafeArea()
     .overlay(alignment: .top) { top(places.placed) }
-    .overlay(alignment: .bottom) { bottom(shown, lost) }
-    .modifier(Looks(plan: plan))
+    .overlay(alignment: .bottom) {
+      bottom(shown, lost, day == ideasOnly ? places.lostIdeas : [])
+    }
+    .modifier(Looks(plan: plan, ideas: true))
     .modifier(Forms(overMap: true))
     .onAppear {
       if case .now = plan.phase, let today = plan.openingDay(),
-        places.placed.contains(where: { $0.stop.day == today })
+        places.placed.contains(where: { $0.day == today })
       {
         day = today
         // Someone who opens it on the way wants the next place, not the first one of the morning.
@@ -415,7 +451,7 @@ private struct WholeMap: View {
           (next, chosen, row) = (stop.id, stop.id, stop.id)
         }
       }
-      look(at: places.placed.filter { day == nil || $0.stop.day == day }, or: places.center)
+      look(at: places.placed.filter { $0.isShown(on: day) }, or: places.center)
     }
     .onChange(of: places.placed) {
       arrange(places.placed)
@@ -476,7 +512,7 @@ private struct WholeMap: View {
     }
   }
   private func choose(_ place: Placed) {
-    if day != nil, place.stop.day != day { day = place.stop.day }
+    if day != nil, !place.isIdea, place.day != day { day = place.day }
     chosen = place.id
     withAnimation(reduceMotion ? nil : .smooth(duration: 0.4)) { row = place.id }
   }
@@ -495,8 +531,11 @@ private struct WholeMap: View {
           ScrollView(.horizontal) {
             HStack(spacing: 0) {
               choice(nil, empty: false) { Text(t("trip.allDays")).padding(.horizontal, 8) }
+              if !plan.ideas.isEmpty {
+                choice(ideasOnly, empty: false) { Text(t("trip.ideas")).padding(.horizontal, 8) }
+              }
               ForEach(plan.days) { item in
-                choice(item.day, empty: !placed.contains { $0.stop.day == item.day }) {
+                choice(item.day, empty: !placed.contains { $0.day == item.day }) {
                   VStack(spacing: 0) {
                     Text(formats.weekday(item.day)).font(tupaFont(12, relativeTo: .caption2))
                     Text(String(Int(item.day.suffix(2)) ?? 0)).font(tupaFont(17, .bold))
@@ -540,12 +579,23 @@ private struct WholeMap: View {
     .accessibilityAddTraits(on ? .isSelected : [])
   }
 
-  private func bottom(_ shown: [Placed], _ lost: [Stop]) -> some View {
+  private func bottom(_ shown: [Placed], _ lost: [Stop], _ ideas: [Idea]) -> some View
+  {
     VStack(spacing: 8) {
       ScrollView(.horizontal) {
         HStack(alignment: .bottom, spacing: 10) {
           ForEach(shown) { card($0) }
-          if !lost.isEmpty { missing(lost) }
+          if !lost.isEmpty {
+            missing(t("trip.unplaced", ["count": lost.count]), lost, \.title) { stop in
+              router.form =
+                plan.readOnly ? .view(plan, stop) : .stop(plan, day: stop.day, stop: stop)
+            }
+          }
+          if !ideas.isEmpty {
+            missing(t("trip.unplacedIdeas", ["count": ideas.count]), ideas, \.name) { idea in
+              if !plan.readOnly { router.form = .stop(plan, idea: idea) }
+            }
+          }
         }
         .scrollTargetLayout()
         .padding(.vertical, 12)
@@ -568,11 +618,16 @@ private struct WholeMap: View {
   /// The first press shows where it is, the next one opens it.
   private func card(_ place: Placed) -> some View {
     let stop = place.stop
+    let hint = stop.notes?.split(separator: "\n").first.map(String.init) ?? t("trip.ideas")
     let time = stop.anytime ? t("trip.anytime") : formats.clock(stop.start.clock(in: stop.timeZone))
     return HStack(spacing: 6) {
       Button {
         if chosen == place.id {
-          router.form = .view(plan, stop)
+          if !place.isIdea {
+            router.form = .view(plan, stop)
+          } else if !plan.readOnly, let idea = plan.ideas.first(where: { $0.id == place.id }) {
+            router.form = .stop(plan, idea: idea)
+          }
           return
         }
         choose(place)
@@ -582,7 +637,10 @@ private struct WholeMap: View {
           StopMark(stop: stop)
           VStack(alignment: .leading, spacing: 1) {
             Text(stop.title).font(tupaFont(16, .semibold)).multilineTextAlignment(.leading)
-            Text(day == nil ? formats.day(stop.day) + " · " + time : time)
+            Text(
+              place.isIdea ? hint : day == nil ? formats.day(stop.day) + " · " + time : time
+            )
+            .lineLimit(place.isIdea ? 1 : nil)
               .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -603,21 +661,22 @@ private struct WholeMap: View {
     .animation(.easeOut(duration: 0.2), value: chosen)
   }
 
-  private func missing(_ lost: [Stop]) -> some View {
+  private func missing<One: Identifiable>(
+    _ title: String, _ lost: [One], _ name: KeyPath<One, String>, open: @escaping (One) -> Void
+  ) -> some View {
     VStack(alignment: .leading, spacing: 4) {
-      Text(t("trip.unplaced", ["count": lost.count])).font(tupaFont(16, .semibold))
+      Text(title).font(tupaFont(16, .semibold))
       if !plan.readOnly {
         Text(t("trip.unplacedBody")).font(tupaFont(14, relativeTo: .footnote))
           .foregroundStyle(.muted)
       }
       ScrollView(.horizontal) {
         HStack(spacing: 8) {
-          ForEach(lost) { stop in
+          ForEach(lost) { one in
             Button {
-              router.form =
-                plan.readOnly ? .view(plan, stop) : .stop(plan, day: stop.day, stop: stop)
+              open(one)
             } label: {
-              Text(stop.title).font(tupaFont(15, .semibold)).padding(.horizontal, 15)
+              Text(one[keyPath: name]).font(tupaFont(15, .semibold)).padding(.horizontal, 15)
                 .frame(minHeight: 44).background(.field, in: .capsule)
             }
             .buttonStyle(PressButton())

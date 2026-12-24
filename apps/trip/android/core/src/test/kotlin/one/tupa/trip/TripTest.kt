@@ -496,6 +496,13 @@ class TripTest {
     assertEquals(emptyList(), still.ways(day.plusDays(1)))
     // Samples look nothing up, and a train lies between places.
     assertEquals(listOf("Slow morning"), plan.places(Spots.Known(), isDemo = true).lost.map { it.title })
+    // Ideas stand beside the plans, on no way.
+    store.saveStop(trip, StopInput("Tea house", StopKind.Meal, details = at(35.15)))
+    store.saveStop(trip, StopInput("Try a public bath", StopKind.Activity))
+    val more = plan.places(Spots.Known(), isDemo = true)
+    assertEquals(listOf("Tea house"), more.ideas.map { it.stop.title })
+    assertEquals(listOf("Try a public bath"), more.lostIdeas.map { it.name })
+    assertEquals(3 to listOf(2), more.placed.size to more.ways().map { it.size })
   }
 
   @Test

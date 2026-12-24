@@ -6,8 +6,9 @@ export const mapLinks = ({ payload }: StopRecord, near: string | undefined) =>
   linksTo({ title: payload.title, ...payload.itineraryV1 }, near);
 
 export function linksTo(
-  spot: Partial<Pick<ItineraryDetails, 'place' | 'address' | 'latitude' | 'longitude'>> & {
+  spot: Pick<ItineraryDetails, 'place' | 'latitude' | 'longitude'> & {
     title: string;
+    address?: string | undefined;
   },
   near: string | undefined,
 ) {
