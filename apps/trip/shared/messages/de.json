@@ -397,6 +397,12 @@
     "to": "In",
     "noRate": "Für diese beiden gibt es gerade keinen Kurs."
   },
+  "find": {
+    "title": "In dieser Reise suchen",
+    "label": "Name, Ort, Buchungsnummer",
+    "clear": "Leeren",
+    "none": "Nichts in dieser Reise enthält diese Wörter."
+  },
   "add": {
     "fromIdeas": "Aus deinen Ideen",
     "title": "Zur Reise hinzufügen",

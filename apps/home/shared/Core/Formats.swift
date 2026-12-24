@@ -85,6 +85,14 @@ extension DataServer {
     return next
   }
 
+  /// Gives a file another name.
+  public func rename(_ record: Record, to title: String) async throws {
+    let change: Payload = [
+      "id": .string(record.id), "op": .string(uuid7()), "patch": .object(["title": .string(title)]),
+    ]
+    try await create(change, zone: record.zoneId)
+  }
+
   /// One record as the server has it now.
   public func record(_ id: String, zone: String) async throws -> Record {
     let data = try await send("records/" + id, "GET", zone, nil)

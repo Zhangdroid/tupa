@@ -1,0 +1,23 @@
+appId: one.tupa.trip
+name: Find a booking without knowing its day
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Find in this trip
+    label: Look for something in it
+- inputText: k7qx
+- assertVisible:
+    text: K7QX2M
+    label: The booking number is enough. It belongs to the flight
+- tapOn:
+    text: .*Osaka Kansai.*
+    label: Open the flight
+- assertVisible:
+    text: Seat 21A
+    label: Everything about it is there

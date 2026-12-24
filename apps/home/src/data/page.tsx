@@ -38,6 +38,8 @@ import { appScopes, openKinds, openThings, reachOf, readersOf, type Reader } fro
 import { useStep } from './step';
 import { Thumb } from './thumb';
 import { type List, type Overview, useList, useOverview, useSteady } from './use-data';
+import { meaningOf } from './meaning';
+import englishMessages from '../../shared/messages/en.json';
 import { useWords, type Words } from './words';
 import { useMessages } from '../messages';
 import { useUploads } from '../uploads';
@@ -53,6 +55,10 @@ export interface Filter {
   inside?: string | undefined;
   /** Show what was deleted instead. */
   bin?: true | undefined;
+  /** The words in the search. */
+  q?: string | undefined;
+  /** Show the files that take the most room, the largest first. */
+  by?: 'size' | undefined;
 }
 
 const noApps: never[] = [];
@@ -143,9 +149,11 @@ export const DataPage = ({
   // What was just added is counted a moment later. Nothing moves under a finger until the list closes.
   if (!isMoreOpen && row !== next) setRow(next);
   const more = { isOpen: isMoreOpen, onOpen: setMoreOpen };
+  // Who comes to throw things away needs the list, not the wall.
+  const isPlain = filter.bin || filter.by === 'size' || undefined;
   return (
     <main className="thd" data-page>
-      <section className="thd-top" data-plain={filter.bin}>
+      <section className="thd-top" data-plain={isPlain}>
         <header className="thd-head">
           <Headline as="h1" of={text.title} lit />
           <Grow>
@@ -177,7 +185,7 @@ export const DataPage = ({
             </div>
           )}
         </header>
-        {!filter.bin &&
+        {!isPlain &&
           (overview && !isEmpty ? (
             <Kinds
               row={row}
@@ -189,7 +197,7 @@ export const DataPage = ({
           ) : (
             <Waiting isEmpty={isEmpty} />
           ))}
-        {!filter.bin && <Ground />}
+        {!isPlain && <Ground />}
       </section>
       <UploadPanel
         words={words}
@@ -636,18 +644,30 @@ const Shelf = ({
 }) => {
   const { text } = words;
   const { account } = useAccount();
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useSearch(filter, onFilter);
   const q = useDeferredValue(search.trim());
+  const isBySize = filter.by === 'size';
+  const { kind: nameOfKind, language } = words;
+  const meaning = useMemo(() => {
+    if (!q) return undefined;
+    const named = kindsIn(shown).map((kind) => ({
+      names: [nameOfKind(kind), english[kind.id as keyof typeof english] ?? ''].filter(Boolean),
+      types: kind.types,
+    }));
+    return meaningOf(q, named, language);
+  }, [language, nameOfKind, q, shown]);
   const zones = useMemo(() => new Map(inventory.zones.map((zone) => [zone.id, zone])), [inventory]);
   const who = filter.who ?? 'all';
   // Whoever looks for words also means what is inside a trip.
-  const view = kind || place || q ? 'entries' : 'things';
+  const view = kind || place || q || isBySize ? 'entries' : 'things';
   const query = useMemo((): InventoryQuery => {
     const within = who === 'apps' ? appScopes(shown, doors, view) : undefined;
     return {
       view,
       ...(kind ? { types: kind.types } : {}),
       ...(q ? { q } : {}),
+      ...(meaning ? { also: meaning.also } : {}),
+      ...(isBySize ? { by: 'size' as const } : {}),
       ...(who === 'people' ? { shared: true as const } : {}),
       ...(within
         ? { within: place && !within[0]?.zoneId && within.length ? [{ zoneId: place.id }] : within }
@@ -655,15 +675,16 @@ const Shelf = ({
           ? { within: [{ zoneId: place.id }] }
           : {}),
     };
-  }, [doors, kind, place, q, shown, view, who]);
+  }, [doors, isBySize, kind, meaning, place, q, shown, view, who]);
   const { list, failed, more, retry } = useList(query, version);
 
-  // The sheet keeps its content while it closes.
-  const [open, setOpen] = useState<InventoryItem>();
-  const [isOpen, setIsOpen] = useStep('thing');
+  const [isOpen, setIsOpen, held] = useStep('thing');
+  // The sheet keeps its content while it closes, and a reload opens it again.
+  const [chosen, setOpen] = useState(held as InventoryItem | undefined);
+  const open = list?.items.find(({ record }) => record.id === chosen?.record.id) ?? chosen;
   const openItem = (item: InventoryItem) => {
     setOpen(item);
-    setIsOpen(true);
+    setIsOpen(true, item);
   };
   const readersFor = ({ record }: InventoryItem) => {
     const zone = zones.get(record.zoneId);
@@ -709,8 +730,30 @@ const Shelf = ({
     onChange();
   };
 
+  const rename = async ({ record }: InventoryItem, title: string) => {
+    const { client } = account!;
+    const old = words.title(record);
+    try {
+      await client.update(record.id, { title });
+      const onUndo = () =>
+        void client.update(record.id, { title: old }).then(onChange, () => toast(text.notRenamed));
+      toast(text.renamed(old, title), { onUndo });
+      onChange();
+      return true;
+    } catch {
+      toast(text.notRenamed);
+      return false;
+    }
+  };
+
   return (
     <>
+      {isBySize && (
+        <div className="thd-place">
+          <h2 className="t-heading">{text.largest}</h2>
+          <Button onClick={() => onFilter({ who: filter.who })}>{text.leave}</Button>
+        </div>
+      )}
       {place && (
         <div className="thd-place">
           <h2 className="t-heading">{text.insideOf(nameOf(place, words))}</h2>
@@ -727,6 +770,11 @@ const Shelf = ({
         onSearch={setSearch}
         words={words}
       />
+      {meaning && (
+        <p className="thd-meaning" role="status">
+          {meaning.says.join(' · ')}
+        </p>
+      )}
       <Grow>
         {list ? (
           <section
@@ -797,12 +845,46 @@ const Shelf = ({
                 ? (type) => void change(open, type)
                 : undefined
             }
+            onRename={
+              canDelete && zone.personal && isFile(open.record)
+                ? (title) => rename(open, title)
+                : undefined
+            }
             words={words}
           />
         )}
       </Sheet>
     </>
   );
+};
+
+const { kind: english } = englishMessages;
+
+/**
+ * The words in the search, also in the address, so that a reload and the way back find them again.
+ * They go there a moment later, because a browser allows only so many changes in a while.
+ */
+const useSearch = (filter: Filter, onFilter: (next: Filter) => void) => {
+  const kept = filter.q ?? '';
+  const [search, setSearch] = useState(kept);
+  const written = useRef(kept);
+  useEffect(() => {
+    if (kept === written.current) return;
+    written.current = kept;
+    setSearch(kept);
+  }, [kept]);
+  const write = useRef(() => {});
+  write.current = () => {
+    const q = search.trim();
+    if (q === kept) return;
+    written.current = q;
+    onFilter({ ...filter, q: q || undefined });
+  };
+  useEffect(() => {
+    const timer = setTimeout(() => write.current(), 400);
+    return () => clearTimeout(timer);
+  }, [search]);
+  return [search, setSearch] as const;
 };
 
 /** What was deleted, until it is brought back or erased. */
@@ -823,8 +905,8 @@ const Bin = ({
   const { account } = useAccount();
   const zones = useMemo(() => new Map(inventory.zones.map((zone) => [zone.id, zone])), [inventory]);
   const { list, failed, more, retry } = useList('bin', version);
-  const [open, setOpen] = useState<InventoryItem>();
-  const [isOpen, setIsOpen] = useStep('thing');
+  const [isOpen, setIsOpen, held] = useStep('thing');
+  const [open, setOpen] = useState(held as InventoryItem | undefined);
   const [busy, setBusy] = useState(false);
   const zone = open && zones.get(open.record.zoneId);
   const run = async (work: () => Promise<void>, done: string, problem: string) => {
@@ -869,7 +951,7 @@ const Bin = ({
                   readersFor={undefined}
                   onOpen={(item) => {
                     setOpen(item);
-                    setIsOpen(true);
+                    setIsOpen(true, item);
                   }}
                   words={words}
                 />

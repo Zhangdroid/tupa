@@ -25,6 +25,7 @@
 - **Someone wants to** find a dinner or a ticket, and does not know which trip it is in.
 - **Ways:** (A) Under All, look only at what stands there: files, notes, and trips by their name. The list and the search show the same, but a dinner is “not found” although it is kept. (B) Look everywhere, and say under each find which trip it is in.
 - **Chosen:** B. Without words, All still shows a trip as one thing.
+- **Plain words:** people type “photos June” and mean a kind and a time. (A) More filters, for the month and the year. (B) The search understands it, and a line above the finds says what it understood. B, because it needs no new control. The words themselves are searched too, so a wrong guess hides nothing.
 - **Ten times more:** with thousands of finds the kinds above narrow them down.
 
 ### Look at one thing and come back
@@ -32,6 +33,8 @@
 - **Someone wants to** read about one thing, then go on where they were.
 - **Ways:** (A) The way back of the browser leaves the page, and only Close closes the sheet. (B) An open thing is a step, so the way back closes it first.
 - **Chosen:** B, because phones have a gesture for it that everyone uses. A trip says what is in it and who can open it before its fields, and what only machines read stays under Original.
+- **After a reload** and after a visit to the app of a thing, the search and the open thing are still there. Before, both were gone, and people had to search again.
+- **Its name** can be changed right there for a file. What an app made gets its name in that app.
 - **Ten times more:** more apps store more fields. They stay below.
 
 ### See who can open what
@@ -40,6 +43,13 @@
 - **Ways:** (A) Look at every thing, one by one. (B) All names in the sentence. Too long from the third on. (C) A list behind the sentence, with how much each of them can open.
 - **Chosen:** C. An app, an assistant or a token can end right there, because whoever finds an unknown name wants it out at once. People keep their place under each thing, since they may share several, and their line names those.
 - **Ten times more:** the list grows, whoever opens the most stands first.
+
+### Make room
+
+- **Someone wants to** know which files fill the server.
+- **Ways:** (A) A way to sort the list, always beside the search. One more control on a full line, for something rare. (B) A list of the largest files, behind the page that says how much room is left.
+- **Chosen:** B. Whoever thinks about room is there already.
+- **Ten times more:** the largest stay first, so the first page is enough.
 
 ### Correct the kind of a file
 

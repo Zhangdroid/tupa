@@ -397,6 +397,12 @@
     "to": "Vers",
     "noRate": "Aucun taux trouvé pour ces deux devises pour l’instant."
   },
+  "find": {
+    "title": "Chercher dans ce voyage",
+    "label": "Nom, lieu, réservation",
+    "clear": "Effacer",
+    "none": "Rien dans ce voyage ne contient ces mots."
+  },
   "add": {
     "fromIdeas": "Parmi vos idées",
     "title": "Ajouter à ce voyage",

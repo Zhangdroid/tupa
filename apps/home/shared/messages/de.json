@@ -83,7 +83,10 @@
     "clear": "Leeren",
     "kind": "Art",
     "moved": "{name} ist jetzt unter {kind}",
-    "notMoved": "Die Art ließ sich nicht ändern. Versuch es noch einmal."
+    "notMoved": "Die Art ließ sich nicht ändern. Versuch es noch einmal.",
+    "renamed": "{old} heißt jetzt {name}",
+    "notRenamed": "Der Name ließ sich nicht ändern. Versuch es noch mal.",
+    "share": "Teilen"
   },
   "who": {
     "title": "Wer es öffnen kann",
@@ -425,6 +428,7 @@
     "openIn": "In {app} öffnen",
     "versions": "{count}",
     "close": "Schließen",
-    "undo": "Rückgängig"
+    "undo": "Rückgängig",
+    "largest": "Größte Dateien"
   }
 }

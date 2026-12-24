@@ -1,0 +1,52 @@
+appId: one.tupa.home
+name: Find the largest files, and give one a better name
+tags:
+  - server
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa on your own server
+- tapOn:
+    text: Your data.*
+    label: Open everything you keep
+- addMedia:
+    files:
+      - media/Song of the river.mp3
+      - media/Morning walk.jpg
+      - media/Train ticket.pdf
+    label: Have a song, a photo and a ticket at hand
+- tapOn:
+    text: Add files
+    label: Add all three
+- assertVisible:
+    text: 3 added
+    label: They are there
+- openLink:
+    link: ${SERVER}/server
+    label: See how much room is left
+- tapOn:
+    text: Largest files
+    label: Ask what takes the most
+- assertVisible:
+    text: Morning walk.*
+    label: The photo is among them
+- tapOn:
+    text: Train ticket.*
+    label: Open the ticket
+- tapOn:
+    text: Name
+    label: Go to its name
+- eraseText
+- inputText: Kyoto to Nara
+- pressKey:
+    text: Enter
+    label: Call it something better
+- assertVisible:
+    text: Train ticket.* is called Kyoto to Nara now
+    label: That is its name now
+- tapOn:
+    text: Undo
+    label: Take it back
+- assertVisible:
+    text: Train ticket.*
+    label: It has its old name

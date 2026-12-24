@@ -22,6 +22,8 @@ export async function addThings(
 ) {
   const ids = new Map<string, string>();
   const later: { ago: number; run: () => Promise<unknown> }[] = [];
+  // The dates of the examples count from today, and so does the clock while they are written.
+  ago(0);
   const list = examples(t).toSorted((a, b) => b.ago - a.ago);
   for (const { ago: days, type, payload, file, key, about, folder, then, binned } of list) {
     later.push({

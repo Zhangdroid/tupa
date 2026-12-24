@@ -83,7 +83,10 @@
     "clear": "Borrar",
     "kind": "Tipo",
     "moved": "{name} está ahora en {kind}",
-    "notMoved": "No se pudo cambiar el tipo. Inténtalo de nuevo."
+    "notMoved": "No se pudo cambiar el tipo. Inténtalo de nuevo.",
+    "renamed": "{old} ahora se llama {name}",
+    "notRenamed": "No se pudo cambiar el nombre. Inténtalo de nuevo.",
+    "share": "Compartir"
   },
   "who": {
     "title": "Quién puede abrirlo",
@@ -425,6 +428,7 @@
     "openIn": "Abrir en {app}",
     "versions": "{count}",
     "close": "Cerrar",
-    "undo": "Deshacer"
+    "undo": "Deshacer",
+    "largest": "Archivos más grandes"
   }
 }

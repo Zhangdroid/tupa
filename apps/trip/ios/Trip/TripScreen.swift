@@ -306,6 +306,14 @@ struct TripScreen: View {
       }
       .buttonStyle(.glass).buttonBorderShape(.circle)
       Spacer(minLength: 0)
+      if main {
+        Button {
+          router.form = .find(plan)
+        } label: {
+          IconLabel(t("find.title"), .search, size: 23).frame(width: 30, height: 30)
+        }
+        .buttonStyle(.glass).buttonBorderShape(.circle)
+      }
       if !plan.readOnly {
         Button {
           router.form = .trip(plan)
