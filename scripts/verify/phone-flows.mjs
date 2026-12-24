@@ -158,16 +158,24 @@ function awake(device) {
   }
 }
 
-/** What is found at the bottom of an iPhone may still lie under the row of days, which would get the tap. */
-const lift = { swipe: { start: '50%,68%', end: '50%,50%', duration: 1000 } };
+/**
+ * What is found at the bottom of an iPhone may still lie under the row of days, which would get the tap,
+ * and what is found at the top under the clock, where a tap goes back to the top. So the page moves on
+ * a little, but only if it moved at all: what was in view already would leave it.
+ */
+function reach(step) {
+  const { element, direction } = step.scrollUntilVisible;
+  const [start, end] = direction === 'UP' ? ['50%,40%', '50%,58%'] : ['50%,68%', '50%,50%'];
+  const commands = [step, { swipe: { start, end, duration: 1000 } }];
+  return { runFlow: { when: { notVisible: element }, commands } };
+}
 
 /** The simulated phones on GitHub are slow, so they get more time to scroll and less to stand still. */
 function patient(step) {
   if (Array.isArray(step))
-    return step.flatMap((one) => {
-      const down = one.scrollUntilVisible && !one.scrollUntilVisible.direction;
-      return kind === 'ios' && down ? [patient(one), lift] : [patient(one)];
-    });
+    return step.map((one) =>
+      kind === 'ios' && one.scrollUntilVisible ? reach(patient(one)) : patient(one),
+    );
   if (step === null || typeof step !== 'object') return step;
   return Object.fromEntries(
     Object.entries(step).map(([key, value]) => [

@@ -312,12 +312,17 @@
     }
 
     /// Whoever listens to the screen or steps through it needs longer to reach the button.
-    /// So does a test on a slow computer, which starts the app with `-TupaNoticeSeconds 600`.
     private static func stay(_ toast: Toasts.Toast) -> Double {
-      let wanted = UserDefaults.standard.double(forKey: "TupaNoticeSeconds")
-      if wanted > 0 { return wanted }
+      if let seconds = noticeSecondsForTests { return seconds }
       if UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning { return 60 }
       return toast.undo == nil ? 6 : 8
     }
+  }
+
+  /// A test on a slow computer starts the app with `-TupaNoticeSeconds 600`, or a notice would be gone
+  /// before it looks.
+  var noticeSecondsForTests: Double? {
+    let wanted = UserDefaults.standard.double(forKey: "TupaNoticeSeconds")
+    return wanted > 0 ? wanted : nil
   }
 #endif

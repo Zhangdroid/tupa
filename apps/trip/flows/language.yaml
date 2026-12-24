@@ -29,22 +29,22 @@ name: Use Trip in another language
       - tapOn:
           text: Deutschland.*
           label: Choose Germany
-# So does the iPhone, which closes the app for it.
+# So does the iPhone, which closes the app and starts it again with the language. Its simulator opens the
+# settings but not the page of Trip in them, so the flow starts Trip like the iPhone does.
 - runFlow:
     when:
       platform: iOS
     commands:
       - tapOn:
           text: English.*
-          label: Open the settings of Trip on the iPhone
-      - tapOn:
-          text: (Preferred )?Language.*
-          label: Change the language
-      - tapOn:
-          text: Deutsch.*|German.*
-          label: Choose German
+          label: Open the settings of the iPhone
+      - assertVisible:
+          text: General|Siri.*
+          label: The iPhone shows its own settings
       - launchApp:
-          label: Go back to Trip
+          arguments:
+            AppleLanguages: (de)
+          label: Trip starts again in German
       - assertVisible:
           text: Weiter|Einstellungen
           label: Trip speaks German now

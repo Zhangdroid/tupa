@@ -207,7 +207,7 @@
           .padding(.bottom, 10)
           .transition(.move(edge: .bottom).combined(with: .opacity))
           .task(id: told) {
-            try? await Task.sleep(for: .seconds(6))
+            try? await Task.sleep(for: .seconds(noticeSecondsForTests ?? 6))
             if !Task.isCancelled { self.problem = nil }
           }
       }

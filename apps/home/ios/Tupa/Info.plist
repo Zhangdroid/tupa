@@ -29,5 +29,8 @@
 		<string>TupaRounded.ttf</string>
 		<string>TupaRoundedLatin.ttf</string>
 	</array>
+	<!-- Without it the iPhone offers a language for the app only to people who have set several. -->
+	<key>UIPrefersShowingLanguageSettings</key>
+	<true/>
 </dict>
 </plist>
