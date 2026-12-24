@@ -12,6 +12,7 @@ import {
   type StopRecord,
   type TripView,
 } from './model';
+import { handOver, papersOf } from './papers';
 import type { WorldPhoto } from '@tupa/schemas/world';
 import { isUneven, splitShares, type Transfer } from './money';
 import type { StopDraft } from './sentence';
@@ -176,6 +177,7 @@ export async function removeTrip(store: RecordStore, trip: TripView) {
     ...trip.purchases.filter((purchase) => !purchase.locked),
     ...trip.days.flatMap(({ stops }) => stops.map((stop) => stop.record)),
     ...trip.ideas,
+    ...trip.papers,
     ...trip.tasks,
     ...trip.people.filter((person) => !needed.has(person.id)),
     trip.record,
@@ -314,7 +316,7 @@ function planned(input: StopInput, { idea, stop }: Previous): Planned | undefine
  */
 export async function saveStop(
   store: RecordStore,
-  trip: Pick<TripView, 'zoneId' | 'timeZone'>,
+  trip: Pick<TripView, 'zoneId' | 'timeZone' | 'papers'>,
   input: StopInput,
   { idea, stop }: Previous = {},
 ): Promise<{ plan?: string | undefined; idea?: string | undefined; undo: Undo }> {
@@ -345,7 +347,7 @@ export async function saveStop(
       { kind: 'create', type: 'tupa.place', payload: json(payload) },
       ...(stop ? [{ kind: 'remove' as const, id: stop.id }] : []),
     ]);
-    return { idea: added, undo: takeOut(store, trip.zoneId, added, stop) };
+    return { idea: added, undo: await become(store, trip, added, stop) };
   }
   // Put on a day without a form, an idea brings along what it kept.
   const kept = idea && !input.details ? plannedOf(idea) : undefined;
@@ -380,7 +382,22 @@ export async function saveStop(
     { ...creation(input.kind), payload },
     ...(idea ? [{ kind: 'remove' as const, id: idea.id }] : []),
   ]);
-  return { plan: added, undo: takeOut(store, trip.zoneId, added, idea) };
+  return { plan: added, undo: await become(store, trip, added, idea) };
+}
+
+/** What just took the place of an idea or a plan gets its papers. Returns how to take it all back. */
+async function become(
+  store: RecordStore,
+  trip: Pick<TripView, 'zoneId' | 'papers'>,
+  added: string | undefined,
+  before: { id: string } | undefined,
+): Promise<Undo> {
+  const papers = before && added ? papersOf(trip, before.id) : [];
+  if (papers.length) await store.write(trip.zoneId, handOver(papers, added!));
+  return async () => {
+    await takeOut(store, trip.zoneId, added, before)();
+    if (papers.length) await store.write(trip.zoneId, handOver(papers, before!.id));
+  };
 }
 
 export type Undo = () => Promise<unknown>;

@@ -104,6 +104,13 @@ If the plan before ends later than one would have to leave, a time to leave woul
 - **Chosen:** C. The greeting begins higher, today stands above the map, and two or more plans that are over fold into one line, “3 done”, which opens. The map opens with the next plan chosen. The greeting does not name that plan any more, because its card says the same right below. Before and after the trip nothing changes.
 - **Ten times more:** a day with thirty plans still begins with the next one.
 
+### Keep a ticket with its plan
+
+- **Someone wants to** show a boarding pass or a ticket at a gate, where there is often no connection.
+- **Ways:** (A) A list of documents for the whole trip. One place, but at the gate people search in it. (B) With the plan it belongs to. Nothing to search, because the plan is what comes next.
+- **Chosen:** B. The card of what comes next has a button that shows the ticket at once. The files of a trip that is not over come to the device by themselves. PDFs and photos only, because every phone can open them, and people who hold a ticket hold one of these. Each is an ordinary file, so the main app shows it too. A photo opens on white, because a scanner reads a code best there.
+- **Ten times more:** ten tickets of a family stand in a list with their names, and the button opens that list.
+
 ### What a number on a tile says
 
 - **Someone wants to** see whether something waits for them.

@@ -354,6 +354,18 @@
     "seeExpense": "See the expense",
     "copyShort": "Copy"
   },
+  "paper": {
+    "title": "Tickets",
+    "add": "Add a ticket or photo",
+    "remove": "Remove {title}",
+    "added": "{count, plural, one {Added} other {# added}}",
+    "removed": "{title} is removed",
+    "away": "It is not on this device yet. Connect once to open it.",
+    "refused": "Only PDFs and photos up to 32 MB fit here.",
+    "failed": "That did not work. Try again.",
+    "full": "Full size",
+    "show": "Show ticket"
+  },
   "example": {
     "activity": "Fushimi Inari at dawn",
     "meal": "Dinner at Nishiki",

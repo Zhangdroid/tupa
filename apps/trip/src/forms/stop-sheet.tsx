@@ -10,6 +10,8 @@ import { DayChoice, daysToChoose } from '../plan/day-choice';
 import { showPlan } from '../plan/day-rail';
 import { OnFoot } from '../plan/on-foot';
 import { Destinations, Sight } from '../plan/sight';
+import { AddPaper, Papers } from './papers';
+import type { FormRequest } from './sheets';
 
 /** Everything about one plan, to read on the way: when, where, how to get there and the booking. */
 export function StopSheet({
@@ -19,6 +21,7 @@ export function StopSheet({
   view: stop,
   onEdit,
   onAddCost,
+  show,
 }: {
   open: boolean;
   onClose: () => void;
@@ -26,6 +29,7 @@ export function StopSheet({
   view: Stop;
   onEdit: () => void;
   onAddCost: () => void;
+  show: (request: FormRequest) => void;
 }) {
   const t = useTranslations();
   const formats = useFormats();
@@ -178,6 +182,7 @@ export function StopSheet({
           </Fact>
         )}
       </dl>
+      <Papers trip={trip} plan={stop.record.id} show={show} />
       <OnFoot trip={trip} stop={stop} />
       <nav className="stop-links">
         <a href={maps.google} target="_blank" rel="noreferrer">
@@ -194,6 +199,7 @@ export function StopSheet({
             {t('stop.openLink')}
           </a>
         )}
+        {!trip.readOnly && <AddPaper trip={trip} plan={stop.record.id} />}
         {!trip.readOnly && (
           <button type="button" aria-expanded={moving} onClick={() => setMoving(!moving)}>
             <Icon name="calendar" />

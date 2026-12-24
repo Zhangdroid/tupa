@@ -354,6 +354,18 @@
     "seeExpense": "Ver el gasto",
     "copyShort": "Copiar"
   },
+  "paper": {
+    "title": "Billetes",
+    "add": "Añadir un billete o una foto",
+    "remove": "Quitar {title}",
+    "added": "{count, plural, one {Añadido} other {# añadidos}}",
+    "removed": "{title} se ha quitado",
+    "away": "Aún no está en este dispositivo. Conéctate una vez para abrirlo.",
+    "refused": "Aquí solo caben PDF y fotos de hasta 32 MB.",
+    "failed": "No ha funcionado. Inténtalo de nuevo.",
+    "full": "Tamaño completo",
+    "show": "Mostrar billete"
+  },
   "example": {
     "activity": "Alba en Fushimi Inari",
     "meal": "Cena en Nishiki",

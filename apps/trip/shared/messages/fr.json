@@ -354,6 +354,18 @@
     "seeExpense": "Voir la dépense",
     "copyShort": "Copier"
   },
+  "paper": {
+    "title": "Billets",
+    "add": "Ajouter un billet ou une photo",
+    "remove": "Retirer {title}",
+    "added": "{count, plural, one {Ajouté} other {# ajoutés}}",
+    "removed": "{title} est retiré",
+    "away": "Pas encore sur cet appareil. Connectez-vous une fois pour l’ouvrir.",
+    "refused": "Seuls les PDF et les photos jusqu’à 32 Mo vont ici.",
+    "failed": "Cela n’a pas marché. Réessayez.",
+    "full": "Taille réelle",
+    "show": "Montrer le billet"
+  },
   "example": {
     "activity": "Fushimi Inari à l’aube",
     "meal": "Dîner à Nishiki",
