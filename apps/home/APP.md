@@ -48,3 +48,17 @@
 - **Ways:** (A) Send every fault to the developers by itself, as most apps do. Repaired soonest, but data leaves the server without a question. (B) A box with a yes or no after each fault. Honest, but it stops people in the middle of something else, and nobody reads it. (C) Keep it on their own server, name it in the quiet line at the end of the page, and let them read and send it when they like.
 - **Chosen:** C. The report names places in the code and never what someone wrote, and the words on the screen are exactly those that are sent. Sending opens a prefilled public note on GitHub, so Tupa needs no service of its own and the person sees what others will see. The cost is that the developers learn of fewer faults, and that sending needs a GitHub account. **Copy** is there for everyone else.
 - **Ten times more:** the same fault is one line with a number. An app or a phone that is new reports by itself, and the oldest lines go after 90 days or 200 faults.
+
+### What the card of an app says
+
+- **Someone wants to** open the right app, and often only to know how things stand.
+- **Ways:** (A) What the app is for. Helps on the first day and never again. (B) How it stands now: the trip under way or the next one, how much is kept.
+- **Chosen:** B, and A as long as there is nothing to tell. It reads the list that the page of all data reads, so no new permission is needed. An app without such a thing keeps its description.
+- **Ten times more:** each app adds its own line in `src/glance.ts`. With many apps that becomes a part of the app itself.
+
+### The wall in the settings
+
+- **Someone wants to** see who else can come in, and change it.
+- **Ways:** (A) Names on the windows and again in the lines below. Each thing stood there twice. (B) No picture. Plain, but the page loses its house. (C) One low row of lights without names, and the names once in the lines.
+- **Chosen:** C. A window still opens its line.
+- **Ten times more:** more kinds of access are more lines. The row has room for about seven windows.

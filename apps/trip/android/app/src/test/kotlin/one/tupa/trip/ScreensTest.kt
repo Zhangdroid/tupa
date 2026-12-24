@@ -203,8 +203,12 @@ class ScreensTest(private val name: String, private val device: String) {
     val plan = TripPlan.of(trip.id, session.open.value.store!!.content.value.records)!!
     // Its card stands in today. On a small phone it begins below the edge.
     val next = rule.onAllNodes(hasText(plan.next!!.title)).onFirst()
-    next.performScrollTo()
-    pass(600)
+    val edge = rule.onRoot().fetchSemanticsNode().size.height * 0.7f
+    for (turn in 1..4) {
+      if (next.fetchSemanticsNode().positionInRoot.y < edge) break
+      rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(startY = 1000f, endY = 700f) }
+      pass(700)
+    }
     next.performClick()
     pass(1200)
     keep("5-plan")
@@ -286,8 +290,6 @@ class ScreensTest(private val name: String, private val device: String) {
     pass(1200)
     keep("10-added")
     rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeDown(endY = 9000f) }
-    pass(1800)
-    rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(startY = 1000f, endY = 500f) }
     pass(1800)
     keep("11-tiles")
     val back = hasContentDescription(t("trip.backToPlan"))

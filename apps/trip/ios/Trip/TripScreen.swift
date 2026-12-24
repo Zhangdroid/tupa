@@ -438,7 +438,7 @@ private struct PopGestures: UIViewControllerRepresentable {
 
 extension TripPlan {
   /// The trip is under way.
-  var isNow: Bool { if case .now = phase { true } else { false } }
+  var isNow: Bool { if case .now = self.phase { true } else { false } }
 }
 
 extension TripPage {

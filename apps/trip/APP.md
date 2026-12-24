@@ -24,3 +24,17 @@ How a reason is written: [Say why before you build](../../docs/build/reasons.md)
 - **Ways:** (A) Unlock the expense once its payment is taken back. (B) Keep it locked and let people add a second one that corrects it.
 - **Chosen:** B, because the server refuses to change an expense that ever had a payment, so that nobody's share of paid money changes afterwards. The form says so. The cost is one more line in the list.
 - **Ten times more:** the history of the money stays complete, however many people pay each other.
+
+### Open a trip on the way
+
+- **Someone wants to** know what comes next, standing in the street.
+- **Ways:** (A) Keep one order for every trip: the greeting, the map, all days. Calm and always the same, but on the way today began below the first screen. (B) A page of its own for today. Short, but one more place, and tomorrow is a tap away. (C) The same page in another order while the trip lasts.
+- **Chosen:** C. The greeting begins higher, today stands above the map, and two or more plans that are over fold into one line, “3 done”, which opens. The map opens with the next plan chosen. The greeting does not name that plan any more, because its card says the same right below. Before and after the trip nothing changes.
+- **Ten times more:** a day with thirty plans still begins with the next one.
+
+### What a number on a tile says
+
+- **Someone wants to** see whether something waits for them.
+- **Ways:** (A) “2/4”, done and all. Exact, but people have to work out what is left. (B) Only what is left.
+- **Chosen:** B, and a check when nothing is left. In the money, debts that concern the reader stand first for the same reason.
+- **Ten times more:** the number stays one number.
