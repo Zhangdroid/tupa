@@ -1399,6 +1399,14 @@ summary.day-head::-webkit-details-marker {
   transform-origin: 0 50%;
   transition: scale 1s var(--t-ease-out);
 }
+/* When to go, right above the way there. */
+.on-foot {
+  font-size: 15px;
+  line-height: 1.45;
+}
+.stop-facts + .on-foot {
+  margin: 20px 0 4px;
+}
 .focus-go {
   justify-self: start;
   display: inline-flex;

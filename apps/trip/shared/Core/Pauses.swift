@@ -68,3 +68,39 @@ extension TripPlan {
     return sorted.prefix(4).map(\.idea)
   }
 }
+
+extension TripPlan {
+  /// The plan that someone comes from: the one before on that day, or where they slept.
+  public func cameFrom(_ stop: Stop) -> Stop? {
+    if stop.anytime { return nil }
+    let stops = days.first { $0.day == stop.day }?.stops ?? []
+    if let before = stops.last(where: { !$0.anytime && $0.start < stop.start }) {
+      // After a train or a taxi someone is anywhere.
+      return [.flight, .train, .transport].contains(before.kind) ? nil : before
+    }
+    return days.flatMap(\.stops).first {
+      $0.kind == .stay && $0.day < stop.day && ($0.endDay ?? "") >= stop.day
+    }
+  }
+}
+
+/// Minutes on foot between two places this many kilometers apart, in steps of five, as nobody walks
+/// by the minute. Nil where most people would not walk, and 0 at the same place.
+public func onFoot(_ kilometers: Double) -> Int? {
+  // A street is longer than the line through the air. People walk 4.8 km in an hour.
+  let minutes = kilometers * 1.3 * 60 / 4.8
+  if minutes < 2 { return 0 }
+  return minutes > 45 ? nil : Int((minutes / 5).rounded(.up)) * 5
+}
+
+/// The distance through the air, in kilometers.
+public func kilometers(
+  _ a: (latitude: Double, longitude: Double), _ b: (latitude: Double, longitude: Double)
+) -> Double {
+  let rad = Double.pi / 180
+  func half(_ x: Double) -> Double { pow(sin(x / 2), 2) }
+  let h =
+    half((b.latitude - a.latitude) * rad) + cos(a.latitude * rad) * cos(b.latitude * rad)
+    * half((b.longitude - a.longitude) * rad)
+  return 12_742 * asin(min(1, h).squareRoot())
+}

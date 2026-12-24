@@ -1,0 +1,20 @@
+appId: one.tupa.trip
+name: See how far the next place is on foot
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- scrollUntilVisible:
+    element: .*Ryōan-ji.*
+    centerElement: true
+    label: A garden after the golden temple
+- tapOn:
+    text: .*Ryōan-ji.*
+    label: Open it
+- assertVisible:
+    text: .*on foot from Kinkaku-ji.*
+    label: It says when to leave and how long the walk is

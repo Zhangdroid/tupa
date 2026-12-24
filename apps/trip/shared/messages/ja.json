@@ -67,6 +67,8 @@
     "overlap": "「{title}」と時間が重なっています",
     "evening": "夜は空いています",
     "fillEvening": "夜は空いています。予定を追加",
+    "leaveBy": "{time}までに出発。「{title}」から歩いて約{duration}です。",
+    "onFoot": "「{title}」から歩いて約{duration}です。",
     "gap": "{duration}の空き",
     "hours": "{hours}時間",
     "minutes": "{minutes}分",

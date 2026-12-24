@@ -12,6 +12,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Add a plan, add an expense and split it                               | plan-and-split         |
 | Give one of them another amount, the others share the rest            | split-unevenly         |
 | Put a saved idea into free time, and see plans that overlap           | fill-free-time         |
+| See when to leave for the next place, and how long the walk takes     | walk-there             |
 | Add a plan or an expense in one line, by hand or both                 | add-in-one-sheet       |
 | A model finds in a line what the rules miss                           | read-by-a-model        |
 | Find a trip on a long home page                                       | find-a-trip            |

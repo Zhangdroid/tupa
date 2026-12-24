@@ -93,3 +93,37 @@ export function ideasFor(
     .slice(0, 4)
     .map(({ idea }) => idea);
 }
+
+const journeys = new Set(['flight', 'train', 'transport']);
+/** The plan that someone comes from: the one before on that day, or where they slept. */
+export function cameFrom(trip: TripView, stop: Stop): Stop | undefined {
+  if (stop.record.payload.anytime) return undefined;
+  const { day, stops = [] } = trip.days.find((one) => one.day === stop.day) ?? {};
+  const before = stops
+    .filter((one) => !one.record.payload.anytime && startOf(one) < startOf(stop))
+    .at(-1);
+  // After a train or a taxi someone is anywhere.
+  if (before)
+    return journeys.has(kindOf(before.record.payload.itineraryV1.kind)) ? undefined : before;
+  return trip.days
+    .flatMap((one) => one.stops)
+    .find(
+      (one) =>
+        kindOf(one.record.payload.itineraryV1.kind) === 'stay' &&
+        one.day < day! &&
+        (one.endDay ?? '') >= day!,
+    );
+}
+
+/** A street is longer than the line through the air. People walk 4.8 km in an hour. */
+const [DETOUR, PACE] = [1.3, 60 / 4.8];
+
+/**
+ * Minutes on foot between two places this many kilometers apart, in steps of five, as nobody walks
+ * by the minute. Undefined where most people would not walk, and 0 at the same place.
+ */
+export function onFoot(kilometers: number): number | undefined {
+  const minutes = kilometers * DETOUR * PACE;
+  if (minutes < 2) return 0;
+  return minutes > 45 ? undefined : Math.ceil(minutes / 5) * 5;
+}

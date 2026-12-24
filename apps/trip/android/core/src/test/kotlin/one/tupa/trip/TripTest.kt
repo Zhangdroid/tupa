@@ -107,6 +107,9 @@ class TripTest {
     assertEquals(listOf(null, -180, 60), between.map { it?.free })
     assertEquals("9", between[1]?.clash?.title)
     assertEquals(LocalTime.of(18, 0), freeEvening(timed, day, trip.timeZone, Instant.EPOCH))
+    assertEquals(timed[0].id, plan.cameFrom(timed[1])?.id)
+    assertEquals(null, plan.cameFrom(timed[0]))
+    assertEquals(listOf(0, 10, 35, null), listOf(0.05, 0.5, 2.0, 5.0).map(::onFoot))
     assertEquals(null, freeEvening(emptyList(), day, trip.timeZone, Instant.EPOCH))
 
     store.addStop(trip, StopInput("Somewhere", StopKind.Activity))

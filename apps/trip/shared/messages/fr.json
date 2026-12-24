@@ -67,6 +67,8 @@
     "overlap": "En même temps que {title}",
     "evening": "Soirée libre",
     "fillEvening": "Soirée libre. Ajouter une activité",
+    "leaveBy": "Partez avant {time}. Comptez environ {duration} à pied depuis {title}.",
+    "onFoot": "Environ {duration} à pied depuis {title}.",
     "gap": "{duration} de libre",
     "hours": "{hours} h",
     "minutes": "{minutes} min",

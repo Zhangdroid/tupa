@@ -39,6 +39,13 @@ How a reason is written: [Say why before you build](../../docs/build/reasons.md)
 - **Chosen:** C. Two hours before a flight are not free, because people are at the airport. An evening is offered when the last plan ends by 18:30, but not on the day someone goes home.
 - **Ten times more:** with forty ideas the four nearest are still the likely ones. The page with all of them stays.
 
+### When to leave
+
+- **Someone wants to** know how far the next place is, and when they have to go.
+- **Ways:** (A) Ask a service for the route. It is exact, but it learns where people are going, and offline there is nothing. (B) Work it out from the two places: the line through the air, a third longer, at walking speed. (C) Only a button to a map, as before.
+- **Chosen:** B beside the button of C. It says "about" and counts in steps of five minutes. Beyond 45 minutes it says nothing, because then people take a train and we would have to guess. After a train or a taxi nobody knows where they start, so it says nothing there either.
+- **Ten times more:** the line stands only on what comes next and on an opened plan, so a full day stays as calm as it is.
+
 ### Two plans at the same time
 
 - **Someone wants to** notice that a new plan runs into another one.

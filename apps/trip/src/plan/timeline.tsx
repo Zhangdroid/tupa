@@ -4,9 +4,10 @@ import { MINUTE, useNow } from '../app/clock';
 import { useFormats } from '../app/format';
 import { freeEvening, pauses } from '../core/pauses';
 import { mapLinks } from '../core/maps';
-import { kindOf, type Stop } from '../core/model';
+import { kindOf, type Stop, type TripView } from '../core/model';
 import { localClock, today } from '../core/time';
 import { Journey } from './journey';
+import { OnFoot } from './on-foot';
 import { SightPhoto, StopMark } from './sight';
 
 /** Lines stand at one distance, like on a board. Only free time and the present take more room. */
@@ -18,8 +19,7 @@ const isJourney = (stop: Stop) =>
 export function Timeline({
   stops,
   day,
-  timeZone,
-  near,
+  trip,
   focus,
   onOpen,
   onFill,
@@ -27,9 +27,7 @@ export function Timeline({
 }: {
   stops: readonly Stop[];
   day: string;
-  timeZone: string;
-  /** The destination, which makes the name of a place clear to a map. */
-  near: string | undefined;
+  trip: TripView;
   /** What is on now, or comes next today. It gets the room of a card, and the rest stays a line. */
   focus: Stop | undefined;
   onOpen: (stop: Stop) => void;
@@ -41,6 +39,7 @@ export function Timeline({
   const t = useTranslations('trip');
   const formats = useFormats();
   const now = useNow();
+  const { timeZone } = trip;
   const isToday = day === today(timeZone, new Date(now));
 
   const timed = stops.filter((stop) => !stop.record.payload.anytime);
@@ -107,7 +106,7 @@ export function Timeline({
             onOpen={() => onOpen(stop)}
           />
         ) : stop.record.id === focus?.record.id ? (
-          <Focus stop={stop} now={now} near={near} onOpen={() => onOpen(stop)} />
+          <Focus stop={stop} now={now} trip={trip} onOpen={() => onOpen(stop)} />
         ) : (
           <Row stop={stop} short={past} onOpen={() => onOpen(stop)} />
         )}
@@ -232,13 +231,12 @@ function Row({
 function Focus({
   stop,
   now,
-  near,
+  trip,
   onOpen,
 }: {
   stop: Stop;
   now: number;
-  /** The destination, which makes the name of a place clear to a map. */
-  near: string | undefined;
+  trip: TripView;
   onOpen: () => void;
 }) {
   const t = useTranslations();
@@ -277,10 +275,11 @@ function Focus({
           <i style={{ scale: `${Math.min(1, (now - start) / Math.max(1, end - start))} 1` }} />
         </span>
       )}
+      {!on && <OnFoot trip={trip} stop={stop} />}
       {(place || latitude !== undefined) && (
         <a
           className="focus-go"
-          href={mapLinks(stop.record, near).google}
+          href={mapLinks(stop.record, trip.destinations[0]?.name).google}
           target="_blank"
           rel="noreferrer"
           aria-label={t('stop.directions', { title: payload.title })}

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useFormats } from '../app/format';
 import { mapLinks } from '../core/maps';
 import { expenseOf, type Stop, type TripView } from '../core/model';
+import { OnFoot } from '../plan/on-foot';
 import { Destinations, Sight } from '../plan/sight';
 
 /** Everything about one plan, to read on the way: when, where, how to get there and the booking. */
@@ -142,6 +143,7 @@ export function StopSheet({
           </Fact>
         )}
       </dl>
+      <OnFoot trip={trip} stop={stop} />
       <nav className="stop-links">
         <a href={maps.google} target="_blank" rel="noreferrer">
           <Icon name="directions" />

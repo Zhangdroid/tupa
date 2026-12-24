@@ -634,7 +634,9 @@ private struct FocusCard: View {
           .accessibilityHidden(true)
       }
       if stop.hasPlace {
-        Directions(stop: stop, near: plan.destinations.first?.name, wide: true)
+        OnFoot(plan: plan, stop: stop, isThere: on) {
+          Directions(stop: stop, near: plan.destinations.first?.name, wide: true)
+        }
       }
     }
     .padding(16)

@@ -5,6 +5,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
 import one.tupa.time.clock
@@ -76,4 +77,31 @@ fun TripPlan.ideasFor(day: LocalDate?, time: LocalTime?): List<Idea> {
       else hypot(lat - there.latitude, (lng - there.longitude) * cos(Math.toRadians(lat)))
     }
     .take(4)
+}
+
+/** The plan that someone comes from: the one before on that day, or where they slept. */
+fun TripPlan.cameFrom(stop: Stop): Stop? {
+  if (stop.anytime) return null
+  val before = stops.lastOrNull { it.day == stop.day && !it.anytime && it.start < stop.start }
+  // After a train or a taxi someone is anywhere.
+  if (before != null) return before.takeUnless { it.kind in journeys }
+  return stops.find {
+    it.kind == StopKind.Stay && it.day < stop.day && (it.endDay ?: it.day) >= stop.day
+  }
+}
+
+private val journeys = setOf(StopKind.Flight, StopKind.Train, StopKind.Transport)
+
+/**
+ * Minutes on foot between two places this many kilometers apart, in steps of five, as nobody walks
+ * by the minute. Null where most people would not walk, and 0 at the same place.
+ */
+fun onFoot(kilometers: Double): Int? {
+  // A street is longer than the line through the air. People walk 4.8 km in an hour.
+  val minutes = kilometers * 1.3 * 60 / 4.8
+  return when {
+    minutes < 2 -> 0
+    minutes > 45 -> null
+    else -> ceil(minutes / 5).toInt() * 5
+  }
 }

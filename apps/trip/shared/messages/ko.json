@@ -67,6 +67,8 @@
     "overlap": "“{title}”와(과) 시간이 겹쳐요",
     "evening": "저녁 여유",
     "fillEvening": "저녁 여유. 일정 추가",
+    "leaveBy": "{time}까지 출발하세요. “{title}”에서 걸어서 약 {duration} 걸려요.",
+    "onFoot": "“{title}”에서 걸어서 약 {duration} 걸려요.",
     "gap": "{duration} 여유",
     "hours": "{hours}시간",
     "minutes": "{minutes}분",

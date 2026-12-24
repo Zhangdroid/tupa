@@ -100,6 +100,9 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(between[1]?.clash?.title == "09:00")
     let zone = plan.timeZone
     #expect(freeEvening(timed, day: "2027-04-06", in: zone, now: .distantPast) == "18:00")
+    #expect(plan.cameFrom(timed[1])?.id == timed[0].id)
+    #expect(plan.cameFrom(timed[0]) == nil)
+    #expect([0.05, 0.5, 2, 5].map(onFoot) == [0, 10, 35, nil])
     #expect(freeEvening([], day: "2027-04-06", in: zone, now: .distantPast) == nil)
   }
 

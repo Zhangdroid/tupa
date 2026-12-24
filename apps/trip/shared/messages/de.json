@@ -67,6 +67,8 @@
     "overlap": "Überschneidet sich mit {title}",
     "evening": "Abend frei",
     "fillEvening": "Abend frei. Eintrag hinzufügen",
+    "leaveBy": "Geh bis {time} los. Es sind etwa {duration} zu Fuß von {title}.",
+    "onFoot": "Etwa {duration} zu Fuß von {title}.",
     "gap": "{duration} frei",
     "hours": "{hours} Std.",
     "minutes": "{minutes} Min.",

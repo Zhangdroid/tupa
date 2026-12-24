@@ -22,7 +22,7 @@ struct StopSheet: View {
           Text(stop.title).font(tupaFont(28, .bold, relativeTo: .title)).tracking(-0.4)
             .accessibilityAddTraits(.isHeader)
           facts
-          links
+          OnFoot(plan: plan, stop: stop) { links }
           SightView(stop: stop)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

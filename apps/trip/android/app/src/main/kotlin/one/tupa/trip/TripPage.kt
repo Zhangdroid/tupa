@@ -78,6 +78,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -90,6 +91,7 @@ import one.tupa.app.Degrees
 import one.tupa.app.Faces
 import one.tupa.app.Living
 import one.tupa.app.LocalNotices
+import one.tupa.app.LocalOpen
 import one.tupa.app.Move
 import one.tupa.app.PhotoCredit
 import one.tupa.app.Sentence
@@ -127,8 +129,13 @@ import one.tupa.trip.Stop
 import one.tupa.trip.StopKind
 import one.tupa.trip.StopStatus
 import one.tupa.trip.TripPlan
+import one.tupa.trip.areas
+import one.tupa.trip.cameFrom
 import one.tupa.trip.freeEvening
+import one.tupa.trip.onFoot
 import one.tupa.trip.pauses
+import one.tupa.trip.point
+import one.tupa.trip.unplaced
 import one.tupa.trip.brief
 import one.tupa.trip.expenseOf
 import one.tupa.trip.whereabouts
@@ -710,7 +717,7 @@ private fun DayPlans(
       }
     }
     val over = isOver(stop)
-    if (stop == focus) FocusCard(stop, now) { onOpen(stop) }
+    if (stop == focus) FocusCard(plan, stop, now) { onOpen(stop) }
     else {
       val lined = index < timed.lastIndex && timed[index + 1] != focus
       StopRow(stop, over, lined) { onOpen(stop) }
@@ -845,7 +852,7 @@ private fun Formats.about(stop: Stop): List<String> {
 
 /** The plan that matters now, the one thing in the day with its light on. */
 @Composable
-private fun FocusCard(stop: Stop, now: Instant, onOpen: () -> Unit) {
+private fun FocusCard(plan: TripPlan, stop: Stop, now: Instant, onOpen: () -> Unit) {
   val formats = LocalFormats.current
   val on = stop.start <= now
   val until = if (on) stop.end ?: stop.start else stop.start
@@ -875,7 +882,49 @@ private fun FocusCard(stop: Stop, now: Instant, onOpen: () -> Unit) {
       style = tupaText(15, color = Tupa.colors.muted, digits = true),
     )
     stop.notes?.let { Text(it, style = tupaText(15)) }
+    if (!on) OnFoot(plan, stop, now, Modifier.padding(top = 8.dp))
+    if (stop.hasPlace) {
+      val links = LocalUriHandler.current
+      val label = formats.t("stop.directions", "title" to stop.title)
+      PrimaryButton(
+        formats.t("trip.route"),
+        Modifier.padding(top = 8.dp).semantics { contentDescription = label },
+      ) {
+        links.openUri(MapLinks(stop, plan.trip.destinations.firstOrNull()?.name).google)
+      }
+    }
   }
+}
+
+/** When to leave for a plan. Only if both places are known and near enough to walk. */
+@Composable
+private fun OnFoot(plan: TripPlan, stop: Stop, now: Instant, modifier: Modifier = Modifier) {
+  val open = LocalOpen.current
+  val formats = LocalFormats.current
+  val from = plan.cameFrom(stop) ?: return
+  val spots = open.world.spots
+  val areas = plan.trip.areas
+  val missing = listOfNotNull(from.unplaced, stop.unplaced)
+  if (!open.isDemo) {
+    LaunchedEffect(missing, areas) { val _ = spots.find(missing, areas, formats.t.language) }
+  }
+  val known by spots.known.collectAsStateWithLifecycle()
+  fun place(one: Stop) = one.details.point ?: one.unplaced?.let { known.point(it, areas) }
+  val a = place(from) ?: return
+  val b = place(stop) ?: return
+  val minutes = onFoot(a.kilometers(b)) ?: return
+  if (minutes == 0) return
+  val leave = stop.start.minus(Duration.ofMinutes(minutes.toLong()))
+  Text(
+    formats.t(
+      if (leave > now) "trip.leaveBy" else "trip.onFoot",
+      "time" to formats.days.clock(leave.clock(stop.timeZone)),
+      "duration" to formats.duration(minutes),
+      "title" to from.title,
+    ),
+    modifier,
+    style = tupaText(15, digits = true),
+  )
 }
 
 /** The present is a small light. */
@@ -958,6 +1007,7 @@ fun StopSheet(
           }
         }
       }
+      OnFoot(plan, stop, Instant.now())
       SightOf(plan, stop)
       if (stop.hasPlace) {
         PrimaryButton(t("trip.route")) {

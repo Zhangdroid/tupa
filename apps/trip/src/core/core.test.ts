@@ -12,8 +12,8 @@ import {
   stopInput,
   updateTrip,
 } from './actions';
-import { expenseOf, faceOf, openingDay, plannedOf, readTrip, readTrips } from './model';
-import { freeEvening, ideasFor, pauses } from './pauses';
+import { expenseOf, faceOf, openingDay, plannedOf, readTrip, readTrips, type Stop } from './model';
+import { cameFrom, freeEvening, ideasFor, onFoot, pauses } from './pauses';
 import { guessPlace, isZone } from './places';
 import {
   amountText,
@@ -106,6 +106,18 @@ describe('free time', () => {
     expect(await evening('09:00', ['meal', '18:30'])).toBeUndefined();
     expect(await evening('09:00', ['flight', '12:30', '14:00'])).toBeUndefined();
     expect(await evening('09:00')).toBeUndefined();
+  });
+  it('knows where someone comes from, and how far that is on foot', async () => {
+    const { read, stops } = await plan(
+      ['meal', '09:00'],
+      ['activity', '11:00'],
+      ['flight', '15:00'],
+      ['meal', '20:00'],
+    );
+    const [first, second, , last] = stops as [Stop, Stop, Stop, Stop];
+    expect(cameFrom(read(), second)?.record.id).toBe(first.record.id);
+    expect([cameFrom(read(), first), cameFrom(read(), last)]).toEqual([undefined, undefined]);
+    expect([0.05, 0.5, 2, 5].map(onFoot)).toEqual([0, 10, 35, undefined]);
   });
   it('offers the ideas nearby first', async () => {
     const { store, read } = await plan();

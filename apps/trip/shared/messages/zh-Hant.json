@@ -67,6 +67,8 @@
     "overlap": "與「{title}」時間重疊",
     "evening": "晚上有空",
     "fillEvening": "晚上有空，新增計畫",
+    "leaveBy": "最晚 {time} 出發，從「{title}」步行約 {duration}。",
+    "onFoot": "從「{title}」步行約 {duration}。",
     "gap": "空出 {duration}",
     "hours": "{hours} 小時",
     "minutes": "{minutes} 分鐘",
