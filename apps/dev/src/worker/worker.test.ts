@@ -1,4 +1,4 @@
-import { afterEach, expect, test, vi } from 'vite-plus/test';
+import { expect, test } from 'vite-plus/test';
 import { isAbout, newest, picturesOf, type Run, type Summary } from '../report';
 import worker, { type Bucket, type Env } from './index';
 import { isWorkflow } from './publisher';
@@ -141,39 +141,6 @@ test('keeps where each app can be used', async () => {
   const answer = await site.ask('/data/apps.json');
   expect(answer.headers.get('Cache-Control')).toBe('no-cache');
   expect(await answer.json()).toEqual({ apps: {} });
-});
-
-const store = (...results: object[]) =>
-  vi.stubGlobal('fetch', async () => Response.json({ results }));
-afterEach(() => vi.unstubAllGlobals());
-
-test('looks into the App Store by itself, and keeps what it knew when the store is silent', async () => {
-  const site = setUp();
-  const look = async () => {
-    await worker.scheduled({}, site.env);
-    const answer = await site.ask('/data/apps.json');
-    return answer.ok ? answer.json() : undefined;
-  };
-  store();
-  expect(await look()).toBeUndefined();
-  const url = 'https://apps.apple.com/app/id7';
-  const ios = {
-    bundle: 'one.tupa.trip',
-    version: '2.0',
-    store: { version: '1.0', url },
-    next: { version: '2.0', state: 'review' },
-  };
-  const before = { checkedAt: '2026-01-01T00:00:00.000Z', apps: { trip: { ios, android: null } } };
-  await site.send('PUT', '/data/apps.json', JSON.stringify(before));
-
-  vi.stubGlobal('fetch', async () => new Response('', { status: 503 }));
-  expect(await look()).toEqual(before);
-  store({ bundleId: 'one.tupa.trip', version: '1.0', trackId: 7 });
-  expect(await look()).toMatchObject({ apps: before.apps });
-  store({ bundleId: 'one.tupa.trip', version: '2.0', trackId: 7 });
-  const after = (await look()) as typeof before;
-  expect(after.apps.trip.ios).toEqual({ ...ios, store: { version: '2.0', url }, next: null });
-  expect(after.checkedAt > before.checkedAt).toBe(true);
 });
 
 test('a run is listed once it is complete, newest first', async () => {

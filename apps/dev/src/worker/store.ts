@@ -1,6 +1,6 @@
 /*
- * What the App Store sells, for the list on tupa.one/apps. The Worker looks every hour, and
- * scripts/ops/app-status.mjs uses the same rules when an app changes in the repository.
+ * What the App Store sells, for the list on tupa.one/apps. scripts/ops/app-status.mjs asks it from
+ * GitHub. A Worker cannot, because Apple answered each request from Cloudflare with 403.
  */
 
 /** The search of the store sometimes misses an app for a while. After this long it is really gone. */
@@ -16,18 +16,6 @@ export interface Next {
   version: string;
   state: string;
 }
-/** An iPhone app: its ID and version in the repository, what is for sale and what comes next. */
-export interface Phone {
-  bundle: string;
-  version?: string;
-  store: Sold | null;
-  next: Next | null;
-}
-export interface Status {
-  checkedAt: string;
-  apps: Record<string, { ios?: Phone | null; android?: unknown }>;
-}
-type Look = (bundle: string) => Promise<Sold | null>;
 
 /** Above zero when `a` is the newer version. */
 export const compare = (a: string, b: string) => {
@@ -73,23 +61,3 @@ export const nextOf = (store: Sold | null, version: string | undefined, known: N
     .toSorted((a, b) => compare(b.version, a.version));
   return next ?? (version && isNewer(version) ? { version, state: 'coming' } : null);
 };
-
-/** Looks again for every app in the list. Undefined when the store answered for none of them. */
-export async function refresh(before: Status, look: Look = lookUp, now = Date.now()) {
-  const apps = { ...before.apps };
-  let answers = 0;
-  for (const [id, app] of Object.entries(before.apps)) {
-    const { ios } = app;
-    if (!ios?.bundle) continue;
-    try {
-      const store = settle(await look(ios.bundle), ios.store, now);
-      // Only Apple's side of the review says how far a version is, and this does not ask there.
-      const next = nextOf(store, ios.version, ios.next ? [ios.next] : []);
-      apps[id] = { ...app, ios: { ...ios, store, next } };
-      answers++;
-    } catch {
-      // It stays as it was.
-    }
-  }
-  return answers ? { ...before, checkedAt: new Date(now).toISOString(), apps } : undefined;
-}
