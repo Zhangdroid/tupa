@@ -82,7 +82,7 @@ async function record(device, to) {
         const size = Math.round(statSync(to).size / 1e6);
         console.log(`The film has ${size} MB.`);
         // One such film would keep all others from being sent in time.
-        if (size > 400) rmSync(to);
+        if (size > 1500) rmSync(to);
       },
     };
   }
