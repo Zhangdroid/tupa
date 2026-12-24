@@ -209,3 +209,14 @@ test('the host of the demo has files and nothing else', async () => {
   const { status } = await demoHost.fetch(asked, { WEB } as never);
   expect(status).toBe(404);
 });
+
+test('photos and tasks have dates around today, although they are written back in time', async () => {
+  const engine = await library('en');
+  const { get } = await signIn(engine);
+  const { items }: { items: { payload: { takenAt?: string } }[] } = await get(
+    '/v1/me/records?type=tupa.photo&limit=100',
+  );
+  const newest = Math.max(...items.map(({ payload }) => Date.parse(payload.takenAt ?? '')));
+  expect((Date.now() - newest) / 86_400_000).toBeLessThan(60);
+  engine.close();
+}, 60_000);
