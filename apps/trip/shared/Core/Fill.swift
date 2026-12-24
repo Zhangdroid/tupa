@@ -104,9 +104,23 @@ public struct ExpenseValues {
   public var day: Day
   public var payer: String
   public var sharedBy: Set<String>
-  public init(price: String, currency: String, day: Day, payer: String, sharedBy: Set<String>) {
+  /// What was typed for some of them. Without it they share equally.
+  public var own: [String: String]?
+  public init(
+    price: String, currency: String, day: Day, payer: String, sharedBy: Set<String>,
+    own: [String: String]? = nil
+  ) {
     (self.price, self.currency, self.day) = (price, currency, day)
-    (self.payer, self.sharedBy) = (payer, sharedBy)
+    (self.payer, self.sharedBy, self.own) = (payer, sharedBy, own)
+  }
+
+  /// The typed amounts, without what is empty or wrong.
+  public var ownShares: [String: Int]? {
+    own.map { $0.compactMapValues { parseShare($0, currency) } }
+  }
+  public var split: (shares: [Share], left: Int)? {
+    guard !sharedBy.isEmpty, let minor = parseAmount(price, currency) else { return nil }
+    return splitShares(minor, among: sharedBy.sorted(), own: ownShares ?? [:])
   }
 }
 

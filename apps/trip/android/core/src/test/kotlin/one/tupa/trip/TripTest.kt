@@ -95,6 +95,29 @@ class TripTest {
   }
 
   @Test
+  fun splitsByOwnAmounts() {
+    fun split(among: List<String>, own: Map<String, Long>): Pair<Map<String, Long>, Long> {
+      val (shares, left) = splitShares(1000, among, own)
+      return shares.associate { it.participant to it.minor } to left
+    }
+    assertEquals(mapOf("a" to 250L, "b" to 500L, "c" to 250L) to 0L, split(listOf("a", "b", "c"), mapOf("b" to 500L)))
+    assertEquals(200L, split(listOf("a", "b"), mapOf("a" to 300L, "b" to 500L)).second)
+    assertEquals(-200L, split(listOf("a", "b"), mapOf("a" to 1200L)).second)
+    assertEquals(listOf(null, 0L, 0L, 1250L), listOf("", "0", "0.00", "12.5").map { parseShare(it, "USD") })
+
+    val (lin, mia) = trip.people.map { it.id }
+    val input = ExpenseInput("Dinner", 9_000, "JPY", lunch.day!!, lin, listOf(lin, mia), mapOf(mia to 2_000))
+    val _ = store.saveExpense(trip, input)
+    val saved = plan.expenses.single()
+    assertEquals(7_000L, saved.purchase.shares.find { it.participant == lin }?.minor)
+    val values = ExpenseValues.of(plan, "JPY", saved)
+    assertEquals(mapOf(lin to "7000", mia to "2000"), values.own)
+    assertEquals("form.over", values.copy(price = "8000").shareMistake?.text)
+    val _ = store.saveExpense(trip, input.copy(own = null), saved)
+    assertFalse(isUneven(plan.expenses.single().purchase.shares))
+  }
+
+  @Test
   fun keepsHowLongAPlanLasts() {
     fun end(start: String, end: String?, next: String, kind: StopKind = StopKind.Meal) =
       StopValues("JPY", kind = kind, time = time(start), endTime = end?.let(::time)).movedEnd(time(next))

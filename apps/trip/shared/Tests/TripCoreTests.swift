@@ -85,6 +85,29 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(plan.tasks.isEmpty)
   }
 
+  @Test func splitsByOwnAmounts() throws {
+    func split(_ people: [String], _ own: [String: Int]) -> ([String: Int], Int) {
+      let (shares, left) = splitShares(1000, among: people, own: own)
+      return (Dictionary(uniqueKeysWithValues: shares.map { ($0.participant, $0.minor) }), left)
+    }
+    #expect(split(["a", "b", "c"], ["b": 500]).0 == ["a": 250, "b": 500, "c": 250])
+    #expect(split(["a", "b", "c"], ["b": 500]).1 == 0)
+    #expect(split(["a", "b"], ["a": 300, "b": 500]).1 == 200)
+    #expect(split(["a", "b"], ["a": 1200]).1 == -200)
+    #expect(["", "0", "0.00", "12.5"].map { parseShare($0, "USD") } == [nil, 0, 0, 1250])
+
+    let people = plan.people.map(\.id)
+    var input = ExpenseInput(
+      title: "Dinner", minor: 9000, currency: "JPY", day: "2027-04-06", payer: people[0],
+      sharedBy: people, own: [people[1]: 2000])
+    try store.saveExpense(input, in: plan.trip)
+    let saved = plan.expenses[0]
+    #expect(saved.purchase.shares.first { $0.participant == people[0] }?.minor == 7000)
+    input.own = nil
+    try store.saveExpense(input, in: plan.trip, before: saved)
+    #expect(!isUneven(plan.expenses[0].purchase.shares))
+  }
+
   @Test func keepsHowLongAPlanLasts() {
     var values = StopValues(currency: "JPY")
     func end(_ start: String, _ end: String?, _ next: String) -> String? {

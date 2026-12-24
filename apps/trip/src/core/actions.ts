@@ -1,5 +1,5 @@
 import type { Payload } from '@tupa/schemas';
-import { contributions, equalShares, type Repayment } from '@tupa/schemas/finance';
+import { contributions, type Repayment } from '@tupa/schemas/finance';
 import type { ItineraryDetails, TripCover, TripDetails } from '@tupa/schemas/trip';
 import type { RecordStore } from '@tupa/app-web/records';
 import {
@@ -13,7 +13,7 @@ import {
   type TripView,
 } from './model';
 import type { WorldPhoto } from '@tupa/schemas/world';
-import type { Transfer } from './money';
+import { isUneven, splitShares, type Transfer } from './money';
 import type { StopDraft } from './sentence';
 import { addDays, daysBetween, localClock, toInstant } from './time';
 
@@ -405,15 +405,18 @@ export interface PurchaseInput {
   day: string;
   payer: string;
   sharedBy: string[];
+  /** What some of them share, when it is not the same for all. */
+  own?: Record<string, number | undefined> | undefined;
 }
 
 function purchasePayload(input: PurchaseInput, before?: PurchaseRecord): Payload {
   const known = before?.payload.purchase;
-  // The form offers equal shares only. Another app may have split it differently, so keep its split
-  // unless something that affects it changed.
-  const sameSplit =
-    known?.totalMinor === input.minor &&
-    (known.payers || known.payer === input.payer) &&
+  const sameTotal = known?.totalMinor === input.minor;
+  // Another app may have given the unit that is left over to someone else.
+  const sameShares =
+    sameTotal &&
+    !input.own &&
+    !isUneven(known.shares) &&
     known.shares.length === input.sharedBy.length &&
     known.shares.every((share) => input.sharedBy.includes(share.participant));
   const purchase = compact({
@@ -421,9 +424,9 @@ function purchasePayload(input: PurchaseInput, before?: PurchaseRecord): Payload
     day: input.day,
     currency: input.currency,
     totalMinor: input.minor,
-    ...(sameSplit
-      ? { payer: known.payer, payers: known.payers, shares: known.shares }
-      : { payer: input.payer, shares: equalShares(input.minor, input.sharedBy) }),
+    // The form knows one person who paid. Another app may know several.
+    ...(sameTotal && known.payers ? { payers: known.payers } : { payer: input.payer }),
+    shares: sameShares ? known.shares : splitShares(input.minor, input.sharedBy, input.own).shares,
   });
   return { purchase };
 }

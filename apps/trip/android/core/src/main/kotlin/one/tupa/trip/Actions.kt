@@ -90,6 +90,8 @@ data class ExpenseInput(
   val day: LocalDate,
   val payer: String,
   val sharedBy: List<String>,
+  /** What some of them share, when it is not the same for all. */
+  val own: Map<String, Long>? = null,
 )
 
 /** What a trip should know about the person who uses the app. */
@@ -429,13 +431,15 @@ fun RecordStore.rename(trip: Trip, person: Person, name: String) {
 
 /** Returns how to take the change back. */
 fun RecordStore.saveExpense(trip: Trip, input: ExpenseInput, before: Expense? = null): Undo {
-  // The form offers equal shares only. Another app may have split it differently, so keep its
-  // split unless something that affects it changed.
-  val split =
-    before?.purchase?.takeIf { known ->
-      known.totalMinor == input.minor &&
-        (known.payers != null || known.payer == input.payer) &&
-        known.shares.map { it.participant }.toSet() == input.sharedBy.toSet()
+  val known = before?.purchase?.takeIf { it.totalMinor == input.minor }
+  // The form knows one person who paid. Another app may know several.
+  val payers = known?.payers
+  // It may also have given the unit that is left over to someone else.
+  val same =
+    known?.shares?.takeIf { shares ->
+      input.own == null &&
+        !isUneven(shares) &&
+        shares.map { it.participant }.toSet() == input.sharedBy.toSet()
     }
   val purchase =
     Purchase(
@@ -443,9 +447,9 @@ fun RecordStore.saveExpense(trip: Trip, input: ExpenseInput, before: Expense? = 
       title = input.title.trim(),
       currency = input.currency,
       totalMinor = input.minor,
-      payer = if (split == null) input.payer else split.payer,
-      payers = split?.payers,
-      shares = split?.shares ?: equalShares(input.minor, input.sharedBy),
+      payer = input.payer.takeIf { payers == null },
+      payers = payers,
+      shares = same ?: splitShares(input.minor, input.sharedBy, input.own.orEmpty()).first,
     )
   val patch = payload("purchase" to json(purchase))
   if (before == null) return add(trip, Write.Create("tupa.purchase", patch))

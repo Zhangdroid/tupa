@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.LocalTime
@@ -62,7 +64,9 @@ import one.tupa.trip.StopValues
 import one.tupa.trip.TripPlan
 import one.tupa.trip.flightNumber
 import one.tupa.trip.fly
+import one.tupa.trip.amountText
 import one.tupa.trip.movedEnd
+import one.tupa.trip.shareMistake
 import one.tupa.trip.parseAmount
 import one.tupa.trip.title
 import one.tupa.world.WorldPlace
@@ -425,25 +429,75 @@ fun ExpenseFields(
     }
   }
   val sharing = form[ExpenseValues.SharedBy]
+  val own = form[ExpenseValues.Own]
+  val split = form.values.split
   FormGroup(title = t("form.sharedBy")) {
     people.forEachIndexed { index, person ->
-      TickRow(
-        person.id in sharing,
-        { on ->
-          onChange(form.with(ExpenseValues.SharedBy, if (on) sharing + person.id else sharing - person.id))
-        },
-      ) {
-        Named(plan, index)
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        TickRow(
+          person.id in sharing,
+          { on ->
+            onChange(form.with(ExpenseValues.SharedBy, if (on) sharing + person.id else sharing - person.id))
+          },
+          Modifier.weight(1f),
+        ) {
+          Named(plan, index)
+        }
+        if (own != null && person.id in sharing) {
+          // Until someone has an amount of their own, it shows what the others leave.
+          val rest = split?.first?.find { it.participant == person.id }?.minor
+          ShareField(
+            own[person.id].orEmpty(),
+            rest?.let { amountText(it, currency) } ?: "0",
+            t("form.shareOf", "name" to person.name),
+          ) { text ->
+            val after = if (text.isEmpty()) own - person.id else own + (person.id to text)
+            onChange(form.with(ExpenseValues.Own, after))
+          }
+        }
       }
     }
-    val minor = parseAmount(form[ExpenseValues.Cost], currency)
-    AnimatedVisibility(minor != null && sharing.isNotEmpty()) {
+    val mistake = form.values.shareMistake
+    Row(
+      Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp),
+      Arrangement.SpaceBetween,
+      Alignment.CenterVertically,
+    ) {
       Text(
-        if (minor == null || sharing.isEmpty()) ""
-        else t("form.each", "amount" to formats.money(minor / sharing.size, currency)),
-        Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
-        style = tupaText(15, 600, Tupa.colors.muted, digits = true),
+        when {
+          mistake != null -> formats.problem(mistake)
+          split == null || own != null -> ""
+          else -> t("form.each", "amount" to formats.money(split.first.minOf { it.minor }, currency))
+        },
+        Modifier.weight(1f),
+        style =
+          tupaText(15, 600, if (mistake == null) Tupa.colors.muted else Tupa.colors.danger, digits = true),
       )
+      if (own != null || sharing.size > 1) {
+        QuietButton(t(if (own == null) "form.uneven" else "form.even")) {
+          onChange(form.with(ExpenseValues.Own, if (own == null) emptyMap() else null))
+        }
+      }
+    }
+  }
+}
+
+/** What one person pays, at the end of their line. */
+@Composable
+private fun ShareField(text: String, rest: String, label: String, onChange: (String) -> Unit) {
+  val style = tupaText(17, 600, digits = true).copy(textAlign = TextAlign.End)
+  BasicTextField(
+    text,
+    onChange,
+    Modifier.padding(end = 20.dp).width(96.dp).semantics { contentDescription = label },
+    textStyle = style.copy(color = Tupa.colors.ink),
+    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+    singleLine = true,
+    cursorBrush = SolidColor(Tupa.colors.ink),
+  ) { field ->
+    Box(Modifier.heightIn(min = 48.dp), Alignment.CenterEnd) {
+      if (text.isEmpty()) Text(rest, style = style.copy(color = Tupa.colors.muted))
+      field()
     }
   }
 }

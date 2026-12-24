@@ -40,6 +40,25 @@ h1 {
   font-size: 14px;
   color: var(--t-muted);
 }
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+/* It stays on the right when it wraps below the sentence. */
+.split .t-button {
+  margin: 0 -16px 0 auto;
+}
+.shares {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+}
+.shares [data-rest] {
+  color: var(--t-muted);
+}
 .flight-lookup {
   display: grid;
   gap: 10px;

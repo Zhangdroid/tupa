@@ -86,7 +86,14 @@ struct ExpenseFields: View {
     (self.plan, _form, self.title, self.asks) = (plan, form, title, asks)
   }
 
-  private var minor: Int? { parseAmount(form[\.price], form[\.currency]) }
+  /// What each of them pays, or what is wrong with it.
+  private var status: String {
+    let values = form.values
+    guard let split = values.split else { return "" }
+    if let problem = values.shareProblem { return problem }
+    guard values.own == nil, let least = split.shares.map(\.minor).min() else { return "" }
+    return t("form.each", ["amount": formats.money(least, values.currency)])
+  }
 
   var body: some View {
     Group {
@@ -135,16 +142,27 @@ struct ExpenseFields: View {
         }
         Section {
           ForEach(Array(plan.people.enumerated()), id: \.element.id) { index, person in
-            share(person, index)
+            HStack {
+              share(person, index)
+              if form[\.own] != nil, form[\.sharedBy].contains(person.id) { amount(person) }
+            }
           }
         } header: {
           FormCaption(t("form.sharedBy"))
         } footer: {
-          if let minor, !form[\.sharedBy].isEmpty {
-            Text(t("form.each", ["amount": formats.money(minor / form[\.sharedBy].count, form[\.currency])]))
-              .padding(.top, 4).contentTransition(.numericText())
-              .animation(TupaTokens.Motion.lead, value: form[\.sharedBy].count)
+          HStack {
+            Text(status).contentTransition(.numericText())
+              .foregroundStyle(form.values.isShared || form[\.own] == nil ? .muted : .danger)
+              .animation(TupaTokens.Motion.lead, value: status)
+            Spacer()
+            if form[\.own] != nil || form[\.sharedBy].count > 1 {
+              Button(t(form[\.own] == nil ? "form.uneven" : "form.even")) {
+                form[\.own] = form[\.own] == nil ? [:] : nil
+              }
+              .buttonStyle(PressButton()).font(tupaFont(15, .semibold)).foregroundStyle(.ink)
+            }
           }
+          .padding(.top, 4)
         }
       }
     }
@@ -167,6 +185,26 @@ struct ExpenseFields: View {
       .animation(TupaTokens.Motion.lift, value: on)
     }
     .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+  }
+
+  /// Until someone has an amount of their own, it shows what the others leave.
+  private func amount(_ person: Person) -> some View {
+    let currency = form[\.currency]
+    let rest = form.values.split?.shares.first { $0.participant == person.id }?.minor
+    return TextField(
+      t("form.shareOf", ["name": person.name]),
+      text: Binding(
+        get: { form[\.own]?[person.id] ?? "" },
+        set: { text in
+          var own = form[\.own] ?? [:]
+          own[person.id] = text.isEmpty ? nil : text
+          form[\.own] = own
+        }),
+      prompt: Text(verbatim: rest.map { amountText($0, currency) } ?? "0")
+        .foregroundStyle(.muted)
+    )
+    .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
+    .frame(minWidth: 64, maxWidth: 110)
   }
 
   private func share(_ person: Person, _ index: Int) -> some View {
@@ -204,10 +242,22 @@ extension ExpenseValues {
       day: known?.day ?? about?.day ?? Date.now.day(in: plan.timeZone),
       payer: known?.payer ?? plan.me?.id ?? plan.people.first?.id ?? "",
       sharedBy: Set(
-        known?.shares.map(\.participant) ?? about?.details.people ?? plan.people.map(\.id)))
+        known?.shares.map(\.participant) ?? about?.details.people ?? plan.people.map(\.id)),
+      own: known.flatMap { known in
+        guard isUneven(known.shares) else { return nil }
+        let texts = known.shares.map { ($0.participant, amountText($0.minor, known.currency)) }
+        return Dictionary(texts) { $1 }
+      })
   }
 
-  var isReady: Bool { parseAmount(price, currency) != nil && !sharedBy.isEmpty }
+  var isReady: Bool { parseAmount(price, currency) != nil && isShared }
+  /// Everything is with someone.
+  var isShared: Bool { !sharedBy.isEmpty && (split?.left ?? 0) == 0 }
+  @MainActor var shareProblem: String? {
+    if sharedBy.isEmpty { return t("error.sharedBy") }
+    guard let left = split?.left, left != 0 else { return nil }
+    return t(left > 0 ? "form.left" : "form.over", ["amount": formats.money(abs(left), currency)])
+  }
 
   /// What to save, or what is wrong.
   @MainActor func input(title: String) -> Result<ExpenseInput, FormMistake> {
@@ -217,10 +267,10 @@ extension ExpenseValues {
     if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
       return .failure(FormMistake(text: t("error.expense")))
     }
-    if sharedBy.isEmpty { return .failure(FormMistake(text: t("error.sharedBy"))) }
+    if let problem = shareProblem { return .failure(FormMistake(text: problem)) }
     return .success(
       ExpenseInput(
         title: title, minor: minor, currency: currency, day: day, payer: payer,
-        sharedBy: Array(sharedBy)))
+        sharedBy: sharedBy.sorted(), own: ownShares))
   }
 }

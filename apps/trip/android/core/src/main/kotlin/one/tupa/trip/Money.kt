@@ -102,6 +102,27 @@ fun equalShares(total: Long, among: List<String>): List<Share> =
     Share(person, total / among.size + if (index < total % among.size) 1 else 0)
   }
 
+/**
+ * Splits an amount. Whoever has an amount of their [own] gets that, and the others share the rest
+ * equally. The second value is what nobody has yet, or below zero what is too much.
+ */
+fun splitShares(total: Long, among: List<String>, own: Map<String, Long> = emptyMap()): Pair<List<Share>, Long> {
+  val set = among.mapNotNull { id -> own[id]?.let { Share(id, it) } }
+  val others = among.filter { it !in own }
+  val rest = total - set.sumOf { it.minor }
+  if (others.isEmpty()) return set to rest
+  return set + equalShares(maxOf(rest, 0), others) to minOf(rest, 0)
+}
+
+/** Whether it is more than a unit that could not be divided. */
+fun isUneven(shares: List<Share>) = shares.maxOf { it.minor } - shares.minOf { it.minor } > 1
+
+/** What someone typed for one person. Nothing is a part too. Null while it is empty or wrong. */
+fun parseShare(text: String, currency: String): Long? {
+  val digits = text.filterNot { it.isWhitespace() || it in ".," }
+  return if (digits.isNotEmpty() && digits.all { it == '0' }) 0 else parseAmount(text, currency)
+}
+
 /** Splits by [weights]. Whoever loses most by rounding down gets a unit that is left over. */
 internal fun weightedShares(total: Long, weights: Map<String, Long>): List<Share> {
   val sum = weights.values.sum()

@@ -1,0 +1,59 @@
+appId: one.tupa.trip
+name: Give one person a larger share
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: Expense
+    label: Choose an expense
+- tapOn:
+    text: What was it.*|Description|What would you like to add.*
+    label: Say what it was for
+- inputText: Wine tasting
+- tapOn:
+    text: Amount
+    label: It cost 9,000 yen
+- inputText: '9000'
+- scrollUntilVisible:
+    element: .*3,000 each.*
+    label: All three pay the same at first
+- tapOn:
+    text: Different amounts
+    label: One of them had more
+- scrollUntilVisible:
+    element: 'Share: Mia'
+- tapOn:
+    text: 'Share: Mia'
+    label: Mia pays 5,000
+- eraseText
+- inputText: '5000'
+- scrollUntilVisible:
+    element: Split equally
+    label: The others share the rest, and it adds up
+- tapOn:
+    text: Add
+    label: Save it
+- scrollUntilVisible:
+    element: Money.*
+    direction: UP
+    label: Go back to the top of the trip
+- tapOn:
+    text: Money.*
+    label: Open the money of the trip
+- scrollUntilVisible:
+    element: .*Wine tasting.*
+    label: The expense is there
+- tapOn:
+    text: .*Wine tasting.*
+    label: Open it
+- scrollUntilVisible:
+    element: Split equally
+    label: It remembers who pays what

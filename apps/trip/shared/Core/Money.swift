@@ -47,6 +47,29 @@ public func equalShares(_ total: Int, among people: [String]) -> [Share] {
   }
 }
 
+/// Splits an amount. Whoever has an amount of their `own` gets that, and the others share the rest
+/// equally. `left` is what nobody has yet, or below zero what is too much.
+public func splitShares(_ total: Int, among people: [String], own: [String: Int] = [:])
+  -> (shares: [Share], left: Int)
+{
+  let set = people.compactMap { id in own[id].map { Share(participant: id, minor: $0) } }
+  let others = people.filter { own[$0] == nil }
+  let rest = total - set.reduce(0) { $0 + $1.minor }
+  if others.isEmpty { return (set, rest) }
+  return (set + equalShares(max(rest, 0), among: others), min(rest, 0))
+}
+/// Whether it is more than a unit that could not be divided.
+public func isUneven(_ shares: [Share]) -> Bool {
+  let all = shares.map(\.minor)
+  return (all.max() ?? 0) - (all.min() ?? 0) > 1
+}
+/// What someone typed for one person. Nothing is a part too. Nil while it is empty or wrong.
+public func parseShare(_ text: String, _ currency: String) -> Int? {
+  let digits = text.filter { !$0.isWhitespace && $0 != "." && $0 != "," }
+  if !digits.isEmpty, digits.allSatisfy({ $0 == "0" }) { return 0 }
+  return parseAmount(text, currency)
+}
+
 /// How many decimals a currency has. The system knows this only as part of its formats.
 public func fractionDigits(_ currency: String) -> Int {
   let zero = Decimal(0).formatted(.currency(code: currency).locale(Locale(identifier: "en_US")))

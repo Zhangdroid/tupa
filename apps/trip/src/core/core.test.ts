@@ -17,9 +17,12 @@ import { guessPlace, isZone } from './places';
 import {
   amountText,
   exampleAmount,
+  isUneven,
   parseAmount,
+  parseShare,
   repaid,
   shareIn,
+  splitShares,
   standing,
   totalIn,
   transfers,
@@ -57,6 +60,45 @@ describe('time', () => {
     expect(movedEnd('19:30', '21:00', '23:00')).toBe('00:30');
     expect(movedEnd('19:30', '', '20:00')).toBe('');
     expect(movedEnd('', '21:00', '20:00')).toBe('21:00');
+  });
+});
+
+describe('a split', () => {
+  const minors = (...given: Parameters<typeof splitShares>) => {
+    const { shares, left } = splitShares(...given);
+    return [Object.fromEntries(shares.map((one) => [one.participant, one.minor])), left];
+  };
+  const [a, b, c] = [uuid7(), uuid7(), uuid7()].sort() as [string, string, string];
+  it('gives the rest to those without an amount of their own', () => {
+    expect(minors(1000, [a, b, c])).toEqual([{ [a]: 334, [b]: 333, [c]: 333 }, 0]);
+    expect(minors(1000, [a, b, c], { [b]: 500 })).toEqual([{ [a]: 250, [b]: 500, [c]: 250 }, 0]);
+    expect(minors(1000, [a, b], { [b]: 1000 })).toEqual([{ [a]: 0, [b]: 1000 }, 0]);
+    // Someone who does not share any more has no part in it.
+    expect(minors(1000, [a, c], { [b]: 500 })).toEqual([{ [a]: 500, [c]: 500 }, 0]);
+  });
+  it('says what is missing or too much', () => {
+    expect(minors(1000, [a, b], { [a]: 300, [b]: 500 })[1]).toBe(200);
+    expect(minors(1000, [a, b], { [a]: 1200 })).toEqual([{ [a]: 1200, [b]: 0 }, -200]);
+    expect(['', '0', '0.00', '12.5', 'x'].map((text) => parseShare(text, 'USD'))).toEqual([
+      undefined,
+      0,
+      0,
+      1250,
+      undefined,
+    ]);
+  });
+  it('is saved, and can become equal again', async () => {
+    const { store, read } = await kyoto();
+    const [lin, mia] = read().people.map(({ id }) => id) as [string, string];
+    const input = { title: 'Dinner', minor: 9000, currency: 'JPY', day: '2027-04-06', payer: lin };
+    const sharedBy = [lin, mia];
+    await savePurchase(store, read().zoneId, { ...input, sharedBy, own: { [mia]: 2000 } });
+    const saved = read().purchases[0]!;
+    const { shares } = saved.payload.purchase;
+    expect(shares.find((share) => share.participant === lin)?.minor).toBe(7000);
+    expect(isUneven(shares)).toBe(true);
+    await savePurchase(store, read().zoneId, { ...input, sharedBy }, saved);
+    expect(isUneven(read().purchases[0]!.payload.purchase.shares)).toBe(false);
   });
 });
 

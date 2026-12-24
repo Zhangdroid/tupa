@@ -7,6 +7,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Locale
+import kotlin.math.abs
 import one.tupa.time.clock
 import one.tupa.time.day
 import one.tupa.time.daysUntil
@@ -18,7 +19,7 @@ import one.tupa.world.WorldFlight
 sealed interface Checked<out T> {
   data class Ready<T>(val input: T) : Checked<T>
 
-  data class Mistake(val text: String, val example: String? = null) : Checked<Nothing>
+  data class Mistake(val text: String, val example: String? = null, val amount: Price? = null) : Checked<Nothing>
 }
 
 private val wrongAmount = Checked.Mistake("error.amount", "1280")
@@ -165,15 +166,28 @@ fun ExpenseValues.Companion.of(
     sharedBy =
       (known?.shares?.map { it.participant } ?: about?.details?.people ?: people.map { it.id })
         .toSet(),
+    own =
+      known?.takeIf { isUneven(it.shares) }?.run {
+        shares.associate { it.participant to amountText(it.minor, currency) }
+      },
   )
 }
 
 val ExpenseValues.isReady
-  get() = parseAmount(price, currency) != null && sharedBy.isNotEmpty()
+  get() = parseAmount(price, currency) != null && sharedBy.isNotEmpty() && (split?.second ?: 0) == 0L
+
+/** What nobody has yet, or what is too much. */
+val ExpenseValues.shareMistake: Checked.Mistake?
+  get() {
+    val left = split?.second ?: 0
+    if (left == 0L) return null
+    return Checked.Mistake(if (left > 0) "form.left" else "form.over", amount = Price(abs(left), currency))
+  }
 
 fun ExpenseValues.input(title: String): Checked<ExpenseInput> {
   val minor = parseAmount(price, currency) ?: return wrongAmount
   if (title.isBlank()) return Checked.Mistake("error.expense")
   if (sharedBy.isEmpty()) return Checked.Mistake("error.sharedBy")
-  return Checked.Ready(ExpenseInput(title, minor, currency, day, payer, sharedBy.toList()))
+  shareMistake?.let { return it }
+  return Checked.Ready(ExpenseInput(title, minor, currency, day, payer, sharedBy.toList(), ownShares))
 }

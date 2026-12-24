@@ -111,8 +111,11 @@ public struct ExpenseInput: Sendable {
   public var day: Day
   public var payer: String
   public var sharedBy: [String]
+  /// What some of them share, when it is not the same for all.
+  public var own: [String: Int]?
   public init(
-    title: String, minor: Int, currency: String, day: Day, payer: String, sharedBy: [String]
+    title: String, minor: Int, currency: String, day: Day, payer: String, sharedBy: [String],
+    own: [String: Int]? = nil
   ) {
     self.title = title
     self.minor = minor
@@ -120,6 +123,7 @@ public struct ExpenseInput: Sendable {
     self.day = day
     self.payer = payer
     self.sharedBy = sharedBy
+    self.own = own
   }
 }
 
@@ -509,21 +513,20 @@ extension RecordStore {
   public func saveExpense(_ input: ExpenseInput, in trip: Trip, before: Expense? = nil) throws
     -> @MainActor () throws -> Void
   {
-    // The form offers equal shares only. Another app may have split it differently, so keep its
-    // split unless something that affects it changed.
     let known = before?.purchase
     var purchase = Purchase(
       day: input.day, title: trimmed(input.title), currency: input.currency,
       totalMinor: input.minor, payer: input.payer, payers: nil, shares: [])
-    if let known, known.totalMinor == input.minor,
-      known.payers != nil || known.payer == input.payer,
-      Set(known.shares.map(\.participant)) == Set(input.sharedBy)
-    {
-      purchase.payer = known.payer
-      purchase.payers = known.payers
-      purchase.shares = known.shares
-    } else {
-      purchase.shares = equalShares(input.minor, among: input.sharedBy)
+    purchase.shares = splitShares(input.minor, among: input.sharedBy, own: input.own ?? [:]).shares
+    if let known, known.totalMinor == input.minor {
+      // The form knows one person who paid. Another app may know several.
+      if let payers = known.payers { (purchase.payer, purchase.payers) = (nil, payers) }
+      // It may also have given the unit that is left over to someone else.
+      if input.own == nil, !isUneven(known.shares),
+        Set(known.shares.map(\.participant)) == Set(input.sharedBy)
+      {
+        purchase.shares = known.shares
+      }
     }
     let payload: Payload = ["purchase": try JSON(encoding: purchase)]
     guard let before else {

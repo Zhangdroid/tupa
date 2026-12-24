@@ -32,6 +32,13 @@ How a reason is written: [Say why before you build](../../docs/build/reasons.md)
 - **Chosen:** B, everywhere: a change, a new plan, an expense, a to-do, and a form that closed before it was saved. The line also says on which day a plan is now, when the day changed.
 - **Ten times more:** only the last step can be taken back. Everything older is changed in its form.
 
+### Split an expense in different amounts
+
+- **Someone wants to** pay more, because they had the wine.
+- **Ways:** (A) Shares or percent. Quick for rent, but nobody knows the percent of a dinner. (B) An amount for each person, which has to add up. Exact, but with four people one other amount means four new ones. (C) An amount only for whom it differs. The others share what is left, and it is worked out while typing.
+- **Chosen:** C. Equal stays the start, because most bills are. If everybody has an amount and it does not add up, the form says how much is left or too much.
+- **Ten times more:** ten people and one wine still need one number.
+
 ### An expense that was paid back cannot change
 
 - **Someone wants to** correct an amount after a payment was recorded, or after it was taken back.

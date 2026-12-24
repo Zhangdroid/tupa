@@ -1,4 +1,4 @@
-import { Chip, DateField, SelectField, TextField } from '@tupa/controls';
+import { Button, Chip, DateField, SelectField, TextField } from '@tupa/controls';
 import { homeCurrency } from '@tupa/account/preferences';
 import { Choices } from '@tupa/app-web/form';
 import { useRegion, useTranslations } from '@tupa/app-web/i18n';
@@ -9,7 +9,7 @@ import { useCurrencies } from '../app/currencies';
 import { useFormats } from '../app/format';
 import { savePurchase } from '../core/actions';
 import { faceOf, type PurchaseRecord, type Stop, type TripView } from '../core/model';
-import { amountText, parseAmount } from '../core/money';
+import { amountText, isUneven, parseAmount, parseShare, splitShares } from '../core/money';
 import { today } from '../core/time';
 import { point, useChecked } from './checked';
 import { useLayers } from './layers';
@@ -21,6 +21,8 @@ export interface ExpenseValues {
   day: string;
   payer: string;
   sharedBy: string[];
+  /** What was typed for some of them. Without it they share equally. */
+  own?: Record<string, string> | undefined;
 }
 
 /** Everything about an expense except its name. */
@@ -38,6 +40,7 @@ export function useExpense({
   read?: Partial<ExpenseValues> | undefined;
 }) {
   const t = useTranslations();
+  const formats = useFormats();
   const store = useRecords();
   const before = record?.payload.purchase;
   const plan = about?.record.payload.itineraryV1;
@@ -57,31 +60,52 @@ export function useExpense({
         before?.shares.map((share) => share.participant) ??
         plan?.people ??
         people.map((person) => person.id),
+      own:
+        before && isUneven(before.shares)
+          ? Object.fromEntries(
+              before.shares.map(({ participant, minor }) => [
+                participant,
+                amountText(minor, before.currency),
+              ]),
+            )
+          : undefined,
     }),
     read,
   );
-  const { price, currency, day, payer, sharedBy } = layers.values;
+  const { price, currency, day, payer, sharedBy, own } = layers.values;
   const amount = useChecked<HTMLInputElement>(price, (value) =>
     parseAmount(value, currency) ? null : t('error.amount', { example: '1280' }),
   );
-  const [nobody, setNobody] = useState(false);
+  const [asked, setAsked] = useState(false);
   const shares = useRef<HTMLParagraphElement>(null);
   const minor = parseAmount(price, currency);
+  const amounts =
+    own &&
+    Object.fromEntries(Object.entries(own).map(([id, text]) => [id, parseShare(text, currency)]));
+  const split = minor ? splitShares(minor, sharedBy, amounts) : undefined;
+  /** What is wrong with the shares. */
+  const problem = !sharedBy.length
+    ? t('error.sharedBy')
+    : split?.left
+      ? t(split.left > 0 ? 'form.left' : 'form.over', {
+          amount: formats.money(Math.abs(split.left), currency),
+        })
+      : undefined;
   const save = async (title: string) => {
-    setNobody(!sharedBy.length);
+    setAsked(Boolean(problem));
     if (!amount.check() || !minor) return false;
-    if (!sharedBy.length) {
+    if (problem) {
       point(shares.current);
       return false;
     }
     return savePurchase(
       store,
       trip.zoneId,
-      { title, minor, currency, day, payer, sharedBy },
+      { title, minor, currency, day, payer, sharedBy, own: amounts },
       record,
     );
   };
-  return { ...layers, trip, amount, minor, nobody, shares, save };
+  return { ...layers, trip, amount, split, problem, asked, shares, save };
 }
 
 /** The fields of an expense. `children`, such as its name, stand between the amount and the day. */
@@ -95,8 +119,8 @@ export function ExpenseFields({
   const t = useTranslations();
   const region = useRegion();
   const formats = useFormats();
-  const { values, set, isRead, trip, amount, minor, nobody, shares } = form;
-  const { currency, day, payer, sharedBy } = values;
+  const { values, set, isRead, trip, amount, split, problem, asked, shares } = form;
+  const { currency, day, payer, sharedBy, own } = values;
   const { people } = trip;
   const currencies = useCurrencies([
     currency,
@@ -165,20 +189,54 @@ export function ExpenseFields({
               </Chip>
             ))}
           </Choices>
-          <p
-            className="hint"
-            role="status"
-            ref={shares}
-            data-problem={(nobody && !sharedBy.length) || undefined}
-          >
-            {nobody && !sharedBy.length
-              ? t('error.sharedBy')
-              : minor && sharedBy.length
-                ? t('form.each', {
-                    amount: formats.money(Math.floor(minor / sharedBy.length), currency),
-                  })
-                : '\u00a0'}
-          </p>
+          {own && sharedBy.length > 0 && (
+            <div className="shares">
+              {people
+                .filter(({ id }) => sharedBy.includes(id))
+                .map(({ id, payload: { name } }) => {
+                  const minor = split?.shares.find((share) => share.participant === id)?.minor;
+                  return (
+                    <TextField
+                      key={id}
+                      label={t('form.shareOf', { name })}
+                      inputMode="decimal"
+                      autoComplete="off"
+                      // Until someone has an amount of their own, it is what the others leave.
+                      value={own[id] ?? (minor === undefined ? '' : amountText(minor, currency))}
+                      data-rest={own[id] === undefined || undefined}
+                      onFocus={(event) => event.target.select()}
+                      onChange={(event) => set({ own: { ...own, [id]: event.target.value } })}
+                      onBlur={() => {
+                        if (own[id]?.trim()) return;
+                        const { [id]: _, ...others } = own;
+                        set({ own: others });
+                      }}
+                    />
+                  );
+                })}
+            </div>
+          )}
+          <div className="split">
+            <p
+              className="hint"
+              role="status"
+              ref={shares}
+              data-problem={(problem && (asked || own)) || undefined}
+            >
+              {problem && (asked || own)
+                ? problem
+                : split && !own && !problem
+                  ? t('form.each', {
+                      amount: formats.money(split.shares.at(-1)!.minor, currency),
+                    })
+                  : '\u00a0'}
+            </p>
+            {(own || sharedBy.length > 1) && (
+              <Button variant="ghost" onClick={() => set({ own: own ? undefined : {} })}>
+                {t(own ? 'form.even' : 'form.uneven')}
+              </Button>
+            )}
+          </div>
         </>
       )}
     </>

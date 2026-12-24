@@ -170,7 +170,9 @@ fun formLabels(save: String = "common.save"): FormLabels {
 fun homeCurrency(): String = LocalSpeech.current.choices.homeCurrency(LocalConfiguration.current.locales[0])
 
 fun Formats.problem(mistake: Checked.Mistake): String =
-  mistake.example?.let { t(mistake.text, "example" to it) } ?: t(mistake.text)
+  mistake.example?.let { t(mistake.text, "example" to it) }
+    ?: mistake.amount?.let { t(mistake.text, "amount" to money(it.minor, it.currency)) }
+    ?: t(mistake.text)
 
 val AddKind.icon
   get() =

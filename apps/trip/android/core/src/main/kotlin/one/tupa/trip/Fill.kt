@@ -129,13 +129,26 @@ data class ExpenseValues(
   val day: LocalDate,
   val payer: String,
   val sharedBy: Set<String>,
+  /** What was typed for some of them. Without it they share equally. */
+  val own: Map<String, String>? = null,
 ) {
+  /** The typed amounts, without what is empty or wrong. */
+  val ownShares: Map<String, Long>?
+    get() = own?.mapNotNull { (id, text) -> parseShare(text, currency)?.let { id to it } }?.toMap()
+
+  val split: Pair<List<Share>, Long>?
+    get() =
+      parseAmount(price, currency)
+        ?.takeIf { sharedBy.isNotEmpty() }
+        ?.let { splitShares(it, sharedBy.toList(), ownShares.orEmpty()) }
+
   companion object {
     val Cost = FormKey(ExpenseValues::price) { copy(price = it) }
     val Currency = FormKey(ExpenseValues::currency) { copy(currency = it) }
     val Day = FormKey(ExpenseValues::day) { copy(day = it) }
     val Payer = FormKey(ExpenseValues::payer) { copy(payer = it) }
     val SharedBy = FormKey(ExpenseValues::sharedBy) { copy(sharedBy = it) }
+    val Own = FormKey(ExpenseValues::own) { copy(own = it) }
   }
 }
 
