@@ -225,6 +225,7 @@ fun RecordStore.removeTrip(plan: TripPlan): Undo {
     free.map { it.id } +
       plan.stops.map { it.id } +
       plan.ideas.map { it.id } +
+      plan.papers.map { it.id } +
       plan.tasks.map { it.id } +
       plan.trip.people.map { it.id }.filter { it !in needed } +
       plan.trip.id
@@ -267,7 +268,9 @@ fun RecordStore.saveStop(
     return null
   }
   val creation = Write.Create(typeOf(input.kind), after)
-  return write(trip.zoneId, listOfNotNull(creation, idea?.let { Write.Remove(it.id) })).first()
+  val added = write(trip.zoneId, listOfNotNull(creation, idea?.let { Write.Remove(it.id) })).first()
+  if (idea != null) handOver(trip, idea.id, added)
+  return added
 }
 
 /** Adds a plan or an idea. Returns how to take it out again. */
@@ -335,7 +338,11 @@ private fun StopInput.with(idea: Idea?): StopInput {
 fun RecordStore.shelve(trip: Trip, stop: Stop, input: StopInput): Undo {
   val idea = Write.Create("tupa.place", shelved(input, Planned.of(stop)))
   val added = write(trip.zoneId, listOf(idea, Write.Remove(stop.id))).first()
-  return { write(trip.zoneId, listOf(Write.Restore(stop.id), Write.Remove(added))) }
+  handOver(trip, stop.id, added)
+  return {
+    write(trip.zoneId, listOf(Write.Restore(stop.id), Write.Remove(added)))
+    handOver(trip, added, stop.id)
+  }
 }
 
 private fun shelved(input: StopInput, before: Planned?): Payload {
@@ -494,6 +501,7 @@ fun RecordStore.schedule(trip: Trip, idea: Idea, input: StopInput): Undo {
   val added = saveStop(trip, input, idea = idea)
   return {
     write(trip.zoneId, listOf(Write.Restore(idea.id)) + listOfNotNull(added?.let { Write.Remove(it) }))
+    if (added != null) handOver(trip, added, idea.id)
   }
 }
 
