@@ -146,6 +146,18 @@ function shiftStop({ payload }: StopRecord, days: number) {
   });
 }
 
+/** Moves a plan to another day at the same time on the clock. Returns how to take that back. */
+export async function moveStop(
+  store: RecordStore,
+  trip: Pick<TripView, 'zoneId'>,
+  { record, day }: { record: StopRecord; day: string },
+  to: string,
+): Promise<Undo> {
+  const patch = shiftStop(record, daysBetween(day, to));
+  await store.write(trip.zoneId, [{ kind: 'update', id: record.id, patch }]);
+  return putBack(store, trip.zoneId, record, patch);
+}
+
 /**
  * Removes the trip. Returns how to bring it all back. Money keeps its history: the server refuses
  * to delete a payment, the expense it settled, or a person in that expense. Those stay behind

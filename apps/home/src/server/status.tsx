@@ -1,11 +1,12 @@
 import { problemsSent } from '@tupa/account/problems';
-import { useAccount } from '@tupa/account/react';
+import { SettingLine, useAccount } from '@tupa/account/react';
 import { Icon } from '@tupa/controls';
 import type { Problem } from '@tupa/schemas/problems';
 import type { ServerStatus } from '@tupa/schemas/server-status';
 import { Link } from '@tanstack/react-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useWords } from '../data/words';
+import { useInventory } from '../glance';
 import { useMessages } from '../messages';
 import { roomOf } from './room';
 
@@ -69,6 +70,31 @@ export function ServerNotice({ status }: { status: ServerStatus | undefined }) {
     <Link to="/server" className="th-notice">
       <Icon name="server" />
       <span className="th-server-words">{text.issues[issue].title}</span>
+      <Icon name="right" />
+    </Link>
+  );
+}
+
+/** How much room is left, for everyone. The administrator goes on from here to the page of the server. */
+export function RoomLine({ user }: { user: string }) {
+  const text = useMessages().server;
+  const words = useWords([]);
+  const { isAdmin, status } = useServerStatus();
+  const inventory = useInventory(user);
+  // Its place is kept until it is known.
+  const soon = <div className="ta-row" />;
+  if (!isAdmin) {
+    if (!inventory) return soon;
+    const used = inventory.zones.reduce((sum, { bytes }) => sum + bytes, 0);
+    const label = text.used(words.bytes(used), words.bytes(inventory.quota));
+    return <SettingLine icon="arch" lit label={label} />;
+  }
+  if (!status) return soon;
+  const issue = status.issues[0];
+  return (
+    <Link to="/server" className="ta-row th-room" data-lit={issue ? undefined : ''}>
+      <Icon name="arch" />
+      <span>{issue ? text.issues[issue].title : text.well(words.bytes(roomOf(status)))}</span>
       <Icon name="right" />
     </Link>
   );

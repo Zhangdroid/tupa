@@ -1,10 +1,10 @@
-import { useRegion } from '@tupa/account/react';
+import { connectionsOf, useAccount, useRegion } from '@tupa/account/react';
 import { AsyncButton, Button, Ground, Icon, type IconName, Sheet, Slider } from '@tupa/controls';
 import { Heap } from '@tupa/scenes/heap';
 import { numberFormat } from '@tupa/schemas/formats';
 import type { ServerServiceId, ServerStatus } from '@tupa/schemas/server-status';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useWords } from '../data/words';
 import { useMessages } from '../messages';
 import { useLanguage } from '../preferences';
@@ -174,12 +174,32 @@ const Details = ({
   );
 };
 
+/** The names of the assistants that this person let in. */
+const useConnected = () => {
+  const { account } = useAccount();
+  const [names, setNames] = useState<string[]>([]);
+  useEffect(() => {
+    let current = true;
+    account?.client.authorizations().then(
+      (value) => current && setNames(connectionsOf(value).map(({ name }) => name)),
+      // The line then says that one can be connected, which is true as well.
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, [account]);
+  return names;
+};
+
 /** Who provides what, readable without a tap. What is missing comes last. */
 const Services = ({ services }: Pick<ServerStatus, 'services'>) => {
   const all = useMessages();
   const text = all.server;
   const [chosen, setChosen] = useState<ServerServiceId>();
   const [open, setOpen] = useState(false);
+  const connected = useConnected();
+  const assistants = connected.length ? connected.join(', ') : text.canConnect;
   const prompt = chosen && text.ask(text.services[chosen], location.origin);
   return (
     <section className="ths-services" aria-labelledby="ths-services" data-page>
@@ -196,7 +216,7 @@ const Services = ({ services }: Pick<ServerStatus, 'services'>) => {
               <small>{text.about[id]}</small>
               {on ? (
                 // A model is named with its maker and path.
-                <b>{id === 'assistants' ? text.canConnect : name?.split('/').at(-1)}</b>
+                <b>{id === 'assistants' ? assistants : name?.split('/').at(-1)}</b>
               ) : (
                 <Button
                   aria-label={text.setUpTitle(text.services[id])}

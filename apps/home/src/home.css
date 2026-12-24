@@ -43,7 +43,33 @@
   display: grid;
   gap: 10px;
 }
-.th-steps p {
+.th-steps p,
+.th-steps ol {
+  color: var(--t-muted);
+}
+.th-steps ol {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0 0 0 1.4em;
+}
+.th-steps li::marker {
+  color: var(--t-ink);
+  font-weight: 700;
+}
+/* In the settings, below where the data is kept. */
+.th-room {
+  color: inherit;
+  text-decoration: none;
+}
+.th-room:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 14px;
+}
+.th-room > .t-icon:last-child {
+  width: 16px;
+  height: 16px;
   color: var(--t-muted);
 }
 .th-steps blockquote,

@@ -1,14 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import {
-  AccountAvatar,
-  Brand,
-  DemoOnlyHere,
-  SignInScreen,
-  useAccount,
-  useRegion,
-} from '@tupa/account/react';
+import { AccountAvatar, Brand, SignInScreen, useAccount, useRegion } from '@tupa/account/react';
 import { AssistantButton } from '@tupa/assistant';
-import { AsyncButton, Button, Card, Ground, Icon, PageSwitch, Sheet } from '@tupa/controls';
+import { Button, Card, Ground, Icon, PageSwitch } from '@tupa/controls';
 import type { SceneName } from '@tupa/scenes';
 import house from '@tupa/scenes/views/arch.svg';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -17,11 +10,11 @@ import { useWords } from '../data/words';
 import { Footer } from '../frame';
 import { tripAhead, useInventory } from '../glance';
 import { useMessages } from '../messages';
-import { onlyHere, PhoneCode } from '../pairing';
 import { LivingPicture, Picture } from '../picture';
 import { useLanguage } from '../preferences';
 import { ServerLine, ServerNotice, useServerStatus } from '../server/status';
 import { useServer } from '../setup-state';
+import { AssistantSheet, DeviceSheet, onPhone, useAssistants } from '../sheets';
 
 export const Route = createFileRoute('/')({ component: Home });
 
@@ -70,24 +63,8 @@ const partOfDay = (
       ? { greeting: 'afternoon', scene: 'mountain' }
       : { greeting: 'evening', scene: 'city' };
 
-/** Whether the owner can connect ChatGPT or Claude. A server without that answers 404. */
-const useAssistants = () => {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    fetch('/.well-known/oauth-authorization-server').then(
-      (response) =>
-        setReady(response.ok && /json/.test(response.headers.get('Content-Type') ?? '')),
-      () => {},
-    );
-  }, []);
-  return ready;
-};
-
 /** Kept for the next visit to this page, so its cards are there from the first frame. */
 let lastApps: InstalledApp[] | null = null;
-
-/** The code is for another device, so a phone does not offer it for itself. */
-const onPhone = () => matchMedia('(pointer: coarse) and (max-width: 600px)').matches;
 
 const Apps = ({ user }: { user: { id: string; name: string } }) => {
   const text = useMessages();
@@ -208,32 +185,14 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
         {isAdmin && <ServerLine status={status} problems={problems} />}
       </section>
       <Footer />
-      <Sheet
+      <DeviceSheet
         open={sheet === 'phone'}
         onOpenChange={(open) => setSheet(open ? 'phone' : null)}
-        title={onlyHere() || onPhone() ? phone : text.scan}
-      >
-        {sheet === 'phone' && <PhoneCode />}
-      </Sheet>
-      <Sheet
+      />
+      <AssistantSheet
         open={sheet === 'assistant'}
         onOpenChange={(open) => setSheet(open ? 'assistant' : null)}
-        title={text.assistant}
-      >
-        <div className="th-steps">
-          <p>{text.assistantSteps}</p>
-          <DemoOnlyHere />
-          <code>{`${location.origin}/mcp`}</code>
-          <AsyncButton
-            variant="primary"
-            action={() => navigator.clipboard.writeText(`${location.origin}/mcp`)}
-            busy={text.copy}
-            done={text.copied}
-          >
-            {text.copy}
-          </AsyncButton>
-        </div>
-      </Sheet>
+      />
     </div>
   );
 };

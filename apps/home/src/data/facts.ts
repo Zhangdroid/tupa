@@ -61,8 +61,10 @@ export function titleOf({ payload }: Pick<CloudRecord, 'payload'>, field?: strin
       const value = values[name];
       if (typeof value === 'string' && value.trim()) return value.trim();
     }
-  const { content, excerpt } = payload;
-  const text = typeof content === 'string' ? content : excerpt;
+  // A passage of a book is known by its first words.
+  const text = ([payload, ...inner] as Record<string, unknown>[])
+    .flatMap(({ content, excerpt }) => [content, excerpt])
+    .find((value) => typeof value === 'string');
   const line = typeof text === 'string' ? text.trim().split('\n')[0]! : '';
   return line.length > 80 ? line.slice(0, 80).replace(/\s?\S*$/, '') : line || undefined;
 }

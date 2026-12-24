@@ -367,7 +367,13 @@
   },
   "connect": {
     "title": "ChatGPT oder Claude verbinden",
-    "steps": "Öffne in ChatGPT die Plugins, tippe auf + und füge einen eigenen MCP-Server hinzu. Öffne in Claude die Konnektoren und füge einen eigenen Konnektor hinzu. Setz dort diese Adresse ein. Danach kommst du hierher zurück und wählst, was erlaubt ist. Danach nennst du beim Fragen einfach Tupa.",
+    "guide": {
+      "chatgpt": "Öffne die Plugins, tippe auf + und füge einen eigenen MCP-Server hinzu.",
+      "claude": "Öffne die Konnektoren und füge einen eigenen Konnektor hinzu.",
+      "paste": "Setz dort die Adresse ein.",
+      "choose": "Du kommst hierher zurück und wählst, was erlaubt ist.",
+      "ask": "Danach nennst du beim Fragen einfach Tupa."
+    },
     "hint": "Nur was du auswählst, sonst nichts.",
     "modes": {
       "none": "Nichts",

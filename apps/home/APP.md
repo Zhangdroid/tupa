@@ -77,6 +77,20 @@
 - **Chosen:** B, and A as long as there is nothing to tell. It reads the list that the page of all data reads, so no new permission is needed. An app without such a thing keeps its description.
 - **Ten times more:** each app adds its own line in `src/glance.ts`. With many apps that becomes a part of the app itself.
 
+### Let one more in
+
+- **Someone wants to** add a second phone or assistant, and looks where the first one stands.
+- **Ways:** (A) Only on the home page. One place, but the list in the settings shows devices and has no way to add one. (B) Also below each list, with the same sheet.
+- **Chosen:** B. The steps for an assistant are numbered, and only for the one that the person has, after the address and its Copy.
+- **Ten times more:** other assistants join ChatGPT and Claude in the choice.
+
+### See how much room is left
+
+- **Someone wants to** know whether more photos fit.
+- **Ways:** (A) Only on the page of the server, for administrators. (B) One line in the settings, below where the data is kept.
+- **Chosen:** B. For the administrator it leads to the page of the server, everyone else reads how much of their room is used.
+- **Ten times more:** a server that needs something says that in the same line.
+
 ### The wall in the settings
 
 - **Someone wants to** see who else can come in, and change it.
