@@ -204,7 +204,7 @@ struct ExpenseFields: View {
         .foregroundStyle(.muted)
     )
     .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
-    .frame(minWidth: 64, maxWidth: 110)
+    .frame(minWidth: 64, maxWidth: 110).cursorAtTheEnd()
   }
 
   private func share(_ person: Person, _ index: Int) -> some View {

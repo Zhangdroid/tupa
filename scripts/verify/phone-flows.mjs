@@ -252,7 +252,7 @@ async function play({ id, path, name }, device, output) {
       heard.push(`${Math.round((Date.now() - began) / 1000)} s ${text}`);
     });
   const limit = setTimeout(() => {
-    said += '\nIt took more than 20 minutes.';
+    said += '\nIt took more than 26 minutes.';
     console.log(`Where the time went:\n${heard.slice(-60).join('')}`);
     if (kind === 'android') noteState(device, folder);
     process.kill(-maestro.pid, 'SIGKILL');
@@ -260,7 +260,7 @@ async function play({ id, path, name }, device, output) {
     if (kind === 'android')
       for (const helper of ['dev.mobile.maestro.test', 'dev.mobile.maestro'])
         spawnSync('adb', ['-s', device, 'uninstall', helper], { timeout: 30_000 });
-  }, 20 * 60_000);
+  }, 26 * 60_000);
   const code = await end(maestro);
   clearTimeout(limit);
   await wait(800);

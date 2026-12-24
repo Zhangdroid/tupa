@@ -77,7 +77,8 @@ struct SettleSheet: View {
 }
 
 /// A name and its value. Where the value is typed, a tap anywhere in the row starts that, and the name
-/// is read once, with the field.
+/// is read once, with the field. The field itself takes no tap before that: one beside the digits would
+/// put the cursor in front of them, where nothing can be erased.
 private func row(
   _ label: String, typing: FocusState<Bool>.Binding? = nil, @ViewBuilder _ value: () -> some View
 ) -> some View {
@@ -91,6 +92,20 @@ private func row(
   .gesture(
     TapGesture().onEnded { typing?.wrappedValue = true },
     including: typing == nil ? .subviews : .all)
+}
+
+extension View {
+  /// For a number at the right of its field: a tap beside the digits starts after them, not before.
+  func cursorAtTheEnd() -> some View { modifier(CursorAtTheEnd()) }
+}
+
+private struct CursorAtTheEnd: ViewModifier {
+  @FocusState private var typing: Bool
+
+  func body(content: Content) -> some View {
+    content.focused($typing).allowsHitTesting(typing)
+      .contentShape(.rect).onTapGesture { typing = true }
+  }
 }
 
 /// What one unit is worth. Typing takes the place of the rate that was found.
@@ -122,7 +137,7 @@ private struct RateRow: View {
         TextField("", text: $text, prompt: Text(verbatim: "0").foregroundStyle(Color.muted))
           .accessibilityLabel(t("settle.rate", ["from": from, "to": to]))
           .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
-          .fontWeight(.semibold).focused($typing)
+          .fontWeight(.semibold).focused($typing).allowsHitTesting(typing)
       }
       let wrong = !blank && value == nil
       Text(
@@ -184,7 +199,7 @@ private struct Converter: View {
           TextField("", text: $text, prompt: Text(verbatim: example).foregroundStyle(Color.muted))
             .accessibilityLabel(t("settle.amount"))
             .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
-            .focused($typing)
+            .focused($typing).allowsHitTesting(typing)
           CurrencyMenu(selection: $from, likely: [plan.details.currency])
         }
         Rectangle().fill(.line).frame(height: 1)

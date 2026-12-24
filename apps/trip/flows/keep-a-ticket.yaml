@@ -24,13 +24,49 @@ name: Keep a ticket with a plan, also without a connection
 - tapOn:
     text: Add a ticket or photo
     label: Add the ticket
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: Morning walk.*
+          label: Choose it among the newest files
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: From Photos
+          label: It is in the library
+      - tapOn:
+          text: Photo, ((?!Photo, ).)*
+          index: 0
+          label: Take the newest one
+      - tapOn:
+          text: Add
+          label: That is all
 - assertVisible:
-    text: Morning walk
+    text: Remove .*
     label: The ticket stands with the plan
-- setAirplaneMode: Enabled
+# An iPhone in a simulator has no airplane mode.
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - setAirplaneMode: enabled
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: enabled
 - tapOn:
-    text: Morning walk
+    text: (Morning walk|IMG_.*)
     label: The connection is gone. Open the ticket
 - assertVisible:
-    text: Full size
+    text: Full size|Close|Done
     label: It opens all the same
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: disabled

@@ -18,7 +18,7 @@ tags:
 - assertVisible:
     text: Porto.*
     label: The trip opens
-- setAirplaneMode: Enabled
+- setAirplaneMode: enabled
 - tapOn:
     text: Add
     label: The connection is gone. Press the plus all the same
@@ -46,7 +46,7 @@ tags:
 - assertVisible:
     text: Ride tram 1 along the river.*
     label: And so is the idea
-- setAirplaneMode: Disabled
+- setAirplaneMode: disabled
 - launchApp:
     clearState: true
     label: The connection is back. Open Trip on another phone

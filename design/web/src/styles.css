@@ -1125,15 +1125,18 @@ html:not(.t-gl) .t-droplet {
   place-items: center;
   opacity: 0;
   scale: 0.7;
-  pointer-events: none;
+  /* An empty field has nothing to clear, so the keyboard and a reader pass it by too. */
+  visibility: hidden;
   transition:
     opacity 0.15s,
-    scale 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+    scale 0.3s cubic-bezier(0.3, 1.5, 0.5, 1),
+    visibility 0s 0.3s;
 }
 .t-field :is(input, textarea):not(:placeholder-shown) ~ .t-field-clear {
   opacity: 1;
   scale: 1;
-  pointer-events: auto;
+  visibility: visible;
+  transition-delay: 0s;
 }
 .t-search .t-field-box {
   height: 50px;
