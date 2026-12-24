@@ -177,7 +177,15 @@ class Inventory(Case):
         user.in_zone(trip).delete("records/" + event["id"], 200)
         self.assertEqual(ids(), [])
         user.in_zone(trip).delete("records/" + header["id"], 200)
+
+        # The size is that of what is kept, as the counts are, and leaves out the bin.
+        def files():
+            zone = next(zone for zone in user.get(DATA)["zones"] if zone["id"] == home)
+            return zone["files"], zone["bytes"]
+
+        self.assertEqual(files(), (1, len(original)))
         mine.delete("records/" + ticket["id"], 200)
+        self.assertEqual(files(), (0, 0))
         self.assertEqual(ids(), [ticket["id"], header["id"]])
         self.assertEqual(ids(zoneId=trip), [header["id"], event["id"]])
         zone = next(zone for zone in user.get(DATA)["zones"] if zone["id"] == trip)

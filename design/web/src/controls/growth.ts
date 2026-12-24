@@ -103,6 +103,8 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
       eachBlock((element, parent) => {
         const old = before.get(element);
         if (old === undefined) {
+          // A word in a sentence belongs to the words beside it.
+          if (getComputedStyle(element).display === 'inline') return false;
           const isMoving = element.getAnimations({ subtree: true }).length > 0;
           if (element.offsetHeight >= 20 && !isMoving) moves.push([element, null]);
           return false;

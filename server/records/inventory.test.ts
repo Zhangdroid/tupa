@@ -282,11 +282,16 @@ it('erases a thing with its versions and its file, and never something that is s
   // A second record of the same file keeps the file.
   const twin = await client.create('tupa.file', { ...pdf.payload, title: 'Twin.pdf' });
   await client.setDeleted(personal, [pdf], true);
+  const size = async () => (await client.inventory()).zones[0];
+  expect(await size()).toMatchObject({ files: 1, bytes: file.length });
   const cursor = (await client.pull()).cursor;
   await client.erase(thing);
   await expect(client.erase(thing)).rejects.toMatchObject({ status: 404 });
   expect(new Uint8Array(await client.zoneFile(personal, assetId))).toEqual(file);
   await client.setDeleted(personal, [twin], true);
+  // In the bin it no longer counts, though it can still come back.
+  expect(await size()).toMatchObject({ files: 0, bytes: 0 });
+  await expect(client.zoneFile(personal, assetId)).resolves.toBeDefined();
   await client.erase({ zoneId: personal, id: twin.id });
   await expect(client.zoneFile(personal, assetId)).rejects.toMatchObject({ status: 404 });
   expect((await client.inventory()).zones[0]).toMatchObject({ files: 0, bytes: 0 });

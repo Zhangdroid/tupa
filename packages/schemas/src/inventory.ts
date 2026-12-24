@@ -23,6 +23,7 @@ export const inventoryZone = z.strictObject({
   /** The first record of a zone that is one thing. It names the whole. */
   header: recordEnvelope.nullable(),
   types: z.array(z.strictObject({ type: kind, count: z.int().positive() })),
+  /** Like the types, the files and their size leave out what is only in the bin. */
   files: z.int().nonnegative(),
   bytes: z.int().nonnegative(),
   /** When anything in it last changed, in milliseconds. */

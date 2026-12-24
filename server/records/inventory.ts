@@ -27,6 +27,12 @@ const first = `(SELECT min(h.id) FROM records h WHERE h.zone=z.id AND h.type<>'t
 const binned = `(z.name<>'Personal' AND EXISTS(SELECT 1 FROM records f WHERE f.zone=z.id AND f.deleted=1
   AND f.id=${first}
   AND NOT EXISTS(SELECT 1 FROM records l WHERE l.zone=z.id AND l.type=f.type AND l.deleted=0)))`;
+/** The files of a zone, without those that only the bin still holds. */
+const keptFiles = `blobs b WHERE b.zone=z.id AND NOT ${binned}
+  AND (NOT EXISTS(SELECT 1 FROM records r WHERE r.zone=b.zone AND r.deleted=1
+      AND json_extract(r.doc,'$.payload.assetId')=b.hash)
+    OR EXISTS(SELECT 1 FROM records r WHERE r.zone=b.zone AND r.deleted=0
+      AND json_extract(r.doc,'$.payload.assetId')=b.hash))`;
 /** When it was deleted. Nothing changes a record in the bin after that. */
 const deletedAt = `strftime('%Y-%m-%dT%H:%M:%fZ',CAST(substr(r.stamp,1,13) AS INTEGER)/1000.0,'unixepoch')`;
 
@@ -97,8 +103,8 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
       db.all<Row>(
         `SELECT z.id,z.name,CASE WHEN z.name='Personal' OR ${binned} THEN NULL ELSE
             (SELECT doc FROM records WHERE zone=z.id AND id=${header}) END AS header,
-          (SELECT count(*) FROM blobs WHERE zone=z.id) AS files,
-          (SELECT coalesce(sum(size),0) FROM blobs WHERE zone=z.id) AS bytes,
+          (SELECT count(*) FROM ${keptFiles}) AS files,
+          (SELECT coalesce(sum(b.size),0) FROM ${keptFiles}) AS bytes,
           (SELECT CAST(substr(json_extract(doc,'$.updatedAt'),1,13) AS INTEGER) FROM changes
             WHERE zone=z.id ORDER BY seq DESC LIMIT 1) AS changedAt
          FROM zones z WHERE z.space=? ORDER BY z.id`,

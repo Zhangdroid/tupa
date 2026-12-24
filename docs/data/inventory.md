@@ -42,7 +42,7 @@ To work on it, open `apps/home/ios/Tupa.xcodeproj` in Xcode. `swift test` in `ap
 
 These calls need a login session. Personal tokens, apps and guests get HTTP 403.
 
-`GET /v1/me/data`, or `client.inventory()`, returns every zone with its record counts by type, its files and their size, the time of the last change, and its `people`: guests, members, and invitations that still work. An entry with the state `link` is an open [invitation link](../access/zone-members.md) under its label. `header` is the first record of a zone that is one thing, such as the trip. It is `null` in the personal zone.
+`GET /v1/me/data`, or `client.inventory()`, returns every zone with its record counts by type, its files and their size, without what is only in the bin, the time of the last change, and its `people`: guests, members, and invitations that still work. An entry with the state `link` is an open [invitation link](../access/zone-members.md) under its label. `header` is the first record of a zone that is one thing, such as the trip. It is `null` in the personal zone.
 
 `POST /v1/me/data/records`, or `client.inventoryRecords(query)`, lists records over all zones, newest first.
 

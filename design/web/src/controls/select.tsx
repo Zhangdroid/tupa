@@ -43,6 +43,7 @@ const Options = <T extends string>({
   isOpen,
   onClose,
   maxHeight = 340,
+  minWidth = 220,
 }: {
   label: string | undefined;
   items: readonly SelectItem<T>[];
@@ -53,6 +54,7 @@ const Options = <T extends string>({
   isOpen: boolean;
   onClose: () => void;
   maxHeight?: number;
+  minWidth?: number;
 }) => {
   const list = useRef<HTMLDivElement>(null);
   const typed = useRef({ text: '', time: 0 });
@@ -95,7 +97,7 @@ const Options = <T extends string>({
       open={isOpen}
       onClose={onClose}
       anchor={anchor}
-      minWidth={220}
+      minWidth={minWidth}
       maxHeight={maxHeight}
       enough={240}
     >
@@ -241,6 +243,7 @@ export const ChipSelect = <T extends string>({
         anchor={button}
         isOpen={isOpen}
         maxHeight={520}
+        minWidth={270}
         onClose={() => {
           setOpen(false);
           button.current?.focus({ preventScroll: true });
