@@ -69,7 +69,8 @@ const RULES = [
   [/^(apps\/[^/]+|scripts\/new-app\/template)\/android\//, (app) => ({ android: [app] })],
   [
     /^(apps\/[^/]+|scripts\/new-app\/template)\/shared\//,
-    (app) => ({ web: [app], android: [app], ios: [app] }),
+    // Its texts are compared between the languages there.
+    (app) => ({ web: [app], android: [app], ios: [app], tests: 'packages/app-web' }),
   ],
   // The public demo is a server for all of them.
   [/^apps\/demo\//, { web: 'apps' }],

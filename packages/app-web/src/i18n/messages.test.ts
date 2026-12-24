@@ -23,23 +23,50 @@ const flatten = (tree: Tree, prefix = ''): [string, string][] =>
 const variables = (elements: MessageFormatElement[]): string[] =>
   elements.flatMap((el) => {
     if (el.type === TYPE.literal || el.type === TYPE.pound) return [];
-    if (el.type === TYPE.plural || el.type === TYPE.select)
-      return [el.value, ...Object.values(el.options).flatMap((option) => variables(option.value))];
+    if (el.type === TYPE.tag) return [el.value, ...variables(el.children)];
+    if (el.type === TYPE.plural || el.type === TYPE.select) {
+      const inside = Object.values(el.options).flatMap((option) => option.value);
+      // A number that is not written only chooses between “it” and “them”, which many languages do not.
+      const isChoice = el.type === TYPE.plural && !JSON.stringify(inside).includes(pound);
+      return [isChoice ? `${el.value}?` : el.value, ...variables(inside)];
+    }
     return [el.value];
   });
+const pound = `"type":${TYPE.pound}`;
+/** What a text has to use, and what it may use. */
 const shape = (folder: string, language: string) =>
   Object.fromEntries(
     flatten(
       JSON.parse(readFileSync(new URL(`${folder}/${language}.json`, root), 'utf8')) as Tree,
-    ).map(([key, text]) => [
-      key,
-      [...new Set(variables(parse(text)))].sort((a, b) => (a < b ? -1 : 1)),
-    ]),
+    ).map(([key, text]) => {
+      const names = variables(parse(text));
+      return [
+        key,
+        {
+          must: new Set(names.filter((name) => !name.endsWith('?'))),
+          may: new Set(names.map((name) => name.replace('?', ''))),
+        },
+      ];
+    }),
   );
 
 it.each(folders)('%s has the same messages and variables in every language', (folder) => {
   const reference = shape(folder, 'en');
-  for (const language of languages) expect(shape(folder, language), language).toEqual(reference);
+  for (const language of languages) {
+    const texts = shape(folder, language);
+    expect(Object.keys(texts).sort(), language).toEqual(Object.keys(reference).sort());
+    for (const [key, { must, may }] of Object.entries(reference)) {
+      const used = texts[key]!.may;
+      expect(
+        [...must].filter((name) => !used.has(name)),
+        `${language}, ${key}: missing`,
+      ).toEqual([]);
+      expect(
+        [...used].filter((name) => !may.has(name)),
+        `${language}, ${key}: unknown`,
+      ).toEqual([]);
+    }
+  }
 });
 
 it('matches browser languages', () => {

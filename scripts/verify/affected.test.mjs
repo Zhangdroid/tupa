@@ -39,9 +39,10 @@ void test('a change in one app checks this app only', () => {
   assert.deepEqual(tests, ['apps/demo', 'apps/dev', 'apps/trip', 'design']);
   like(['apps/trip/android/app/Main.kt'], { android: ['apps/trip'] });
   like(['apps/trip/ios/Trip/App.swift'], { ios: ['apps/trip'] });
-  like(['apps/trip/shared/messages/en.json'], {
+  const texts = like(['apps/trip/shared/messages/en.json'], {
     ...{ web: ['trip'], demo: ['trip'], android: ['apps/trip'], ios: ['apps/trip'] },
   });
+  assert.ok(texts.tests.includes('packages/app-web'));
   like(['apps/trip/package.json'], { web: ['trip'], demo: ['trip'], site: true });
   like(['apps/trip/flows/new.yaml'], { web: ['trip'], demo: ['trip'], dev: true });
 });
