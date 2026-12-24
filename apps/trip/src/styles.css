@@ -940,6 +940,8 @@ summary.day-head::-webkit-details-marker {
 }
 .forecast small {
   font-weight: 500;
+  /* A cloud may drift behind it. */
+  color: color-mix(in oklab, var(--t-ink) 65%, var(--t-muted));
 }
 /* The name of the day, the weather and the arrow share one line on a phone. */
 @media (max-width: 459px) {
