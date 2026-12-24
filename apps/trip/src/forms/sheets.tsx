@@ -19,6 +19,7 @@ import {
 import { SettleSheet } from '../money/settle-sheet';
 import { AddSheet } from './add-sheet';
 import { ExpenseForm } from './expense-form';
+import { FindSheet } from './find-sheet';
 import { ImportSheet } from './import-sheet';
 import { InviteSheet } from './invite-sheet';
 import { PeopleSheet } from './people-sheet';
@@ -38,7 +39,7 @@ export type FormRequest =
       as?: AddKind;
       home?: boolean;
     }
-  | { kind: 'people' | 'settle' | 'invite' | 'who'; tripId: string }
+  | { kind: 'people' | 'settle' | 'invite' | 'who' | 'find'; tripId: string }
   | {
       kind: 'stop';
       trip: TripView;
@@ -143,6 +144,8 @@ function Form({
       );
     case 'invite':
       return <InviteSheet {...props} />;
+    case 'find':
+      return <FindSheet {...props} show={show} />;
     case 'who':
       return <WhoSheet {...props} />;
     case 'settle':

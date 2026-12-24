@@ -16,6 +16,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Add a plan or an expense in one line, by hand or both                 | add-in-one-sheet       |
 | Write a stay from day to day, or a to-do, and it finds its place      | say-it-your-way        |
 | A model finds in a line what the rules miss                           | read-by-a-model        |
+| Find something in a trip by its words, also by its booking number     | find-in-a-trip         |
 | Move a plan to another day without its form                           | another-day            |
 | Find a trip on a long home page                                       | find-a-trip            |
 | Say it instead, on a browser that has to get ready first              | say-it                 |

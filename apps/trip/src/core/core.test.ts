@@ -13,6 +13,7 @@ import {
   updateTrip,
 } from './actions';
 import { expenseOf, faceOf, openingDay, plannedOf, readTrip, readTrips, type Stop } from './model';
+import { find } from './find';
 import { cameFrom, freeEvening, ideasFor, onFoot, pauses } from './pauses';
 import { guessPlace, isZone } from './places';
 import {
@@ -45,6 +46,37 @@ async function kyoto() {
   return { store, read: () => readTrip(store.getSnapshot().records, id, now)! };
 }
 const lunch = { title: 'Lunch', kind: 'meal', day: '2027-04-06', time: '12:30' } as const;
+
+describe('find', () => {
+  it('looks through plans, ideas, money and the list, also in notes and numbers', async () => {
+    const { store, read } = await kyoto();
+    await saveStop(store, read(), {
+      ...lunch,
+      title: 'Café Bibliotic',
+      details: { confirmation: 'KX-2201' },
+      notes: 'Ask for the garden\nNo shoes',
+    });
+    await saveStop(store, read(), {
+      title: 'Garden walk',
+      kind: 'activity',
+      day: undefined,
+      time: undefined,
+    });
+    await addTask(store, read().zoneId, 'Buy garden shears');
+    const found = (text: string) => find(read(), text).map(({ kind, why }) => [kind, why]);
+    expect(found('cafe')).toEqual([['plan', undefined]]);
+    expect(found('kx-22')).toEqual([['plan', 'KX-2201']]);
+    expect(found('Garden')).toEqual([
+      ['plan', 'Ask for the garden'],
+      ['idea', undefined],
+      ['task', undefined],
+    ]);
+    // Every word counts, in any order.
+    expect(found('shoes cafe')).toEqual([['plan', 'No shoes']]);
+    expect(found('cafe tokyo')).toEqual([]);
+    expect(found(' ')).toEqual([]);
+  });
+});
 
 describe('time', () => {
   it('keeps the wall clock in the destination', () => {

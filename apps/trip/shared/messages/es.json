@@ -397,6 +397,12 @@
     "to": "A",
     "noRate": "Ahora mismo no hay tipo de cambio para estas dos."
   },
+  "find": {
+    "title": "Buscar en este viaje",
+    "label": "Nombre, lugar o reserva",
+    "clear": "Borrar",
+    "none": "Nada en este viaje tiene estas palabras."
+  },
   "add": {
     "fromIdeas": "De tus ideas",
     "title": "Añadir a este viaje",
