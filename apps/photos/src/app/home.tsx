@@ -56,7 +56,7 @@ export function Home({ look }: { look: Look }) {
   const t = useTranslations();
   const show = useSheets();
   const navigate = useNavigate();
-  const { photos, trips, fresh } = useLibrary();
+  const { photos, trips, known, fresh } = useLibrary();
   const isOpen = useMatch({ from: '/_wall/$photoId', shouldThrow: false });
   const wall = useRef<WallHandle>(null);
   // Typing stays quick with thousands of photos.
@@ -85,7 +85,7 @@ export function Home({ look }: { look: Look }) {
       <div className="ph-home" inert={!!isOpen}>
         <HomePage
           title={photos.length && !isOpen ? t('home.title') : undefined}
-          door={!photos.length}
+          door={known && !photos.length}
           onSettings={() => show((sheet) => <SettingsSheet {...sheet} />)}
         >
           {photos.length ? (
@@ -142,6 +142,8 @@ export function Home({ look }: { look: Look }) {
                 <Nothing look={late} />
               )}
             </>
+          ) : !known ? (
+            <div aria-busy="true" />
           ) : (
             <div className="none">
               <SceneSlot scene="arch" />

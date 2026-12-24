@@ -147,7 +147,7 @@ async function settled(page) {
   const end = Date.now() + 5000;
   // A page says so while it waits for its records.
   await page
-    .waitForFunction(() => !document.querySelector('[data-page][aria-busy=true]'))
+    .waitForFunction(() => !document.querySelector('[aria-busy=true]:not(button, .ts-answer)'))
     .catch(() => {});
   // Between a menu that closes and the sheet that follows, nothing changes for a moment.
   for (let last, same = 0; same < 3 && Date.now() < end;) {
@@ -206,7 +206,7 @@ async function visit(place) {
   const first = await open(place);
   const all = await buttons(first.page);
   // Otherwise a page that never got its records would pass without a single button of its own.
-  if (!way.length && all.length < 3) found.push(`${address} has almost nothing to press.`);
+  if (!way.length && all.length < 4) found.push(`${address} has almost nothing to press.`);
   if (!way.length)
     for (const href of await first.page.$$eval('a[href]', (all) => all.map(({ href }) => href))) {
       const next = new URL(href);

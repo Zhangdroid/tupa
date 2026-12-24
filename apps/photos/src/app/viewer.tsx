@@ -24,7 +24,8 @@ const tileOf = (id: string) => document.querySelector<HTMLElement>(`[data-tile="
 /** One photo as a whole, in the dark. It comes from its place on the wall and goes back there. */
 export function Viewer({ id, look }: { id: string; look: Look }) {
   const t = useTranslations('photo');
-  const { photos } = useLibrary();
+  const words = useTranslations();
+  const { photos, known: isLoaded } = useLibrary();
   const { order, reveal } = useOrder();
   const navigate = useNavigate();
   const router = useRouter();
@@ -112,6 +113,15 @@ export function Viewer({ id, look }: { id: string; look: Look }) {
     return () => removeEventListener('keydown', onKey);
   }, [close, track]);
 
+  // On a new device it only arrives with the first sync.
+  if (!known && !isLoaded)
+    return (
+      <div ref={room} className="ph-room" tabIndex={-1} aria-busy="true">
+        <div className="ph-bar">
+          <IconButton variant="ghost" icon="close" label={words('common.close')} onClick={goHome} />
+        </div>
+      </div>
+    );
   if (!known)
     return (
       <div ref={room} className="ph-room" tabIndex={-1}>

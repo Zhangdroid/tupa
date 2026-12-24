@@ -8,6 +8,8 @@ import { readPhotos, readTrips, type Photo, type Trip } from '../core/model';
 export interface Library {
   photos: readonly Photo[];
   trips: readonly Trip[];
+  /** False on a new device until the first sync. Until then nobody can say that there are none. */
+  known: boolean;
   /** What was added in this visit. */
   fresh: ReadonlySet<string>;
   /** The city where a photo was taken, or its country far from any city. Nothing until it is known. */
@@ -58,7 +60,7 @@ const Added = createContext<(ids: readonly string[]) => void>(() => {});
 export const useAdded = () => use(Added);
 
 export function LibraryProvider({ children }: { children: ReactNode }) {
-  const { records } = useSnapshot();
+  const { records, ready, sync } = useSnapshot();
   const { uploads } = useUploads();
   const [own, setOwn] = useState<readonly string[]>([]);
   const photos = useMemo(() => readPhotos(records), [records]);
@@ -70,7 +72,11 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   }, [uploads.fresh]);
   const fresh = useMemo(() => new Set([...seen, ...own]), [seen, own]);
   const placeOf = usePlaces(photos.some(({ place }) => place));
-  const value = useMemo(() => ({ photos, trips, fresh, placeOf }), [photos, trips, fresh, placeOf]);
+  const known = photos.length > 0 || (ready && sync !== 'syncing');
+  const value = useMemo(
+    () => ({ photos, trips, known, fresh, placeOf }),
+    [photos, trips, known, fresh, placeOf],
+  );
   return (
     <Added value={(ids) => setOwn((all) => [...all, ...ids])}>
       <Context value={value}>{children}</Context>

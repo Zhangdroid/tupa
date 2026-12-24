@@ -14,7 +14,7 @@ import { useWords } from './words';
 export function Places() {
   const t = useTranslations();
   const words = useWords();
-  const { photos } = useLibrary();
+  const { photos, known } = useLibrary();
   const navigate = useNavigate();
   const router = useRouter();
   const places = useMemo(
@@ -57,6 +57,8 @@ export function Places() {
             })
           }
         />
+      ) : !known ? (
+        <div aria-busy="true" />
       ) : (
         <div className="ph-gone">
           <Empty title={t('map.empty')} body={t('map.emptyBody')} />

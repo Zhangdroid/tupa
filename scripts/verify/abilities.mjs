@@ -76,6 +76,14 @@ export function standIns() {
     },
     true,
   );
+  // What is not part of the page is heard nowhere else: the link of a download, and the input of a
+  // button that asks for files.
+  const { click } = HTMLElement.prototype;
+  HTMLElement.prototype.click = function () {
+    if (this instanceof HTMLAnchorElement && this.download) note('download');
+    else if (this.type === 'file' && !this.isConnected) note('files');
+    click.call(this);
+  };
   // Every phone can share, and the choices there include a copy of the link.
   navigator.share = async ({ url }) => {
     note('share');
