@@ -40,9 +40,17 @@ name: Leave a form by mistake and get the changes back
       - tapOn:
           text: Cancel
           label: Close the form
+# On Android the first way back only closes the keyboard.
 - runFlow:
     when:
-      true: ${maestro.platform != 'ios'}
+      platform: Android
+    commands:
+      - tapOn:
+          text: Cancel
+          label: Close the form
+- runFlow:
+    when:
+      platform: Web
     commands:
       - back:
           label: Go back

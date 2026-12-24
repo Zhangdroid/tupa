@@ -332,10 +332,15 @@ if (kind === 'films') {
     throw Error('Say ios or android, the phone and a folder.');
   const [device, to, ...only] = rest;
   const [number, of] = values.shard.split('/').map(Number);
-  const chosen = flows()
-    .filter(({ id }) => !only.length || only.includes(id) || only.includes(id.split('/')[0]))
-    .filter((_, index) => index % of === number - 1);
-  if (!chosen.length) throw Error('No such flow.');
+  const asked = flows().filter(
+    ({ id }) => !only.length || only.includes(id) || only.includes(id.split('/')[0]),
+  );
+  if (!asked.length) throw Error('No such flow.');
+  const chosen = asked.filter((_, index) => index % of === number - 1);
+  if (!chosen.length) {
+    console.log('The other phones play them all.');
+    process.exit();
+  }
   const until = Date.now() + Number(values.minutes) * 60_000;
   const inTime = () => Date.now() < until;
   const failed = [];
