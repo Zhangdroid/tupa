@@ -1,21 +1,13 @@
 # Looks where each app can be used, for the list on https://tupa.one/apps. See
-# docs/build/app-store.md. It installs nothing. GitHub's timer is not reliable, so the Worker of
-# dev.tupa.one looks into the App Store every hour as well. Only this workflow knows new apps and reviews.
+# docs/build/app-store.md. It installs nothing. GitHub's timer often skips hours, and Apple refuses to
+# answer a Worker of Cloudflare, so every push to main looks as well.
 name: App status
 
 on:
   schedule:
-    - cron: '41 * * * *'
-  # A new app, or a new version of one, shows at once.
+    - cron: '11,41 * * * *'
   push:
     branches: [main]
-    paths:
-      - 'apps/*/package.json'
-      - 'apps/*/ios/*.xcodeproj/project.pbxproj'
-      - 'apps/*/android/app/build.gradle.kts'
-      - 'scripts/ops/app-status.mjs'
-      - 'apps/dev/src/worker/store.ts'
-      - '.github/workflows/app-status.yml'
   workflow_dispatch:
 
 permissions:

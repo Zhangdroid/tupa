@@ -128,8 +128,8 @@ function configure() {
       observability: { enabled: false },
       // The number of this repository on GitHub. Its workflows may publish.
       vars: { REPOSITORY_ID: process.env.TUPA_REPOSITORY_ID ?? '1502438387' },
-      // It looks into the App Store, see apps/dev/src/worker/store.ts.
-      triggers: { crons: ['41 * * * *'] },
+      // An empty list takes away the timer that earlier versions had.
+      triggers: { crons: [] },
       r2_buckets: [{ binding: 'FILES', bucket_name: 'tupa-dev' }],
       // The zone must already be in the same Cloudflare account.
       ...(action === 'deploy' && { routes: [{ pattern: hostname, custom_domain: true }] }),
