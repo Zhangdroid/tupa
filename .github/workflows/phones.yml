@@ -128,7 +128,7 @@ jobs:
           xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
           xcrun simctl install "$udid" iphone-apps/Trip.app
       - name: Play the flows
-        run: node scripts/verify/phone-flows.mjs ios "$PHONE" "$RUNNER_TEMP/phone" $FLOWS --shard ${{ matrix.shard }}
+        run: node scripts/verify/phone-flows.mjs ios "$PHONE" "$RUNNER_TEMP/phone" $FLOWS --shard ${{ matrix.shard }} --minutes 75
         env:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
       - &keep

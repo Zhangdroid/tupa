@@ -1,7 +1,7 @@
 // Plays the flows of the apps on a phone that a computer draws: the iPhone simulator or the Android
 // emulator. The phone runs already and the app is on it. Needs Maestro and Java 17 or later.
 //
-//   node scripts/verify/phone-flows.mjs ios <udid> /tmp/phone [trip | trip/new-trip …] [--shard 1/2]
+//   node scripts/verify/phone-flows.mjs ios <udid> /tmp/phone [trip | trip/new-trip …] [--shard 1/2] [--minutes 75]
 //   node scripts/verify/phone-flows.mjs android emulator-5554 /tmp/phone
 //   node scripts/verify/phone-flows.mjs films /tmp/phone /tmp/films
 //
@@ -32,7 +32,11 @@ import { parseAllDocuments, stringify } from 'yaml';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { shard: { type: 'string', default: '1/1' } },
+  options: {
+    shard: { type: 'string', default: '1/1' },
+    // Nothing new begins after that, so that the films are kept before the computer is taken away.
+    minutes: { type: 'string', default: 'Infinity' },
+  },
 });
 const [kind, ...rest] = positionals;
 const names = { ios: 'iOS', android: 'Android' };
@@ -75,7 +79,10 @@ async function record(device, to) {
         );
         if (status === 0) renameSync(small, to);
         else for (const part of globSync(`${small}*`)) rmSync(part, { force: true });
-        console.log(`The film has ${Math.round(statSync(to).size / 1e6)} MB.`);
+        const size = Math.round(statSync(to).size / 1e6);
+        console.log(`The film has ${size} MB.`);
+        // One such film would keep all others from being sent in time.
+        if (size > 400) rmSync(to);
       },
     };
   }
@@ -310,18 +317,25 @@ if (kind === 'films') {
     .filter(({ id }) => !only.length || only.includes(id) || only.includes(id.split('/')[0]))
     .filter((_, index) => index % of === number - 1);
   if (!chosen.length) throw Error('No such flow.');
+  const until = Date.now() + Number(values.minutes) * 60_000;
+  const inTime = () => Date.now() < until;
   const failed = [];
-  for (const flow of chosen)
-    if (!(await play(flow, device, resolve(to)))) {
-      console.log('  Once more.');
-      // The film of the first time often says more than the second.
-      const folder = join(resolve(to), flow.id.replace('/', '-'));
-      const first = `${folder}-first`;
-      rmSync(first, { recursive: true, force: true });
-      renameSync(folder, first);
-      rmSync(join(first, 'flow.json'), { force: true });
-      if (!(await play(flow, device, resolve(to)))) failed.push(flow.id);
-    }
+  for (const flow of chosen) {
+    if (!inTime()) console.log(`${flow.id} was not played, the time is up.`);
+    if (!inTime() || !(await play(flow, device, resolve(to)))) failed.push(flow);
+  }
+  // Every flow has had its turn before one gets another.
+  for (const flow of [...failed]) {
+    if (!inTime()) break;
+    console.log(`Once more: ${flow.id}`);
+    // The film of the first time often says more than the second.
+    const folder = join(resolve(to), flow.id.replace('/', '-'));
+    const first = `${folder}-first`;
+    rmSync(first, { recursive: true, force: true });
+    if (existsSync(folder)) renameSync(folder, first);
+    rmSync(join(first, 'flow.json'), { force: true });
+    if (await play(flow, device, resolve(to))) failed.splice(failed.indexOf(flow), 1);
+  }
   console.log(`\n${chosen.length - failed.length} of ${chosen.length} flows passed.`);
   process.exitCode = failed.length ? 1 : 0;
 }
