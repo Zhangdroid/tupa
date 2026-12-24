@@ -1,0 +1,29 @@
+appId: one.tupa.photos
+name: Come back and look at photos, large and one after another
+---
+- launchApp:
+    clearState: true
+    label: Open Photos with the examples
+- runFlow: parts/samples.yaml
+- assertVisible:
+    text: .*Seven days in Kyoto.*
+    label: It knows the trip that is under way, and how many photos it has
+- tapOn:
+    text: .*(ago|last trip).*
+    label: Press the photo that the page brings back
+- assertVisible:
+    text: Favorite
+    label: It fills the window, with its day and place below
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - pressKey:
+          key: ArrowRight
+          label: Look at the one after it
+      - pressKey:
+          text: Escape
+          label: Go back to the wall
+- assertVisible:
+    text: Search
+    label: The wall is where it was

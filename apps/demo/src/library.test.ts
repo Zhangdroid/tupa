@@ -12,7 +12,16 @@ import { fixed, situations } from './situations';
 const origin = 'https://demo.example';
 beforeAll(() => {
   vi.stubGlobal('fetch', async (path: string) => {
-    return new Response(await readFile(new URL(`../public${path}`, import.meta.url)));
+    // The pictures in the examples of an app lie with the app.
+    const ofApp = /^\/(\w+)(\/samples\/.*)$/.exec(path);
+    return new Response(
+      await readFile(
+        new URL(
+          ofApp ? `../../${ofApp[1]}/public${ofApp[2]}` : `../public${path}`,
+          import.meta.url,
+        ),
+      ),
+    );
   });
 }, 30_000);
 afterAll(() => vi.unstubAllGlobals());

@@ -209,6 +209,9 @@ export const Dock = <T extends string>({
   const toastWidth = useRef(0);
   const toastHeight = useRef(54);
   const undo = useRef<(() => void) | undefined>(undefined);
+  const stands = useRef<{ hasAdd: boolean; right: number | undefined; from: number; top: number }>(
+    undefined,
+  );
   useEffect(() => {
     const box = toastRef.current!;
     const action = undoRef.current!;
@@ -356,14 +359,18 @@ export const Dock = <T extends string>({
       const message = toastRef.current!;
       const visible = shown.x > 0.01 || shown.target > 0;
       message.style.visibility = visible ? 'visible' : 'hidden';
+      // A message stays where it came up, also when the page behind it changes and the plus goes.
+      const here = { hasAdd: Boolean(box), right: toastRight, from: toastFrom, top: toolbarTop };
+      if (!visible || stands.current?.hasAdd === here.hasAdd) stands.current = here;
+      const stand = (stands.current ??= here);
       if (visible) {
         const progress = clamp(shown.x, 0, 1.1);
         const { current: tall } = toastHeight;
-        const y = mix(toolbarTop + 6, toolbarTop - 12 - tall + pulled.x, progress);
+        const y = mix(stand.top + 6, stand.top - 12 - tall + pulled.x, progress);
         const blob = mix(70, toastWidth.current, smooth(0.25, 1, progress));
         const { current: full } = toastWidth;
-        const left = toastRight === undefined ? (innerWidth - full) / 2 : toastRight - full;
-        const middle = mix(toastFrom, left + full / 2, smooth(0, 1, progress));
+        const left = stand.right === undefined ? (innerWidth - full) / 2 : stand.right - full;
+        const middle = mix(stand.from, left + full / 2, smooth(0, 1, progress));
         shapes.push([middle - blob / 2, y, blob, tall, 27]);
         blend = Math.max(
           blend,

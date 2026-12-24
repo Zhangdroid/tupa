@@ -3,7 +3,8 @@ import type { CloudRecord } from '@tupa/schemas';
 import type { InventoryZone } from '@tupa/schemas/inventory';
 import { describe, expect, it } from 'vite-plus/test';
 import { inOrder } from './bin';
-import { factsOf, readable, sniff, titleOf } from './facts';
+import { sniff } from '@tupa/app-web/uploads/sniff';
+import { factsOf, readable, titleOf } from './facts';
 import { keepKinds, kindsIn, thingsIn } from './kinds';
 import { appScopes, doorsOf, openKinds, openThings, readersOf } from './readers';
 

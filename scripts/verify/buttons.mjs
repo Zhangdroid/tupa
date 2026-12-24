@@ -147,7 +147,7 @@ async function settled(page) {
   const end = Date.now() + 5000;
   // A page says so while it waits for its records.
   await page
-    .waitForFunction(() => !document.querySelector('[data-page][aria-busy=true]'))
+    .waitForFunction(() => !document.querySelector('[aria-busy=true]:not(button, .ts-answer)'))
     .catch(() => {});
   // Between a menu that closes and the sheet that follows, nothing changes for a moment.
   for (let last, same = 0; same < 3 && Date.now() < end;) {

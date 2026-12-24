@@ -154,5 +154,29 @@
     "browser": "用瀏覽器開啟",
     "retry": "再試一次",
     "welcome": "你已加入「{label}」"
+  },
+  "upload": {
+    "letGo": "放開就存到這裡",
+    "adding": "正在加入第<b> {at} </b>個，共 {all} 個",
+    "left": "還剩 {size}。",
+    "mayClose": "可以關掉這個頁面，下次打開會接著傳。",
+    "stayOpen": "傳完之前請不要關掉這個頁面。",
+    "offline": "{count, plural, other {<b># 個</b>在等網路}}",
+    "offlineBody": "檔案已經存在這台裝置上，連上網路後會自動接著傳。",
+    "full": "你的伺服器<b>滿了</b>",
+    "fullBody": "{count, plural, other {# 個檔案先留在這台裝置上，等有空間再傳。}}",
+    "binToo": "垃圾桶裡的東西也佔空間。",
+    "bin": "垃圾桶",
+    "signedOut": "重新登入後接著傳",
+    "done": "{count, plural, other {已加入 # 個}}",
+    "known": "{count, plural, other {這裡已經有了}}",
+    "doneKnown": "已加入 {added} 個，另有 {known} 個之前就有",
+    "failed": "{count, plural, other {有<b> # 個</b>無法加入}}",
+    "large": "超過了 {size}，伺服器收不下",
+    "unreadable": "讀不出來",
+    "refused": "伺服器沒有接收",
+    "notUndone": "無法移到垃圾桶，請再試一次。",
+    "retry": "再試一次",
+    "skip": "不要這些了"
   }
 }

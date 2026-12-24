@@ -65,6 +65,9 @@ const launch = () =>
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   });
 
+/** So many pages of one kind are looked at, such as trips. */
+const most = 8;
+
 /** What was found, with every place it was seen. */
 const found = new Map();
 const report = (where, size, problems) => {
@@ -231,11 +234,17 @@ async function look({ app, locale, photos, colors }) {
     // The pages of the server itself have nothing in common.
     app === 'home'
       ? pathname
-      : pathname.slice(start.length).split('/').filter(Boolean).length +
-        (searchParams.get('view') ?? '');
+      : pathname
+          .slice(start.length)
+          .split('/')
+          .filter(Boolean)
+          // One of many has an id, and a page of its own has a name.
+          .map((part) => (part.length > 30 ? '$' : part))
+          .join('/') + (searchParams.get('view') ?? '');
   // Two trips have the same screens but not the same facts, so the words of each have to fit. Their
   // colors are the same.
   const [known, waiting, visited, moved] = [new Set([start]), [start], new Set(), new Set()];
+  const perKind = new Map();
   while (waiting.length) {
     const address = waiting.shift();
     const open = async () => {
@@ -302,6 +311,10 @@ async function look({ app, locale, photos, colors }) {
       const key = next.pathname + (next.search && `?view=${next.searchParams.get('view') ?? ''}`);
       if (known.has(key)) continue;
       known.add(key);
+      // An app can hold hundreds of one kind. Some of them say enough.
+      const of = kindOf(next);
+      perKind.set(of, (perKind.get(of) ?? 0) + 1);
+      if (perKind.get(of) > most) continue;
       waiting.push(next.pathname + next.search);
     }
     if (address !== start) continue;
@@ -329,20 +342,29 @@ async function look({ app, locale, photos, colors }) {
           { polling: 100, timeout: 15_000 },
         )
         .catch(() => {});
-    /** Presses the plus, and says what opened: a sheet, or the things to choose from. */
+    /**
+     * Presses the plus, and says what opened: a sheet, or the things to choose from. The one of an app
+     * for files opens the window of the computer, which has nothing to look at.
+     */
     const pressPlus = async () => {
+      const chooser = page.waitForEvent('filechooser', { timeout: 60_000 }).then(
+        () => computer,
+        () => {},
+      );
       await page.locator('.t-add-toggle').click();
-      await page
+      const own = page
         .locator('dialog[open], .t-add button:not(.t-add-toggle):visible')
         .first()
         .waitFor({ timeout: 60_000 });
+      own.catch(() => {});
+      if ((await Promise.race([chooser, own])) === computer) return computer;
       return page.evaluate(() => document.querySelector('dialog[open] :is(h1, h2)')?.innerText);
     };
     await open();
     if (app !== 'home') await waitFor(false);
     await settle();
     await check(`${app}: with nothing in it`);
-    if (app !== 'home' && (await pressPlus()) !== undefined) {
+    if (app !== 'home' && ![undefined, computer].includes(await pressPlus())) {
       await settle();
       await check(`${app}: the first form of the plus`);
     }
@@ -366,6 +388,7 @@ async function look({ app, locale, photos, colors }) {
         report(`${app} ${locale}`, 'any size', [
           { rule: 'The plus opens something else at first', text: `${early}, then ${late}` },
         ]);
+      if (late === computer) break;
       await settle();
       if (await page.locator('dialog[open]').count()) {
         await check(`${app}: the form of the plus`);
@@ -381,6 +404,9 @@ async function look({ app, locale, photos, colors }) {
   }
   await browser.close();
 }
+
+/** What `pressPlus` says of a window of the computer to choose files. */
+const computer = 'the files of this computer';
 
 /** A slow computer is still moving things into place. Only what is there twice is a problem. */
 async function lasting(find) {

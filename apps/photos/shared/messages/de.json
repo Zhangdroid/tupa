@@ -1,0 +1,79 @@
+{
+  "intro": {
+    "one": {
+      "title": "Fotos, die sich\n*selbst sortieren*",
+      "body": "Jede Reise und jeder Monat wird ein Kapitel. Du fügst sie nur hinzu."
+    },
+    "two": {
+      "title": "*Deine Fotos*\nauf jedem Gerät",
+      "body": "Es geht auch ohne Verbindung und holt später alles nach."
+    }
+  },
+  "nav": {
+    "label": "Hauptmenü",
+    "add": "Fotos hinzufügen"
+  },
+  "home": {
+    "title": "Fotos",
+    "empty": "Noch keine Fotos",
+    "emptyBody": "Wähle ein paar aus. Sie sortieren sich nach Reise und Monat.",
+    "place": "Tag {day} in <b>{place}</b>. Bisher {count, plural, one {<b># Foto</b>} other {<b># Fotos</b>}}.",
+    "trip": "<b>{trip}</b>, Tag {day}. Bisher {count, plural, one {<b># Foto</b>} other {<b># Fotos</b>}}.",
+    "count": "{count, plural, one {<b># Foto</b>} other {<b># Fotos</b>}} seit {year}.",
+    "years": "{years, plural, one {Heute vor einem Jahr} other {Heute vor # Jahren}}",
+    "week": "{years, plural, one {Vor einem Jahr um diese Zeit} other {Vor # Jahren um diese Zeit}}",
+    "last": "Deine letzte Reise",
+    "others": "Weder ein Bild noch ein Video. Die Startseite von Tupa nimmt jede Datei."
+  },
+  "wall": {
+    "show": "Zeigen",
+    "all": "Alle",
+    "favorites": "Favoriten",
+    "films": "Videos",
+    "places": "Orte",
+    "chapters": "Monate und Reisen",
+    "search": "Suchen",
+    "clear": "Löschen",
+    "new": "Gerade hinzugefügt",
+    "photos": "{count, plural, one {# Foto} other {# Fotos}}",
+    "nothing": "Nichts gefunden",
+    "nothingBody": "Versuche einen Ort, eine Reise, einen Monat oder ein Wort aus einer Beschreibung.",
+    "noFavorites": "Noch keine Favoriten",
+    "noFavoritesBody": "Öffne ein Foto und drücke den Stern.",
+    "noFilms": "Noch keine Videos",
+    "unplaced": "Ohne Ort",
+    "allPlaced": "Jedes Foto hat einen Ort"
+  },
+  "photo": {
+    "photo": "Foto",
+    "film": "Video",
+    "back": "Zurück",
+    "previous": "Vorheriges",
+    "next": "Nächstes",
+    "favorite": "Favorit",
+    "edit": "Bearbeiten",
+    "save": "Original sichern",
+    "delete": "Löschen",
+    "added": "Hinzugefügt am {day}",
+    "away": "Dieses braucht eine Verbindung.",
+    "gone": "Dieses Foto ist nicht hier",
+    "goneBody": "Es wurde gelöscht oder gehört jemand anderem.",
+    "all": "Alle Fotos"
+  },
+  "form": {
+    "edit": "Foto bearbeiten",
+    "caption": "Beschreibung",
+    "captionExample": "Gerade noch geschafft",
+    "day": "Tag",
+    "time": "Uhrzeit",
+    "place": "Ort",
+    "placeExample": "Kyoto",
+    "clear": "Löschen"
+  },
+  "map": {
+    "title": "Orte",
+    "without": "{count, plural, one {# Foto ohne Ort} other {# Fotos ohne Ort}}",
+    "empty": "Noch kein Foto hat einen Ort",
+    "emptyBody": "Fotos vom Handy bringen ihn oft mit. Du kannst ihn auch beim Bearbeiten ergänzen."
+  }
+}

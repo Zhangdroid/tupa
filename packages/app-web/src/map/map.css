@@ -59,6 +59,22 @@
   width: 19px;
   height: 19px;
 }
+.a-map-sign small {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 24px;
+  padding: 0 6px;
+  border: 2px solid var(--t-map-panel);
+  border-radius: 12px;
+  background: var(--t-map-sign);
+  color: var(--t-on-map-sign);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 .a-map-sign i {
   width: 7px;
   height: 7px;

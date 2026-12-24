@@ -1,0 +1,47 @@
+{
+  "name": "@tupa/photos",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@tanstack/react-router": "^1.171.0",
+    "@tanstack/react-start": "^1.170.1",
+    "@tupa/account": "workspace:*",
+    "@tupa/app-web": "workspace:*",
+    "@tupa/assistant": "workspace:*",
+    "@tupa/controls": "workspace:*",
+    "@tupa/messages": "workspace:*",
+    "@tupa/scenes": "workspace:*",
+    "@tupa/schemas": "workspace:*",
+    "@tupa/sdk": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.4"
+  },
+  "tupa": {
+    "path": "photos",
+    "name": "Photos",
+    "about": {
+      "en": "Your photos and films, sorted by trip and month.",
+      "zh-Hans": "你的照片和视频，按旅行和月份自己排好。",
+      "zh-Hant": "你的照片和影片，依旅行和月份自己排好。",
+      "ja": "写真と動画が、旅行と月ごとにひとりでに並びます。",
+      "ko": "사진과 동영상이 여행과 달에 따라 알아서 정리돼요.",
+      "fr": "Vos photos et vidéos, rangées par voyage et par mois.",
+      "de": "Deine Fotos und Videos, sortiert nach Reise und Monat.",
+      "es": "Tus fotos y vídeos, ordenados por viaje y por mes."
+    }
+  }
+}

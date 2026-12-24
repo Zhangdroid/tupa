@@ -2,9 +2,9 @@ import { hasStandIn } from '@tupa/account/demo/connect';
 import { reportProblem } from '@tupa/account/problems';
 import type { AppDeclarationInput } from '@tupa/schemas/apps';
 import type { Reply, Request } from './leader.worker';
-import { emptySnapshot, type RecordStore, type Snapshot } from './types';
+import { emptySnapshot, type PersonalRecords, type RecordStore, type Snapshot } from './types';
 
-type Call = 'createZone' | 'write' | 'file' | 'sync';
+type Call = Extract<Request, { kind: 'call' }>['method'];
 
 /**
  * Records kept in this browser's private file system. Several tabs can be open: one of them holds
@@ -16,6 +16,7 @@ export function browserStore(options: {
   directory: string;
   /** What the app declared, to check edits before they are kept. */
   types?: AppDeclarationInput['types'] | undefined;
+  personal?: PersonalRecords | undefined;
 }): RecordStore {
   const name = `tupa.${options.directory}.${options.user.id}`;
   const tab = crypto.randomUUID();
@@ -99,6 +100,8 @@ export function browserStore(options: {
     createZone: (...args) => call('createZone', ...args),
     write: (...args) => call('write', ...args),
     file: (...args) => call('file', ...args),
+    thumbnail: (...args) => call('thumbnail', ...args),
+    keepThumbnail: (...args) => call('keepThumbnail', ...args),
     sync: () => call('sync'),
     async close() {
       clearInterval(watcher);

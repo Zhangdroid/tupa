@@ -1,7 +1,7 @@
 import type { CloudRecord } from '@tupa/schemas';
 import type { TupaClient } from '@tupa/sdk';
 import { uuid7 } from '@tupa/sdk/uuid';
-import { fileTypes, type FileType } from '../data/formats';
+import { fileTypes, type FileType } from './formats';
 
 /** The record of the same file, whatever kind it was given, also a deleted one. */
 export async function findUpload(

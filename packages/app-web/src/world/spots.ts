@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocale } from '../i18n';
 import { type Place } from './cities';
 import { capabilities, useClient } from './client';
+import { distance } from './distance';
 import { locate, type Point } from './weather';
 
 /** Something with a name that should stand on a map. */
@@ -17,17 +18,6 @@ export interface Unplaced {
 /** How far from a destination something can be and still belong to the visit, in kilometers. */
 const REACH = 80;
 const AGAIN = 60_000;
-
-export function distance(a: Point, b: Point) {
-  const rad = Math.PI / 180;
-  const half = (x: number) => Math.sin(x / 2) ** 2;
-  const h =
-    half((b.latitude - a.latitude) * rad) +
-    Math.cos(a.latitude * rad) *
-      Math.cos(b.latitude * rad) *
-      half((b.longitude - a.longitude) * rad);
-  return 12_742 * Math.asin(Math.sqrt(Math.min(1, h)));
-}
 
 const words = (text: string) =>
   text

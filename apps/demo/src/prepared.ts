@@ -22,6 +22,9 @@ export const placeholder = { origin: 'https://demo.example', label: 'demo-browse
 export const preparedAddress = (build: string, name: string) =>
   `/demo/assets/${name}-${build}.library`;
 
+/** Where a file of the examples lies: beside the demo, or in the app that brings it. */
+export const siteAddress = (name: string) => (name.startsWith('/') ? name : `/demo/${name}`);
+
 /** The template of a new app has a library of its own, which only the checks open. */
 export const libraryName = (locale: string, { isEmpty = false, app = '/' }) =>
   `${isEmpty ? 'empty' : app === '/sample/' ? 'sample' : 'full'}-${locale}`;

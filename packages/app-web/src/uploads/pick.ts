@@ -6,12 +6,15 @@ export interface Picked {
 }
 
 /** Asks for any number of files. Has to run in a click. */
-export function pickFiles(onPick: (files: Picked[]) => void) {
+export function pickFiles(
+  onPick: (files: Picked[]) => void,
+  // Without HEIC in this list an iPhone turns its photos into JPEG before it hands them over.
+  accept = 'image/heic,image/heif,*/*',
+) {
   const input = document.createElement('input');
   input.type = 'file';
   input.multiple = true;
-  // Without HEIC in this list an iPhone turns its photos into JPEG before it hands them over.
-  input.accept = 'image/heic,image/heif,*/*';
+  input.accept = accept;
   input.onchange = () => {
     const files = [...(input.files ?? [])].map((file) => ({ name: file.name, file }));
     if (files.length) onPick(files);

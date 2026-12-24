@@ -1,0 +1,37 @@
+appId: one.tupa.photos
+name: Say what a photo shows, and where it was
+---
+- launchApp:
+    clearState: true
+    label: Open Photos with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Not that tower
+    label: Open a photo that came without a day and a place
+- assertVisible:
+    text: Added .*
+    label: It says only when it was added
+- tapOn:
+    text: Edit
+    label: Complete it
+- tapOn:
+    text: Caption
+    label: Write a better caption
+- eraseText: 20
+- inputText: A small tower with many locks
+- tapOn:
+    text: Place
+    label: Write the city
+- inputText: Prague
+- tapOn:
+    text: Prague.*Czech.*
+    label: Choose it from the list, which also works without a connection
+- tapOn:
+    text: Save
+    label: Save
+- assertVisible:
+    text: A small tower with many locks
+    label: The new caption stands below the photo
+- assertVisible:
+    text: .*Prague.*
+    label: So does the city

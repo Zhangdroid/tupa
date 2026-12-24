@@ -9,7 +9,8 @@ export type { WeatherCondition, WorldPhoto, WorldWeather } from '@tupa/schemas/w
 export { WorldCredits } from './credits';
 export { useRates } from './rates';
 export { useDayWeather, usePoint, useWeather, type DayWeather, type Point } from './weather';
-export { distance, useSpots, type Unplaced } from './spots';
+export { distance } from './distance';
+export { useSpots, type Unplaced } from './spots';
 export { Cities, countryName, loadCities, type Place } from './cities';
 
 /** Runs a lookup after a pause in typing and drops the answers that come too late. */

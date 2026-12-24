@@ -21,9 +21,17 @@ export function memoryStore(
   start: readonly CloudRecord[] = [],
   files: FileShelf = memoryFiles(),
 ): RecordStore {
+  const small = new Map<string, Blob>();
   const records = new Map(start.map((record) => [record.id, record]));
   const listeners = new Set<() => void>();
-  let snapshot: Snapshot = { records: start, zones: {}, pending: 0, sync: 'demo', ready: true };
+  let snapshot: Snapshot = {
+    records: start,
+    zones: {},
+    home: uuid7(),
+    pending: 0,
+    sync: 'demo',
+    ready: true,
+  };
   let counter = 0;
 
   const publish = () => {
@@ -118,6 +126,10 @@ export function memoryStore(
       );
     },
     file: (_zoneId, assetId) => files.get(assetId),
+    thumbnail: async (_zoneId, assetId) => small.get(assetId),
+    async keepThumbnail(_zoneId, assetId, file) {
+      small.set(assetId, file);
+    },
     async sync() {},
     async close() {
       listeners.clear();

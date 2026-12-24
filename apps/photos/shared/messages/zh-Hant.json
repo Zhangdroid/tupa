@@ -1,0 +1,79 @@
+{
+  "intro": {
+    "one": {
+      "title": "照片會*自己排好*",
+      "body": "每次旅行、每個月自成一章。你只管把照片放進來。"
+    },
+    "two": {
+      "title": "*你的照片*\n每台裝置都有",
+      "body": "沒有網路也能看，連上以後自動補齊。"
+    }
+  },
+  "nav": {
+    "label": "主導覽",
+    "add": "加入照片"
+  },
+  "home": {
+    "title": "照片",
+    "empty": "還沒有照片",
+    "emptyBody": "先挑幾張放進來，它們會依旅行和月份自己排好。",
+    "place": "今天是在<b>{place}</b>的第 {day} 天，已經有 {count, plural, other {<b># 張照片</b>}}。",
+    "trip": "<b>{trip}</b>，今天是第 {day} 天，已經有 {count, plural, other {<b># 張照片</b>}}。",
+    "count": "{year} 年以來，{count, plural, other {<b># 張照片</b>}}。",
+    "years": "{years, plural, other {# 年前的今天}}",
+    "week": "{years, plural, other {# 年前的這幾天}}",
+    "last": "上一次旅行",
+    "others": "這不是圖片，也不是影片。Tupa 首頁可以放任何檔案。"
+  },
+  "wall": {
+    "show": "顯示",
+    "all": "全部",
+    "favorites": "收藏",
+    "films": "影片",
+    "places": "地點",
+    "chapters": "月份和旅行",
+    "search": "搜尋",
+    "clear": "清除",
+    "new": "剛剛加入",
+    "photos": "{count, plural, other {# 張照片}}",
+    "nothing": "沒有找到",
+    "nothingBody": "試試地點、旅行、月份，或者說明裡的一個詞。",
+    "noFavorites": "還沒有收藏",
+    "noFavoritesBody": "打開一張照片，按一下星星。",
+    "noFilms": "還沒有影片",
+    "unplaced": "沒有地點",
+    "allPlaced": "每張照片都有地點了"
+  },
+  "photo": {
+    "photo": "照片",
+    "film": "影片",
+    "back": "返回",
+    "previous": "上一張",
+    "next": "下一張",
+    "favorite": "收藏",
+    "edit": "編輯",
+    "save": "儲存原圖",
+    "delete": "刪除",
+    "added": "{day}加入",
+    "away": "這一張需要連線才能看。",
+    "gone": "這張照片不在這裡",
+    "goneBody": "它已經刪除，或者屬於別人。",
+    "all": "所有照片"
+  },
+  "form": {
+    "edit": "編輯照片",
+    "caption": "說明",
+    "captionExample": "剛好趕上",
+    "day": "日期",
+    "time": "時間",
+    "place": "地點",
+    "placeExample": "京都",
+    "clear": "清除"
+  },
+  "map": {
+    "title": "地點",
+    "without": "{count, plural, other {# 張照片沒有地點}}",
+    "empty": "還沒有帶地點的照片",
+    "emptyBody": "手機拍的照片通常自帶地點。編輯照片時也可以補上。"
+  }
+}

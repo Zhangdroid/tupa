@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024" role="img" aria-label="Tupa Photos">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F8F3EA"/><stop offset="1" stop-color="#F0E7D8"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="16" x2="0" y2="72" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#123F3B"/><stop offset="0.5" stop-color="#1F5C53"/><stop offset="0.85" stop-color="#3F7D6A"/><stop offset="1" stop-color="#D19A58"/>
+    </linearGradient>
+    <clipPath id="arch"><path d="M25 41A25 25 0 0 1 75 41V79Q75 82 72 82H28Q25 82 25 79Z"/></clipPath>
+  </defs>
+  <rect width="100" height="100" fill="url(#wall)"/>
+  <g clip-path="url(#arch)">
+    <rect width="100" height="100" fill="url(#sky)"/>
+    <circle cx="65" cy="33" r="5" fill="#FFF1D6"/>
+    <path d="M8 86L46 34 84 86Z" fill="#E8935F"/>
+    <path d="M46 34L84 86H50L43 66 50 54Z" fill="#B9653F"/>
+    <path d="M46 34L35.8 48l5.4-1.6 4.4 4.6 4.6-4.4 6 1.6Z" fill="#FFF1D6"/>
+    <path d="M20 71Q36 64 52 71T84 70V86H20Z" fill="#0E2F2C"/>
+  </g>
+</svg>

@@ -1,3 +1,4 @@
+@import '@tupa/app-web/uploads.css';
 .thd {
   position: relative;
   z-index: 1;
@@ -23,45 +24,12 @@
 
 /* ---------- files on their way ---------- */
 /* Room for the shadow of the card, which would end in a hard edge. */
-.thd-panel > .t-grow {
-  margin: -10px -48px -48px;
-  padding: 10px 48px 48px;
-}
 /* On a narrow window the plus stands over the end of the page, so the footer ends above it. */
 @media (max-width: 1290px) {
   .ta-page:has(.thd) {
     padding-bottom: 92px;
   }
 }
-.thd-adding {
-  display: grid;
-  justify-items: start;
-  gap: 14px;
-  margin-top: 26px;
-  padding: 22px 24px;
-}
-.thd-adding .t-heading {
-  font-variant-numeric: tabular-nums;
-}
-.thd-adding p,
-.thd-adding small {
-  margin: 6px 0 0;
-  color: var(--t-muted);
-}
-.thd-adding ul {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow-wrap: anywhere;
-}
-.thd-adding small {
-  display: block;
-  margin: 0;
-  font-size: 14px;
-}
-
 /* ---------- the wall of kinds ---------- */
 .thd-top {
   position: relative;

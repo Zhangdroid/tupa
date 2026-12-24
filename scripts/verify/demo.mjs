@@ -79,6 +79,9 @@ page.on('response', (response) => {
   const { pathname, origin } = new URL(response.url());
   // The first question of an app may come before its sign-in. It asks again right after.
   const early = response.status() === 401 && !pathname.startsWith('/v1/auth/');
+  // Nobody has made the small copy of this photo yet. The app makes it from the photo and keeps it.
+  const isNew = response.status() === 404 && /^\/v1\/assets\/\w+\/thumbnail$/.test(pathname);
+  if (isNew) return;
   if (origin === site.origin && response.status() >= 400 && !early && !expected(response.status()))
     problems.add(`${here()} asked for ${pathname} and got ${response.status()}.`);
 });

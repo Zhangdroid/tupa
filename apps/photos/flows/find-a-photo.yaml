@@ -1,0 +1,36 @@
+appId: one.tupa.photos
+name: Find a photo by its place, its trip or a word
+---
+- launchApp:
+    clearState: true
+    label: Open Photos with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Search
+    label: Look for a place
+- inputText: Venice
+- assertVisible:
+    text: Up before the gondolas
+    label: The photos from Venice are left
+- assertNotVisible:
+    text: Coffee with Mia
+- tapOn:
+    text: Clear
+    label: Clear the line. All of them are there again
+- tapOn:
+    text: Search
+    label: Look for a word from a caption, and mistype it
+- inputText: gondolaxx
+- assertVisible:
+    text: Nothing found
+    label: It says so, and what else to try
+- tapOn:
+    text: Clear
+    label: Clear it
+- tapOn:
+    text: Search
+    label: Look for a trip
+- inputText: iceland
+- assertVisible:
+    text: The one that was not on the map
+    label: Every photo of the trip is there, although none says Iceland

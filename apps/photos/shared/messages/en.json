@@ -1,0 +1,79 @@
+{
+  "intro": {
+    "one": {
+      "title": "Photos that\n*sort themselves*",
+      "body": "Each trip and each month becomes a chapter. You only add them."
+    },
+    "two": {
+      "title": "*Yours*\non every device",
+      "body": "It works without a connection and catches up later."
+    }
+  },
+  "nav": {
+    "label": "Main",
+    "add": "Add photos"
+  },
+  "home": {
+    "title": "Photos",
+    "empty": "No photos yet",
+    "emptyBody": "Choose a few. They sort themselves by trip and by month.",
+    "place": "Day {day} in <b>{place}</b>. {count, plural, one {<b># photo</b>} other {<b># photos</b>}} so far.",
+    "trip": "Day {day} of <b>{trip}</b>. {count, plural, one {<b># photo</b>} other {<b># photos</b>}} so far.",
+    "count": "{count, plural, one {<b># photo</b>} other {<b># photos</b>}} since {year}.",
+    "years": "{years, plural, one {A year ago today} other {# years ago today}}",
+    "week": "{years, plural, one {A year ago this week} other {# years ago this week}}",
+    "last": "Your last trip",
+    "others": "Not a picture or a film. The home page of Tupa takes any file."
+  },
+  "wall": {
+    "show": "Show",
+    "all": "All",
+    "favorites": "Favorites",
+    "films": "Films",
+    "places": "Places",
+    "chapters": "Months and trips",
+    "search": "Search",
+    "clear": "Clear",
+    "new": "Just added",
+    "photos": "{count, plural, one {# photo} other {# photos}}",
+    "nothing": "Nothing found",
+    "nothingBody": "Try a place, a trip, a month or a word from a caption.",
+    "noFavorites": "No favorites yet",
+    "noFavoritesBody": "Open a photo and press the star.",
+    "noFilms": "No films yet",
+    "unplaced": "No place",
+    "allPlaced": "Every photo has a place"
+  },
+  "photo": {
+    "photo": "Photo",
+    "film": "Film",
+    "back": "Back",
+    "previous": "Previous",
+    "next": "Next",
+    "favorite": "Favorite",
+    "edit": "Edit",
+    "save": "Save the original",
+    "delete": "Delete",
+    "added": "Added {day}",
+    "away": "This one needs a connection.",
+    "gone": "This photo is not here",
+    "goneBody": "It was deleted, or it belongs to someone else.",
+    "all": "All photos"
+  },
+  "form": {
+    "edit": "Edit photo",
+    "caption": "Caption",
+    "captionExample": "Just made it",
+    "day": "Day",
+    "time": "Time",
+    "place": "Place",
+    "placeExample": "Kyoto",
+    "clear": "Clear"
+  },
+  "map": {
+    "title": "Places",
+    "without": "{count, plural, one {# photo has} other {# photos have}} no place",
+    "empty": "No photo has a place yet",
+    "emptyBody": "Photos from a phone often bring theirs. You can also add one when you edit a photo."
+  }
+}
