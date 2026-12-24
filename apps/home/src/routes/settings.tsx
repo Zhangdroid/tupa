@@ -24,7 +24,9 @@ import { Wall } from '@tupa/scenes/wall';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Footer } from '../frame';
 import { useMessages } from '../messages';
+import { RoomLine } from '../server/status';
 import { useServer } from '../setup-state';
+import { AddAssistant, AddDevice } from '../sheets';
 
 export const Route = createFileRoute('/settings')({ component: Settings });
 
@@ -51,7 +53,7 @@ function Settings() {
             <header>
               <h1 className="t-title">{text.settings}</h1>
             </header>
-            <House admin={state.user.admin ?? false} />
+            <House user={state.user.id} admin={state.user.admin ?? false} />
             <div className="th-choices">
               <PreferencesSection />
               <AssistantSection />
@@ -72,7 +74,7 @@ const beside: readonly FoldName[] = ['devices', 'access', 'connections', 'people
  * keys, the assistants and the other people. Each thing is one small lit window. The list below has
  * the same as ordinary lines, and a window opens its line.
  */
-const House = ({ admin }: { admin: boolean }) => {
+const House = ({ user, admin }: { user: string; admin: boolean }) => {
   const dark = usePrefersDark();
   const [chosen, setChosen] = useState<FoldName | null>(null);
   const [editing, setEditing] = useState(false);
@@ -125,13 +127,18 @@ const House = ({ admin }: { admin: boolean }) => {
       <AccountSection />
       <FoldWindowsContext value={windows}>
         <Card as="section" className="ta-details">
-          <DevicesSection />
+          <DevicesSection>
+            <AddDevice />
+          </DevicesSection>
           <AccessSection />
-          <ConnectionsSection />
+          <ConnectionsSection>
+            <AddAssistant />
+          </ConnectionsSection>
           {admin && <PeopleSection />}
         </Card>
       </FoldWindowsContext>
       <ServerSection>
+        <RoomLine user={user} />
         <DataSection />
       </ServerSection>
       <SignOut />

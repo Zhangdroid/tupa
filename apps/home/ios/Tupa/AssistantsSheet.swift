@@ -18,6 +18,8 @@ struct AssistantsSheet: View {
   /// Nothing until the server has said it.
   @State private var canConnect: Bool?
   @State private var ending = false
+  /// The assistant whose steps are shown.
+  @State private var guide = "chatgpt"
   @State private var problem: String?
 
   private struct Window: Identifiable {
@@ -148,13 +150,26 @@ struct AssistantsSheet: View {
     let address = (account.server?.origin ?? "") + "/mcp"
     return VStack(alignment: .leading, spacing: 14) {
       CardTitle(t(isFirst ? "connect.title" : "connect.another"))
-      Text(t("connect.steps")).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
       Text(address).font(tupaFont(17, .semibold)).textSelection(.enabled)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 18).padding(.vertical, 16)
         .background(.field, in: .rect(cornerRadius: TupaTokens.Radius.field, style: .continuous))
         .accessibilityLabel("\(t("connect.address")): \(address)")
       CopyButton(text: address).buttonStyle(PrimaryButton())
+      Segments(
+        t("connect.which"), selection: $guide,
+        items: [("chatgpt", "ChatGPT"), ("claude", "Claude")])
+      VStack(alignment: .leading, spacing: 8) {
+        ForEach(Array([guide, "paste", "choose"].enumerated()), id: \.offset) { at, step in
+          HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(verbatim: "\(at + 1).").fontWeight(.bold).foregroundStyle(.ink).monospacedDigit()
+            Text(t("connect.guide.\(step)"))
+          }
+          .accessibilityElement(children: .combine)
+        }
+        Text(t("connect.guide.ask")).padding(.top, 4)
+      }
+      .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
       Text(t("connect.end")).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
     }
     .card()

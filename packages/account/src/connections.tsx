@@ -1,6 +1,6 @@
 import { Button, HoldButton } from '@tupa/controls';
 import type { Authorizations } from '@tupa/schemas/authorizations';
-import { useContext, useEffect, useState } from 'react';
+import { type ReactNode, useContext, useEffect, useState } from 'react';
 import { useAccount, useAccountContext, useLastSignedIn } from './context';
 import { Fold, FoldWindowsContext } from './fold';
 import { accountMessages } from './messages';
@@ -47,9 +47,10 @@ const titled = (app: string) => app[0]!.toUpperCase() + app.slice(1);
 
 /**
  * The connected AI clients, with a way to end each. A line shows nothing while there are none. A
- * window stays, because an empty one says that nobody is let in.
+ * window stays, because an empty one says that nobody is let in. The way to let one in goes below
+ * them, as `children`.
  */
-export const ConnectionsSection = () => {
+export const ConnectionsSection = ({ children }: { children?: ReactNode }) => {
   const { account, state } = useAccount();
   const shown = useLastSignedIn(state);
   const { language } = useAccountContext();
@@ -136,6 +137,7 @@ export const ConnectionsSection = () => {
           ))}
         </ul>
       )}
+      {children}
     </Fold>
   );
 };

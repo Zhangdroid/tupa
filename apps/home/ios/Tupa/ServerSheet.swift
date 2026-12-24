@@ -85,6 +85,7 @@ private struct Details<Again: View>: View {
   let status: ServerStatus
   let again: Again
   @Environment(ServerWatch.self) private var watch
+  @Environment(Library.self) private var library
   @Environment(\.words) private var words
   @State private var photos = 0.0
   @State private var grains = 0
@@ -226,6 +227,12 @@ private struct Details<Again: View>: View {
     }
   }
 
+  /// Those that this person let in, or that one can be.
+  private var assistants: String {
+    let names = library.overview?.assistants.map(\.name) ?? []
+    return names.isEmpty ? t("server.canConnect") : names.joined(separator: ", ")
+  }
+
   /// Who provides what. What is missing comes last.
   private var services: some View {
     VStack(alignment: .leading, spacing: 10) {
@@ -239,7 +246,7 @@ private struct Details<Again: View>: View {
             // A model is named with its maker and path.
             let provider =
               service.id == "assistants"
-              ? t("server.canConnect")
+              ? assistants
               : service.name?.split(separator: "/").last.map(String.init) ?? ""
             Text(provider).font(tupaFont(15, .semibold, relativeTo: .subheadline))
               .multilineTextAlignment(.trailing).frame(maxWidth: 104, alignment: .trailing)

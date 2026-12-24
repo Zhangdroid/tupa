@@ -1,5 +1,5 @@
 import { Button, HoldButton } from '@tupa/controls';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { useAccount, useAccountContext, useLastSignedIn } from './context';
 import type { Account } from './index';
 import { Fold } from './fold';
@@ -11,8 +11,11 @@ type Login = Awaited<ReturnType<Account['client']['loginSessions']>>['items'][nu
 /** A long list hides what matters. The current device always comes first. */
 const few = 4;
 
-/** Where the person is signed in, with a way to sign out a lost phone. Part of `AccountDetails`. */
-export const DevicesSection = () => {
+/**
+ * Where the person is signed in, with a way to sign out a lost phone. Part of `AccountDetails`. An app
+ * that can let another device in puts the way below them, as `children`.
+ */
+export const DevicesSection = ({ children }: { children?: ReactNode }) => {
   const { account, state } = useAccount();
   const shown = useLastSignedIn(state);
   const text = accountMessages(useAccountContext().language);
@@ -94,6 +97,7 @@ export const DevicesSection = () => {
           {text.showDevices(others.length - few + 1)}
         </Button>
       )}
+      {children}
     </Fold>
   );
 };

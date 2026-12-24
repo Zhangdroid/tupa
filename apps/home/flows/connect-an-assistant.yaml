@@ -11,6 +11,12 @@ tags:
 - tapOn:
     text: Copy
     label: Copy the address for it
+- tapOn:
+    text: Claude
+    label: Read the steps for Claude
+- assertVisible:
+    text: Open Connectors.*
+    label: They say where the address goes
 - openLink:
     link: ${CONNECT_LINK}
     label: The assistant asks for access
@@ -52,6 +58,9 @@ tags:
 - assertVisible:
     text: .*Can only read.*
     label: It can read, not edit
+- assertVisible:
+    text: Connect ChatGPT or Claude
+    label: Another one can be connected right here
 - tapOn:
     text: 'Change: .*'
     label: Change what it may do
