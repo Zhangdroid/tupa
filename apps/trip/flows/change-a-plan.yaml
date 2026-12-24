@@ -8,9 +8,7 @@ name: Change a plan, copy its booking and delete it
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: Open the trip that is under way
-- scrollUntilVisible:
-    element: .*Dinner in Pontocho.*
-    label: Look for the dinner of tonight
+- runFlow: parts/see-dinner.yaml
 - tapOn:
     text: .*Dinner in Pontocho.*
     label: Open it

@@ -9,6 +9,7 @@ tags:
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: Open the trip that is under way
+- runFlow: parts/see-dinner.yaml
 - tapOn:
     text: .*Dinner in Pontocho.*
     label: Open the dinner of tonight

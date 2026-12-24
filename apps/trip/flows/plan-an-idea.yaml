@@ -8,8 +8,7 @@ name: Give an idea a day in its form, with all that it kept
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: Open the trip that is under way
-- scrollUntilVisible:
-    element: .*Dinner in Pontocho.*
+- runFlow: parts/see-dinner.yaml
 - tapOn:
     text: .*Dinner in Pontocho.*
     label: Open the dinner of tonight

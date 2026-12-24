@@ -38,8 +38,7 @@ name: Stay longer, and the plans keep their days
 - tapOn:
     text: Undo
     label: Take it back
-- scrollUntilVisible:
-    element: .*Dinner in Pontocho.*
+- runFlow: parts/see-dinner.yaml
 - assertVisible:
     text: .*Dinner in Pontocho.*
     label: The dinner is still today

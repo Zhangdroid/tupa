@@ -294,6 +294,19 @@ const commands = {
     const found = await find(page, textOf(value), patience, true);
     await found.evaluate((node) => node.scrollIntoView({ block: 'nearest' }));
   },
+  /** Until something is in sight, which is what the flows need of it. */
+  async repeat(stage, { while: { notVisible }, commands: steps }) {
+    const isThere = () =>
+      find(stage.page, notVisible, 0, true).then(
+        () => true,
+        () => false,
+      );
+    for (let turn = 0; !(await isThere()); turn++) {
+      if (turn === 5) throw Error(`“${notVisible}” did not come into sight.`);
+      for (const { command, value } of flatten(steps, stage.folder))
+        await commands[command](stage, fill(value, stage));
+    }
+  },
   async assertNotVisible({ page }, value) {
     const isThere = () =>
       find(page, textOf(value), 0).then(

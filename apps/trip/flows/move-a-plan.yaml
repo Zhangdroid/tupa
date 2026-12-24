@@ -8,8 +8,7 @@ name: Take a plan off its day, back to the ideas
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: Open the trip that is under way
-- scrollUntilVisible:
-    element: .*Dinner in Pontocho.*
+- runFlow: parts/see-dinner.yaml
 - tapOn:
     text: .*Dinner in Pontocho.*
     label: Open the dinner of tonight
@@ -31,6 +30,7 @@ name: Take a plan off its day, back to the ideas
 - tapOn:
     text: Undo
     label: Take it back
+- runFlow: parts/see-dinner.yaml
 - assertVisible:
     text: .*Dinner in Pontocho.*
     label: The dinner is back on its day

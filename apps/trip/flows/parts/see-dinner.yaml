@@ -1,0 +1,15 @@
+# What today has behind it folds into one line, “3 done”. After eight in the evening in Kyoto that
+# holds the dinner too, and earlier it lies below the line.
+appId: one.tupa.trip
+---
+- scrollUntilVisible:
+    element: .*Dinner in Pontocho.*|\d+ done
+- repeat:
+    while:
+      notVisible: .*Dinner in Pontocho.*
+    commands:
+      - tapOn:
+          text: \d+ done
+          label: Unfold what is over today
+      - scrollUntilVisible:
+          element: .*Dinner in Pontocho.*
