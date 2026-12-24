@@ -741,7 +741,7 @@ struct TripForm: View {
         TextField(t("form.budget"), text: $budget, prompt: hint("common.optional"))
           .accessibilityLabel(t("form.budget"))
           .focused($focus, equals: .budget)
-          .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+          .keyboardType(.decimalPad).multilineTextAlignment(.trailing).cursorAtTheEnd()
       }
       .formField()
     }

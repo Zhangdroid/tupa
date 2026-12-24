@@ -94,6 +94,20 @@ private func row(
     including: typing == nil ? .subviews : .all)
 }
 
+extension View {
+  /// For a number at the right of its field: a tap beside the digits starts after them, not before.
+  func cursorAtTheEnd() -> some View { modifier(CursorAtTheEnd()) }
+}
+
+private struct CursorAtTheEnd: ViewModifier {
+  @FocusState private var typing: Bool
+
+  func body(content: Content) -> some View {
+    content.focused($typing).allowsHitTesting(typing)
+      .contentShape(.rect).onTapGesture { typing = true }
+  }
+}
+
 /// What one unit is worth. Typing takes the place of the rate that was found.
 private struct RateRow: View {
   let from: String

@@ -185,6 +185,7 @@ struct StopFields: View {
           TextField(t("form.price"), text: $form[\.price], prompt: hint("common.optional"))
             .accessibilityLabel(t("form.price"))
             .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
+            .cursorAtTheEnd()
           CurrencyMenu(selection: $form[\.currency], likely: [plan.details.currency])
         }
       } label: {
