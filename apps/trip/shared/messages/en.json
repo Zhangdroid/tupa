@@ -364,7 +364,9 @@
     "refused": "Only PDFs and photos up to 32 MB fit here.",
     "failed": "That did not work. Try again.",
     "full": "Full size",
-    "show": "Show ticket"
+    "show": "Show ticket",
+    "fromPhotos": "From Photos",
+    "fromFiles": "From Files"
   },
   "example": {
     "activity": "Fushimi Inari at dawn",

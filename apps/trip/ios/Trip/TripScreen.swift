@@ -33,6 +33,7 @@ struct TripScreen: View {
     ZStack {
       PhotoGround(plan.trip.backdrop, place: place) { SceneCover(plan.scene.rawValue, .tall) }
       GeometryReader { area in itinerary(area) }
+        .keepsPapers(of: plan)
         .offset(y: main || reduceMotion ? 0 : -9)
         .opacity(main ? 1 : 0)
         .allowsHitTesting(main).accessibilityHidden(!main)

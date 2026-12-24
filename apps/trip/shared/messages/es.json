@@ -364,7 +364,9 @@
     "refused": "Aquí solo caben PDF y fotos de hasta 32 MB.",
     "failed": "No ha funcionado. Inténtalo de nuevo.",
     "full": "Tamaño completo",
-    "show": "Mostrar billete"
+    "show": "Mostrar billete",
+    "fromPhotos": "Desde Fotos",
+    "fromFiles": "Desde Archivos"
   },
   "example": {
     "activity": "Alba en Fushimi Inari",

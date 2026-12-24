@@ -404,6 +404,7 @@ extension TripPlan {
   /// Every day of the trip, plus any day outside its dates that has something on it.
   public let days: [Date]
   public let ideas: [Idea]
+  public let papers: [Paper]
   public let tasks: [TripTask]
   /// The latest day first.
   public let expenses: [Expense]
@@ -602,6 +603,7 @@ extension TripPlan {
         address: $0.payload["address"]?.string,
         planned: Planned($0.payload["planV1"]?.object, notes: $0.payload["notes"]?.string))
     }
+    papers = of("tupa.file").compactMap(Paper.init)
     tasks = of("tupa.task").map {
       TripTask(
         id: $0.id, title: $0.payload["title"]?.string ?? "",

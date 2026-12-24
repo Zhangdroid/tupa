@@ -364,7 +364,9 @@
     "refused": "这里只能放 32 MB 以内的 PDF 和照片。",
     "failed": "没有成功，请再试一次。",
     "full": "查看原图",
-    "show": "出示票据"
+    "show": "出示票据",
+    "fromPhotos": "从照片中选",
+    "fromFiles": "从文件中选"
   },
   "example": {
     "activity": "清晨去伏见稻荷",

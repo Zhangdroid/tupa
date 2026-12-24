@@ -364,7 +364,9 @@
     "refused": "32 MB까지의 PDF와 사진만 넣을 수 있습니다.",
     "failed": "잘 되지 않았습니다. 다시 시도해 주세요.",
     "full": "원본 크기",
-    "show": "티켓 보기"
+    "show": "티켓 보기",
+    "fromPhotos": "사진에서 선택",
+    "fromFiles": "파일에서 선택"
   },
   "example": {
     "activity": "새벽의 후시미 이나리",
