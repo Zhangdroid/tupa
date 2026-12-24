@@ -25,12 +25,16 @@ struct ReadingTests {
       .init(type: "tupa.trip", count: 1), .init(type: "app.herbs.item", count: 2),
       .init(type: "tupa.novelty", count: 1), .init(type: "tupa.relation", count: 9),
     ])
-    #expect(found.map(\.id) == ["trips", "photos", "videos", "app:app.herbs", "other"])
-    #expect(found[1].count == 3 && found[1].types == ["tupa.photo"])
+    #expect(found.map(\.id) == ["photos", "trips", "videos", "app:app.herbs", "other"])
+    #expect(found[0].count == 3 && found[0].types == ["tupa.photo"])
     let now = found.filter { $0.id != "photos" }
     let kept = keep(found, beside: now)
-    #expect(kept.map(\.id) == found.map(\.id) && kept[1].count == 0)
+    #expect(kept.map(\.id) == found.map(\.id) && kept[0].count == 0)
     #expect(keep(now, beside: found) == found)
+    let books = kinds(in: [
+      .init(type: "tupa.book", count: 3), .init(type: "app.books.list", count: 1),
+    ])
+    #expect(books.map(\.id) == ["books"] && books[0].count == 4)
   }
 
   @Test func setsLatinNamesApartInChinese() throws {
@@ -142,19 +146,19 @@ struct ReaderTests {
     let apps = doors.filter { $0.reader.sort == .app }
     // The token reads all of it. ChatGPT has the trip and one photo that was picked.
     let all = openKinds([home, trip], doors: doors, who: .apps)
-    #expect(all.total == 6 && all.kinds["photos"] == 3 && all.kinds["plans"] == 5)
-    #expect(openKinds([home, trip], doors: apps, who: .apps).total == 2)
+    #expect(all.total == 11 && all.kinds["photos"] == 3 && all.kinds["plans"] == 5)
+    #expect(openKinds([home, trip], doors: apps, who: .apps).total == 7)
     let shared = openKinds([home, trip], doors: doors, who: .people)
-    #expect(shared.total == 1 && shared.kinds["photos"] == nil)
+    #expect(shared.total == 6 && shared.kinds["photos"] == nil)
     let open = openThings([home, trip], doors: apps)
-    #expect(open.count == 2)
+    #expect(open.count == 7)
     #expect(open.readers.map { $0.name ?? $0.id } == ["ChatGPT", "Mia"])
     #expect(
       appScopes([home, trip], doors: apps, view: .things) == [
         .init(zoneId: "home", ids: ["photo-1"]), .init(zoneId: "trip"),
       ])
     #expect(
-      home.things == 5 && trip.things == 1 && trip.contents == [.init(type: "tupa.event", count: 5)]
+      home.things == 5 && trip.things == 6 && trip.contents == [.init(type: "tupa.event", count: 5)]
     )
   }
 }

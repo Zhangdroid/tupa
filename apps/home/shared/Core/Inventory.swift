@@ -77,10 +77,9 @@ public struct Query: Codable, Hashable, Sendable {
 }
 
 extension Inventory.Zone {
-  /// A trip is one thing, however much is planned in it.
+  /// Everything in it, so that the kinds add up to it.
   public var things: Int {
-    if !personal { return header == nil ? 0 : 1 }
-    return types.reduce(0) { $1.type == relation ? $0 : $0 + $1.count }
+    types.reduce(0) { $1.type == relation ? $0 : $0 + $1.count }
   }
   /// What it holds besides the record that stands for it.
   public var contents: [Inventory.TypeCount] {

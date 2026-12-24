@@ -22,6 +22,8 @@ export interface PopupProps extends HTMLAttributes<HTMLDivElement> {
   /** At least this wide, also when the field is narrow. */
   minWidth?: number;
   maxHeight?: number;
+  /** What scrolls is fine with this much room below, and stays there instead of going above. */
+  enough?: number;
   children: ReactNode;
 }
 
@@ -36,6 +38,7 @@ export const Popup = ({
   anchor,
   minWidth = 0,
   maxHeight = Infinity,
+  enough = Infinity,
   children,
   className = '',
   ...props
@@ -47,8 +50,11 @@ export const Popup = ({
   const upward = useRef(false);
   // The content stays while the popup closes.
   const [isShown, setShown] = useState(open);
+  // It closes as it was, also when the choice changes what it holds.
+  const held = useRef(children);
+  if (open) held.current = children;
   if (open && !isShown) setShown(true);
-  const latest = useLatest({ open, onClose, minWidth, maxHeight });
+  const latest = useLatest({ open, onClose, minWidth, maxHeight, enough });
 
   useBrowserLayoutEffect(() => {
     const popup = ref.current!;
@@ -69,6 +75,7 @@ export const Popup = ({
     const controller = new AbortController();
     const { signal } = controller;
     let isPlaced = false;
+    let from: DOMRect | undefined;
 
     const place = () => {
       const field = anchor.current;
@@ -79,7 +86,8 @@ export const Popup = ({
         setShown(false);
         return;
       }
-      const from = field.getBoundingClientRect();
+      // While it closes it stays where it was, also when its button moves away.
+      if (isOpen || !from) from = field.getBoundingClientRect();
       // The keyboard of a phone covers a part of the page that is not in the visual viewport.
       const view = visualViewport;
       const top = (view?.offsetTop ?? 0) + EDGE;
@@ -87,10 +95,12 @@ export const Popup = ({
       const wanted = Math.min(content.offsetHeight, latest.current.maxHeight);
       const below = bottom - from.bottom - GAP;
       const above = from.top - GAP - top;
-      if (!isPlaced) upward.current = below < wanted && above > below;
+      if (!isPlaced)
+        upward.current = below < Math.min(wanted, latest.current.enough) && above > below;
       const room = upward.current ? above : below;
       // Without room on either side it covers the field instead of getting too small to use.
-      const full = Math.min(wanted, Math.max(room, Math.min(wanted, bottom - top)));
+      const least = Math.min(wanted, latest.current.enough);
+      const full = Math.min(wanted, Math.max(room, Math.min(least, bottom - top)));
       if (!isPlaced || !height.x) height.set(full);
       else if (height.target !== full) height.to(full);
       isPlaced = true;
@@ -167,7 +177,7 @@ export const Popup = ({
       }}
     >
       <div ref={inner} className="t-popup-content">
-        {isShown && children}
+        {isShown && held.current}
       </div>
     </div>
   );

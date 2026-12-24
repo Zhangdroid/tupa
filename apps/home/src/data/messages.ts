@@ -43,6 +43,8 @@ function build(language: string, own: typeof en) {
     lastChange: (when: string) => say('web.lastChange', { when }),
     justNow: common.justNow,
     kinds: nav.kinds,
+    moreKinds: nav.more,
+    access: nav.access,
     all: nav.all,
     who: who.title,
     anyone: nav.all,

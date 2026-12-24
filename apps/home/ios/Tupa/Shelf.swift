@@ -18,6 +18,8 @@ struct Shelf: View {
   /// Every kind that was here since the page opened.
   @State private var windows: [Kind] = []
   @State private var chosen: String?
+  /// How many kinds fit in one line besides everything.
+  @State private var fits = KindRow.most
   @State private var who = Who.all
   @State private var search = ""
   @FocusState private var isSearching: Bool
@@ -38,10 +40,10 @@ struct Shelf: View {
     VStack(alignment: .leading, spacing: 18) {
       if !finds {
         let choices = choices(of: kinds, in: inside.map { [$0] } ?? overview.zones)
-        KindWall(choices: choices, chosen: $chosen)
+        KindWall(choices: choices, fits: fits, chosen: $chosen)
           .padding(.top, 20)
           .transition(.opacity)
-        KindRow(choices: choices, chosen: $chosen)
+        KindRow(choices: choices, chosen: $chosen, fits: $fits)
           .transition(.opacity)
       }
       tools
@@ -65,14 +67,15 @@ struct Shelf: View {
     let open = who == .all ? nil : openKinds(zones, doors: overview.doors, who: who)
     let total = zones.reduce(0) { $0 + $1.things }
     let all = KindChoice(
-      id: "", icon: .arch, name: t("nav.all"), things: total, shown: open?.total ?? total,
-      size: open == nil ? words.bytes(zones.reduce(0) { $0 + $1.bytes }) : nil)
+      id: "", icon: .arch, name: t("nav.all"), things: total, shown: open?.total ?? total)
     return [all]
       + kinds.map { kind in
         KindChoice(
           id: kind.id, icon: TupaIcon(rawValue: kind.icon) ?? .chip, name: words.kind(kind),
-          things: kind.count, shown: open.map { $0.kinds[kind.id] ?? 0 } ?? kind.count, size: nil)
+          things: kind.count, shown: open.map { $0.kinds[kind.id] ?? 0 } ?? kind.count)
       }
+      // Nobody looks for what is not there. Only what is chosen stays when it runs out.
+      .filter { $0.shown > 0 || $0.id == chosen }
   }
 
   /// Who can open it, and the way to find it. The search takes the whole line while it is in use.
@@ -87,12 +90,15 @@ struct Shelf: View {
           find(false)
         }
       } else {
-        HStack(spacing: 8) {
-          choice(.people, "nav.people")
-          choice(.apps, "nav.apps")
+        ChipMenu(
+          t("nav.access"), chosen: who == .all ? nil : t("nav.\(who.rawValue)")
+        ) {
+          Picker(t("nav.access"), selection: $who) {
+            Text(t("nav.all")).tag(Who.all)
+            Text(t("nav.people")).tag(Who.people)
+            Text(t("nav.apps")).tag(Who.apps)
+          }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(t("who.title"))
         .transition(.opacity)
         Spacer(minLength: 0)
         // Not as heavy as the choices. The last icon ends where the words of the page end.
@@ -117,25 +123,6 @@ struct Shelf: View {
   ) -> some View {
     Button(action: action) { IconLabel(t(name), icon, size: 24) }
       .buttonStyle(RoundButton(isFilled: isFilled))
-  }
-
-  /// A second tap lets go of it, as with the kinds.
-  private func choice(_ value: Who, _ name: String) -> some View {
-    let on = who == value
-    return Button {
-      who = on ? .all : value
-    } label: {
-      Text(t(name)).font(tupaFont(15, .semibold, relativeTo: .subheadline))
-        .lineLimit(1).minimumScaleFactor(0.7)
-        .padding(.horizontal, 16)
-        .frame(minHeight: TupaTokens.Size.control)
-        .foregroundStyle(on ? .onInk : .ink)
-        .background(on ? AnyShapeStyle(.ink) : AnyShapeStyle(.field), in: .capsule)
-        .animation(.easeOut(duration: 0.2), value: on)
-    }
-    .buttonStyle(PressButton())
-    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-    .accessibilityAddTraits(on ? .isSelected : [])
   }
 
   @ViewBuilder private func list(photos: [String]?, question: Question) -> some View {
@@ -204,39 +191,101 @@ private struct KindChoice: Identifiable {
   let things: Int
   /// How many of them the chosen readers can open.
   let shown: Int
-  /// All together show their size in the wall.
-  let size: String?
 }
 
-/// The kinds as ordinary buttons with their numbers. The row moves sideways from edge to edge.
-private struct KindRow: View {
-  let choices: [KindChoice]
-  @Binding var chosen: String?
-  @Environment(\.words) private var words
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+/// A chip that opens a list. It is dark and shows what was chosen, or else what it is about.
+private struct ChipMenu<Items: View>: View {
+  let title: String
+  let chosen: String?
+  let count: String?
+  let items: Items
+
+  init(
+    _ title: String, chosen: String?, count: String? = nil, @ViewBuilder items: () -> Items
+  ) {
+    (self.title, self.chosen, self.count) = (title, chosen, count)
+    self.items = items()
+  }
 
   var body: some View {
-    let on = choices.contains { $0.id == chosen } ? chosen : ""
-    ScrollViewReader { reader in
-      ScrollView(.horizontal) {
-        HStack(spacing: 8) {
-          ForEach(choices) { choice in
-            chip(choice, isOn: choice.id == on)
-          }
-        }
-        .padding(.horizontal, 22)
+    Menu {
+      items
+    } label: {
+      HStack(spacing: 6) {
+        ChipWords(name: chosen ?? title, count: chosen == nil ? nil : count)
+        TupaIconView(.down).frame(width: 14, height: 14).opacity(0.72)
       }
-      .scrollIndicators(.hidden)
-      .onChange(of: on) { _, now in
-        withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) {
-          reader.scrollTo(now ?? "", anchor: .center)
-        }
+      .chip(isOn: chosen != nil)
+    }
+    .menuOrder(.fixed)
+    .fixedSize()
+    .accessibilityLabel(title).accessibilityValue(chosen ?? "")
+  }
+}
+
+private struct ChipWords: View {
+  let name: String
+  let count: String?
+  var body: some View {
+    HStack(spacing: 6) {
+      Text(name).font(tupaFont(15, .semibold, relativeTo: .subheadline))
+      if let count {
+        Text(count).font(tupaFont(14, relativeTo: .footnote)).monospacedDigit().opacity(0.72)
       }
     }
-    .padding(.horizontal, -22)
+    .lineLimit(1)
+  }
+}
+
+extension View {
+  fileprivate func chip(isOn: Bool) -> some View {
+    fixedSize()
+      .padding(.horizontal, 15)
+      .frame(minHeight: TupaTokens.Size.control)
+      .foregroundStyle(isOn ? .onInk : .ink)
+      .background(isOn ? AnyShapeStyle(.ink) : AnyShapeStyle(.field), in: .capsule)
+      .contentShape(.capsule)
+      .animation(.easeOut(duration: 0.2), value: isOn)
+      .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+  }
+}
+
+/// The first kinds as ordinary buttons in one line, as many as fit, and a list with the others.
+private struct KindRow: View {
+  /// More would be a wall of buttons, also on a wide screen.
+  static let most = 5
+  let choices: [KindChoice]
+  @Binding var chosen: String?
+  @Binding var fits: Int
+  @Environment(\.words) private var words
+
+  private var on: String { choices.contains { $0.id == chosen } ? chosen ?? "" : "" }
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      ForEach(Array((1...Self.most).reversed()), id: \.self) { room in
+        row(room).onAppear { fits = room }
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
     .sensoryFeedback(.selection, trigger: chosen)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(t("nav.kinds"))
+  }
+
+  private func row(_ room: Int) -> some View {
+    let rest = choices.dropFirst(room + 1)
+    let inRest = rest.first { $0.id == on }
+    return HStack(spacing: 8) {
+      ForEach(choices.prefix(room + 1)) { choice in chip(choice, isOn: choice.id == on) }
+      if !rest.isEmpty {
+        ChipMenu(
+          t("nav.more"), chosen: inRest?.name, count: inRest.map { words.count($0.shown) }
+        ) {
+          RestPicker(choices: rest, chosen: $chosen)
+        }
+      }
+    }
   }
 
   /// A second tap lets go of it.
@@ -244,41 +293,50 @@ private struct KindRow: View {
     Button {
       chosen = isOn || choice.id.isEmpty ? nil : choice.id
     } label: {
-      HStack(spacing: 7) {
-        TupaIconView(choice.icon, lit: isOn).frame(width: 20, height: 20)
-        Text(choice.name).font(tupaFont(15, .semibold, relativeTo: .subheadline))
-        Text(words.count(choice.shown)).font(tupaFont(14, relativeTo: .footnote))
-          .monospacedDigit().opacity(0.72)
-      }
-      .fixedSize()
-      .padding(.leading, 13).padding(.trailing, 16)
-      .frame(minHeight: TupaTokens.Size.control)
-      .foregroundStyle(isOn ? .onInk : .ink)
-      .background(isOn ? AnyShapeStyle(.ink) : AnyShapeStyle(.field), in: .capsule)
-      .animation(.easeOut(duration: 0.2), value: isOn)
+      ChipWords(name: choice.name, count: choice.id.isEmpty ? nil : words.count(choice.shown))
+        .chip(isOn: isOn)
     }
     .buttonStyle(PressButton())
-    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(isOn ? .isSelected : [])
   }
 }
 
-/// The first kinds as windows, in one row so that the list begins on the first screen. The lamp is on
-/// in the chosen one, and every thing is a small light on its sill. It is a second way to choose:
-/// `KindRow` below has every kind as an ordinary button.
-private struct KindWall: View {
-  let choices: [KindChoice]
+/// The kinds that have no button of their own, each with its number.
+private struct RestPicker: View {
+  let choices: ArraySlice<KindChoice>
   @Binding var chosen: String?
   @Environment(\.words) private var words
-  @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.colorScheme) private var scheme
 
-  /// What was chosen always has a window. Without room for it, it takes the last one.
+  var body: some View {
+    Picker(t("nav.kinds"), selection: $chosen) {
+      ForEach(choices) { choice in
+        MenuLabel("\(choice.name)  \(words.count(choice.shown))", choice.icon, scheme)
+          .tag(String?.some(choice.id))
+      }
+    }
+  }
+}
+
+/// A picture of the row below it: one window for each button there, with the lamp on in the chosen
+/// one, and a small light on its sill for each thing. It says nothing in words, because the row
+/// does. It is a second way to choose.
+private struct KindWall: View {
+  let choices: [KindChoice]
+  let fits: Int
+  @Binding var chosen: String?
+
+  /// The last one stands for the list: what was chosen there, or a parcel with all of it.
   private var windows: [KindChoice] {
-    let room = typeSize > .xLarge ? 3 : 4
-    guard choices.count > room else { return choices }
-    let rest = choices[(room - 1)...]
-    return choices.prefix(room - 1) + [rest.first { $0.id == chosen } ?? rest[room - 1]]
+    let rest = choices.dropFirst(fits + 1)
+    guard let next = rest.first else { return choices }
+    let last =
+      rest.first { $0.id == chosen }
+      ?? KindChoice(
+        id: next.id, icon: .parcel, name: "", things: rest.reduce(0) { $0 + $1.things },
+        shown: rest.reduce(0) { $0 + $1.shown })
+    return choices.prefix(fits + 1) + [last]
   }
 
   var body: some View {
@@ -288,14 +346,23 @@ private struct KindWall: View {
       lamps: windows.map { $0.id == on ? 1 : 0 }, things: windows.map(\.things),
       bright: windows.map { Double($0.shown) / Double(max(1, $0.things)) }
     ) {
-      WindowRows(windows) { window, tall in
-        Button {
-          chosen = window.id == on || window.id.isEmpty ? nil : window.id
-        } label: {
-          WallWindow(
-            window.icon, window.name, detail: window.size ?? words.count(window.shown), tall: tall)
+      WindowRows(windows, most: windows.count) { window, tall in
+        let picture = WallWindow(.scene(window.icon.rawValue), tall: tall)
+        if choices.prefix(fits + 1).contains(where: { $0.id == window.id }) {
+          Button {
+            chosen = window.id == on || window.id.isEmpty ? nil : window.id
+          } label: {
+            picture
+          }
+          .buttonStyle(WindowButton())
+        } else {
+          Menu {
+            RestPicker(choices: choices.dropFirst(fits + 1), chosen: $chosen)
+          } label: {
+            picture
+          }
+          .menuOrder(.fixed)
         }
-        .buttonStyle(WindowButton())
       }
     }
     .frame(maxWidth: 600).frame(maxWidth: .infinity)

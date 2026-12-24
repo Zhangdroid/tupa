@@ -40,7 +40,9 @@
     "all": "Alle",
     "people": "Geteilt",
     "apps": "KI und Apps",
-    "kinds": "Arten von Sachen"
+    "kinds": "Arten von Sachen",
+    "more": "Mehr",
+    "access": "Zugriff"
   },
   "kind": {
     "trips": "Reisen",

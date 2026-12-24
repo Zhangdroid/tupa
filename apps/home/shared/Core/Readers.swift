@@ -152,7 +152,7 @@ public func readers(of zone: Inventory.Zone, doors: [Door], record: Record? = ni
   return people + found
 }
 
-/// How many things someone else can open, and who. A trip counts once.
+/// How many things someone else can open, and who.
 public func openThings(_ zones: [Inventory.Zone], doors: [Door]) -> (count: Int, readers: [Reader])
 {
   var count = 0
@@ -186,8 +186,8 @@ public func openThings(_ zones: [Inventory.Zone], doors: [Door]) -> (count: Int,
   return (count, all)
 }
 
-/// How many things of each kind other people, or apps and assistants, can open. The kinds count
-/// single records, and `total` counts a trip once.
+/// How many things of each kind other people, or apps and assistants, can open. Without the
+/// records that were picked one by one, `total` is their sum.
 public func openKinds(_ zones: [Inventory.Zone], doors: [Door], who: Who) -> (
   total: Int, kinds: [String: Int]
 ) {
@@ -211,9 +211,9 @@ public func openKinds(_ zones: [Inventory.Zone], doors: [Door], who: Who) -> (
       }
     }
     let types = zone.types.filter { isOpen($0.type) }
-    for one in types { add(one.type, one.count) }
-    if zone.personal { zone.types = types }
-    var things = types.isEmpty ? 0 : zone.things
+    for one in types where one.type != relation { add(one.type, one.count) }
+    zone.types = types
+    var things = zone.things
     if who == .apps {
       // Records that were picked one by one. Not every grant says what kind they are.
       var picked: [String: String?] = [:]

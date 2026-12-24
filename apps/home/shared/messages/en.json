@@ -40,7 +40,9 @@
     "all": "All",
     "people": "Shared",
     "apps": "AI and apps",
-    "kinds": "Kinds of things"
+    "kinds": "Kinds of things",
+    "more": "More",
+    "access": "Access"
   },
   "kind": {
     "trips": "Trips",

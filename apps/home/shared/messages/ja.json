@@ -40,7 +40,9 @@
     "all": "すべて",
     "people": "人と共有",
     "apps": "AI とアプリ",
-    "kinds": "種類"
+    "kinds": "種類",
+    "more": "ほか",
+    "access": "見られる人"
   },
   "kind": {
     "trips": "旅",

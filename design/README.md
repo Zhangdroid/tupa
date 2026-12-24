@@ -131,6 +131,7 @@ Do not use the browser's own date, time, select or `datalist` in an app. These c
 | `DateRangeField`   | A first and a last day over one calendar. `summary` says how long it is                                          |
 | `TimeField`        | A time, picked or typed (930, 9:30, 9pm). With `from` it offers lengths and shows the duration                   |
 | `SelectField`      | One choice from a list                                                                                           |
+| `ChipSelect`       | A chip that opens a list: choices without a chip of their own, or a second, quieter choice                       |
 | `SuggestField`     | Text with suggestions. The app searches and passes `items`, `busy` and a `note` such as a source                 |
 | `SuggestListField` | Several choices in one field, in an order the person can change by dragging or with Alt and arrow                |
 | `IconChoice`       | One kind out of a few, each with an icon. Only the chosen one has its light on. Items with an `emoji` show faces |

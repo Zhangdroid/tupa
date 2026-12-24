@@ -80,7 +80,13 @@ export {
 } from './controls/path-nav';
 export { PageSwitch, type PageSwitchProps } from './controls/page';
 export { type Choice, Segmented, type SegmentedProps } from './controls/segmented';
-export { SelectField, type SelectFieldProps, type SelectItem } from './controls/select';
+export {
+  ChipSelect,
+  type ChipSelectProps,
+  SelectField,
+  type SelectFieldProps,
+  type SelectItem,
+} from './controls/select';
 export { Sheet, type SheetProps } from './controls/sheet';
 export { Progress, Slider, type SliderProps } from './controls/slider';
 export { Stage, type StageProps, usePrefersDark } from './controls/stage';

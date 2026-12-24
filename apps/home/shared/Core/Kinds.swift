@@ -10,18 +10,19 @@ public struct Kind: Hashable, Sendable, Identifiable {
   public var count: Int
 }
 
+/// What someone puts here to find it again comes first: only the first few stand in plain sight.
 private let builtin: [(id: String, icon: String, names: String)] = [
-  ("trips", "suitcase", "trip"),
   ("photos", "photo", "photo"),
+  ("trips", "suitcase", "trip"),
+  ("notes", "notebook", "note bookmark collection tag"),
+  ("documents", "receipt", "file document folder"),
+  ("books", "books", "book highlight"),
   ("videos", "film", "video"),
   ("audio", "music", "audio"),
-  ("documents", "receipt", "file document folder"),
-  ("notes", "notebook", "note bookmark collection tag"),
   ("plans", "calendar", "event booking task reminder visit"),
-  ("books", "books", "book highlight"),
+  ("money", "coin", "expense purchase repayment repaymentReversal"),
   ("people", "person", "person contact organization participant"),
   ("places", "pin", "place location"),
-  ("money", "coin", "expense purchase repayment repaymentReversal"),
   ("letters", "letter", "email conversation message"),
   ("fitness", "kettlebell", "workout exercise"),
 ]
@@ -37,7 +38,11 @@ public func appOf(_ type: String) -> String? {
 }
 
 public func describe(_ type: String) -> (id: String, icon: String) {
-  if let app = appOf(type) { return ("app:" + app, "parcel") }
+  if let app = appOf(type) {
+    // The lists of the app Books are books too. Two buttons with one name would be a riddle.
+    if let same = builtin.first(where: { "app." + $0.id == app }) { return (same.id, same.icon) }
+    return ("app:" + app, "parcel")
+  }
   return known[type] ?? ("other", "chip")
 }
 
@@ -61,7 +66,7 @@ private func inOrder(_ kinds: some Sequence<Kind>) -> [Kind] {
   return kinds.sorted { (place($0), $0.id) < (place($1), $1.id) }
 }
 
-/// A kind that ran out keeps its window, so the wall stands still when someone deletes the last one.
+/// A kind that ran out stays, so that the list of someone who deletes the last one stays too.
 public func keep(_ before: [Kind], beside kinds: [Kind]) -> [Kind] {
   let gone = before.filter { old in !kinds.contains { $0.id == old.id } }
   if gone.isEmpty { return kinds }

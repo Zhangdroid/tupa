@@ -82,7 +82,10 @@ export function Wall({
     const box = root.current!;
     let shape = '';
     let seen: ReturnType<typeof viewIn>[] = [];
+    let isOver = false;
     const build = () => {
+      // A picture may arrive after the wall was laid out anew, and still knows the old counts.
+      if (isOver) return;
       const all = box.getBoundingClientRect();
       if (!all.width || !all.height) return;
       const place = (element: Element) => {
@@ -130,6 +133,7 @@ export function Wall({
     });
     box.addEventListener('load', build, true);
     return () => {
+      isOver = true;
       observer.disconnect();
       changes.disconnect();
       box.removeEventListener('load', build, true);

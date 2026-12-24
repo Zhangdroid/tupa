@@ -23,9 +23,16 @@ tags:
 - assertVisible:
     text: 5 added
     label: It took every one of them
+# The page counts again a moment later.
+- assertVisible:
+    text: 5 things.*
+    label: The page counts them
 - assertVisible:
     text: Photos.*
     label: The photo is under its kind
+- tapOn:
+    text: More
+    label: Look at the other kinds
 - assertVisible:
     text: Videos.*
     label: So has the film
@@ -50,6 +57,9 @@ tags:
 - assertVisible:
     text: .*is under Documents now
     label: It says where it went
+- tapOn:
+    text: '.*Other.*'
+    label: Look at the kinds again
 - tapOn:
     text: Documents.*
     label: Look at the documents

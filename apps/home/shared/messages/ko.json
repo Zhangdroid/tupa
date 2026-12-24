@@ -40,7 +40,9 @@
     "all": "전체",
     "people": "공유됨",
     "apps": "AI와 앱",
-    "kinds": "종류"
+    "kinds": "종류",
+    "more": "더 보기",
+    "access": "볼 수 있는 사람"
   },
   "kind": {
     "trips": "여행",

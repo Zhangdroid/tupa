@@ -103,45 +103,43 @@
   outline-offset: 2px;
 }
 
-/* What the list shows: the kinds in one row, and below them who can open it and the search. */
+/* What the list shows: the kinds in one line, and below them the search and who can open it. */
 .thd-filters {
   display: grid;
   gap: 14px;
   margin-bottom: 18px;
 }
 .thd-chips {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
 }
-.thd-chips small {
-  margin-inline-start: 3px;
-  font-size: 14px;
-  font-weight: 450;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.72;
+.thd-chips > .t-chip {
+  flex: none;
+  max-width: 100%;
+  white-space: nowrap;
 }
-/* On a small screen all kinds stay in one line that moves sideways from edge to edge. */
+/* A copy of the line that is only there to be measured. */
+.thd-chips [data-ruler] {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: flex;
+  gap: 8px;
+  visibility: hidden;
+  pointer-events: none;
+}
+.thd-chips [data-ruler] > * {
+  flex: none;
+  white-space: nowrap;
+}
+/* Room for words: the windows above already show the pictures. */
 @media (max-width: 719px) {
-  .thd-chips {
-    flex-wrap: nowrap;
-    margin: -8px calc(-1 * var(--ta-side));
-    padding: 8px var(--ta-side);
-    overflow-x: auto;
-    overscroll-behavior: none;
-    scrollbar-width: none;
+  .thd-chips .t-chip[data-icon] {
+    padding: 0 15px;
   }
-  .thd-chips > * {
-    flex: none;
-  }
-}
-@media (min-width: 720px) {
-  .thd-filters {
-    grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
-    align-items: center;
-  }
-  .thd-chips {
-    grid-column: 1 / -1;
+  .thd-chips .t-chip .t-icon:not(.t-chevron) {
+    display: none;
   }
 }
 .thd-foot {
@@ -152,7 +150,7 @@
 }
 .thd-find {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 10px;
 }
@@ -184,12 +182,12 @@
     min-height: min(44vh, 440px);
   }
   .thd-wall {
-    --tall: clamp(150px, 26vh, 230px);
+    --tall: clamp(120px, 19vh, 176px);
     margin-top: 24px;
     padding: 24px 16px 0;
   }
-  .thd-wall:has([data-rows]) {
-    --tall: clamp(74px, 11vh, 128px);
+  .thd-wall .t-opening {
+    width: min(86%, calc(var(--tall) * 0.8));
   }
   .thd-wall .t-opening .t-icon {
     width: 40px;

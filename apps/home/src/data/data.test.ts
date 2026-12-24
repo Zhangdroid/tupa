@@ -61,23 +61,29 @@ describe('kinds', () => {
   it('puts every record somewhere, also of an app it does not know', () => {
     const kinds = kindsIn([personal, trip]);
     expect(kinds.map(({ id, count }) => [id, count])).toEqual([
-      ['trips', 1],
       ['photos', 2],
+      ['trips', 1],
       ['notes', 3],
       ['plans', 9],
       ['app:app.herbs', 4],
       ['app:x.odd', 1],
-      ['other', 9],
     ]);
   });
   it('keeps the window of a kind that ran out', () => {
     const before = kindsIn([personal, trip]);
     const now = before.filter(({ id }) => id !== 'photos');
-    expect(keepKinds(now, before).map(({ id, count }) => [id, count])[1]).toEqual(['photos', 0]);
+    expect(keepKinds(now, before).map(({ id, count }) => [id, count])[0]).toEqual(['photos', 0]);
     expect(keepKinds(before, now)).toBe(before);
   });
-  it('counts a trip once', () => {
-    expect([personal, trip].map(thingsIn)).toEqual([10, 1]);
+  it('adds up: all together is the sum of the kinds, without the links between things', () => {
+    const sum = kindsIn([personal, trip]).reduce((sum, { count }) => sum + count, 0);
+    expect([personal, trip].map(thingsIn)).toEqual([10, 10]);
+    expect(sum).toBe(20);
+  });
+  it('has one kind for books, also for the lists of the app Books', () => {
+    const [kind, ...others] = kindsIn([zone(1, { 'tupa.book': 3, 'app.books.list': 1 })]);
+    expect(kind).toMatchObject({ id: 'books', icon: 'books', count: 4 });
+    expect(others).toEqual([]);
   });
 });
 
@@ -110,7 +116,7 @@ describe('who can open it', () => {
       { can: 'edit' },
     ]);
     expect(readersOf(personal, doors)).toEqual([]);
-    expect(openThings([personal, trip], doors).count).toBe(1);
+    expect(openThings([personal, trip], doors).count).toBe(10);
   });
   it('shows the most that one app can do, and hides an end that is a lifetime away', () => {
     const doors = granted(
@@ -150,7 +156,7 @@ describe('who can open it', () => {
       apps: [],
       personalTokens: [{ id: id(7), scope: 'read', zoneId: null, expiresAt: soon }],
     });
-    expect(openThings([personal, trip], doors).count).toBe(11);
+    expect(openThings([personal, trip], doors).count).toBe(20);
     expect(appScopes([personal, trip], doors, 'things')).toEqual([{}]);
   });
   it('names people, and says when an invitation still waits', () => {

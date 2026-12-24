@@ -40,7 +40,9 @@
     "all": "全部",
     "people": "分享給人",
     "apps": "AI 和 App",
-    "kinds": "分類"
+    "kinds": "分類",
+    "more": "更多",
+    "access": "誰能打開"
   },
   "kind": {
     "trips": "旅行",

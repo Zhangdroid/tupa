@@ -1,6 +1,6 @@
 import type { Authorizations } from '@tupa/schemas/authorizations';
 import type { InventoryZone } from '@tupa/schemas/inventory';
-import { describeType, thingsIn, type Scope } from './kinds';
+import { describeType, relation, thingsIn, type Scope } from './kinds';
 
 /** `fields` is a part of a record, and `suggest` an edit that waits for the owner's yes. */
 export type Can = 'edit' | 'view' | 'suggest' | 'fields';
@@ -158,7 +158,7 @@ export function readersOf(
   return readers;
 }
 
-/** How many things someone else can open, and who. A trip counts once. */
+/** How many things someone else can open, and who. */
 export function openThings(zones: readonly InventoryZone[], doors: readonly Door[]) {
   let count = 0;
   const readers = new Map<string, Reader>();
@@ -177,7 +177,7 @@ export function openThings(zones: readonly InventoryZone[], doors: readonly Door
       if (door.ids) for (const id of door.ids) ids.add(id);
       else for (const type of types ?? zone.types.map(({ type }) => type)) open.add(type);
     }
-    open.delete('tupa.relation');
+    open.delete(relation);
     // A picked record of an open type counts twice here, which is rare and errs on the safe side.
     count +=
       zone.types.reduce((sum, { type, count }) => (open.has(type) ? sum + count : sum), 0) +
@@ -231,8 +231,8 @@ export function openKinds(
         ? zone.people.length > 0
         : reached.some((types) => types === null || types?.includes(type)),
     );
-    for (const { type, count } of types) add(type, count);
-    let things = types.length ? thingsIn(zone.personal ? { ...zone, types } : zone) : 0;
+    for (const { type, count } of types) if (type !== relation) add(type, count);
+    let things = thingsIn({ types });
     if (who === 'apps') {
       // Records that were picked one by one. Not every grant says what kind they are.
       const picked = new Map<string, string | undefined>();

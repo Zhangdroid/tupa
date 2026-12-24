@@ -8,7 +8,7 @@
   /// name and one line about it. The wall draws what is in the opening, in its own grain. Put it in a
   /// button with `WindowButton`.
   public struct WallWindow: View {
-    let name: String
+    let name: String?
     let detail: String
     let tall: CGFloat?
     let view: WallView?
@@ -22,25 +22,32 @@
       self.init(.scene(icon.rawValue), name, detail: detail, tall: tall)
     }
 
+    /// Only a picture. What it stands for is written right beside the wall.
+    public init(_ view: WallView?, tall: CGFloat?) {
+      (self.view, self.name, self.detail, self.tall) = (view, nil, "", tall)
+    }
+
     public var body: some View {
       VStack(spacing: 0) {
         Opening(tall: tall) {
           Color.clear.wallOpening(view, isPressed: isPressed)
         }
-        VStack(spacing: 1) {
-          // Several words may take two lines. A single one gets smaller, so that it never breaks.
-          Text(name).font(tupaFont(14, .semibold, relativeTo: .subheadline))
-            .lineLimit(name.contains(" ") ? 2 : 1)
-            .fixedSize(horizontal: false, vertical: true)
-          Text(detail).font(tupaFont(13, relativeTo: .footnote)).opacity(0.84)
-            .monospacedDigit().contentTransition(.numericText())
+        if let name {
+          VStack(spacing: 1) {
+            // Several words may take two lines. A single one gets smaller, so that it never breaks.
+            Text(name).font(tupaFont(14, .semibold, relativeTo: .subheadline))
+              .lineLimit(name.contains(" ") ? 2 : 1)
+              .fixedSize(horizontal: false, vertical: true)
+            Text(detail).font(tupaFont(13, relativeTo: .footnote)).opacity(0.84)
+              .monospacedDigit().contentTransition(.numericText())
+          }
+          .lineLimit(1).minimumScaleFactor(0.62)
+          .multilineTextAlignment(.center)
+          .padding(.vertical, 7).padding(.horizontal, 3)
+          .frame(maxWidth: .infinity, minHeight: 50)
+          .foregroundStyle(Color.onWall)
+          .wallBand()
         }
-        .lineLimit(1).minimumScaleFactor(0.62)
-        .multilineTextAlignment(.center)
-        .padding(.vertical, 7).padding(.horizontal, 3)
-        .frame(maxWidth: .infinity, minHeight: 50)
-        .foregroundStyle(Color.onWall)
-        .wallBand()
       }
       .contentShape(.rect)
     }
@@ -62,15 +69,17 @@
   /// Nothing scrolls sideways: everything there is can be seen at once.
   public struct WindowRows<Item: Identifiable, Content: View>: View {
     let items: [Item]
+    let most: Int?
     let content: (_ item: Item, _ tall: CGFloat) -> Content
     @Environment(\.dynamicTypeSize) private var typeSize
 
     public init(
-      _ items: [Item], @ViewBuilder content: @escaping (_ item: Item, _ tall: CGFloat) -> Content
-    ) { (self.items, self.content) = (items, content) }
+      _ items: [Item], most: Int? = nil,
+      @ViewBuilder content: @escaping (_ item: Item, _ tall: CGFloat) -> Content
+    ) { (self.items, self.most, self.content) = (items, most, content) }
 
     public var body: some View {
-      let most = typeSize > .xLarge ? 3 : 4
+      let most = most ?? (typeSize > .xLarge ? 3 : 4)
       // Four at most, so that a word such as "Documents" stays whole.
       let count = max(1, (items.count + most - 1) / most)
       // The rows share what does not divide, so none holds a single window.

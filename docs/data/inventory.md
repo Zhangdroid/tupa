@@ -2,9 +2,9 @@
 
 The home app of every server has a page **Your data** at `/data`. It shows all records and files of the signed-in person, how much there is, and who else can open it.
 
-- One button above the list for each kind of thing, with how many there are, such as trips, photos, videos, audio, documents and notes. Records of an installed app stand under the name of that app, and a type that nothing claims stands under Other. Nothing is left out, so a new app shows up without a change here.
-- A trip counts as one thing. Open it to see how much is inside, and list its entries.
-- **People** shows what is shared with someone. **AI and apps** shows what a connected assistant, an app or a personal token can open.
+- One line of buttons above the list with the kinds that people look for most, such as photos, trips and notes, and how many there are. **More** holds the others. A kind with nothing in it is left out. Records of an installed app stand under the name of that app, and a type that nothing claims stands under Other. Nothing is left out, so a new app shows up without a change here.
+- Everything in a trip counts, so the numbers of the kinds add up to all. The list shows a trip as one line. Open it to see how much is inside, and list its entries.
+- **Access**, beside the search, asks who else can open it. **Shared** shows what is shared with someone. **AI and apps** shows what a connected assistant, an app or a personal token can open.
 - Each thing opens to its content, everyone who can open it with what they may do and until when, how it is kept, and the original record as JSON. Copy it or save it. A photo shows itself, a PDF opens in the browser, and any file can be saved.
 
 [Add photos and files](uploads.md) with the plus. Change a thing in its app.
@@ -31,7 +31,7 @@ Every person, link, app and token that can open a thing has a button to hold. It
 
 The Tupa app for iPhone is this page as an app of its own, in [apps/home/ios](../../apps/home/ios), with its logic in `apps/home/shared`. It needs iOS 26 and the address of your server, and shares its sign-in with the other Tupa apps.
 
-- The kinds stand in the same row of buttons as on the web, below a wall with the first of them. The settings list your devices, the assistants with what each can open, and for the administrator the people and the [state of the server](../operate/server-status.md).
+- The kinds stand in the same line of buttons as on the web, below a wall that is its picture. The settings list your devices, the assistants with what each can open, and for the administrator the people and the [state of the server](../operate/server-status.md).
 - It shows the same kinds, readers, bin and originals, and opens any file with the viewer of iOS, which can also share or save it.
 - The plus opens on the latest photos and videos of the library, and has a button for the Files app. Photos come as they were taken, with their time and place. Each is copied first and waits on the phone until the server has it, also after the app was closed or lost its connection.
 - What was shown last is still there without a connection. Deleting and ending an access need one.

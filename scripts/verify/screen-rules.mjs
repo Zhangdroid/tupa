@@ -60,6 +60,31 @@ export function findProblems({ end = false } = {}) {
       add('Only a picture does this', picture, 'Add an ordinary control with the same words');
   }
 
+  // Someone chooses at a glance or not at all: few buttons, and none that leads to nothing.
+  for (const group of scope.querySelectorAll('[role=group]')) {
+    const chips = [...group.querySelectorAll('.t-chip')].filter((one) =>
+      one.checkVisibility({ visibilityProperty: true }),
+    );
+    if (chips.length > 8)
+      add(
+        'Too many choices',
+        group,
+        `${chips.length} buttons. Put the rest behind one (ChipSelect)`,
+      );
+    const seen = new Set();
+    for (const chip of chips) {
+      const count = chip.querySelector('small')?.textContent;
+      const name = chip.innerText
+        .replace(count ?? '', '')
+        .trim()
+        .toLowerCase();
+      if (count === '0' && !chip.matches('[aria-pressed=true], [data-on]'))
+        add('A choice with nothing in it', chip, 'Leave it out');
+      if (seen.has(name)) add('Two choices with one name', chip, 'Make them one');
+      seen.add(name);
+    }
+  }
+
   const words = [];
   const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {

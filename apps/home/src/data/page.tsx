@@ -1,6 +1,7 @@
 import {
   Button,
   Chip,
+  ChipSelect,
   Ground,
   Grow,
   Headline,
@@ -9,7 +10,6 @@ import {
   IconButton,
   type IconName,
   SearchField,
-  Segmented,
   Sheet,
   toast,
   usePrefersDark,
@@ -21,10 +21,10 @@ import {
   useCallback,
   useDeferredValue,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react';
 import { useAccount } from '@tupa/account/react';
 import { Wall } from '@tupa/scenes/wall';
@@ -117,20 +117,28 @@ export const DataPage = ({
     [doors, shown, who],
   );
   const choices = useMemo((): KindChoice[] => {
-    const total = place
-      ? place.types.reduce((sum, { count }) => sum + count, 0)
-      : shown.reduce((sum, zone) => sum + thingsIn(zone), 0);
+    const total = shown.reduce((sum, zone) => sum + thingsIn(zone), 0);
     return [
       { id: undefined, icon: 'arch', name: text.all, count: total, shown: open?.total ?? total },
-      ...kinds.map((kind) => ({
-        id: kind.id,
-        icon: kind.icon,
-        name: words.kind(kind),
-        count: kind.count,
-        shown: open ? (open.kinds.get(kind.id) ?? 0) : kind.count,
-      })),
+      ...kinds
+        .map((kind) => ({
+          id: kind.id,
+          icon: kind.icon,
+          name: words.kind(kind),
+          count: kind.count,
+          shown: open ? (open.kinds.get(kind.id) ?? 0) : kind.count,
+        }))
+        // Nobody looks for what is not there. Only what is chosen stays when it runs out.
+        .filter(({ id, shown }) => shown || id === filter.kind),
     ];
-  }, [kinds, open, place, shown, text, words]);
+  }, [filter.kind, kinds, open, shown, text, words]);
+  const [room, setRoom] = useState(most);
+  const [isMoreOpen, setMoreOpen] = useState(false);
+  const next = useMemo(() => inRow(choices, room), [choices, room]);
+  const [row, setRow] = useState(next);
+  // What was just added is counted a moment later. Nothing moves under a finger until the list closes.
+  if (!isMoreOpen && row !== next) setRow(next);
+  const more = { isOpen: isMoreOpen, onOpen: setMoreOpen };
   return (
     <main className="thd" data-page>
       <section className="thd-top" data-plain={filter.bin}>
@@ -168,15 +176,14 @@ export const DataPage = ({
         {!filter.bin &&
           (overview && !isEmpty ? (
             <Kinds
-              choices={choices}
-              isPart={open !== undefined}
-              bytes={shown.reduce((sum, zone) => sum + zone.bytes, 0)}
+              row={row}
+              more={more}
               chosen={kind?.id}
               onChoose={(next) => onFilter({ ...filter, kind: next })}
               words={words}
             />
           ) : (
-            <Waiting isEmpty={isEmpty} words={words} />
+            <Waiting isEmpty={isEmpty} />
           ))}
         {!filter.bin && <Ground />}
       </section>
@@ -200,7 +207,9 @@ export const DataPage = ({
           place={place}
           shown={shown}
           kind={kind}
-          choices={choices}
+          row={row}
+          more={more}
+          onRoom={setRoom}
           filter={filter}
           onFilter={onFilter}
           onChange={onChange}
@@ -271,57 +280,130 @@ interface KindChoice {
   shown: number;
 }
 
-/** What the list shows, in plain sight above it: the kind, who else can open it, and words. */
+/** So many kinds stand in plain sight, besides everything. More would be a wall of buttons again. */
+const most = 5;
+interface Row {
+  first: readonly KindChoice[];
+  /** What `More` holds. */
+  rest: readonly KindChoice[];
+}
+const inRow = (choices: readonly KindChoice[], room: number): Row => ({
+  first: choices.slice(0, room + 1),
+  rest: choices.slice(room + 1),
+});
+interface MoreKinds {
+  isOpen: boolean;
+  onOpen: (isOpen: boolean) => void;
+}
+
+/** What the list shows, in plain sight above it: the kind, words, and who else can open it. */
 const Filters = ({
-  choices,
+  row: { first, rest },
+  more,
+  onRoom,
   filter,
   onFilter,
   search,
   onSearch,
   words: { text, language },
 }: {
-  choices: readonly KindChoice[];
+  row: Row;
+  more: MoreKinds;
+  /** How many kinds fit in one line besides everything. */
+  onRoom: (room: number) => void;
   filter: Filter;
   onFilter: (next: Filter) => void;
   search: string;
   onSearch: (search: string) => void;
   words: Words;
 }) => {
-  const row = useRef<HTMLDivElement>(null);
-  const chosen = choices.find(({ id }) => id === filter.kind)?.id;
-  // On a phone the row goes on past its edge, and the wall may choose something out there.
-  useEffect(() => {
-    const box = row.current!;
-    const chip = box.querySelector<HTMLElement>('[aria-pressed=true]');
-    if (!chip) return;
-    const left = chip.offsetLeft - (box.clientWidth - chip.offsetWidth) / 2;
-    box.scrollTo({ left, behavior: 'smooth' });
-  }, [chosen]);
+  const box = useRef<HTMLDivElement>(null);
+  const all = [...first, ...rest];
+  const total = all.length;
+  const chosen = all.find(({ id }) => id === filter.kind)?.id;
+  const count = (value: number) => value.toLocaleString(language);
+  const labels = all.map(({ name, shown }) => `${name} ${count(shown)}`).join();
+  // One line, however long the words are. A copy that nobody sees tells how wide they are.
+  useLayoutEffect(() => {
+    const line = box.current!;
+    const measure = () => {
+      const [last, ...chips] = [...line.querySelectorAll<HTMLElement>('[data-ruler] > *')]
+        .map(({ offsetWidth }) => offsetWidth + gap)
+        .reverse();
+      const widths = chips.reverse();
+      const fits = (room: number) => {
+        const isAll = total <= room + 1;
+        const used = widths.slice(0, room + 1).reduce((sum, width) => sum + width, 0);
+        return used + (isAll ? 0 : last!) - gap <= line.clientWidth;
+      };
+      let room = most;
+      while (room > 1 && !fits(room)) room--;
+      onRoom(room);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(line);
+    for (const one of line.querySelectorAll('[data-ruler] > *')) observer.observe(one);
+    measure();
+    return () => observer.disconnect();
+  }, [labels, total, chosen, onRoom]);
+  const isInMore = rest.some(({ id }) => id === chosen);
   return (
     <div className="thd-filters">
-      <div ref={row} role="group" aria-label={text.kinds} className="thd-chips">
-        {choices.map(({ id, icon, name, shown }) => (
+      <div ref={box} role="group" aria-label={text.kinds} className="thd-chips">
+        {first.map(({ id, icon, name, shown }) => (
           <Chip
             key={id ?? ''}
             icon={icon}
             pressed={id === chosen}
             onPressedChange={(on) => onFilter({ ...filter, kind: on ? id : undefined })}
           >
-            {name} <small>{shown.toLocaleString(language)}</small>
+            {name}
+            {id && (
+              <>
+                {' '}
+                <small>{count(shown)}</small>
+              </>
+            )}
           </Chip>
         ))}
+        {rest.length > 0 && (
+          <ChipSelect
+            label={text.moreKinds}
+            items={rest.map(({ id, icon, name, shown }) => ({
+              value: id!,
+              icon,
+              label: name,
+              count: count(shown),
+            }))}
+            value={isInMore ? chosen : undefined}
+            onValueChange={(kind) => onFilter({ ...filter, kind })}
+            open={more.isOpen}
+            onOpenChange={more.onOpen}
+          />
+        )}
+        <div data-ruler aria-hidden="true">
+          {all.slice(0, most + 1).map(({ id, icon, name, shown }) => (
+            <span key={id ?? ''} className="t-chip" data-icon>
+              <Icon name={icon} />
+              <span>
+                {name}
+                {id && (
+                  <>
+                    {' '}
+                    <small>{count(shown)}</small>
+                  </>
+                )}
+              </span>
+            </span>
+          ))}
+          <span className="t-chip" data-select>
+            {(isInMore && all.find(({ id }) => id === chosen)?.name) || text.moreKinds}
+            {isInMore && ' '}
+            {isInMore && <small>{count(all.find(({ id }) => id === chosen)!.shown)}</small>}
+            <Icon name="down" className="t-chevron" />
+          </span>
+        </div>
       </div>
-      <Segmented
-        aria-label={text.who}
-        surface="bar"
-        value={filter.who ?? 'all'}
-        onValueChange={(next) => onFilter({ ...filter, who: next === 'all' ? undefined : next })}
-        items={[
-          { value: 'all', label: text.anyone },
-          { value: 'people', label: text.shared },
-          { value: 'apps', label: text.apps },
-        ]}
-      />
       <div className="thd-find">
         <SearchField
           label={text.search}
@@ -329,38 +411,58 @@ const Filters = ({
           value={search}
           onValueChange={onSearch}
         />
+        <ChipSelect
+          label={text.access}
+          none="all"
+          items={[
+            { value: 'all', label: text.anyone },
+            { value: 'people', label: text.shared },
+            { value: 'apps', label: text.apps },
+          ]}
+          value={filter.who ?? 'all'}
+          onValueChange={(next) => onFilter({ ...filter, who: next === 'all' ? undefined : next })}
+        />
         <IconButton icon="trash" label={text.bin} onClick={() => onFilter({ bin: true })} />
       </div>
     </div>
   );
 };
+/** Between two chips, as in the styles. */
+const gap = 8;
 
 /**
- * The wall of the house, with one opening for each kind of thing. Everything that is kept is one
- * light in it. Asking who else can open them leaves only those lights on. A window is a second way
- * to choose: `Filters` has the same choice as an ordinary control.
+ * The wall of the house, a picture of the row below it: one opening for each button there, and in it
+ * a small light for each thing. It says nothing in words, because the row does. A window is a second
+ * way to choose: `Filters` has the same choice as an ordinary control.
  */
 const Kinds = ({
-  choices,
-  isPart,
-  bytes,
+  row: { first, rest },
+  more,
   chosen,
   onChoose,
-  words,
+  words: { text },
 }: {
-  choices: readonly KindChoice[];
-  /** Only what stands open to someone is counted. */
-  isPart: boolean;
-  /** A trip counts as one thing here but opens into many, so all together shows its size. */
-  bytes: number;
+  row: Row;
+  more: MoreKinds;
   chosen: string | undefined;
   onChoose: (kind: string | undefined) => void;
   words: Words;
 }) => {
   const dark = usePrefersDark();
   const [near, setNear] = useState<number>();
-  const room = useRoom();
-  const items = fitting(choices, room, chosen);
+  const inMore = rest.find(({ id }) => id === chosen);
+  const sum = (key: 'count' | 'shown') => rest.reduce((sum, choice) => sum + choice[key], 0);
+  const items = [
+    ...first,
+    ...(rest.length
+      ? [
+          inMore ?? {
+            ...{ id: 'more', icon: 'parcel' as const, name: text.moreKinds },
+            ...{ count: sum('count'), shown: sum('shown') },
+          },
+        ]
+      : []),
+  ];
   const at = Math.max(
     0,
     items.findIndex(({ id }) => id === chosen),
@@ -381,27 +483,21 @@ const Kinds = ({
       <div
         className="t-arches"
         aria-hidden="true"
-        data-rows={items.length > 5 ? '' : undefined}
-        style={{ '--across': across(items.length) } as CSSProperties}
+        style={{ '--across': items.length } as CSSProperties}
         onPointerLeave={() => setNear(undefined)}
       >
-        {items.map(({ id, icon, name, shown }, index) => (
+        {items.map(({ id, icon, name }, index) => (
           <button
-            key={id ?? ''}
+            key={index < first.length ? (id ?? '') : 'more'}
             type="button"
             tabIndex={-1}
+            aria-label={name}
             data-first={index === at ? '' : undefined}
-            onClick={() => onChoose(id)}
+            onClick={() => (index < first.length ? onChoose(id) : more.onOpen(true))}
             onPointerEnter={({ pointerType }) => pointerType === 'mouse' && setNear(index)}
           >
             <span className="t-opening" data-opening>
               <Icon name={icon} />
-            </span>
-            <span className="t-band" data-band>
-              {name}
-              <small>
-                {id || isPart ? shown.toLocaleString(words.language) : words.bytes(bytes)}
-              </small>
             </span>
           </button>
         ))}
@@ -410,29 +506,8 @@ const Kinds = ({
   );
 };
 
-const narrow = ['(max-width: 379px)', '(max-width: 479px)'] as const;
-const onWidth = (change: () => void) => {
-  const queries = narrow.map((query) => matchMedia(query));
-  for (const query of queries) query.addEventListener('change', change);
-  return () => {
-    for (const query of queries) query.removeEventListener('change', change);
-  };
-};
-/** The wall has two storeys, and one on a phone, so that the list begins on the first screen. */
-const useRoom = () =>
-  useSyncExternalStore(
-    onWidth,
-    () => (matchMedia(narrow[0]).matches ? 3 : matchMedia(narrow[1]).matches ? 4 : 12),
-    () => 12,
-  );
-/** What was chosen always has a window. Without room for it, it takes the last one. */
-const fitting = (all: readonly KindChoice[], room: number, chosen: string | undefined) => {
-  const last = all.slice(room - 1).find(({ id }) => id === chosen) ?? all[room - 1];
-  return last ? [...all.slice(0, room - 1), last] : all;
-};
-
 /** The wall before anything is there: its openings are dark, and the first one waits with a light. */
-const Waiting = ({ isEmpty, words }: { isEmpty: boolean | undefined; words: Words }) => {
+const Waiting = ({ isEmpty }: { isEmpty: boolean | undefined }) => {
   const dark = usePrefersDark();
   return (
     <Wall className="thd-wall" dark={dark} lamps={isEmpty ? firstLamp : noApps}>
@@ -445,10 +520,6 @@ const Waiting = ({ isEmpty, words }: { isEmpty: boolean | undefined; words: Word
           <div key={id} data-first={isEmpty && index === 0 ? '' : undefined}>
             <span className="t-opening" data-opening>
               {isEmpty && <Icon name={icon} />}
-            </span>
-            <span className="t-band" data-band>
-              {isEmpty ? words.kind({ id }) : '\u00a0'}
-              <small>{isEmpty ? (0).toLocaleString(words.language) : '\u00a0'}</small>
             </span>
           </div>
         ))}
@@ -464,9 +535,6 @@ const firstKinds = [
 ] as const;
 const firstLamp = [1];
 
-/** One storey while there is little, and then two or more of the same width. */
-const across = (count: number) => (count > 5 ? Math.min(6, Math.ceil(count / 2)) : count);
-
 const Shelf = ({
   overview: { inventory, doors, assistant, apps },
   version,
@@ -474,7 +542,9 @@ const Shelf = ({
   place,
   shown,
   kind,
-  choices,
+  row,
+  more: moreKinds,
+  onRoom,
   filter,
   onFilter,
   onChange,
@@ -486,7 +556,9 @@ const Shelf = ({
   place: InventoryZone | undefined;
   shown: readonly InventoryZone[];
   kind: Kind | undefined;
-  choices: readonly KindChoice[];
+  row: Row;
+  more: MoreKinds;
+  onRoom: (room: number) => void;
   filter: Filter;
   onFilter: (next: Filter) => void;
   /** After something was deleted or an access ended. */
@@ -570,7 +642,9 @@ const Shelf = ({
         </div>
       )}
       <Filters
-        choices={choices}
+        row={row}
+        more={moreKinds}
+        onRoom={onRoom}
         filter={filter}
         onFilter={onFilter}
         search={search}
