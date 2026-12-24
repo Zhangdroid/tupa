@@ -23,6 +23,7 @@ import { useForms } from '../forms/sheets';
 import { Ideas } from '../ideas/ideas';
 import { List } from '../list/list';
 import { Money } from '../money/money';
+import { useKeptPapers } from '../forms/papers';
 import { MapPage, TripMap } from '../plan/map';
 import { Destinations } from '../plan/sight';
 import { Stream } from '../plan/stream';
@@ -148,6 +149,8 @@ export function Trip() {
       document.title = 'Trip';
     };
   }, [trip]);
+
+  useKeptPapers(trip);
 
   // On a new device it only arrives with the first sync.
   if (!trip && (!ready || sync === 'syncing'))

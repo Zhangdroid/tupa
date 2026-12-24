@@ -51,6 +51,7 @@ fun TripPlan.find(text: String): List<Hit> {
           more.provider,
           more.seat,
           more.room,
+          *papersOf(stop.id).map { it.title }.toTypedArray(),
           stop.notes,
         )
       if (has) add(Hit.Plan(stop, why))

@@ -1,3 +1,4 @@
+import { papersOf } from './papers';
 import type { IdeaRecord, PurchaseRecord, Stop, TaskRecord, TripView } from './model';
 
 /** Something in a trip that has all the words. `why` is the line that has them, where the title has not. */
@@ -32,7 +33,8 @@ export function find(trip: TripView, text: string): Hit[] {
       const { title, itineraryV1: plan } = stop.record.payload;
       const { place, address, confirmation, number, carrier, provider, seat, room, notes } = plan;
       const booking = [confirmation, number, carrier, provider, seat, room];
-      const hit = look(title, place, address, ...booking, notes);
+      const papers = papersOf(trip, stop.record.id).map(({ payload }) => payload.title);
+      const hit = look(title, place, address, ...booking, ...papers, notes);
       if (hit) hits.push({ kind: 'plan', stop, ...hit });
     }
   for (const idea of trip.ideas) {

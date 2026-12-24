@@ -49,6 +49,8 @@ export type IdeaRecord = Typed<{
   /** What a plan has and the fields above don't, such as a booking. It waits for a day. */
   planV1?: Planned;
 }>;
+/** A ticket, a boarding pass or a booking that belongs to a plan or an idea. */
+export type PaperRecord = Typed<{ title: string; mime?: string; assetId: string; planId: string }>;
 export type Planned = Partial<ItineraryDetails> & { time?: string; endTime?: string };
 export type PersonRecord = Typed<{
   name: string;
@@ -132,6 +134,7 @@ export interface TripView extends TripSummary {
   days: { day: string; stops: Stop[] }[];
   ideas: IdeaRecord[];
   tasks: TaskRecord[];
+  papers: PaperRecord[];
   purchases: PurchaseRecord[];
   repayments: (Typed<{ repayment: Repayment }> & { reversed: boolean })[];
   next: Stop | undefined;
@@ -278,6 +281,7 @@ export function readTrip(
       .map((day) => ({ day, stops: stops.filter((stop) => stop.day === day).sort(anytimeLast) })),
     ideas: of('tupa.place'),
     tasks: of('tupa.task'),
+    papers: of<PaperRecord>('tupa.file').filter(({ payload }) => payload.planId),
     purchases: of<Typed<{ purchase: Purchase }>>('tupa.purchase')
       .sort((a, b) => b.payload.purchase.day.localeCompare(a.payload.purchase.day))
       .map((record) => ({ ...record, locked: settled.has(record.id) })),

@@ -50,4 +50,24 @@ import TupaRecords
     #expect(found("cafe tokyo").isEmpty)
     #expect(found(" ").isEmpty)
   }
+
+  @Test func keepsItsTicketsWhenAPlanBecomesAnIdeaAndUndoReturnsThem() throws {
+    try store.saveStop(
+      StopInput(title: "Lunch", kind: .meal, day: "2027-04-06", time: "12:30"), in: plan.trip)
+    let lunch = try #require(plan.days.flatMap(\.stops).first)
+    let file = PickedPaper(
+      name: "Table for two.pdf", mime: "application/pdf", file: Data("%PDF-".utf8))
+    _ = try store.addPapers([file], to: lunch.id, in: plan.trip)
+    #expect(plan.papers(of: lunch.id).map(\.title) == ["Table for two"])
+    #expect(found("two") == ["plan: Table for two"])
+    let undo = try store.shelve(
+      lunch, as: StopInput(title: "Lunch", kind: .meal), in: plan.trip)
+    let idea = try #require(plan.ideas.first)
+    #expect(plan.papers(of: idea.id).map(\.title) == ["Table for two"])
+    try undo()
+    #expect(plan.papers(of: lunch.id).map(\.title) == ["Table for two"])
+    let back = try store.removeTrip(plan)
+    try back()
+    #expect(plan.papers(of: lunch.id).map(\.title) == ["Table for two"])
+  }
 }

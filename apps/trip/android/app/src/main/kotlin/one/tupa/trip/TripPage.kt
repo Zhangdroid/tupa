@@ -121,6 +121,7 @@ import one.tupa.records.SyncState
 import one.tupa.time.clock
 import one.tupa.time.day
 import one.tupa.time.daysUntil
+import one.tupa.trip.papersOf
 import one.tupa.trip.AddKind
 import one.tupa.trip.Formats
 import one.tupa.trip.MapLinks
@@ -205,6 +206,7 @@ fun TripPage(
   val isNow = trip.phase is Phase.Now
   // During the trip people come for the next plan, so it is in sight at once.
   val sky = if (isNow && plan.next != null) 0.3f else 0.45f
+  KeepPapers(plan, store)
   var sheet by remember { mutableStateOf<TripSheet?>(null) }
   val view = { stop: Stop -> sheet = TripSheet.View(stop.id) }
   val add =
@@ -724,7 +726,7 @@ private fun DayPlans(
     if (stop == focus) FocusCard(plan, stop, now) { onOpen(stop) }
     else {
       val lined = index < timed.lastIndex && timed[index + 1] != focus
-      StopRow(stop, over, lined) { onOpen(stop) }
+      StopRow(plan, stop, over, lined) { onOpen(stop) }
     }
   }
   // The evening of the day someone goes home is not offered.
@@ -736,7 +738,7 @@ private fun DayPlans(
       FreeTime(formats.t("trip.evening"), formats.t("trip.fillEvening")) { onAdd?.invoke(date.day, evening) }
     }
   }
-  for (stop in later) StopRow(stop, over = false, lined = false) { onOpen(stop) }
+  for (stop in later) StopRow(plan, stop, over = false, lined = false) { onOpen(stop) }
 }
 
 /** Free time. A tap fills it, where that is allowed. */
@@ -807,7 +809,7 @@ private fun Line(begun: Boolean, modifier: Modifier) {
 
 /** One plan in one line. What else there is to know is one tap away. */
 @Composable
-private fun StopRow(stop: Stop, over: Boolean, lined: Boolean, onOpen: () -> Unit) {
+private fun StopRow(plan: TripPlan, stop: Stop, over: Boolean, lined: Boolean, onOpen: () -> Unit) {
   val formats = LocalFormats.current
   val muted = Tupa.colors.muted
   Row(
@@ -835,7 +837,8 @@ private fun StopRow(stop: Stop, over: Boolean, lined: Boolean, onOpen: () -> Uni
         Text(formats.days.clock(stop.start.clock(stop.timeZone)), style = tupaText(14, 700, digits = true))
       }
       Text(stop.title, style = tupaText(17, 600))
-      val facts = listOfNotNull(formats.t("trip.anytime").takeIf { stop.anytime }) + formats.about(stop)
+      val facts = listOfNotNull(formats.t("trip.anytime").takeIf { stop.anytime }) + formats.about(stop) +
+        listOfNotNull(formats.t("paper.title").takeIf { plan.papersOf(stop.id).isNotEmpty() })
       if (!over && facts.isNotEmpty()) {
         Text(facts.joinToString(" · "), style = tupaText(14, color = muted))
       }
@@ -897,6 +900,16 @@ private fun FocusCard(plan: TripPlan, stop: Stop, now: Instant, onOpen: () -> Un
         links.openUri(MapLinks(stop, plan.trip.destinations.firstOrNull()?.name).google)
       }
     }
+    val papers = plan.papersOf(stop.id)
+    val store = LocalOpen.current.store
+    if (papers.isNotEmpty() && store != null) {
+      var shown by remember { mutableStateOf(false) }
+      // Several are listed with the plan.
+      QuietButton(formats.t("paper.show"), Modifier.fillMaxWidth()) {
+        if (papers.size > 1) onOpen() else shown = true
+      }
+      if (shown) PaperSheet(papers.first(), plan, store) { shown = false }
+    }
   }
 }
 
@@ -947,6 +960,7 @@ private fun NowLight() {
 /** Everything about one plan, to read. */
 @Composable
 fun StopSheet(
+  store: RecordStore,
   plan: TripPlan,
   stop: Stop,
   onEdit: (() -> Unit)?,
@@ -1015,6 +1029,7 @@ fun StopSheet(
           }
         }
       }
+      Papers(plan, stop.id, store, onClosed)
       OnFoot(plan, stop, Instant.now())
       SightOf(plan, stop)
       if (stop.hasPlace) {

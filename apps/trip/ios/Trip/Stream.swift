@@ -545,6 +545,7 @@ private struct StopRow: View {
       stop.place == stop.title ? nil : stop.place,
       minutes > 0 && !stop.anytime && stop.endDay == stop.day
         ? formats.duration(minutes: minutes) : nil,
+      plan.papers(of: stop.id).isEmpty ? nil : t("paper.title"),
     ].compactMap(\.self)
     let status = stop.details.status.flatMap { $0 == .planned ? nil : $0 }
     if !facts.isEmpty || status != nil {
@@ -638,12 +639,29 @@ private struct FocusCard: View {
           Directions(stop: stop, near: plan.destinations.first?.name, wide: true)
         }
       }
+      ticket
     }
     .padding(16)
     .background(.field, in: .rect(cornerRadius: 24, style: .continuous))
     .padding(.horizontal, -8).padding(.vertical, 6)
     .animation(.easeOut(duration: 0.4), value: photo)
     .task(id: stop.title) { photo = await session.sight(of: stop, near: destinations)?.photo }
+  }
+
+  @ViewBuilder private var ticket: some View {
+    let papers = plan.papers(of: stop.id)
+    let label = HStack(spacing: 8) {
+      TupaIconView(.ticket).frame(width: 21, height: 21)
+      Text(t("paper.show")).font(tupaFont(15, .semibold, relativeTo: .subheadline))
+    }
+    .padding(.horizontal, 6).frame(minHeight: 32)
+    if papers.count == 1, let paper = papers.first {
+      OpenPaper(paper: paper, zone: plan.zoneId) { label }
+        .buttonStyle(.glass).buttonBorderShape(.capsule)
+    } else if !papers.isEmpty {
+      // Several are listed with the plan.
+      Button(action: open) { label }.buttonStyle(.glass).buttonBorderShape(.capsule)
+    }
   }
 
   private var facts: String {

@@ -354,6 +354,20 @@
     "seeExpense": "支出を見る",
     "copyShort": "コピー"
   },
+  "paper": {
+    "title": "チケット",
+    "add": "チケットや写真を追加",
+    "remove": "{title}を外す",
+    "added": "{count, plural, other {#件を追加しました}}",
+    "removed": "{title}を外しました",
+    "away": "この端末にはまだありません。一度つなぐと開けます。",
+    "refused": "追加できるのは32 MBまでのPDFと写真です。",
+    "failed": "うまくいきませんでした。もう一度お試しください。",
+    "full": "原寸で見る",
+    "show": "チケットを見せる",
+    "fromPhotos": "写真から選ぶ",
+    "fromFiles": "ファイルから選ぶ"
+  },
   "example": {
     "activity": "夜明けの伏見稲荷",
     "meal": "錦市場で夕食",
