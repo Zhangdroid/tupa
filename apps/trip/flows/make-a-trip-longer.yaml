@@ -16,6 +16,9 @@ name: Stay longer, and the plans keep their days
 - tapOn:
     text: Leave.*
     label: Change the last day only
+- assertNotVisible:
+    text: A day trip
+    label: The calendar still shows the whole trip
 - scrollUntilVisible:
     element: Next month
 - tapOn:

@@ -73,6 +73,7 @@ fun MoneyPart(plan: TripPlan, store: RecordStore, now: Instant, onSheet: (TripSh
       onSheet(TripSheet.Add(kind = one.tupa.trip.AddKind.Expense))
     }
   }
+  val notices = LocalNotices.current
   val world = LocalOpen.current.world
   val known by world.known.collectAsStateWithLifecycle()
   val target = trip.details.settleCurrency
@@ -105,7 +106,11 @@ fun MoneyPart(plan: TripPlan, store: RecordStore, now: Instant, onSheet: (TripSh
         style = tupaText(15, 600, Tupa.colors.muted),
       )
       for (one in back) {
-        RepaidRow(plan, one, now) { store.takeBack(trip, one.payments, now.day(trip.timeZone)) }
+        RepaidRow(plan, one, now) {
+          // It would still say that this is paid, and offer to undo it.
+          notices.hide()
+          store.takeBack(trip, one.payments, now.day(trip.timeZone))
+        }
       }
     }
   }

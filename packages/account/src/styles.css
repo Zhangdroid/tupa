@@ -952,3 +952,11 @@ body:has(.ta-demo) .ta-page {
   user-select: all;
   -webkit-user-select: all;
 }
+/* Only for people who listen to the page. */
+.ta-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

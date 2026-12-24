@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react';
-import { Button, Card, Icon, toast } from '@tupa/controls';
+import { Button, Card, Icon, hideToast, toast } from '@tupa/controls';
 import { settlementPreview } from '@tupa/schemas/settlement';
 import type { CloudRecord } from '@tupa/schemas';
 import { useTranslations } from '@tupa/app-web/i18n';
@@ -133,7 +133,9 @@ export function Money({
         if (document.activeElement === document.body)
           document.querySelector<HTMLElement>('.owed button')?.focus({ preventScroll: true });
       });
-      toast(t('settledNow'), { onUndo: () => void takeBack(store, trip.zoneId, payments, now) });
+      toast(t('settledNow'), {
+        onUndo: () => void takeBack(store, trip.zoneId, payments, now),
+      });
     } catch {
       toast(all('common.saveFailed'));
     }
@@ -316,14 +318,16 @@ export function Money({
                   type="button"
                   className="quiet"
                   aria-label={t('takeBack', { amount: formats.money(minor, currency) })}
-                  onClick={() =>
+                  onClick={() => {
+                    // It would still say that this is paid, and offer to undo it.
+                    hideToast();
                     void takeBack(
                       store,
                       trip.zoneId,
                       records.map(({ id, payload: { repayment } }) => ({ id, repayment })),
                       now,
-                    )
-                  }
+                    );
+                  }}
                 >
                   <Icon name="close" />
                 </button>

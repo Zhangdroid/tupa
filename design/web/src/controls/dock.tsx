@@ -236,7 +236,7 @@ export const Dock = <T extends string>({
       shown.to(1);
       hideAfter(toastTime(options));
     };
-    const stopShowing = setDockToast(show, labels.undo);
+    const stopShowing = setDockToast(show, () => hideAfter(0), labels.undo);
     action.addEventListener(
       'click',
       () => {

@@ -59,6 +59,8 @@ export const Calendar = ({
   const root = useRef<HTMLDivElement>(null);
   const direction = useRef(0);
   const shouldFocus = useRef(autoFocus);
+  /** The first day takes the focus by itself. Nobody is looking at another range yet. */
+  const isOpening = useRef(autoFocus);
   const swipe = useRef<number | null>(null);
   const firstDay = weekStart(locale);
   const weeks = useMemo(() => weeksOf(month, firstDay), [month, firstDay]);
@@ -102,6 +104,7 @@ export const Calendar = ({
     page.current
       ?.querySelector<HTMLElement>(`[data-day="${focused}"]`)
       ?.focus({ preventScroll: true });
+    isOpening.current = false;
   }, [focused, month]);
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -225,7 +228,9 @@ export const Calendar = ({
                         setFocused(day);
                         onPick(day);
                       }}
-                      onFocus={() => onPreview?.(day)}
+                      onFocus={() => {
+                        if (!isOpening.current) onPreview?.(day);
+                      }}
                       onPointerEnter={(event) => {
                         if (event.pointerType === 'mouse') onPreview?.(day);
                       }}

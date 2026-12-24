@@ -46,12 +46,15 @@ export const Sheet = ({ open, onOpenChange, title, children, footer, id }: Sheet
   useEffect(() => {
     if (!open) return;
     let timer = 0;
-    const stop = addSheetToast((message, options) => {
-      setNote({ message, at: Date.now(), ...options });
-      setNoted(true);
-      clearTimeout(timer);
-      timer = window.setTimeout(() => setNoted(false), toastTime(options));
-    });
+    const stop = addSheetToast(
+      (message, options) => {
+        setNote({ message, at: Date.now(), ...options });
+        setNoted(true);
+        clearTimeout(timer);
+        timer = window.setTimeout(() => setNoted(false), toastTime(options));
+      },
+      () => setNoted(false),
+    );
     return () => {
       stop();
       clearTimeout(timer);

@@ -84,6 +84,11 @@ class Notices {
   fun show(text: String, undoLabel: String? = null, undo: () -> Unit = {}) {
     now = Notice(text, undoLabel, undo)
   }
+
+  /** What it says is no longer true. */
+  fun hide() {
+    now = null
+  }
 }
 
 /** Android can be told that its owner needs longer to read or to tap. */

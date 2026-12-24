@@ -316,6 +316,8 @@ struct MoneyView: View {
       }
       if !plan.readOnly {
         Button {
+          // It would still say that this is paid, and offer to undo it.
+          toasts.hide()
           takeBack(repaid.payments)
         } label: {
           IconLabel(t("money.takeBack", ["amount": amount]), .close, size: 18)

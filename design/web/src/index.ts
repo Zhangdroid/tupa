@@ -56,7 +56,7 @@ export {
 } from './controls/choice';
 export { Ground, type GroundProps, Niche, type NicheProps, Trail } from './controls/decoration';
 export { type AddItem, Dock, type DockPage, type DockProps } from './controls/dock';
-export { toast, type ToastOptions } from './controls/toast';
+export { hideToast, toast, type ToastOptions } from './controls/toast';
 export { Droplet, type DropletProps } from './controls/droplet';
 export {
   type FieldState,

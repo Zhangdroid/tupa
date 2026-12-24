@@ -99,7 +99,9 @@ export const ConnectionsSection = () => {
       summary={connections.map((one) => one.name).join(', ') || none}
     >
       <p className="ta-hint" role="status">
-        {failed ? text.failed : connections.length || !had ? text.connectionsHint : none}
+        {failed ? text.failed : text.connectionsHint}
+        {/* The line above already shows it, so this is only for people who listen. */}
+        {!failed && had && !connections.length && <span className="ta-spoken">{none}</span>}
       </p>
       {connections.length > 0 && (
         <ul>

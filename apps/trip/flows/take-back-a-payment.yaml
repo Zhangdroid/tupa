@@ -40,3 +40,6 @@ name: Settle a debt and take it back
     direction: UP
     element: Theo owes you.*
     label: The debt is there again
+- assertNotVisible:
+    text: Marked as paid
+    label: Nothing says any more that it is paid
