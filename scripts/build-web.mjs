@@ -203,7 +203,12 @@ if (demo) {
         ? file.startsWith(`${path}/`)
         : !paths.some((other) => other && file.startsWith(`${other}/`)),
     );
-    const files = own.filter((file) => file !== (path ? `${path}/index.html` : 'index.html'));
+    // The pictures of the samples are for someone who has no server yet, not for every device of a person.
+    const files = own.filter(
+      (file) =>
+        file !== (path ? `${path}/index.html` : 'index.html') &&
+        !file.startsWith(`${path}/samples/`),
+    );
     const isLarge = (file) => statSync(join(output, file)).size > 1_200_000;
     lists.apps[path] = files.filter((file) => !isLarge(file)).map((file) => `/${file}`);
     lists.large[path] = files.filter(isLarge).map((file) => `/${file}`);

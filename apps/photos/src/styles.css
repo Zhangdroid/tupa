@@ -1,0 +1,528 @@
+/* Screens of Photos. Controls, settings and forms bring their own styles. */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+.none {
+  display: flow-root;
+  margin-bottom: 32px;
+}
+/* The picture stands between the title and the words, with the same room above and below. */
+.none > :first-child {
+  height: min(46svh, 480px);
+  margin: 28px calc(-1 * var(--a-side));
+}
+.none > :last-child {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.none p {
+  color: var(--t-muted);
+}
+.none .t-button {
+  margin-top: 14px;
+}
+.none .a-adding-place {
+  width: 100%;
+}
+
+/* ---------- the first words ---------- */
+.ph-top {
+  display: grid;
+  gap: 22px;
+  margin: 10px 0 26px;
+}
+.ph-top > div {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 20px;
+}
+.ph-greeting {
+  max-width: 17em;
+  font-weight: 370;
+  color: color-mix(in oklab, var(--t-ink) 68%, var(--t-page));
+  text-wrap: balance;
+}
+.ph-greeting b {
+  font-weight: 800;
+  color: var(--t-ink);
+}
+.ph-memory {
+  position: relative;
+  display: flex;
+  align-items: end;
+  min-height: 210px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--t-radius-card);
+  color: var(--t-ink);
+  background: var(--t-stone);
+  box-shadow: 0 10px 28px -12px color-mix(in srgb, var(--t-shade) 35%, transparent);
+  transition: scale 0.35s var(--t-ease-out);
+}
+.ph-memory:active {
+  scale: 0.985;
+}
+.ph-memory img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 1.2s var(--t-ease-out);
+  animation: ph-in 0.4s ease-out;
+}
+@media (hover: hover) {
+  .ph-memory:hover img {
+    scale: 1.03;
+  }
+}
+.ph-memory span {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 0 24px 20px;
+}
+/* The shade grows with the words, so that a white photo never reaches them. */
+.ph-memory span::before {
+  content: '';
+  position: absolute;
+  inset: -90px 0 0;
+  z-index: -1;
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--t-shade) 66%, transparent) 90px,
+    color-mix(in srgb, var(--t-shade) 78%, transparent)
+  );
+}
+.ph-memory small {
+  font-size: 14px;
+  font-weight: 600;
+}
+.ph-memory b {
+  font-size: 26px;
+  font-weight: 740;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 820px) {
+  .ph-top[data-memory] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 48px;
+  }
+  .ph-memory {
+    min-height: clamp(230px, 40svh, 460px);
+  }
+  .ph-memory b {
+    font-size: 32px;
+  }
+}
+
+/* ---------- the choice above the wall ---------- */
+.ph-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  margin-bottom: 30px;
+}
+.ph-tools > .t-segmented {
+  grid-column: 1 / -1;
+}
+.ph-tools > .t-segmented > button {
+  padding: 0 14px;
+}
+.ph-tools > .t-search:last-child {
+  grid-column: 1 / -1;
+}
+@media (min-width: 820px) {
+  .ph-tools {
+    grid-template-columns: auto minmax(0, 340px) auto;
+    justify-content: start;
+  }
+  .ph-tools > .t-segmented,
+  .ph-tools > .t-search:last-child {
+    grid-column: auto;
+  }
+  .ph-tools > .t-segmented > button {
+    padding: 0 22px;
+  }
+}
+
+/* ---------- the wall ---------- */
+.ph-wall {
+  position: relative;
+  overflow-anchor: none;
+}
+.ph-wall > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.ph-wall[data-moves] > * {
+  transition:
+    translate 0.45s var(--t-ease-out),
+    width 0.45s var(--t-ease-out),
+    height 0.45s var(--t-ease-out);
+}
+.ph-wall h2 {
+  margin: 0;
+  line-height: 26px;
+  font-size: 20px;
+  font-weight: 680;
+  overflow-wrap: anywhere;
+}
+.ph-wall header p {
+  height: 21px;
+  margin: 0;
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--t-muted);
+}
+.ph-tile {
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--t-recess);
+  color: var(--t-muted);
+}
+.ph-tile > * {
+  grid-area: 1 / 1;
+}
+.ph-tile > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: ph-in 0.3s ease-out;
+  transition: scale 0.6s var(--t-ease-out);
+}
+@media (hover: hover) {
+  .ph-tile:hover > img {
+    scale: 1.03;
+  }
+}
+.ph-tile > .t-icon {
+  width: 32px;
+  height: 32px;
+}
+/* On a shade of its own, so that it is seen on snow too. */
+.ph-marks {
+  place-self: end start;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  margin: 6px;
+  padding: 0 7px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff; /* design: words on a photo are light in both schemes */
+  background: color-mix(in srgb, var(--t-shade) 62%, transparent);
+}
+.ph-marks .t-icon {
+  width: 15px;
+  height: 15px;
+}
+@keyframes ph-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- the list of chapters ---------- */
+.ph-chapters {
+  margin-top: 10px;
+  display: grid;
+  gap: 26px;
+}
+.ph-chapters ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 6px 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ph-chapters button {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 6px 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+}
+.ph-chapters button > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+.ph-chapters b {
+  font-weight: 640;
+  overflow-wrap: anywhere;
+}
+.ph-chapters small {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.ph-cover {
+  width: 60px;
+  height: 60px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--t-recess);
+}
+.ph-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: ph-in 0.3s ease-out;
+}
+
+/* ---------- one photo ---------- */
+.ph-room {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  outline: none;
+  overscroll-behavior: none;
+}
+/* Apart from the photo, which flies over the wall while this fades. */
+.ph-room::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--t-page);
+  animation: ph-in 0.3s ease-out;
+}
+.ph-room[data-leaving]::before,
+.ph-room[data-leaving] > :not(.ph-stage) {
+  opacity: 0;
+  transition: opacity 0.24s;
+}
+.ph-room[data-leaving]:not(:has([data-now] .ph-frame img)) .ph-stage {
+  opacity: 0;
+}
+.ph-bar {
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 12px;
+  animation: ph-in 0.3s ease-out;
+}
+.ph-bar > i {
+  flex: 1;
+}
+/* What is chosen is seen as it is: the star is full. */
+.ph-star[aria-pressed='true'] .t-icon path {
+  fill: currentColor;
+}
+.ph-stage {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ph-track {
+  position: absolute;
+  inset: 0;
+}
+.ph-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.ph-slide:not([data-now]) {
+  pointer-events: none;
+}
+/* As large as the room allows, in the shape of the photo, before any of it has loaded. */
+.ph-frame {
+  position: relative;
+  width: min(100cqw, 100cqh * var(--ratio));
+  aspect-ratio: var(--ratio);
+  background: var(--t-recess);
+}
+.ph-frame > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ph-frame > p {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0 20px;
+  text-align: center;
+  color: var(--t-muted);
+}
+.ph-frame .ph-sharp {
+  opacity: 0;
+}
+.ph-frame .ph-sharp[data-ready] {
+  opacity: 1;
+  transition: opacity 0.2s;
+}
+/* A photo that is nearer goes over what stands around it. */
+.ph-track[data-near] {
+  z-index: 1;
+}
+.ph-facts {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 4px;
+  min-height: 84px;
+  padding: 16px 24px 18px;
+  text-align: center;
+  text-wrap: balance;
+  animation: ph-in 0.3s ease-out;
+}
+.ph-facts > * {
+  animation: ph-in 0.3s ease-out;
+}
+.ph-facts h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ph-facts p {
+  margin: 0;
+  color: var(--t-muted);
+}
+.ph-facts i {
+  font-style: normal;
+}
+.ph-facts p span {
+  display: inline-block;
+  white-space: pre-wrap;
+}
+@media (max-width: 819px) {
+  /* Room below the words for the line that brings a photo back. */
+  .ph-facts {
+    padding-bottom: 72px;
+  }
+}
+/* The band under the plus belongs to the wall. */
+body:has(.ph-room):has(.t-dock)::after {
+  content: none;
+}
+/* On a narrow screen the trip takes a line of its own, without the dot before it. */
+@media (max-width: 819px) {
+  .ph-facts p span[data-own] {
+    display: block;
+  }
+  .ph-facts p span[data-own] i {
+    display: none;
+  }
+}
+.ph-previous,
+.ph-next {
+  position: absolute !important;
+  top: 50%;
+  z-index: 2;
+  translate: 0 -50%;
+}
+.ph-previous {
+  left: 16px;
+}
+.ph-next {
+  right: 16px;
+}
+@media (min-width: 820px) {
+  .ph-stage {
+    margin: 0 76px;
+  }
+}
+/* A finger swipes. */
+@media (max-width: 819px) {
+  .ph-previous:not(:focus-visible),
+  .ph-next:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+.ph-gone {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+/* ---------- the map ---------- */
+.ph-map {
+  position: fixed;
+  inset: 0;
+}
+.ph-map > header {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  left: 14px;
+  max-width: min(420px, 100vw - 28px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 20px 8px 8px;
+  border-radius: 26px;
+  background: var(--t-map-panel);
+  color: var(--t-ink);
+  box-shadow: 0 8px 24px -10px color-mix(in srgb, var(--t-shade) 35%, transparent);
+}
+.ph-map > header h1 {
+  margin: 0;
+}
+.ph-map > header p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.ph-map > header button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: inherit;
+}
+/* The photo is the sign. */
+.ph-map .a-map-sign {
+  width: 50px;
+  margin: -57px 0 0 -25px;
+}
+.ph-map .a-map-sign b {
+  width: 50px;
+  height: 50px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.ph-map .a-map-sign img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* On a narrow screen the corner belongs to the plus. */
+@media (max-width: 819px) {
+  .ph-map .a-map-credit {
+    bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+}

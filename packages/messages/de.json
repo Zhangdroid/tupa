@@ -154,5 +154,29 @@
     "browser": "Im Browser öffnen",
     "retry": "Noch mal versuchen",
     "welcome": "Du bist bei „{label}“ dabei"
+  },
+  "upload": {
+    "letGo": "Loslassen, um sie hier abzulegen",
+    "adding": "<b>{at}</b> von {all} wird hinzugefügt",
+    "left": "Noch {size}.",
+    "mayClose": "Du kannst die Seite schließen. Es geht weiter, wenn du zurückkommst.",
+    "stayOpen": "Lass die Seite offen, bis alles fertig ist.",
+    "offline": "{count, plural, one {<b>#</b> wartet auf eine Verbindung} other {<b>#</b> warten auf eine Verbindung}}",
+    "offlineBody": "Sie liegen auf diesem Gerät und gehen von selbst weiter.",
+    "full": "Dein Server ist <b>voll</b>",
+    "fullBody": "{count, plural, one {Eine Datei wartet} other {# Dateien warten}} auf diesem Gerät, bis Platz ist.",
+    "binToo": "Auch der Papierkorb braucht Platz.",
+    "bin": "Papierkorb",
+    "signedOut": "Melde dich wieder an, um weiterzumachen",
+    "done": "{count, plural, one {# hinzugefügt} other {# hinzugefügt}}",
+    "known": "{count, plural, one {War schon hier} other {Alle # waren schon hier}}",
+    "doneKnown": "{added} hinzugefügt, {known} {known, plural, one {war} other {waren}} schon hier",
+    "failed": "{count, plural, one {<b>#</b> konnte nicht hinzugefügt werden} other {<b>#</b> konnten nicht hinzugefügt werden}}",
+    "large": "Größer als {size}, mehr nimmt dein Server nicht",
+    "unreadable": "Nicht lesbar",
+    "refused": "Dein Server hat es nicht angenommen",
+    "notUndone": "Das Verschieben in den Papierkorb hat nicht geklappt. Versuch es noch mal.",
+    "retry": "Noch mal versuchen",
+    "skip": "Weglassen"
   }
 }

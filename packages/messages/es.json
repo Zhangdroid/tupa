@@ -154,5 +154,29 @@
     "browser": "Abrir en el navegador",
     "retry": "Intentar de nuevo",
     "welcome": "Ya estás en “{label}”"
+  },
+  "upload": {
+    "letGo": "Suelta para guardarlos aquí",
+    "adding": "Añadiendo <b>{at}</b> de {all}",
+    "left": "Faltan {size}.",
+    "mayClose": "Puedes cerrar esta página. Sigue cuando vuelvas.",
+    "stayOpen": "Deja esta página abierta hasta que termine.",
+    "offline": "{count, plural, one {<b>#</b> espera una conexión} other {<b>#</b> esperan una conexión}}",
+    "offlineBody": "Están guardados en este dispositivo y siguen solos.",
+    "full": "Tu servidor está <b>lleno</b>",
+    "fullBody": "{count, plural, one {Un archivo espera} other {# archivos esperan}} en este dispositivo hasta que haya espacio.",
+    "binToo": "Lo que hay en la papelera también ocupa espacio.",
+    "bin": "Papelera",
+    "signedOut": "Inicia sesión de nuevo para seguir",
+    "done": "{count, plural, one {# añadido} other {# añadidos}}",
+    "known": "{count, plural, one {Ya estaba aquí} other {Los # ya estaban aquí}}",
+    "doneKnown": "{added} {added, plural, one {añadido} other {añadidos}}, {known} ya {known, plural, one {estaba} other {estaban}} aquí",
+    "failed": "{count, plural, one {<b>#</b> no se pudo añadir} other {<b>#</b> no se pudieron añadir}}",
+    "large": "Más de {size}, el máximo de tu servidor",
+    "unreadable": "No se pudo leer",
+    "refused": "Tu servidor no lo aceptó",
+    "notUndone": "No se pudo mover a la papelera. Inténtalo de nuevo.",
+    "retry": "Reintentar",
+    "skip": "Dejarlos fuera"
   }
 }

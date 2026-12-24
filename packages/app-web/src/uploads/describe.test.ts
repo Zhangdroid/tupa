@@ -1,7 +1,7 @@
 import type { CloudRecord } from '@tupa/schemas';
 import type { TupaClient } from '@tupa/sdk';
 import { describe, expect, it, vi } from 'vite-plus/test';
-import files from '../../shared/Tests/files.json';
+import files from '../../../../apps/home/shared/Tests/files.json';
 import { describeFile } from './describe';
 import { isFile, refile } from './refile';
 

@@ -1,0 +1,77 @@
+{
+  "intro": {
+    "one": {
+      "title": "Des photos qui\n*se rangent seules*",
+      "body": "Chaque voyage et chaque mois devient un chapitre. Il suffit de les ajouter."
+    },
+    "two": {
+      "title": "*Les vôtres*\nsur chaque appareil",
+      "body": "Tout marche sans connexion et se met à jour plus tard."
+    }
+  },
+  "nav": {
+    "label": "Principal",
+    "add": "Ajouter des photos"
+  },
+  "home": {
+    "title": "Photos",
+    "empty": "Pas encore de photos",
+    "emptyBody": "Choisissez-en quelques-unes. Elles se rangent par voyage et par mois.",
+    "place": "Vous êtes à <b>{place}</b>. {count, plural, one {<b># photo</b>} other {<b># photos</b>}} pour l’instant.",
+    "trip": "<b>{trip}</b>, c’est maintenant. {count, plural, one {<b># photo</b>} other {<b># photos</b>}} pour l’instant.",
+    "count": "{count, plural, one {<b># photo</b>} other {<b># photos</b>}} depuis {year}.",
+    "years": "{years, plural, one {Il y a un an aujourd’hui} other {Il y a # ans aujourd’hui}}",
+    "week": "{years, plural, one {Il y a un an cette semaine} other {Il y a # ans cette semaine}}",
+    "last": "Votre dernier voyage",
+    "others": "Ni une image ni une vidéo. L’accueil de Tupa accepte tous les fichiers."
+  },
+  "wall": {
+    "show": "Afficher",
+    "all": "Tout",
+    "favorites": "Favoris",
+    "films": "Vidéos",
+    "places": "Lieux",
+    "chapters": "Aller à",
+    "search": "Chercher",
+    "clear": "Effacer",
+    "new": "Ajoutées à l’instant",
+    "photos": "{count, plural, one {# photo} other {# photos}}",
+    "nothing": "Rien trouvé",
+    "nothingBody": "Essayez un lieu, un voyage, un mois ou un mot d’une légende.",
+    "noFavorites": "Pas encore de favoris",
+    "noFavoritesBody": "Ouvrez une photo et touchez l’étoile.",
+    "noFilms": "Pas encore de vidéos"
+  },
+  "photo": {
+    "photo": "Photo",
+    "film": "Vidéo",
+    "back": "Retour",
+    "previous": "Précédente",
+    "next": "Suivante",
+    "favorite": "Favori",
+    "edit": "Modifier",
+    "save": "Enregistrer l’original",
+    "delete": "Supprimer",
+    "added": "Ajoutée le {day}",
+    "away": "Celle-ci a besoin d’une connexion.",
+    "gone": "Cette photo n’est pas ici",
+    "goneBody": "Elle a été supprimée ou appartient à quelqu’un d’autre.",
+    "all": "Toutes les photos"
+  },
+  "form": {
+    "edit": "Modifier la photo",
+    "caption": "Légende",
+    "captionExample": "Juste à temps",
+    "day": "Jour",
+    "time": "Heure",
+    "place": "Lieu",
+    "placeExample": "Kyoto",
+    "clear": "Effacer"
+  },
+  "map": {
+    "title": "Lieux",
+    "without": "{count, plural, one {# photo n’a} other {# photos n’ont}} pas de lieu. Vous pouvez l’ajouter en modifiant une photo.",
+    "empty": "Aucune photo n’a encore de lieu",
+    "emptyBody": "Les photos d’un téléphone apportent souvent le leur. Vous pouvez aussi l’ajouter en modifiant une photo."
+  }
+}

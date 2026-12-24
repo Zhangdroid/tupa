@@ -154,5 +154,29 @@
     "browser": "Ouvrir dans le navigateur",
     "retry": "Réessayer",
     "welcome": "Vous participez à « {label} »"
+  },
+  "upload": {
+    "letGo": "Relâchez pour les garder ici",
+    "adding": "Ajout de <b>{at}</b> sur {all}",
+    "left": "Encore {size}.",
+    "mayClose": "Vous pouvez fermer cette page. L’envoi reprendra à votre retour.",
+    "stayOpen": "Gardez cette page ouverte jusqu’à la fin.",
+    "offline": "{count, plural, one {<b>#</b> attend une connexion} other {<b>#</b> attendent une connexion}}",
+    "offlineBody": "Ils sont gardés sur cet appareil et l’envoi reprendra tout seul.",
+    "full": "Votre serveur est <b>plein</b>",
+    "fullBody": "{count, plural, one {Un fichier attend} other {# fichiers attendent}} sur cet appareil qu’il y ait de la place.",
+    "binToo": "La corbeille prend aussi de la place.",
+    "bin": "Corbeille",
+    "signedOut": "Reconnectez-vous pour continuer",
+    "done": "{count, plural, one {# ajouté} other {# ajoutés}}",
+    "known": "{count, plural, one {Il était déjà là} other {Les # étaient déjà là}}",
+    "doneKnown": "{added} {added, plural, one {ajouté} other {ajoutés}}, {known} déjà là",
+    "failed": "{count, plural, one {<b>#</b> n’a pas pu être ajouté} other {<b>#</b> n’ont pas pu être ajoutés}}",
+    "large": "Plus de {size}, le maximum de votre serveur",
+    "unreadable": "Lecture impossible",
+    "refused": "Votre serveur l’a refusé",
+    "notUndone": "Impossible de le mettre à la corbeille. Réessayez.",
+    "retry": "Réessayer",
+    "skip": "Les laisser"
   }
 }

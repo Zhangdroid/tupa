@@ -1,0 +1,45 @@
+appId: one.tupa.photos
+name: Add the first photos, one of them twice
+tags:
+  - server
+---
+- launchApp:
+    clearState: true
+    label: Open Photos on your own server
+- assertVisible:
+    text: No photos yet
+    label: There is nothing in it yet
+- addMedia:
+    files:
+      - media/Evening in Uji.HEIC
+      - media/Morning walk.jpg
+      - media/Boats on the lake.mp4
+    label: Have two photos and a film at hand, one photo from an iPhone
+- tapOn:
+    text: Add photos
+    label: Choose all three together
+- assertVisible:
+    text: 3 added
+    label: It says that three were added
+- assertVisible:
+    text: Just added
+    label: They stand first, wherever they belong in time
+- tapOn:
+    text: Films
+    label: Show only films
+- assertVisible:
+    text: Film, .*
+    label: The film is there
+- tapOn:
+    text: All
+    label: Show everything
+- addMedia:
+    files:
+      - media/Morning walk.jpg
+    label: Take a photo that is there already
+- tapOn:
+    text: Add photos
+    label: Add it a second time by mistake
+- assertVisible:
+    text: It was here already
+    label: It is not kept twice

@@ -1,0 +1,16 @@
+appId: one.tupa.photos
+name: Get to an old photo without scrolling for minutes
+---
+- launchApp:
+    clearState: true
+    label: Open Photos with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Jump to
+    label: Open the list of trips and months
+- tapOn:
+    text: Around Iceland by van.*
+    label: Choose a trip from the autumn
+- assertVisible:
+    text: The one that was not on the map
+    label: The wall stands at that trip

@@ -71,6 +71,20 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Connect an assistant and choose what it may do          | connect-an-assistant  |
 | Change what a connected assistant may do                | connect-an-assistant  |
 
+## Photos
+
+| Feature                                            | Flow            |
+| -------------------------------------------------- | --------------- |
+| Open the photo of a year ago, look at the next one | look-back       |
+| Add photos and films, notice what is there already | add-photos      |
+| Find a photo by its place, trip, month or caption  | find-a-photo    |
+| Give a star, show only the favorites               | favorite        |
+| Write a caption, the day and the place             | edit-a-photo    |
+| Delete, undo                                       | delete-and-undo |
+| See the photos on a map                            | places          |
+| Go to a trip or a month                            | jump-to-a-month |
+| Look and give a star without a connection          | offline         |
+
 ## What no flow can show
 
 - A real microphone, its question and the recognizer of Chrome. The stand-in in [abilities.mjs](../../scripts/verify/abilities.mjs) behaves as Chrome 159 did on a Mac. Touch the microphone once in a real Chrome after every change to it.

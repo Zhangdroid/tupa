@@ -2,7 +2,7 @@ import type { AppDeclarationInput } from '@tupa/schemas/apps';
 import { AccountProvider, useAccount } from '@tupa/account/react';
 import { AssistantProvider } from '@tupa/assistant';
 import { type Language, useLocale } from '../i18n';
-import { memoryStore, RecordsProvider, type RecordStore } from '../records';
+import { memoryStore, RecordsProvider, type PersonalRecords, type RecordStore } from '../records';
 import { browserStore } from '../records/browser';
 import {
   createContext,
@@ -40,6 +40,12 @@ export interface AppInfo {
    * it to find records and to answer questions about them. It gives nobody access.
    */
   types?: AppDeclarationInput['types'];
+  /** For an app of single things, such as photos, that lie among everything else of the person. */
+  personal?: PersonalRecords;
+  /** Examples of the other app that `personal.beside` names, for the samples of someone new. */
+  addBeside?: (store: RecordStore, locale: string) => Promise<void>;
+  /** The addresses of files that the examples need, below the path of this app. */
+  sampleFiles?: readonly string[];
   /** Adds examples in this language. */
   addSamples: (store: RecordStore, locale: string, now?: Date) => Promise<void>;
   /** Whether examples are among the records, and how to take only those out. */
@@ -57,8 +63,9 @@ export function useAppName() {
 const nothing = memoryStore();
 /** Kept outside React so that changing the language keeps edits made to the samples. */
 let samples: Promise<RecordStore> | undefined;
-const openSamples = async ({ addSamples }: AppInfo, locale: string) => {
+const openSamples = async ({ addSamples, addBeside }: AppInfo, locale: string) => {
   const store = memoryStore();
+  await addBeside?.(store, locale);
   await addSamples(store, locale);
   return store;
 };
@@ -98,6 +105,7 @@ function Session({ app, children }: { app: AppInfo; children: ReactNode }) {
         user: { id, zoneId },
         directory: app.directory,
         types: app.types,
+        personal: app.personal,
       });
       setOpened({ key: id, store });
       return () => void store.close();

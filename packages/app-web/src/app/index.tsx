@@ -55,6 +55,8 @@ export interface AppFrameProps {
   dock: ReactNode;
   /** Providers of the app that need records, around every screen. */
   wrap?: (screens: ReactNode) => ReactNode;
+  /** What the sheets need too, such as records the app has read already. */
+  around?: (all: ReactNode) => ReactNode;
   /** Work without a screen, while the records are open. */
   background?: ReactNode;
   children: ReactNode;
@@ -64,14 +66,16 @@ export interface AppFrameProps {
  * Everything around the screens of an app: language, sign-in, records, picture, photo and sheets.
  * It shows the first pages, waits for the records and says when this browser cannot keep any.
  */
-export function AppFrame({ app, messages, wrap = (screens) => screens, ...rest }: AppFrameProps) {
+const same = (children: ReactNode) => children;
+
+export function AppFrame({ app, messages, wrap = same, around = same, ...rest }: AppFrameProps) {
   useSavedScheme();
   return (
     <LanguageProvider loaders={messages}>
       <SessionProvider app={app}>
         <SceneProvider>
           <PhotoProvider>
-            <SheetsProvider>{wrap(<Frame {...rest} />)}</SheetsProvider>
+            {around(<SheetsProvider>{wrap(<Frame {...rest} />)}</SheetsProvider>)}
           </PhotoProvider>
         </SceneProvider>
       </SessionProvider>
@@ -84,7 +88,7 @@ function Frame({
   dock,
   background,
   children,
-}: Omit<AppFrameProps, 'app' | 'messages' | 'wrap'>) {
+}: Omit<AppFrameProps, 'app' | 'messages' | 'wrap' | 'around'>) {
   const { phase } = useSession();
   const photo = usePhotoStage();
   const { ready, failed } = useSnapshot();

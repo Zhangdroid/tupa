@@ -13,10 +13,11 @@ import {
 import type { AssistantState } from '@tupa/schemas/assistant';
 import type { InventoryItem, InventoryZone } from '@tupa/schemas/inventory';
 import { useEffect, useState } from 'react';
-import { factsOf, opensInBrowser, sniff } from './facts';
-import { fileTypes, type FileType } from './formats';
+import { fileTypes, type FileType } from '@tupa/app-web/uploads/formats';
+import { isFile } from '@tupa/app-web/uploads/refile';
+import { sniff } from '@tupa/app-web/uploads/sniff';
+import { factsOf, opensInBrowser } from './facts';
 import { readyPicture, saveAs } from './files';
-import { isFile } from '../uploads/refile';
 import { describeType, type Kind } from './kinds';
 import type { Reader } from './readers';
 import type { Words } from './words';

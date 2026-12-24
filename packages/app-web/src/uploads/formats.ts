@@ -1,4 +1,5 @@
-import formats from '../../shared/formats.json';
+// It lies in the app that came first, because its iPhone app packs the same file.
+import formats from '../../../../apps/home/shared/formats.json';
 
 /**
  * What a file can be. The iPhone app reads the same list of formats. A document is a `tupa.file` and

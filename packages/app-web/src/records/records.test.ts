@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vite-plus/test';
 import type { AppDeclarationInput } from '@tupa/schemas/apps';
 import { TupaClient } from '@tupa/sdk';
+import { assetHash } from '@tupa/sdk/assets';
 import { sqliteDriver } from '@tupa/sdk/offline';
 import { fixture } from '../../../../server/runtime/test-installation';
 import { homeZone } from './home-zone';
@@ -358,4 +359,68 @@ it('brings a file to another device, also when it was added without a connection
   // Seen once, it stays.
   connect(false);
   expect(await (await second.file(zoneId, assetId as string))?.text()).toBe('sea');
+});
+
+describe('things that lie among everything else of the person', () => {
+  const personal = { types: ['tupa.photo'], beside: 'tupa.trip' };
+  const setUp = async () => {
+    const { platform, client, transport } = await fixture();
+    let online = true;
+    const flaky: typeof fetch = (url, init) =>
+      online ? transport(url, init) : Promise.reject(new TypeError('Failed to fetch'));
+    const home = client.credentials.zoneId!;
+    const db = sqliteDriver(new DatabaseSync(':memory:'));
+    const accountId = (await client.account()).id;
+    const open = () =>
+      replicaStore({
+        ...{ db, directory: 'tupa.photo', personal: { ...personal, home }, interval: 0 },
+        client: new TupaClient(platform.origin, client.credentials, flaky),
+        account: { origin: platform.origin, accountId },
+      });
+    return { client, home, open, connect: (value: boolean) => (online = value) };
+  };
+
+  it('shows only its own types and the headers of the other app, also offline', async () => {
+    const { client, home, open, connect } = await setUp();
+    const sea = new TextEncoder().encode('sea').buffer;
+    const assetId = await assetHash(sea);
+    await client.upload(assetId, sea);
+    await client.create('tupa.photo', { title: 'Sea', assetId });
+    await client.create('tupa.note', { title: 'Milk', content: 'Two' });
+    const trips = replicaStore({
+      ...{ db: sqliteDriver(new DatabaseSync(':memory:')), directory: 'tupa.trip', interval: 0 },
+      client,
+      account: { origin: client.homeOrigin, accountId: (await client.account()).id },
+    });
+    await trips.createZone('Trip', header, [{ type: 'tupa.task', payload: { title: 'Pack' } }]);
+    await trips.sync();
+    const store = open();
+    await store.sync();
+    expect(titles(store)).toEqual(['Kyoto', 'Sea']);
+    expect(store.getSnapshot()).toMatchObject({ home, sync: 'synced' });
+    await store.write(home, [
+      { kind: 'create', type: 'tupa.photo', payload: { title: 'Snow', assetId } },
+    ]);
+    await store.sync();
+    expect((await client.zoneRecords(home, { type: 'tupa.photo' })).items).toHaveLength(2);
+    connect(false);
+    expect(titles(open())).toEqual(['Kyoto', 'Sea', 'Snow']);
+  });
+  it('keeps small copies on the device and on the server', async () => {
+    const { client, home, open, connect } = await setUp();
+    const store = open();
+    const photo = new Blob(['large']);
+    const [id] = await store.write(home, [
+      { kind: 'create', type: 'tupa.photo', payload: { title: 'Sea' }, file: photo },
+    ]);
+    await store.sync();
+    const hash = store.getSnapshot().records.find((one) => one.id === id)!.payload
+      .assetId as string;
+    expect(await store.thumbnail(home, hash)).toBeUndefined();
+    const small = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 1])]);
+    await store.keepThumbnail(home, hash, small);
+    expect((await client.zoneThumbnail(home, hash)).size).toBe(small.size);
+    connect(false);
+    expect((await store.thumbnail(home, hash))?.size).toBe(small.size);
+  });
 });

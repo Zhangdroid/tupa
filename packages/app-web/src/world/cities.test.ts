@@ -21,3 +21,15 @@ it.each([
   if (latitude === undefined) expect(found).toBeUndefined();
   else expect(found).toBeCloseTo(latitude, 1);
 });
+
+it.each([
+  // Beside the middle of Berlin lies one of its districts.
+  [52.521, 13.401, 'Berlin'],
+  [48.86, 2.38, 'Paris'],
+  [35.02, 135.78, 'Kyoto'],
+  // Towns near a large city keep their own names.
+  [37.87, -122.27, 'Berkeley'],
+  [48.8, 2.13, 'Versailles'],
+])('names what lies around %d, %d', (latitude, longitude, name) => {
+  expect(cities.around(latitude, longitude, 'en')?.name).toBe(name);
+});

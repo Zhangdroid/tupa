@@ -67,6 +67,8 @@ const RULES = [
   ],
   [/^(apps\/[^/]+|scripts\/new-app\/template)\/ios\//, (app) => ({ ios: [app] })],
   [/^(apps\/[^/]+|scripts\/new-app\/template)\/android\//, (app) => ({ android: [app] })],
+  // Every app that takes files sorts them with it.
+  [/^apps\/home\/shared\/formats\.json$/, { ...FRONTEND, android: [] }],
   [
     /^(apps\/[^/]+|scripts\/new-app\/template)\/shared\//,
     (app) => ({ web: [app], android: [app], ios: [app] }),

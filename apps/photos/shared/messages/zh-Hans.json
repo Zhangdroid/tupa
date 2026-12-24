@@ -1,0 +1,77 @@
+{
+  "intro": {
+    "one": {
+      "title": "照片会*自己排好*",
+      "body": "每次旅行、每个月自成一章。你只管把照片放进来。"
+    },
+    "two": {
+      "title": "*你的照片*\n每台设备都有",
+      "body": "没有网络也能看，连上以后自动补齐。"
+    }
+  },
+  "nav": {
+    "label": "主导航",
+    "add": "添加照片"
+  },
+  "home": {
+    "title": "照片",
+    "empty": "还没有照片",
+    "emptyBody": "先挑几张放进来，它们会按旅行和月份自己排好。",
+    "place": "你在<b>{place}</b>，已经有 {count, plural, other {<b># 张照片</b>}}。",
+    "trip": "<b>{trip}</b>正在进行，已经有 {count, plural, other {<b># 张照片</b>}}。",
+    "count": "{year} 年以来，{count, plural, other {<b># 张照片</b>}}。",
+    "years": "{years, plural, other {# 年前的今天}}",
+    "week": "{years, plural, other {# 年前的这几天}}",
+    "last": "上一次旅行",
+    "others": "这不是图片，也不是视频。Tupa 首页可以放任何文件。"
+  },
+  "wall": {
+    "show": "显示",
+    "all": "全部",
+    "favorites": "收藏",
+    "films": "视频",
+    "places": "地点",
+    "chapters": "跳到",
+    "search": "搜索",
+    "clear": "清除",
+    "new": "刚刚添加",
+    "photos": "{count, plural, other {# 张照片}}",
+    "nothing": "没有找到",
+    "nothingBody": "试试地点、旅行、月份，或者说明里的一个词。",
+    "noFavorites": "还没有收藏",
+    "noFavoritesBody": "打开一张照片，按一下星星。",
+    "noFilms": "还没有视频"
+  },
+  "photo": {
+    "photo": "照片",
+    "film": "视频",
+    "back": "返回",
+    "previous": "上一张",
+    "next": "下一张",
+    "favorite": "收藏",
+    "edit": "编辑",
+    "save": "保存原图",
+    "delete": "删除",
+    "added": "{day}添加",
+    "away": "这一张需要联网才能看。",
+    "gone": "这张照片不在这里",
+    "goneBody": "它已经删除，或者属于别人。",
+    "all": "所有照片"
+  },
+  "form": {
+    "edit": "编辑照片",
+    "caption": "说明",
+    "captionExample": "刚好赶上",
+    "day": "日期",
+    "time": "时间",
+    "place": "地点",
+    "placeExample": "京都",
+    "clear": "清除"
+  },
+  "map": {
+    "title": "地点",
+    "without": "{count, plural, other {# 张照片没有地点。编辑照片时可以补上。}}",
+    "empty": "还没有带地点的照片",
+    "emptyBody": "手机拍的照片通常自带地点。编辑照片时也可以补上。"
+  }
+}

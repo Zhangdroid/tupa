@@ -154,5 +154,29 @@
     "browser": "ブラウザで開く",
     "retry": "もう一度",
     "welcome": "「{label}」に参加しました"
+  },
+  "upload": {
+    "letGo": "離すとここに保存します",
+    "adding": "{all} 件中<b> {at} </b>件目を追加中",
+    "left": "残り {size}。",
+    "mayClose": "このページは閉じても大丈夫です。次に開くと続きから送ります。",
+    "stayOpen": "終わるまでこのページを開いておいてください。",
+    "offline": "{count, plural, other {<b># 件</b>が接続を待っています}}",
+    "offlineBody": "この端末に保存してあり、つながると自動で続きます。",
+    "full": "サーバーが<b>いっぱい</b>です",
+    "fullBody": "{count, plural, other {空きができるまで、# 件をこの端末に残しておきます。}}",
+    "binToo": "ゴミ箱の中のものも容量を使っています。",
+    "bin": "ゴミ箱",
+    "signedOut": "続けるにはもう一度ログインしてください",
+    "done": "{count, plural, other {# 件を追加しました}}",
+    "known": "{count, plural, other {すでにここにあります}}",
+    "doneKnown": "{added} 件を追加しました。{known} 件はすでにありました",
+    "failed": "{count, plural, other {<b># 件</b>を追加できませんでした}}",
+    "large": "サーバーの上限 {size} を超えています",
+    "unreadable": "読み込めませんでした",
+    "refused": "サーバーが受け付けませんでした",
+    "notUndone": "ゴミ箱に入れられませんでした。もう一度お試しください。",
+    "retry": "もう一度",
+    "skip": "追加しない"
   }
 }

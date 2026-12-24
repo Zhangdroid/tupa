@@ -1,0 +1,77 @@
+{
+  "intro": {
+    "one": {
+      "title": "写真が\n*ひとりでに整う*",
+      "body": "旅行ごと、月ごとに章ができます。写真を入れるだけです。"
+    },
+    "two": {
+      "title": "*あなたの写真*を\nどの端末でも",
+      "body": "オフラインでも見られ、つながると自動で追いつきます。"
+    }
+  },
+  "nav": {
+    "label": "メイン",
+    "add": "写真を追加"
+  },
+  "home": {
+    "title": "写真",
+    "empty": "写真はまだありません",
+    "emptyBody": "何枚か選んでください。旅行と月ごとに自動で並びます。",
+    "place": "<b>{place}</b>にいます。これまでに{count, plural, other {<b>#枚</b>}}。",
+    "trip": "<b>{trip}</b>の途中です。これまでに{count, plural, other {<b>#枚</b>}}。",
+    "count": "{year}年から{count, plural, other {<b>#枚の写真</b>}}。",
+    "years": "{years, plural, other {#年前の今日}}",
+    "week": "{years, plural, other {#年前の今ごろ}}",
+    "last": "前回の旅行",
+    "others": "写真でも動画でもありません。Tupaのホームにはどんなファイルも入れられます。"
+  },
+  "wall": {
+    "show": "表示",
+    "all": "すべて",
+    "favorites": "お気に入り",
+    "films": "動画",
+    "places": "場所",
+    "chapters": "移動",
+    "search": "検索",
+    "clear": "消去",
+    "new": "追加したばかり",
+    "photos": "{count, plural, other {#枚}}",
+    "nothing": "見つかりません",
+    "nothingBody": "場所、旅行、月、または説明の中の言葉で試してください。",
+    "noFavorites": "お気に入りはまだありません",
+    "noFavoritesBody": "写真を開いて星を押してください。",
+    "noFilms": "動画はまだありません"
+  },
+  "photo": {
+    "photo": "写真",
+    "film": "動画",
+    "back": "戻る",
+    "previous": "前へ",
+    "next": "次へ",
+    "favorite": "お気に入り",
+    "edit": "編集",
+    "save": "元の写真を保存",
+    "delete": "削除",
+    "added": "{day}に追加",
+    "away": "この写真を見るには接続が必要です。",
+    "gone": "この写真はここにありません",
+    "goneBody": "削除されたか、ほかの人のものです。",
+    "all": "すべての写真"
+  },
+  "form": {
+    "edit": "写真を編集",
+    "caption": "説明",
+    "captionExample": "ぎりぎり間に合った",
+    "day": "日付",
+    "time": "時刻",
+    "place": "場所",
+    "placeExample": "京都",
+    "clear": "消去"
+  },
+  "map": {
+    "title": "場所",
+    "without": "{count, plural, other {#枚に場所がありません。編集するときに追加できます。}}",
+    "empty": "場所のある写真はまだありません",
+    "emptyBody": "スマートフォンの写真にはたいてい場所が入っています。編集するときにも追加できます。"
+  }
+}

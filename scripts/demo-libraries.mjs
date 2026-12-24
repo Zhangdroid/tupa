@@ -15,7 +15,12 @@ export async function prepareDemo({ output, build }) {
   });
   const outside = globalThis.fetch;
   // The files of the examples lie in the site. Nothing else is asked for.
-  globalThis.fetch = async (path) => new Response(readFileSync(join('apps/demo/public', path)));
+  globalThis.fetch = async (path) => {
+    const [, app, ...rest] = path.split('/');
+    const file =
+      app === 'demo' ? join('apps/demo/public', path) : join('apps', app, 'public', ...rest);
+    return new Response(readFileSync(file));
+  };
   try {
     const { prepare } = await server.ssrLoadModule('/src/prepare.ts');
     const { libraryName, preparedAddress } = await server.ssrLoadModule('/src/prepared.ts');

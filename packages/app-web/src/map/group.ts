@@ -15,12 +15,13 @@ export interface Group<T> {
  */
 export function group<T>(
   all: readonly { place: T; x: number; y: number; first?: boolean; quiet?: boolean }[],
+  apart = APART,
 ): Group<T>[] {
   const rank = ({ first, quiet }: { first?: boolean; quiet?: boolean }) =>
     first ? 0 : quiet ? 2 : 1;
   const groups: (Group<T> & { rank: number })[] = [];
   for (const one of [...all].sort((a, b) => rank(a) - rank(b))) {
-    const near = groups.find(({ x, y }) => Math.hypot(x - one.x, y - one.y) < APART);
+    const near = groups.find(({ x, y }) => Math.hypot(x - one.x, y - one.y) < apart);
     if (!near) groups.push({ places: [one.place], x: one.x, y: one.y, rank: rank(one) });
     // Something quiet hides behind what matters, and is not counted there.
     else if (near.rank === 2 || rank(one) < 2) near.places.push(one.place);

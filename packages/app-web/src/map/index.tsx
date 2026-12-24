@@ -1,5 +1,5 @@
 import { usePrefersDark } from '@tupa/controls';
-import type { Map as Engine, StyleSpecification } from 'maplibre-gl';
+import type { Map as Engine, MapOptions, StyleSpecification } from 'maplibre-gl';
 import {
   type ReactNode,
   useEffect,
@@ -46,6 +46,13 @@ export interface TupaMapProps {
   onChoose?: (id: string | undefined) => void;
   /** Names a sign that stands for several places. */
   several: (count: number) => string;
+  /** Shows all of them at first, also where they lie on several continents. */
+  whole?: boolean;
+  /**
+   * The signs are pictures of this many pixels, each of another thing. One that stands for several
+   * then shows the first of them, with their number at its corner.
+   */
+  pictures?: number;
   /** Room for what lies over the map. */
   room: Room;
   ref?: Ref<MapHandle>;
@@ -72,6 +79,15 @@ function styleFor(scheme: typeof light, locale: string): StyleSpecification {
   return style;
 }
 
+/**
+ * On a phone the world is wider than the window as soon as it is as tall. Here it may be less tall, so
+ * that photos from two ends of it are seen together.
+ */
+const small: Partial<MapOptions> = {
+  minZoom: -1,
+  transformConstrain: (center, zoom) => ({ center, zoom: Math.min(20, Math.max(-1, zoom)) }),
+};
+
 /** The engine is large, so it comes when a map is near. */
 const load = () =>
   Promise.all([
@@ -87,7 +103,7 @@ const load = () =>
  * the page, so they are sharp, can be pressed and stay when no map arrives without a connection.
  */
 export function TupaMap(props: TupaMapProps) {
-  const { places, center, quiet, chosen, onChoose, several, room, ref } = props;
+  const { places, center, quiet, chosen, onChoose, several, pictures, room, ref } = props;
   const box = useRef<HTMLDivElement>(null);
   const signs = useRef<HTMLDivElement>(null);
   const engine = useRef<Engine>(undefined);
@@ -114,6 +130,7 @@ export function TupaMap(props: TupaMapProps) {
         quiet: !!quiet?.has(place.id),
         ...map.project([place.longitude, place.latitude]),
       })),
+      latest.current.pictures && latest.current.pictures + 6,
     );
     const same = (all: Group<MapPlace>[]) =>
       all.map(({ places }) => places.map(({ id }) => id).join()).join(';');
@@ -130,7 +147,8 @@ export function TupaMap(props: TupaMapProps) {
   const show = useRef((_: readonly Point[], __: boolean) => {});
   show.current = (points, smooth) => {
     const map = engine.current;
-    const near = nearby(points.length ? points : center ? [center] : []);
+    const asked = points.length ? points : center ? [center] : [];
+    const near = latest.current.whole ? asked : nearby(asked);
     if (!map || !near.length) return;
     const edge = (key: keyof Point, pick: (...n: number[]) => number) =>
       pick(...near.map((point) => point[key]));
@@ -167,6 +185,7 @@ export function TupaMap(props: TupaMapProps) {
         // The world, until someone says where.
         center: [15, 25],
         zoom: 0.6,
+        ...(latest.current.whole ? small : {}),
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,
@@ -236,7 +255,8 @@ export function TupaMap(props: TupaMapProps) {
         const label = rest.length ? several(all.length) : first!.label;
         const content = (
           <>
-            <b>{rest.length && first!.id !== chosen ? all.length : first!.sign}</b>
+            <b>{rest.length && first!.id !== chosen && !pictures ? all.length : first!.sign}</b>
+            {pictures && rest.length > 0 && <small>{all.length}</small>}
             <i />
           </>
         );
@@ -302,7 +322,7 @@ function waysOf({ places, quiet }: TupaMapProps) {
     geometry: {
       type: 'MultiLineString' as const,
       coordinates: [...Map.groupBy(near, ({ way }) => way).values()]
-        .filter((way) => way.length > 1)
+        .filter((way) => way.length > 1 && way[0]!.way !== undefined)
         .map((way) => way.map(({ latitude, longitude }) => [longitude, latitude])),
     },
   };

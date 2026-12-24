@@ -8,6 +8,21 @@ export interface NewRecord {
   file?: Blob;
 }
 
+/**
+ * For an app whose records are single things of the person, such as photos. They lie in the zone that
+ * everyone has, `Snapshot.home`, where any other app finds them too. Without it, an app has zones of
+ * its own.
+ */
+export interface PersonalRecords {
+  /** The record types that the app shows. What else lies in the zone stays out of the snapshot. */
+  types: readonly string[];
+  /**
+   * The header of zones of another app, such as `tupa.trip`. The snapshot has them too, to read only:
+   * photos of a trip stand under its name.
+   */
+  beside?: string;
+}
+
 /** `blocked` means the server refused an edit. The edit stays on the device. */
 export type SyncState = 'synced' | 'syncing' | 'offline' | 'blocked' | 'signed-out' | 'demo';
 
@@ -19,6 +34,8 @@ export interface Snapshot {
    * belongs to this person. One that they left or were removed from is gone, with its records.
    */
   zones: Readonly<JoinedZones>;
+  /** The zone that this person has from the start. Only in a store with `PersonalRecords`. */
+  home?: string;
   pending: number;
   sync: SyncState;
   /** False until the first read from the device has finished. */
@@ -52,6 +69,10 @@ export interface RecordStore {
   write(zoneId: string, writes: readonly Write[]): Promise<string[]>;
   /** The file that a record of this zone names in `assetId`. Nothing when it cannot be reached. */
   file(zoneId: string, assetId: string): Promise<Blob | undefined>;
+  /** The small copy of a photo. Nothing when there is none yet, or when it cannot be reached. */
+  thumbnail(zoneId: string, assetId: string): Promise<Blob | undefined>;
+  /** Keeps a small copy that this device has made, for this one and all others. */
+  keepThumbnail(zoneId: string, assetId: string, file: Blob): Promise<void>;
   sync(): Promise<void>;
   close(): Promise<void>;
 }

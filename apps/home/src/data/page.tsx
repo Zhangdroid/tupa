@@ -31,16 +31,16 @@ import { Wall } from '@tupa/scenes/wall';
 import { emptyBin, moveToBin, takeOut } from './bin';
 import { Detail } from './detail';
 import { fillThumbnails } from './files';
-import type { FileType } from './formats';
 import { contentsOf, describeType, keepKinds, kindsIn, thingsIn, type Kind } from './kinds';
 import { appScopes, openKinds, openThings, readersOf, type Reader } from './readers';
 import { Thumb } from './thumb';
 import { type List, type Overview, useList, useOverview, useSteady } from './use-data';
 import { useWords, type Words } from './words';
-import { useUploads } from '../uploads';
-import { UploadPanel } from '../uploads/panel';
-import { pickFiles } from '../uploads/pick';
-import { isFile, refile } from '../uploads/refile';
+import { useUploads } from '@tupa/app-web/uploads';
+import type { FileType } from '@tupa/app-web/uploads/formats';
+import { UploadPanel } from '@tupa/app-web/uploads/panel';
+import { pickFiles } from '@tupa/app-web/uploads/pick';
+import { isFile, refile } from '@tupa/app-web/uploads/refile';
 
 export type Who = 'all' | 'people' | 'apps';
 export interface Filter {
@@ -181,7 +181,8 @@ export const DataPage = ({
         {!filter.bin && <Ground />}
       </section>
       <UploadPanel
-        words={words}
+        text={words.text}
+        bytes={words.bytes}
         {...(filter.bin ? {} : { onBin: () => onFilter({ bin: true }) })}
       />
       {overview && filter.bin ? (

@@ -1,6 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vite-plus/test';
-import { TYPE, parse, type MessageFormatElement } from '@formatjs/icu-messageformat-parser';
+import {
+  TYPE,
+  parse,
+  type MessageFormatElement,
+  type PluralElement,
+} from '@formatjs/icu-messageformat-parser';
 import { languages, matchLanguage } from '@tupa/account/languages';
 
 const root = new URL('../../../../', import.meta.url);
@@ -27,19 +32,32 @@ const variables = (elements: MessageFormatElement[]): string[] =>
       return [el.value, ...Object.values(el.options).flatMap((option) => variables(option.value))];
     return [el.value];
   });
-const shape = (folder: string, language: string) =>
+/** A number that no form writes only chooses between them, and not every language needs to choose. */
+const isWritten = ({ options }: PluralElement) =>
+  Object.values(options).some(({ value }) => value.some(({ type }) => type === TYPE.pound));
+const optional = (elements: MessageFormatElement[]) =>
+  elements.flatMap((el) => (el.type === TYPE.plural && !isWritten(el) ? [el.value] : []));
+
+const messages = (folder: string, language: string) =>
+  flatten(JSON.parse(readFileSync(new URL(`${folder}/${language}.json`, root), 'utf8')) as Tree);
+/** The variables of every message. `free` are those of the English one that may be left out. */
+const shape = (folder: string, language: string, free: Map<string, string[]>) =>
   Object.fromEntries(
-    flatten(
-      JSON.parse(readFileSync(new URL(`${folder}/${language}.json`, root), 'utf8')) as Tree,
-    ).map(([key, text]) => [
+    messages(folder, language).map(([key, text]) => [
       key,
-      [...new Set(variables(parse(text)))].sort((a, b) => (a < b ? -1 : 1)),
+      [...new Set([...variables(parse(text)), ...(free.get(key) ?? [])])].sort((a, b) =>
+        a < b ? -1 : 1,
+      ),
     ]),
   );
 
 it.each(folders)('%s has the same messages and variables in every language', (folder) => {
-  const reference = shape(folder, 'en');
-  for (const language of languages) expect(shape(folder, language), language).toEqual(reference);
+  const free = new Map(
+    messages(folder, 'en').map(([key, text]) => [key, optional(parse(text))] as const),
+  );
+  const reference = shape(folder, 'en', free);
+  for (const language of languages)
+    expect(shape(folder, language, free), language).toEqual(reference);
 });
 
 it('matches browser languages', () => {

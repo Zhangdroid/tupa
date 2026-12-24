@@ -1,0 +1,39 @@
+appId: one.tupa.photos
+name: Keep the best ones apart
+---
+- launchApp:
+    clearState: true
+    label: Open Photos with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: The long way back to the hotel
+    label: Open a photo
+- tapOn:
+    text: Favorite
+    label: Press the star. It fills
+- tapOn:
+    text: Close
+    label: Go back
+- tapOn:
+    text: Favorites
+    label: Show only the favorites
+- assertVisible:
+    text: The long way back to the hotel
+    label: The photo is among them
+- assertNotVisible:
+    text: Coffee with Mia
+- tapOn:
+    text: The long way back to the hotel
+    label: Open it again
+- tapOn:
+    text: Favorite
+    label: Take the star away
+- tapOn:
+    text: Close
+    label: Go back
+- assertNotVisible:
+    text: The long way back to the hotel
+    label: It is no longer among them
+- tapOn:
+    text: All
+    label: Show all photos again

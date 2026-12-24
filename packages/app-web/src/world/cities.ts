@@ -1,4 +1,5 @@
 import address from './cities.txt?url&no-inline';
+import { distance } from './distance';
 
 /** A place to travel to. Every part but the name may be missing when a person wrote it. */
 export interface Place {
@@ -163,7 +164,21 @@ export class Cities {
     }
     return best && this.place(best, locale);
   }
+
+  /**
+   * What people would call the city of a point. The list also holds the districts of large cities, and
+   * someone who was in Mitte says Berlin.
+   */
+  around(latitude: number, longitude: number, locale: string): Place | undefined {
+    const from = { latitude, longitude };
+    const known = this.cities.slice(0, famous).find((city) => distance(from, city) < reach);
+    return known ? this.place(known, locale) : this.nearest(latitude, longitude, locale);
+  }
 }
+/** This many of the largest cities have over a million people. */
+const famous = 500;
+/** How far such a city goes from its middle, in kilometers. */
+const reach = 10;
 
 const regionNames = new Map<string, Intl.DisplayNames>();
 export function countryName(code: string, locale: string) {

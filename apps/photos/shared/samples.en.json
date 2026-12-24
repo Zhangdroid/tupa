@@ -1,0 +1,233 @@
+[
+  {
+    "file": "garden",
+    "title": "Before anyone else was up",
+    "day": 0,
+    "time": "07:40",
+    "offset": "+09:00",
+    "lat": 35.0142,
+    "lng": 135.7482,
+    "size": [1200, 800]
+  },
+  {
+    "file": "pine",
+    "day": 0,
+    "time": "07:52",
+    "offset": "+09:00",
+    "lat": 35.014,
+    "lng": 135.749,
+    "size": [800, 1200]
+  },
+  {
+    "file": "wall-path",
+    "title": "The long way back to the hotel",
+    "day": -1,
+    "time": "16:10",
+    "offset": "+09:00",
+    "lat": 35.019,
+    "lng": 135.794,
+    "size": [1200, 800]
+  },
+  {
+    "file": "stones",
+    "title": "Mia found the turtle",
+    "day": -1,
+    "time": "16:25",
+    "offset": "+09:00",
+    "lat": 35.0195,
+    "lng": 135.7945,
+    "size": [900, 1200]
+  },
+  {
+    "file": "cafe",
+    "title": "Coffee with Mia",
+    "day": -9,
+    "time": "10:30",
+    "offset": "+01:00",
+    "lat": 52.531,
+    "lng": 13.402,
+    "size": [1200, 800]
+  },
+  {
+    "file": "church",
+    "title": "First snow, and nobody had walked on it yet",
+    "day": -14,
+    "time": "18:40",
+    "offset": "+01:00",
+    "lat": 48.4119,
+    "lng": 9.785,
+    "size": [900, 1200],
+    "favorite": true
+  },
+  {
+    "file": "station",
+    "title": "Just made it",
+    "day": -20,
+    "time": "08:05",
+    "offset": "+01:00",
+    "lat": 53.5527,
+    "lng": 10.0066,
+    "size": [1200, 675]
+  },
+  {
+    "file": "metro",
+    "day": -21,
+    "time": "23:12",
+    "offset": "+01:00",
+    "lat": 52.4009,
+    "lng": 4.9345,
+    "size": [1200, 800]
+  },
+  {
+    "file": "pond",
+    "title": "The bench we always take",
+    "day": -34,
+    "time": "15:00",
+    "offset": "+01:00",
+    "lat": 48.8045,
+    "lng": 9.1705,
+    "size": [1200, 800]
+  },
+  {
+    "file": "waterfall",
+    "title": "The one that was not on the map",
+    "day": -73,
+    "time": "14:20",
+    "offset": "+00:00",
+    "lat": 63.6156,
+    "lng": -19.9886,
+    "size": [800, 1200],
+    "favorite": true
+  },
+  {
+    "file": "white-hill",
+    "title": "Out of the van for five minutes",
+    "day": -74,
+    "time": "12:05",
+    "offset": "+00:00",
+    "lat": 64.023,
+    "lng": -16.975,
+    "size": [1200, 675]
+  },
+  {
+    "file": "snow-road",
+    "title": "No road, no cars",
+    "day": -75,
+    "time": "11:20",
+    "offset": "+00:00",
+    "lat": 64.256,
+    "lng": -21.13,
+    "size": [1200, 800]
+  },
+  {
+    "file": "snow-trees",
+    "day": -75,
+    "time": "11:31",
+    "offset": "+00:00",
+    "lat": 64.257,
+    "lng": -21.129,
+    "size": [800, 1200]
+  },
+  {
+    "file": "sunset",
+    "title": "Last swim of the summer",
+    "day": -110,
+    "time": "19:10",
+    "offset": "+02:00",
+    "lat": -25.75,
+    "lng": 27.88,
+    "size": [1200, 675]
+  },
+  {
+    "file": "roses",
+    "title": "Grandma’s roses",
+    "day": -170,
+    "time": "17:30",
+    "offset": "+02:00",
+    "size": [1200, 800]
+  },
+  {
+    "file": "meadow",
+    "day": -190,
+    "time": "20:45",
+    "offset": "+02:00",
+    "lat": 48.7,
+    "lng": 9.0,
+    "size": [1200, 675]
+  },
+  {
+    "file": "balcony",
+    "title": "Breakfast up in the trees",
+    "day": -230,
+    "time": "07:30",
+    "offset": "+02:00",
+    "lat": -34.05,
+    "lng": 23.37,
+    "size": [1200, 900]
+  },
+  {
+    "file": "bay",
+    "title": "Too cold to go in. We went in.",
+    "day": -260,
+    "time": "18:20",
+    "offset": "+02:00",
+    "lat": -34.1361,
+    "lng": 18.432,
+    "size": [1200, 675]
+  },
+  {
+    "file": "tower",
+    "title": "Not that tower",
+    "size": [800, 1200]
+  },
+  {
+    "file": "venice",
+    "title": "Up before the gondolas",
+    "day": -365,
+    "time": "07:10",
+    "offset": "+01:00",
+    "lat": 45.4332,
+    "lng": 12.3407,
+    "size": [1200, 800],
+    "favorite": true
+  },
+  {
+    "file": "canal",
+    "day": -365,
+    "time": "07:25",
+    "offset": "+01:00",
+    "lat": 45.4335,
+    "lng": 12.3412,
+    "size": [800, 1200]
+  },
+  {
+    "file": "square",
+    "title": "The whole square to ourselves",
+    "day": -365,
+    "time": "06:55",
+    "offset": "+01:00",
+    "lat": 45.4339,
+    "lng": 12.34,
+    "size": [1200, 675]
+  },
+  {
+    "file": "market",
+    "title": "Rain outside, pie inside",
+    "day": -420,
+    "time": "13:15",
+    "offset": "+00:00",
+    "lat": 51.5128,
+    "lng": -0.0835,
+    "size": [900, 1200]
+  },
+  {
+    "file": "park",
+    "title": "Pines in the afternoon",
+    "day": -500,
+    "time": "16:40",
+    "offset": "+02:00",
+    "lat": 41.9142,
+    "lng": 12.4923,
+    "size": [1200, 800]
+  }
+]

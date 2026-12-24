@@ -18,6 +18,8 @@ interface Claim {
 }
 interface Photos {
   claim: (claim: Claim) => () => void;
+  /** Darkens the page for a photo that lies on it. */
+  darken: () => () => void;
   /** Photos that could not be shown, for example without a connection. */
   missing: ReadonlySet<string>;
 }
@@ -116,6 +118,11 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
   const [missing, setMissing] = useState<ReadonlySet<string>>(new Set());
   const [from, setFrom] = useState(0);
   const [still, setStill] = useState(false);
+  const [dark, setDark] = useState(0);
+  const darken = useCallback(() => {
+    setDark((n) => n + 1);
+    return () => setDark((n) => n - 1);
+  }, []);
   const claim = useCallback((next: Claim) => {
     setClaims((all) => [...all, next]);
     return () => setClaims((all) => all.filter((item) => item !== next));
@@ -172,7 +179,7 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
     };
   }, [covered, claims]);
 
-  const value = useMemo<Photos>(() => ({ claim, missing }), [claim, missing]);
+  const value = useMemo<Photos>(() => ({ claim, darken, missing }), [claim, darken, missing]);
   // A photo that is ready shows in the first frame. While another one loads, the last one stays.
   const current = wanted && (loaded.get(keyOf(wanted)) ?? shown);
   const stage = useMemo(
@@ -180,9 +187,9 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
       photo: current?.picture ?? null,
       // It is there before the photo, so that a slow photo never shows without it.
       shade: covered ? { from, strength: current?.strength ?? 0.75, still } : undefined,
-      night: covered,
+      night: covered || dark > 0,
     }),
-    [current, from, still, covered],
+    [current, from, still, covered, dark],
   );
   return (
     <Context value={value}>
@@ -207,6 +214,12 @@ export function usePhotoPage(photo: AnyPhoto | undefined) {
     [claim, id],
   );
   return Boolean(photo && !missing.has(photo.id));
+}
+
+/** Makes the page dark for as long as it shows a photo as a whole, with nothing else beside it. */
+export function useDarkRoom() {
+  const { darken } = use(Context)!;
+  useLayoutEffect(() => darken(), [darken]);
 }
 
 export { PhotoChoice } from './choice';

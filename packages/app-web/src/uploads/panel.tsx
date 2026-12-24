@@ -1,9 +1,8 @@
 import { Button, Card, Grow, toast, Words as Emphasis } from '@tupa/controls';
 import { useEffect, useRef, useState } from 'react';
-import type { Words } from '../data/words';
 import { useUploads } from '.';
-import { droppedFiles } from './pick';
-import type { Uploads } from './queue';
+import { droppedFiles, type Picked } from './pick';
+import type { Reason, Uploads } from './queue';
 
 const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files');
 
@@ -47,13 +46,52 @@ function useDrop(onDrop: (data: DataTransfer) => void) {
   return isOver;
 }
 
+/** What it says. An app takes the shared words from `useUploadWords`. */
+export interface UploadTexts {
+  /** Between two sentences. There is none in Chinese and Japanese. */
+  gap: string;
+  letGo: string;
+  adding: (at: number, all: number) => string;
+  left: (size: string) => string;
+  mayClose: string;
+  stayOpen: string;
+  waitsOffline: (count: number) => string;
+  waitsHint: string;
+  isFull: string;
+  fullHint: (count: number) => string;
+  binToo: string;
+  signedOut: string;
+  addedToast: (added: number, known: number) => string;
+  notAdded: (count: number) => string;
+  notMoved: string;
+  reason: Record<Reason, (size: string) => string>;
+  bin: string;
+  retry: string;
+  skip: string;
+}
+interface Parts {
+  text: UploadTexts;
+  /** A size such as 3 MB. */
+  bytes: (count: number) => string;
+}
+
 /** How far the files are, and what became of those that did not make it. */
-export const UploadPanel = ({ words, onBin }: { words: Words; onBin?: () => void }) => {
-  const { text } = words;
+export const UploadPanel = ({
+  text,
+  bytes,
+  onBin,
+  onDrop,
+}: Parts & {
+  onBin?: () => void;
+  /** Takes the files instead of the queue, for an app that does not take all of them. */
+  onDrop?: (files: Picked[]) => void;
+}) => {
   const { queue, uploads } = useUploads();
   const isOver = useDrop((data) => {
     void droppedFiles(data).then((files) => {
-      if (files.length) void queue?.add(files);
+      if (!files.length) return;
+      if (onDrop) onDrop(files);
+      else void queue?.add(files);
     });
   });
   const { waiting, added, known, fresh, failures } = uploads;
@@ -66,21 +104,21 @@ export const UploadPanel = ({ words, onBin }: { words: Words; onBin?: () => void
     wasBusy.current = waiting > 0;
   }, [added, fresh, known, queue, text, waiting]);
   return (
-    <div className="thd-panel">
+    <div className="a-adding-place">
       <Grow>
         {(isOver || waiting > 0 || failures.length > 0) && (
-          <Card as="section" className="thd-adding thd-arrive">
+          <Card as="section" className="a-adding">
             {isOver ? (
               <h2 className="t-heading">{text.letGo}</h2>
             ) : (
               waiting > 0 && (
                 <div role="status">
-                  <Under uploads={uploads} words={words} />
+                  <Under uploads={uploads} text={text} bytes={bytes} />
                 </div>
               )
             )}
             {uploads.stopped === 'full' && (
-              <div className="thd-actions">
+              <div className="a-adding-actions">
                 {onBin && <Button onClick={onBin}>{text.bin}</Button>}
                 <Button onClick={queue?.resume}>{text.retry}</Button>
               </div>
@@ -94,11 +132,11 @@ export const UploadPanel = ({ words, onBin }: { words: Words; onBin?: () => void
                   {failures.map(({ id, name, reason }) => (
                     <li key={id}>
                       {name}
-                      <small>{text.reason[reason](words.bytes(uploads.limit))}</small>
+                      <small>{text.reason[reason](bytes(uploads.limit))}</small>
                     </li>
                   ))}
                 </ul>
-                <div className="thd-actions">
+                <div className="a-adding-actions">
                   {failures.some(({ reason }) => reason === 'refused') && (
                     <Button onClick={queue?.retry}>{text.retry}</Button>
                   )}
@@ -113,7 +151,8 @@ export const UploadPanel = ({ words, onBin }: { words: Words; onBin?: () => void
   );
 };
 
-const Under = ({ uploads, words: { text, bytes, gap } }: { uploads: Uploads; words: Words }) => {
+const Under = ({ uploads, text, bytes }: Parts & { uploads: Uploads }) => {
+  const { gap } = text;
   const { waiting, added, known, stopped, fragile } = uploads;
   const keep = fragile ? text.stayOpen : text.mayClose;
   const [title, hint] =

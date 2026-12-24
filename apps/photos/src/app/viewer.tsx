@@ -1,0 +1,334 @@
+import { useNavigate, useRouter } from '@tanstack/react-router';
+import { stepBack } from '@tupa/app-web/app/back';
+import { useSheets } from '@tupa/app-web/form';
+import { useTranslations } from '@tupa/app-web/i18n';
+import { Empty } from '@tupa/app-web/parts';
+import { useDarkRoom } from '@tupa/app-web/photo';
+import { originalOf, useOriginal, useSmall } from '@tupa/app-web/photo/small';
+import { useRecords } from '@tupa/app-web/records';
+import { calm, Icon, IconButton, toast } from '@tupa/controls';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { removePhoto, setFavorite } from '../core/actions';
+import { tripOf } from '../core/chapters';
+import type { Photo } from '../core/model';
+import { EditSheet } from './edit-sheet';
+import { useLibrary } from './library';
+import { useOrder } from './order';
+import { useGestures } from './gestures';
+import type { Look } from './home';
+import { useWords } from './words';
+
+const quick = { duration: 340, easing: 'cubic-bezier(0.22, 0.9, 0.3, 1)' };
+const tileOf = (id: string) => document.querySelector<HTMLElement>(`[data-tile="${id}"]`);
+
+/** One photo as a whole, in the dark. It comes from its place on the wall and goes back there. */
+export function Viewer({ id, look }: { id: string; look: Look }) {
+  const t = useTranslations('photo');
+  const { photos } = useLibrary();
+  const { order, reveal } = useOrder();
+  const navigate = useNavigate();
+  const router = useRouter();
+  const room = useRef<HTMLDivElement>(null);
+  const known = photos.find((one) => one.id === id);
+  // Someone may open a link to a photo that the present choice leaves out.
+  const list = order.some((one) => one.id === id) ? order : known ? [known] : [];
+  const at = list.findIndex((one) => one.id === id);
+  useDarkRoom();
+
+  const goHome = useCallback(() => {
+    const isBack = (href: string) => {
+      const { pathname } = new URL(href, location.origin);
+      return /\/(places\/?)?$/.test(pathname);
+    };
+    if (stepBack(router, isBack)) return;
+    void navigate({ to: '/', search: look, resetScroll: false, viewTransition: false });
+  }, [router, navigate, look]);
+
+  const leaving = useRef(false);
+  const close = useCallback(async () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    reveal(id);
+    // The wall needs a moment to put the photo there again.
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const shown = room.current?.querySelector<HTMLElement>('[data-now] .ph-frame');
+    const tile = tileOf(id);
+    if (room.current && !calm()) {
+      room.current.dataset.leaving = '';
+      if (shown && tile) await fly(shown, tile, 'back');
+      else await new Promise((done) => setTimeout(done, 200));
+    }
+    goHome();
+  }, [id, reveal, goHome]);
+
+  const go = useCallback(
+    (step: number) => {
+      const next = list[at + step];
+      if (!next) return;
+      void navigate({
+        to: '/$photoId',
+        params: { photoId: next.id },
+        search: look,
+        ...{ replace: true, resetScroll: false, viewTransition: false },
+      });
+    },
+    [list, at, navigate, look],
+  );
+
+  // It starts where it hung on the wall.
+  useLayoutEffect(() => {
+    const shown = room.current?.querySelector<HTMLElement>('[data-now] .ph-frame');
+    const tile = tileOf(id);
+    if (shown && tile && !calm()) void fly(shown, tile, 'here');
+    // Only when it opens. The next photo comes from the side.
+  }, []);
+  useEffect(() => {
+    // Someone who can't see the wall below would still scroll it.
+    const { style } = document.documentElement;
+    const before = style.overflow;
+    style.overflow = 'hidden';
+    room.current?.focus({ preventScroll: true });
+    return () => void (style.overflow = before);
+  }, []);
+
+  const { bind, track } = useGestures({
+    id,
+    hasPrevious: at > 0,
+    hasNext: at < list.length - 1,
+    onStep: go,
+    onClose: () => void close(),
+  });
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (document.querySelector('dialog[open]') || event.metaKey || event.ctrlKey) return;
+      if (event.key === 'Escape') void close();
+      else if (event.key === 'ArrowLeft') track.step(-1);
+      else if (event.key === 'ArrowRight') track.step(1);
+      else return;
+      event.preventDefault();
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [close, track]);
+
+  if (!known)
+    return (
+      <div ref={room} className="ph-room" tabIndex={-1}>
+        <div className="ph-gone">
+          <Empty title={t('gone')} body={t('goneBody')} action={t('all')} onAction={goHome} />
+        </div>
+      </div>
+    );
+  return (
+    <div ref={room} className="ph-room" tabIndex={-1} role="group" aria-label={t('photo')}>
+      <Bar
+        photo={known}
+        onClose={() => void close()}
+        onRemoved={() => (at < list.length - 1 ? go(1) : at > 0 ? go(-1) : goHome())}
+      />
+      <div className="ph-stage" {...bind}>
+        <div className="ph-track" ref={track.ref}>
+          {list.slice(Math.max(0, at - 1), at + 2).map((photo) => (
+            <Slide key={photo.id} photo={photo} offset={list.indexOf(photo) - at} />
+          ))}
+        </div>
+      </div>
+      {at > 0 && (
+        <IconButton
+          className="ph-previous"
+          variant="ghost"
+          icon="left"
+          label={t('previous')}
+          onClick={() => track.step(-1)}
+        />
+      )}
+      {at < list.length - 1 && (
+        <IconButton
+          className="ph-next"
+          variant="ghost"
+          icon="right"
+          label={t('next')}
+          onClick={() => track.step(1)}
+        />
+      )}
+      <Facts photo={known} />
+    </div>
+  );
+}
+
+/** Moves a photo between its place on the wall and its place in the room. */
+function fly(shown: HTMLElement, tile: HTMLElement, way: 'here' | 'back') {
+  const [a, b] = [tile.getBoundingClientRect(), shown.getBoundingClientRect()];
+  if (!a.width || !b.width) return Promise.resolve();
+  // The tile may show a part only, so the photo covers it as it would there.
+  const scale = Math.max(a.width / b.width, a.height / b.height);
+  const [cutX, cutY] = [(b.width - a.width / scale) / 2, (b.height - a.height / scale) / 2];
+  const x = a.left + a.width / 2 - (b.left + b.width / 2);
+  const y = a.top + a.height / 2 - (b.top + b.height / 2);
+  const now = getComputedStyle(shown);
+  const wall = {
+    transform: `translate(${x}px, ${y}px) scale(${scale})`,
+    clipPath: `inset(${cutY}px ${cutX}px round 6px)`,
+  };
+  const here = { transform: 'none', clipPath: 'inset(0px 0px round 0px)' };
+  const from = way === 'here' ? wall : { ...here, transform: now.transform };
+  tile.style.visibility = 'hidden';
+  const move = shown.animate([from, way === 'here' ? here : wall], { ...quick, fill: 'both' });
+  return move.finished
+    .catch(() => {})
+    .then(() => {
+      tile.style.visibility = '';
+      if (way === 'here') move.cancel();
+    });
+}
+
+function Slide({ photo, offset }: { photo: Photo; offset: number }) {
+  const t = useTranslations('photo');
+  const words = useWords();
+  const small = useSmall(photo);
+  const large = useOriginal(photo);
+  const [isSharp, setSharp] = useState(false);
+  const ratio = photo.ratio ?? small?.ratio ?? 1.5;
+  const isNow = offset === 0;
+  const film = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (!isNow) film.current?.pause();
+  }, [isNow]);
+  return (
+    <div
+      className="ph-slide"
+      style={{ left: `${offset * 100}%`, '--ratio': ratio } as React.CSSProperties}
+      data-now={isNow || undefined}
+      aria-hidden={!isNow}
+    >
+      <div className="ph-frame">
+        {small && <img src={small.url} alt="" draggable={false} />}
+        {large && photo.isFilm && (
+          <video
+            ref={film}
+            src={large}
+            controls={isNow}
+            playsInline
+            aria-label={words.name(photo)}
+          />
+        )}
+        {large && !photo.isFilm && (
+          <img
+            src={large}
+            alt={isNow ? words.name(photo) : ''}
+            draggable={false}
+            className="ph-sharp"
+            data-ready={isSharp || undefined}
+            onLoad={() => setSharp(true)}
+          />
+        )}
+        {large === null && !small && (
+          <p>
+            <Icon name={photo.isFilm ? 'film' : 'photo'} />
+            {t('away')}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Bar({
+  photo,
+  onClose,
+  onRemoved,
+}: {
+  photo: Photo;
+  onClose: () => void;
+  onRemoved: () => void;
+}) {
+  const t = useTranslations();
+  const store = useRecords();
+  const show = useSheets();
+  const failed = () => toast(t('common.saveFailed'));
+  const save = async () => {
+    const file = await originalOf(store, photo);
+    if (!file) return toast(t('photo.away'));
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    const ending = file.type.split('/').at(-1)?.replace('jpeg', 'jpg').replace('quicktime', 'mov');
+    const name = photo.caption.replace(/[\\/:*?"<>|]+/g, ' ').trim() || photo.day;
+    link.download = ending ? `${name}.${ending}` : name;
+    link.click();
+    // Safari reads the file after the click.
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  };
+  const remove = async () => {
+    onRemoved();
+    const undo = await removePhoto(store, photo);
+    toast(t('common.deleted'), { onUndo: () => void undo().catch(failed) });
+  };
+  return (
+    <div className="ph-bar">
+      <IconButton variant="ghost" icon="close" label={t('common.close')} onClick={onClose} />
+      <i />
+      <IconButton
+        variant="ghost"
+        icon="star"
+        label={t('photo.favorite')}
+        aria-pressed={photo.favorite}
+        className="ph-star"
+        onClick={() => void setFavorite(store, photo, !photo.favorite).catch(failed)}
+      />
+      <IconButton
+        variant="ghost"
+        icon="edit"
+        label={t('photo.edit')}
+        onClick={() => show((sheet) => <EditSheet {...sheet} photo={photo} />)}
+      />
+      <IconButton
+        variant="ghost"
+        icon="download"
+        label={t('photo.save')}
+        onClick={() => void save()}
+      />
+      <IconButton
+        variant="ghost"
+        icon="trash"
+        label={t('photo.delete')}
+        onClick={() => void remove().catch(failed)}
+      />
+    </div>
+  );
+}
+
+/** When, where and on which trip. All of it is there without a tap. */
+function Facts({ photo }: { photo: Photo }) {
+  const t = useTranslations('photo');
+  const words = useWords();
+  const { trips, placeOf } = useLibrary();
+  const trip = useMemo(() => tripOf(photo, trips), [photo, trips]);
+  const day = words.day(photo.day);
+  const facts = [
+    photo.takenAt
+      ? [day, photo.time && words.time(photo.time)].filter(Boolean).join(', ')
+      : t('added', { day: words.date(photo.day) }),
+    placeOf(photo),
+  ].filter(Boolean);
+  return (
+    <div key={photo.id} className="ph-facts" aria-live="polite">
+      <h1 key={photo.caption} className={photo.caption ? 't-heading' : 'a-unseen'}>
+        {words.name(photo)}
+      </h1>
+      <p key={`${facts.join()}${trip?.title}`}>
+        {facts.map((fact, at) => (
+          <span key={at}>
+            {at > 0 && ' · '}
+            {fact}
+          </span>
+        ))}
+        {trip && (
+          <span data-own>
+            <i> · </i>
+            {trip.title}
+          </span>
+        )}
+      </p>
+    </div>
+  );
+}

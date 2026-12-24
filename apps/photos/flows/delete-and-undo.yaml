@@ -1,0 +1,24 @@
+appId: one.tupa.photos
+name: Delete a photo by mistake and bring it back
+---
+- launchApp:
+    clearState: true
+    label: Open Photos with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Coffee with Mia
+    label: Open a photo
+- tapOn:
+    text: Delete
+    label: Delete it. The next one takes its place
+- assertVisible:
+    text: Deleted
+    label: It says so, and offers the way back
+- assertNotVisible:
+    text: Coffee with Mia
+- tapOn:
+    text: Undo
+    label: It was a mistake
+- assertVisible:
+    text: Coffee with Mia
+    label: The photo is there again
