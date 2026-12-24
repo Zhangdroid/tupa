@@ -104,6 +104,7 @@
     "map": "Mapa del viaje",
     "allDays": "Todos",
     "unplaced": "{count, plural, one {# plan aún no está en el mapa} other {# planes aún no están en el mapa}}",
+    "unplacedIdeas": "{count, plural, one {# idea aún no está en el mapa} other {# ideas aún no están en el mapa}}",
     "unplacedBody": "Elige un lugar y aparecerá aquí.",
     "timeLeft": "Quedan {duration}",
     "startsIn": "En {duration}",

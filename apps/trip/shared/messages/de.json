@@ -104,6 +104,7 @@
     "map": "Karte der Reise",
     "allDays": "Alle",
     "unplaced": "{count, plural, one {# Plan ist noch nicht auf der Karte} other {# Pläne sind noch nicht auf der Karte}}",
+    "unplacedIdeas": "{count, plural, one {# Idee ist noch nicht auf der Karte} other {# Ideen sind noch nicht auf der Karte}}",
     "unplacedBody": "Wähle einen Ort, dann erscheint er hier.",
     "timeLeft": "Noch {duration}",
     "startsIn": "In {duration}",

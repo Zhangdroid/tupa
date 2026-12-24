@@ -20,7 +20,7 @@ import { type Group, group, inView, nearby } from './group';
 export interface MapPlace extends Point {
   id: string;
   label: string;
-  /** Places with the same one are on one way, such as those of a day. */
+  /** Places with the same one are on one way, such as those of a day. Without it there is no way. */
   way?: string;
   /** What stands in its sign. */
   sign: ReactNode;
@@ -295,7 +295,7 @@ export function TupaMap(props: TupaMapProps) {
 
 /** The way through each day. Lines from one day to the next would only cross them. */
 function waysOf({ places, quiet }: TupaMapProps) {
-  const near = nearby(places.filter(({ id }) => !quiet?.has(id)));
+  const near = nearby(places.filter(({ id, way }) => way && !quiet?.has(id)));
   return {
     type: 'Feature' as const,
     properties: {},

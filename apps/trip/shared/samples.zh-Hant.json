@@ -254,16 +254,28 @@
       {
         "kind": "activity",
         "name": "走走哲學之道",
-        "notes": "從銀閣寺往南走"
+        "notes": "從銀閣寺往南走",
+        "location": {
+          "lat": 35.0265,
+          "lng": 135.7954
+        }
       },
       {
         "kind": "meal",
-        "name": "一保堂喝茶"
+        "name": "一保堂喝茶",
+        "location": {
+          "lat": 35.0171,
+          "lng": 135.7677
+        }
       },
       {
         "kind": "activity",
         "name": "貴船神社",
-        "notes": "點燈以後最好看"
+        "notes": "點燈以後最好看",
+        "location": {
+          "lat": 35.1217,
+          "lng": 135.7628
+        }
       },
       {
         "kind": "activity",
@@ -582,12 +594,20 @@
       {
         "kind": "activity",
         "name": "羅卡角看日落",
-        "notes": "歐洲大陸的最西端"
+        "notes": "歐洲大陸的最西端",
+        "location": {
+          "lat": 38.7804,
+          "lng": -9.4989
+        }
       },
       {
         "kind": "meal",
         "name": "貝倫蛋撻",
-        "notes": "趁熱，撒點肉桂"
+        "notes": "趁熱，撒點肉桂",
+        "location": {
+          "lat": 38.6975,
+          "lng": -9.2032
+        }
       },
       {
         "kind": "activity",
@@ -595,7 +615,11 @@
       },
       {
         "kind": "activity",
-        "name": "星期天逛 LX Factory"
+        "name": "星期天逛 LX Factory",
+        "location": {
+          "lat": 38.7031,
+          "lng": -9.1786
+        }
       }
     ],
     "tasks": [
@@ -686,7 +710,11 @@
       {
         "kind": "activity",
         "name": "馬若雷勒花園",
-        "notes": "提前在網上訂票"
+        "notes": "提前在網上訂票",
+        "location": {
+          "lat": 31.6417,
+          "lng": -8.0033
+        }
       },
       {
         "kind": "stay",
@@ -694,7 +722,11 @@
       },
       {
         "kind": "meal",
-        "name": "德吉瑪廣場吃塔吉鍋"
+        "name": "德吉瑪廣場吃塔吉鍋",
+        "location": {
+          "lat": 31.6258,
+          "lng": -7.9891
+        }
       },
       {
         "kind": "activity",
@@ -897,7 +929,11 @@
       {
         "kind": "activity",
         "name": "胡薩維克看鯨魚",
-        "notes": "下次再去"
+        "notes": "下次再去",
+        "location": {
+          "lat": 66.0449,
+          "lng": -17.3389
+        }
       }
     ],
     "tasks": [

@@ -104,6 +104,7 @@
     "map": "Map of the trip",
     "allDays": "All days",
     "unplaced": "{count, plural, one {# plan is not on the map yet} other {# plans are not on the map yet}}",
+    "unplacedIdeas": "{count, plural, one {# idea is not on the map yet} other {# ideas are not on the map yet}}",
     "unplacedBody": "Add a place and it appears here.",
     "timeLeft": "{duration} left",
     "startsIn": "In {duration}",

@@ -254,16 +254,28 @@
       {
         "kind": "activity",
         "name": "Den Philosophenweg entlanggehen",
-        "notes": "Vom Ginkaku-ji nach Süden"
+        "notes": "Vom Ginkaku-ji nach Süden",
+        "location": {
+          "lat": 35.0265,
+          "lng": 135.7954
+        }
       },
       {
         "kind": "meal",
-        "name": "Tee bei Ippodo"
+        "name": "Tee bei Ippodo",
+        "location": {
+          "lat": 35.0171,
+          "lng": 135.7677
+        }
       },
       {
         "kind": "activity",
         "name": "Kifune-Schrein",
-        "notes": "Am schönsten, wenn die Laternen leuchten"
+        "notes": "Am schönsten, wenn die Laternen leuchten",
+        "location": {
+          "lat": 35.1217,
+          "lng": 135.7628
+        }
       },
       {
         "kind": "activity",
@@ -582,12 +594,20 @@
       {
         "kind": "activity",
         "name": "Sonnenuntergang am Cabo da Roca",
-        "notes": "Der westlichste Punkt des Festlands"
+        "notes": "Der westlichste Punkt des Festlands",
+        "location": {
+          "lat": 38.7804,
+          "lng": -9.4989
+        }
       },
       {
         "kind": "meal",
         "name": "Pastéis de Belém",
-        "notes": "Warm essen, mit Zimt"
+        "notes": "Warm essen, mit Zimt",
+        "location": {
+          "lat": 38.6975,
+          "lng": -9.2032
+        }
       },
       {
         "kind": "activity",
@@ -595,7 +615,11 @@
       },
       {
         "kind": "activity",
-        "name": "LX Factory am Sonntag"
+        "name": "LX Factory am Sonntag",
+        "location": {
+          "lat": 38.7031,
+          "lng": -9.1786
+        }
       }
     ],
     "tasks": [
@@ -686,7 +710,11 @@
       {
         "kind": "activity",
         "name": "Jardin Majorelle",
-        "notes": "Vorher online buchen"
+        "notes": "Vorher online buchen",
+        "location": {
+          "lat": 31.6417,
+          "lng": -8.0033
+        }
       },
       {
         "kind": "stay",
@@ -694,7 +722,11 @@
       },
       {
         "kind": "meal",
-        "name": "Tajine auf dem Djemaa el Fna"
+        "name": "Tajine auf dem Djemaa el Fna",
+        "location": {
+          "lat": 31.6258,
+          "lng": -7.9891
+        }
       },
       {
         "kind": "activity",
@@ -897,7 +929,11 @@
       {
         "kind": "activity",
         "name": "Wale beobachten in Húsavík",
-        "notes": "Beim nächsten Mal"
+        "notes": "Beim nächsten Mal",
+        "location": {
+          "lat": 66.0449,
+          "lng": -17.3389
+        }
       }
     ],
     "tasks": [

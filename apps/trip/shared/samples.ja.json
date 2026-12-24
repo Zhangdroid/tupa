@@ -254,16 +254,28 @@
       {
         "kind": "activity",
         "name": "哲学の道を歩く",
-        "notes": "銀閣寺から南へ"
+        "notes": "銀閣寺から南へ",
+        "location": {
+          "lat": 35.0265,
+          "lng": 135.7954
+        }
       },
       {
         "kind": "meal",
-        "name": "一保堂でお茶"
+        "name": "一保堂でお茶",
+        "location": {
+          "lat": 35.0171,
+          "lng": 135.7677
+        }
       },
       {
         "kind": "activity",
         "name": "貴船神社",
-        "notes": "灯籠に火がともる頃がいちばん"
+        "notes": "灯籠に火がともる頃がいちばん",
+        "location": {
+          "lat": 35.1217,
+          "lng": 135.7628
+        }
       },
       {
         "kind": "activity",
@@ -582,12 +594,20 @@
       {
         "kind": "activity",
         "name": "ロカ岬の夕日",
-        "notes": "ヨーロッパ大陸の最西端"
+        "notes": "ヨーロッパ大陸の最西端",
+        "location": {
+          "lat": 38.7804,
+          "lng": -9.4989
+        }
       },
       {
         "kind": "meal",
         "name": "パステイス・デ・ベレン",
-        "notes": "温かいうちに、シナモンをかけて"
+        "notes": "温かいうちに、シナモンをかけて",
+        "location": {
+          "lat": 38.6975,
+          "lng": -9.2032
+        }
       },
       {
         "kind": "activity",
@@ -595,7 +615,11 @@
       },
       {
         "kind": "activity",
-        "name": "日曜日のLXファクトリー"
+        "name": "日曜日のLXファクトリー",
+        "location": {
+          "lat": 38.7031,
+          "lng": -9.1786
+        }
       }
     ],
     "tasks": [
@@ -686,7 +710,11 @@
       {
         "kind": "activity",
         "name": "マジョレル庭園",
-        "notes": "事前にオンラインで予約"
+        "notes": "事前にオンラインで予約",
+        "location": {
+          "lat": 31.6417,
+          "lng": -8.0033
+        }
       },
       {
         "kind": "stay",
@@ -694,7 +722,11 @@
       },
       {
         "kind": "meal",
-        "name": "ジャマ・エル・フナ広場でタジン"
+        "name": "ジャマ・エル・フナ広場でタジン",
+        "location": {
+          "lat": 31.6258,
+          "lng": -7.9891
+        }
       },
       {
         "kind": "activity",
@@ -897,7 +929,11 @@
       {
         "kind": "activity",
         "name": "フーサヴィークでホエールウォッチング",
-        "notes": "また今度"
+        "notes": "また今度",
+        "location": {
+          "lat": 66.0449,
+          "lng": -17.3389
+        }
       }
     ],
     "tasks": [

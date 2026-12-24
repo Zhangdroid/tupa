@@ -104,6 +104,7 @@
     "map": "旅程地圖",
     "allDays": "全部",
     "unplaced": "{count, plural, other {還有 # 項不在地圖上}}",
+    "unplacedIdeas": "{count, plural, other {還有 # 個靈感不在地圖上}}",
     "unplacedBody": "為它選一個地點，就會出現在這裡。",
     "timeLeft": "還剩 {duration}",
     "startsIn": "{duration}後",

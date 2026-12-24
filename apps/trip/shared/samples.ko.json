@@ -254,16 +254,28 @@
       {
         "kind": "activity",
         "name": "철학의 길 걷기",
-        "notes": "은각사에서 남쪽으로"
+        "notes": "은각사에서 남쪽으로",
+        "location": {
+          "lat": 35.0265,
+          "lng": 135.7954
+        }
       },
       {
         "kind": "meal",
-        "name": "잇포도에서 차 마시기"
+        "name": "잇포도에서 차 마시기",
+        "location": {
+          "lat": 35.0171,
+          "lng": 135.7677
+        }
       },
       {
         "kind": "activity",
         "name": "기후네 신사",
-        "notes": "등불이 켜진 뒤가 가장 좋아요"
+        "notes": "등불이 켜진 뒤가 가장 좋아요",
+        "location": {
+          "lat": 35.1217,
+          "lng": 135.7628
+        }
       },
       {
         "kind": "activity",
@@ -582,12 +594,20 @@
       {
         "kind": "activity",
         "name": "호카곶의 노을",
-        "notes": "유럽 대륙의 가장 서쪽 끝"
+        "notes": "유럽 대륙의 가장 서쪽 끝",
+        "location": {
+          "lat": 38.7804,
+          "lng": -9.4989
+        }
       },
       {
         "kind": "meal",
         "name": "파스테이스 드 벨렝",
-        "notes": "따뜻할 때 계핏가루를 뿌려서"
+        "notes": "따뜻할 때 계핏가루를 뿌려서",
+        "location": {
+          "lat": 38.6975,
+          "lng": -9.2032
+        }
       },
       {
         "kind": "activity",
@@ -595,7 +615,11 @@
       },
       {
         "kind": "activity",
-        "name": "일요일의 LX 팩토리"
+        "name": "일요일의 LX 팩토리",
+        "location": {
+          "lat": 38.7031,
+          "lng": -9.1786
+        }
       }
     ],
     "tasks": [
@@ -686,7 +710,11 @@
       {
         "kind": "activity",
         "name": "마조렐 정원",
-        "notes": "온라인으로 미리 예매"
+        "notes": "온라인으로 미리 예매",
+        "location": {
+          "lat": 31.6417,
+          "lng": -8.0033
+        }
       },
       {
         "kind": "stay",
@@ -694,7 +722,11 @@
       },
       {
         "kind": "meal",
-        "name": "제마 엘프나에서 타진"
+        "name": "제마 엘프나에서 타진",
+        "location": {
+          "lat": 31.6258,
+          "lng": -7.9891
+        }
       },
       {
         "kind": "activity",
@@ -897,7 +929,11 @@
       {
         "kind": "activity",
         "name": "후사비크에서 고래 보기",
-        "notes": "다음에"
+        "notes": "다음에",
+        "location": {
+          "lat": 66.0449,
+          "lng": -17.3389
+        }
       }
     ],
     "tasks": [

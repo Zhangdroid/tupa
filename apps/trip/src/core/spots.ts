@@ -1,4 +1,4 @@
-import { kindOf, type Stop, type TripView } from './model';
+import { type IdeaRecord, kindOf, type Stop, type TripView } from './model';
 
 /** Flights and trains lie between places, so they need no place of their own. */
 const between = (stop: Stop) =>
@@ -14,6 +14,12 @@ export function spotOf(stop: Stop) {
   const { place, address, latitude } = itineraryV1;
   if (latitude !== undefined || between(stop)) return undefined;
   return { id: stop.record.id, name: place ?? title, address, loose: !place };
+}
+/** The same for an idea, which may be anything, such as "Try a public bath". */
+export function spotOfIdea({ id, payload }: IdeaRecord) {
+  const { name, address, location, planV1 } = payload;
+  if (location) return undefined;
+  return { id, name: planV1?.place ?? name, address, loose: !planV1?.place };
 }
 export const unplaced = (trip: TripView) =>
   trip.days.flatMap(({ stops }) => stops).flatMap((stop) => spotOf(stop) ?? []);

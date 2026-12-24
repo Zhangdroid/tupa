@@ -9,15 +9,19 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNow } from '../app/clock';
 import { useFormats } from '../app/format';
 import { KindIcon } from '../app/kinds';
-import { mapLinks } from '../core/maps';
-import { kindOf, type Stop, type TripView } from '../core/model';
-import { unplaced } from '../core/spots';
+import { linksTo, mapLinks } from '../core/maps';
+import { type IdeaRecord, kindOf, type Stop, type TripView } from '../core/model';
+import { spotOfIdea, unplaced } from '../core/spots';
 import { today } from '../core/time';
 import { useForms } from '../forms/sheets';
 import { destinationNow } from '../trip/greeting';
 import { StopMark, useNear } from './sight';
 
 type Placed = MapPlace & { stop: Stop };
+type PlacedIdea = MapPlace & { idea: IdeaRecord };
+
+/** The choice beside the days that shows what has no day yet. */
+const IDEAS = 'ideas';
 
 /** Every plan with a position, its own or the one that was found for it, and those without one. */
 function usePlaced(trip: TripView, look = true) {
@@ -46,6 +50,27 @@ function usePlaced(trip: TripView, look = true) {
     }
     return { placed, lost, center };
   }, [trip, found, center]);
+}
+
+/** The ideas that are somewhere, and those that nobody could find. */
+function useIdeas(trip: TripView, choosing: boolean) {
+  const wanted = useMemo(() => trip.ideas.flatMap((idea) => spotOfIdea(idea) ?? []), [trip]);
+  const found = useSpots(wanted, trip.destinations);
+  return useMemo(() => {
+    const placed: PlacedIdea[] = [];
+    const lost: IdeaRecord[] = [];
+    for (const idea of trip.ideas) {
+      const { name, kind, location } = idea.payload;
+      const point = location
+        ? { latitude: location.lat, longitude: location.lng }
+        : found.get(idea.id);
+      // Among the plans of a day it has to look like something else.
+      const sign = choosing ? <KindIcon kind={kindOf(kind)} /> : <Icon name="idea" />;
+      if (point) placed.push({ ...point, id: idea.id, idea, label: name, sign });
+      else if (point === null) lost.push(idea);
+    }
+    return { placed, lost };
+  }, [trip, found, choosing]);
 }
 
 /** Where the trip goes, as a picture on its page. It opens the map to move around in. */
@@ -108,6 +133,8 @@ export function MapPage({ trip, day: asked }: { trip: TripView; day?: string | u
   const [day, setDay] = useState(
     () => asked ?? (trip.phase.kind === 'now' && trip.days.some((d) => d.day === now) ? now : ''),
   );
+  const ideas = useIdeas(trip, day === IDEAS);
+  const everything = useMemo(() => [...placed, ...ideas.placed], [placed, ideas]);
   // Someone who opens it on the way wants the next place, not the first one of the morning.
   const next =
     trip.phase.kind === 'now' && trip.next?.day === day ? trip.next.record.id : undefined;
@@ -153,14 +180,21 @@ export function MapPage({ trip, day: asked }: { trip: TripView; day?: string | u
   const ofDay = (stop: Stop) => !day || stop.day === day;
   const shown = placed.filter(({ stop }) => ofDay(stop));
   const missing = lost.filter(ofDay);
+  // An idea stays in the background until someone wants to see the ideas. One that was pressed has
+  // its card beside those of the day.
+  const thoughts = ideas.placed.filter(({ id }) => day === IDEAS || id === chosen);
   const quiet = useMemo(
-    () => new Set(day ? placed.filter(({ stop }) => stop.day !== day).map(({ id }) => id) : []),
-    [placed, day],
+    () =>
+      new Set([
+        ...(day ? placed.filter(({ stop }) => stop.day !== day) : []).map(({ id }) => id),
+        ...(day === IDEAS ? [] : ideas.placed).map(({ id }) => id),
+      ]),
+    [placed, ideas, day],
   );
   const turn = (to: string) => {
     setDay(to);
     setChosen(undefined);
-    const there = placed.filter(({ stop }) => !to || stop.day === to);
+    const there = to === IDEAS ? ideas.placed : placed.filter(({ stop }) => !to || stop.day === to);
     map.current?.show(there.length ? there : placed);
   };
   // The card of the next plan waits in sight. Places that had to be looked up come a moment later.
@@ -202,7 +236,7 @@ export function MapPage({ trip, day: asked }: { trip: TripView; day?: string | u
     >
       <TupaMap
         ref={map}
-        places={placed}
+        places={everything}
         center={center}
         quiet={quiet}
         chosen={chosen}
@@ -219,6 +253,11 @@ export function MapPage({ trip, day: asked }: { trip: TripView; day?: string | u
             <button type="button" aria-pressed={!day} onClick={() => turn('')}>
               {t('trip.allDays')}
             </button>
+            {trip.ideas.length > 0 && (
+              <button type="button" aria-pressed={day === IDEAS} onClick={() => turn(IDEAS)}>
+                {t('trip.ideas')}
+              </button>
+            )}
             {trip.days.map((item) => (
               <button
                 key={item.day}
@@ -272,6 +311,58 @@ export function MapPage({ trip, day: asked }: { trip: TripView; day?: string | u
             </a>
           </article>
         ))}
+        {thoughts.map(({ id, idea, latitude, longitude }) => {
+          const { name, address, kind, notes } = idea.payload;
+          const spot = { title: name, address, latitude, longitude };
+          return (
+            <article key={id} data-stop={id} data-chosen={id === chosen || undefined}>
+              <button
+                type="button"
+                aria-current={id === chosen || undefined}
+                onClick={() => {
+                  if (id === chosen && !trip.readOnly) return open({ kind: 'stop', trip, idea });
+                  choose(id);
+                  map.current?.show(ideas.placed.filter((one) => one.id === id));
+                }}
+              >
+                <span className="stop-mark">
+                  <KindIcon kind={kindOf(kind)} />
+                </span>
+                <span>
+                  <b>{name}</b>
+                  <small>{notes?.split('\n')[0] || t('trip.ideas')}</small>
+                </span>
+              </button>
+              <a
+                className="round"
+                href={linksTo(spot, trip.destinations[0]?.name).google}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={t('stop.directions', { title: name })}
+              >
+                <Icon name="directions" />
+              </a>
+            </article>
+          );
+        })}
+        {day === IDEAS && ideas.lost.length > 0 && (
+          <article className="map-lost">
+            <b>{t('trip.unplacedIdeas', { count: ideas.lost.length })}</b>
+            {!trip.readOnly && <small>{t('trip.unplacedBody')}</small>}
+            <span>
+              {ideas.lost.map((idea) => (
+                <button
+                  key={idea.id}
+                  type="button"
+                  disabled={trip.readOnly}
+                  onClick={() => open({ kind: 'stop', trip, idea })}
+                >
+                  {idea.payload.name}
+                </button>
+              ))}
+            </span>
+          </article>
+        )}
         {missing.length > 0 && (
           <article className="map-lost">
             <b>{t('trip.unplaced', { count: missing.length })}</b>

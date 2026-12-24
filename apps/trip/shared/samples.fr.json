@@ -254,16 +254,28 @@
       {
         "kind": "activity",
         "name": "Marcher sur le chemin de la Philosophie",
-        "notes": "Vers le sud depuis le Ginkaku-ji"
+        "notes": "Vers le sud depuis le Ginkaku-ji",
+        "location": {
+          "lat": 35.0265,
+          "lng": 135.7954
+        }
       },
       {
         "kind": "meal",
-        "name": "Un thé chez Ippodo"
+        "name": "Un thé chez Ippodo",
+        "location": {
+          "lat": 35.0171,
+          "lng": 135.7677
+        }
       },
       {
         "kind": "activity",
         "name": "Sanctuaire Kifune",
-        "notes": "Plus beau quand les lanternes s’allument"
+        "notes": "Plus beau quand les lanternes s’allument",
+        "location": {
+          "lat": 35.1217,
+          "lng": 135.7628
+        }
       },
       {
         "kind": "activity",
@@ -582,12 +594,20 @@
       {
         "kind": "activity",
         "name": "Coucher de soleil au Cabo da Roca",
-        "notes": "Le point le plus à l’ouest du continent"
+        "notes": "Le point le plus à l’ouest du continent",
+        "location": {
+          "lat": 38.7804,
+          "lng": -9.4989
+        }
       },
       {
         "kind": "meal",
         "name": "Pastéis de Belém",
-        "notes": "À manger tièdes, avec de la cannelle"
+        "notes": "À manger tièdes, avec de la cannelle",
+        "location": {
+          "lat": 38.6975,
+          "lng": -9.2032
+        }
       },
       {
         "kind": "activity",
@@ -595,7 +615,11 @@
       },
       {
         "kind": "activity",
-        "name": "LX Factory un dimanche"
+        "name": "LX Factory un dimanche",
+        "location": {
+          "lat": 38.7031,
+          "lng": -9.1786
+        }
       }
     ],
     "tasks": [
@@ -686,7 +710,11 @@
       {
         "kind": "activity",
         "name": "Jardin Majorelle",
-        "notes": "À réserver en ligne à l’avance"
+        "notes": "À réserver en ligne à l’avance",
+        "location": {
+          "lat": 31.6417,
+          "lng": -8.0033
+        }
       },
       {
         "kind": "stay",
@@ -694,7 +722,11 @@
       },
       {
         "kind": "meal",
-        "name": "Un tajine sur Jemaa el-Fna"
+        "name": "Un tajine sur Jemaa el-Fna",
+        "location": {
+          "lat": 31.6258,
+          "lng": -7.9891
+        }
       },
       {
         "kind": "activity",
@@ -897,7 +929,11 @@
       {
         "kind": "activity",
         "name": "Voir les baleines à Húsavík",
-        "notes": "La prochaine fois"
+        "notes": "La prochaine fois",
+        "location": {
+          "lat": 66.0449,
+          "lng": -17.3389
+        }
       }
     ],
     "tasks": [

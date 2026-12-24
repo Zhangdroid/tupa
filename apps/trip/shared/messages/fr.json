@@ -104,6 +104,7 @@
     "map": "Carte du voyage",
     "allDays": "Tous",
     "unplaced": "{count, plural, one {# étape n’est pas encore sur la carte} other {# étapes ne sont pas encore sur la carte}}",
+    "unplacedIdeas": "{count, plural, one {# idée n’est pas encore sur la carte} other {# idées ne sont pas encore sur la carte}}",
     "unplacedBody": "Choisissez un lieu et elle apparaît ici.",
     "timeLeft": "encore {duration}",
     "startsIn": "Dans {duration}",
