@@ -172,12 +172,16 @@ function awake(device) {
 /**
  * What is found at the bottom of an iPhone may still lie under the row of days, which would get the tap,
  * and what is found at the top under the clock, where a tap goes back to the top. So the page moves on
- * a little, but only if it moved at all: what was in view already would leave it.
+ * a little, but only if it moved at all: what was in view already would leave it. A finger that pulls down
+ * a page at its very top closes that page, so on the way up the page first leaves its top.
  */
 function reach(step) {
   const { element, direction } = step.scrollUntilVisible;
-  const [start, end] = direction === 'UP' ? ['50%,40%', '50%,58%'] : ['50%,68%', '50%,50%'];
-  const commands = [step, { swipe: { start, end, duration: 1000 } }];
+  const swipe = (from, to) => ({
+    swipe: { start: `50%,${from}%`, end: `50%,${to}%`, duration: 1000 },
+  });
+  const onward = direction === 'UP' ? [swipe(50, 40), swipe(40, 68)] : [swipe(68, 50)];
+  const commands = [step, ...onward];
   return { runFlow: { when: { notVisible: element }, commands } };
 }
 
