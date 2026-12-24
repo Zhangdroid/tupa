@@ -17,7 +17,7 @@ public struct InstalledApp: Codable, Hashable, Sendable {
 /// Everything on these pages that is written: names, days, sizes and amounts.
 public struct Words: Sendable {
   let t: Messages
-  let locale: Locale
+  public let locale: Locale
   let apps: [InstalledApp]
   let home: TimeZone
   /// `locale` follows the choices of the person, such as the clock.

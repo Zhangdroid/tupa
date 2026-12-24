@@ -53,7 +53,9 @@ These calls need a login session. Personal tokens, apps and guests get HTTP 403.
 | `within`    | Only records that match one of these, each with an optional `zoneId`, `types` and `ids` |
 | `shared`    | `true` for records in zones that someone else can open                                  |
 | `thumbnail` | `false` for photos that still need a [small copy](thumbnails.md)                        |
-| `q`         | Text to find                                                                            |
+| `q`         | Words to find. Each of them must be somewhere in the record                             |
+| `also`      | What `q` may mean besides, as `types`, `during` and `q`. A match counts as found too    |
+| `by`        | `size` lists only what has a file, the largest first. `time` is the default             |
 | `after`     | The `next` of the page before                                                           |
 | `limit`     | 1 to 100, 50 by default                                                                 |
 

@@ -1,0 +1,54 @@
+appId: one.tupa.home
+name: Search for photos of a month, and find the place again
+tags:
+  - server
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa on your own server
+- tapOn:
+    text: Your data.*
+    label: Open everything you keep
+- addMedia:
+    files:
+      - media/Evening in Uji.HEIC
+      - media/Train ticket.pdf
+    label: Have a photo of October and a ticket at hand
+- tapOn:
+    text: Add files
+    label: Add both
+- assertVisible:
+    text: 2 added
+    label: They are there
+- assertVisible:
+    text: 2 things.*
+    label: The page counts them
+- tapOn:
+    text: Search
+    label: Search in plain words
+- inputText: photos october 2026
+- assertVisible:
+    text: Photos · October 2026
+    label: It says what it understood
+- assertNotVisible:
+    text: Train ticket.*
+    label: The ticket is no photo
+- tapOn:
+    text: Evening in Uji.*
+    label: The photo of October is there. Open it
+- assertVisible:
+    text: Original
+    label: It is open
+- openLink:
+    link: ${SERVER}/trip/
+    label: Look at something in Trip
+- back:
+    label: Come back
+- assertVisible:
+    text: Original
+    label: The photo is still open
+- back:
+    label: Close it
+- assertVisible:
+    text: Photos · October 2026
+    label: And the search still stands

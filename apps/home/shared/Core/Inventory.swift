@@ -66,11 +66,26 @@ public struct Query: Codable, Hashable, Sendable {
       (self.zoneId, self.types, self.ids) = (zoneId, types, ids)
     }
   }
+  /// A part of time, from its first moment until just before `to`.
+  public struct Span: Codable, Hashable, Sendable {
+    public var from: String
+    public var to: String
+    init(from: Date, to: Date) {
+      (self.from, self.to) = (from.formatted(.iso8601), to.formatted(.iso8601))
+    }
+  }
+  /// What the words may mean besides themselves. What fits this is found too.
+  public struct Also: Codable, Hashable, Sendable {
+    public var types: [String]?
+    public var during: [Span]?
+    public var q: String?
+  }
   public var view: View
   public var types: [String]?
   public var within: [Scope]?
   public var shared: Bool?
   public var q: String?
+  public var also: Also?
   public var after: Page.Cursor?
   public var limit: Int?
   public init(view: View = .things) { self.view = view }

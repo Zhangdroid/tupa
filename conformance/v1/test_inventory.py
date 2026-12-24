@@ -55,6 +55,18 @@ class Inventory(Case):
         self.assertEqual(ids(view="things", q="UMBRELLA"), [old["id"]])
         self.assertEqual(ids(view="things", within=[]), [])
 
+        # Words may stand anywhere in a record, but each of them has to.
+        self.assertEqual(ids(view="things", q="umbrella packing"), [old["id"]])
+        self.assertEqual(ids(view="things", q="umbrella tea"), [])
+        # What the words may mean besides themselves is found too.
+        january = {"from": "2026-01-01T00:00:00Z", "to": "2026-02-01T00:00:00Z"}
+        self.assertEqual(ids(view="things", q="january", also={"during": [january]}), [old["id"]])
+        self.assertEqual(ids(view="things", q="tea", also={"during": [january]}),
+                         [new["id"], old["id"]])
+        self.assertEqual(ids(view="things", q="x", also={"during": [january], "q": "tea"}), [])
+        # Only what has a file takes room worth a list.
+        self.assertEqual(ids(view="entries", by="size"), [])
+
         # One at a time, the pages hold the same list without gaps or repeats.
         paged, after = [], None
         while True:

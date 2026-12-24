@@ -45,7 +45,13 @@ const scope = z.strictObject({
   types: z.array(kind).max(256).optional(),
   ids: z.array(uuid).max(100).optional(),
 });
-const cursor = z.strictObject({ occurred: z.iso.datetime(), id: uuid, zoneId: uuid });
+const cursor = z.strictObject({
+  occurred: z.iso.datetime(),
+  id: uuid,
+  zoneId: uuid,
+  /** Only in a list by size. */
+  bytes: z.int().nonnegative().optional(),
+});
 /** Newest first, over all zones of the owner. Every filter narrows the others. */
 export const inventoryQuery = z.strictObject({
   /** `things` counts a trip as one and leaves out what is inside. `entries` lists every record. */
@@ -57,7 +63,25 @@ export const inventoryQuery = z.strictObject({
   shared: z.literal(true).optional(),
   /** Only photos that still need a small copy. */
   thumbnail: z.literal(false).optional(),
+  /** Every word must be somewhere in the record. */
   q: z.string().trim().min(1).max(256).optional(),
+  /**
+   * What the words of `q` may mean besides themselves, such as photos of June. A record that fits
+   * this counts as found too.
+   */
+  also: z
+    .strictObject({
+      types: z.array(kind).max(256).optional(),
+      during: z
+        .array(z.strictObject({ from: z.iso.datetime(), to: z.iso.datetime() }))
+        .max(200)
+        .optional(),
+      /** The words that are left. */
+      q: z.string().trim().min(1).max(256).optional(),
+    })
+    .optional(),
+  /** `size` lists only what has a file, the largest first. */
+  by: z.enum(['time', 'size']).default('time'),
   after: cursor.optional(),
   limit: z.int().min(1).max(100).default(50),
 });

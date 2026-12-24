@@ -645,3 +645,23 @@ struct ProblemTests {
   #expect(assistants[0].can == [.topic(.notes): .view, .trips: .edit])
   #expect(overview.count(.topic(.notes)) == 5 && overview.count(.trips) == 0)
 }
+
+@Test func readsAKindAndATimeOutOfTheWords() throws {
+  let photos = Kind(id: "photos", icon: "photo", types: ["tupa.photo"], count: 3)
+  let zone = try #require(TimeZone(identifier: "America/Los_Angeles"))
+  let now = try Date("2026-12-24T20:00:00Z", strategy: .iso8601)
+  func read(_ text: String, _ name: String = "Photos", _ locale: String = "en_US") -> Meaning? {
+    meaning(
+      of: text, kinds: [(photos, name)], locale: Locale(identifier: locale), now: now, zone: zone)
+  }
+  #expect(read("photo")?.says == ["Photos"])
+  let june = try #require(read("Photos of June 2026"))
+  #expect(june.says == ["Photos", "June 2026"] && june.also.types == ["tupa.photo"])
+  #expect(june.also.during?.map(\.from) == ["2026-06-01T07:00:00Z"] && june.also.q == nil)
+  #expect(read("kyoto photos 2025")?.also.q == "kyoto")
+  #expect(read("june")?.also.during?.count == 64)
+  #expect(read("Fotos im März", "Fotos", "de_DE")?.says == ["Fotos", "März"])
+  #expect(read("2026年6月的照片", "照片", "zh_CN")?.also.q == nil)
+  #expect(read("京都照片", "照片", "zh_CN")?.also.q == "京都")
+  for text in ["kyoto", "mar", "dinner with mia", "12", ""] { #expect(read(text) == nil) }
+}

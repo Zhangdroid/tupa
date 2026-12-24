@@ -51,6 +51,7 @@ struct DetailSheet: View {
           CardStack {
             if item.assetId != nil { FileCard(item: item) }
             if let type = record.fileType, !record.deleted, zone?.personal == true {
+              NameCard(name: words.title(record)) { rename(to: $0) }
               KindCard(type: type) { refile(as: $0) }
             }
             // A trip is known by what is in it and who can open it, not by its fields.
@@ -140,6 +141,27 @@ struct DetailSheet: View {
     }
   }
 
+  private func rename(to title: String) {
+    let (library, toasts, record) = (library, toasts, record)
+    let old = words.title(record)
+    Task {
+      do {
+        try await library.server.rename(record, to: title)
+        toasts.show(
+          t("item.renamed", ["old": old, "name": title]), undoLabel: t("common.undo")
+        ) {
+          Task {
+            do { try await library.server.rename(record, to: old) } catch {
+              toasts.show(t("item.notRenamed"))
+            }
+            library.changed()
+          }
+        }
+      } catch { toasts.show(t("item.notRenamed")) }
+      library.changed()
+    }
+  }
+
   /// The windows of the page below show where it went.
   private func refile(as type: FileType) {
     guard type != record.fileType else { return }
@@ -197,6 +219,43 @@ struct DetailSheet: View {
       busy = false
       library.changed()
     }
+  }
+}
+
+/// The name of a file, which counts as soon as someone leaves the field.
+private struct NameCard: View {
+  let name: String
+  let onRename: @MainActor (String) -> Void
+  @State private var text: String
+  @State private var kept: String
+  @FocusState private var isTyping: Bool
+  init(name: String, onRename: @escaping @MainActor (String) -> Void) {
+    (self.name, self.onRename) = (name, onRename)
+    _text = State(initialValue: name)
+    _kept = State(initialValue: name)
+  }
+  var body: some View {
+    HStack(spacing: 8) {
+      Text(t("word.name")).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+        .accessibilityHidden(true)
+      TextField(t("word.name"), text: $text)
+        .multilineTextAlignment(.trailing).font(tupaFont(17, .semibold))
+        .submitLabel(.done).focused($isTyping)
+        .frame(minHeight: TupaTokens.Size.control)
+    }
+    .contentShape(.rect)
+    .onTapGesture { isTyping = true }
+    .card(padding: 14)
+    .onChange(of: isTyping) { _, isOn in if !isOn { save() } }
+    // Closing the sheet leaves the field too.
+    .onDisappear(perform: save)
+  }
+  private func save() {
+    let title = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
+    guard !title.isEmpty else { return text = kept }
+    guard title != kept else { return }
+    kept = title
+    onRename(title)
   }
 }
 
