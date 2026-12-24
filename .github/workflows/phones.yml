@@ -248,6 +248,8 @@ jobs:
           adb shell wm density
           adb shell settings put global window_animation_scale 1
           adb shell settings put secure show_ime_with_hard_keyboard 1
+          # "Pixel Launcher isn't responding" would lie over the app until the flow gives up.
+          adb shell settings put global hide_error_dialogs 1
           # Like somebody who needs more time: Maestro is slow, and "Undo" goes away after a while.
           adb shell settings put secure accessibility_interactive_ui_timeout_ms 600000
           adb shell settings put secure accessibility_non_interactive_ui_timeout_ms 120000
