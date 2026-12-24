@@ -73,6 +73,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
@@ -304,6 +305,7 @@ private fun Bar(
 ) {
   val formats = LocalFormats.current
   val trip = plan.trip
+  var buttons by remember { mutableIntStateOf(0) }
   Box(Modifier.fillMaxWidth().statusBarsPadding()) {
     Row(
       Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp),
@@ -311,7 +313,11 @@ private fun Bar(
       Alignment.CenterVertically,
     ) {
       RoundButton(TupaIcon.Left, formats.t("trip.back"), onClick = onBack)
-      Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+      Row(
+        Modifier.onPlaced { buttons = it.size.width },
+        Arrangement.spacedBy(10.dp),
+        Alignment.CenterVertically,
+      ) {
         if (!trip.readOnly) RoundButton(TupaIcon.Edit, formats.t("trip.edit"), onClick = onEdit)
         if (trip.people.size > 1) {
           Box(Modifier.pressable(depth = 0.94f, onClick = onPeople).heightIn(min = 48.dp), Alignment.Center) {
@@ -323,6 +329,25 @@ private fun Bar(
     val room = LocalWindowInfo.current.containerSize.width
     var wide by remember { mutableIntStateOf(0) }
     var top by remember { mutableFloatStateOf(0f) }
+    // Between the button on the left and those on the right, however many people there are.
+    val between = with(LocalDensity.current) { room - buttons - (76 + 16 + 10).dp.toPx() }.coerceAtLeast(0f)
+    // A name that would get too small to read there is cut instead.
+    if (between < wide * 0.5f)
+      Box(
+        Modifier.padding(start = 76.dp)
+          .width(with(LocalDensity.current) { between.toDp() })
+          .height(56.dp)
+          .graphicsLayer { alpha = ((scrolled() / 72.dp.toPx() - 0.5f) * 2).coerceIn(0f, 1f) }
+          .clearAndSetSemantics {},
+        Alignment.CenterStart,
+      ) {
+        Text(
+          trip.title,
+          style = tupaText(16, 700, tight = true),
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }
     val facts =
       listOf(formats.phase(trip.phase)) + formats.facts(trip, people = false)
     Column(Modifier.padding(start = 24.dp, end = 24.dp)) {
@@ -344,9 +369,9 @@ private fun Bar(
           }
           .graphicsLayer {
             val along = (scrolled() / 72.dp.toPx()).coerceIn(0f, 1f)
-            // Between the button and the faces.
-            val fits = (room - (76 + 176).dp.toPx()) / wide.coerceAtLeast(1)
+            val fits = between / wide.coerceAtLeast(1)
             val small = 1 + (minOf(0.6f, fits) - 1) * along
+            if (fits < 0.5f) alpha = 1 - along
             scaleX = small
             scaleY = small
             translationX = 52.dp.toPx() * along

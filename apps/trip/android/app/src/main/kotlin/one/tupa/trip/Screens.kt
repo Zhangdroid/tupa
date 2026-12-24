@@ -290,7 +290,7 @@ internal constructor(
     fun mix(from: Float, to: Float) = from + (to - from) * along
     drawRect(
       Brush.verticalGradient(
-        *Array(4) {
+        *Array(own.stops.size) {
           mix(other.stops[it].first, own.stops[it].first) to
             color.copy(alpha = mix(other.stops[it].second, own.stops[it].second))
         }
@@ -302,9 +302,10 @@ internal constructor(
 /** Where a photo is darker and how much, from top to bottom, so that light words can be read. */
 class Shade(vararg val stops: Pair<Float, Float>) {
   companion object {
-    val None = Shade(0f to 0f, 0.32f to 0f, 0.66f to 0f, 1f to 0f)
-    val Card = Shade(0f to 0.34f, 0.32f to 0f, 0.66f to 0.62f, 1f to 0.76f)
-    val Page = Shade(0f to 0.42f, 0.24f to 0.12f, 0.52f to 0.55f, 1f to 0.72f)
+    val None = Shade(0f to 0f, 0.2f to 0f, 0.32f to 0f, 0.66f to 0f, 1f to 0f)
+    val Card = Shade(0f to 0.34f, 0.2f to 0.13f, 0.32f to 0f, 0.66f to 0.62f, 1f to 0.76f)
+    // The name stands at the top and the greeting below it, also over a pale sky.
+    val Page = Shade(0f to 0.6f, 0.2f to 0.5f, 0.36f to 0.42f, 0.52f to 0.55f, 1f to 0.72f)
   }
 }
 

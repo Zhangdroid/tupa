@@ -31,6 +31,7 @@ import java.io.File
 import one.tupa.messages.AccountTexts
 import one.tupa.messages.Messages
 import one.tupa.trip.Checked
+import one.tupa.trip.Phase
 import one.tupa.trip.Price
 import one.tupa.trip.StopDetails
 import one.tupa.trip.StopInput
@@ -38,6 +39,7 @@ import one.tupa.trip.StopKind
 import one.tupa.trip.StopValues
 import one.tupa.trip.Trip
 import one.tupa.trip.TripPlan
+import one.tupa.trip.addPeople
 import one.tupa.trip.input
 import one.tupa.trip.of
 import one.tupa.trip.saveStop
@@ -414,6 +416,42 @@ class ScreensTest(private val name: String, private val device: String) {
     rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
     pass(1800)
     keep("44-half-days")
+  }
+
+  /** In the bar the name of the trip ends before the buttons, also with many people beside them. */
+  @Test
+  fun nameInTheBar() {
+    val (t, plan) = openSamples()
+    val session = (rule.activity.application as TripApp).session
+    rule.runOnUiThread { session.open.value.store!!.addPeople(plan().trip, listOf("Noor")) }
+    pass(900)
+    rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
+    pass(1800)
+    keep("45-name-in-the-bar")
+    val name = rule.onNode(hasText(plan().trip.title) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+    val button = rule.onNode(hasContentDescription(t("trip.edit")))
+    val end = name.fetchSemanticsNode().boundsInRoot.right
+    val begin = button.fetchSemanticsNode().boundsInRoot.left
+    assertTrue("The name ends at $end, and the button begins at $begin", end <= begin)
+  }
+
+  /** A pale sky under the name of a finished trip. */
+  @Test
+  fun paleSky() {
+    val (t, _) = openSamples()
+    rule.onNode(hasContentDescription(t("trip.back"))).performClick()
+    pass(2400)
+    rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
+    pass(1500)
+    val records = (rule.activity.application as TripApp).session.open.value.store!!.content.value.records
+    val finished = Trip.all(records).last { it.phase == Phase.Past }
+    if (rule.onAllNodes(hasText(finished.title)).fetchSemanticsNodes().isEmpty()) {
+      rule.onAllNodes(hasText(t("home.past"))).onLast().performClick()
+      pass(1500)
+    }
+    rule.onAllNodes(hasText(finished.title)).onLast().shown().performClick()
+    pass(3600)
+    keep("46-pale-sky")
   }
 
   /** Pulls the page up until this is well in sight. */
