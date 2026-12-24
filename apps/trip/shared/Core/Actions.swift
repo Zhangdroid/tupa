@@ -254,7 +254,7 @@ extension RecordStore {
     // something to delete again.
     let ids =
       plan.expenses.filter { !$0.locked }.map(\.id) + plan.days.flatMap(\.stops).map(\.id)
-      + plan.ideas.map(\.id) + plan.tasks.map(\.id)
+      + plan.ideas.map(\.id) + plan.papers.map(\.id) + plan.tasks.map(\.id)
       + plan.people.map(\.id).filter { !needed.contains($0) } + [plan.id]
     let zone = plan.zoneId
     try write(zone, ids.map { .remove(id: $0) })
@@ -311,10 +311,12 @@ extension RecordStore {
       try write(trip.zoneId, [.update(id: stop.id, payload, unset: unset)])
       return nil
     }
-    return try write(
+    let added = try write(
       trip.zoneId,
       [Self.creation(input.kind, payload)] + (idea.map { [.remove(id: $0.id)] } ?? [])
     ).first
+    if let idea, let added { try handOver(from: idea.id, to: added, in: trip) }
+    return added
   }
 
   /// Adds a plan or an idea. Returns the id of a plan, and how to take it out again.
@@ -357,8 +359,10 @@ extension RecordStore {
         .remove(id: stop.id),
       ]
     ).first
+    if let added { try handOver(from: stop.id, to: added, in: trip) }
     return {
       try self.write(zone, [.restore(id: stop.id)] + (added.map { [.remove(id: $0)] } ?? []))
+      if let added { try self.handOver(from: added, to: stop.id, in: trip) }
     }
   }
   private static func shelved(_ input: StopInput, over before: Planned?) -> Payload {
@@ -458,6 +462,7 @@ extension RecordStore {
     let zone = trip.zoneId
     return {
       try self.write(zone, [.restore(id: idea.id)] + (added.map { [.remove(id: $0)] } ?? []))
+      if let added { try self.handOver(from: added, to: idea.id, in: trip) }
     }
   }
 

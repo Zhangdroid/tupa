@@ -498,6 +498,7 @@ data class TripPlan(
   /** Every day of the trip, plus any day outside its dates that has something on it. */
   val days: List<Date>,
   val ideas: List<Idea>,
+  val papers: List<Paper>,
   val tasks: List<TripTask>,
   /** The latest day first. */
   val expenses: List<Expense>,
@@ -632,6 +633,7 @@ data class TripPlan(
               it.payload["planV1"].fields?.let { kept -> Planned.of(kept, it.payload["notes"].text) },
             )
           },
+        papers = all("tupa.file").mapNotNull(Paper::of),
         tasks =
           all("tupa.task").map {
             TripTask(it.id, it.payload["title"].text.orEmpty(), it.payload["done"].flag ?: false)

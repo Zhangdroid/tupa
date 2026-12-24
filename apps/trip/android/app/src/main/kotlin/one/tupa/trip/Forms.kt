@@ -52,6 +52,7 @@ import one.tupa.trip.input
 import one.tupa.trip.isReady
 import one.tupa.trip.move
 import one.tupa.trip.of
+import one.tupa.trip.papersOf
 import one.tupa.trip.remove
 import one.tupa.trip.saveExpense
 import one.tupa.trip.schedule
@@ -133,6 +134,7 @@ fun TripSheets(
     is TripSheet.View ->
       plan.stops.find { it.id == asked.stop }?.let { stop ->
         StopSheet(
+          store,
           plan,
           stop,
           onEdit = { onChange(TripSheet.EditStop(stop.id)) }.takeUnless { plan.trip.readOnly },
@@ -329,6 +331,8 @@ private fun StopForm(
       if (it is AddKind.Plan) form = form.with(StopValues.Kind, it.kind)
     }
     StopFields(plan, form, { form = it }, title, { title = it })
+    // A plan shows them before its form opens. An idea has no other page.
+    if (idea != null && plan.papersOf(idea.id).isNotEmpty()) Papers(plan, idea.id, store) { onClosed(null) }
   }
 }
 

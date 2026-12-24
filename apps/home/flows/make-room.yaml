@@ -34,6 +34,9 @@ tags:
     text: Train ticket.*
     label: Open the ticket
 - tapOn:
+    text: Share
+    label: Send it to someone, or into another app
+- tapOn:
     text: Name
     label: Go to its name
 - eraseText

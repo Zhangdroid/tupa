@@ -1415,7 +1415,7 @@ summary.day-head::-webkit-details-marker {
   line-height: 1.45;
   text-wrap: pretty;
 }
-.stop-facts + .on-foot {
+:is(.stop-facts, .papers) + .on-foot {
   margin: 20px 0 4px;
 }
 .focus-go {
@@ -2494,6 +2494,77 @@ input.task-words {
   font-size: 13px;
   font-weight: 600;
   background: var(--t-surface-soft);
+}
+.papers {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+.papers > div {
+  display: flex;
+  align-items: center;
+  border-radius: 20px;
+  background: var(--t-surface-soft);
+}
+.papers > div > button:first-child {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  text-align: left;
+}
+.papers b {
+  overflow-wrap: anywhere;
+}
+.papers-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--t-ink) 8%, transparent);
+}
+.papers-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.papers svg {
+  width: 22px;
+  height: 22px;
+}
+.papers-remove {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-right: 8px;
+  border-radius: 50%;
+  color: var(--t-muted);
+}
+/* A scanner reads a code best on white, also at night. */
+.paper {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: white;
+}
+.paper img {
+  width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+}
+.focus-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .stop-links {
   display: flex;

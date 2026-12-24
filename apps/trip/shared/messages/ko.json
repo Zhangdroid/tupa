@@ -354,6 +354,20 @@
     "seeExpense": "지출 보기",
     "copyShort": "복사"
   },
+  "paper": {
+    "title": "티켓",
+    "add": "티켓이나 사진 추가",
+    "remove": "{title} 빼기",
+    "added": "{count, plural, other {#개 추가됨}}",
+    "removed": "{title}을(를) 뺐습니다",
+    "away": "아직 이 기기에 없습니다. 한 번 연결하면 열 수 있습니다.",
+    "refused": "32 MB까지의 PDF와 사진만 넣을 수 있습니다.",
+    "failed": "잘 되지 않았습니다. 다시 시도해 주세요.",
+    "full": "원본 크기",
+    "show": "티켓 보기",
+    "fromPhotos": "사진에서 선택",
+    "fromFiles": "파일에서 선택"
+  },
   "example": {
     "activity": "새벽의 후시미 이나리",
     "meal": "니시키 시장에서 저녁",

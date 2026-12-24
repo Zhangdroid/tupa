@@ -7,6 +7,7 @@ import {
   addTask,
   createTrip,
   savePurchase,
+  removeTrip,
   saveStop,
   settle,
   stopInput,
@@ -30,6 +31,7 @@ import {
   transfers,
   transfersIn,
 } from './money';
+import { addPapers, papersOf } from './papers';
 import { addSamples, hasSamples, removeSamples } from './samples';
 import { localClock, movedEnd, toInstant } from './time';
 
@@ -288,6 +290,27 @@ describe('plans', () => {
     await saveStop(store, read(), { ...lunch, day: undefined }, { stop });
     expect(read().days[1]!.stops).toHaveLength(0);
     expect(read().ideas).toHaveLength(1);
+  });
+
+  it('keeps its tickets when a plan becomes an idea and back, and undo returns them', async () => {
+    const { store, read } = await kyoto();
+    const { plan } = await saveStop(store, read(), lunch);
+    const file = new Blob(['%PDF-'], { type: 'application/pdf' });
+    await addPapers(store, read().zoneId, plan!, [{ name: 'Table for two.pdf', file }]);
+    const titles = (id: string) => papersOf(read(), id).map(({ payload }) => payload.title);
+    expect(titles(plan!)).toEqual(['Table for two']);
+    expect(find(read(), 'two').map(({ kind, why }) => [kind, why])).toEqual([
+      ['plan', 'Table for two'],
+    ]);
+    const stop = read().days[1]!.stops[0]!.record;
+    const { idea, undo } = await saveStop(store, read(), { ...lunch, day: undefined }, { stop });
+    expect(titles(plan!)).toEqual([]);
+    expect(titles(idea!)).toEqual(['Table for two']);
+    await undo();
+    expect(titles(plan!)).toEqual(['Table for two']);
+    const back = await removeTrip(store, read());
+    await back();
+    expect(titles(plan!)).toEqual(['Table for two']);
   });
 
   it('keeps where something is while it is an idea', async () => {

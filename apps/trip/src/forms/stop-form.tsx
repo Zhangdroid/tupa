@@ -6,6 +6,9 @@ import { useRecords } from '@tupa/app-web/records';
 import { useFormats } from '../app/format';
 import { kindIcons } from '../app/kinds';
 import { stopKinds, type IdeaRecord, type StopRecord, type TripView } from '../core/model';
+import { papersOf } from '../core/papers';
+import { Papers } from './papers';
+import type { FormRequest } from './sheets';
 import { showPlan } from '../plan/day-rail';
 import { StopFields, useStop } from './stop-fields';
 
@@ -18,6 +21,7 @@ export function StopForm({
   day,
   stop,
   idea,
+  onShow,
 }: {
   open: boolean;
   onClose: () => void;
@@ -27,6 +31,7 @@ export function StopForm({
   day?: string | undefined;
   stop?: StopRecord;
   idea?: IdeaRecord;
+  onShow?: (request: FormRequest) => void;
 }) {
   const t = useTranslations();
   const formats = useFormats();
@@ -68,10 +73,18 @@ export function StopForm({
   };
   const remove = async (id: string) => {
     onClose();
-    await store.write(trip.zoneId, [{ kind: 'remove', id }]);
+    // Its tickets go and come back with it.
+    const ids = [id, ...papersOf(trip, id).map((paper) => paper.id)];
+    await store.write(
+      trip.zoneId,
+      ids.map((id) => ({ kind: 'remove', id })),
+    );
     toast(t('common.deleted'), {
       onUndo: async () => {
-        await store.write(trip.zoneId, [{ kind: 'restore', id }]);
+        await store.write(
+          trip.zoneId,
+          ids.map((id) => ({ kind: 'restore', id })),
+        );
         // Whoever scrolled on sees that it is back.
         showPlan(id);
       },
@@ -106,6 +119,8 @@ export function StopForm({
         }))}
       />
       <StopFields form={form} />
+      {/* A plan shows them before its form opens. An idea has no other page. */}
+      {idea && onShow && <Papers trip={trip} plan={idea.id} show={onShow} />}
     </FormSheet>
   );
 }

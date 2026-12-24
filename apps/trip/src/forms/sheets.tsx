@@ -11,6 +11,7 @@ import type { AddKind } from '../core/fill';
 import {
   expenseOf,
   type IdeaRecord,
+  type PaperRecord,
   type PurchaseRecord,
   type Stop,
   type StopRecord,
@@ -22,6 +23,7 @@ import { ExpenseForm } from './expense-form';
 import { FindSheet } from './find-sheet';
 import { ImportSheet } from './import-sheet';
 import { InviteSheet } from './invite-sheet';
+import { PaperSheet } from './papers';
 import { PeopleSheet } from './people-sheet';
 import { StopForm } from './stop-form';
 import { StopSheet } from './stop-sheet';
@@ -50,6 +52,7 @@ export type FormRequest =
     }
   | { kind: 'import'; link: string }
   | { kind: 'view'; trip: TripView; view: Stop }
+  | { kind: 'paper'; trip: TripView; paper: PaperRecord }
   | {
       kind: 'expense';
       trip: TripView;
@@ -126,9 +129,11 @@ function Form({
     case 'add':
       return <AddSheet {...sheet} {...request} onOther={show} />;
     case 'stop':
-      return <StopForm {...sheet} {...request} />;
+      return <StopForm {...sheet} {...request} onShow={show} />;
     case 'view':
-      return <StopSheet {...sheet} {...request} {...from(request, show)} />;
+      return <StopSheet {...sheet} {...request} {...from(request, show)} show={show} />;
+    case 'paper':
+      return <PaperSheet {...sheet} paper={request.paper} />;
     case 'expense':
       return <ExpenseForm {...sheet} {...request} />;
   }

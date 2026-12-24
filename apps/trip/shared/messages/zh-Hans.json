@@ -354,6 +354,20 @@
     "seeExpense": "查看花费",
     "copyShort": "复制"
   },
+  "paper": {
+    "title": "票据",
+    "add": "添加车票或照片",
+    "remove": "移除{title}",
+    "added": "{count, plural, other {已添加 # 份}}",
+    "removed": "已移除{title}",
+    "away": "这份还没下载到这台设备，联网一次就能打开。",
+    "refused": "这里只能放 32 MB 以内的 PDF 和照片。",
+    "failed": "没有成功，请再试一次。",
+    "full": "查看原图",
+    "show": "出示票据",
+    "fromPhotos": "从照片中选",
+    "fromFiles": "从文件中选"
+  },
   "example": {
     "activity": "清晨去伏见稻荷",
     "meal": "锦市场吃晚饭",

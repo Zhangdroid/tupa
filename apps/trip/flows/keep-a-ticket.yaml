@@ -1,0 +1,36 @@
+appId: one.tupa.trip
+name: Keep a ticket with a plan, also without a connection
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- scrollUntilVisible:
+    element: .*Ryōan-ji.*
+    centerElement: true
+    label: A garden with an entrance
+- tapOn:
+    text: .*Ryōan-ji.*
+    label: Open it
+- addMedia:
+    files:
+      - ../../home/flows/media/Morning walk.jpg
+    label: Have a photo of the ticket at hand
+- scrollUntilVisible:
+    element: Add a ticket or photo
+- tapOn:
+    text: Add a ticket or photo
+    label: Add the ticket
+- assertVisible:
+    text: Morning walk
+    label: The ticket stands with the plan
+- setAirplaneMode: Enabled
+- tapOn:
+    text: Morning walk
+    label: The connection is gone. Open the ticket
+- assertVisible:
+    text: Full size
+    label: It opens all the same
