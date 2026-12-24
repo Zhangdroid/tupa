@@ -54,6 +54,15 @@ test('a time can be typed in many ways', () => {
     expect(parseTime(input), input).toBeNull();
 });
 
+test('a time without a half is near the one before it', () => {
+  expect(parseTime('7:30', { near: '18:30' })).toBe('19:30');
+  expect(parseTime('7:30', { near: '09:00' })).toBe('07:30');
+  expect(parseTime('7:30am', { near: '18:30' })).toBe('07:30');
+  expect(parseTime('07:30', { near: '18:30' })).toBe('07:30');
+  expect(parseTime('8', { near: '20:30', after: '18:30' })).toBe('20:00');
+  expect(parseTime('1', { near: '20:30', after: '18:30' })).toBe('01:00');
+});
+
 test('times run past midnight and durations are short', () => {
   expect(timeOf(23 * 60 + 90)).toBe('00:30');
   expect(formatDuration(45, 'en')).toBe('45 min');

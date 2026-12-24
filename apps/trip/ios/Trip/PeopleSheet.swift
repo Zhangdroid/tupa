@@ -297,7 +297,7 @@ struct PeopleSheet: View {
   private func add() {
     if blank { return }
     attempt {
-      try store.addPeople([added], to: plan.trip)
+      try store.addPeople(namesIn(added), to: plan.trip)
       added = ""
       adding = true
     }

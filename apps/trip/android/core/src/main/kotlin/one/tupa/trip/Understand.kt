@@ -227,6 +227,8 @@ private fun half(time: LocalTime) = time.hour % 12 to time.minute
 
 /** What the line says, from the model's [answer] and from what the rules [read] for certain. */
 fun combine(line: String, context: SentenceContext, answer: JsonObject, read: Draft?): Draft? {
+  // The list takes the words as they are.
+  if (read is Draft.Task) return read
   // Some models write the word where the field should be empty.
   fun text(key: String) = answer[key].text?.trim()?.takeIf { it !in setOf("", "none", "null") }
   fun idOf(name: String?) = context.people.find { it.name == name }?.id
@@ -256,7 +258,9 @@ fun combine(line: String, context: SentenceContext, answer: JsonObject, read: Dr
   // Both read half past two. The model knows better whether it is in the afternoon.
   val time =
     said?.takeIf { rules?.time == null || half(rules.time) == half(it) } ?: rules?.time
-  val endTime = clock(answer["endTime"])?.takeIf { time != null && it > time && !vague }
+  val endTime =
+    clock(answer["endTime"])?.takeIf { time != null && it > time && !vague }
+      ?: rules?.endTime.takeIf { time == rules?.time }
 
   val priced = rules?.price ?: spending?.price
   val currency = priced?.currency ?: context.currency
@@ -317,7 +321,7 @@ fun combine(line: String, context: SentenceContext, answer: JsonObject, read: Dr
       status =
         when {
           booked -> StopStatus.Booked
-          answer["maybe"].flag == true -> StopStatus.Maybe
+          answer["maybe"].flag == true || rules?.status == StopStatus.Maybe -> StopStatus.Maybe
           else -> null
         },
     )

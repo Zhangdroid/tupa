@@ -69,6 +69,7 @@
     "fillEvening": "Soirée libre. Ajouter une activité",
     "leaveBy": "Partez avant {time}. Comptez environ {duration} à pied depuis {title}.",
     "onFoot": "Environ {duration} à pied depuis {title}.",
+    "tightWalk": "{title} se termine à {time}, puis comptez environ {duration} à pied.",
     "gap": "{duration} de libre",
     "hours": "{hours} h",
     "minutes": "{minutes} min",

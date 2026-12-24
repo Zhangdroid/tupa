@@ -1216,6 +1216,378 @@
         "title": "Dress code smart",
         "kind": "activity"
       }
+    ],
+    [
+      "60 dollars dinner paid by Mia",
+      {
+        "form": "expense",
+        "title": "Dinner",
+        "price": {
+          "minor": 6000,
+          "currency": "USD"
+        },
+        "payer": "Mia"
+      }
+    ],
+    [
+      "Dinner 60 dollars, Mia's treat",
+      {
+        "form": "expense",
+        "title": "Dinner",
+        "price": {
+          "minor": 6000,
+          "currency": "USD"
+        },
+        "payer": "Mia"
+      }
+    ],
+    [
+      "晚饭300块小米请客",
+      {
+        "form": "expense",
+        "title": "晚饭",
+        "price": {
+          "minor": 300,
+          "currency": "JPY"
+        },
+        "payer": "小米"
+      }
+    ],
+    [
+      "Lunch 20 dollars paid by me",
+      {
+        "form": "expense",
+        "title": "Lunch",
+        "price": {
+          "minor": 2000,
+          "currency": "USD"
+        }
+      }
+    ],
+    [
+      "Hotel Granvia Osaka 27 to 30 june",
+      {
+        "form": "stop",
+        "title": "Hotel Granvia Osaka",
+        "kind": "stay",
+        "day": "2027-06-27",
+        "nights": 3
+      }
+    ],
+    [
+      "Hotel Vischio 27 to 30 June",
+      {
+        "form": "stop",
+        "title": "Hotel Vischio",
+        "kind": "stay",
+        "day": "2027-06-27",
+        "nights": 3
+      }
+    ],
+    [
+      "Airbnb in Gion 27-30 June",
+      {
+        "form": "stop",
+        "title": "Airbnb in Gion",
+        "kind": "stay",
+        "day": "2027-06-27",
+        "nights": 3,
+        "place": "Gion"
+      }
+    ],
+    [
+      "Airbnb Gion June 27-30",
+      {
+        "form": "stop",
+        "title": "Airbnb Gion",
+        "kind": "stay",
+        "day": "2027-06-27",
+        "nights": 3
+      }
+    ],
+    [
+      "check in Ryokan Yoshida Monday, check out Thursday",
+      {
+        "form": "stop",
+        "title": "Ryokan Yoshida",
+        "kind": "stay",
+        "day": "2027-04-12",
+        "nights": 3
+      }
+    ],
+    [
+      "Check in at Hotel Granvia Friday 3pm, check out Monday 11am",
+      {
+        "form": "stop",
+        "title": "Hotel Granvia",
+        "kind": "stay",
+        "day": "2027-04-09",
+        "time": "15:00",
+        "endTime": "11:00",
+        "nights": 3
+      }
+    ],
+    [
+      "周一入住格兰维亚酒店，周四退房",
+      {
+        "form": "stop",
+        "title": "格兰维亚酒店",
+        "kind": "stay",
+        "day": "2027-04-12",
+        "nights": 3
+      }
+    ],
+    [
+      "京都民宿6月27-30日",
+      {
+        "form": "stop",
+        "title": "京都民宿",
+        "kind": "stay",
+        "day": "2027-06-27",
+        "nights": 3
+      }
+    ],
+    [
+      "Hike 27-30 June",
+      {
+        "form": "stop",
+        "title": "Hike",
+        "kind": "activity",
+        "day": "2027-06-27"
+      }
+    ],
+    [
+      "Hotel June 27 10:30",
+      {
+        "form": "stop",
+        "title": "Hotel",
+        "kind": "stay",
+        "day": "2027-06-27",
+        "time": "10:30"
+      }
+    ],
+    [
+      "Flight JL123 from Tokyo Haneda to Osaka on June 28 at 8am, arrives 9:15",
+      {
+        "form": "stop",
+        "title": "Flight from Tokyo Haneda to Osaka",
+        "kind": "flight",
+        "day": "2027-06-28",
+        "time": "08:00",
+        "endTime": "09:15",
+        "number": "JL 123"
+      }
+    ],
+    [
+      "JL123 28 June, HND to KIX, 8:00-9:15",
+      {
+        "form": "stop",
+        "title": "HND to KIX",
+        "kind": "flight",
+        "day": "2027-06-28",
+        "time": "08:00",
+        "endTime": "09:15",
+        "number": "JL 123"
+      }
+    ],
+    [
+      "Train to Nara departs 14:00 arrives 14:45",
+      {
+        "form": "stop",
+        "title": "Train to Nara",
+        "kind": "train",
+        "time": "14:00",
+        "endTime": "14:45"
+      }
+    ],
+    [
+      "JL123 明天8点起飞9点15到达",
+      {
+        "form": "stop",
+        "title": "",
+        "kind": "flight",
+        "day": "2027-04-07",
+        "time": "08:00",
+        "endTime": "09:15",
+        "number": "JL 123"
+      }
+    ],
+    [
+      "idea: Gion Corner",
+      {
+        "form": "idea",
+        "title": "Gion Corner",
+        "kind": "activity",
+        "status": "maybe"
+      }
+    ],
+    [
+      "maybe visit Nijo Castle",
+      {
+        "form": "idea",
+        "title": "Nijo Castle",
+        "kind": "activity",
+        "status": "maybe"
+      }
+    ],
+    [
+      "Nishiki market someday",
+      {
+        "form": "idea",
+        "title": "Nishiki market",
+        "kind": "activity",
+        "status": "maybe"
+      }
+    ],
+    [
+      "todo buy sunscreen",
+      {
+        "form": "task",
+        "title": "Buy sunscreen"
+      }
+    ],
+    [
+      "buy sunscreen",
+      {
+        "form": "task",
+        "title": "Buy sunscreen"
+      }
+    ],
+    [
+      "Buy tickets tomorrow at 10",
+      {
+        "form": "stop",
+        "title": "Buy tickets",
+        "kind": "activity",
+        "day": "2027-04-07",
+        "time": "10:00"
+      }
+    ],
+    [
+      "pack umbrella",
+      {
+        "form": "task",
+        "title": "Pack umbrella"
+      }
+    ],
+    [
+      "remind me to buy socks",
+      {
+        "form": "task",
+        "title": "Buy socks"
+      }
+    ],
+    [
+      "记得买防晒霜",
+      {
+        "form": "task",
+        "title": "买防晒霜"
+      }
+    ],
+    [
+      "记得明天九点去大阪城",
+      {
+        "form": "stop",
+        "title": "大阪城",
+        "kind": "activity",
+        "day": "2027-04-07",
+        "time": "09:00",
+        "place": "大阪城"
+      }
+    ],
+    [
+      "想去二条城",
+      {
+        "form": "idea",
+        "title": "二条城",
+        "kind": "activity",
+        "place": "二条城",
+        "status": "maybe"
+      }
+    ],
+    [
+      "sat 8pm dinner",
+      {
+        "form": "stop",
+        "title": "Dinner",
+        "kind": "meal",
+        "day": "2027-04-10",
+        "time": "20:00"
+      }
+    ],
+    [
+      "Fri dinner with Mia",
+      {
+        "form": "stop",
+        "title": "Dinner",
+        "kind": "meal",
+        "day": "2027-04-09",
+        "people": ["Lin", "Mia"]
+      }
+    ],
+    [
+      "Nara in 2 days",
+      {
+        "form": "stop",
+        "title": "Nara",
+        "kind": "activity",
+        "day": "2027-04-08"
+      }
+    ],
+    [
+      "三天后去奈良",
+      {
+        "form": "stop",
+        "title": "奈良",
+        "kind": "activity",
+        "day": "2027-04-09",
+        "place": "奈良"
+      }
+    ],
+    [
+      "Watch the sun",
+      {
+        "form": "idea",
+        "title": "Watch the sun",
+        "kind": "activity"
+      }
+    ],
+    [
+      "Dinner on Sun at 8",
+      {
+        "form": "stop",
+        "title": "Dinner",
+        "kind": "meal",
+        "day": "2027-04-11",
+        "time": "20:00"
+      }
+    ],
+    [
+      "Hotel check out on Thursday",
+      {
+        "form": "stop",
+        "title": "Hotel check out",
+        "kind": "stay",
+        "day": "2027-04-08"
+      }
+    ],
+    [
+      "Check in at 3pm",
+      {
+        "form": "stop",
+        "title": "Check in",
+        "kind": "stay",
+        "time": "15:00"
+      }
+    ],
+    [
+      "Museum Wed",
+      {
+        "form": "stop",
+        "title": "Museum",
+        "kind": "activity",
+        "day": "2027-04-07"
+      }
     ]
   ]
 }

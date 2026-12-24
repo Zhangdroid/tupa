@@ -22,6 +22,9 @@ sealed interface Draft {
   data class Idea(val stop: StopDraft) : Draft
 
   data class Cost(val expense: ExpenseDraft) : Draft
+
+  /** Something for the list, such as what to buy. */
+  data class Task(val title: String) : Draft
 }
 
 data class StopDraft(
@@ -70,13 +73,16 @@ fun readSentence(text: String, context: SentenceContext): Draft? {
       if (it.value == "今晚") it.value else "${it.groupValues[1]}天${it.groupValues[2]}上"
     }
   // 周五晚 is not five nights.
-  val written =
+  val everything =
     pattern("(?:[周週]|星期|[礼禮]拜)[一二三四五六日天][早晚](?!上|餐|饭|飯)")
       .replace(whole) { it.value + "上" }
       .spaced()
+  // "Remind me to" is no part of what there is to do.
+  val written = pattern("^${anyOf(words.task)}[\\s:：,，]*(?=.)").replace(everything, "")
   if (written.isEmpty()) return null
   // 小米付 is short for 小米付的.
-  val line = writeAmounts(pattern("(?<![已支])付(?=$|[\\s，。,.])").replace(written) { "付的" })
+  val line =
+    writeDates(writeAmounts(pattern("(?<![已支])付(?=$|[\\s，。,.])").replace(written) { "付的" }))
   val reader = Reader(line)
   val paid = reader.has(words.paid)
   var kind = readKind(line)
@@ -86,7 +92,7 @@ fun readSentence(text: String, context: SentenceContext): Draft? {
   if (number != null && kind != StopKind.Train) kind = number.first
   val total = reader.has(words.total)
   var price = readPrice(reader, context, paid)
-  val who = readPeople(reader, context)
+  val who = readPeople(reader, context, priced = price != null)
   if (price != null && reader.drop(anyOf(words.each))) {
     price = price.copy(minor = price.minor * (who.people?.size ?: context.people.size))
   }
@@ -97,14 +103,27 @@ fun readSentence(text: String, context: SentenceContext): Draft? {
       count(found[1]!!)?.takeIf { it in 1..99 }
     }
   if (nights != null && kind != StopKind.Flight) kind = StopKind.Stay
+  val moves = kind in journeys
+  val ending =
+    if (kind == StopKind.Stay) readEnding(reader, context, words.checkOut, stays = true)
+    else if (moves) readEnding(reader, context, words.arrive, stays = false)
+    else null
   val tripDay = readTripDay(reader, context)
   val holiday = readHoliday(reader, context)
-  val moves = kind in journeys
-  val (time, endTime) =
+  val (time, until) =
     readTime(reader, late = reader.has(words.late) || holiday?.isNight == true, early = moves)
+  // Where clocks count to 24, an earlier arrival is on the next day.
+  val whole24 = pattern("(?<!\\d)(?:1[3-9]|2[0-3])[:：]").containsMatchIn(line)
+  val ended = ending?.time
+  val endTime =
+    until ?: if (time != null && ended != null && moves && !whole24) afterNoon(time, ended) else ended
+  if (time != null && moves) {
+    val leaves = anyOf(words.depart)
+    reader.drop("$leaves(?=\\s*(?:at\\s+)?$GAP)|(?<=$GAP\\s{0,2})$leaves")
+  }
   val tonight = reader.take(anyOf(words.tonight)) { context.today }
   val day = tripDay ?: readDay(reader, context) ?: tonight ?: holiday?.day
-  val stayed = day?.let { readNights(reader, context, it) }
+  val stayed = day?.let { nightsTo(it, ending?.day) ?: readNights(reader, context, it) }
   if (kind == StopKind.Stay) {
     nights = nights ?: stayed
     if (time == null) reader.drop(anyOf(words.evening))
@@ -114,6 +133,14 @@ fun readSentence(text: String, context: SentenceContext): Draft? {
   val wish = (reader.drop("想(?=去)") || reader.drop(anyOf(words.wish))) && day == null
   val maybe = !booked && (reader.drop(anyOf(words.maybe)) || wish)
   if (maybe) reader.dropAll(words.maybe)
+
+  val asked = written != everything
+  val errand = pattern("^${anyOf(words.errand)}.").containsMatchIn(written)
+  val plain =
+    price == null && day == null && nights == null && number == null && !booked && !maybe
+  if (time == null && (asked || (errand && plain))) {
+    return Draft.Task(written.replaceFirstChar(Char::uppercase))
+  }
 
   val planned = time != null || nights != null || number != null || booked || maybe
   if (price != null && (paid || (!planned && (day ?: context.today) <= context.today))) {
@@ -125,6 +152,11 @@ fun readSentence(text: String, context: SentenceContext): Draft? {
       if (count(it[1]!!) == context.people.size) true else null
     }
     return Draft.Cost(ExpenseDraft(clean(reader.rest), price, day, who.payer, who.people))
+  }
+  // The nights say that it is a stay, so its name is enough.
+  if (nights != null) {
+    val named = reader.rest.replaceFirst(pattern("${anyOf(words.checkIn)}\\s*"), GAP)
+    if (clean(named).isNotEmpty()) reader.rest = named
   }
   val title = clean(reader.rest)
   val draft =
@@ -189,6 +221,18 @@ internal class Words(
   val ordinals: Map<String, Int>,
   val spoken: Map<String, Int>,
   val holidays: Map<String, List<String>>,
+  val task: List<String>,
+  val errand: List<String>,
+  val treat: List<String>,
+  val paidBy: List<String>,
+  val me: List<String>,
+  val checkIn: List<String>,
+  val checkOut: List<String>,
+  val depart: List<String>,
+  val arrive: List<String>,
+  /** With # for the number of days. */
+  val soon: List<String>,
+  val shortDays: List<List<String>>,
   val currencies: Map<String, List<String>>,
 )
 
@@ -302,6 +346,27 @@ private fun writeAmounts(line: String): String {
       }
     }
     if (total + value > 0) "${total + value} ${it.groupValues[2]}" else it.value
+  }
+}
+
+/** "27-30 Dec" says the month once. Each day gets it, so that both can be read. */
+private fun writeDates(line: String): String {
+  val month = "(${words.months.joinToString("|") { anyOf(it) }})\\.?"
+  val date = "(\\d{1,2}(?:st|nd|rd|th|\\.)?)"
+  val digits = "([$HAN\\d]{1,3})"
+  val before =
+    pattern("(?<![\\d:./-])$date$TO$date\\s+(?:of\\s+|de\\s+)?$month").replace(line) {
+      val (first, last, name) = it.destructured
+      "$first $name - $last $name"
+    }
+  val after =
+    pattern("$month\\s+$date$TO$date(?![\\d:]|\\s*[ap]\\.?m|\\s+$month)").replace(before) {
+      val (name, first, last) = it.destructured
+      "$name $first - $name $last"
+    }
+  return pattern("($digits\\s*月\\s*)?(?<!第|\\d)$digits$TO$digits\\s*([日号號])(?!元|円)").replace(after) {
+    val (name, _, first, last, day) = it.destructured
+    "$name$first$day - $name$last$day"
   }
 }
 
@@ -442,6 +507,39 @@ private fun readNights(reader: Reader, context: SentenceContext, day: LocalDate)
   return day.daysUntil(end).toInt() + if (both) 1 else 0
 }
 
+/** "Sat 8pm" and "Fri dinner". The sun can shine on any day, so it needs a word beside it. */
+private fun readShortDay(reader: Reader, context: SentenceContext): LocalDate? {
+  val any = anyOf(words.shortDays.flatten())
+  val clear = anyOf(words.shortDays.drop(2).flatten())
+  return reader.take(
+    "(?<!\\p{L})(?:on|this|next)\\s+($any)\\.?|(?<!(?:the|my)\\s)($any)\\.?(?=\\s*(?:at\\s+)?$GAP)" +
+      "|^($clear)\\.?(?=\\s)|($clear)(?=\\s*(?:$|[,.;]))"
+  ) {
+    val name = (it[1] ?: it[2] ?: it[3] ?: it[4])!!
+    // The list begins with Sunday.
+    val weekday = words.shortDays.indexOfFirst { names -> name.lowercase() in names }
+    nextDay(context) { day -> day.dayOfWeek.value % 7 == weekday }
+  }
+}
+
+/** In two days, 三天后 */
+private fun readSoon(reader: Reader, today: LocalDate): LocalDate? =
+  words.soon.firstNotNullOfOrNull { said ->
+    val (before, after) = said.split('#').map(Regex::escape)
+    val start = if (said.startsWith('#')) "" else "(?<!\\p{L})$before"
+    reader.take(
+      "$start(${anyOf(words.numbers.keys)}|[$HAN\\d]{1,3})\\s*$after(?!\\p{IsLatin})"
+    ) {
+      count(it[1]!!)?.takeIf { days -> days in 1..31 }?.let { days -> today.plusDays(days.toLong()) }
+    }
+  }
+
+/** How many nights lie before the day of leaving. "Friday to Monday" goes into the next week. */
+private fun nightsTo(day: LocalDate, end: LocalDate?): Int? {
+  val nights = day.daysUntil(end ?: return null).toInt()
+  return if (nights > 0) nights else if (nights in -6..-1) nights + 7 else null
+}
+
 private fun readDay(reader: Reader, context: SentenceContext): LocalDate? {
   val month = "(" + words.months.joinToString("|") { anyOf(it) } + ")\\.?"
   fun position(text: String, lists: List<List<String>>) =
@@ -487,6 +585,7 @@ private fun readDay(reader: Reader, context: SentenceContext): LocalDate? {
       nextDay(context) { day -> day.dayOfWeek.value % 7 == weekday }
     }
     ?.let { return it }
+  (readShortDay(reader, context) ?: readSoon(reader, today))?.let { return it }
   return reader.take(
     "([$HAN\\d]{1,3})\\s*[日号號](?!元|円)|(?:(?<!\\p{L})the\\s+)?(\\d{1,2})(?:st|nd|rd|th)(?!\\p{L})"
   ) {
@@ -541,11 +640,46 @@ private fun readTime(
       if (reader.drop("$GAP$TO(?=[$HAN\\d])")) reader.oneTime(half, clock, ::at) else null
     reader.dropParts()
     // From 11 to 1 goes on after noon.
-    val later = until?.takeIf { it < time && it.hour < 12 }?.plusHours(12)?.takeIf { it > time }
-    return time to (later ?: until)
+    return time to until?.let { afterNoon(time, it) }
   }
   reader.dropParts()
   return range
+}
+
+/** An end before the start is meant after noon, if that comes later. */
+private fun afterNoon(start: LocalTime, end: LocalTime): LocalTime =
+  if (end < start && end.hour < 12 && end.plusHours(12) > start) end.plusHours(12) else end
+
+private class Ending(val time: LocalTime?, val day: LocalDate?, val rest: String)
+
+/**
+ * "Check out Thursday at 11" and "arrives 9:15" say how it ends. In Chinese the word can come last:
+ * 周四退房, 9点15到达. It counts only when the rest says how it begins, or else leaving is the plan.
+ */
+private fun readEnding(
+  reader: Reader,
+  context: SentenceContext,
+  names: List<String>,
+  stays: Boolean,
+): Ending? {
+  val name = anyOf(names)
+  fun read(rest: String): Ending? {
+    val own = Reader(rest)
+    val (time) = readTime(own, late = false, early = true)
+    val day = if (stays) readTripDay(own, context) ?: readDay(own, context) else null
+    return if (time == null && day == null) null else Ending(time, day, own.rest)
+  }
+  val last =
+    if (stays) "(?:^|[\\s,;，、]|${anyOf(words.checkIn)})([^\\s,;，、$GAP]+?)"
+    else "(\\d{1,2}[:：]\\d{2}|[$HAN\\d]{1,3}\\s*[点點時时시][$HAN\\d半반刻]{0,3}[分분]?)\\s*"
+  val others = Reader(reader.rest)
+  val found =
+    others.take("[\\s,;，、]*(?:${anyOf(words.and)}\\s*)?$name\\s*[:：]?\\s*([^,;，、]+)") {
+      read(it[1]!!)
+    } ?: others.take("$last$name") { read(it[1]!!) } ?: return null
+  if (read(others.rest) == null) return null
+  reader.rest = if (clean(found.rest).isEmpty()) others.rest else "${others.rest} ${found.rest}"
+  return found
 }
 
 /** A bare "evening" belongs to the name of the plan when no time goes with it. */
@@ -688,17 +822,26 @@ private fun readKind(line: String): StopKind? {
 private class Who(val payer: String? = null, val people: List<String>? = null)
 
 /** Whom the sentence names, and who paid. */
-private fun readPeople(reader: Reader, context: SentenceContext): Who {
+private fun readPeople(reader: Reader, context: SentenceContext, priced: Boolean): Who {
+  val by = "${anyOf(words.paid)}\\s+${anyOf(words.paidBy)}\\s+"
+  // The person who writes paid, unless someone else is named.
+  reader.drop("$by${anyOf(words.me)}")
   val named = context.people.drop(1).filter { it.name.isNotEmpty() && reader.has(listOf(it.name)) }
   val me = context.people.firstOrNull()
   if (me == null || named.isEmpty()) return Who()
   val all = anyOf(named.map { it.name })
-  val payer =
+  val host =
+    named.firstOrNull {
+      val one = anyOf(listOf(it.name))
+      priced && reader.drop("$by$one|$one(?:['’]s)?\\s*(?:a\\s+)?${anyOf(words.treat)}")
+    }
+  val before =
     named.firstOrNull {
       pattern("${anyOf(listOf(it.name))}\\s*(?:has\\s+|hat\\s+|a\\s+)?${anyOf(words.paid)}")
         .containsMatchIn(reader.rest)
     }
-  if (payer != null) reader.drop(anyOf(listOf(payer.name)))
+  if (before != null) reader.drop(anyOf(listOf(before.name)))
+  val payer = host ?: before
   val together =
     reader.drop(
       "(?:${anyOf(words.with)}\\s*)$all(?:\\s*${anyOf(words.and)}\\s*$all)*(?:\\s*(?:一起|と一緒に))?" +
@@ -718,7 +861,7 @@ private fun clean(text: String): String {
       "^[\\s$GAP]*(?:${anyOf(words.filler)})(?!街)" to "",
       "^[\\s$GAP]*$GAP\\s*${anyOf(words.leading)}\\s*" to "",
       // A word such as "at" or "on" that led to something that is gone.
-      "(?:^|[\\s$GAP])$loose\\s*(?=$GAP|$)" to GAP,
+      "(?<!check)(?:^|[\\s$GAP])$loose\\s*(?=$GAP|$)" to GAP,
       "(?<=$CJK)$loose(?=$GAP)" to "",
       "$GAP\\s*(?:的|に|で|の|に|へ|에|을|를|，|,|、)\\s*" to GAP,
     )

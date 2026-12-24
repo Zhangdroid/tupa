@@ -38,7 +38,9 @@ export type Draft =
   | ({ form: 'stop' } & StopDraft)
   | ({ form: 'expense' } & ExpenseDraft)
   /** Something to do without a day. */
-  | ({ form: 'idea' } & StopDraft);
+  | ({ form: 'idea' } & StopDraft)
+  /** Something for the list, such as what to buy. */
+  | { form: 'task'; title: string };
 
 export interface SentenceContext {
   today: string;
@@ -143,6 +145,30 @@ function writeAmounts(line: string): string {
         }
         return total + value ? `${total + value} ${name}` : all;
       },
+    );
+}
+
+/** "27-30 Dec" says the month once. Each day gets it, so that both can be read. */
+function writeDates(line: string): string {
+  const month = `(${words.months.map((names) => anyOf(names)).join('|')})\\.?`;
+  const date = '(\\d{1,2}(?:st|nd|rd|th|\\.)?)';
+  const digits = `([${han}\\d]{1,3})`;
+  return line
+    .replace(
+      new RegExp(`(?<![\\d:./-])${date}${to}${date}\\s+(?:of\\s+|de\\s+)?${month}`, 'giu'),
+      '$1 $3 - $2 $3',
+    )
+    .replace(
+      new RegExp(`${month}\\s+${date}${to}${date}(?![\\d:]|\\s*[ap]\\.?m|\\s+${month})`, 'giu'),
+      '$1 $2 - $1 $3',
+    )
+    .replace(
+      new RegExp(
+        `(${digits}\\s*月\\s*)?(?<!第|\\d)${digits}${to}${digits}\\s*([日号號])(?!元|円)`,
+        'gu',
+      ),
+      (_, month: string | undefined, _month, first: string, last: string, day: string) =>
+        `${month ?? ''}${first}${day} - ${month ?? ''}${last}${day}`,
     );
 }
 
@@ -251,6 +277,46 @@ function readNights(reader: Reader, context: SentenceContext, day: string) {
   return found[1] ? nights + 1 : nights;
 }
 
+/** "Sat 8pm" and "Fri dinner". The sun can shine on any day, so it needs a word beside it. */
+function readShortDay(reader: Reader, context: SentenceContext) {
+  const any = anyOf(words.shortDays.flat());
+  const clear = anyOf(words.shortDays.slice(2).flat());
+  return reader.take(
+    new RegExp(
+      `(?<!\\p{L})(?:on|this|next)\\s+(${any})\\.?|(?<!(?:the|my)\\s)(${any})\\.?(?=\\s*(?:at\\s+)?${GAP})|^(${clear})\\.?(?=\\s)|(${clear})(?=\\s*(?:$|[,.;]))`,
+    ),
+    ([, a, b, c, d]) => {
+      const name = (a ?? b ?? c ?? d)!;
+      const weekday = words.shortDays.findIndex((names) => find(names).test(name));
+      return nextDay(context, (day) => new Date(day).getUTCDay() === weekday);
+    },
+  );
+}
+
+/** In two days, 三天后 */
+function readSoon(reader: Reader, { today }: SentenceContext) {
+  const many = `(${anyOf(Object.keys(words.numbers))}|[${han}\\d]{1,3})`;
+  for (const said of words.soon) {
+    const [before, after] = said.split('#').map(escape) as [string, string];
+    const day = reader.take(
+      new RegExp(`${before && `(?<!\\p{L})${before}`}${many}\\s*${after}(?!\\p{Script=Latin})`),
+      ([, text]) => {
+        const days = count(text!);
+        return days && days < 32 ? addDays(today, days) : undefined;
+      },
+    );
+    if (day) return day;
+  }
+  return undefined;
+}
+
+/** How many nights lie before the day of leaving. "Friday to Monday" goes into the next week. */
+function nightsTo(day: string, end: string | undefined) {
+  if (!end) return undefined;
+  const nights = Math.round((Date.parse(end) - Date.parse(day)) / 86_400_000);
+  return nights > 0 ? nights : nights > -7 && nights < 0 ? nights + 7 : undefined;
+}
+
 function readDay(reader: Reader, context: SentenceContext): string | undefined {
   const { today } = context;
   const month = `(${words.months.map((names) => anyOf(names)).join('|')})\\.?`;
@@ -288,6 +354,8 @@ function readDay(reader: Reader, context: SentenceContext): string | undefined {
         return nextDay(context, (day) => new Date(day).getUTCDay() === weekday);
       },
     ) ??
+    readShortDay(reader, context) ??
+    readSoon(reader, context) ??
     reader.take(
       new RegExp(
         `([${han}\\d]{1,3})\\s*[日号號](?!元|円)|(?:(?<!\\p{L})the\\s+)?(\\d{1,2})(?:st|nd|rd|th)(?!\\p{L})`,
@@ -304,6 +372,12 @@ function readDay(reader: Reader, context: SentenceContext): string | undefined {
 
 type Part = 'morning' | 'afternoon' | 'evening' | undefined;
 const to = '\\s*(?:-|–|—|~|～|to|until|till|到|至|から|bis|à|a|부터)\\s*';
+
+/** An end before the start is meant after noon, if that comes later. */
+function afterNoon(start: string, end: string) {
+  const later = `${Number(end.slice(0, 2)) + 12}${end.slice(2)}`;
+  return end < start && end < '12' && later > start ? later : end;
+}
 
 function readTime(reader: Reader, late: boolean, early: boolean) {
   // "tonight" says the part of the day, and its day was not read yet.
@@ -428,15 +502,43 @@ function readTime(reader: Reader, late: boolean, early: boolean) {
       ? reader.take(new RegExp(`${GAP}${to}(?=[${han}\\d])`), () => true) && single()
       : undefined;
   // From 11 to 1 goes on after noon.
-  if (time && until && until < time && until < '12') {
-    const later = `${Number(until.slice(0, 2)) + 12}${until.slice(2)}`;
-    if (later > time) until = later;
-  }
+  if (time && until) until = afterNoon(time, until);
   if (time) reader.take(find(words.midday), () => true);
   for (const name of ['morning', 'afternoon', 'evening'] as const)
     // A bare "evening" belongs to the name of the plan when no time goes with it.
     if (time) reader.take(find(words[name]), () => true);
   return { time, endTime: range?.endTime ?? until, part };
+}
+
+/**
+ * "Check out Thursday at 11" and "arrives 9:15" say how it ends. In Chinese the word can come last:
+ * 周四退房, 9点15到达. It counts only when the rest says how it begins, or else leaving is the plan.
+ */
+function readEnding(
+  reader: Reader,
+  context: SentenceContext,
+  names: readonly string[],
+  stays: boolean,
+) {
+  const name = anyOf(names);
+  const read = (rest: string) => {
+    const own = new Reader(rest);
+    const { time } = readTime(own, false, true);
+    const day = stays ? (readTripDay(own, context) ?? readDay(own, context)) : undefined;
+    return time || day ? { time, day, rest: own.rest } : undefined;
+  };
+  const last = stays
+    ? `(?:^|[\\s,;，、]|${anyOf(words.checkIn)})([^\\s,;，、${GAP}]+?)`
+    : `(\\d{1,2}[:：]\\d{2}|[${han}\\d]{1,3}\\s*[点點時时시][${han}\\d半반刻]{0,3}[分분]?)\\s*`;
+  const others = new Reader(reader.rest);
+  const found =
+    others.take(
+      new RegExp(`[\\s,;，、]*(?:${anyOf(words.and)}\\s*)?${name}\\s*[:：]?\\s*([^,;，、]+)`),
+      ([, text]) => read(text!),
+    ) ?? others.take(new RegExp(last + name), ([, text]) => read(text!));
+  if (!found || !read(others.rest)) return undefined;
+  reader.rest = clean(found.rest) ? `${others.rest} ${found.rest}` : others.rest;
+  return found;
 }
 
 /** Dollars and yen signs stand for several currencies. The one of the trip comes first. */
@@ -518,17 +620,31 @@ function readKind(line: string): StopKind | undefined {
 }
 
 /** Whom the sentence names, and who paid. */
-function readPeople(reader: Reader, { people }: SentenceContext) {
+function readPeople(reader: Reader, { people }: SentenceContext, priced: boolean) {
   const [me, ...others] = people;
+  const by = `${anyOf(words.paid)}\\s+${anyOf(words.paidBy)}\\s+`;
+  // The person who writes paid, unless someone else is named.
+  reader.take(new RegExp(`${by}${anyOf(words.me)}`), () => true);
   const named = others.filter(({ name }) => find([name]).test(reader.rest));
   if (!named.length) return {};
   const all = anyOf(named.map(({ name }) => name));
-  const payer = named.find(({ name }) =>
+  const host = priced
+    ? named.find(({ name }) =>
+        reader.take(
+          new RegExp(
+            `${by}${anyOf([name])}|${anyOf([name])}(?:['’]s)?\\s*(?:a\\s+)?${anyOf(words.treat)}`,
+          ),
+          () => true,
+        ),
+      )
+    : undefined;
+  const before = named.find(({ name }) =>
     new RegExp(`${anyOf([name])}\\s*(?:has\\s+|hat\\s+|a\\s+)?${anyOf(words.paid)}`, 'iu').test(
       reader.rest,
     ),
   );
-  if (payer) reader.take(new RegExp(anyOf([payer.name])), () => true);
+  if (before) reader.take(new RegExp(anyOf([before.name])), () => true);
+  const payer = host ?? before;
   const company = new RegExp(
     `(?:${anyOf(words.with)}\\s*)${all}(?:\\s*${anyOf(words.and)}\\s*${all})*(?:\\s*(?:一起|と一緒に))?|${all}(?:と一緒に|と|랑|하고|와|과)`,
   );
@@ -550,7 +666,7 @@ function clean(text: string) {
       .replace(new RegExp(`^[\\s${GAP}]*(?:${anyOf(words.filler)})(?!街)`, 'iu'), '')
       .replace(new RegExp(`^[\\s${GAP}]*${GAP}\\s*${anyOf(words.leading)}\\s*`, 'iu'), '')
       // A word such as "at" or "on" that led to something that is gone.
-      .replace(new RegExp(`(?:^|[\\s${GAP}])${loose}\\s*(?=${GAP}|$)`, 'giu'), (word) =>
+      .replace(new RegExp(`(?<!check)(?:^|[\\s${GAP}])${loose}\\s*(?=${GAP}|$)`, 'giu'), (word) =>
         // LA is a city.
         word.includes('LA') ? word : GAP,
       )
@@ -571,7 +687,7 @@ function clean(text: string) {
 
 /** Reads one line. Everything it finds can still be changed in the form. */
 export function readSentence(text: string, context: SentenceContext): Draft | undefined {
-  const written = text
+  const whole = text
     .normalize('NFC')
     // 明晚 is short for 明天晚上, and 今早 for 今天早上.
     .replace(/([今明后後昨])([早晚])(?!上|餐|饭|飯)/g, (short, day: string, part: string) =>
@@ -583,8 +699,11 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
     .replace(/(?<![已支])付(?=$|[\s，。,.])/g, '付的')
     .replace(/\s+/g, ' ')
     .trim();
+  // "Remind me to" is no part of what there is to do.
+  const written = whole.replace(new RegExp(`^${anyOf(words.task)}[\\s:：,，]*(?=.)`, 'iu'), '');
   if (!written) return undefined;
-  const line = writeAmounts(written);
+  const asked = written !== whole;
+  const line = writeDates(writeAmounts(written));
   const reader = new Reader(line);
   const paid = reader.has(words.paid);
   let kind = readKind(line);
@@ -610,7 +729,7 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
   if (number && kind !== 'train') kind = number.kind;
   const total = reader.has(words.total);
   let price = readPrice(reader, context, paid);
-  const who = readPeople(reader, context);
+  const who = readPeople(reader, context, Boolean(price));
   if (price && reader.take(find(words.each), () => true))
     price = { ...price, minor: price.minor * (who.people ?? context.people).length };
   let nights = reader.take(
@@ -623,16 +742,34 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
     },
   );
   if (nights && kind !== 'flight') kind = 'stay';
+  const ending =
+    kind === 'stay'
+      ? readEnding(reader, context, words.checkOut, true)
+      : moves(kind)
+        ? readEnding(reader, context, words.arrive, false)
+        : undefined;
   const tripDay = readTripDay(reader, context);
   const holiday = readHoliday(reader, context);
-  const { time, endTime } = readTime(
+  const { time, endTime: until } = readTime(
     reader,
     reader.has(words.late) || Boolean(holiday?.night),
-    kind === 'flight' || kind === 'train' || kind === 'transport',
+    moves(kind),
   );
+  // Where clocks count to 24, an earlier arrival is on the next day.
+  const whole24 = /(?<!\d)(?:1[3-9]|2[0-3])[:：]/.test(line);
+  const ended = ending?.time;
+  const endTime =
+    until ?? (time && ended && moves(kind) && !whole24 ? afterNoon(time, ended) : ended);
+  if (time && moves(kind)) {
+    const leaves = anyOf(words.depart);
+    reader.take(
+      new RegExp(`${leaves}(?=\\s*(?:at\\s+)?${GAP})|(?<=${GAP}\\s{0,2})${leaves}`),
+      () => true,
+    );
+  }
   const tonight = reader.take(find(words.tonight), () => context.today);
   const day = tripDay ?? readDay(reader, context) ?? tonight ?? holiday?.day;
-  const stayed = day ? readNights(reader, context, day) : undefined;
+  const stayed = day ? (nightsTo(day, ending?.day) ?? readNights(reader, context, day)) : undefined;
   if (kind === 'stay') {
     nights ??= stayed;
     if (!time) reader.take(find(words.evening), () => true);
@@ -644,6 +781,11 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
     (reader.take(/想(?=去)/, () => true) ?? reader.take(find(words.wish), () => true)) && !day;
   const maybe = !booked && (unsure() || wish);
   while (maybe && unsure());
+
+  const errand = new RegExp(`^${anyOf(words.errand)}.`, 'iu').test(written);
+  const plain = !(price || day || nights || number || booked || maybe);
+  if (!time && (asked || (errand && plain)))
+    return { form: 'task', title: written.charAt(0).toLocaleUpperCase() + written.slice(1) };
 
   const planned = Boolean(time || nights || number || booked || maybe);
   if (price && (paid || (!planned && !(day && day > context.today)))) {
@@ -663,6 +805,11 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
       ...(who.payer ? { payer: who.payer } : {}),
       ...(who.people ? { sharedBy: who.people } : {}),
     };
+  }
+  // The nights say that it is a stay, so its name is enough.
+  if (nights) {
+    const named = reader.rest.replace(new RegExp(`${anyOf(words.checkIn)}\\s*`, 'iu'), GAP);
+    if (clean(named)) reader.rest = named;
   }
   const title = clean(reader.rest);
   const place = placeIn(title, kind) ?? (moves(kind) ? undefined : goal(reader.rest));

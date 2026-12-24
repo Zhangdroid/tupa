@@ -177,6 +177,10 @@ export const TimeField = ({
   // What is being typed. Null while the field shows the time.
   const [draft, setDraft] = useState<string | null>(null);
   const [isTouch, setTouch] = useState(false);
+  // The time before the first letter tells the half of the day.
+  const near = useRef<string>(undefined);
+  const read = (text: string) =>
+    parseTime(text, usesHalfDays(locale) ? { near: near.current, after: from } : undefined);
   const box = useRef<HTMLSpanElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const popup = useRef<HTMLDivElement>(null);
@@ -191,7 +195,7 @@ export const TimeField = ({
   };
   const commit = () => {
     if (draft === null) return;
-    const next = draft.trim() ? parseTime(draft) : '';
+    const next = draft.trim() ? read(draft) : '';
     if (next !== null && next !== time) setTime(next);
     setDraft(null);
   };
@@ -228,10 +232,11 @@ export const TimeField = ({
           onBlur={commit}
           onChange={(event) => {
             const next = event.target.value;
+            if (draft === null) near.current = time;
             setDraft(next);
             // Short input such as "1" may still become 10 or 15:30.
-            const read = next.trim().length > 2 ? parseTime(next) : null;
-            if (read && read !== time) setTime(read);
+            const found = next.trim().length > 2 ? read(next) : null;
+            if (found && found !== time) setTime(found);
           }}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return;

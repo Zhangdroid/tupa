@@ -20,11 +20,15 @@ struct OnFoot<Content: View>: View {
       if minutes > 0, !isThere, let from = plan.cameFrom(stop) {
         TimelineView(.everyMinute) { clock in
           let leave = stop.start.addingTimeInterval(Double(-60 * minutes))
+          // Nobody can leave before the plan before is over.
+          let ends = from.day == stop.day && from.kind != .stay ? from.end : nil
+          let late = ends.flatMap { $0 > max(leave, clock.date) ? $0 : nil }
           Text(
             t(
-              leave > clock.date ? "trip.leaveBy" : "trip.onFoot",
+              late != nil
+                ? "trip.tightWalk" : leave > clock.date ? "trip.leaveBy" : "trip.onFoot",
               [
-                "time": formats.clock(leave.clock(in: stop.timeZone)),
+                "time": formats.clock((late ?? leave).clock(in: stop.timeZone)),
                 "duration": formats.duration(minutes: minutes), "title": from.title,
               ])
           )

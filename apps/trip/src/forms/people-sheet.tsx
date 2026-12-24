@@ -18,7 +18,7 @@ import { useRecords } from '@tupa/app-web/records';
 import { type MemberRole, useMembers, type ZoneMember } from '@tupa/app-web/share';
 import { useNavigate } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
-import { faceOf, type PersonRecord, type TripView } from '../core/model';
+import { faceOf, namesIn, type PersonRecord, type TripView } from '../core/model';
 
 /** Who comes along, and who has joined. One tap on someone opens their name and face. */
 export function PeopleSheet({
@@ -64,15 +64,16 @@ export function PeopleSheet({
   };
   const [name, setName] = useState('');
   const add = async () => {
-    const next = name.trim();
-    if (!next) return;
+    const names = namesIn(name);
+    if (!names.length) return;
     setName('');
     try {
-      await store.write(trip.zoneId, [
-        { kind: 'create', type: 'tupa.participant', payload: { name: next } },
-      ]);
+      await store.write(
+        trip.zoneId,
+        names.map((name) => ({ kind: 'create', type: 'tupa.participant', payload: { name } })),
+      );
     } catch {
-      setName(next);
+      setName(name);
       toast(t('common.saveFailed'));
     }
   };

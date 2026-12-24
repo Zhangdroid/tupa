@@ -69,6 +69,7 @@
     "fillEvening": "Abend frei. Eintrag hinzufügen",
     "leaveBy": "Geh bis {time} los. Es sind etwa {duration} zu Fuß von {title}.",
     "onFoot": "Etwa {duration} zu Fuß von {title}.",
+    "tightWalk": "{title} endet um {time}, und von dort sind es etwa {duration} zu Fuß.",
     "gap": "{duration} frei",
     "hours": "{hours} Std.",
     "minutes": "{minutes} Min.",

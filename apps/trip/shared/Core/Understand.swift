@@ -172,6 +172,8 @@ private func half(_ time: String) -> String { "\((Int(time.prefix(2)) ?? 0) % 12
 public func combine(
   _ line: String, _ context: SentenceContext, answer: Payload, read: Draft?
 ) -> Draft? {
+  // The list takes the words as they are.
+  if case .task = read { return read }
   func text(_ key: String) -> String? {
     let value = answer[key]?.string?.trimmingCharacters(in: .whitespacesAndNewlines)
     // Some models write the word where the field should be empty.
@@ -181,7 +183,7 @@ public func combine(
     switch read {
     case .stop(let draft), .idea(let draft): (draft, nil)
     case .expense(let draft): (nil, draft)
-    case nil: (nil, nil)
+    case .task, nil: (nil, nil)
     }
   func id(_ name: String?) -> String? { context.people.first { $0.name == name }?.id }
 
@@ -208,7 +210,7 @@ public func combine(
   } ?? rules?.time
   let endTime = clock(answer["endTime"]).flatMap { end in
     time.map { end > $0 && !vague } ?? false ? end : nil
-  }
+  } ?? (time == rules?.time ? rules?.endTime : nil)
 
   let priced = rules?.price ?? spending?.price
   let currency = priced?.currency ?? context.currency
@@ -259,7 +261,7 @@ public func combine(
     }
   if let people, people.count < context.people.count { draft.people = people }
   draft.code = rules?.code
-  draft.status = booked ? .booked : answer["maybe"]?.bool == true ? .maybe : nil
+  draft.status = booked ? .booked : answer["maybe"]?.bool == true || rules?.status == .maybe ? .maybe : nil
   let isPlan = day != nil || time != nil || draft.nights != nil || draft.number != nil
   return isPlan ? .stop(draft) : .idea(draft)
 }

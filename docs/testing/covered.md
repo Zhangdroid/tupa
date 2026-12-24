@@ -14,6 +14,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Put a saved idea into free time, and see plans that overlap           | fill-free-time         |
 | See when to leave for the next place, and how long the walk takes     | walk-there             |
 | Add a plan or an expense in one line, by hand or both                 | add-in-one-sheet       |
+| Write a stay from day to day, or a to-do, and it finds its place      | say-it-your-way        |
 | A model finds in a line what the rules miss                           | read-by-a-model        |
 | Move a plan to another day without its form                           | another-day            |
 | Find a trip on a long home page                                       | find-a-trip            |

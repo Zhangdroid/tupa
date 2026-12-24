@@ -26,7 +26,7 @@ name: Move a plan to another day in two taps
     text: Move to another day
     label: Move it
 - tapOn:
-    text: '[A-Z][a-z]+day, .*'
+    text: .*other plans? that day|.*still open
     label: Take the next day
 - assertVisible:
     text: Moved to .*

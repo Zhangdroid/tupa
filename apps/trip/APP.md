@@ -53,6 +53,15 @@ How a reason is written: [Say why before you build](../../docs/build/reasons.md)
 - **Chosen:** B beside the button of C. It says "about" and counts in steps of five minutes. Beyond 45 minutes it says nothing, because then people take a train and we would have to guess. After a train or a taxi nobody knows where they start, so it says nothing there either.
 - **Ten times more:** the line stands only on what comes next and on an opened plan, so a full day stays as calm as it is.
 
+If the plan before ends later than one would have to leave, a time to leave would be wrong. The line then says when that plan ends and how long the walk takes, and people decide which of the two gives way.
+
+### Write what to remember
+
+- **Someone wants to** note “buy sunscreen” in the same box where they write plans.
+- **Ways:** (A) Every line is a plan until people choose To-do by hand. The list stays empty, and the day fills with things that have no time. (B) A line that begins with buying, packing or “remind me to” goes on the list. With a time it is a plan after all.
+- **Chosen:** B. The kind lights up while they write, so it is one tap to change. “Remind me to” leaves the line, because the list says that already.
+- **Ten times more:** the words are a short list in every language, in one file that the web, the iPhone and Android read.
+
 ### Two plans at the same time
 
 - **Someone wants to** notice that a new plan runs into another one.

@@ -128,7 +128,7 @@ data class TripDraft(
   /** The first place gives the trip its name, its photo and its clock. */
   fun leading(place: TripDestination) = copy(places = listOf(place) + (places - place))
 
-  fun addingName() = if (name.isBlank()) this else copy(names = names + name.trim(), name = "")
+  fun addingName() = if (name.isBlank()) this else copy(names = names + namesIn(name), name = "")
 
   /** Whether the name may still say where the trip goes. */
   val asksTitle
@@ -185,7 +185,7 @@ data class TripDraft(
 
   /** Everyone added here, with the name still in the field. */
   val people
-    get() = names + listOfNotNull(name.trim().takeIf { it.isNotEmpty() })
+    get() = names + namesIn(name)
 
   companion object {
     fun of(plan: TripPlan, home: String): TripDraft {

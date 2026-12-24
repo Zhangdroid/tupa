@@ -200,6 +200,10 @@ fun RecordStore.settle(trip: Trip, currency: String?, rates: Map<String, Double>
   write(trip.zoneId, listOf(Write.Update(trip.id, payload("tripV1" to known(details)))))
 }
 
+/** "Mia, Theo and Ana" are three people. */
+fun namesIn(text: String): List<String> =
+  text.split(Regex("[,，、;；&＆]|\\s(?i:and|und|et|y|和|と)\\s")).map(String::trim).filter(String::isNotEmpty)
+
 fun RecordStore.addPeople(trip: Trip, names: List<String>) {
   val people = names.mapNotNull(::filled)
   if (people.isEmpty()) return

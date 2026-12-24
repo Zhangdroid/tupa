@@ -1,0 +1,48 @@
+appId: one.tupa.trip
+name: Write a stay, a to-do and who paid the way one would say it
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: What would you like to add.*
+    label: Write when a stay begins and ends
+- inputText: Check in Ryokan Yoshida tomorrow, check out in 3 days
+- scrollUntilVisible:
+    element: Leaving on.*
+- assertVisible:
+    text: Leaving on.*
+    label: It is a stay, and it knows the last day
+- tapOn:
+    text: Add
+    label: Add it
+- scrollUntilVisible:
+    element: .*Ryokan Yoshida.*
+    label: Tomorrow shows the place by its name
+- tapOn:
+    text: Add
+    label: Press the plus again
+- tapOn:
+    text: What would you like to add.*
+    label: Write what not to forget
+- inputText: Remind me to buy socks
+- tapOn:
+    text: Add
+    label: It is a to-do without a tap on its kind
+- scrollUntilVisible:
+    element: List.*
+    direction: UP
+    label: Go back to the top of the trip
+- tapOn:
+    text: List.*
+    label: Open the list
+- assertVisible:
+    text: Buy socks
+    label: It stands there

@@ -409,6 +409,77 @@
         "kind": "meal",
         "day": "2027-04-06"
       }
+    ],
+    [
+      "maybe visit Nijo Castle",
+      {
+        "kind": "activity",
+        "day": "none",
+        "time": null,
+        "endTime": null,
+        "nights": null,
+        "place": "Nijo Castle",
+        "people": [],
+        "number": null,
+        "amount": null,
+        "payer": "none",
+        "maybe": false,
+        "title": "Nijo Castle"
+      },
+      {
+        "form": "idea",
+        "title": "Nijo Castle",
+        "kind": "activity",
+        "place": "Nijo Castle",
+        "status": "maybe"
+      }
+    ],
+    [
+      "buy sunscreen",
+      {
+        "kind": "activity",
+        "day": "2027-04-06",
+        "time": null,
+        "endTime": null,
+        "nights": null,
+        "place": null,
+        "people": [],
+        "number": null,
+        "amount": null,
+        "payer": "none",
+        "maybe": false,
+        "title": "Buy sunscreen"
+      },
+      {
+        "form": "task",
+        "title": "Buy sunscreen"
+      }
+    ],
+    [
+      "JL123 8 April, HND to KIX, 20:00-06:15",
+      {
+        "kind": "flight",
+        "day": "2027-04-08",
+        "time": "20:00",
+        "endTime": null,
+        "nights": null,
+        "place": null,
+        "people": [],
+        "number": "JL 123",
+        "amount": null,
+        "payer": "none",
+        "maybe": false,
+        "title": "HND to KIX"
+      },
+      {
+        "form": "stop",
+        "title": "HND to KIX",
+        "kind": "flight",
+        "day": "2027-04-08",
+        "time": "20:00",
+        "endTime": "06:15",
+        "number": "JL 123"
+      }
     ]
   ],
   "question": {

@@ -43,3 +43,7 @@ it('leaves the day open for something that is only a maybe', () => {
   expect(read('Maybe visit Nara').stop).toEqual({ day: '' });
   expect(read('Maybe dinner tomorrow').stop).toEqual({ day: '2027-04-07', status: 'maybe' });
 });
+
+it('puts what there is to buy on the list', () => {
+  expect(read('todo buy sunscreen')).toEqual({ kind: 'task', stop: {}, expense: {} });
+});

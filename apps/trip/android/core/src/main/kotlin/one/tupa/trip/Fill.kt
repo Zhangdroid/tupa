@@ -214,6 +214,7 @@ private constructor(
         null -> Filled(null, "", stop, expense)
         is Draft.Plan -> plan(draft.stop)
         is Draft.Idea -> plan(draft.stop)
+        is Draft.Task -> Filled(AddKind.Task, draft.title, stop, expense)
         is Draft.Cost -> {
           both(draft.expense.price, draft.expense.day, draft.expense.sharedBy)
           draft.expense.payer?.let { expense.say(ExpenseValues.Payer, it) }

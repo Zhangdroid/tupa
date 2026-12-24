@@ -69,6 +69,7 @@
     "fillEvening": "Tarde-noche libre. Añadir un plan",
     "leaveBy": "Sal antes de las {time}. Son unos {duration} a pie desde {title}.",
     "onFoot": "Unos {duration} a pie desde {title}.",
+    "tightWalk": "{title} termina a las {time} y desde allí son unos {duration} a pie.",
     "gap": "{duration} libres",
     "hours": "{hours} h",
     "minutes": "{minutes} min",

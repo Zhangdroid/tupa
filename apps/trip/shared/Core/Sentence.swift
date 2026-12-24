@@ -33,6 +33,8 @@ public enum Draft: Hashable, Sendable {
   case expense(ExpenseDraft)
   /// Something to do without a day.
   case idea(StopDraft)
+  /// Something for the list, such as what to buy.
+  case task(String)
 }
 
 public struct SentenceContext: Sendable {
@@ -70,14 +72,16 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
     $0[0] == "今晚" ? "今晚" : "\($0[1]!)天\($0[2]!)上"
   }
   // 周五晚 is not five nights.
-  let written = Pattern("(?:[周週]|星期|[礼禮]拜)[一二三四五六日天][早晚](?!上|餐|饭|飯)").replace(in: whole) {
+  let everything = Pattern("(?:[周週]|星期|[礼禮]拜)[一二三四五六日天][早晚](?!上|餐|饭|飯)").replace(in: whole) {
     $0[0]! + "上"
   }
   .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+  // "Remind me to" is no part of what there is to do.
+  let written = Pattern("^\(anyOf(words.task))[\\s:：,，]*(?=.)").replace(in: everything) { _ in "" }
   guard !written.isEmpty else { return nil }
   // 小米付 is short for 小米付的.
-  let line = writeAmounts(
-    Pattern("(?<![已支])付(?=$|[\\s，。,.])").replace(in: written) { _ in "付的" })
+  let line = writeDates(
+    writeAmounts(Pattern("(?<![已支])付(?=$|[\\s，。,.])").replace(in: written) { _ in "付的" }))
   let reader = Reader(line)
   let paid = reader.has(words.paid)
   var kind = readKind(line)
@@ -102,7 +106,7 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
   if let number, kind != .train { kind = number.kind }
   let total = reader.has(words.total)
   var price = readPrice(reader, context, paid)
-  let who = readPeople(reader, context)
+  let who = readPeople(reader, context, priced: price != nil)
   if let one = price, reader.drop(anyOf(words.each)) {
     let people = who.people?.count ?? context.people.count
     price = Price(minor: one.minor * people, currency: one.currency)
@@ -111,14 +115,27 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
     "住?(\(anyOf(Array(words.numbers.keys)))|[\(han)\\d]{1,3})\\s*(?:个|個)?\(anyOf(words.nights))(?!上)"
   ) { count($0[1]!).flatMap { (1..<100).contains($0) ? $0 : nil } }
   if nights != nil, kind != .flight { kind = .stay }
+  let moves = kind == .flight || kind == .train || kind == .transport
+  let ending =
+    kind == .stay
+    ? readEnding(reader, context, words.checkOut, stays: true)
+    : moves ? readEnding(reader, context, words.arrive, stays: false) : nil
   let tripDay = readTripDay(reader, context)
   let holiday = readHoliday(reader, context)
-  let moves = kind == .flight || kind == .train || kind == .transport
-  let (time, endTime) = readTime(
+  let (time, until) = readTime(
     reader, late: reader.has(words.late) || holiday?.night == true, early: moves)
+  // Where clocks count to 24, an earlier arrival is on the next day.
+  let whole24 = Pattern("(?<!\\d)(?:1[3-9]|2[0-3])[:：]").matches(line)
+  var ended = ending?.time
+  if let time, let end = ended, moves, !whole24 { ended = afterNoon(time, end) }
+  let endTime = until ?? ended
+  if time != nil, moves {
+    let leaves = anyOf(words.depart)
+    reader.drop("\(leaves)(?=\\s*(?:at\\s+)?\(gap))|(?<=\(gap)\\s{0,2})\(leaves)")
+  }
   let tonight = reader.take(anyOf(words.tonight)) { _ in context.today }
   let day = tripDay ?? readDay(reader, context) ?? tonight ?? holiday?.day
-  let stayed = day.flatMap { readNights(reader, context, $0) }
+  let stayed = day.flatMap { nightsTo($0, ending?.day) ?? readNights(reader, context, $0) }
   if kind == .stay {
     nights = nights ?? stayed
     if time == nil { reader.drop(anyOf(words.evening)) }
@@ -128,6 +145,13 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
   let wish = (reader.drop("想(?=去)") || reader.drop(anyOf(words.wish))) && day == nil
   let maybe = !booked && (reader.drop(anyOf(words.maybe)) || wish)
   if maybe { while reader.drop(anyOf(words.maybe)) {} }
+
+  let asked = written != everything
+  let errand = Pattern("^\(anyOf(words.errand)).").matches(written)
+  let plain = price == nil && day == nil && nights == nil && number == nil && !booked && !maybe
+  if time == nil, asked || (errand && plain) {
+    return .task(written.prefix(1).uppercased() + written.dropFirst())
+  }
 
   let planned = time != nil || nights != nil || number != nil || booked || maybe
   if let price, paid || (!planned && (day ?? context.today) <= context.today) {
@@ -139,6 +163,13 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
     return .expense(
       ExpenseDraft(
         title: clean(reader.rest), price: price, day: day, payer: who.payer, sharedBy: who.people))
+  }
+  // The nights say that it is a stay, so its name is enough.
+  if nights != nil,
+    let found = Pattern("\(anyOf(words.checkIn))\\s*").first(in: reader.rest)
+  {
+    let named = (reader.rest as NSString).replacingCharacters(in: found.range, with: gap)
+    if !clean(named).isEmpty { reader.rest = named }
   }
   let title = clean(reader.rest)
   var draft = StopDraft(title: title, kind: kind ?? .activity)
@@ -166,6 +197,10 @@ struct Words: Decodable {
   let ordinals, spoken: [String: Int]
   let holidays: [String: [String]]
   let currencies: [String: [String]]
+  let task, errand, treat, paidBy, me, checkIn, checkOut, depart, arrive: [String]
+  /// With # for the number of days.
+  let soon: [String]
+  let shortDays: [[String]]
 }
 let words: Words = decodeResource("words")
 
@@ -252,6 +287,26 @@ private func writeAmounts(_ line: String) -> String {
       }
     }
     return total + value > 0 ? "\(total + value) \($0[2]!)" : $0[0]!
+  }
+}
+
+/// "27-30 Dec" says the month once. Each day gets it, so that both can be read.
+private func writeDates(_ line: String) -> String {
+  let month = "(\(words.months.map(anyOf).joined(separator: "|")))\\.?"
+  let date = "(\\d{1,2}(?:st|nd|rd|th|\\.)?)"
+  let digits = "([\(han)\\d]{1,3})"
+  let before = Pattern("(?<![\\d:./-])\(date)\(to)\(date)\\s+(?:of\\s+|de\\s+)?\(month)")
+    .replace(in: line) { "\($0[1]!) \($0[3]!) - \($0[2]!) \($0[3]!)" }
+  let after = Pattern(
+    "\(month)\\s+\(date)\(to)\(date)(?![\\d:]|\\s*[ap]\\.?m|\\s+\(month))"
+  )
+  .replace(in: before) { "\($0[1]!) \($0[2]!) - \($0[1]!) \($0[3]!)" }
+  return Pattern(
+    "(\(digits)\\s*月\\s*)?(?<!第|\\d)\(digits)\(to)\(digits)\\s*([日号號])(?!元|円)"
+  )
+  .replace(in: after) {
+    let (month, day) = ($0[1] ?? "", $0[5]!)
+    return "\(month)\($0[3]!)\(day) - \(month)\($0[4]!)\(day)"
   }
 }
 
@@ -399,6 +454,50 @@ private func readNights(_ reader: Reader, _ context: SentenceContext, _ day: Day
   return day.days(until: end) + (both ? 1 : 0)
 }
 
+/// "Sat 8pm" and "Fri dinner". The sun can shine on any day, so it needs a word beside it.
+private func readShortDay(_ reader: Reader, _ context: SentenceContext) -> Day? {
+  let any = anyOf(words.shortDays.flatMap(\.self))
+  let clear = anyOf(words.shortDays.dropFirst(2).flatMap(\.self))
+  return reader.take(
+    "(?<!\\p{L})(?:on|this|next)\\s+(\(any))\\.?|(?<!(?:the|my)\\s)(\(any))\\.?(?=\\s*(?:at\\s+)?\(gap))"
+      + "|^(\(clear))\\.?(?=\\s)|(\(clear))(?=\\s*(?:$|[,.;]))"
+  ) {
+    let name = ($0[1] ?? $0[2] ?? $0[3] ?? $0[4])!.lowercased()
+    guard let weekday = words.shortDays.firstIndex(where: { $0.contains(name) }) else { return nil }
+    return nextDay(context, on: weekday)
+  }
+}
+
+/// The list of weekdays begins with Sunday.
+private func nextDay(_ context: SentenceContext, on weekday: Int) -> Day? {
+  var calendar = Calendar(identifier: .gregorian)
+  calendar.timeZone = .gmt
+  return nextDay(context) { calendar.component(.weekday, from: $0.date) == weekday + 1 }
+}
+
+/// In two days, 三天后
+private func readSoon(_ reader: Reader, _ today: Day) -> Day? {
+  let many = "(\(anyOf(Array(words.numbers.keys)))|[\(han)\\d]{1,3})"
+  for said in words.soon {
+    let parts = said.split(separator: "#", omittingEmptySubsequences: false)
+      .map { escape(String($0)) }
+    let start = parts[0].isEmpty ? "" : "(?<!\\p{L})\(parts[0])"
+    let day: Day? = reader.take("\(start)\(many)\\s*\(parts[1])(?!\\p{Script=Latin})") {
+      guard let days = count($0[1]!), (1..<32).contains(days) else { return nil }
+      return today.adding(days)
+    }
+    if let day { return day }
+  }
+  return nil
+}
+
+/// How many nights lie before the day of leaving. "Friday to Monday" goes into the next week.
+private func nightsTo(_ day: Day, _ end: Day?) -> Int? {
+  guard let end else { return nil }
+  let nights = day.days(until: end)
+  return nights > 0 ? nights : (-6 ... -1).contains(nights) ? nights + 7 : nil
+}
+
 private func readDay(_ reader: Reader, _ context: SentenceContext) -> Day? {
   let month = "(" + words.months.map(anyOf).joined(separator: "|") + ")\\.?"
   func position(_ text: String, in lists: [[String]]) -> Int? {
@@ -449,14 +548,12 @@ private func readDay(_ reader: Reader, _ context: SentenceContext) -> Day? {
   if let day: Day = reader.take(
     "(?:(?<!\\p{L})(?:this|next)\\s+|这|這|下)?(\(weekdays))",
     {
-      var calendar = Calendar(identifier: .gregorian)
-      calendar.timeZone = .gmt
-      guard let weekday = position($0[1]!, in: words.weekdays) else { return nil }
-      return nextDay(context) { calendar.component(.weekday, from: $0.date) == weekday + 1 }
+      position($0[1]!, in: words.weekdays).flatMap { nextDay(context, on: $0) }
     })
   {
     return day
   }
+  if let day = readShortDay(reader, context) ?? readSoon(reader, context.today) { return day }
   return reader.take(
     "([\(han)\\d]{1,3})\\s*[日号號](?!元|円)|(?:(?<!\\p{L})the\\s+)?(\\d{1,2})(?:st|nd|rd|th)(?!\\p{L})"
   ) {
@@ -604,14 +701,49 @@ private func readTime(
   var until =
     range == nil && reader.drop("\(gap)\(to)(?=[\(han)\\d])") ? single() : nil
   // From 11 to 1 goes on after noon.
-  if let end = until, end < time, end < "12" {
-    let later = "\(Int(end.prefix(2))! + 12)\(end.dropFirst(2))"
-    if later > time { until = later }
-  }
+  if let end = until { until = afterNoon(time, end) }
   reader.drop(anyOf(words.midday))
   // A bare "evening" belongs to the name of the plan when no time goes with it.
   for names in [words.morning, words.afternoon, words.evening] { reader.drop(anyOf(names)) }
   return (time, range?.1 ?? until)
+}
+
+/// An end before the start is meant after noon, if that comes later.
+private func afterNoon(_ start: String, _ end: String) -> String {
+  guard end < start, end < "12" else { return end }
+  let later = "\(Int(end.prefix(2))! + 12)\(end.dropFirst(2))"
+  return later > start ? later : end
+}
+
+private struct Ending {
+  let time: String?
+  let day: Day?
+  let rest: String
+}
+
+/// "Check out Thursday at 11" and "arrives 9:15" say how it ends. In Chinese the word can come last:
+/// 周四退房, 9点15到达. It counts only when the rest says how it begins, or else leaving is the plan.
+private func readEnding(
+  _ reader: Reader, _ context: SentenceContext, _ names: [String], stays: Bool
+) -> Ending? {
+  let name = anyOf(names)
+  func read(_ rest: String) -> Ending? {
+    let own = Reader(rest)
+    let (time, _) = readTime(own, late: false, early: true)
+    let day = stays ? readTripDay(own, context) ?? readDay(own, context) : nil
+    return time == nil && day == nil ? nil : Ending(time: time, day: day, rest: own.rest)
+  }
+  let last =
+    stays
+    ? "(?:^|[\\s,;，、]|\(anyOf(words.checkIn)))([^\\s,;，、\(gap)]+?)"
+    : "(\\d{1,2}[:：]\\d{2}|[\(han)\\d]{1,3}\\s*[点點時时시][\(han)\\d半반刻]{0,3}[分분]?)\\s*"
+  let others = Reader(reader.rest)
+  let first = "[\\s,;，、]*(?:\(anyOf(words.and))\\s*)?\(name)\\s*[:：]?\\s*([^,;，、]+)"
+  let clause: Ending? =
+    others.take(first) { read($0[1]!) } ?? others.take(last + name) { read($0[1]!) }
+  guard let found = clause, read(others.rest) != nil else { return nil }
+  reader.rest = clean(found.rest).isEmpty ? others.rest : "\(others.rest) \(found.rest)"
+  return found
 }
 
 // MARK: - Money, people and the rest
@@ -690,16 +822,24 @@ private func readKind(_ line: String) -> StopKind? {
 
 /// Whom the sentence names, and who paid.
 private func readPeople(
-  _ reader: Reader, _ context: SentenceContext
+  _ reader: Reader, _ context: SentenceContext, priced: Bool
 ) -> (payer: String?, people: [String]?) {
+  let by = "\(anyOf(words.paid))\\s+\(anyOf(words.paidBy))\\s+"
+  // The person who writes paid, unless someone else is named.
+  reader.drop(by + anyOf(words.me))
   let named = context.people.dropFirst().filter { !$0.name.isEmpty && reader.has([$0.name]) }
   guard let me = context.people.first, !named.isEmpty else { return (nil, nil) }
   let all = anyOf(named.map(\.name))
-  let payer = named.first {
+  let host = named.first {
+    let one = anyOf([$0.name])
+    return priced && reader.drop("\(by)\(one)|\(one)(?:['’]s)?\\s*(?:a\\s+)?\(anyOf(words.treat))")
+  }
+  let before = named.first {
     Pattern("\(anyOf([$0.name]))\\s*(?:has\\s+|hat\\s+|a\\s+)?\(anyOf(words.paid))")
       .matches(reader.rest)
   }
-  if let payer { reader.drop(anyOf([payer.name])) }
+  if let before { reader.drop(anyOf([before.name])) }
+  let payer = host ?? before
   let together = reader.drop(
     "(?:\(anyOf(words.with))\\s*)\(all)(?:\\s*\(anyOf(words.and))\\s*\(all))*(?:\\s*(?:一起|と一緒に))?"
       + "|\(all)(?:と一緒に|と|랑|하고|와|과)")
@@ -718,7 +858,7 @@ private func clean(_ text: String) -> String {
       ("^[\\s\(gap)]*(?:\(anyOf(words.filler)))(?!街)", ""),
       ("^[\\s\(gap)]*\(gap)\\s*\(anyOf(words.leading))\\s*", ""),
       // A word such as "at" or "on" that led to something that is gone.
-      ("(?:^|[\\s\(gap)])\(loose)\\s*(?=\(gap)|$)", gap),
+      ("(?<!check)(?:^|[\\s\(gap)])\(loose)\\s*(?=\(gap)|$)", gap),
       ("(?<=\(cjk))\(loose)(?=\(gap))", ""),
       ("\(gap)\\s*(?:的|に|で|の|に|へ|에|을|를|，|,|、)\\s*", gap),
     ] {

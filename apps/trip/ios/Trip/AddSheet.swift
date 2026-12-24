@@ -112,14 +112,19 @@ struct AddSheet: View {
   /// Words whose meaning is in the fields go.
   private var name: String {
     let whole = text.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard let draft, kind != .task else { return whole }
-    return name(of: draft)
+    guard let draft else { return whole }
+    switch (draft, kind) {
+    case (.task(let title), _): return title
+    case (_, .task?): return whole
+    default: return name(of: draft)
+    }
   }
   /// A flight without other words is called by its number.
   private func name(of draft: Draft) -> String {
     switch draft {
     case .stop(let stop), .idea(let stop): stop.title.isEmpty ? stop.number ?? "" : stop.title
     case .expense(let expense): expense.title
+    case .task(let title): title
     }
   }
   private var context: SentenceContext {

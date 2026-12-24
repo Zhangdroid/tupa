@@ -69,6 +69,7 @@
     "fillEvening": "저녁 여유. 일정 추가",
     "leaveBy": "{time}까지 출발하세요. “{title}”에서 걸어서 약 {duration} 걸려요.",
     "onFoot": "“{title}”에서 걸어서 약 {duration} 걸려요.",
+    "tightWalk": "“{title}”은(는) {time}에 끝나고, 거기서 걸어서 약 {duration} 걸려요.",
     "gap": "{duration} 여유",
     "hours": "{hours}시간",
     "minutes": "{minutes}분",

@@ -85,6 +85,7 @@ internal fun fields(draft: Draft): JsonElement {
     when (draft) {
       is Draft.Plan -> plan("stop", draft.stop)
       is Draft.Idea -> plan("idea", draft.stop)
+      is Draft.Task -> mapOf("form" to text("task"), "title" to text(draft.title))
       is Draft.Cost ->
         mapOf(
           "form" to text("expense"),

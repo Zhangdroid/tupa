@@ -82,6 +82,12 @@ export function apart(people: readonly PersonRecord[]): PersonRecord[] {
     return face ? { ...person, face } : person;
   });
 }
+/** "Mia, Theo and Ana" are three people. */
+export const namesIn = (text: string) =>
+  text
+    .split(/[,，、;；&＆]|\s(?:and|und|et|y|和|と)\s/iu)
+    .map((name) => name.trim())
+    .filter(Boolean);
 /** What a face needs to know about someone. */
 export const faceOf = ({ zoneId, face, payload: { name, emoji, assetId } }: PersonRecord) => ({
   name,

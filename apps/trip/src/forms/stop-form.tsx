@@ -70,7 +70,11 @@ export function StopForm({
     onClose();
     await store.write(trip.zoneId, [{ kind: 'remove', id }]);
     toast(t('common.deleted'), {
-      onUndo: () => void store.write(trip.zoneId, [{ kind: 'restore', id }]),
+      onUndo: async () => {
+        await store.write(trip.zoneId, [{ kind: 'restore', id }]);
+        // Whoever scrolled on sees that it is back.
+        showPlan(id);
+      },
     });
   };
 
