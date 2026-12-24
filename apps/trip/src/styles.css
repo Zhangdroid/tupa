@@ -928,7 +928,7 @@ summary.day-head::-webkit-details-marker {
   inset: -22px -34px;
   z-index: -1;
   background: radial-gradient(closest-side, var(--t-surface), transparent);
-  opacity: 0.6;
+  opacity: 0.85;
 }
 .forecast small {
   font-weight: 500;
