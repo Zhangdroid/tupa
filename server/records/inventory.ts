@@ -47,7 +47,7 @@ const sizeOf = `(SELECT b.size FROM blobs b
 type Condition = { where: string; params: Arg[] };
 /** Every word is somewhere in the record. */
 const says = (q: string): Condition => ({
-  where: "NOT EXISTS(SELECT 1 FROM json_each(?) w WHERE instr(r.search,w.value)=0)",
+  where: 'NOT EXISTS(SELECT 1 FROM json_each(?) w WHERE instr(r.search,w.value)=0)',
   params: [JSON.stringify([...new Set(normalize(q).split(/\s+/).filter(Boolean))])],
 });
 const fits = ({ types, during, q }: NonNullable<InventoryQuery['also']>): Condition | undefined => {

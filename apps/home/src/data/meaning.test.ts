@@ -17,7 +17,12 @@ it('reads a kind and a time out of the words', () => {
   expect(read('photos')).toEqual({ says: ['Photos'], types });
   expect(read('photo')).toEqual({ says: ['Photos'], types });
   expect(read('Photos of June 2026')).toEqual({ says: ['Photos', 'June 2026'], types, count: 1 });
-  expect(read('kyoto photos 2025')).toEqual({ says: ['Photos', '2025'], types, count: 1, q: 'kyoto' });
+  expect(read('kyoto photos 2025')).toEqual({
+    says: ['Photos', '2025'],
+    types,
+    count: 1,
+    q: 'kyoto',
+  });
   expect(read('june')).toMatchObject({ says: ['June'], count: 64 });
   expect(read('jun 2026')).toMatchObject({ says: ['June 2026'], count: 1 });
 });
@@ -32,7 +37,8 @@ it('knows the words of the person, and the English ones', () => {
   expect(read('京都照片', zhaopian, 'zh-CN')).toMatchObject({ says: ['照片'], q: '京都' });
 });
 it('leaves plain words alone', () => {
-  for (const text of ['kyoto', 'mar', 'dinner with mia', '12', 'ph']) expect(read(text)).toBeUndefined();
+  for (const text of ['kyoto', 'mar', 'dinner with mia', '12', 'ph'])
+    expect(read(text)).toBeUndefined();
 });
 it('means whole months where the person is', () => {
   const { also } = meaningOf('june 2026', [], 'en', now)!;

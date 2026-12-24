@@ -149,9 +149,11 @@ export const DataPage = ({
   // What was just added is counted a moment later. Nothing moves under a finger until the list closes.
   if (!isMoreOpen && row !== next) setRow(next);
   const more = { isOpen: isMoreOpen, onOpen: setMoreOpen };
+  // Who comes to throw things away needs the list, not the wall.
+  const isPlain = filter.bin || filter.by === 'size' || undefined;
   return (
     <main className="thd" data-page>
-      <section className="thd-top" data-plain={filter.bin}>
+      <section className="thd-top" data-plain={isPlain}>
         <header className="thd-head">
           <Headline as="h1" of={text.title} lit />
           <Grow>
@@ -183,7 +185,7 @@ export const DataPage = ({
             </div>
           )}
         </header>
-        {!filter.bin &&
+        {!isPlain &&
           (overview && !isEmpty ? (
             <Kinds
               row={row}
@@ -195,7 +197,7 @@ export const DataPage = ({
           ) : (
             <Waiting isEmpty={isEmpty} />
           ))}
-        {!filter.bin && <Ground />}
+        {!isPlain && <Ground />}
       </section>
       <UploadPanel
         words={words}
@@ -734,9 +736,7 @@ const Shelf = ({
     try {
       await client.update(record.id, { title });
       const onUndo = () =>
-        void client
-          .update(record.id, { title: old })
-          .then(onChange, () => toast(text.notRenamed));
+        void client.update(record.id, { title: old }).then(onChange, () => toast(text.notRenamed));
       toast(text.renamed(old, title), { onUndo });
       onChange();
       return true;

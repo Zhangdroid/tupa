@@ -57,6 +57,10 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Keep photos and papers, notice what is there already               | keep-photos           |
 | Add anything, it sorts itself, give a file another kind, undo that | sort-by-itself        |
 | Look at one kind only, also from More, and at all again            | find-by-kind          |
+| Search for a kind and a month in plain words                       | search-in-plain-words |
+| Come back from another app to the same search and thing            | search-in-plain-words |
+| Find the largest files                                             | make-room             |
+| Give a file another name, undo that                                | make-room             |
 | Find a plan inside a trip, go back with one step                   | find-inside-a-trip    |
 | See everyone who can open something                                | find-inside-a-trip    |
 | End an assistant from the list of who can open things              | end-from-the-list     |

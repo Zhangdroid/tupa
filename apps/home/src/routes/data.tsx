@@ -52,13 +52,14 @@ function Data() {
                 to: '/data',
                 search,
                 // What is open gives way. Choosing a kind is no step to go back through. Looking inside a trip or the bin is.
-                replace: hasStep || 
+                replace:
+                  hasStep ||
                   (search.inside === filter.inside &&
                     search.bin === filter.bin &&
                     search.by === filter.by),
                 resetScroll: false,
                 // The bin is another page. The wall goes for it and comes back.
-                viewTransition: search.bin !== filter.bin,
+                viewTransition: search.bin !== filter.bin || search.by !== filter.by,
               })
             }
           />

@@ -23,7 +23,8 @@ const small = new Set(
 /** How far back something may lie, when only the month is named, and how far ahead a trip may be. */
 const [back, ahead] = [60, 3];
 
-const isEastern = (text: string) => /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Hangul}]/u.test(text);
+const isEastern = (text: string) =>
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Hangul}]/u.test(text);
 
 /** "photo" is as good as "photos", and "Foto" as "Fotos". */
 const names = (name: string, word: string) =>
@@ -71,9 +72,11 @@ export function meaningOf(
       return ' ';
     });
   for (const one of kinds) {
-    const found = one.names.map((name) => name.toLowerCase()).find((name) => {
-      return isEastern(name) && rest.includes(name);
-    });
+    const found = one.names
+      .map((name) => name.toLowerCase())
+      .find((name) => {
+        return isEastern(name) && rest.includes(name);
+      });
     if (!found) continue;
     kind = one;
     rest = rest.replace(found, ' ');
@@ -121,7 +124,11 @@ export function meaningOf(
     );
   const q = left.filter((word) => !small.has(word)).join(' ');
   return {
-    also: { ...(kind ? { types: kind.types } : {}), ...(during.length ? { during } : {}), ...(q && { q }) },
+    also: {
+      ...(kind ? { types: kind.types } : {}),
+      ...(during.length ? { during } : {}),
+      ...(q && { q }),
+    },
     says,
   };
 }

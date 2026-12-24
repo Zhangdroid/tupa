@@ -27,7 +27,7 @@ import type { Words } from './words';
 /** Counts the versions on the first page of the history. More than these are "30+". */
 const firstPage = 30;
 
-const useVersions = ({ record: { zoneId, id } }: InventoryItem) => {
+const useVersions = ({ record: { zoneId, id, updatedAt } }: InventoryItem) => {
   const { account } = useAccount();
   const [count, setCount] = useState<number>();
   useEffect(() => {
@@ -39,7 +39,7 @@ const useVersions = ({ record: { zoneId, id } }: InventoryItem) => {
     return () => {
       current = false;
     };
-  }, [account, id, zoneId]);
+  }, [account, id, updatedAt, zoneId]);
   return count === undefined ? undefined : `${count}${count < firstPage ? '' : '+'}`;
 };
 
@@ -366,7 +366,8 @@ const Readable = ({
                   const files = [new File([data], fileName(name, type), { type })];
                   // The person may close the sheet of the system again, which is no failure.
                   await navigator.share({ files }).catch((error: unknown) => {
-                    if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
+                    if (!(error instanceof DOMException && error.name === 'AbortError'))
+                      throw error;
                   });
                 }}
                 busy={text.loading}
