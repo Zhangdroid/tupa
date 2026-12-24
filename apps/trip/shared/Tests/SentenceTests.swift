@@ -67,7 +67,7 @@ func fields(_ draft: Draft) -> [String: JSON] {
       "form": .string("stop"), "title": .string(stop.title), "kind": .string(stop.kind.rawValue),
       "day": text(stop.day), "time": text(stop.time), "endTime": text(stop.endTime),
       "nights": stop.nights.map { .int($0) }, "place": text(stop.place),
-      "number": text(stop.number), "price": price(stop.price), "people": list(stop.people),
+      "number": text(stop.number), "code": text(stop.code), "price": price(stop.price), "people": list(stop.people),
       "status": text(stop.status?.rawValue),
     ]
     if case .idea = draft { found["form"] = .string("idea") }

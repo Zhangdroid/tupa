@@ -331,7 +331,7 @@ data class Stop(
 
 /** Somewhere to go or something to do without a day yet. */
 data class Idea(
-  val id: String,
+  val record: Record,
   val name: String,
   val kind: StopKind,
   val notes: String?,
@@ -339,7 +339,10 @@ data class Idea(
   val address: String? = null,
   /** What a plan has and the fields above don't, such as a booking. It waits for a day. */
   val planned: Planned? = null,
-)
+) {
+  val id
+    get() = record.id
+}
 
 /** Everything that an idea knows for the day it becomes a plan. */
 data class Planned(
@@ -620,7 +623,7 @@ data class TripPlan(
           all("tupa.place").map {
             val kind = StopKind.of(it.payload["kind"].text)
             Idea(
-              it.id,
+              it,
               it.payload["name"].text.orEmpty(),
               kind,
               it.payload["notes"].text,

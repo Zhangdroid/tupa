@@ -238,7 +238,11 @@ fun combine(line: String, context: SentenceContext, answer: JsonObject, read: Dr
     }
   val spending = (read as? Draft.Cost)?.expense
 
-  val name = text("title")?.takeIf { isFrom(line, it) } ?: rules?.title ?: spending?.title.orEmpty()
+  // The rules know a booking by its code, and a model puts it anywhere.
+  fun isCode(text: String) = rules?.code?.let { it in text } ?: false
+
+  val name =
+    text("title")?.takeIf { isFrom(line, it) && !isCode(it) } ?: rules?.title ?: spending?.title.orEmpty()
   if (name.isEmpty() && rules?.number == null) return read
 
   val ruled = rules?.day ?: spending?.day
@@ -259,7 +263,7 @@ fun combine(line: String, context: SentenceContext, answer: JsonObject, read: Dr
   val price =
     priced
       ?: answer["amount"].number
-        ?.takeIf { it > 0 && it < 1e9 && line.says(numbers) }
+        ?.takeIf { it > 0 && it < 1e9 && line.says(numbers) && !isCode(it.toLong().toString()) }
         ?.let { Price((it * 10.0.pow(fractionDigits(currency))).roundToLong(), currency) }
   val payer = spending?.payer ?: if (price == null) null else idOf(answer["payer"].text)
 
@@ -303,10 +307,11 @@ fun combine(line: String, context: SentenceContext, answer: JsonObject, read: Dr
             ?.takeIf { !isExpense && kind == StopKind.Stay && it > 0 }
             ?.coerceAtMost(99)
             ?.toInt(),
-      place = text("place")?.takeIf { isFrom(line, it) } ?: rules?.place,
+      place = text("place")?.takeIf { isFrom(line, it) && !isCode(it) } ?: rules?.place,
       number =
         rules?.number
-          ?: text("number")?.takeIf { it.any(Char::isDigit) && plain(it) in plain(line) },
+          ?: text("number")?.takeIf { it.any(Char::isDigit) && !isCode(it) && plain(it) in plain(line) },
+      code = rules?.code,
       price = price,
       people = people?.takeIf { it.size < context.people.size },
       status =

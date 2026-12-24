@@ -1,0 +1,29 @@
+appId: one.tupa.trip
+name: Name a booking number in the line
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: What would you like to add.*
+    label: Write everything in one line
+- inputText: Lunch at Nishiki tomorrow at 1 pm code 88123
+- tapOn:
+    text: Add
+    label: Add it
+- scrollUntilVisible:
+    element: .*Lunch at Nishiki.*
+    label: The day has it, without the number in its name
+- tapOn:
+    text: .*Lunch at Nishiki.*
+    label: Open it
+- assertVisible:
+    text: .*88123.*
+    label: The number stands where it is copied with one tap

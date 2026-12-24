@@ -124,7 +124,9 @@ private val names = KeyboardOptions(KeyboardCapitalization.Words, imeAction = Im
 fun TripForm(
   plan: TripPlan?,
   store: RecordStore,
-  onClosed: () -> Unit,
+  onClosed: (left: TripDraft?) -> Unit,
+  /** What was in it when it was closed by mistake. */
+  left: TripDraft? = null,
   /** A new trip opens once it is there. */
   onMade: (String) -> Unit = {},
   onRemoved: () -> Unit = {},
@@ -135,9 +137,9 @@ fun TripForm(
   val world = LocalOpen.current.world
   val scope = rememberCoroutineScope()
   val home = homeCurrency()
-  var draft by remember {
-    mutableStateOf(if (plan == null) TripDraft(home = home) else TripDraft.of(plan, home))
-  }
+  val start = remember { if (plan == null) TripDraft(home = home) else TripDraft.of(plan, home) }
+  var draft by remember { mutableStateOf(left ?: start) }
+  var done by remember { mutableStateOf(false) }
   var undo: (() -> Unit)? = null
   LaunchedEffect(draft.places.firstOrNull()) {
     val place = draft.places.firstOrNull()
@@ -158,7 +160,7 @@ fun TripForm(
   FormSheet(
     draft.title.trim().ifEmpty { t(if (plan == null) "form.newTrip" else "form.editTrip") },
     formLabels(),
-    onClosed,
+    { onClosed(draft.takeUnless { done || it.says(start) }) },
     save = {
       when (val checked = draft.input()) {
         is Checked.Mistake -> formats.problem(checked)
@@ -174,6 +176,7 @@ fun TripForm(
             }
             store.addPeople(plan.trip, draft.people)
           }
+          done = true
           null
         }
       }
@@ -188,6 +191,7 @@ fun TripForm(
     Details(draft) { draft = it }
     if (plan != null) {
       HoldButton(t("common.deleteHold")) {
+        done = true
         undo = store.removeTrip(plan)
         dismiss()
         onRemoved()

@@ -1151,6 +1151,71 @@
         },
         "payer": "小米"
       }
+    ],
+    [
+      "Dinner at Nishiki tomorrow at 7 pm code 88123",
+      {
+        "form": "stop",
+        "title": "Dinner at Nishiki",
+        "kind": "meal",
+        "day": "2027-04-07",
+        "time": "19:00",
+        "place": "Nishiki",
+        "code": "88123",
+        "status": "booked"
+      }
+    ],
+    [
+      "Hotel in Kyoto for three nights, confirmation number: KX-88213",
+      {
+        "form": "stop",
+        "title": "Hotel in Kyoto",
+        "kind": "stay",
+        "nights": 3,
+        "place": "Kyoto",
+        "code": "KX-88213",
+        "status": "booked"
+      }
+    ],
+    [
+      "UA 837 to Tokyo on June 12 ref LMNOPQ",
+      {
+        "form": "stop",
+        "title": "Tokyo",
+        "kind": "flight",
+        "day": "2027-06-12",
+        "number": "UA 837",
+        "code": "LMNOPQ",
+        "status": "booked"
+      }
+    ],
+    [
+      "明天晚上七点吃饭 预订号 A2231",
+      {
+        "form": "stop",
+        "title": "吃饭",
+        "kind": "meal",
+        "day": "2027-04-07",
+        "time": "19:00",
+        "code": "A2231",
+        "status": "booked"
+      }
+    ],
+    [
+      "Door code 4711",
+      {
+        "form": "idea",
+        "title": "Door code 4711",
+        "kind": "activity"
+      }
+    ],
+    [
+      "Dress code smart",
+      {
+        "form": "idea",
+        "title": "Dress code smart",
+        "kind": "activity"
+      }
     ]
   ]
 }

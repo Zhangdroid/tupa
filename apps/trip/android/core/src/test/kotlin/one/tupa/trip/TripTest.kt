@@ -67,6 +67,45 @@ class TripTest {
     assertEquals("Lunch", plan.next?.title)
   }
 
+  @Test
+  fun takesChangesBack() {
+    val out = store.addStop(trip, lunch)
+    val stop = plan.next!!
+    val undo = store.change(trip, lunch.copy(title = "Supper", endTime = time("19:00")), stop, null)
+    assertEquals("Supper", plan.next?.title)
+    undo()
+    assertEquals(stop.record.payload, plan.next?.record?.payload)
+    out()
+    assertNull(plan.next)
+
+    val open = lunch.copy(day = null, time = null)
+    val gone = store.addStop(trip, open)
+    val idea = plan.ideas.single()
+    val back = store.change(trip, open.copy(notes = "Cash"), null, idea)
+    assertEquals("Cash", plan.ideas.single().notes)
+    back()
+    assertEquals(idea.record.payload, plan.ideas.single().record.payload)
+    gone()
+    assertTrue(plan.ideas.isEmpty())
+
+    val off = store.addTask(trip, "Adapter")
+    assertEquals(1, plan.tasks.size)
+    off()
+    assertTrue(plan.tasks.isEmpty())
+  }
+
+  @Test
+  fun keepsHowLongAPlanLasts() {
+    fun end(start: String, end: String?, next: String, kind: StopKind = StopKind.Meal) =
+      StopValues("JPY", kind = kind, time = time(start), endTime = end?.let(::time)).movedEnd(time(next))
+    assertEquals(time("21:45"), end("19:30", "21:00", "20:15"))
+    assertEquals(time("21:30"), end("22:00", "00:30", "19:00"))
+    assertEquals(time("00:30"), end("19:30", "21:00", "23:00"))
+    assertNull(end("19:30", null, "20:00"))
+    // A hotel has a time to arrive and one to leave.
+    assertEquals(time("11:00"), end("15:00", "11:00", "16:00", StopKind.Stay))
+  }
+
   /** A hotel does not stay "on now" for days, but a flight is until it lands. */
   @Test
   fun doesNotWaitForAHotelToEnd() {

@@ -175,8 +175,12 @@ export function combine(
   const rules: Partial<StopDraft> = read && read.form !== 'expense' ? read : {};
   const idOf = (name: unknown) => context.people.find((person) => person.name === name)?.id;
 
+  // The rules know a booking by its code, and a model puts it anywhere.
+  const { code } = rules;
+  const isCode = (text: string | undefined) => Boolean(code && text?.includes(code));
+
   const title = text('title');
-  const name = title && isFrom(line, title) ? title : read?.title;
+  const name = title && isFrom(line, title) && !isCode(title) ? title : read?.title;
   if (!name && !rules.number) return read;
 
   const label = text('day');
@@ -198,7 +202,11 @@ export function combine(
   const { currency } = read?.price ?? context;
   const price =
     read?.price ??
-    (typeof amount === 'number' && numbers.test(line) && amount > 0 && amount < 1e9
+    (typeof amount === 'number' &&
+    !isCode(String(amount)) &&
+    numbers.test(line) &&
+    amount > 0 &&
+    amount < 1e9
       ? { minor: Math.round(amount * 10 ** fractionDigits(currency)), currency }
       : undefined);
   const payer =
@@ -234,11 +242,13 @@ export function combine(
       ? Math.min(Number(answer.nights), 99)
       : undefined);
   const spoken = text('place');
-  const place = spoken && isFrom(line, spoken) ? spoken : rules.place;
+  const place = spoken && isFrom(line, spoken) && !isCode(spoken) ? spoken : rules.place;
   const given = text('number');
   const number =
     rules.number ??
-    (given && /\d/.test(given) && plain(line).includes(plain(given)) ? given : undefined);
+    (given && !isCode(given) && /\d/.test(given) && plain(line).includes(plain(given))
+      ? given
+      : undefined);
   const known: StopKind | undefined = kind === 'expense' ? rules.kind : kind;
   return {
     form: day || time || nights || number ? 'stop' : 'idea',
@@ -250,6 +260,7 @@ export function combine(
     ...(nights ? { nights } : {}),
     ...(place ? { place } : {}),
     ...(number ? { number } : {}),
+    ...(code ? { code } : {}),
     ...(price ? { price } : {}),
     ...(people && people.length < context.people.length ? { people } : {}),
     ...(booked

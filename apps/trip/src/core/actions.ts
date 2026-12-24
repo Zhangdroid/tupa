@@ -256,7 +256,8 @@ export const newStop = (input: StopInput & { day: string }, timeZone: string) =>
 
 /** What a sentence said, on this day. A stay has the usual hours and one night unless it said more. */
 export function stopInput(draft: StopDraft, day: string | undefined): StopInput {
-  const { title, kind, time, endTime, nights, place, number, price, people, status } = draft;
+  const { title, kind, time, endTime, nights, place, status } = draft;
+  const { number, price, people, code: confirmation } = draft;
   const stays = kind === 'stay' && day !== undefined;
   return {
     title,
@@ -266,7 +267,7 @@ export function stopInput(draft: StopDraft, day: string | undefined): StopInput 
     endTime: endTime ?? (stays ? '11:00' : undefined),
     endDay: stays ? addDays(day, nights ?? 1) : undefined,
     place,
-    details: { number, price, people, status },
+    details: { number, confirmation, price, people, status },
   };
 }
 
@@ -297,14 +298,14 @@ function planned(input: StopInput, { idea, stop }: Previous): Planned | undefine
 
 /**
  * Saves a plan or an idea. Giving an idea a day turns it into a plan, and the other way round.
- * Returns the id of what is new.
+ * Returns the id of what is new, and how to take it all back.
  */
 export async function saveStop(
   store: RecordStore,
   trip: Pick<TripView, 'zoneId' | 'timeZone'>,
   input: StopInput,
   { idea, stop }: Previous = {},
-): Promise<{ plan?: string | undefined; idea?: string | undefined }> {
+): Promise<{ plan?: string | undefined; idea?: string | undefined; undo: Undo }> {
   const { day } = input;
   if (day === undefined) {
     const { latitude, longitude, address } = input.details ?? stop?.payload.itineraryV1 ?? {};
@@ -326,13 +327,13 @@ export async function saveStop(
       await store.write(trip.zoneId, [
         { kind: 'update', id: idea.id, patch: json(payload), unset },
       ]);
-      return {};
+      return { undo: putBack(store, trip.zoneId, idea, payload) };
     }
     const [added] = await store.write(trip.zoneId, [
       { kind: 'create', type: 'tupa.place', payload: json(payload) },
       ...(stop ? [{ kind: 'remove' as const, id: stop.id }] : []),
     ]);
-    return { idea: added };
+    return { idea: added, undo: takeOut(store, trip.zoneId, added, stop) };
   }
   // Put on a day without a form, an idea brings along what it kept.
   const kept = idea && !input.details ? plannedOf(idea) : undefined;
@@ -361,14 +362,41 @@ export async function saveStop(
       (key) => stop.payload[key] !== undefined && payload[key] === undefined,
     );
     await store.write(trip.zoneId, [{ kind: 'update', id: stop.id, patch: payload, unset }]);
-    return {};
+    return { undo: putBack(store, trip.zoneId, stop, payload) };
   }
   const [added] = await store.write(trip.zoneId, [
     { ...creation(input.kind), payload },
     ...(idea ? [{ kind: 'remove' as const, id: idea.id }] : []),
   ]);
-  return { plan: added };
+  return { plan: added, undo: takeOut(store, trip.zoneId, added, idea) };
 }
+
+export type Undo = () => Promise<unknown>;
+/** Gives a record back what it held before `after` was written over it. */
+const putBack =
+  (
+    store: RecordStore,
+    zoneId: string,
+    { id, payload }: { id: string; payload: object },
+    after: object,
+  ): Undo =>
+  () =>
+    store.write(zoneId, [
+      {
+        kind: 'update',
+        id,
+        patch: json(payload),
+        unset: Object.keys(after).filter((key) => !(key in payload)),
+      },
+    ]);
+/** Removes what was just added, and brings back what it took the place of. */
+const takeOut =
+  (store: RecordStore, zoneId: string, added: string | undefined, before?: { id: string }): Undo =>
+  () =>
+    store.write(zoneId, [
+      ...(before ? [{ kind: 'restore' as const, id: before.id }] : []),
+      ...(added ? [{ kind: 'remove' as const, id: added }] : []),
+    ]);
 
 export interface PurchaseInput {
   title: string;
@@ -411,12 +439,20 @@ export async function savePurchase(
   zoneId: string,
   input: PurchaseInput,
   before?: PurchaseRecord,
-) {
-  await store.write(zoneId, [
+): Promise<Undo> {
+  const [added] = await store.write(zoneId, [
     before
       ? { kind: 'update', id: before.id, patch: purchasePayload(input, before) }
       : newPurchase(input),
   ]);
+  return before ? putBack(store, zoneId, before, {}) : takeOut(store, zoneId, added);
+}
+/** Returns how to take it from the list again. */
+export async function addTask(store: RecordStore, zoneId: string, title: string) {
+  const [added] = await store.write(zoneId, [
+    { kind: 'create', type: 'tupa.task', payload: { title } },
+  ]);
+  return takeOut(store, zoneId, added);
 }
 
 /** Record a transfer that has already happened. */

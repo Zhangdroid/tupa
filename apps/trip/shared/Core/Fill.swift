@@ -40,6 +40,8 @@ public struct Layers<Values> {
     // Fields also write back what they already show.
     set { if newValue != values[keyPath: key] { own.say(key, newValue) } }
   }
+  /// Whether a hand or a sentence changed something.
+  public var isChanged: Bool { !(own.isEmpty && settled.isEmpty && read.isEmpty) }
   /// Whether the sentence, and not a hand, says this now.
   public func isRead(_ key: PartialKeyPath<Values>) -> Bool {
     read.changes[key] != nil && own.changes[key] == nil
@@ -71,6 +73,18 @@ public struct StopValues {
   /// What the airports say about themselves. It is kept until the flight is another one.
   public var flown: WorldFlight?
   public init(currency: String) { self.currency = currency }
+
+  /// When a plan ends that starts at another time and lasts as long as before. A stay and a flight
+  /// that was looked up have two clocks of their own.
+  public func movedEnd(to next: Date?) -> Date? {
+    guard let time, let endTime, let next, kind != .stay, flown == nil,
+      let midnight = Self.clock("00:00")
+    else { return endTime }
+    let seconds = endTime.timeIntervalSince(time) + next.timeIntervalSince(midnight)
+    let day = 86_400.0
+    return midnight.addingTimeInterval(
+      (seconds.truncatingRemainder(dividingBy: day) + day).truncatingRemainder(dividingBy: day))
+  }
 
   public static func clock(_ clock: String) -> Date? {
     Date(day: "2000-01-01", clock: clock, in: .gmt)
@@ -130,6 +144,7 @@ public struct Filled {
       if let nights = draft.nights { stop.say(\.nights, nights) }
       if let place = draft.place { stop.say(\.place, place) }
       if let number = draft.number { stop.say(\.details.number, number) }
+      if let code = draft.code { stop.say(\.details.confirmation, code) }
       // Whoever is not sure yet names no day, so it waits among the ideas.
       if draft.status == .maybe, draft.day == nil, draft.time == nil {
         stop.say(\.day, nil)

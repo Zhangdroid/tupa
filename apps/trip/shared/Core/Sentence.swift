@@ -15,6 +15,8 @@ public struct StopDraft: Hashable, Sendable {
   public var nights: Int?
   public var place: String?
   public var number: String?
+  /// The number of the booking.
+  public var code: String?
   public var price: Price?
   public var people: [String]?
   public var status: StopStatus?
@@ -79,6 +81,8 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
   let reader = Reader(line)
   let paid = reader.has(words.paid)
   var kind = readKind(line)
+  // What was paid already is an expense, and that has no place for a code.
+  let code = paid ? nil : readCode(reader)
   let number: (kind: StopKind, text: String)? =
     // Chinese leaves no space around it.
     reader.take(
@@ -119,7 +123,7 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
     nights = nights ?? stayed
     if time == nil { reader.drop(anyOf(words.evening)) }
   }
-  let booked = reader.drop(anyOf(words.booked))
+  let booked = reader.drop(anyOf(words.booked)) || code != nil
   // 去 stays, because it says where.
   let wish = (reader.drop("想(?=去)") || reader.drop(anyOf(words.wish))) && day == nil
   let maybe = !booked && (reader.drop(anyOf(words.maybe)) || wish)
@@ -143,6 +147,7 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
     place(in: title, draft.kind) ?? (moves ? nil : goal(in: reader.rest)), number?.text, price
   )
   if let people = who.people, people.count < context.people.count { draft.people = people }
+  draft.code = code
   draft.status = booked ? .booked : maybe ? .maybe : nil
   let isPlan = day != nil || time != nil || nights != nil || number != nil
   return isPlan ? .stop(draft) : .idea(draft)
@@ -156,7 +161,7 @@ struct Words: Decodable {
   let morning, afternoon, evening, noon, midnight, nights: [String]
   let numbers, minutes: [String: Int]
   let kinds: [String: [String]]
-  let late, paid, maybe, booked, each, with, and, at, filler, loose, leading: [String]
+  let late, paid, maybe, booked, code, each, with, and, at, filler, loose, leading: [String]
   let wish, midday, around, total, nearStay, firstDay, lastDay, notHoliday: [String]
   let ordinals, spoken: [String: Int]
   let holidays: [String: [String]]
@@ -658,6 +663,19 @@ private func readPrice(_ reader: Reader, _ context: SentenceContext, _ paid: Boo
     ?? (paid
       ? reader.take("(?<![\\d:])\(amount)(?![\\d:])") { read($0[1]!, $0[2], context.currency) }
       : nil)
+}
+
+/// "Code 88123" and "ref KX-88" name a booking. The code for a door is something else.
+private func readCode(_ reader: Reader) -> String? {
+  reader.take(
+    "(?<!(?:door|gate|entry|access|area|zip|postal|qr|pin|dress|promo|wifi|wi-fi)\\s)\(anyOf(words.code))"
+      + "\\s*(?:(?:number|no|nr|is|ist|est|es)(?!\\p{L})|是|为|為|は)?[\\s.:：#]*"
+      + "([A-Z\\d][A-Z\\d-]{3,15})(?![A-Z\\d:-]|[.,]\\d)"
+  ) {
+    let code = $0[1]!
+    let isWord = !Pattern("\\d|^[A-Z]{5,}$", exact: true).matches(code)
+    return isWord || Pattern("^\\d{4}-\\d+-\\d+$").matches(code) ? nil : code
+  }
 }
 
 private func readKind(_ line: String) -> StopKind? {

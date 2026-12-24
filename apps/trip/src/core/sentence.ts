@@ -21,6 +21,8 @@ export interface StopDraft {
   nights?: number;
   place?: string;
   number?: string;
+  /** The number of the booking. */
+  code?: string;
   price?: Price;
   people?: string[];
   status?: 'booked' | 'maybe';
@@ -492,6 +494,18 @@ function readPrice(reader: Reader, context: SentenceContext, paid: boolean): Pri
   );
 }
 
+/** "Code 88123" and "ref KX-88" name a booking. The code for a door is something else. */
+const readCode = (reader: Reader) =>
+  reader.take(
+    new RegExp(
+      `(?<!(?:door|gate|entry|access|area|zip|postal|qr|pin|dress|promo|wifi|wi-fi)\\s)${anyOf(words.code)}\\s*(?:(?:number|no|nr|is|ist|est|es)(?!\\p{L})|是|为|為|は)?[\\s.:：#]*([A-Z\\d][A-Z\\d-]{3,15})(?![A-Z\\d:-]|[.,]\\d)`,
+    ),
+    ([, code]) =>
+      (/\d/.test(code!) || /^[A-Z]{5,}$/.test(code!)) && !/^\d{4}-\d+-\d+$/.test(code!)
+        ? code
+        : undefined,
+  );
+
 function readKind(line: string): StopKind | undefined {
   const text = line.replace(new RegExp(anyOf(words.nearStay), 'giu'), '');
   let first: { kind: StopKind; at: number; length: number } | undefined;
@@ -574,6 +588,8 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
   const reader = new Reader(line);
   const paid = reader.has(words.paid);
   let kind = readKind(line);
+  // What was paid already is an expense, and that has no place for a code.
+  const code = paid ? undefined : readCode(reader);
   const number =
     // Chinese leaves no space around it.
     reader.take(
@@ -621,7 +637,7 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
     nights ??= stayed;
     if (!time) reader.take(find(words.evening), () => true);
   }
-  const booked = reader.take(find(words.booked), () => true);
+  const booked = reader.take(find(words.booked), () => true) ?? Boolean(code);
   const unsure = () => reader.take(find(words.maybe), () => true);
   // 去 stays, because it says where.
   const wish =
@@ -660,6 +676,7 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
     ...(nights ? { nights } : {}),
     ...(place ? { place } : {}),
     ...(number ? { number: number.text } : {}),
+    ...(code ? { code } : {}),
     ...(price ? { price } : {}),
     ...(who.people && who.people.length < context.people.length ? { people: who.people } : {}),
     ...(booked ? { status: 'booked' as const } : maybe ? { status: 'maybe' as const } : {}),

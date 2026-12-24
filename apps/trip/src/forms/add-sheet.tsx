@@ -8,6 +8,7 @@ import { languageName, spoken, useDictation } from '@tupa/app-web/voice';
 import { useEffect, useRef, useState } from 'react';
 import { useFormats } from '../app/format';
 import { kindIcons } from '../app/kinds';
+import { addTask, type Undo } from '../core/actions';
 import { type AddKind, fill } from '../core/fill';
 import { isLink } from '../core/link';
 import { stopKinds, type TripView } from '../core/model';
@@ -244,22 +245,24 @@ export function AddSheet({
     hush();
     if (!what.check()) return false;
     let done: string;
+    let undo: Undo;
     if (kind === 'task') {
-      await store.write(trip.zoneId, [
-        { kind: 'create', type: 'tupa.task', payload: { title: name } },
-      ]);
+      undo = await addTask(store, trip.zoneId, name);
       done = t('add.toList');
     } else if (kind === 'expense') {
-      if (!(await expense.save(name))) return false;
+      const saved = await expense.save(name);
+      if (!saved) return false;
+      undo = saved;
       done = t('add.toMoney');
     } else {
       const saved = await stop.save(name);
       if (!saved) return false;
+      ({ undo } = saved);
       if (saved.added) showPlan(saved.added);
       const { day } = stop.values;
       done = day ? t('add.toDay', { day: formats.day(day) }) : t('add.toIdeas');
     }
-    toast(done);
+    toast(done, { onUndo: () => void undo() });
     return true;
   };
 

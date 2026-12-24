@@ -49,6 +49,7 @@ import one.tupa.records.text
 import one.tupa.trip.Formats
 import one.tupa.trip.Phase
 import one.tupa.trip.Trip
+import one.tupa.trip.TripDraft
 import one.tupa.trip.TripPlan
 import one.tupa.trip.Viewer
 
@@ -138,6 +139,9 @@ fun TripScreens(
   // The trip under way, while something is added to it from the first page.
   var adding by remember { mutableStateOf<String?>(null) }
   var starting by remember { mutableStateOf(false) }
+  // What was in either form when it was closed by mistake.
+  var again by remember { mutableStateOf<TripSheet?>(null) }
+  var begun by remember { mutableStateOf<TripDraft?>(null) }
   var pasted by remember { mutableStateOf<String?>(null) }
   var settings by rememberSaveable { mutableStateOf(false) }
   val calm = Tupa.reduceMotion
@@ -176,14 +180,30 @@ fun TripScreens(
                   TripSheets(
                     plan ?: return@let,
                     store,
-                    TripSheet.Add(plan.openingDay(now), isHome = true),
+                    again ?: TripSheet.Add(plan.openingDay(now), isHome = true),
                     onNewTrip = { starting = true },
                   ) {
-                    adding = null
+                    again = it
+                    adding = if (it == null) null else id
                   }
                 }
                 if (starting) {
-                  TripForm(null, store, onClosed = { starting = false }, onMade = { open = it })
+                  TripForm(
+                    null,
+                    store,
+                    onClosed = { left ->
+                      starting = false
+                      begun = null
+                      if (left != null) {
+                        notices.show(speech.t("common.unsaved"), speech.t("common.undo")) {
+                          begun = left
+                          starting = true
+                        }
+                      }
+                    },
+                    left = begun,
+                    onMade = { open = it },
+                  )
                 }
               }
               entry<TripKey> { key ->

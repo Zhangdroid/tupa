@@ -1,6 +1,7 @@
 package one.tupa.trip
 
 import java.net.URI
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -51,6 +52,15 @@ fun StopValues.Companion.of(
     going = (details.people ?: plan.trip.people.map { it.id }).toSet(),
     price = price?.let { amountText(it.minor, it.currency) }.orEmpty(),
   )
+}
+
+/**
+ * When a plan ends that starts at another time and lasts as long as before. A stay and a flight that
+ * was looked up have two clocks of their own.
+ */
+fun StopValues.movedEnd(next: LocalTime?): LocalTime? {
+  if (time == null || endTime == null || next == null || kind == StopKind.Stay || flown != null) return endTime
+  return next.plus(Duration.between(time, endTime))
 }
 
 /** What to save. [before] is the plan as it was. */

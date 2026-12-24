@@ -33,6 +33,8 @@ data class StopDraft(
   val nights: Int? = null,
   val place: String? = null,
   val number: String? = null,
+  /** The number of the booking. */
+  val code: String? = null,
   val price: Price? = null,
   val people: List<String>? = null,
   val status: StopStatus? = null,
@@ -78,6 +80,8 @@ fun readSentence(text: String, context: SentenceContext): Draft? {
   val reader = Reader(line)
   val paid = reader.has(words.paid)
   var kind = readKind(line)
+  // What was paid already is an expense, and that has no place for a code.
+  val code = if (paid) null else readCode(reader)
   val number = readNumber(reader)
   if (number != null && kind != StopKind.Train) kind = number.first
   val total = reader.has(words.total)
@@ -105,7 +109,7 @@ fun readSentence(text: String, context: SentenceContext): Draft? {
     nights = nights ?: stayed
     if (time == null) reader.drop(anyOf(words.evening))
   }
-  val booked = reader.drop(anyOf(words.booked))
+  val booked = reader.drop(anyOf(words.booked)) || code != null
   // 去 stays, because it says where.
   val wish = (reader.drop("想(?=去)") || reader.drop(anyOf(words.wish))) && day == null
   val maybe = !booked && (reader.drop(anyOf(words.maybe)) || wish)
@@ -133,6 +137,7 @@ fun readSentence(text: String, context: SentenceContext): Draft? {
       nights = nights,
       place = placeIn(title, kind) ?: if (moves) null else goalIn(reader.rest),
       number = number?.second,
+      code = code,
       price = price,
       people = who.people?.takeIf { it.size < context.people.size },
       status = if (booked) StopStatus.Booked else if (maybe) StopStatus.Maybe else null,
@@ -165,6 +170,7 @@ internal class Words(
   val paid: List<String>,
   val maybe: List<String>,
   val booked: List<String>,
+  val code: List<String>,
   val each: List<String>,
   val with: List<String>,
   val and: List<String>,
@@ -323,6 +329,18 @@ private class Reader(var rest: String) {
 
   fun has(list: List<String>) = pattern(anyOf(list)).containsMatchIn(rest)
 }
+
+/** "Code 88123" and "ref KX-88" name a booking. The code for a door is something else. */
+private fun readCode(reader: Reader): String? =
+  reader.take(
+    "(?<!(?:door|gate|entry|access|area|zip|postal|qr|pin|dress|promo|wifi|wi-fi)\\s)${anyOf(words.code)}" +
+      "\\s*(?:(?:number|no|nr|is|ist|est|es)(?!\\p{L})|是|为|為|は)?[\\s.:：#]*" +
+      "([A-Z\\d][A-Z\\d-]{3,15})(?![A-Z\\d:-]|[.,]\\d)"
+  ) {
+    val code = it[1]!!
+    val isCode = code.any(Char::isDigit) || (code.length > 4 && code.all { one -> one in 'A'..'Z' })
+    code.takeIf { isCode && !pattern("^\\d{4}-\\d+-\\d+$").containsMatchIn(code) }
+  }
 
 /** The number of a flight or a train. */
 private fun readNumber(reader: Reader): Pair<StopKind, String>? =

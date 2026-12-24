@@ -130,7 +130,7 @@ fun ListPart(plan: TripPlan, store: RecordStore) {
           }
         }
       }
-      if (!trip.readOnly) Entry { store.addTask(trip, it) }
+      if (!trip.readOnly) Entry { val _ = store.addTask(trip, it) }
     }
   }
 }

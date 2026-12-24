@@ -95,6 +95,7 @@ extension StopInput {
     var details = StopDetails()
     (details.number, details.price) = (draft.number, draft.price)
     (details.people, details.status) = (draft.people, draft.status)
+    details.confirmation = draft.code
     self.init(
       title: draft.title, kind: draft.kind, day: day,
       time: draft.time ?? (stays ? "15:00" : nil),
@@ -311,6 +312,33 @@ extension RecordStore {
     ).first
   }
 
+  /// Adds a plan or an idea. Returns the id of a plan, and how to take it out again.
+  public func addStop(_ input: StopInput, to trip: Trip) throws
+    -> (plan: String?, undo: @MainActor () throws -> Void)
+  {
+    guard input.day != nil else {
+      let added = try write(
+        trip.zoneId, [.create(type: "tupa.place", Self.shelved(input, over: nil))])
+      return (nil, takeOut(added, of: trip))
+    }
+    let plan = try saveStop(input, in: trip)
+    return (plan, takeOut([plan].compactMap(\.self), of: trip))
+  }
+
+  /// Changes a plan that keeps a day, or an idea that stays one. Returns how to take it back.
+  public func change(_ stop: Stop?, _ idea: Idea?, to input: StopInput, in trip: Trip) throws
+    -> @MainActor () throws -> Void
+  {
+    try saveStop(input, in: trip, stop: stop, idea: idea)
+    guard let record = stop?.record ?? idea?.record else { return {} }
+    // What the change may have added goes again.
+    let optional = stop == nil ? ["notes", "location", "address", "planV1"] : ["end", "anytime"]
+    let unset = optional.filter { record.payload[$0] == nil }
+    return {
+      try self.write(trip.zoneId, [.update(id: record.id, record.payload, unset: unset)])
+    }
+  }
+
   /// Takes the day from a plan, which then waits among the ideas with everything it knows. Returns how
   /// to put it back.
   public func shelve(_ stop: Stop, as input: StopInput, in trip: Trip) throws
@@ -476,7 +504,11 @@ extension RecordStore {
     try write(trip.zoneId, [.update(id: person.id, ["name": .string(name)])])
   }
 
-  public func saveExpense(_ input: ExpenseInput, in trip: Trip, before: Expense? = nil) throws {
+  /// Returns how to take the change back.
+  @discardableResult
+  public func saveExpense(_ input: ExpenseInput, in trip: Trip, before: Expense? = nil) throws
+    -> @MainActor () throws -> Void
+  {
     // The form offers equal shares only. Another app may have split it differently, so keep its
     // split unless something that affects it changed.
     let known = before?.purchase
@@ -494,9 +526,13 @@ extension RecordStore {
       purchase.shares = equalShares(input.minor, among: input.sharedBy)
     }
     let payload: Payload = ["purchase": try JSON(encoding: purchase)]
-    try write(
-      trip.zoneId,
-      [before.map { .update(id: $0.id, payload) } ?? .create(type: "tupa.purchase", payload)])
+    guard let before else {
+      return takeOut(
+        try write(trip.zoneId, [.create(type: "tupa.purchase", payload)]), of: trip)
+    }
+    let old: Payload = ["purchase": try JSON(encoding: before.purchase)]
+    try write(trip.zoneId, [.update(id: before.id, payload)])
+    return { try self.write(trip.zoneId, [.update(id: before.id, old)]) }
   }
 
   /// Records a transfer that has already happened. Returns its payments, to take them back.
@@ -527,8 +563,15 @@ extension RecordStore {
       })
   }
 
-  public func addTask(_ title: String, to trip: Trip) throws {
-    try write(trip.zoneId, [.create(type: "tupa.task", ["title": .string(trimmed(title))])])
+  /// Returns how to take it from the list again.
+  @discardableResult
+  public func addTask(_ title: String, to trip: Trip) throws -> @MainActor () throws -> Void {
+    takeOut(
+      try write(trip.zoneId, [.create(type: "tupa.task", ["title": .string(trimmed(title))])]),
+      of: trip)
+  }
+  private func takeOut(_ added: [String], of trip: Trip) -> @MainActor () throws -> Void {
+    { try self.write(trip.zoneId, added.map { .remove(id: $0) }) }
   }
   public func setTask(_ task: TripTask, done: Bool, in trip: Trip) throws {
     try write(trip.zoneId, [.update(id: task.id, ["done": .bool(done)])])

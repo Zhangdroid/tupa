@@ -50,6 +50,13 @@ data class AddDraft(
 
   val isReady = name.isNotEmpty() && (kind != AddKind.Expense || expense.values.isReady)
 
+  /** The same to a reader, however it got there. */
+  fun says(other: AddDraft) =
+    text == other.text &&
+      kind == other.kind &&
+      stop.values == other.stop.values &&
+      expense.values == other.expense.values
+
   /** Moves what the line says into the fields, and leaves its name. */
   fun settle(): AddDraft {
     // Without a name the words stay, so that nobody wonders where they went.

@@ -79,6 +79,21 @@ it('drops what the line does not say', () => {
   expect(draft!.title).toContain('ramen');
 });
 
+it('keeps a booking code out of every other field', () => {
+  const draft = read('Dinner at Nishiki tomorrow at 7 pm code 88123', {
+    kind: 'meal',
+    day: label('2027-04-07'),
+    time: '19:00',
+    place: 'Nishiki 88123',
+    number: '88123',
+    amount: 88123,
+    title: 'Dinner at Nishiki code 88123',
+  });
+  expect(draft).toMatchObject({ form: 'stop', title: 'Dinner at Nishiki', place: 'Nishiki' });
+  expect(draft).toMatchObject({ code: '88123', status: 'booked' });
+  for (const field of ['number', 'price']) expect(draft).not.toHaveProperty(field);
+});
+
 it('looks up a date by its name instead of trusting a model that counts', () => {
   expect(read('museum on Saturday', { day: label('2027-04-07'), title: 'museum' })).toMatchObject({
     day: '2027-04-10',

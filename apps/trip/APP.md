@@ -18,6 +18,20 @@ How a reason is written: [Say why before you build](../../docs/build/reasons.md)
 - **Chosen:** B. The idea looks as before, and its form has everything.
 - **Ten times more:** the list of ideas stays as short as it is, because an idea shows only its name and notes.
 
+### Start a plan at another time
+
+- **Someone wants to** have dinner an hour later.
+- **Ways:** (A) Change only the start. What was typed is what happens, but dinner at 20:15 then ends at 20:00, a day later. (B) Say that the end no longer fits. Honest, but one more thing to do each time. (C) Move the end by the same amount.
+- **Chosen:** C, as calendars do. The end is right below and can still be changed. A stay and a flight that was looked up keep both times, because each comes from somewhere else.
+- **Ten times more:** one change stays one change, however many plans the day has.
+
+### Take back what was just saved
+
+- **Someone wants to** undo a slip, or bring back a form that closed under their thumb.
+- **Ways:** (A) Ask before each save and each close. Safe, but a question for everyone because of a rare slip. (B) Save and close at once, and offer the way back for a few seconds.
+- **Chosen:** B, everywhere: a change, a new plan, an expense, a to-do, and a form that closed before it was saved. The line also says on which day a plan is now, when the day changed.
+- **Ten times more:** only the last step can be taken back. Everything older is changed in its form.
+
 ### An expense that was paid back cannot change
 
 - **Someone wants to** correct an amount after a payment was recorded, or after it was taken back.

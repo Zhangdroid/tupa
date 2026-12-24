@@ -27,7 +27,7 @@ import {
   type TripView,
 } from '../core/model';
 import { amountText, parseAmount } from '../core/money';
-import { addDays, daysBetween, localClock } from '../core/time';
+import { addDays, daysBetween, localClock, movedEnd } from '../core/time';
 import { useChecked } from './checked';
 import { FlightLookup } from './flight-lookup';
 import { useLayers } from './layers';
@@ -160,7 +160,11 @@ export function useStop({
     // A flight may land on the day before, on the other side of the Pacific.
     const flight = kind === 'flight' ? flown : undefined;
     const over = flight?.nights ?? (stay ? nights : span > 1 || span < 0 ? span : undefined);
-    const { plan, idea: opened } = await saveStop(
+    const {
+      plan,
+      idea: opened,
+      undo,
+    } = await saveStop(
       store,
       trip,
       {
@@ -191,7 +195,7 @@ export function useStop({
       },
       { ...(stop ? { stop } : {}), ...(idea ? { idea } : {}) },
     );
-    return { added: plan, opened };
+    return { added: plan, opened, undo };
   };
 
   return { ...layers, values, trip, known, link, price, filled, more, setMore, save, onName };
@@ -328,7 +332,13 @@ export function StopFields({ form }: { form: ReturnType<typeof useStop> }) {
             <TimeField
               label={t('form.time')}
               value={time}
-              onValueChange={(time) => set({ time })}
+              onValueChange={(next) =>
+                set({
+                  time: next,
+                  // Dinner an hour later also ends an hour later. A stay and a flight have two clocks.
+                  ...(!stay && !flown && { endTime: movedEnd(time, endTime, next) }),
+                })
+              }
               locale={region}
               clearLabel={t('trip.anytime')}
             />

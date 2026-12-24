@@ -1,0 +1,68 @@
+# Phones choose a time with a wheel of the system, which a flow cannot turn.
+appId: one.tupa.trip
+name: Start a plan later and take it back
+tags:
+  - web
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- runFlow: parts/see-dinner.yaml
+- tapOn:
+    text: .*Dinner in Pontocho.*
+    label: Open the dinner of tonight
+- tapOn:
+    text: Edit
+    label: Change it
+- tapOn:
+    text: Time
+    label: It begins later
+- tapOn:
+    text: 7:00 PM
+    label: At seven
+- tapOn:
+    text: '15'
+    label: A quarter past, to be exact
+- tapOn:
+    text: Save
+    label: Save it
+- assertVisible:
+    text: Saved
+    label: It says so
+- tapOn:
+    text: Undo
+    label: Take it back
+- runFlow: parts/see-dinner.yaml
+- assertVisible:
+    text: .*6:30.*
+    label: It begins when it did before
+- runFlow: parts/see-dinner.yaml
+- tapOn:
+    text: .*Dinner in Pontocho.*
+    label: Open it once more
+- tapOn:
+    text: Edit
+    label: Change it again
+- tapOn:
+    text: Time
+    label: It begins later
+- tapOn:
+    text: 7:00 PM
+    label: At seven
+- tapOn:
+    text: '15'
+    label: A quarter past, to be exact
+- tapOn:
+    text: Save
+    label: Save it
+- runFlow: parts/see-dinner.yaml
+- tapOn:
+    text: .*Dinner in Pontocho.*
+    label: Look at it
+- assertVisible:
+    text: .*7:15.*8:45.*
+    label: It still lasts an hour and a half

@@ -13,11 +13,20 @@ struct ExpenseForm: View {
   @Environment(Toasts.self) private var toasts
   @State private var title: String
   @State private var form: Layers<ExpenseValues>
+  @State private var done = false
+  private let name: String
 
-  init(plan: TripPlan, expense: Expense?, about: Stop?) {
+  struct Left {
+    let title: String
+    let form: Layers<ExpenseValues>
+  }
+
+  init(plan: TripPlan, expense: Expense?, about: Stop?, left: Left? = nil) {
     (self.plan, self.expense) = (plan, expense)
-    _title = State(initialValue: expense?.purchase.title ?? about?.title ?? "")
-    _form = State(initialValue: Layers(ExpenseValues(plan, expense: expense, about: about)))
+    name = expense?.purchase.title ?? about?.title ?? ""
+    _title = State(initialValue: left?.title ?? name)
+    _form = State(
+      initialValue: left?.form ?? Layers(ExpenseValues(plan, expense: expense, about: about)))
   }
 
   var body: some View {
@@ -32,13 +41,20 @@ struct ExpenseForm: View {
     ) {
       ExpenseFields(plan: plan, form: $form, title: $title, asks: expense == nil)
     }
+    .modifier(
+      SaysUnsaved(
+        left: (form.isChanged || title != name) && !done ? Left(title: title, form: form) : nil))
   }
 
   private func save() throws -> String? {
     switch form.values.input(title: title) {
     case .failure(let problem): return problem.text
     case .success(let input):
-      try store.saveExpense(input, in: plan.trip, before: expense)
+      let undo = try store.saveExpense(input, in: plan.trip, before: expense)
+      toasts.show(
+        t(expense == nil ? "add.toMoney" : "common.saved"), undoLabel: t("common.undo")
+      ) { try? undo() }
+      done = true
       return nil
     }
   }
@@ -46,6 +62,7 @@ struct ExpenseForm: View {
   private func remove(_ id: String) {
     do {
       let undo = try store.remove(id, from: plan.trip)
+      done = true
       toasts.show(t("common.deleted"), undoLabel: t("common.undo")) { try? undo() }
     } catch {
       toasts.show(t("common.saveFailed"))

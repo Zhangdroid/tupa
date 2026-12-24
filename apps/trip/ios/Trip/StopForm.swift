@@ -17,12 +17,21 @@ struct StopForm: View {
   @Environment(Router.self) private var router
   @State private var title: String
   @State private var form: Layers<StopValues>
+  @State private var done = false
 
-  init(plan: TripPlan, day: Day?, stop: Stop?, idea: Idea?) {
-    (self.plan, suggested, self.stop, self.idea) = (plan, day, stop, idea)
-    _title = State(initialValue: stop?.title ?? idea?.name ?? "")
-    _form = State(initialValue: Layers(StopValues(plan, day: day, stop: stop, idea: idea)))
+  struct Left {
+    let title: String
+    let form: Layers<StopValues>
   }
+
+  init(plan: TripPlan, day: Day?, stop: Stop?, idea: Idea?, left: Left? = nil) {
+    (self.plan, suggested, self.stop, self.idea) = (plan, day, stop, idea)
+    _title = State(initialValue: left?.title ?? stop?.title ?? idea?.name ?? "")
+    _form = State(
+      initialValue: left?.form ?? Layers(StopValues(plan, day: day, stop: stop, idea: idea)))
+  }
+
+  private var isChanged: Bool { form.isChanged || title != stop?.title ?? idea?.name ?? "" }
 
   var body: some View {
     FormSheet(
@@ -46,9 +55,16 @@ struct StopForm: View {
       .listRowInsets(.init()).listRowBackground(Color.clear)
       StopFields(plan: plan, known: stop, form: $form, title: $title)
     }
+    .modifier(
+      SaysUnsaved(left: isChanged && !done ? Left(title: title, form: form) : nil))
   }
 
   private func save() throws -> String? {
+    let problem = try submit()
+    done = problem == nil
+    return problem
+  }
+  private func submit() throws -> String? {
     if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return t("error.what") }
     switch form.values.input(title: title, in: plan, before: stop) {
     case .failure(let problem): return problem.text
@@ -66,7 +82,14 @@ struct StopForm: View {
         ) { try? undo() }
         return nil
       }
-      router.show(try store.saveStop(input, in: plan.trip, stop: stop, idea: idea), of: plan)
+      let undo = try store.change(stop, idea, to: input, in: plan.trip)
+      var words = t("common.saved")
+      if let stop, let day = input.day, day != stop.day {
+        // Whoever moves a plan sees where it went.
+        router.show(stop.id, of: plan)
+        words = t("ideas.scheduled", ["title": input.title, "day": formats.day(day)])
+      }
+      toasts.show(words, undoLabel: t("common.undo")) { try? undo() }
       return nil
     }
   }
@@ -74,6 +97,7 @@ struct StopForm: View {
   private func remove(_ id: String) {
     do {
       let undo = try store.remove(id, from: plan.trip)
+      done = true
       toasts.show(t("common.deleted"), undoLabel: t("common.undo")) { try? undo() }
     } catch {
       toasts.show(t("common.saveFailed"))

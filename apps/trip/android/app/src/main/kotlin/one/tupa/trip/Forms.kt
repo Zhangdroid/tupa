@@ -32,6 +32,7 @@ import one.tupa.design.TextRow
 import one.tupa.design.TimeLabels
 import one.tupa.design.TupaIcon
 import one.tupa.records.RecordStore
+import one.tupa.trip.AddDraft
 import one.tupa.trip.AddKind
 import one.tupa.trip.Checked
 import one.tupa.trip.Expense
@@ -42,14 +43,15 @@ import one.tupa.trip.Layers
 import one.tupa.trip.Stop
 import one.tupa.trip.StopKind
 import one.tupa.trip.StopValues
+import one.tupa.trip.TripDraft
 import one.tupa.trip.TripPlan
+import one.tupa.trip.change
 import one.tupa.trip.expenseOf
 import one.tupa.trip.input
 import one.tupa.trip.isReady
 import one.tupa.trip.of
 import one.tupa.trip.remove
 import one.tupa.trip.saveExpense
-import one.tupa.trip.saveStop
 import one.tupa.trip.schedule
 import one.tupa.trip.shelve
 
@@ -88,6 +90,9 @@ sealed interface TripSheet {
 
   /** Without an [expense] it is a new one, [about] the plan that cost it. */
   data class Cost(val expense: String? = null, val about: String? = null) : TripSheet
+
+  /** A form that was closed before it was saved, with everything that was in it. */
+  data class Again(val sheet: TripSheet, val left: Any) : TripSheet
 }
 
 /** The sheet that [sheet] asks for. It closes by itself when another device removed the thing. */
@@ -101,12 +106,24 @@ fun TripSheets(
   onRemoved: () -> Unit = {},
   onChange: (TripSheet?) -> Unit,
 ) {
+  val t = LocalFormats.current.t
+  val notices = LocalNotices.current
+  val again = sheet as? TripSheet.Again
+  val asked = again?.sheet ?: sheet
   val close = { onChange(null) }
-  when (sheet) {
-    null -> Unit
-    is TripSheet.Add -> AddSheet(plan, store, sheet, onNewTrip, close)
+  // What is not saved is said, and undo brings it back.
+  val leave = { left: Any? ->
+    close()
+    if (left != null && asked != null) {
+      notices.show(t("common.unsaved"), t("common.undo")) { onChange(TripSheet.Again(asked, left)) }
+    }
+  }
+  when (asked) {
+    null,
+    is TripSheet.Again -> Unit
+    is TripSheet.Add -> AddSheet(plan, store, asked, again?.left as? AddDraft, onNewTrip, leave)
     is TripSheet.View ->
-      plan.stops.find { it.id == sheet.stop }?.let { stop ->
+      plan.stops.find { it.id == asked.stop }?.let { stop ->
         StopSheet(
           plan,
           stop,
@@ -117,23 +134,27 @@ fun TripSheets(
           onClosed = { onChange(null) },
         )
       } ?: close()
-    TripSheet.EditTrip -> TripForm(plan, store, close, onRemoved = onRemoved)
+    TripSheet.EditTrip ->
+      TripForm(plan, store, leave, again?.left as? TripDraft, onRemoved = onRemoved)
     TripSheet.People ->
       PeopleSheet(plan, store, { onChange(TripSheet.Invite) }, onLeft = onRemoved, onClosed = close)
     TripSheet.Invite -> InviteSheet(plan, store) { onChange(TripSheet.People) }
     TripSheet.Who -> WhoSheet(plan, store, close)
     TripSheet.Settle -> SettleSheet(plan, store, close)
     is TripSheet.EditStop ->
-      plan.stops.find { it.id == sheet.stop }?.let { StopForm(plan, store, it, null, close) } ?: close()
+      plan.stops.find { it.id == asked.stop }?.let { StopForm(plan, store, it, null, again?.left, leave) }
+        ?: close()
     is TripSheet.EditIdea ->
-      plan.ideas.find { it.id == sheet.idea }?.let { StopForm(plan, store, null, it, close) } ?: close()
+      plan.ideas.find { it.id == asked.idea }?.let { StopForm(plan, store, null, it, again?.left, leave) }
+        ?: close()
     is TripSheet.Cost ->
       ExpenseForm(
         plan,
         store,
-        plan.expenses.find { it.id == sheet.expense },
-        plan.stops.find { it.id == sheet.about },
-        close,
+        plan.expenses.find { it.id == asked.expense },
+        plan.stops.find { it.id == asked.about },
+        again?.left,
+        leave,
       )
   }
 }
@@ -207,6 +228,12 @@ fun CurrencyButton(
   }
 }
 
+/** A name with the fields below it. */
+private data class Named<V>(val title: String, val form: Layers<V>) {
+  /** The same to a reader, however it got there. */
+  fun says(other: Named<V>) = title == other.title && form.values == other.form.values
+}
+
 /** Changes a plan or an idea. New ones come from [AddSheet]. */
 @Composable
 private fun StopForm(
@@ -214,19 +241,28 @@ private fun StopForm(
   store: RecordStore,
   stop: Stop?,
   idea: Idea?,
-  onClosed: () -> Unit,
+  left: Any?,
+  onClosed: (left: Any?) -> Unit,
 ) {
   val formats = LocalFormats.current
   val t = formats.t
   val notices = LocalNotices.current
   val home = homeCurrency()
-  var title by remember { mutableStateOf(stop?.title ?: idea?.name.orEmpty()) }
-  var form by remember { mutableStateOf(Layers(StopValues.of(plan, home, stop = stop, idea = idea))) }
+  val start = remember {
+    Named(
+      stop?.title ?: idea?.name.orEmpty(),
+      Layers(StopValues.of(plan, home, stop = stop, idea = idea)),
+    )
+  }
+  @Suppress("UNCHECKED_CAST") val from = remember { left as? Named<StopValues> ?: start }
+  var title by remember { mutableStateOf(from.title) }
+  var form by remember { mutableStateOf(from.form) }
+  var done by remember { mutableStateOf(false) }
   val kind = form[StopValues.Kind]
   FormSheet(
     t(if (stop != null) "form.editStop" else "form.editIdea"),
     formLabels(),
-    onClosed,
+    { onClosed(Named(title, form).takeUnless { done || it.says(start) }) },
     save = {
       when (val checked = form.values.input(title, plan, stop)) {
         is Checked.Mistake -> formats.problem(checked)
@@ -238,8 +274,17 @@ private fun StopForm(
             val undo = store.schedule(plan.trip, idea, checked.input)
             notices.show(formats.scheduled(checked.input.title, checked.input.day!!), t("common.undo"), undo)
           } else {
-            val _ = store.saveStop(plan.trip, checked.input, stop, idea)
+            val undo = store.change(plan.trip, checked.input, stop, idea)
+            val day = checked.input.day
+            // Whoever moves a plan reads where it went.
+            val moved = stop != null && day != null && day != stop.day
+            notices.show(
+              if (moved) formats.scheduled(checked.input.title, day) else t("common.saved"),
+              t("common.undo"),
+              undo,
+            )
           }
+          done = true
           null
         }
       }
@@ -247,6 +292,7 @@ private fun StopForm(
     ready = title.isNotBlank(),
     delete = {
       (stop?.id ?: idea?.id)?.let { id ->
+        done = true
         val undo = store.remove(plan.trip, id)
         notices.show(t("common.deleted"), t("common.undo"), undo)
       }
@@ -269,24 +315,35 @@ private fun ExpenseForm(
   store: RecordStore,
   expense: Expense?,
   about: Stop?,
-  onClosed: () -> Unit,
+  left: Any?,
+  onClosed: (left: Any?) -> Unit,
 ) {
   val formats = LocalFormats.current
   val t = formats.t
   val notices = LocalNotices.current
   val home = homeCurrency()
   val locked = expense?.locked == true
-  var title by remember { mutableStateOf(expense?.purchase?.title ?: about?.title.orEmpty()) }
-  var form by remember { mutableStateOf(Layers(ExpenseValues.of(plan, home, expense, about))) }
+  val start = remember {
+    Named(
+      expense?.purchase?.title ?: about?.title.orEmpty(),
+      Layers(ExpenseValues.of(plan, home, expense, about)),
+    )
+  }
+  @Suppress("UNCHECKED_CAST") val from = remember { left as? Named<ExpenseValues> ?: start }
+  var title by remember { mutableStateOf(from.title) }
+  var form by remember { mutableStateOf(from.form) }
+  var done by remember { mutableStateOf(false) }
   FormSheet(
     t(if (expense == null) "form.newExpense" else if (locked) "nav.expense" else "form.editExpense"),
     formLabels(),
-    onClosed,
+    { onClosed(Named(title, form).takeUnless { done || it.says(start) }) },
     save = {
       when (val checked = form.values.input(title)) {
         is Checked.Mistake -> formats.problem(checked)
         is Checked.Ready -> {
-          store.saveExpense(plan.trip, checked.input, expense)
+          val undo = store.saveExpense(plan.trip, checked.input, expense)
+          notices.show(t(if (expense == null) "add.toMoney" else "common.saved"), t("common.undo"), undo)
+          done = true
           null
         }
       }
@@ -296,6 +353,7 @@ private fun ExpenseForm(
     delete =
       expense?.let {
         {
+          done = true
           val undo = store.remove(plan.trip, it.id)
           notices.show(t("common.deleted"), t("common.undo"), undo)
         }

@@ -71,7 +71,15 @@ struct StopFields: View {
           }
           if day != nil || form[\.time] != nil {
             OptionalDateRow(
-              t("form.time"), date: $form[\.time], components: .hourAndMinute,
+              t("form.time"),
+              date: Binding(
+                get: { form[\.time] },
+                set: { next in
+                  // Dinner an hour later also ends an hour later.
+                  let end = form.values.movedEnd(to: next)
+                  form[\.time] = next
+                  form[\.endTime] = end
+                }), components: .hourAndMinute,
               empty: t("trip.anytime"), clear: t("trip.anytime"),
               suggestion: StopValues.clock(kind == .stay ? "15:00" : "10:00")!
             )

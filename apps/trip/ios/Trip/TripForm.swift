@@ -63,28 +63,70 @@ struct TripForm: View {
 
   private enum Field: Hashable { case title, place, photos, person, budget }
 
-  init(plan: TripPlan?) {
+  struct Left: Equatable {
+    var places: [TripDestination]
+    var query = ""
+    var title: String
+    var start: Date?
+    var end: Date?
+    var names: [String] = []
+    var name = ""
+    var budget: String
+    var photo: WorldPhoto??
+    var scene: SceneChoice?
+    var own: Backdrop?
+    var usesOwn: Bool
+    var zone: String?
+    var currency: String?
+  }
+  /// What was in it at first.
+  @State private var before: Left
+  @State private var done = false
+
+  init(plan: TripPlan?, left: Left? = nil) {
     self.plan = plan
     let known = plan?.details
-    _places = State(initialValue: plan?.destinations ?? [])
     // A name that nobody typed keeps following the places and the dates.
     let automatic = plan.map {
       defaultTitle($0.destinations, startDay: $0.details.startDay, in: $0.timeZone)
     }
-    _title = State(initialValue: plan.map { $0.title == automatic ? "" : $0.title } ?? "")
-    _start = State(initialValue: known?.startDay?.date)
-    _end = State(initialValue: (known?.endDay ?? known?.startDay)?.date)
-    // Nothing was chosen for a trip that only waits for its photo.
-    _chosenPhoto = State(
-      initialValue: plan.flatMap { $0.photo == nil && !$0.drawn ? nil : .some($0.photo) })
-    _chosenScene = State(initialValue: plan?.scene)
     let own = plan?.assetId == nil ? nil : plan?.trip.backdrop
-    _own = State(initialValue: own)
-    _usesOwn = State(initialValue: own != nil)
     let amount = known?.budgetMinor.flatMap { minor in
       known?.currency.map { amountText(minor, $0) }
     }
-    _budget = State(initialValue: amount ?? "")
+    let before = Left(
+      places: plan?.destinations ?? [],
+      title: plan.map { $0.title == automatic ? "" : $0.title } ?? "",
+      start: known?.startDay?.date, end: (known?.endDay ?? known?.startDay)?.date,
+      budget: amount ?? "",
+      // Nothing was chosen for a trip that only waits for its photo.
+      photo: plan.flatMap { $0.photo == nil && !$0.drawn ? nil : .some($0.photo) },
+      scene: plan?.scene, own: own, usesOwn: own != nil)
+    _before = State(initialValue: before)
+    let now = left ?? before
+    _places = State(initialValue: now.places)
+    _query = State(initialValue: now.query)
+    _title = State(initialValue: now.title)
+    _start = State(initialValue: now.start)
+    _end = State(initialValue: now.end)
+    _names = State(initialValue: now.names)
+    _name = State(initialValue: now.name)
+    _budget = State(initialValue: now.budget)
+    _chosenPhoto = State(initialValue: now.photo)
+    _chosenScene = State(initialValue: now.scene)
+    _own = State(initialValue: now.own)
+    _usesOwn = State(initialValue: now.usesOwn)
+    _chosenZone = State(initialValue: now.zone)
+    _chosenCurrency = State(initialValue: now.currency)
+  }
+
+  /// What closing now would lose.
+  private var left: Left? {
+    let now = Left(
+      places: places, query: query, title: title, start: start, end: end, names: names, name: name,
+      budget: budget, photo: chosenPhoto, scene: chosenScene, own: own, usesOwn: usesOwn,
+      zone: chosenZone, currency: chosenCurrency)
+    return done || now == before ? nil : now
   }
 
   private var typed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -190,6 +232,7 @@ struct TripForm: View {
     .sheet(item: $choosing) {
       ChoiceSheet(question: $0).preferredColorScheme(router.open == nil ? nil : .dark)
     }
+    .modifier(SaysUnsaved(left: left))
     .onChange(of: query) { search.look(for: query) }
     .task(id: places.first) { await findPhotos() }
     .task(id: title) { await guessPlace() }
@@ -548,7 +591,10 @@ struct TripForm: View {
   private func submit() {
     do {
       problem = try save()
-      if problem == nil { return dismiss() }
+      if problem == nil {
+        done = true
+        return dismiss()
+      }
     } catch {
       problem = t("common.saveFailed")
     }
@@ -810,6 +856,7 @@ struct TripForm: View {
   private func remove(_ plan: TripPlan) {
     do {
       let undo = try store.removeTrip(plan)
+      done = true
       router.open = nil
       toasts.show(t("common.deleted"), undoLabel: t("common.undo")) { try? undo() }
     } catch {

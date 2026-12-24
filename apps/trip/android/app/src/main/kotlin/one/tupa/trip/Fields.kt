@@ -62,6 +62,7 @@ import one.tupa.trip.StopValues
 import one.tupa.trip.TripPlan
 import one.tupa.trip.flightNumber
 import one.tupa.trip.fly
+import one.tupa.trip.movedEnd
 import one.tupa.trip.parseAmount
 import one.tupa.trip.title
 import one.tupa.world.WorldPlace
@@ -152,7 +153,9 @@ fun StopFields(
           formats.days::clock,
           Modifier.took(form.isRead(StopValues.Time)),
         ) {
-          set(StopValues.Time, it)
+          // Dinner an hour later also ends an hour later.
+          val end = form.values.movedEnd(it)
+          onChange(form.with(StopValues.Time, it).with(StopValues.EndTime, end))
         }
         if (time != null) {
           TimeRow(

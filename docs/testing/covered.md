@@ -19,6 +19,8 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | The browser never gets ready to listen                                | say-stuck              |
 | Rename a plan, copy a booking, delete                                 | change-a-plan          |
 | Close a form by mistake and get the changes back                      | keep-an-edit           |
+| Start a plan at another time, it lasts as long as before, undo        | change-a-time          |
+| Name the number of a booking in the line                              | say-a-booking-number   |
 | See the weather of each day, also of far and past days                | weather                |
 | See the trip on a map by day, also plans and trips without a position | map                    |
 | Put an idea on a day, use the list, undo                              | ideas-and-list         |

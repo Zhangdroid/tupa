@@ -188,6 +188,7 @@ private constructor(
         draft.nights?.let { stop.say(StopValues.Nights, it) }
         draft.place?.let { stop.say(StopValues.Place, it) }
         draft.number?.let { stop.say(StopValues.Number, it) }
+        draft.code?.let { stop.say(StopValues.Confirmation, it) }
         // Whoever is not sure yet names no day, so it waits among the ideas.
         if (draft.status == StopStatus.Maybe && draft.day == null && draft.time == null) {
           stop.say(StopValues.Day, null)

@@ -1,5 +1,6 @@
 import { IconChoice, TextField, toast, useField } from '@tupa/controls';
 import { FormSheet } from '@tupa/app-web/form';
+import { useState } from 'react';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
 import { useFormats } from '../app/format';
@@ -44,33 +45,25 @@ export function StopForm({
   });
   const { kind } = form.values;
   const existing = stop ?? idea;
+  const [dayBefore] = useState(stop ? form.values.day : '');
 
   const save = async () => {
     if (!what.check()) return false;
     const saved = await form.save(what.value);
     if (!saved) return false;
-    if (saved.added) showPlan(saved.added);
-    if (idea && saved.added) {
-      const { added } = saved;
-      const words = { title: what.value.trim(), day: formats.day(form.values.day) };
-      toast(t('ideas.scheduled', words), {
-        onUndo: () =>
-          void store.write(trip.zoneId, [
-            { kind: 'restore', id: idea.id },
-            { kind: 'remove', id: added },
-          ]),
-      });
-    }
-    if (stop && saved.opened) {
-      const { opened } = saved;
-      toast(t('stop.isIdea'), {
-        onUndo: () =>
-          void store.write(trip.zoneId, [
-            { kind: 'restore', id: stop.id },
-            { kind: 'remove', id: opened },
-          ]),
-      });
-    }
+    const { day } = form.values;
+    const moves = Boolean(day) && day !== dayBefore;
+    // Whoever moves a plan sees where it went.
+    const shown = saved.added ?? (moves ? stop?.id : undefined);
+    if (shown) showPlan(shown);
+    toast(
+      stop && saved.opened
+        ? t('stop.isIdea')
+        : moves
+          ? t('ideas.scheduled', { title: what.value.trim(), day: formats.day(day) })
+          : t('common.saved'),
+      { onUndo: () => void saved.undo() },
+    );
     return true;
   };
   const remove = async (id: string) => {

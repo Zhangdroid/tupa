@@ -264,6 +264,24 @@ fun RecordStore.saveStop(
   return write(trip.zoneId, listOfNotNull(creation, idea?.let { Write.Remove(it.id) })).first()
 }
 
+/** Adds a plan or an idea. Returns how to take it out again. */
+fun RecordStore.addStop(trip: Trip, input: StopInput): Undo {
+  if (input.day == null) return add(trip, Write.Create("tupa.place", shelved(input, null)))
+  val added = saveStop(trip, input)
+  return { write(trip.zoneId, listOfNotNull(added?.let { Write.Remove(it) })) }
+}
+
+/** Changes a plan that keeps a day, or an idea that stays one. Returns how to take it back. */
+fun RecordStore.change(trip: Trip, input: StopInput, stop: Stop?, idea: Idea?): Undo {
+  val _ = saveStop(trip, input, stop, idea)
+  val record = stop?.record ?: idea?.record ?: return {}
+  // What the change may have added goes again.
+  val optional =
+    if (stop == null) listOf("notes", "location", "address", "planV1") else listOf("end", "anytime")
+  val back = Write.Update(record.id, record.payload, optional.filter { it !in record.payload })
+  return { write(trip.zoneId, listOf(back)) }
+}
+
 private fun typeOf(kind: StopKind) =
   if (kind in setOf(StopKind.Stay, StopKind.Flight, StopKind.Train)) "tupa.booking" else "tupa.event"
 
@@ -409,7 +427,8 @@ fun RecordStore.rename(trip: Trip, person: Person, name: String) {
   write(trip.zoneId, listOf(Write.Update(person.id, payload("name" to JsonPrimitive(after)))))
 }
 
-fun RecordStore.saveExpense(trip: Trip, input: ExpenseInput, before: Expense? = null) {
+/** Returns how to take the change back. */
+fun RecordStore.saveExpense(trip: Trip, input: ExpenseInput, before: Expense? = null): Undo {
   // The form offers equal shares only. Another app may have split it differently, so keep its
   // split unless something that affects it changed.
   val split =
@@ -429,9 +448,10 @@ fun RecordStore.saveExpense(trip: Trip, input: ExpenseInput, before: Expense? = 
       shares = split?.shares ?: equalShares(input.minor, input.sharedBy),
     )
   val patch = payload("purchase" to json(purchase))
-  val write =
-    if (before == null) Write.Create("tupa.purchase", patch) else Write.Update(before.id, patch)
-  write(trip.zoneId, listOf(write))
+  if (before == null) return add(trip, Write.Create("tupa.purchase", patch))
+  write(trip.zoneId, listOf(Write.Update(before.id, patch)))
+  val old = payload("purchase" to json(before.purchase))
+  return { write(trip.zoneId, listOf(Write.Update(before.id, old))) }
 }
 
 /** Records a transfer that has already happened. Returns its payments, to take them back. */
@@ -475,8 +495,14 @@ fun RecordStore.rename(trip: Trip, task: TripTask, title: String) {
   write(trip.zoneId, listOf(Write.Update(task.id, payload("title" to JsonPrimitive(after)))))
 }
 
-fun RecordStore.addTask(trip: Trip, title: String) {
-  write(trip.zoneId, listOf(Write.Create("tupa.task", payload("title" to JsonPrimitive(title.trim())))))
+/** Returns how to take it from the list again. */
+fun RecordStore.addTask(trip: Trip, title: String): Undo =
+  add(trip, Write.Create("tupa.task", payload("title" to JsonPrimitive(title.trim()))))
+
+/** Adds one record. Returns how to take it out again. */
+private fun RecordStore.add(trip: Trip, one: Write.Create): Undo {
+  val added = write(trip.zoneId, listOf(one))
+  return { write(trip.zoneId, added.map { Write.Remove(it) }) }
 }
 
 fun RecordStore.setTask(trip: Trip, task: TripTask, done: Boolean) {

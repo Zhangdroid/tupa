@@ -185,8 +185,11 @@ public func combine(
     }
   func id(_ name: String?) -> String? { context.people.first { $0.name == name }?.id }
 
+  // The rules know a booking by its code, and a model puts it anywhere.
+  func isCode(_ words: String) -> Bool { rules?.code.map { words.contains($0) } ?? false }
+
   let known = rules?.title ?? spending?.title
-  let name = text("title").flatMap { isFrom(line, $0) ? $0 : nil } ?? known ?? ""
+  let name = text("title").flatMap { isFrom(line, $0) && !isCode($0) ? $0 : nil } ?? known ?? ""
   if name.isEmpty, rules?.number == nil { return read }
 
   let ruled = rules?.day ?? spending?.day
@@ -212,7 +215,9 @@ public func combine(
   let price =
     priced
     ?? answer["amount"]?.double.flatMap { amount in
-      guard amount > 0, amount < 1e9, Pattern(numbers).matches(line) else { return nil }
+      guard amount > 0, amount < 1e9, Pattern(numbers).matches(line),
+        !isCode(String(Int(amount)))
+      else { return nil }
       let scale = pow(10, Double(fractionDigits(currency)))
       return Price(minor: Int((amount * scale).rounded()), currency: currency)
     }
@@ -246,13 +251,14 @@ public func combine(
     rules?.nights
     ?? (!isExpense && kind == .stay
       ? answer["nights"]?.int.flatMap { $0 > 0 ? min($0, 99) : nil } : nil)
-  draft.place = text("place").flatMap { isFrom(line, $0) ? $0 : nil } ?? rules?.place
+  draft.place = text("place").flatMap { isFrom(line, $0) && !isCode($0) ? $0 : nil } ?? rules?.place
   draft.number =
     rules?.number
     ?? text("number").flatMap {
-      $0.contains(where: \.isNumber) && plain(line).contains(plain($0)) ? $0 : nil
+      $0.contains(where: \.isNumber) && !isCode($0) && plain(line).contains(plain($0)) ? $0 : nil
     }
   if let people, people.count < context.people.count { draft.people = people }
+  draft.code = rules?.code
   draft.status = booked ? .booked : answer["maybe"]?.bool == true ? .maybe : nil
   let isPlan = day != nil || time != nil || draft.nights != nil || draft.number != nil
   return isPlan ? .stop(draft) : .idea(draft)

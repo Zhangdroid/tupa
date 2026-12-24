@@ -132,7 +132,7 @@ fun RecordStore.addSamples(language: String, now: Instant = Instant.now()) {
     if (first == null) continue
     for (plan in sample.plans) saveStop(trip, plan.input(first, trip.people))
     for (bill in sample.purchases) {
-      saveExpense(
+      val _ = saveExpense(
         trip,
         ExpenseInput(
           title = bill.title,

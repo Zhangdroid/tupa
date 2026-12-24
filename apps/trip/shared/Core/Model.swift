@@ -290,7 +290,8 @@ extension Stop {
 
 /// Somewhere to go or something to do without a day yet.
 public struct Idea: Hashable, Sendable, Identifiable {
-  public let id: String
+  public let record: Record
+  public var id: String { record.id }
   public let name: String
   public let kind: StopKind
   public let notes: String?
@@ -582,7 +583,7 @@ extension TripPlan {
 
     ideas = of("tupa.place").map {
       Idea(
-        id: $0.id, name: $0.payload["name"]?.string ?? "",
+        record: $0, name: $0.payload["name"]?.string ?? "",
         kind: StopKind(known: $0.payload["kind"]?.string), notes: $0.payload["notes"]?.string,
         latitude: $0.payload["location"]?["lat"]?.double,
         longitude: $0.payload["location"]?["lng"]?.double,

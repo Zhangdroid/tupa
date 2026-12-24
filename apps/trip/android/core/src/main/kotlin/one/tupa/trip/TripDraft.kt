@@ -58,6 +58,10 @@ data class TripDraft(
     class New(val picture: TripInput.OwnPicture) : Own
   }
 
+  /** The same to a reader. What the app found by itself does not count. */
+  fun says(other: TripDraft) =
+    copy(offered = emptyList(), guessed = null) == other.copy(offered = emptyList(), guessed = null)
+
   val all: List<TripDestination>
     get() = places + listOfNotNull(query.trim().takeIf { it.isNotEmpty() }?.let { TripDestination(it) })
 

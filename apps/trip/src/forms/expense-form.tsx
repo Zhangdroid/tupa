@@ -30,6 +30,12 @@ export function ExpenseForm({
   );
   const form = useExpense({ trip, purchase: record, about });
 
+  const save = async () => {
+    const undo = title.check() && (await form.save(title.value));
+    if (!undo) return false;
+    toast(t(record ? 'common.saved' : 'add.toMoney'), { onUndo: () => void undo() });
+    return true;
+  };
   const remove = async (id: string) => {
     onClose();
     await store.write(trip.zoneId, [{ kind: 'remove', id }]);
@@ -47,7 +53,7 @@ export function ExpenseForm({
       locked={
         trip.readOnly ? t('trip.lookOnly') : record?.locked ? t('form.settledExpense') : undefined
       }
-      onSave={() => title.check() && form.save(title.value)}
+      onSave={save}
       {...(record ? { onDelete: () => void remove(record.id) } : {})}
     >
       <ExpenseFields form={form}>

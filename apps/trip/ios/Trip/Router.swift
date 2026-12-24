@@ -1,6 +1,7 @@
 import SwiftUI
 import TripCore
 import TupaAccount
+import TupaAppUI
 import TupaScenes
 import TupaUI
 
@@ -52,7 +53,9 @@ enum FormRequest: Identifiable {
   var asked: Day?
   /// The plan that was just added.
   var added: String?
-  var form: FormRequest?
+  var form: FormRequest? { didSet { left = nil } }
+  /// What was in the open form when it was closed by mistake.
+  private(set) var left: Any?
   /// An invitation that someone opened. It stays while they sign in.
   var joining: JoinLink?
   /// A link of an assistant. It waits until someone is signed in.
@@ -65,12 +68,39 @@ enum FormRequest: Identifiable {
   func enter(_ trip: String, page: TripPage = .plan, day: Day? = nil) {
     (open, tripPage, self.day, asked) = (trip, page, day, day)
   }
+  func reopen(_ form: FormRequest, with left: Any) {
+    self.form = form
+    self.left = left
+  }
   /// Brings a new plan into view, if someone is reading that trip.
   func show(_ stop: String?, of plan: TripPlan) {
     if open == plan.id, tripPage == .plan { added = stop }
   }
   func reset() {
     (showsSettings, open, tripPage, day, asked, form) = (false, nil, .plan, nil, nil, nil)
+  }
+}
+
+extension EnvironmentValues {
+  /// What the open form was asked for, to ask for it again.
+  @Entry var formRequest: FormRequest?
+}
+
+/// A form that closes with something in it that is not saved says so, and undo brings it back.
+struct SaysUnsaved<Left>: ViewModifier {
+  /// What is in the form, or nil when nothing is lost.
+  let left: Left?
+  @Environment(Router.self) private var router
+  @Environment(Toasts.self) private var toasts
+  @Environment(\.formRequest) private var request
+
+  func body(content: Content) -> some View {
+    content.onDisappear {
+      guard let left, let request else { return }
+      toasts.show(t("common.unsaved"), undoLabel: t("common.undo")) {
+        router.reopen(request, with: left)
+      }
+    }
   }
 }
 

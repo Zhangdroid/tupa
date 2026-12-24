@@ -76,6 +76,7 @@ internal fun fields(draft: Draft): JsonElement {
       "nights" to stop.nights?.let(::JsonPrimitive),
       "place" to text(stop.place),
       "number" to text(stop.number),
+      "code" to text(stop.code),
       "price" to stop.price?.let { json(it) },
       "people" to stop.people?.let { json(it) },
       "status" to text(stop.status?.id),

@@ -65,11 +65,11 @@ import one.tupa.trip.Layers
 import one.tupa.trip.LinkContent
 import one.tupa.trip.StopValues
 import one.tupa.trip.TripPlan
+import one.tupa.trip.addStop
 import one.tupa.trip.addTask
 import one.tupa.trip.input
 import one.tupa.trip.of
 import one.tupa.trip.saveExpense
-import one.tupa.trip.saveStop
 import one.tupa.trip.sentenceContext
 
 /**
@@ -77,24 +77,32 @@ import one.tupa.trip.sentenceContext
  * can be filled in by hand, and what someone chose by hand stays.
  */
 @Composable
-fun AddSheet(plan: TripPlan, store: RecordStore, ask: TripSheet.Add, onNewTrip: () -> Unit, onClosed: () -> Unit) {
+fun AddSheet(
+  plan: TripPlan,
+  store: RecordStore,
+  ask: TripSheet.Add,
+  /** What was in it when it was closed by mistake. */
+  left: AddDraft?,
+  onNewTrip: () -> Unit,
+  onClosed: (left: AddDraft?) -> Unit,
+) {
   val formats = LocalFormats.current
   val t = formats.t
   val notices = LocalNotices.current
   val focus = LocalFocusManager.current
   val openLink = LocalOpenLink.current
   val home = homeCurrency()
-  var draft by remember {
+  val start = remember {
     val today = Instant.now().day(plan.trip.timeZone)
-    val start =
-      AddDraft(
-        plan.sentenceContext(home, monthFirst(), today),
-        Layers(StopValues.of(plan, home, ask.day, ask.time)),
-        Layers(ExpenseValues.of(plan, home)),
-        chosen = ask.kind,
-      )
-    mutableStateOf(start)
+    AddDraft(
+      plan.sentenceContext(home, monthFirst(), today),
+      Layers(StopValues.of(plan, home, ask.day, ask.time)),
+      Layers(ExpenseValues.of(plan, home)),
+      chosen = ask.kind,
+    )
   }
+  var draft by remember { mutableStateOf(left ?: start) }
+  var done by remember { mutableStateOf(false) }
   val voice = rememberDictation()
   // The form opens as soon as there is something to put in it.
   var shown by remember {
@@ -127,13 +135,19 @@ fun AddSheet(plan: TripPlan, store: RecordStore, ask: TripSheet.Add, onNewTrip: 
   FormSheet(
     if (ask.isHome) plan.trip.title else t("add.title"),
     formLabels("common.add"),
-    onClosed,
-    save = { draft.save(plan, store, formats, notices::show) },
+    { onClosed(draft.takeUnless { done || it.says(start) }) },
+    save = {
+      draft.save(plan, store, formats) { words, undo ->
+        done = true
+        notices.show(words, formats.t("common.undo"), undo)
+      }
+    },
     ready = draft.isReady,
   ) { dismiss ->
     val write = { text: String ->
       // A link from an assistant or a friend can be pasted here as well.
       if (LinkContent.isLink(text)) {
+        done = true
         dismiss()
         openLink(text)
       } else {
@@ -192,7 +206,7 @@ private fun AddDraft.save(
   plan: TripPlan,
   store: RecordStore,
   formats: Formats,
-  tell: (String) -> Unit,
+  tell: (String, () -> Unit) -> Unit,
 ): String? {
   val t = formats.t
   if (name.isEmpty()) {
@@ -201,24 +215,24 @@ private fun AddDraft.save(
   }
   when (kind) {
     AddKind.Task -> {
-      store.addTask(plan.trip, name)
-      tell(t("add.toList"))
+      tell(t("add.toList"), store.addTask(plan.trip, name))
     }
     AddKind.Expense ->
       when (val checked = expense.values.input(name)) {
         is Checked.Mistake -> return formats.problem(checked)
         is Checked.Ready -> {
-          store.saveExpense(plan.trip, checked.input)
-          tell(t("add.toMoney"))
+          tell(t("add.toMoney"), store.saveExpense(plan.trip, checked.input))
         }
       }
     else ->
       when (val checked = stop.values.input(name, plan)) {
         is Checked.Mistake -> return formats.problem(checked)
         is Checked.Ready -> {
-          val _ = store.saveStop(plan.trip, checked.input)
           val day = checked.input.day
-          tell(if (day == null) t("add.toIdeas") else t("add.toDay", "day" to formats.days.short(day)))
+          tell(
+            if (day == null) t("add.toIdeas") else t("add.toDay", "day" to formats.days.short(day)),
+            store.addStop(plan.trip, checked.input),
+          )
         }
       }
   }

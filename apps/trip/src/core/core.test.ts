@@ -3,7 +3,15 @@ import { equalShares, type Purchase } from '@tupa/schemas/finance';
 import { memoryStore } from '@tupa/app-web/records';
 import { uuid7 } from '@tupa/sdk/uuid';
 import type { WorldPhoto } from '@tupa/schemas/world';
-import { createTrip, savePurchase, saveStop, settle, stopInput, updateTrip } from './actions';
+import {
+  addTask,
+  createTrip,
+  savePurchase,
+  saveStop,
+  settle,
+  stopInput,
+  updateTrip,
+} from './actions';
 import { expenseOf, faceOf, openingDay, plannedOf, readTrip, readTrips } from './model';
 import { guessPlace, isZone } from './places';
 import {
@@ -18,7 +26,7 @@ import {
   transfersIn,
 } from './money';
 import { addSamples, hasSamples, removeSamples } from './samples';
-import { localClock, toInstant } from './time';
+import { localClock, movedEnd, toInstant } from './time';
 
 const now = new Date('2027-04-06T00:00:00Z');
 
@@ -42,6 +50,51 @@ describe('time', () => {
     const skipped = toInstant('2027-03-14', '02:30', 'America/New_York');
     expect(localClock(skipped, 'America/New_York')).toBe('03:00');
     expect(toInstant('2027-11-07', '01:30', 'America/New_York')).toBe('2027-11-07T05:30:00.000Z');
+  });
+  it('keeps how long a plan lasts when it starts at another time', () => {
+    expect(movedEnd('19:30', '21:00', '20:15')).toBe('21:45');
+    expect(movedEnd('22:00', '00:30', '19:00')).toBe('21:30');
+    expect(movedEnd('19:30', '21:00', '23:00')).toBe('00:30');
+    expect(movedEnd('19:30', '', '20:00')).toBe('');
+    expect(movedEnd('', '21:00', '20:00')).toBe('21:00');
+  });
+});
+
+describe('undo', () => {
+  it('gives a plan back what it had, and takes away what was added', async () => {
+    const { store, read } = await kyoto();
+    const { undo: out } = await saveStop(store, read(), lunch);
+    const stop = read().next!.record;
+    const { undo } = await saveStop(
+      store,
+      read(),
+      { ...lunch, title: 'Supper', time: '18:00', endTime: '19:00' },
+      { stop },
+    );
+    expect(read().next?.record.payload).toMatchObject({ title: 'Supper' });
+    await undo();
+    expect(read().next?.record.payload).toEqual(stop.payload);
+    await out();
+    expect(read().next).toBeUndefined();
+  });
+  it('gives an idea back what it had', async () => {
+    const { store, read } = await kyoto();
+    const idea = { ...lunch, day: undefined, time: undefined };
+    const { undo: out } = await saveStop(store, read(), idea);
+    const before = read().ideas[0]!;
+    const { undo } = await saveStop(store, read(), { ...idea, notes: 'Cash' }, { idea: before });
+    expect(read().ideas[0]!.payload.notes).toBe('Cash');
+    await undo();
+    expect(read().ideas[0]!.payload).toEqual(before.payload);
+    await out();
+    expect(read().ideas).toEqual([]);
+  });
+  it('takes a to-do from the list', async () => {
+    const { store, read } = await kyoto();
+    const undo = await addTask(store, read().zoneId, 'Adapter');
+    expect(read().tasks).toHaveLength(1);
+    await undo();
+    expect(read().tasks).toEqual([]);
   });
 });
 

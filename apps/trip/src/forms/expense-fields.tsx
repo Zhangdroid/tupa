@@ -74,13 +74,12 @@ export function useExpense({
       point(shares.current);
       return false;
     }
-    await savePurchase(
+    return savePurchase(
       store,
       trip.zoneId,
       { title, minor, currency, day, payer, sharedBy },
       record,
     );
-    return true;
   };
   return { ...layers, trip, amount, minor, nobody, shares, save };
 }

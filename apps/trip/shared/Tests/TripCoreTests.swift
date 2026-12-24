@@ -51,6 +51,55 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(plan.next?.title == "Lunch")
   }
 
+  @Test func takesChangesBack() throws {
+    let added = try store.addStop(lunch(), to: plan.trip)
+    let stop = try #require(plan.next)
+    #expect(added.plan == stop.id)
+    let undo = try store.change(
+      stop, nil,
+      to: lunch { ($0.title, $0.time, $0.endTime) = ("Supper", "18:00", "19:00") }, in: plan.trip)
+    #expect(plan.next?.title == "Supper")
+    try undo()
+    #expect(plan.next?.record.payload == stop.record.payload)
+    try added.undo()
+    #expect(plan.next == nil)
+
+    let kept = try store.addStop(lunch { $0.day = nil }, to: plan.trip)
+    #expect(kept.plan == nil)
+    let idea = plan.ideas[0]
+    let back = try store.change(
+      nil, idea,
+      to: lunch {
+        $0.day = nil
+        $0.notes = "Cash"
+      }, in: plan.trip)
+    #expect(plan.ideas[0].notes == "Cash")
+    try back()
+    #expect(plan.ideas[0].record.payload == idea.record.payload)
+    try kept.undo()
+    #expect(plan.ideas.isEmpty)
+
+    let off = try store.addTask("Adapter", to: plan.trip)
+    #expect(plan.tasks.count == 1)
+    try off()
+    #expect(plan.tasks.isEmpty)
+  }
+
+  @Test func keepsHowLongAPlanLasts() {
+    var values = StopValues(currency: "JPY")
+    func end(_ start: String, _ end: String?, _ next: String) -> String? {
+      (values.time, values.endTime) = (StopValues.clock(start), end.flatMap(StopValues.clock))
+      return values.movedEnd(to: StopValues.clock(next))?.clock(in: .gmt)
+    }
+    #expect(end("19:30", "21:00", "20:15") == "21:45")
+    #expect(end("22:00", "00:30", "19:00") == "21:30")
+    #expect(end("19:30", "21:00", "23:00") == "00:30")
+    #expect(end("19:30", nil, "20:00") == nil)
+    // A hotel has a time to arrive and one to leave.
+    values.kind = .stay
+    #expect(end("15:00", "11:00", "16:00") == "11:00")
+  }
+
   /// A hotel does not stay "on now" for days, but a flight is until it lands.
   @Test func doesNotWaitForAHotelToEnd() throws {
     let hotel = StopInput(

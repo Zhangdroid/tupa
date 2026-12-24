@@ -98,17 +98,21 @@ struct Forms: ViewModifier {
     content.sheet(item: item) { form in
       Group {
         switch form {
-        case .trip(let plan): TripForm(plan: plan)
+        case .trip(let plan): TripForm(plan: plan, left: router.left as? TripForm.Left)
         // A plan or an expense that is not there yet is added in the one sheet for that.
         case .stop(let plan, let day, nil, nil, let time):
-          AddSheet(plan: plan, day: day, time: time)
+          AddSheet(plan: plan, day: day, time: time, left: router.left as? AddSheet.Left)
         case .stop(let plan, let day, let stop, let idea, _):
-          StopForm(plan: plan, day: day, stop: stop, idea: idea)
-        case .expense(let plan, nil, nil): AddSheet(plan: plan, day: nil, as: .expense)
+          StopForm(
+            plan: plan, day: day, stop: stop, idea: idea, left: router.left as? StopForm.Left)
+        case .expense(let plan, nil, nil):
+          AddSheet(plan: plan, day: nil, as: .expense, left: router.left as? AddSheet.Left)
         case .expense(let plan, let expense, let about):
-          ExpenseForm(plan: plan, expense: expense, about: about)
+          ExpenseForm(
+            plan: plan, expense: expense, about: about, left: router.left as? ExpenseForm.Left)
         case .add(let plan, let day, let kind, let isHome):
-          AddSheet(plan: plan, day: day, as: kind, isHome: isHome)
+          AddSheet(
+            plan: plan, day: day, as: kind, isHome: isHome, left: router.left as? AddSheet.Left)
         case .view(let plan, let stop):
           StopSheet(plan: plan, stop: stop).environment(\.destinations, plan.destinations)
         // It changes the trip while it is open.
@@ -119,6 +123,7 @@ struct Forms: ViewModifier {
       }
       // A trip is dark, because it lies on a photo. Its sheets belong to it. The map does not.
       .preferredColorScheme(router.open == nil || overMap ? nil : .dark)
+      .environment(\.formRequest, form)
     }
   }
 }

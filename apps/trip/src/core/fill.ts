@@ -32,6 +32,7 @@ export function fill(draft: Draft | undefined, before: AddKind | undefined) {
       ...(plan?.nights && { nights: plan.nights }),
       ...(plan?.place && { spot: { place: plan.place } }),
       ...(plan?.number && { number: plan.number }),
+      ...(plan?.code && { confirmation: plan.code }),
       ...(plan?.status && !open && { status: plan.status }),
       ...(people && { people }),
     },

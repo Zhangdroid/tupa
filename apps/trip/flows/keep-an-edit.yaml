@@ -1,11 +1,10 @@
 appId: one.tupa.trip
 name: Leave a form by mistake and get the changes back
-tags:
-  - web
 ---
 - launchApp:
     clearState: true
     label: Open Trip with the examples
+- runFlow: parts/samples.yaml
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: Open the trip that is under way
@@ -16,13 +15,37 @@ tags:
 - tapOn:
     text: Edit
     label: Change it
-- tapOn:
-    text: Name
-    label: Go to its name
+# On iPhone the heading above the field says the same.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: Name
+          index: 1
+          label: Go to its name
+- runFlow:
+    when:
+      true: ${maestro.platform != 'ios'}
+    commands:
+      - tapOn:
+          text: Name
+          label: Go to its name
 - eraseText
 - inputText: Supper by the river
-- back:
-    label: Press back in the browser
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: Cancel
+          label: Close the form
+- runFlow:
+    when:
+      true: ${maestro.platform != 'ios'}
+    commands:
+      - back:
+          label: Go back
 - assertVisible:
     text: Changes not saved
     label: The form closes and says that nothing is saved

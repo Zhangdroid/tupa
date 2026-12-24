@@ -11,6 +11,9 @@ struct AddSheet: View {
   let plan: TripPlan
   /// It stands on the first screen, where a new trip can be started too.
   let isHome: Bool
+  /// It was opened for one kind.
+  private let asksFor: AddKind?
+  @State private var done = false
   @Environment(RecordStore.self) private var store
   @Environment(Router.self) private var router
   @Environment(Session.self) private var session
@@ -50,14 +53,31 @@ struct AddSheet: View {
     }
   }
 
+  struct Left {
+    let text: String
+    let settled: String
+    let whole: String
+    let chosen: AddKind?
+    let known: AddKind?
+    let stop: Layers<StopValues>
+    let expense: Layers<ExpenseValues>
+    let shown: Bool
+  }
+
   init(
-    plan: TripPlan, day: Day?, time: String? = nil, as kind: AddKind? = nil, isHome: Bool = false
+    plan: TripPlan, day: Day?, time: String? = nil, as kind: AddKind? = nil, isHome: Bool = false,
+    left: Left? = nil
   ) {
-    (self.plan, self.isHome) = (plan, isHome)
-    _chosen = State(initialValue: kind)
-    _stopLayers = State(initialValue: Layers(StopValues(plan, day: day, time: time)))
-    _expenseLayers = State(initialValue: Layers(ExpenseValues(plan)))
-    let opens = time != nil || (kind != nil && kind != .task)
+    (self.plan, self.isHome, asksFor) = (plan, isHome, kind)
+    _text = State(initialValue: left?.text ?? "")
+    _settled = State(initialValue: left?.settled ?? "")
+    _whole = State(initialValue: left?.whole ?? "")
+    _chosen = State(initialValue: left?.chosen ?? kind)
+    _known = State(initialValue: left?.known)
+    _stopLayers = State(
+      initialValue: left?.stop ?? Layers(StopValues(plan, day: day, time: time)))
+    _expenseLayers = State(initialValue: left?.expense ?? Layers(ExpenseValues(plan)))
+    let opens = left?.shown ?? (time != nil || (kind != nil && kind != .task))
     _shown = State(initialValue: opens)
     _height = State(initialValue: opens ? .large : .medium)
     _voice = State(initialValue: Dictation(locale: formats.clocks))
@@ -279,6 +299,7 @@ struct AddSheet: View {
       try? await Task.sleep(for: .seconds(0.7))
       if !Task.isCancelled, text != settled { consult(text) }
     }
+    .modifier(SaysUnsaved(left: left))
     .sensoryFeedback(.selection, trigger: listening)
     .task(id: text.isEmpty) {
       while text.isEmpty, !Task.isCancelled {
@@ -391,7 +412,23 @@ struct AddSheet: View {
     }
   }
 
+  /// What closing now would lose.
+  private var left: Left? {
+    let nothing =
+      text.isEmpty && chosen == asksFor && !stopLayers.isChanged && !expenseLayers.isChanged
+    // A link that was pasted opens by itself.
+    if done || nothing || LinkContent.isLink(text) { return nil }
+    return Left(
+      text: text, settled: settled, whole: whole, chosen: chosen, known: known, stop: stopLayers,
+      expense: expenseLayers, shown: shown)
+  }
+
   private func save() throws -> String? {
+    let problem = try submit()
+    done = problem == nil
+    return problem
+  }
+  private func submit() throws -> String? {
     let name = name
     if name.isEmpty {
       let empty = kind == .expense ? "error.expense" : "add.missing"
@@ -399,24 +436,30 @@ struct AddSheet: View {
     }
     switch kind {
     case .task:
-      try store.addTask(name, to: plan.trip)
-      toasts.show(t("add.toList"))
+      let undo = try store.addTask(name, to: plan.trip)
+      tell(t("add.toList"), undo)
     case .expense:
       switch expense.values.input(title: name) {
       case .failure(let problem): return problem.text
-      case .success(let input): try store.saveExpense(input, in: plan.trip)
+      case .success(let input):
+        let undo = try store.saveExpense(input, in: plan.trip)
+        tell(t("add.toMoney"), undo)
       }
-      toasts.show(t("add.toMoney"))
     default:
       switch stop.values.input(title: name, in: plan) {
       case .failure(let problem): return problem.text
       case .success(let input):
-        router.show(try store.saveStop(input, in: plan.trip), of: plan)
-        toasts.show(
-          input.day.map { t("add.toDay", ["day": formats.day($0)]) } ?? t("add.toIdeas"))
+        let added = try store.addStop(input, to: plan.trip)
+        router.show(added.plan, of: plan)
+        tell(
+          input.day.map { t("add.toDay", ["day": formats.day($0)]) } ?? t("add.toIdeas"),
+          added.undo)
       }
     }
     return nil
+  }
+  private func tell(_ words: String, _ undo: @escaping @MainActor () throws -> Void) {
+    toasts.show(words, undoLabel: t("common.undo")) { try? undo() }
   }
 }
 
