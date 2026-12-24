@@ -153,10 +153,16 @@ export function findProblems({ end = false } = {}) {
     if (!isPill || isRow || display === 'inline' || one.closest('.t-field, label')) continue;
     // A row that scrolls goes on past its edge.
     if (one.scrollWidth > one.clientWidth + 1 && /auto|scroll/.test(style(one).overflowX)) continue;
-    const inside = [
-      ...words.filter(({ element }) => one.contains(element)).flatMap(({ boxes }) => boxes),
-      ...[...one.querySelectorAll('svg, img')].map((part) => part.getBoundingClientRect()),
-    ].filter(({ width }) => width > 1);
+    // In a row of buttons the buttons count. “Fri” and “Wed” leave different room in equal ones.
+    const buttons = [...one.querySelectorAll('button, a')];
+    const inside = (
+      buttons.length > 1
+        ? buttons.map((part) => part.getBoundingClientRect())
+        : [
+            ...words.filter(({ element }) => one.contains(element)).flatMap(({ boxes }) => boxes),
+            ...[...one.querySelectorAll('svg, img')].map((part) => part.getBoundingClientRect()),
+          ]
+    ).filter(({ width }) => width > 1);
     const left = Math.min(...inside.map((part) => part.left)) - box.left;
     const right = box.right - Math.max(...inside.map((part) => part.right));
     if (left > 0 && right > 0 && Math.abs(left - right) > (one.querySelector('svg, img') ? 14 : 6))

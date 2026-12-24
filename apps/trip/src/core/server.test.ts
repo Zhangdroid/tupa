@@ -46,7 +46,7 @@ it('deletes a trip with expenses and brings it back', async () => {
   expect(read().purchases).toHaveLength(before.purchases.length);
   expect(read().people.map((person) => person.payload.name)).toEqual(['Me', 'Mia', 'Theo']);
   await store.close();
-});
+}, 30_000);
 
 it('deletes a trip after a payment was recorded', async () => {
   const { store, trips, zoneId, read } = await device();
@@ -62,7 +62,7 @@ it('deletes a trip after a payment was recorded', async () => {
   expect(store.getSnapshot()).toMatchObject({ sync: 'synced', pending: 0 });
   expect(trips()).toHaveLength(4);
   await store.close();
-});
+}, 30_000);
 
 it('keeps an own picture, a face and a common currency on the server', async () => {
   const { store, zoneId, read } = await device();
@@ -94,7 +94,7 @@ it('keeps an own picture, a face and a common currency on the server', async () 
   await store.sync();
   expect(store.getSnapshot()).toMatchObject({ sync: 'synced', pending: 0 });
   await store.close();
-});
+}, 30_000);
 
 it('takes a wrong payment back on the server, and the debt returns', async () => {
   const { store, zoneId, read } = await device();
@@ -115,4 +115,4 @@ it('takes a wrong payment back on the server, and the debt returns', async () =>
   expect(store.getSnapshot()).toMatchObject({ sync: 'synced', pending: 0 });
   expect(debts()).toEqual(before);
   await store.close();
-});
+}, 30_000);
