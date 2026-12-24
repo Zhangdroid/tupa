@@ -508,9 +508,15 @@ private struct MovingTitle: View {
 private struct Tiles: View {
   let plan: TripPlan
   @Environment(Router.self) private var router
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
-    HStack(alignment: .top, spacing: 10) {
+    // Beside each other, very large text would lose the end of the sum.
+    let layout =
+      typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+    layout {
       let main = plan.spent.first
       tile(.money, .coin, main.map { formats.sum($0.minor, $0.currency) }) {
         if let main, let budget = plan.details.budgetMinor, budget > 0,
