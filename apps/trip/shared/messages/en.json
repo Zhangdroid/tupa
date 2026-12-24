@@ -64,6 +64,9 @@
     "outside": "Outside the trip dates",
     "anytime": "Anytime",
     "until": "to {time}",
+    "overlap": "Overlaps with {title}",
+    "evening": "Evening free",
+    "fillEvening": "Evening free. Add a plan",
     "gap": "{duration} free",
     "hours": "{hours} h",
     "minutes": "{minutes} min",
@@ -392,6 +395,7 @@
     "noRate": "No exchange rate available right now."
   },
   "add": {
+    "fromIdeas": "From your ideas",
     "title": "Add to this trip",
     "speak": "Go ahead",
     "whichPlace": "Is it one of these?",

@@ -8,11 +8,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -32,6 +34,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -48,9 +51,12 @@ import one.tupa.app.LocalNotices
 import one.tupa.app.LocalOpen
 import one.tupa.app.MicrophoneButton
 import one.tupa.app.rememberDictation
+import one.tupa.design.FormGroup
 import one.tupa.design.FormSheet
+import one.tupa.design.Icon
 import one.tupa.design.QuietButton
 import one.tupa.design.Tupa
+import one.tupa.design.TupaIcon
 import one.tupa.design.TupaTokens
 import one.tupa.design.formFill
 import one.tupa.design.tupaText
@@ -67,9 +73,11 @@ import one.tupa.trip.StopValues
 import one.tupa.trip.TripPlan
 import one.tupa.trip.addStop
 import one.tupa.trip.addTask
+import one.tupa.trip.ideasFor
 import one.tupa.trip.input
 import one.tupa.trip.of
 import one.tupa.trip.saveExpense
+import one.tupa.trip.schedule
 import one.tupa.trip.sentenceContext
 
 /**
@@ -163,6 +171,34 @@ fun AddSheet(
         draft = draft.settle()
         before = draft.text
         voice.start()
+      }
+    }
+    // A free stretch and what waits for one belong together. One tap puts an idea there.
+    val ideas = remember {
+      if (ask.isHome || ask.kind == AddKind.Expense) emptyList() else plan.ideasFor(ask.day, ask.time)
+    }
+    if (ideas.isNotEmpty() && draft.text.isEmpty()) {
+      FormGroup(title = t("add.fromIdeas")) {
+        for (idea in ideas) {
+          Row(
+            Modifier.fillMaxWidth()
+              .clickable(role = Role.Button) {
+                val day = ask.day ?: return@clickable
+                val undo = store.schedule(plan.trip, idea, day, ask.time)
+                done = true
+                notices.show(formats.scheduled(idea.name, day), t("common.undo"), undo)
+                dismiss()
+              }
+              .heightIn(min = 52.dp)
+              .padding(horizontal = 20.dp),
+            Arrangement.spacedBy(12.dp),
+            Alignment.CenterVertically,
+          ) {
+            Icon(idea.kind.icon, size = 26.dp)
+            Text(idea.name, Modifier.weight(1f), style = tupaText(17))
+            Icon(TupaIcon.Plus, size = 18.dp)
+          }
+        }
       }
     }
     KindGrid(AddKind.all, 4, draft.kind) {

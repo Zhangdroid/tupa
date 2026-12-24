@@ -442,10 +442,10 @@ extension RecordStore {
   }
 
   /// Puts an idea on a day. Returns how to make it an idea again.
-  public func schedule(_ idea: Idea, on day: Day, in trip: Trip) throws
+  public func schedule(_ idea: Idea, on day: Day, at time: String? = nil, in trip: Trip) throws
     -> @MainActor () throws -> Void
   {
-    let input = StopInput(title: idea.name, kind: idea.kind, day: day, time: nil, notes: idea.notes)
+    let input = StopInput(title: idea.name, kind: idea.kind, day: day, time: time, notes: idea.notes)
     return try schedule(idea, as: input, in: trip)
   }
 

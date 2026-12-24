@@ -352,6 +352,7 @@ private struct DayTimeline: View {
     let begun = timed.firstIndex { !isOver($0) } ?? timed.count
     let done = begun > 1 ? begun : 0
     let first = unfolded ? 0 : done
+    let between = pauses(timed)
     VStack(alignment: .leading, spacing: 0) {
       if done > 0 { behind(done) }
       ForEach(Array(timed.enumerated()).dropFirst(first), id: \.element.id) { index, stop in
@@ -360,7 +361,7 @@ private struct DayTimeline: View {
         let over = isOver(stop)
         if previous != nil || nowBefore == index {
           gap(
-            after: previous, before: stop, isNow: nowBefore == index, begun: begun,
+            between[index], isNow: nowBefore == index, begun: begun,
             lined: index > first && !stop.isJourney && previous?.isJourney == false)
         }
         Group {
@@ -378,6 +379,17 @@ private struct DayTimeline: View {
         }
         .opacity(over ? 0.82 : 1)
         .id(stop.id)
+      }
+      // The evening of the day someone goes home is not offered.
+      if adds, day != plan.details.endDay,
+        let evening = freeEvening(timed, day: day, in: zone, now: now)
+      {
+        HStack(spacing: Board.gap) {
+          if let time = board.time { Color.clear.frame(width: time, height: 1) }
+          Color.clear.frame(width: Board.mark, height: 1)
+          fill(t("trip.evening"), label: t("trip.fillEvening"), at: evening)
+        }
+        .font(tupaFont(14, relativeTo: .footnote))
       }
       ForEach(stops.filter(\.anytime)) { stop in
         StopRow(stop: stop, lined: false, over: false, plan: plan) { open(stop) }
@@ -406,11 +418,25 @@ private struct DayTimeline: View {
     .accessibilityHint(t("trip.fold"))
   }
 
+  /// Free time that takes a plan.
+  private func fill(_ words: String, label: String, at time: String) -> some View {
+    Button {
+      router.form = .stop(plan, day: day, time: time)
+    } label: {
+      HStack(spacing: 6) {
+        Text(words)
+        TupaIconView(.plus).frame(width: 15, height: 15)
+      }
+      .foregroundStyle(.muted).frame(minHeight: 44).contentShape(.rect)
+    }
+    .buttonStyle(PressButton())
+    .accessibilityLabel(label)
+  }
+
   private func gap(
-    after previous: Stop?, before stop: Stop, isNow: Bool, begun: Bool, lined: Bool
+    _ pause: Pause?, isNow: Bool, begun: Bool, lined: Bool
   ) -> some View {
-    let end = previous.map { $0.end ?? $0.start }
-    let free = end.map { Int(stop.start.timeIntervalSince($0) / 60) } ?? 0
+    let free = pause?.free ?? 0
     // Free time that has passed is of no use to anyone.
     let offers = free >= 90 && !begun && !isNow && adds
     return HStack(spacing: Board.gap) {
@@ -426,19 +452,14 @@ private struct DayTimeline: View {
       .frame(width: Board.mark)
       if isNow {
         Text(formats.clock(now.clock(in: zone))).fontWeight(.semibold).monospacedDigit()
-      } else if offers, let end {
+      } else if let clash = pause?.clash, !begun {
+        Text(t("trip.overlap", ["title": clash.title]))
+          .fontWeight(.semibold).foregroundStyle(.ink).padding(.vertical, 6)
+      } else if offers, let pause {
         let length = formats.duration(minutes: free)
-        Button {
-          router.form = .stop(plan, day: day, time: end.clock(in: zone))
-        } label: {
-          HStack(spacing: 6) {
-            Text(t("trip.gap", ["duration": length]))
-            TupaIconView(.plus).frame(width: 15, height: 15)
-          }
-          .foregroundStyle(.muted).frame(minHeight: 44).contentShape(.rect)
-        }
-        .buttonStyle(PressButton())
-        .accessibilityLabel(t("trip.fillGap", ["duration": length]))
+        fill(
+          t("trip.gap", ["duration": length]), label: t("trip.fillGap", ["duration": length]),
+          at: pause.from.clock(in: zone))
       }
     }
     .font(tupaFont(14, relativeTo: .footnote))

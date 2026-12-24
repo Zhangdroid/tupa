@@ -32,6 +32,20 @@ How a reason is written: [Say why before you build](../../docs/build/reasons.md)
 - **Chosen:** B, everywhere: a change, a new plan, an expense, a to-do, and a form that closed before it was saved. The line also says on which day a plan is now, when the day changed.
 - **Ten times more:** only the last step can be taken back. Everything older is changed in its form.
 
+### Fill free time
+
+- **Someone wants to** know what to do between two plans, or tonight. They saved ideas for this and forgot them.
+- **Ways:** (A) Ideas go to a day on their own page. It works, but there nobody sees when the day is free. (B) Suggest places from the internet. That is a guide book, and it needs a service. (C) A free stretch opens the form as before, with up to four of the own ideas above it, those near the plan before first. One tap puts one at that time.
+- **Chosen:** C. Two hours before a flight are not free, because people are at the airport. An evening is offered when the last plan ends by 18:30, but not on the day someone goes home.
+- **Ten times more:** with forty ideas the four nearest are still the likely ones. The page with all of them stays.
+
+### Two plans at the same time
+
+- **Someone wants to** notice that a new plan runs into another one.
+- **Ways:** (A) Refuse it. Then a group that splits up can't plan. (B) Ask before saving. That is one more question for something people often mean. (C) Say it in the day, between the two.
+- **Chosen:** C, with the name of the other plan. Checking in to a hotel is no overlap, because it takes no time of its own.
+- **Ten times more:** a day with many of them has many such lines, and that is what is wrong with the day.
+
 ### Split an expense in different amounts
 
 - **Someone wants to** pay more, because they had the wine.

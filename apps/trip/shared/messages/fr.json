@@ -64,6 +64,9 @@
     "outside": "Hors des dates du voyage",
     "anytime": "Libre",
     "until": "jusqu’à {time}",
+    "overlap": "En même temps que {title}",
+    "evening": "Soirée libre",
+    "fillEvening": "Soirée libre. Ajouter une activité",
     "gap": "{duration} de libre",
     "hours": "{hours} h",
     "minutes": "{minutes} min",
@@ -392,6 +395,7 @@
     "noRate": "Aucun taux trouvé pour ces deux devises pour l’instant."
   },
   "add": {
+    "fromIdeas": "Parmi vos idées",
     "title": "Ajouter à ce voyage",
     "speak": "Je vous écoute",
     "whichPlace": "Est-ce l’un de ces lieux ?",

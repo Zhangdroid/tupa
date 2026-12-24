@@ -131,6 +131,7 @@ function Day({ trip, day, stops }: { trip: TripView; day: string; stops: Stop[] 
           near={trip.destinations[0]?.name}
           focus={trip.phase.kind === 'now' && day === now ? trip.next : undefined}
           onFill={adds ? (time) => open({ kind: 'stop', trip, day, time }) : undefined}
+          last={day === trip.details.endDay}
           onOpen={(view) => open({ kind: 'view', trip, view })}
         />
       )}

@@ -1259,6 +1259,14 @@ summary.day-head::-webkit-details-marker {
   font-size: 14px;
   color: var(--t-muted);
 }
+.timeline-gap[data-end]::before {
+  display: none;
+}
+.timeline-clash {
+  padding: 6px 0;
+  font-weight: 600;
+  color: var(--t-ink);
+}
 .timeline-gap button {
   display: inline-flex;
   align-items: center;

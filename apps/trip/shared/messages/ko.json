@@ -64,6 +64,9 @@
     "outside": "여행 날짜 밖",
     "anytime": "언제든",
     "until": "{time}까지",
+    "overlap": "“{title}”와(과) 시간이 겹쳐요",
+    "evening": "저녁 여유",
+    "fillEvening": "저녁 여유. 일정 추가",
     "gap": "{duration} 여유",
     "hours": "{hours}시간",
     "minutes": "{minutes}분",
@@ -392,6 +395,7 @@
     "noRate": "지금은 이 두 통화의 환율을 찾을 수 없어요."
   },
   "add": {
+    "fromIdeas": "아이디어에서 고르기",
     "title": "이 여행에 추가",
     "speak": "말씀하세요",
     "whichPlace": "이곳인가요?",

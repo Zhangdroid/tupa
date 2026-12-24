@@ -127,6 +127,8 @@ import one.tupa.trip.Stop
 import one.tupa.trip.StopKind
 import one.tupa.trip.StopStatus
 import one.tupa.trip.TripPlan
+import one.tupa.trip.freeEvening
+import one.tupa.trip.pauses
 import one.tupa.trip.brief
 import one.tupa.trip.expenseOf
 import one.tupa.trip.whereabouts
@@ -672,39 +674,37 @@ private fun DayPlans(
   var unfolded by rememberSaveable(date.day) { mutableStateOf(false) }
   if (done > 0) DoneLine(done, unfolded) { unfolded = !unfolded }
   val first = if (unfolded) 0 else done
+  val between = pauses(timed)
   timed.forEachIndexed { index, stop ->
     if (index < first) return@forEachIndexed
     val previous = timed.getOrNull(index - 1)
     if (previous != null || nowBefore == index) {
-      val end = previous?.let { it.end ?: it.start }
-      val free = end?.let { Duration.between(it, stop.start).toMinutes().toInt() } ?: 0
+      val pause = between[index]
+      val free = pause?.free ?: 0
+      val begun = isToday && stop.start <= now
       // It flattens out: a free afternoon should feel open without a long scroll.
       val room = (8 + 7 * log2(1 + free.coerceAtLeast(0) / 30f)).dp
-      Gap(room, index > first && focus != stop && focus != previous, nowBefore == index, begun = isToday && stop.start <= now) {
+      Gap(room, index > first && focus != stop && focus != previous, nowBefore == index, begun) {
         when {
           nowBefore == index ->
             Text(
               formats.days.clock(now.clock(plan.trip.timeZone)),
               style = tupaText(14, 600, digits = true),
             )
-          free >= 90 && !(isToday && stop.start <= now) -> {
+          pause?.clash != null && !begun ->
+            Text(
+              formats.t("trip.overlap", "title" to pause.clash!!.title),
+              Modifier.padding(vertical = 6.dp),
+              style = tupaText(14, 600),
+            )
+          free >= 90 && !begun -> {
             val length = formats.duration(free)
-            val label = formats.t("trip.fillGap", "duration" to length)
-            val from = end?.clock(plan.trip.timeZone)
-            Box(
-              if (onAdd == null) Modifier
-              else
-                Modifier.clickable(role = Role.Button) { onAdd(date.day, from) }
-                  .heightIn(min = 48.dp)
-                  .fillMaxWidth()
-                  .semantics { contentDescription = label },
-              Alignment.CenterStart,
-            ) {
-              Text(
-                formats.t("trip.gap", "duration" to length),
-                style = tupaText(14, color = Tupa.colors.muted),
-              )
-            }
+            val from = pause?.from?.clock(plan.trip.timeZone)
+            FreeTime(
+              formats.t("trip.gap", "duration" to length),
+              formats.t("trip.fillGap", "duration" to length),
+              onAdd?.let { { it(date.day, from) } },
+            )
           }
         }
       }
@@ -716,7 +716,32 @@ private fun DayPlans(
       StopRow(stop, over, lined) { onOpen(stop) }
     }
   }
+  // The evening of the day someone goes home is not offered.
+  val evening =
+    if (onAdd == null || date.day == plan.trip.details.endDay) null
+    else freeEvening(timed, date.day, plan.trip.timeZone, now)
+  if (evening != null) {
+    Gap(48.dp, lined = false, isNow = false, begun = false) {
+      FreeTime(formats.t("trip.evening"), formats.t("trip.fillEvening")) { onAdd?.invoke(date.day, evening) }
+    }
+  }
   for (stop in later) StopRow(stop, over = false, lined = false) { onOpen(stop) }
+}
+
+/** Free time. A tap fills it, where that is allowed. */
+@Composable
+private fun FreeTime(words: String, label: String, onAdd: (() -> Unit)?) {
+  Box(
+    if (onAdd == null) Modifier
+    else
+      Modifier.clickable(role = Role.Button, onClick = onAdd)
+        .heightIn(min = 48.dp)
+        .fillMaxWidth()
+        .semantics { contentDescription = label },
+    Alignment.CenterStart,
+  ) {
+    Text(words, style = tupaText(14, color = Tupa.colors.muted))
+  }
 }
 
 /** The plans of today that are over. */

@@ -13,6 +13,10 @@ struct AddSheet: View {
   let isHome: Bool
   /// It was opened for one kind.
   private let asksFor: AddKind?
+  /// The free time it was opened for, and what could fill it.
+  private let day: Day?
+  private let time: String?
+  private let ideas: [Idea]
   @State private var done = false
   @Environment(RecordStore.self) private var store
   @Environment(Router.self) private var router
@@ -69,6 +73,8 @@ struct AddSheet: View {
     left: Left? = nil
   ) {
     (self.plan, self.isHome, asksFor) = (plan, isHome, kind)
+    (self.day, self.time) = (day, time)
+    ideas = isHome || kind != nil ? [] : plan.ideas(for: day, at: time)
     _text = State(initialValue: left?.text ?? "")
     _settled = State(initialValue: left?.settled ?? "")
     _whole = State(initialValue: left?.whole ?? "")
@@ -222,6 +228,25 @@ struct AddSheet: View {
           }
           .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
           .padding(.top, 4).transition(.opacity)
+        }
+      }
+      if let day, !ideas.isEmpty, text.isEmpty {
+        Section {
+          ForEach(ideas) { idea in
+            Button {
+              place(idea, on: day)
+            } label: {
+              HStack(spacing: 12) {
+                TupaIconView(idea.kind.icon).frame(width: 26, height: 26)
+                Text(idea.name).frame(maxWidth: .infinity, alignment: .leading)
+                TupaIconView(.plus).frame(width: 18, height: 18).foregroundStyle(.muted)
+              }
+              .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+          }
+        } header: {
+          FormCaption(t("add.fromIdeas"))
         }
       }
       Section {
@@ -421,6 +446,18 @@ struct AddSheet: View {
     return Left(
       text: text, settled: settled, whole: whole, chosen: chosen, known: known, stop: stopLayers,
       expense: expenseLayers, shown: shown)
+  }
+
+  /// One tap puts an idea into the free time.
+  private func place(_ idea: Idea, on day: Day) {
+    do {
+      let undo = try store.schedule(idea, on: day, at: time, in: plan.trip)
+      done = true
+      tell(t("ideas.scheduled", ["title": idea.name, "day": formats.day(day)]), undo)
+      router.form = nil
+    } catch {
+      toasts.show(t("common.saveFailed"))
+    }
   }
 
   private func save() throws -> String? {

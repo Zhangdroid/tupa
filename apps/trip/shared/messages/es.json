@@ -64,6 +64,9 @@
     "outside": "Fuera de las fechas del viaje",
     "anytime": "Libre",
     "until": "hasta las {time}",
+    "overlap": "Coincide con {title}",
+    "evening": "Tarde-noche libre",
+    "fillEvening": "Tarde-noche libre. Añadir un plan",
     "gap": "{duration} libres",
     "hours": "{hours} h",
     "minutes": "{minutes} min",
@@ -392,6 +395,7 @@
     "noRate": "Ahora mismo no hay tipo de cambio para estas dos."
   },
   "add": {
+    "fromIdeas": "De tus ideas",
     "title": "Añadir a este viaje",
     "speak": "Adelante, habla",
     "whichPlace": "¿Es uno de estos lugares?",

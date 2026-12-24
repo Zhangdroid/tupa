@@ -64,6 +64,9 @@
     "outside": "行程日期之外",
     "anytime": "随时",
     "until": "到 {time}",
+    "overlap": "与“{title}”时间重叠",
+    "evening": "晚上有空",
+    "fillEvening": "晚上有空，添加计划",
     "gap": "空出 {duration}",
     "hours": "{hours} 小时",
     "minutes": "{minutes} 分钟",
@@ -186,7 +189,7 @@
     "me": "我",
     "addPerson": "添加同伴",
     "create": "创建旅程",
-    "newStop": "添加安排",
+    "newStop": "添加计划",
     "editStop": "编辑安排",
     "what": "名称",
     "kind": "类型",
@@ -392,6 +395,7 @@
     "noRate": "暂时查不到汇率。"
   },
   "add": {
+    "fromIdeas": "从灵感里选",
     "title": "加到这趟旅程",
     "speak": "请说",
     "whichPlace": "是这里吗？",

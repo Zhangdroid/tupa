@@ -13,6 +13,7 @@ import {
   updateTrip,
 } from './actions';
 import { expenseOf, faceOf, openingDay, plannedOf, readTrip, readTrips } from './model';
+import { freeEvening, ideasFor, pauses } from './pauses';
 import { guessPlace, isZone } from './places';
 import {
   amountText,
@@ -60,6 +61,73 @@ describe('time', () => {
     expect(movedEnd('19:30', '21:00', '23:00')).toBe('00:30');
     expect(movedEnd('19:30', '', '20:00')).toBe('');
     expect(movedEnd('', '21:00', '20:00')).toBe('21:00');
+  });
+});
+
+describe('free time', () => {
+  const plan = async (
+    ...plans: [kind: 'meal' | 'activity' | 'flight' | 'stay', string, string?][]
+  ) => {
+    const { store, read } = await kyoto();
+    for (const [kind, time, endTime] of plans)
+      await saveStop(store, read(), { title: time, kind, day: lunch.day, time, endTime });
+    return { store, read, stops: read().days[1]!.stops };
+  };
+  const free = async (...plans: Parameters<typeof plan>) =>
+    pauses((await plan(...plans)).stops).map(
+      (pause) => pause && [pause.free, pause.clash?.record.payload.title],
+    );
+  it('counts from the end of all plans before', async () => {
+    expect(
+      await free(['activity', '09:00', '15:00'], ['meal', '12:00', '13:00'], ['meal', '18:00']),
+    ).toEqual([undefined, [-180, '09:00'], [180, undefined]]);
+  });
+  it('leaves time for the airport, and lets someone check in during a plan', async () => {
+    expect(await free(['meal', '09:00', '10:00'], ['flight', '15:00'])).toEqual([
+      undefined,
+      [180, undefined],
+    ]);
+    expect(await free(['activity', '14:00', '16:00'], ['stay', '15:00'])).toEqual([
+      undefined,
+      [-60, undefined],
+    ]);
+  });
+  it('knows a free evening', async () => {
+    const evening = async (clock: string, ...plans: Parameters<typeof plan>) =>
+      freeEvening(
+        (await plan(...plans)).stops,
+        lunch.day,
+        'Asia/Tokyo',
+        Date.parse(toInstant(lunch.day, clock, 'Asia/Tokyo')),
+      );
+    expect(await evening('09:00', ['meal', '12:30', '14:00'])).toBe('18:00');
+    expect(await evening('18:40', ['meal', '12:30', '14:00'])).toBe('19:00');
+    expect(await evening('20:10', ['meal', '12:30', '14:00'])).toBeUndefined();
+    expect(await evening('09:00', ['meal', '18:30'])).toBeUndefined();
+    expect(await evening('09:00', ['flight', '12:30', '14:00'])).toBeUndefined();
+    expect(await evening('09:00')).toBeUndefined();
+  });
+  it('offers the ideas nearby first', async () => {
+    const { store, read } = await plan();
+    const at = (latitude: number) => ({ details: { latitude, longitude: 135.7 } });
+    await saveStop(store, read(), { ...lunch, ...at(35) });
+    for (const [title, details] of [
+      ['Somewhere', {}],
+      ['Far', at(36)],
+      ['Near', at(35.1)],
+    ] as const)
+      await saveStop(store, read(), {
+        title,
+        kind: 'activity',
+        day: undefined,
+        time: undefined,
+        ...details,
+      });
+    const names = (day?: string, time?: string) =>
+      ideasFor(read(), day, time).map(({ payload }) => payload.name);
+    expect(names(lunch.day, '14:00')).toEqual(['Near', 'Far', 'Somewhere']);
+    // Nobody asked to fill a day that has plans. An empty one waits for some.
+    expect([names(lunch.day), names(), names('2027-04-07').length]).toEqual([[], [], 3]);
   });
 });
 

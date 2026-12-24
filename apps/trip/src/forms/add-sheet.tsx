@@ -1,17 +1,18 @@
 import { homeCurrency } from '@tupa/account/preferences';
 import { useUnderstanding } from '@tupa/assistant';
 import { Button, calm, Grow, Icon, IconChoice, Menu, TextArea, toast } from '@tupa/controls';
-import { FormSheet } from '@tupa/app-web/form';
+import { Choices, FormSheet } from '@tupa/app-web/form';
 import { useLocale, useRegion, useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
 import { languageName, spoken, useDictation } from '@tupa/app-web/voice';
 import { useEffect, useRef, useState } from 'react';
 import { useFormats } from '../app/format';
 import { kindIcons } from '../app/kinds';
-import { addTask, type Undo } from '../core/actions';
+import { addTask, saveStop, type Undo } from '../core/actions';
+import { ideasFor } from '../core/pauses';
 import { type AddKind, fill } from '../core/fill';
 import { isLink } from '../core/link';
-import { stopKinds, type TripView } from '../core/model';
+import { type IdeaRecord, kindOf, stopKinds, type TripView } from '../core/model';
 import { type Draft, readSentence, type SentenceContext } from '../core/sentence';
 import { today } from '../core/time';
 import { understand } from '../core/understand';
@@ -266,6 +267,23 @@ export function AddSheet({
     return true;
   };
 
+  /* A free stretch and what waits for one belong together. */
+  const ideas = as || home || text ? [] : ideasFor(trip, day, time);
+  const place = async ({ id, payload: { name, kind, notes } }: IdeaRecord) => {
+    const idea = trip.ideas.find((one) => one.id === id)!;
+    const input = { title: name, kind: kindOf(kind), day, time, notes };
+    try {
+      const { plan, undo } = await saveStop(store, trip, input, { idea });
+      onClose();
+      if (plan) showPlan(plan);
+      toast(t('ideas.scheduled', { title: name, day: formats.day(day!) }), {
+        onUndo: () => void undo(),
+      });
+    } catch {
+      toast(t('common.saveFailed'));
+    }
+  };
+
   const example = useTyped(t('say.examples').split('|'), open && !text && !chosen);
   const hint = chosen
     ? chosen === 'expense'
@@ -392,6 +410,15 @@ export function AddSheet({
           </div>
         )}
       </Grow>
+      {ideas.length > 0 && (
+        <Choices label={t('add.fromIdeas')}>
+          {ideas.map((idea) => (
+            <Button key={idea.id} onClick={() => void place(idea)}>
+              {idea.payload.name}
+            </Button>
+          ))}
+        </Choices>
+      )}
       <div className="add-kinds">
         <IconChoice<AddKind>
           aria-label={t('form.kind')}

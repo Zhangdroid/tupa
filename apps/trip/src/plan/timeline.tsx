@@ -2,6 +2,7 @@ import { Icon } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { MINUTE, useNow } from '../app/clock';
 import { useFormats } from '../app/format';
+import { freeEvening, pauses } from '../core/pauses';
 import { mapLinks } from '../core/maps';
 import { kindOf, type Stop } from '../core/model';
 import { localClock, today } from '../core/time';
@@ -22,6 +23,7 @@ export function Timeline({
   focus,
   onOpen,
   onFill,
+  last = false,
 }: {
   stops: readonly Stop[];
   day: string;
@@ -33,6 +35,8 @@ export function Timeline({
   onOpen: (stop: Stop) => void;
   /** Someone wants to use a free stretch that begins at this time, such as '14:00'. Without it, free time is not offered. */
   onFill?: ((time: string) => void) | undefined;
+  /** The day someone goes home. Its evening is not offered. */
+  last?: boolean | undefined;
 }) {
   const t = useTranslations('trip');
   const formats = useFormats();
@@ -52,13 +56,15 @@ export function Timeline({
   const over = begun < 0 ? timed.length : begun;
   const done = over > 1 ? over : 0;
 
+  const between = pauses(timed);
   const plans = timed.map((stop, index) => {
     const { record } = stop;
-    const previous = timed[index - 1];
-    const free = previous ? Math.round((startOf(stop) - endOf(previous)) / MINUTE) : 0;
+    const pause = between[index];
+    const free = pause?.free ?? 0;
     const during = isToday && startOf(stop) <= now && now < endOf(stop);
     const past = isOver(stop);
     const offers = onFill && free >= 90 && !past && !during;
+    const clash = !past && !during && pause?.clash;
     return (
       <li
         key={record.id}
@@ -66,23 +72,25 @@ export function Timeline({
         data-past={past || undefined}
         data-during={during || undefined}
       >
-        {(previous || nowBefore === index) && (
+        {(pause || nowBefore === index) && (
           <div
             className="timeline-gap"
-            style={{ height: nowBefore === index || offers ? FREE : NEAR }}
+            style={{ height: nowBefore === index || offers ? FREE : clash ? 'auto' : NEAR }}
           >
             {nowBefore === index ? (
               <span className="timeline-now">
                 {formats.clock(new Date(now).toISOString(), timeZone)}
+              </span>
+            ) : clash ? (
+              <span className="timeline-clash">
+                {t('overlap', { title: clash.record.payload.title })}
               </span>
             ) : (
               offers && (
                 <button
                   type="button"
                   aria-label={t('fillGap', { duration: formats.duration(free) })}
-                  onClick={() =>
-                    onFill(localClock(new Date(endOf(previous!)).toISOString(), timeZone))
-                  }
+                  onClick={() => onFill(localClock(new Date(pause!.from).toISOString(), timeZone))}
                 >
                   {t('gap', { duration: formats.duration(free) })}
                   <Icon name="plus" />
@@ -106,6 +114,7 @@ export function Timeline({
       </li>
     );
   });
+  const evening = onFill && !last ? freeEvening(timed, day, timeZone, now) : undefined;
   return (
     <ol className="timeline">
       {done > 0 && (
@@ -121,6 +130,16 @@ export function Timeline({
         </li>
       )}
       {plans.slice(done)}
+      {evening && (
+        <li>
+          <div className="timeline-gap" data-end style={{ height: FREE }}>
+            <button type="button" aria-label={t('fillEvening')} onClick={() => onFill!(evening)}>
+              {t('evening')}
+              <Icon name="plus" />
+            </button>
+          </div>
+        </li>
+      )}
       {open.map((stop) => (
         <li key={stop.record.id} id={`plan-${stop.record.id}`} data-open>
           <Row stop={stop} onOpen={() => onOpen(stop)} />

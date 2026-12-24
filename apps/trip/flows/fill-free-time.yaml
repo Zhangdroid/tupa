@@ -1,0 +1,39 @@
+appId: one.tupa.trip
+name: Put an idea into free time, and see plans that overlap
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- scrollUntilVisible:
+    element: Evening free.*
+    centerElement: true
+    label: The first day with nothing in the evening
+- tapOn:
+    text: Evening free.*
+    label: Use the evening
+- assertVisible:
+    text: From your ideas
+    label: What was saved for later is offered
+- tapOn:
+    text: Kifune Shrine
+    label: One tap puts it there
+- assertVisible:
+    text: .*Kifune Shrine.* is on .*
+    label: It says on which day it is, and could undo it
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: What would you like to add.*
+    label: Say what else is planned
+- inputText: Massage tomorrow at 1 pm
+- tapOn:
+    text: Add
+    label: Save it
+- scrollUntilVisible:
+    element: Overlaps with Yudofu lunch
+    label: The day says that lunch is still on at one

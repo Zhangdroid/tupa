@@ -64,6 +64,9 @@
     "outside": "旅の日程の外",
     "anytime": "随時",
     "until": "{time}まで",
+    "overlap": "「{title}」と時間が重なっています",
+    "evening": "夜は空いています",
+    "fillEvening": "夜は空いています。予定を追加",
     "gap": "{duration}の空き",
     "hours": "{hours}時間",
     "minutes": "{minutes}分",
@@ -392,6 +395,7 @@
     "noRate": "この2つの通貨のレートはいま見つかりません。"
   },
   "add": {
+    "fromIdeas": "アイデアから選ぶ",
     "title": "この旅に追加",
     "speak": "話してください",
     "whichPlace": "この場所ですか？",

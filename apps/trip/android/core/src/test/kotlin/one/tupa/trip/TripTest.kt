@@ -95,6 +95,26 @@ class TripTest {
   }
 
   @Test
+  fun knowsFreeTime() {
+    val day = lunch.day!!
+    fun add(kind: StopKind, from: Int, to: Int) =
+      store.addStop(trip, StopInput("$from", kind, day, LocalTime.of(from, 0), endTime = LocalTime.of(to, 0)))
+    add(StopKind.Activity, 9, 15)
+    add(StopKind.Meal, 12, 13)
+    add(StopKind.Meal, 16, 17)
+    val timed = plan.days.single { it.day == day }.stops
+    val between = pauses(timed)
+    assertEquals(listOf(null, -180, 60), between.map { it?.free })
+    assertEquals("9", between[1]?.clash?.title)
+    assertEquals(LocalTime.of(18, 0), freeEvening(timed, day, trip.timeZone, Instant.EPOCH))
+    assertEquals(null, freeEvening(emptyList(), day, trip.timeZone, Instant.EPOCH))
+
+    store.addStop(trip, StopInput("Somewhere", StopKind.Activity))
+    assertEquals(listOf("Somewhere"), plan.ideasFor(day, LocalTime.of(17, 0)).map { it.name })
+    assertEquals(emptyList(), plan.ideasFor(day, null))
+  }
+
+  @Test
   fun splitsByOwnAmounts() {
     fun split(among: List<String>, own: Map<String, Long>): Pair<Map<String, Long>, Long> {
       val (shares, left) = splitShares(1000, among, own)

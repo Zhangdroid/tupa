@@ -85,6 +85,24 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(plan.tasks.isEmpty)
   }
 
+  @Test func knowsFreeTime() throws {
+    func add(_ kind: StopKind, _ time: String, _ end: String? = nil) throws {
+      try store.addStop(
+        StopInput(title: time, kind: kind, day: "2027-04-06", time: time, endTime: end),
+        to: plan.trip)
+    }
+    try add(.activity, "09:00", "15:00")
+    try add(.meal, "12:00", "13:00")
+    try add(.meal, "16:00", "17:00")
+    let timed = plan.days[1].stops
+    let between = pauses(timed)
+    #expect(between.map { $0?.free } == [nil, -180, 60])
+    #expect(between[1]?.clash?.title == "09:00")
+    let zone = plan.timeZone
+    #expect(freeEvening(timed, day: "2027-04-06", in: zone, now: .distantPast) == "18:00")
+    #expect(freeEvening([], day: "2027-04-06", in: zone, now: .distantPast) == nil)
+  }
+
   @Test func splitsByOwnAmounts() throws {
     func split(_ people: [String], _ own: [String: Int]) -> ([String: Int], Int) {
       let (shares, left) = splitShares(1000, among: people, own: own)
