@@ -281,7 +281,7 @@ private fun IdeaCard(
         sight?.photo?.let {
           WebPicture(it.url, Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(16.dp)))
         }
-        if (!plan.trip.readOnly) Days(plan, now, onSchedule)
+        if (!plan.trip.readOnly) Days(plan, now, t("ideas.schedule"), onSchedule = onSchedule)
         sight?.summary?.let { Introduction(it.text) }
         sight?.let { SightCredit(it) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -302,15 +302,23 @@ private fun IdeaCard(
 
 /** The days of the trip. A dot for each plan, so an open day can be seen. */
 @Composable
-private fun Days(plan: TripPlan, now: Instant, onSchedule: (LocalDate) -> Unit) {
+fun Days(
+  plan: TripPlan,
+  now: Instant,
+  title: String,
+  /** Where something is already. */
+  except: LocalDate? = null,
+  onSchedule: (LocalDate) -> Unit,
+) {
   val formats = LocalFormats.current
   val t = formats.t
   val today = now.day(plan.trip.timeZone)
   // A day that is over takes no more plans.
-  val days = if (plan.trip.phase is Phase.Now) plan.days.filter { it.day >= today } else plan.days
+  val open = if (plan.trip.phase is Phase.Now) plan.days.filter { it.day >= today } else plan.days
+  val days = open.filter { it.day != except }
   if (days.isEmpty()) return
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Text(t("ideas.schedule"), style = tupaText(14, color = Tupa.colors.muted))
+    Text(title, style = tupaText(14, color = Tupa.colors.muted))
     Row(
       Modifier.edgeToEdge().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
       Arrangement.spacedBy(6.dp),

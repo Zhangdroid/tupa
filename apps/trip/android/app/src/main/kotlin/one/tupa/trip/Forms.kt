@@ -41,6 +41,7 @@ import one.tupa.trip.Formats
 import one.tupa.trip.Idea
 import one.tupa.trip.Layers
 import one.tupa.trip.Stop
+import one.tupa.trip.StopInput
 import one.tupa.trip.StopKind
 import one.tupa.trip.StopValues
 import one.tupa.trip.TripDraft
@@ -49,6 +50,7 @@ import one.tupa.trip.change
 import one.tupa.trip.expenseOf
 import one.tupa.trip.input
 import one.tupa.trip.isReady
+import one.tupa.trip.move
 import one.tupa.trip.of
 import one.tupa.trip.remove
 import one.tupa.trip.saveExpense
@@ -106,7 +108,8 @@ fun TripSheets(
   onRemoved: () -> Unit = {},
   onChange: (TripSheet?) -> Unit,
 ) {
-  val t = LocalFormats.current.t
+  val formats = LocalFormats.current
+  val t = formats.t
   val notices = LocalNotices.current
   val again = sheet as? TripSheet.Again
   val asked = again?.sheet ?: sheet
@@ -130,6 +133,19 @@ fun TripSheets(
           onEdit = { onChange(TripSheet.EditStop(stop.id)) }.takeUnless { plan.trip.readOnly },
           onCost =
             { onChange(TripSheet.Cost(plan.expenseOf(stop)?.id, about = stop.id)) }
+              .takeUnless { plan.trip.readOnly },
+          onMove =
+            { day: LocalDate? ->
+                close()
+                if (day != null) {
+                  val undo = store.move(plan.trip, stop, day)
+                  notices.show(t("stop.moved", "day" to formats.days.short(day)), t("common.undo"), undo)
+                } else {
+                  val input = StopInput(stop.title, stop.kind, place = stop.place, notes = stop.notes)
+                  val undo = store.shelve(plan.trip, stop, input)
+                  notices.show(t("stop.isIdea"), t("common.undo"), undo)
+                }
+              }
               .takeUnless { plan.trip.readOnly },
           onClosed = { onChange(null) },
         )

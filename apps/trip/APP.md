@@ -18,6 +18,13 @@ How a reason is written: [Say why before you build](../../docs/build/reasons.md)
 - **Chosen:** B. The idea looks as before, and its form has everything.
 - **Ten times more:** the list of ideas stays as short as it is, because an idea shows only its name and notes.
 
+### Move a plan to another day
+
+- **Someone wants to** eat there tomorrow instead of tonight.
+- **Ways:** (A) Edit, Day, choose, Save. Four steps for one change. (B) Drag it down the page. Quick on a short trip, but the other day is often out of sight, and nobody sees that it can be dragged. (C) Tap the plan, then the day, in the same row of days that ideas use.
+- **Chosen:** C. It keeps its time, and the same place offers the ideas. Within a day the time says the order, so there is nothing to drag.
+- **Ten times more:** the row of days scrolls sideways. A day that is over is not offered.
+
 ### Start a plan at another time
 
 - **Someone wants to** have dinner an hour later.

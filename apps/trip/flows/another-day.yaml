@@ -1,0 +1,40 @@
+appId: one.tupa.trip
+name: Move a plan to another day in two taps
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- runFlow: parts/see-dinner.yaml
+- tapOn:
+    text: .*Dinner in Pontocho.*
+    label: Open the dinner of tonight
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: More
+          label: See what else it offers
+- scrollUntilVisible:
+    element: Move to another day
+    label: Moving it needs no form
+- tapOn:
+    text: Move to another day
+    label: Move it
+- tapOn:
+    text: '[A-Z][a-z]+day, .*'
+    label: Take the next day
+- assertVisible:
+    text: Moved to .*
+    label: It says where the dinner is now
+- tapOn:
+    text: Undo
+    label: Take that back
+- runFlow: parts/see-dinner.yaml
+- assertVisible:
+    text: .*Dinner in Pontocho.*
+    label: The dinner is tonight again

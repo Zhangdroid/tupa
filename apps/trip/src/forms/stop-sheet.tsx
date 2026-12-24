@@ -1,9 +1,13 @@
 import { Button, Icon, Sheet, toast } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
-import type { ReactNode } from 'react';
+import { useRecords } from '@tupa/app-web/records';
+import { type ReactNode, useState } from 'react';
 import { useFormats } from '../app/format';
+import { moveStop, saveStop, type Undo } from '../core/actions';
 import { mapLinks } from '../core/maps';
-import { expenseOf, type Stop, type TripView } from '../core/model';
+import { expenseOf, kindOf, type Stop, type TripView } from '../core/model';
+import { DayChoice, daysToChoose } from '../plan/day-choice';
+import { showPlan } from '../plan/day-rail';
 import { OnFoot } from '../plan/on-foot';
 import { Destinations, Sight } from '../plan/sight';
 
@@ -25,6 +29,7 @@ export function StopSheet({
 }) {
   const t = useTranslations();
   const formats = useFormats();
+  const store = useRecords();
   const { payload } = stop.record;
   const details = payload.itineraryV1;
   const end = formats.end(stop.record);
@@ -37,6 +42,36 @@ export function StopSheet({
     await navigator.clipboard.writeText(text);
     toast(t('stop.copied'));
   };
+  const [moving, setMoving] = useState(false);
+  const change = async (work: () => Promise<Undo>, done: string) => {
+    onClose();
+    try {
+      const undo = await work();
+      toast(done, { onUndo: () => void undo() });
+    } catch {
+      toast(t('common.saveFailed'));
+    }
+  };
+  const move = async (day: string) => {
+    await change(
+      () => moveStop(store, trip, stop, day),
+      t('stop.moved', { day: formats.day(day) }),
+    );
+    // Whoever moves a plan sees where it went.
+    showPlan(stop.record.id);
+  };
+  const shelve = () =>
+    change(async () => {
+      const { title } = payload;
+      const { place, notes } = details;
+      const { undo } = await saveStop(
+        store,
+        trip,
+        { title, kind: kindOf(details.kind), day: undefined, time: undefined, place, notes },
+        { stop: stop.record },
+      );
+      return undo;
+    }, t('stop.isIdea'));
 
   return (
     <Sheet
@@ -159,7 +194,25 @@ export function StopSheet({
             {t('stop.openLink')}
           </a>
         )}
+        {!trip.readOnly && (
+          <button type="button" aria-expanded={moving} onClick={() => setMoving(!moving)}>
+            <Icon name="calendar" />
+            {t('stop.move')}
+          </button>
+        )}
       </nav>
+      {moving && (
+        <div className="stop-moves">
+          <DayChoice
+            days={daysToChoose(trip).filter(({ day }) => day !== stop.day)}
+            onChoose={(day) => void move(day)}
+          />
+          <button type="button" onClick={() => void shelve()}>
+            <Icon name="idea" />
+            {t('stop.toIdeas')}
+          </button>
+        </div>
+      )}
       <Destinations value={trip.destinations}>
         <Sight stop={stop} />
       </Destinations>

@@ -79,7 +79,10 @@ public func title(of record: Record) -> String? {
       }
     }
   }
-  let text = record.payload["content"]?.string ?? record.payload["excerpt"]?.string ?? ""
+  // A passage of a book is known by its first words.
+  let text =
+    ([record.payload] + inner).lazy
+    .compactMap { $0["content"]?.string ?? $0["excerpt"]?.string }.first ?? ""
   let line = text.trimmingCharacters(in: .whitespacesAndNewlines).prefix { !$0.isNewline }
   return line.isEmpty ? nil : line.count > 80 ? line.prefix(80) + "…" : String(line)
 }

@@ -257,6 +257,7 @@ describe('reading any record', () => {
     expect(titleOf({ payload: { purchase: { title: 'Dinner' } } })).toBe('Dinner');
     expect(titleOf({ payload: { plant: 'Basil', title: '' } }, 'plant')).toBe('Basil');
     expect(titleOf({ payload: { content: 'First line\nSecond' } })).toBe('First line');
+    expect(titleOf({ payload: { highlight: { excerpt: 'So we beat on' } } })).toBe('So we beat on');
     expect(titleOf({ payload: { from: id(1) } })).toBeUndefined();
     expect(readable('confirmationNumber')).toBe('Confirmation number');
     expect(readable('itineraryV1')).toBe('Itinerary');
