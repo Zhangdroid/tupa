@@ -102,6 +102,7 @@
     "timeLeft": "encore {duration}",
     "startsIn": "Dans {duration}",
     "fillGap": "{duration} de libre. Ajouter une activité",
+    "done": "{count} terminés",
     "behind": "{count} jours passés",
     "route": "Itinéraire",
     "fold": "Afficher ou masquer ce jour",
@@ -308,7 +309,6 @@
       "plain": "Bonjour ! <wave></wave>"
     },
     "nextNow": "En ce moment : <go>{title}</go>.",
-    "nextToday": "À suivre : <go>{title}</go> à <b>{time}</b>.",
     "nextTomorrow": "Demain commence par <go>{title}</go> à <b>{time}</b>.",
     "nextLater": "À suivre : <go>{title}</go>, {day}.",
     "free": "Plus rien de prévu <spark></spark>",

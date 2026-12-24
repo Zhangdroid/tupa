@@ -150,6 +150,7 @@ export function Money({
         )
       : undefined;
   const mine = me ? standing(owed, me) : [];
+  const isMine = ({ from, to }: Transfer) => from === me || to === me;
   const paidBack = repaid(trip.repayments.filter(({ reversed }) => !reversed));
   /** A sentence about two people, which speaks to the person who reads it. */
   const between = (
@@ -228,23 +229,22 @@ export function Money({
                 : t(owed.length ? 'owing' : 'settled')}
             </h2>
           )}
-          {owed.map((transfer) => (
-            <div key={`${transfer.from}${transfer.to}${transfer.currency}`} className="owed-row">
-              <span className="a-faces">
-                {face(transfer.from)}
-                {face(transfer.to)}
-              </span>
-              <span>
-                {between(transfer.from, transfer.to, ['owes', 'youOwe', 'owesYou'])}
-                <b className="t-num">{formats.money(transfer.minor, transfer.currency)}</b>
-              </span>
-              {!trip.readOnly && (
-                <Button variant="ghost" onClick={() => pay(transfer)}>
-                  {t('settle')}
-                </Button>
-              )}
-            </div>
-          ))}
+          {owed
+            // What the person who reads has to do or to get comes first.
+            .toSorted((a, b) => Number(isMine(b)) - Number(isMine(a)))
+            .map((transfer) => (
+              <div key={`${transfer.from}${transfer.to}${transfer.currency}`} className="owed-row">
+                <span className="a-faces">
+                  {face(transfer.from)}
+                  {face(transfer.to)}
+                </span>
+                <span>
+                  {between(transfer.from, transfer.to, ['owes', 'youOwe', 'owesYou'])}
+                  <b className="t-num">{formats.money(transfer.minor, transfer.currency)}</b>
+                </span>
+                {!trip.readOnly && <Button onClick={() => pay(transfer)}>{t('settle')}</Button>}
+              </div>
+            ))}
           {unknown.length > 0 && !busy && (
             <p className="need-rate">
               {t('needRate', {

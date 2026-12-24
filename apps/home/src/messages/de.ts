@@ -29,6 +29,7 @@ const messages: Messages = {
   noApps: 'Noch keine Apps',
   noAppsHint: 'Apps, die du zu diesem Server hinzufügst, erscheinen hier.',
   phone: 'Tupa auf dem Handy nutzen',
+  otherDevice: 'Tupa auf einem anderen Gerät nutzen',
   phoneHint: 'Scanne einen Code mit der Kamera. Ohne Adresse und Passwort.',
   showCode: 'Code zeigen',
   scan: 'Mit dem Handy scannen',

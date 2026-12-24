@@ -29,6 +29,7 @@ const messages: Messages = {
   noApps: '아직 앱이 없어요',
   noAppsHint: '이 서버에 추가한 앱이 여기에 나타나요.',
   phone: '휴대폰에서 Tupa 쓰기',
+  otherDevice: '다른 기기에서 Tupa 쓰기',
   phoneHint: '카메라로 코드를 스캔하세요. 주소나 비밀번호를 입력하지 않아도 돼요.',
   showCode: '코드 보기',
   scan: '휴대폰으로 스캔',

@@ -177,6 +177,13 @@ private struct Details<Again: View>: View {
     t("server.after", ["room": words.bytes(max(0, status.room - added * photo))])
   }
 
+  /// Before anyone moves the slider it says how much fits, not "0 more".
+  private func tried(_ added: Int) -> String {
+    added > 0
+      ? t("server.more", ["count": words.count(added)])
+      : t("server.fits", ["count": words.count(status.room / photo)])
+  }
+
   /// People try out how many more photos fit, and the heap in the arch shows it.
   @ViewBuilder private func trial(_ added: Int, of most: Int) -> some View {
     VStack(alignment: .leading, spacing: 14) {
@@ -194,7 +201,7 @@ private struct Details<Again: View>: View {
       .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
       if most > 0 {
         VStack(alignment: .leading, spacing: 2) {
-          Text(t("server.more", ["count": words.count(added)])).font(tupaFont(18, .semibold))
+          Text(tried(added)).font(tupaFont(18, .semibold))
           Text(added > 0 ? after(added) : t("server.each", ["size": words.bytes(photo)]))
             .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
         }
@@ -214,7 +221,7 @@ private struct Details<Again: View>: View {
         }
         .tint(.lit)
         .accessibilityValue(
-          "\(t("server.more", ["count": words.count(added)])), \(after(added))")
+          added > 0 ? "\(tried(added)), \(after(added))" : tried(added))
       }
     }
   }

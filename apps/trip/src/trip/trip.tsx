@@ -171,13 +171,14 @@ export function Trip() {
     );
 
   const plan = view === 'plan';
+  /** Whether the trip itself is in sight. Beside another page it stays. */
+  const main = plan || beside;
   const back = () => {
-    if (!plan) return void turn('plan');
+    if (!main) return void turn('plan');
     if (!stepBack(router, (href) => new URL(href, location.origin).pathname === '/'))
       void navigate({ to: '/' });
   };
   const people = trip.people.map(faceOf);
-  const main = plan || beside;
   /** Whom to thank, at the very end. */
   const foot = (
     <footer className="trip-foot">
@@ -195,8 +196,9 @@ export function Trip() {
         data-photo={onPhoto || undefined}
         data-inner={!plan || undefined}
         data-undated={trip.phase.kind === 'undated' || undefined}
+        data-now={trip.phase.kind === 'now' || undefined}
       >
-        <Bar title={title} back={t(plan ? 'trip.back' : 'trip.backToPlan')} onBack={back}>
+        <Bar title={title} back={t(main ? 'trip.back' : 'trip.backToPlan')} onBack={back}>
           {!trip.readOnly && (
             <button
               type="button"
@@ -269,19 +271,30 @@ export function Trip() {
             <Grow>
               <div className="trip-top">
                 <NextCard trip={trip} onTurn={(to) => void turn(to)} />
-                <TripMap trip={trip} />
+                {/* During the trip, today comes first. */}
+                {trip.phase.kind !== 'now' && <TripMap trip={trip} />}
               </div>
             </Grow>
-            <Stream trip={trip} asked={day} />
+            <Stream trip={trip} asked={day}>
+              {trip.phase.kind === 'now' && <TripMap trip={trip} />}
+            </Stream>
             {foot}
           </div>
         </Activity>
         {!plan && (
           <div className="trip-body" key={view} data-page={onPhoto ? undefined : true}>
             {beside && (
-              <h2 className="trip-page" data-theme={onPhoto ? 'dark' : undefined}>
-                {t(`trip.${view}`)}
-              </h2>
+              <header className="trip-page" data-theme={onPhoto ? 'dark' : undefined}>
+                <button
+                  type="button"
+                  className="round"
+                  aria-label={t('trip.backToPlan')}
+                  onClick={() => void turn('plan')}
+                >
+                  <Icon name="left" />
+                </button>
+                <h2>{t(`trip.${view}`)}</h2>
+              </header>
             )}
             {view === 'ideas' && (
               <Ideas

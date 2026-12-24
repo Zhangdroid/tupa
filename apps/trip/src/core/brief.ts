@@ -142,6 +142,8 @@ export function brief(
     return [greeting, clock('timeNow'), ...(stops.length ? [{ text: 'free', values: {} }] : [])];
   const { title, start } = next.record.payload;
   const day = today(timeZone, now);
+  // Today stands right below and opens it into a card, so it is not said twice.
+  if (next.day === day) return [greeting, clock('timeNow')];
   const values = {
     title,
     time: localClock(start, next.record.payload.itineraryV1.timeZone),
@@ -150,10 +152,8 @@ export function brief(
   const text =
     Date.parse(start) <= now.getTime()
       ? 'nextNow'
-      : next.day === day
-        ? 'nextToday'
-        : Date.parse(next.day) - Date.parse(day) === 86_400_000
-          ? 'nextTomorrow'
-          : 'nextLater';
+      : Date.parse(next.day) - Date.parse(day) === 86_400_000
+        ? 'nextTomorrow'
+        : 'nextLater';
   return [greeting, clock('timeNow'), { text, values, stop: next }];
 }

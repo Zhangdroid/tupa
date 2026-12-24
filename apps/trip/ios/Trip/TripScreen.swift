@@ -97,7 +97,9 @@ struct TripScreen: View {
   /// Where the greeting begins. Above it the place itself can be seen. A long greeting begins higher,
   /// so that the tiles end above the plus instead of under it.
   private func words(_ height: CGFloat) -> CGFloat {
-    min(max(190, height * 0.45), max(150, height - opening - 76))
+    // During the trip people come for the next plan, so it is in sight at once.
+    let sky = plan.next != nil && plan.isNow ? 0.3 : 0.45
+    return min(max(190, height * sky), max(150, height - opening - 76))
   }
 
   private func itinerary(_ area: GeometryProxy) -> some View {
@@ -116,9 +118,11 @@ struct TripScreen: View {
             opening = $0
           }
           .padding(.top, words(area.size.height))
-          // Before the days, because nobody looks for it below the last one.
-          TripMap(plan: plan, scheme: scheme).revealed(entrance.cards, 2)
-          Stream(plan: plan, reading: reading, shown: entrance.cards)
+          let map = TripMap(plan: plan, scheme: scheme)
+          // Before the days, because nobody looks for it below the last one. During the trip today
+          // comes first, and the map follows it.
+          if !plan.isNow { map.revealed(entrance.cards, 2) }
+          Stream(plan: plan, reading: reading, shown: entrance.cards, map: plan.isNow ? map : nil)
           foot.revealed(entrance.cards, 6)
         }
         .padding(.horizontal, 16).padding(.bottom, plan.days.count > 1 ? 88 : 72)
@@ -432,6 +436,11 @@ private struct PopGestures: UIViewControllerRepresentable {
   static func dismantleUIViewController(_ finder: Finder, coordinator: ()) { finder.on = true }
 }
 
+extension TripPlan {
+  /// The trip is under way.
+  var isNow: Bool { if case .now = phase { true } else { false } }
+}
+
 extension TripPage {
   var icon: TupaIcon {
     switch self {
@@ -511,15 +520,17 @@ private struct Tiles: View {
         }
       }
       tile(.ideas, .idea, plan.ideas.isEmpty ? nil : String(plan.ideas.count)) {}
-      let done = plan.tasks.count { $0.done }
-      tile(.list, .list, plan.tasks.isEmpty ? nil : "\(done)/\(plan.tasks.count)") {}
+      // What is still open is the number that asks for something.
+      let left = plan.tasks.count { !$0.done }
+      tile(.list, .list, left > 0 ? String(left) : nil, isDone: !plan.tasks.isEmpty) {}
     }
     .fixedSize(horizontal: false, vertical: true)
     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
   }
 
   private func tile(
-    _ page: TripPage, _ icon: TupaIcon, _ value: String?, @ViewBuilder more: () -> some View
+    _ page: TripPage, _ icon: TupaIcon, _ value: String?, isDone: Bool = false,
+    @ViewBuilder more: () -> some View
   ) -> some View {
     Button {
       router.tripPage = page
@@ -531,9 +542,14 @@ private struct Tiles: View {
             .font(tupaFont(14, .semibold, relativeTo: .footnote)).foregroundStyle(.muted)
             .lineLimit(1).minimumScaleFactor(0.8)
         }
-        Text(value ?? t(page == .ideas ? "trip.noIdeas" : "trip.noExpenses"))
-          .font(tupaFont(value == nil ? 16 : 19, .semibold)).monospacedDigit()
-          .lineLimit(1).minimumScaleFactor(0.7)
+        if value == nil, isDone {
+          TupaIconView(.check).frame(width: 24, height: 24).foregroundStyle(.ink)
+            .accessibilityLabel(t("trip.tasksDone"))
+        } else {
+          Text(value ?? t(page == .ideas ? "trip.noIdeas" : "trip.noExpenses"))
+            .font(tupaFont(value == nil ? 16 : 19, .semibold)).monospacedDigit()
+            .lineLimit(1).minimumScaleFactor(0.7)
+        }
         more()
       }
       .padding(.vertical, 13).padding(.horizontal, 15)

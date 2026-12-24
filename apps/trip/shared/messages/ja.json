@@ -102,6 +102,7 @@
     "timeLeft": "残り{duration}",
     "startsIn": "{duration}後",
     "fillGap": "{duration}の空き。予定を追加",
+    "done": "{count}件 完了",
     "behind": "過ぎた{count}日",
     "route": "経路",
     "fold": "この日を開閉",
@@ -308,7 +309,6 @@
       "plain": "こんにちは！ <wave></wave>"
     },
     "nextNow": "いまは<go>{title}</go>の時間です。",
-    "nextToday": "次は<b>{time}</b>から<go>{title}</go>です。",
     "nextTomorrow": "明日は<b>{time}</b>の<go>{title}</go>から始まります。",
     "nextLater": "次は{day}の<go>{title}</go>です。",
     "free": "このあとの予定はありません <spark></spark>",

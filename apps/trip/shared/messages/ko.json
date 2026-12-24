@@ -102,6 +102,7 @@
     "timeLeft": "{duration} 남음",
     "startsIn": "{duration} 후",
     "fillGap": "{duration} 여유. 일정 추가",
+    "done": "{count}개 완료",
     "behind": "지난 {count}일",
     "route": "길찾기",
     "fold": "이 날 펼치기 또는 접기",
@@ -308,7 +309,6 @@
       "plain": "안녕하세요! <wave></wave>"
     },
     "nextNow": "지금은 <go>{title}</go> 시간이에요.",
-    "nextToday": "다음은 <b>{time}</b> <go>{title}</go>예요.",
     "nextTomorrow": "내일은 <b>{time}</b> <go>{title}</go>부터 시작해요.",
     "nextLater": "다음은 {day} <go>{title}</go>예요.",
     "free": "남은 일정이 없어요 <spark></spark>",

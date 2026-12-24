@@ -144,11 +144,11 @@ extension TripPlan {
         return [greeting, clock("timeNow")] + (stops.isEmpty ? [] : [BriefLine(text: "free")])
       }
       let today = now.day(in: trip.timeZone)
+      // Today stands right below and opens it into a card, so it is not said twice.
+      if next.day == today { return [greeting, clock("timeNow")] }
       let text =
         next.start <= now
-        ? "nextNow"
-        : next.day == today
-          ? "nextToday" : next.day == today.adding(1) ? "nextTomorrow" : "nextLater"
+        ? "nextNow" : next.day == today.adding(1) ? "nextTomorrow" : "nextLater"
       return [
         greeting, clock("timeNow"),
         BriefLine(

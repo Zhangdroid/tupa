@@ -102,6 +102,7 @@
     "timeLeft": "Noch {duration}",
     "startsIn": "In {duration}",
     "fillGap": "{duration} frei. Eintrag hinzufügen",
+    "done": "{count} erledigt",
     "behind": "{count} Tage vorbei",
     "route": "Route",
     "fold": "Diesen Tag ein- oder ausblenden",
@@ -308,7 +309,6 @@
       "plain": "Hallo! <wave></wave>"
     },
     "nextNow": "Gerade läuft <go>{title}</go>.",
-    "nextToday": "Als Nächstes: <go>{title}</go> um <b>{time}</b>.",
     "nextTomorrow": "Morgen beginnt mit <go>{title}</go> um <b>{time}</b>.",
     "nextLater": "Als Nächstes: <go>{title}</go>, {day}.",
     "free": "Sonst ist nichts geplant <spark></spark>",

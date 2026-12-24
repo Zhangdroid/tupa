@@ -26,7 +26,7 @@ name: Delete a trip, and bring it back
     text: .*Seven days in Kyoto.*
     label: It is back. Open it
 - scrollUntilVisible:
-    element: .*Fushimi Inari.*
+    element: .*Arashiyama bamboo grove.*
 - assertVisible:
-    text: .*Fushimi Inari.*
+    text: .*Arashiyama bamboo grove.*
     label: With all its plans

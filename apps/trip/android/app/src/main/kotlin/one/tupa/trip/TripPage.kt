@@ -192,6 +192,9 @@ fun TripPage(
   val shade = Tupa.colors.shade
   val weather = weatherOf(trip, plan.whereabouts(now))
   val days = dayWeatherOf(plan, now)
+  val isNow = trip.phase is Phase.Now
+  // During the trip people come for the next plan, so it is in sight at once.
+  val sky = if (isNow && plan.next != null) 0.3f else 0.45f
   var sheet by remember { mutableStateOf<TripSheet?>(null) }
   val view = { stop: Stop -> sheet = TripSheet.View(stop.id) }
   val add =
@@ -230,17 +233,20 @@ fun TripPage(
         .fillMaxSize()
         .verticalScroll(scroll, overscrollEffect = null)
         .padding(horizontal = 16.dp)
-        .padding(top = (height * 0.45f).coerceAtLeast(230.dp), bottom = if (trip.readOnly) 24.dp else DockRoom)
+        .padding(top = (height * sky).coerceAtLeast(if (isNow) 190.dp else 230.dp), bottom = if (trip.readOnly) 24.dp else DockRoom)
         .navigationBarsPadding(),
       Arrangement.spacedBy(16.dp),
     ) {
       Greeting(plan, now, weather, scroll::value, view)
       if (trip.phase is Phase.Upcoming) First(plan, now, view)
       Tiles(plan, Modifier.arrives(6), onPart)
-      // Before the days, because nobody looks for it below the last one.
-      MapCard(plan, Modifier.arrives(7), onMap)
+      // Before the days, because nobody looks for it below the last one. During the trip today comes
+      // first, and the map follows it.
+      if (!isNow) MapCard(plan, Modifier.arrives(7), onMap)
       CompositionLocalProvider(LocalTimeWidth provides timeWidth()) {
-        Stream(plan, now, days, view, add, { sheet = TripSheet.EditTrip }.takeUnless { trip.readOnly })
+        Stream(plan, now, days, view, add, { sheet = TripSheet.EditTrip }.takeUnless { trip.readOnly }) {
+          if (isNow) MapCard(plan, Modifier.arrives(8), onMap)
+        }
       }
       Column(
         Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 12.dp),
@@ -448,6 +454,7 @@ private fun Stream(
   onAdd: ((LocalDate, LocalTime?) -> Unit)?,
   /** Says when the trip is. */
   onDates: (() -> Unit)?,
+  belowToday: @Composable () -> Unit,
 ) {
   val formats = LocalFormats.current
   val today = now.day(plan.trip.timeZone)
@@ -505,6 +512,7 @@ private fun Stream(
   }
   plan.days.drop(over.size).forEachIndexed { index, date ->
     Box(Modifier.arrives(minOf(7 + index, 12))) { DayCard(plan, date, now, weather, onOpen, onAdd) }
+    if (date.day == today) belowToday()
   }
 }
 
@@ -633,14 +641,21 @@ private fun DayPlans(
   val nowBefore = if (isToday && !isOn) timed.indexOfFirst { it.start > now } else -1
   // What is on now, or comes next today, gets the room of a card.
   val focus = if (isToday) timed.find { (it.end ?: it.start) > now } else null
+  // What today has behind it folds up, so that the next plan is in sight. One line is no burden.
+  val isOver = { stop: Stop -> isToday && (stop.end ?: stop.start) < now }
+  val done = timed.indexOfFirst { !isOver(it) }.let { if (it < 0) timed.size else it }.takeIf { it > 1 } ?: 0
+  var unfolded by rememberSaveable(date.day) { mutableStateOf(false) }
+  if (done > 0) DoneLine(done, unfolded) { unfolded = !unfolded }
+  val first = if (unfolded) 0 else done
   timed.forEachIndexed { index, stop ->
+    if (index < first) return@forEachIndexed
     val previous = timed.getOrNull(index - 1)
     if (previous != null || nowBefore == index) {
       val end = previous?.let { it.end ?: it.start }
       val free = end?.let { Duration.between(it, stop.start).toMinutes().toInt() } ?: 0
       // It flattens out: a free afternoon should feel open without a long scroll.
       val room = (8 + 7 * log2(1 + free.coerceAtLeast(0) / 30f)).dp
-      Gap(room, previous != null && focus != stop && focus != previous, nowBefore == index, begun = isToday && stop.start <= now) {
+      Gap(room, index > first && focus != stop && focus != previous, nowBefore == index, begun = isToday && stop.start <= now) {
         when {
           nowBefore == index ->
             Text(
@@ -669,7 +684,7 @@ private fun DayPlans(
         }
       }
     }
-    val over = isToday && (stop.end ?: stop.start) < now
+    val over = isOver(stop)
     if (stop == focus) FocusCard(stop, now) { onOpen(stop) }
     else {
       val lined = index < timed.lastIndex && timed[index + 1] != focus
@@ -677,6 +692,27 @@ private fun DayPlans(
     }
   }
   for (stop in later) StopRow(stop, over = false, lined = false) { onOpen(stop) }
+}
+
+/** The plans of today that are over. */
+@Composable
+private fun DoneLine(count: Int, open: Boolean, onPress: () -> Unit) {
+  val turn by animateFloatAsState(if (open) 180f else 0f, tween(360), label = "")
+  val muted = Tupa.colors.muted
+  Row(
+    Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onPress).heightIn(min = 48.dp),
+    Arrangement.spacedBy(Board.Gap),
+    Alignment.CenterVertically,
+  ) {
+    NoTime()
+    Box(Modifier.width(Board.Mark), Alignment.Center) { Icon(TupaIcon.Check, size = 22.dp, color = muted) }
+    Text(
+      LocalFormats.current.t("trip.done", "count" to count),
+      Modifier.weight(1f),
+      style = tupaText(15, 600, muted),
+    )
+    Icon(TupaIcon.Down, Modifier.rotate(turn), size = 20.dp, color = muted)
+  }
 }
 
 @Composable

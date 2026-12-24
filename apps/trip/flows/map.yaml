@@ -26,7 +26,7 @@ name: See the trip on a map, also when nobody knows where it is
     label: The day shows the plan
 - scrollUntilVisible:
     direction: UP
-    element: Money.*
+    element: Map of the trip
     label: Go up to the map
 - tapOn:
     text: Map of the trip

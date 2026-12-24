@@ -339,12 +339,18 @@ fun MapPage(plan: TripPlan, store: RecordStore, now: Instant, onBack: () -> Unit
   val t = LocalFormats.current.t
   val places = placesOf(plan)
   val map = remember { MapState() }
-  var chosen by rememberSaveable { mutableStateOf<String?>(null) }
   var day by rememberSaveable {
     // During the trip, today matters most.
     val today = plan.openingDay(now).takeIf { plan.trip.phase is Phase.Now }
     mutableStateOf(today?.takeIf { places.placed.any { place -> place.stop.day == it } })
   }
+  // Someone who opens it on the way wants the next place, not the first one of the morning.
+  val next = remember {
+    plan.next
+      ?.takeIf { stop -> plan.trip.phase is Phase.Now && stop.day == day && places.placed.any { it.stop.id == stop.id } }
+      ?.id
+  }
+  var chosen by rememberSaveable { mutableStateOf(next) }
   var sheet by remember { mutableStateOf<TripSheet?>(null) }
   val shown = places.placed.filter { day == null || it.stop.day == day }
   val lost = places.lost.filter { day == null || it.day == day }
@@ -363,7 +369,7 @@ fun MapPage(plan: TripPlan, store: RecordStore, now: Instant, onBack: () -> Unit
     }
     // A place that was just found should be seen, unless someone looks at something.
     LaunchedEffect(places, day, width, height) {
-      if (chosen == null || map.camera == null) look(shown.ifEmpty { places.placed })
+      if (chosen == null || chosen == next || map.camera == null) look(shown.ifEmpty { places.placed })
     }
     TupaMap(map, t.language, Modifier.fillMaxSize().clearAndSetSemantics {}) { chosen = null }
     map.camera?.let { camera ->

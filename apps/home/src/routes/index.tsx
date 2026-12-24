@@ -1,12 +1,21 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { AccountAvatar, Brand, DemoOnlyHere, SignInScreen, useAccount } from '@tupa/account/react';
+import {
+  AccountAvatar,
+  Brand,
+  DemoOnlyHere,
+  SignInScreen,
+  useAccount,
+  useRegion,
+} from '@tupa/account/react';
 import { AssistantButton } from '@tupa/assistant';
 import { AsyncButton, Button, Card, Ground, Icon, PageSwitch, Sheet } from '@tupa/controls';
 import type { SceneName } from '@tupa/scenes';
 import house from '@tupa/scenes/views/arch.svg';
-import { useEffect, useState } from 'react';
-import { useDataMessages } from '../data/messages';
+import { type ReactNode, useEffect, useState } from 'react';
+import { thingsIn } from '../data/kinds';
+import { useWords } from '../data/words';
 import { Footer } from '../frame';
+import { tripAhead, useInventory } from '../glance';
 import { useMessages } from '../messages';
 import { onlyHere, PhoneCode } from '../pairing';
 import { LivingPicture, Picture } from '../picture';
@@ -38,7 +47,7 @@ function Home() {
   const signIn = signedOut && (server === null || server?.open === false);
   return (
     <PageSwitch id={state.status === 'signed-in' ? 'apps' : signIn ? 'sign-in' : null}>
-      {state.status === 'signed-in' && <Apps name={state.user.name} />}
+      {state.status === 'signed-in' && <Apps user={state.user} />}
       {signIn && (
         <SignInScreen
           app="Tupa"
@@ -77,10 +86,17 @@ const useAssistants = () => {
 /** Kept for the next visit to this page, so its cards are there from the first frame. */
 let lastApps: InstalledApp[] | null = null;
 
-const Apps = ({ name }: { name: string }) => {
+/** The code is for another device, so a phone does not offer it for itself. */
+const onPhone = () => matchMedia('(pointer: coarse) and (max-width: 600px)').matches;
+
+const Apps = ({ user }: { user: { id: string; name: string } }) => {
   const text = useMessages();
   const language = useLanguage();
-  const data = useDataMessages();
+  const region = useRegion(language);
+  const words = useWords([]);
+  const data = words.text;
+  const inventory = useInventory(user.id);
+  const phone = onPhone() ? text.otherDevice : text.phone;
   const navigate = useNavigate();
   const [apps, setApps] = useState(lastApps);
   const [sheet, setSheet] = useState<'phone' | 'assistant' | null>(null);
@@ -96,6 +112,21 @@ const Apps = ({ name }: { name: string }) => {
         () => setApps([]),
       );
   }, []);
+  const zones = inventory?.zones ?? [];
+  const things = zones.reduce((sum, zone) => sum + thingsIn(zone), 0);
+  const bytes = zones.reduce((sum, zone) => sum + zone.bytes, 0);
+  const kept = things > 0 && data.kept(things, bytes > 0 ? words.bytes(bytes) : undefined);
+  /** What matters in an app right now, for the apps that have such a thing. */
+  const standing = (path: string) => {
+    const trip = path === 'trip' && tripAhead(zones);
+    if (!trip) return;
+    return [
+      trip.title,
+      trip.day
+        ? data.tripDay(trip.day, trip.of!)
+        : new Intl.RelativeTimeFormat(region, { numeric: 'auto' }).format(trip.days!, 'day'),
+    ];
+  };
   return (
     <div className="ta-page th-home">
       <Brand>
@@ -114,7 +145,7 @@ const Apps = ({ name }: { name: string }) => {
             <p>
               {now.toLocaleDateString(language, { weekday: 'long', month: 'long', day: 'numeric' })}
             </p>
-            <h1 className="t-display">{text.greetings[greeting](name)}</h1>
+            <h1 className="t-display">{text.greetings[greeting](user.name)}</h1>
           </div>
           <LivingPicture first={scene} className="th-hero-scene" />
           <ServerNotice status={status} />
@@ -127,7 +158,9 @@ const Apps = ({ name }: { name: string }) => {
               <Card>
                 <img src={`/${app.path}/icon.svg`} alt="" width="72" height="72" />
                 <h2 className="t-heading">{app.names?.[language] ?? app.name}</h2>
-                <p>{app.about?.[language] ?? app.about?.en}</p>
+                <Glance waits={inventory === undefined} now={standing(app.path)}>
+                  {app.about?.[language] ?? app.about?.en}
+                </Glance>
                 <Icon name="down" />
               </Card>
             </a>
@@ -145,7 +178,12 @@ const Apps = ({ name }: { name: string }) => {
                   <img src={house} alt="" width="36" height="48" />
                 </span>
                 <h2 className="t-heading">{data.entrance}</h2>
-                <p>{data.entranceHint}</p>
+                <Glance
+                  waits={inventory === undefined}
+                  now={kept ? [kept, data.entranceHint] : undefined}
+                >
+                  {data.entranceHint}
+                </Glance>
                 <Icon name="down" />
               </Card>
             </Link>
@@ -154,7 +192,7 @@ const Apps = ({ name }: { name: string }) => {
       </main>
       <section className="th-tools" aria-label={text.tools} data-page>
         <Tool
-          title={text.phone}
+          title={phone}
           hint={text.phoneHint}
           action={text.showCode}
           onOpen={() => setSheet('phone')}
@@ -173,7 +211,7 @@ const Apps = ({ name }: { name: string }) => {
       <Sheet
         open={sheet === 'phone'}
         onOpenChange={(open) => setSheet(open ? 'phone' : null)}
-        title={onlyHere() ? text.phone : text.scan}
+        title={onlyHere() || onPhone() ? phone : text.scan}
       >
         {sheet === 'phone' && <PhoneCode />}
       </Sheet>
@@ -199,6 +237,24 @@ const Apps = ({ name }: { name: string }) => {
     </div>
   );
 };
+
+/** How things stand in an app, or what it is for while there is nothing to tell. */
+const Glance = ({
+  waits,
+  now,
+  children,
+}: {
+  waits: boolean;
+  now: string[] | undefined;
+  children: ReactNode;
+}) =>
+  now ? (
+    <p>
+      <strong>{now[0]}</strong> {now[1]}
+    </p>
+  ) : (
+    <p data-waits={waits ? '' : undefined}>{children}</p>
+  );
 
 const Tool = ({
   title,

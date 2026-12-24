@@ -201,7 +201,11 @@ class ScreensTest(private val name: String, private val device: String) {
     pass(300)
     barsFit(isDark = true)
     val plan = TripPlan.of(trip.id, session.open.value.store!!.content.value.records)!!
-    rule.onNode(hasContentDescription(plan.next!!.title, substring = true)).performClick()
+    // Its card stands in today. On a small phone it begins below the edge.
+    val next = rule.onAllNodes(hasText(plan.next!!.title)).onFirst()
+    next.performScrollTo()
+    pass(600)
+    next.performClick()
     pass(1200)
     keep("5-plan")
     rule.onNode(hasContentDescription(t("common.edit"))).performClick()

@@ -46,62 +46,81 @@ export function Timeline({
   /** The current time is drawn above the first plan that has not begun. */
   const nowBefore = isToday ? timed.findIndex((stop) => startOf(stop) > now) : -1;
 
+  const isOver = (stop: Stop) => isToday && startOf(stop) <= now && endOf(stop) < now;
+  /** What today has behind it folds up, so that the next plan is in sight. One line is no burden. */
+  const begun = timed.findIndex((stop) => !isOver(stop));
+  const over = begun < 0 ? timed.length : begun;
+  const done = over > 1 ? over : 0;
+
+  const plans = timed.map((stop, index) => {
+    const { record } = stop;
+    const previous = timed[index - 1];
+    const free = previous ? Math.round((startOf(stop) - endOf(previous)) / MINUTE) : 0;
+    const during = isToday && startOf(stop) <= now && now < endOf(stop);
+    const past = isOver(stop);
+    const offers = onFill && free >= 90 && !past && !during;
+    return (
+      <li
+        key={record.id}
+        id={`plan-${record.id}`}
+        data-past={past || undefined}
+        data-during={during || undefined}
+      >
+        {(previous || nowBefore === index) && (
+          <div
+            className="timeline-gap"
+            style={{ height: nowBefore === index || offers ? FREE : NEAR }}
+          >
+            {nowBefore === index ? (
+              <span className="timeline-now">
+                {formats.clock(new Date(now).toISOString(), timeZone)}
+              </span>
+            ) : (
+              offers && (
+                <button
+                  type="button"
+                  aria-label={t('fillGap', { duration: formats.duration(free) })}
+                  onClick={() =>
+                    onFill(localClock(new Date(endOf(previous!)).toISOString(), timeZone))
+                  }
+                >
+                  {t('gap', { duration: formats.duration(free) })}
+                  <Icon name="plus" />
+                </button>
+              )
+            )}
+          </div>
+        )}
+        {isJourney(stop) ? (
+          <Journey
+            stop={stop}
+            now={now}
+            focus={stop.record.id === focus?.record.id}
+            onOpen={() => onOpen(stop)}
+          />
+        ) : stop.record.id === focus?.record.id ? (
+          <Focus stop={stop} now={now} near={near} onOpen={() => onOpen(stop)} />
+        ) : (
+          <Row stop={stop} short={past} onOpen={() => onOpen(stop)} />
+        )}
+      </li>
+    );
+  });
   return (
     <ol className="timeline">
-      {timed.map((stop, index) => {
-        const { record } = stop;
-        const previous = timed[index - 1];
-        const free = previous ? Math.round((startOf(stop) - endOf(previous)) / MINUTE) : 0;
-        const during = isToday && startOf(stop) <= now && now < endOf(stop);
-        const past = isToday && endOf(stop) < now && !during;
-        const offers = onFill && free >= 90 && !past && !during;
-        return (
-          <li
-            key={record.id}
-            id={`plan-${record.id}`}
-            data-past={past || undefined}
-            data-during={during || undefined}
-          >
-            {(previous || nowBefore === index) && (
-              <div
-                className="timeline-gap"
-                style={{ height: nowBefore === index || offers ? FREE : NEAR }}
-              >
-                {nowBefore === index ? (
-                  <span className="timeline-now">
-                    {formats.clock(new Date(now).toISOString(), timeZone)}
-                  </span>
-                ) : (
-                  offers && (
-                    <button
-                      type="button"
-                      aria-label={t('fillGap', { duration: formats.duration(free) })}
-                      onClick={() =>
-                        onFill(localClock(new Date(endOf(previous!)).toISOString(), timeZone))
-                      }
-                    >
-                      {t('gap', { duration: formats.duration(free) })}
-                      <Icon name="plus" />
-                    </button>
-                  )
-                )}
-              </div>
-            )}
-            {isJourney(stop) ? (
-              <Journey
-                stop={stop}
-                now={now}
-                focus={stop.record.id === focus?.record.id}
-                onOpen={() => onOpen(stop)}
-              />
-            ) : stop.record.id === focus?.record.id ? (
-              <Focus stop={stop} now={now} near={near} onOpen={() => onOpen(stop)} />
-            ) : (
-              <Row stop={stop} short={past} onOpen={() => onOpen(stop)} />
-            )}
-          </li>
-        );
-      })}
+      {done > 0 && (
+        <li>
+          <details className="timeline-done">
+            <summary>
+              <Icon name="check" />
+              {t('done', { count: done })}
+              <Icon name="down" />
+            </summary>
+            <ol className="timeline">{plans.slice(0, done)}</ol>
+          </details>
+        </li>
+      )}
+      {plans.slice(done)}
       {open.map((stop) => (
         <li key={stop.record.id} id={`plan-${stop.record.id}`} data-open>
           <Row stop={stop} onOpen={() => onOpen(stop)} />

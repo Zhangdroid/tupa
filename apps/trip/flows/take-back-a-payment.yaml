@@ -20,15 +20,15 @@ name: Settle a debt and take it back
     element: Mark as paid
 - tapOn:
     text: Mark as paid
-    label: Theo has paid Mia
+    label: Theo has paid you
 - assertVisible:
     text: Marked as paid
     label: The payment is recorded
 - assertNotVisible:
-    text: Theo owes Mia.*
+    text: Theo owes you.*
     label: The debt is gone
 - scrollUntilVisible:
-    element: Theo to Mia
+    element: Theo to you
     label: The payment stands at the end
 # The plus lies over the end of a page until it is pulled up.
 - scrollUntilVisible:
@@ -38,5 +38,5 @@ name: Settle a debt and take it back
     label: It was a mistake, so take it back
 - scrollUntilVisible:
     direction: UP
-    element: Theo owes Mia.*
+    element: Theo owes you.*
     label: The debt is there again

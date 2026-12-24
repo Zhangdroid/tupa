@@ -149,7 +149,7 @@ const Details = ({
             {most > 0 && (
               <>
                 <div>
-                  <strong>{text.more(count(added))}</strong>
+                  <strong>{added ? text.more(count(added)) : text.fits(count(fits))}</strong>
                   <span>{added ? after(added) : text.each(bytes(PHOTO))}</span>
                 </div>
                 <Slider
@@ -158,7 +158,9 @@ const Details = ({
                   max={most}
                   step={step}
                   onValueChange={setPhotos}
-                  format={(value) => `${text.more(count(value))}, ${after(value)}`}
+                  format={(value) =>
+                    value ? `${text.more(count(value))}, ${after(value)}` : text.fits(count(fits))
+                  }
                 />
               </>
             )}

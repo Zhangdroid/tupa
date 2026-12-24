@@ -53,7 +53,7 @@ describe('the greeting', () => {
     expect(lines[2]).toMatchObject({ celsius: 17, values: { condition: 'rain' } });
   });
 
-  it('greets from the place of the last plan and names what comes next', async () => {
+  it('greets from the place of the last plan, and names what comes next once it is on another day', async () => {
     const { store, read, say } = await trip();
     const add = (title: string, time: string, latitude: number, longitude: number) =>
       saveStop(store, read(new Date('2027-04-06T00:00:00Z')), {
@@ -66,9 +66,11 @@ describe('the greeting', () => {
     await add('Temple', '08:00', 35.01, 135.7);
     await add('Skytree', '15:00', 35.71, 139.8);
     const morning = say('2027-04-06T01:00:00Z');
-    expect(names(morning)).toEqual(['hello.morning', 'timeNow', 'nextToday']);
+    expect(names(morning)).toEqual(['hello.morning', 'timeNow']);
     expect(morning[0]!.values.place).toBe('Kyoto');
-    expect(morning[2]!.values).toMatchObject({ title: 'Skytree', time: '15:00' });
+    const before = say('2027-04-05T01:00:00Z');
+    expect(names(before)).toContain('nextTomorrow');
+    expect(before[2]!.values).toMatchObject({ title: 'Temple', time: '08:00' });
     const evening = say('2027-04-06T09:00:00Z');
     expect(evening[0]).toMatchObject({ text: 'hello.evening', values: { place: 'Tokyo' } });
     expect(names(evening)).toContain('free');

@@ -76,7 +76,7 @@ export function Tiles({
             {t('list')}
           </span>
           <b className="t-num">
-            {trip.tasks.length ? `${trip.tasks.length - waiting.length}/${trip.tasks.length}` : '–'}
+            {waiting.length || (trip.tasks.length ? <Icon name="check" /> : '–')}
           </b>
           <em>{waiting[0]?.payload.title ?? t(trip.tasks.length ? 'tasksDone' : 'noTasks')}</em>
         </Link>

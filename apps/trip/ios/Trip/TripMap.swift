@@ -347,6 +347,8 @@ private struct WholeMap: View {
   @State private var spots: [Spot] = []
   @State private var view = MapView([], number: 0)
   @State private var points: MapPlaces?
+  /// The next plan, chosen before anyone pressed anything.
+  @State private var next: String?
   /// The card in the middle of the row.
   @State private var row: String?
   @Environment(Session.self) private var session
@@ -407,13 +409,18 @@ private struct WholeMap: View {
         places.placed.contains(where: { $0.stop.day == today })
       {
         day = today
+        // Someone who opens it on the way wants the next place, not the first one of the morning.
+        if let stop = plan.next, stop.day == today, places.placed.contains(where: { $0.id == stop.id })
+        {
+          (next, chosen, row) = (stop.id, stop.id, stop.id)
+        }
       }
       look(at: places.placed.filter { day == nil || $0.stop.day == day }, or: places.center)
     }
     .onChange(of: places.placed) {
       arrange(places.placed)
       // A place that was just found should be seen, unless someone looks at something.
-      if chosen == nil { look(at: shown, or: places.center) }
+      if chosen == nil || chosen == next { look(at: shown, or: places.center) }
     }
     .onChange(of: chosen) { arrange(places.placed) }
     .onChange(of: day) {

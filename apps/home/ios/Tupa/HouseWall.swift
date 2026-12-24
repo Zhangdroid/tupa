@@ -66,34 +66,21 @@ struct HouseWall: View {
     }
   }
 
+  private let tall: CGFloat = 84
   private func wall(_ assistants: [Assistant]) -> some View {
     Wall(
       lamps: [1] + windows.map { _ in 0 },
       things: [0] + windows.map { things($0, assistants.count) }
     ) {
+      // The names stand once, in the lines below the wall.
       HStack(alignment: .top, spacing: 2) {
         button(.person) {
-          WallWindow(
-            account.figure(preferences), account.user?.name ?? "",
-            detail: account.user?.email ?? "", tall: nil)
+          WallWindow(account.figure(preferences), tall: tall)
         }
-        let columns = isAdmin ? 2 : 1
-        VStack(spacing: 6) {
-          ForEach(Array(stride(from: 0, to: windows.count, by: columns)), id: \.self) { row in
-            HStack(alignment: .top, spacing: 2) {
-              ForEach(windows[row..<row + columns]) { window in
-                button(window) {
-                  WallWindow(
-                    icon(window), t("house.\(window.rawValue)"),
-                    detail: detail(window, assistants))
-                }
-              }
-            }
-          }
+        ForEach(windows) { window in
+          button(window) { WallWindow(.scene(icon(window).rawValue), tall: tall) }
         }
       }
-      // The person's window is as tall as the two rows beside it.
-      .fixedSize(horizontal: false, vertical: true)
       .padding(.top, 18).padding(.horizontal, 18)
       .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }

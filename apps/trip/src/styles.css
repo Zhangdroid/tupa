@@ -698,6 +698,10 @@ details[open] > :nth-child(n + 2) {
 .trip[data-inner] .trip-title {
   padding-top: 32px;
 }
+/* During the trip people come for today, so the place takes less room and today is in sight. */
+.trip[data-photo][data-now]:not([data-inner]) .trip-title {
+  min-height: calc(30svh - 76px);
+}
 /* The question for the dates stands in full view, because nothing else can be done here yet. */
 .trip[data-photo][data-undated]:not([data-inner]) .trip-title {
   min-height: calc(52svh - 76px);
@@ -838,6 +842,11 @@ details[open] > :nth-child(n + 2) {
   color: var(--t-ink);
 }
 .trip-page {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.trip-page h2 {
   margin: 0;
   font-size: 30px;
   line-height: 44px;
@@ -1188,6 +1197,26 @@ summary.day-head::-webkit-details-marker {
 .timeline [data-during] .timeline-gap::before,
 .timeline [data-past] .timeline-gap::before {
   background: color-mix(in srgb, var(--t-ink) 62%, transparent);
+}
+.timeline-done > summary {
+  display: grid;
+  grid-template-columns: var(--time) var(--mark) auto 1fr;
+  gap: var(--gap);
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  color: var(--t-muted);
+  cursor: pointer;
+  list-style: none;
+}
+.timeline-done > summary::-webkit-details-marker {
+  display: none;
+}
+.timeline-done > summary > svg:first-child {
+  grid-column: 2;
+  justify-self: center;
+  width: 20px;
+  height: 20px;
 }
 .timeline-gap:has(+ .journey)::before,
 .timeline li:has(.journey) + li .timeline-gap::before {
@@ -1684,12 +1713,10 @@ summary.day-head::-webkit-details-marker {
   }
 }
 
-/* A button without a surface lines its text up with the edge of the page. */
 .owed-row > .t-button {
   flex: none;
   margin-left: auto;
-  margin-right: -14px;
-  padding: 0 14px;
+  padding: 0 16px;
 }
 
 /* Money */
@@ -1847,6 +1874,7 @@ summary.day-head::-webkit-details-marker {
     font-size: 14px;
   }
   .owed-row > .t-button {
+    padding: 0 12px;
     font-size: 15px;
   }
   .owed-row .a-face {

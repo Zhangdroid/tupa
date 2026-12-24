@@ -29,6 +29,7 @@ const en = {
   noApps: 'No apps yet',
   noAppsHint: 'Apps you add to this server appear here.',
   phone: 'Use Tupa on your phone',
+  otherDevice: 'Use Tupa on another device',
   phoneHint: 'Scan a code with its camera. No address or password to type.',
   showCode: 'Show code',
   scan: 'Scan it with your phone',

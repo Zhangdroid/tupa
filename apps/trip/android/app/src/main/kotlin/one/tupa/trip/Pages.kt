@@ -75,12 +75,13 @@ fun Tiles(plan: TripPlan, modifier: Modifier = Modifier, onOpen: (TripPart) -> U
   Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) {
     for (part in TripPart.entries) {
       val main = plan.spent.firstOrNull()
+      // What is still open is the number that asks for something.
+      val left = plan.tasks.count { !it.done }
       val value =
         when (part) {
           TripPart.Money -> main?.let { formats.sum(it.second, it.first) }
           TripPart.Ideas -> plan.ideas.size.takeIf { it > 0 }?.toString()
-          TripPart.List ->
-            plan.tasks.takeIf { it.isNotEmpty() }?.let { all -> "${all.count { it.done }}/${all.size}" }
+          TripPart.List -> left.takeIf { it > 0 }?.toString()
         }
       Card(
         Modifier.weight(1f).fillMaxHeight().pressable { onOpen(part) },
@@ -92,7 +93,9 @@ fun Tiles(plan: TripPlan, modifier: Modifier = Modifier, onOpen: (TripPart) -> U
             FittingText(formats.t("trip." + part.id), tupaText(14, 600, Tupa.colors.muted))
           }
           val none = if (part == TripPart.Ideas) "trip.noIdeas" else "trip.noExpenses"
-          FittingText(value ?: formats.t(none), tupaText(if (value == null) 15 else 19, 600, digits = true))
+          if (part == TripPart.List && left == 0 && plan.tasks.isNotEmpty())
+            Icon(TupaIcon.Check, size = 24.dp, label = formats.t("trip.tasksDone"))
+          else FittingText(value ?: formats.t(none), tupaText(if (value == null) 15 else 19, 600, digits = true))
           val budget = plan.trip.details.budgetMinor
           if (part == TripPart.Money && main != null && budget != null && budget > 0) {
             if (main.first == plan.trip.details.currency) BudgetBar(main.second.toFloat() / budget, 5.dp)

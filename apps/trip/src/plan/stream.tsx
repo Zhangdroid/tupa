@@ -2,7 +2,7 @@ import { Card, Icon } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { DaySky, Degrees, degreesText, Living, skyOf } from '@tupa/app-web/moment';
 import { Empty } from '@tupa/app-web/parts';
-import { useEffect } from 'react';
+import { Fragment, type ReactNode, useEffect } from 'react';
 import { useFormats } from '../app/format';
 import type { Stop, TripView } from '../core/model';
 import { today } from '../core/time';
@@ -11,8 +11,19 @@ import { useTripDayWeather } from '../trip/greeting';
 import { showDay } from './day-rail';
 import { halfOf, Timeline } from './timeline';
 
-/** Every day of the trip, one after another. `asked` is the day someone came for. */
-export function Stream({ trip, asked }: { trip: TripView; asked: string | undefined }) {
+/**
+ * Every day of the trip, one after another. `asked` is the day someone came for. What is inside
+ * stands below today.
+ */
+export function Stream({
+  trip,
+  asked,
+  children,
+}: {
+  trip: TripView;
+  asked: string | undefined;
+  children?: ReactNode;
+}) {
   const t = useTranslations('trip');
   const open = useForms();
   useEffect(() => {
@@ -34,7 +45,10 @@ export function Stream({ trip, asked }: { trip: TripView; asked: string | undefi
     );
   const now = today(trip.timeZone);
   const days = trip.days.map(({ day, stops }) => (
-    <Day key={day} trip={trip} day={day} stops={stops} />
+    <Fragment key={day}>
+      <Day trip={trip} day={day} stops={stops} />
+      {day === now && children}
+    </Fragment>
   ));
   // The days that are over share one line, so that today is never far away.
   const over = trip.phase.kind === 'now' ? trip.days.filter(({ day }) => day < now).length : 0;

@@ -74,6 +74,8 @@ struct Stream: View {
   let reading: Reading
   /// The days come in after the cards above them.
   let shown: Bool
+  /// During the trip it stands below today.
+  var map: TripMap?
   @Environment(Router.self) private var router
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -113,6 +115,7 @@ struct Stream: View {
                   insertion: .opacity.combined(with: .offset(y: -14)),
                   // Gone before the days below come up through them.
                   removal: .opacity.animation(.easeOut(duration: 0.13))))
+          if let map, item.day == Date.now.day(in: plan.timeZone) { map.revealed(shown, 4) }
         }
       }
     }
@@ -332,6 +335,8 @@ private struct DayTimeline: View {
   let adds: Bool
   let open: (Stop) -> Void
   @Environment(Router.self) private var router
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var unfolded = false
   private let board = Board()
 
   var body: some View {
@@ -342,15 +347,21 @@ private struct DayTimeline: View {
     let nowBefore = isToday && !isOn ? timed.firstIndex { $0.start > now } : nil
     // What is on now, or comes next today, gets the room of a card.
     let focus = isToday ? timed.first { ($0.end ?? $0.start) > now }?.id : nil
+    // What today has behind it folds up, so that the next plan is in sight. One line is no burden.
+    let isOver = { (stop: Stop) in isToday && (stop.end ?? stop.start) < now }
+    let begun = timed.firstIndex { !isOver($0) } ?? timed.count
+    let done = begun > 1 ? begun : 0
+    let first = unfolded ? 0 : done
     VStack(alignment: .leading, spacing: 0) {
-      ForEach(Array(timed.enumerated()), id: \.element.id) { index, stop in
+      if done > 0 { behind(done) }
+      ForEach(Array(timed.enumerated()).dropFirst(first), id: \.element.id) { index, stop in
         let previous = index > 0 ? timed[index - 1] : nil
         let begun = isToday && stop.start <= now
-        let over = isToday && (stop.end ?? stop.start) < now
+        let over = isOver(stop)
         if previous != nil || nowBefore == index {
           gap(
             after: previous, before: stop, isNow: nowBefore == index, begun: begun,
-            lined: !stop.isJourney && previous?.isJourney == false)
+            lined: index > first && !stop.isJourney && previous?.isJourney == false)
         }
         Group {
           if stop.isJourney {
@@ -374,6 +385,25 @@ private struct DayTimeline: View {
           .id(stop.id)
       }
     }
+  }
+
+  private func behind(_ count: Int) -> some View {
+    Button {
+      withAnimation(reduceMotion ? nil : .smooth(duration: 0.36)) { unfolded.toggle() }
+    } label: {
+      HStack(spacing: Board.gap) {
+        if let time = board.time { Color.clear.frame(width: time, height: 1) }
+        TupaIconView(.check).frame(width: 22, height: 22).frame(width: Board.mark)
+        Text(t("trip.done", ["count": count]))
+        Spacer(minLength: 0)
+        TupaIconView(.down).frame(width: 20, height: 20)
+          .rotationEffect(.degrees(unfolded ? 180 : 0))
+      }
+      .font(tupaFont(15, .semibold, relativeTo: .subheadline)).foregroundStyle(.muted)
+      .frame(minHeight: 44)
+    }
+    .buttonStyle(RowButton())
+    .accessibilityHint(t("trip.fold"))
   }
 
   private func gap(

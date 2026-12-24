@@ -79,9 +79,11 @@ class BriefTest {
       )
     }
     val morning = say("2027-04-06T01:00:00Z")
-    assertEquals(listOf("hello.morning", "timeNow", "nextToday"), morning.keys())
+    assertEquals(listOf("hello.morning", "timeNow"), morning.keys())
     assertEquals<Any?>("Kyoto", morning[0].values["place"])
-    assertEquals("Skytree", morning[2].stop?.title)
+    val before = say("2027-04-05T01:00:00Z")
+    assertEquals("nextTomorrow", before.last().text)
+    assertEquals("Temple", before.last().stop?.title)
     val evening = say("2027-04-06T09:00:00Z")
     assertEquals(listOf("hello.evening", "timeNow", "free"), evening.keys())
     assertEquals<Any?>("Tokyo", evening[0].values["place"])

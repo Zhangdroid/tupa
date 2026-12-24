@@ -108,7 +108,10 @@ export function MapPage({ trip, day: asked }: { trip: TripView; day?: string | u
   const [day, setDay] = useState(
     () => asked ?? (trip.phase.kind === 'now' && trip.days.some((d) => d.day === now) ? now : ''),
   );
-  const [chosen, setChosen] = useState<string>();
+  // Someone who opens it on the way wants the next place, not the first one of the morning.
+  const next =
+    trip.phase.kind === 'now' && trip.next?.day === day ? trip.next.record.id : undefined;
+  const [chosen, setChosen] = useState(next);
   const page = useRef<HTMLDivElement>(null);
   const map = useRef<MapHandle>(null);
   const row = useRef<HTMLDivElement>(null);
@@ -160,6 +163,14 @@ export function MapPage({ trip, day: asked }: { trip: TripView; day?: string | u
     const there = placed.filter(({ stop }) => !to || stop.day === to);
     map.current?.show(there.length ? there : placed);
   };
+  // The card of the next plan waits in sight. Places that had to be looked up come a moment later.
+  const arrived = useRef(false);
+  useLayoutEffect(() => {
+    const card = !arrived.current && row.current!.querySelector(`[data-stop="${next}"]`);
+    if (!card) return;
+    arrived.current = true;
+    card.scrollIntoView({ behavior: 'instant', inline: 'center', block: 'nearest' });
+  }, [next, placed]);
   // Another day begins with its first card. The cards come in softly, before anyone sees them change.
   const dayOfCards = useRef(day);
   useLayoutEffect(() => {

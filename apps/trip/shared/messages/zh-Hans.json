@@ -102,6 +102,7 @@
     "timeLeft": "还剩 {duration}",
     "startsIn": "{duration}后",
     "fillGap": "空出 {duration}，添加计划",
+    "done": "已过 {count} 项",
     "behind": "前 {count} 天",
     "route": "路线",
     "fold": "展开或收起这一天",
@@ -308,7 +309,6 @@
       "plain": "你好！<wave></wave>"
     },
     "nextNow": "<go>{title}</go>正在进行。",
-    "nextToday": "接下来是 <b>{time}</b> 的<go>{title}</go>。",
     "nextTomorrow": "明天 <b>{time}</b> 从<go>{title}</go>开始。",
     "nextLater": "接下来是{day}的<go>{title}</go>。",
     "free": "后面没有别的安排了 <spark></spark>",

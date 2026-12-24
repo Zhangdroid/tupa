@@ -102,6 +102,7 @@
     "timeLeft": "{duration} left",
     "startsIn": "In {duration}",
     "fillGap": "{duration} free. Add a plan",
+    "done": "{count} done",
     "behind": "{count} days behind you",
     "route": "Directions",
     "fold": "Show or hide this day",
@@ -308,7 +309,6 @@
       "plain": "Hello! <wave></wave>"
     },
     "nextNow": "<go>{title}</go> is on now.",
-    "nextToday": "Next up is <go>{title}</go> at <b>{time}</b>.",
     "nextTomorrow": "Tomorrow starts with <go>{title}</go> at <b>{time}</b>.",
     "nextLater": "Next up is <go>{title}</go> on {day}.",
     "free": "Nothing else is planned <spark></spark>",

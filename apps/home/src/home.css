@@ -249,6 +249,20 @@
   line-height: 1.45;
   text-wrap: pretty;
 }
+/* First how things stand, then the rest. */
+.th-apps p strong {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--t-ink);
+  font-size: 16px;
+  font-weight: 600;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* The description keeps the place until it is known whether there is more to tell. */
+.th-apps p[data-waits] {
+  visibility: hidden;
+}
 .th-apps .t-card > .t-icon {
   grid-area: 1 / 3 / 3 / 4;
   color: var(--t-muted);
@@ -382,27 +396,30 @@
   align-content: start;
   gap: 20px;
 }
-/* The person at the large window, and beside them who else can come in. */
+/* One row of lights: the person at the first window, and beside them who else can come in. */
 .th-facade {
   position: relative;
   margin-top: 20px;
   padding: 16px 8px 0;
 }
 .th-facade .t-arches {
+  --across: 5;
   --tall: clamp(76px, 11vh, 104px);
-  grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
-  grid-template-rows: 1fr 1fr;
-  gap: 14px 4px;
-}
-.th-facade .ta-resident {
-  grid-row: 1 / -1;
-  grid-template-rows: 1fr auto;
 }
 .th-facade .ta-resident .t-opening {
   align-items: end;
-  width: min(92%, 190px);
-  height: 100%;
   padding-bottom: 0;
+}
+/* The names stand once, in the lines below the wall. */
+.th-facade .t-band {
+  height: 10px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  font-size: 0;
+}
+.th-facade .t-band :is(small, .t-icon) {
+  display: none;
 }
 /* On a phone the house and the choices are one list, and what is rarely needed comes last. */
 @media (max-width: 899px) {

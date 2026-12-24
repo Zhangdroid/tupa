@@ -10,6 +10,7 @@ export const serverText = (own: (typeof shared)['server']) => ({
   left: (status: string) => fill(own.left, { status }),
   grain: (size: string, count: string) => fill(own.grain, { size, count }),
   more: (count: string) => fill(own.more, { count }),
+  fits: (count: string) => fill(own.fits, { count }),
   after: (room: string) => fill(own.after, { room }),
   each: (size: string) => fill(own.each, { size }),
   setUpTitle: (service: string) => fill(own.setUpTitle, { service }),

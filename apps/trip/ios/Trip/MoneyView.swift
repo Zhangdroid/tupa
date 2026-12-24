@@ -178,7 +178,10 @@ struct MoneyView: View {
   }
 
   private func owed(_ settled: Settlement) -> some View {
-    let transfers = settled.owed
+    // What the person who reads has to do or to get comes first.
+    let me = plan.me?.id
+    let isMine = { (one: Transfer) in one.from == me || one.to == me }
+    let transfers = settled.owed.filter(isMine) + settled.owed.filter { !isMine($0) }
     let mine = plan.me.map { standing(transfers, of: $0.id) } ?? []
     return VStack(alignment: .leading, spacing: 14) {
       if plan.people.count > 1 {

@@ -208,7 +208,8 @@ private fun Owed(
         }
       }
     }
-    for (transfer in settled.owed) {
+    // What the person who reads has to do or to get comes first.
+    for (transfer in settled.owed.sortedByDescending { trip.me?.id in listOf(it.from, it.to) }) {
       // Where the button leaves too little room for the amount, it stands below.
       FlowRow(
         Modifier.fillMaxWidth(),

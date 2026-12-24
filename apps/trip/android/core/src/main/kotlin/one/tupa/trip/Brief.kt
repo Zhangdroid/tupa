@@ -148,10 +148,11 @@ fun TripPlan.brief(
         return listOfNotNull(greeting, clock("timeNow"), free)
       }
       val today = now.day(trip.timeZone)
+      // Today stands right below and opens it into a card, so it is not said twice.
+      if (next.day == today) return listOf(greeting, clock("timeNow"))
       val text =
         when {
           next.start <= now -> "nextNow"
-          next.day == today -> "nextToday"
           next.day == today.plusDays(1) -> "nextTomorrow"
           else -> "nextLater"
         }

@@ -102,6 +102,7 @@
     "timeLeft": "Quedan {duration}",
     "startsIn": "En {duration}",
     "fillGap": "{duration} libres. Añadir un plan",
+    "done": "{count} hechos",
     "behind": "{count} días atrás",
     "route": "Cómo llegar",
     "fold": "Mostrar u ocultar este día",
@@ -308,7 +309,6 @@
       "plain": "¡Hola! <wave></wave>"
     },
     "nextNow": "Ahora toca <go>{title}</go>.",
-    "nextToday": "A continuación, <go>{title}</go> a las <b>{time}</b>.",
     "nextTomorrow": "Mañana empieza con <go>{title}</go> a las <b>{time}</b>.",
     "nextLater": "A continuación, <go>{title}</go>: {day}.",
     "free": "No hay nada más planeado <spark></spark>",
