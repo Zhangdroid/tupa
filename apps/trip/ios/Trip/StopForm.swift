@@ -54,6 +54,10 @@ struct StopForm: View {
       }
       .listRowInsets(.init()).listRowBackground(Color.clear)
       StopFields(plan: plan, known: stop, form: $form, title: $title)
+      // A plan shows them before its form opens. An idea has no other page.
+      if let idea, !plan.papers(of: idea.id).isEmpty {
+        Section { Papers(plan: plan, of: idea.id) }
+      }
     }
     .modifier(
       SaysUnsaved(left: isChanged && !done ? Left(title: title, form: form) : nil))

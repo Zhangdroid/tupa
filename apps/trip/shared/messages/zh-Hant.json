@@ -354,6 +354,20 @@
     "seeExpense": "查看花費",
     "copyShort": "複製"
   },
+  "paper": {
+    "title": "票券",
+    "add": "加入車票或照片",
+    "remove": "移除{title}",
+    "added": "{count, plural, other {已加入 # 份}}",
+    "removed": "已移除{title}",
+    "away": "這份還沒下載到這台裝置，連線一次就能開啟。",
+    "refused": "這裡只能放 32 MB 以內的 PDF 和照片。",
+    "failed": "沒有成功，請再試一次。",
+    "full": "查看原圖",
+    "show": "出示票券",
+    "fromPhotos": "從照片中選",
+    "fromFiles": "從檔案中選"
+  },
   "example": {
     "activity": "清晨去伏見稻荷",
     "meal": "錦市場吃晚餐",

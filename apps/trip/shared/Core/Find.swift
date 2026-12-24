@@ -55,7 +55,8 @@ extension TripPlan {
         stop.place, more.address, more.confirmation, more.number, more.carrier, more.provider,
         more.seat, more.room, stop.notes,
       ]
-      let (found, why) = look(for: words, stop.title, others)
+      let tickets = papers(of: stop.id).map(\.title)
+      let (found, why) = look(for: words, stop.title, others + tickets)
       if found { hits.append(Hit(thing: .plan(stop), why: why)) }
     }
     for idea in ideas {

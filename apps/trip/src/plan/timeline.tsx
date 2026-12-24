@@ -7,6 +7,9 @@ import { mapLinks } from '../core/maps';
 import { kindOf, type Stop, type TripView } from '../core/model';
 import { localClock, today } from '../core/time';
 import { Journey } from './journey';
+import { papersOf } from '../core/papers';
+import { useOpenPaper } from '../forms/papers';
+import { useForms } from '../forms/sheets';
 import { OnFoot } from './on-foot';
 import { SightPhoto, StopMark } from './sight';
 
@@ -108,7 +111,12 @@ export function Timeline({
         ) : stop.record.id === focus?.record.id ? (
           <Focus stop={stop} now={now} trip={trip} onOpen={() => onOpen(stop)} />
         ) : (
-          <Row stop={stop} short={past} onOpen={() => onOpen(stop)} />
+          <Row
+            stop={stop}
+            papers={papersOf(trip, stop.record.id).length}
+            short={past}
+            onOpen={() => onOpen(stop)}
+          />
         )}
       </li>
     );
@@ -183,10 +191,13 @@ export function halfOf(clock: (instant: string, timeZone: string) => string) {
 /** One plan in one line. What else there is to know is one tap away. */
 function Row({
   stop,
+  papers = 0,
   short = false,
   onOpen,
 }: {
   stop: Stop;
+  /** How many tickets it has. */
+  papers?: number;
   /** It is over, so the name is enough. */
   short?: boolean;
   onOpen: () => void;
@@ -209,7 +220,7 @@ function Row({
       <StopMark stop={stop} />
       <span className="stop-text">
         <b>{payload.title}</b>
-        {!short && (about.length > 0 || (status && status !== 'planned')) && (
+        {!short && (about.length > 0 || papers > 0 || (status && status !== 'planned')) && (
           <small>
             {about.map((fact) => (
               <span key={String(fact)}>{fact}</span>
@@ -218,6 +229,12 @@ function Row({
               <span className="status" data-status={status}>
                 {status === 'booked' && <Icon name="check" />}
                 {t(`status.${status}`)}
+              </span>
+            )}
+            {papers > 0 && (
+              <span className="status">
+                <Icon name="ticket" />
+                {t('paper.title')}
               </span>
             )}
           </small>
@@ -248,6 +265,8 @@ function Focus({
   const on = start <= now;
   const minutes = Math.ceil(((on ? end : start) - now) / MINUTE);
   const until = formats.end(stop.record);
+  const papers = papersOf(trip, stop.record.id);
+  const openPaper = useOpenPaper(trip, useForms());
   return (
     <div className="focus" data-on={on || undefined}>
       <button type="button" onClick={onOpen}>
@@ -276,18 +295,31 @@ function Focus({
         </span>
       )}
       {!on && <OnFoot trip={trip} stop={stop} />}
-      {(place || latitude !== undefined) && (
-        <a
-          className="focus-go"
-          href={mapLinks(stop.record, trip.destinations[0]?.name).google}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={t('stop.directions', { title: payload.title })}
-        >
-          <Icon name="directions" />
-          {t('trip.route')}
-        </a>
-      )}
+      <div className="focus-do">
+        {(place || latitude !== undefined) && (
+          <a
+            className="focus-go"
+            href={mapLinks(stop.record, trip.destinations[0]?.name).google}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={t('stop.directions', { title: payload.title })}
+          >
+            <Icon name="directions" />
+            {t('trip.route')}
+          </a>
+        )}
+        {papers[0] && (
+          <button
+            type="button"
+            className="focus-go"
+            // Several are listed with the plan.
+            onClick={() => (papers.length > 1 ? onOpen() : void openPaper(papers[0]!))}
+          >
+            <Icon name="ticket" />
+            {t('paper.show')}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

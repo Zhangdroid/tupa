@@ -56,4 +56,23 @@ class FindTest {
     assertEquals(emptyList(), found("cafe tokyo"))
     assertEquals(emptyList(), found(" "))
   }
+
+  @Test
+  fun keepsItsTicketsWhenAPlanBecomesAnIdeaAndUndoReturnsThem() {
+    val day = LocalDate.parse("2027-04-06")
+    store.saveStop(plan.trip, StopInput("Lunch", StopKind.Meal, day = day))
+    val lunch = plan.stops.single()
+    val file = PickedPaper("Table for two.pdf", "application/pdf", "%PDF-".toByteArray())
+    store.addPapers(plan.trip, lunch.id, listOf(file))
+    fun titles(of: String) = plan.papersOf(of).map { it.title }
+    assertEquals(listOf("Table for two"), titles(lunch.id))
+    assertEquals(listOf<Pair<String, String?>>("plan" to "Table for two"), found("two"))
+    val undo = store.shelve(plan.trip, lunch, StopInput("Lunch", StopKind.Meal))
+    assertEquals(listOf("Table for two"), titles(plan.ideas.single().id))
+    undo()
+    assertEquals(listOf("Table for two"), titles(lunch.id))
+    val back = store.removeTrip(plan)
+    back()
+    assertEquals(listOf("Table for two"), titles(lunch.id))
+  }
 }

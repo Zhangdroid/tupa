@@ -1,0 +1,72 @@
+appId: one.tupa.trip
+name: Keep a ticket with a plan, also without a connection
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- scrollUntilVisible:
+    element: .*Ryōan-ji.*
+    centerElement: true
+    label: A garden with an entrance
+- tapOn:
+    text: .*Ryōan-ji.*
+    label: Open it
+- addMedia:
+    files:
+      - ../../home/flows/media/Morning walk.jpg
+    label: Have a photo of the ticket at hand
+- scrollUntilVisible:
+    element: Add a ticket or photo
+- tapOn:
+    text: Add a ticket or photo
+    label: Add the ticket
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: Morning walk.*
+          label: Choose it among the newest files
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: From Photos
+          label: It is in the library
+      - tapOn:
+          text: Photo, ((?!Photo, ).)*
+          index: 0
+          label: Take the newest one
+      - tapOn:
+          text: Add
+          label: That is all
+- assertVisible:
+    text: Remove .*
+    label: The ticket stands with the plan
+# An iPhone in a simulator has no airplane mode.
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - setAirplaneMode: enabled
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: enabled
+- tapOn:
+    text: (Morning walk|IMG_.*)
+    label: The connection is gone. Open the ticket
+- assertVisible:
+    text: Full size|Close|Done
+    label: It opens all the same
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: disabled
