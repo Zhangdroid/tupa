@@ -1964,6 +1964,21 @@ summary.day-head::-webkit-details-marker {
   flex: none;
 }
 
+.found {
+  display: grid;
+  margin-top: 10px;
+}
+.found .line {
+  justify-content: start;
+}
+.found .line > .stop-mark {
+  --mark: 40px;
+  flex: none;
+}
+.found small {
+  overflow-wrap: anywhere;
+}
+
 /* On the narrowest phones the words keep their line, and what stands around them gives way. */
 @media (max-width: 379px) {
   .line {

@@ -397,6 +397,12 @@
     "to": "To",
     "noRate": "No exchange rate available right now."
   },
+  "find": {
+    "title": "Find in this trip",
+    "label": "A name, a place, a booking number",
+    "clear": "Clear",
+    "none": "Nothing in this trip has these words."
+  },
   "add": {
     "fromIdeas": "From your ideas",
     "title": "Add to this trip",

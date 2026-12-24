@@ -62,6 +62,13 @@ If the plan before ends later than one would have to leave, a time to leave woul
 - **Chosen:** B. The kind lights up while they write, so it is one tap to change. “Remind me to” leaves the line, because the list says that already.
 - **Ten times more:** the words are a short list in every language, in one file that the web, the iPhone and Android read.
 
+### Find something in a trip
+
+- **Someone wants to** show the booking of the hotel at its desk, and does not know on which day it stands.
+- **Ways:** (A) Scroll through the days, which works for a weekend. (B) A field on the page, always in sight, which takes room from the plan. (C) A button at the top that opens one field over everything in the trip.
+- **Chosen:** C. It looks through plans, ideas, expenses and the list, also in notes and booking numbers, and shows the line that has the words. What is opened from there lies on top, so the finds are still there after.
+- **Ten times more:** a trip of three months works the same, two words narrow it down.
+
 ### Two plans at the same time
 
 - **Someone wants to** notice that a new plan runs into another one.

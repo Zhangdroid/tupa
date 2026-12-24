@@ -199,6 +199,14 @@ export function Trip() {
         data-now={trip.phase.kind === 'now' || undefined}
       >
         <Bar title={title} back={t(main ? 'trip.back' : 'trip.backToPlan')} onBack={back}>
+          <button
+            type="button"
+            className="round"
+            aria-label={t('find.title')}
+            onClick={() => open({ kind: 'find', tripId: trip.record.id })}
+          >
+            <Icon name="search" />
+          </button>
           {!trip.readOnly && (
             <button
               type="button"

@@ -68,8 +68,11 @@ sealed interface TripSheet {
     val isHome: Boolean = false,
   ) : TripSheet
 
-  /** Everything about one plan, to read. */
-  data class View(val stop: String) : TripSheet
+  /** Everything about one plan, to read. [found] is what was looked for, and closing goes back to it. */
+  data class View(val stop: String, val found: String? = null) : TripSheet
+
+  /** Looks for words in the whole trip. */
+  data class Find(val text: String = "") : TripSheet
 
   /** The frame of the trip: where, when and with whom. */
   data object EditTrip : TripSheet
@@ -105,6 +108,8 @@ fun TripSheets(
   sheet: TripSheet?,
   /** Starts another trip, from where one can be started. */
   onNewTrip: () -> Unit = {},
+  /** Shows the list of the trip. */
+  onList: () -> Unit = {},
   onRemoved: () -> Unit = {},
   onChange: (TripSheet?) -> Unit,
 ) {
@@ -147,9 +152,10 @@ fun TripSheets(
                 }
               }
               .takeUnless { plan.trip.readOnly },
-          onClosed = { onChange(null) },
+          onClosed = { onChange(asked.found?.let(TripSheet::Find)) },
         )
       } ?: close()
+    is TripSheet.Find -> FindSheet(plan, asked.text, onChange, onList, close)
     TripSheet.EditTrip ->
       TripForm(plan, store, leave, again?.left as? TripDraft, onRemoved = onRemoved)
     TripSheet.People ->

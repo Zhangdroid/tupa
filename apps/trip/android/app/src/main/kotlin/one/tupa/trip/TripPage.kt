@@ -297,10 +297,12 @@ fun TripPage(
       }
     }
     NoticeBar(LocalNotices.current)
-    Bar(plan, scroll::value, onBack, { sheet = TripSheet.People }) { sheet = TripSheet.EditTrip }
+    Bar(plan, scroll::value, onBack, { sheet = TripSheet.Find() }, { sheet = TripSheet.People }) {
+      sheet = TripSheet.EditTrip
+    }
     }
   }
-  TripSheets(plan, store, sheet, onRemoved = onBack) { sheet = it }
+  TripSheets(plan, store, sheet, onList = { onPart(TripPart.List) }, onRemoved = onBack) { sheet = it }
 }
 
 /** The name begins at the top of the photo and moves into the bar when the page scrolls. */
@@ -309,6 +311,7 @@ private fun Bar(
   plan: TripPlan,
   scrolled: () -> Int,
   onBack: () -> Unit,
+  onFind: () -> Unit,
   onPeople: () -> Unit,
   onEdit: () -> Unit,
 ) {
@@ -327,6 +330,7 @@ private fun Bar(
         Arrangement.spacedBy(10.dp),
         Alignment.CenterVertically,
       ) {
+        RoundButton(TupaIcon.Search, formats.t("find.title"), onClick = onFind)
         if (!trip.readOnly) RoundButton(TupaIcon.Edit, formats.t("trip.edit"), onClick = onEdit)
         if (trip.people.size > 1) {
           Box(Modifier.pressable(depth = 0.94f, onClick = onPeople).heightIn(min = 48.dp), Alignment.Center) {
