@@ -108,6 +108,14 @@ h1 {
     }
   }
 }
+@keyframes veil {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 @keyframes go {
   to {
     opacity: 0;
@@ -2280,6 +2288,14 @@ input.task-words {
   }
   .trip-bar[data-moved]::before {
     opacity: 1;
+  }
+  /* The browser moves it with the page by itself, also while the scripts are busy. */
+  @supports (animation-timeline: scroll()) {
+    .trip-bar::before {
+      animation: veil linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 48px;
+    }
   }
   /* It is as high as the window and ends with the page, so it never moves. The picture gives way. */
   .trip-head {
