@@ -12,7 +12,7 @@ What did not run keeps its last result. The report takes it from the run of the 
 
 Nothing has to be kept secret in the repository. GitHub signs a ticket that says which repository, branch and event the workflow belongs to, and the site checks it. It accepts `push`, `schedule` and `workflow_dispatch` on `main`, and never a pull request.
 
-The workflow [App status](../../.github/workflows/app-status.yml) uses the same ticket to leave `data/apps.json` here when an app changes. Every hour the Worker itself asks the App Store for the versions in that file. The [list of apps](../../apps/site/README.md#the-list-of-apps) on tupa.one reads it.
+The workflow [App status](../../.github/workflows/app-status.yml) uses the same ticket to leave `data/apps.json` here after every push to `main`. The [list of apps](../../apps/site/README.md#the-list-of-apps) on tupa.one reads it.
 
 ## Publish a run of your own computer
 
