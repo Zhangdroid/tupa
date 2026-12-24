@@ -69,6 +69,7 @@
     "fillEvening": "Evening free. Add a plan",
     "leaveBy": "Leave by {time}. It’s about {duration} on foot from {title}.",
     "onFoot": "About {duration} on foot from {title}.",
+    "tightWalk": "{title} ends at {time}, and it’s about {duration} on foot from there.",
     "gap": "{duration} free",
     "hours": "{hours} h",
     "minutes": "{minutes} min",

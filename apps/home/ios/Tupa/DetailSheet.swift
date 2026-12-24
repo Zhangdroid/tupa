@@ -149,8 +149,20 @@ struct DetailSheet: View {
     dismiss()
     Task {
       do {
-        try await library.server.refile(record, as: type)
-        toasts.show(t("item.moved", ["name": name, "kind": kind]))
+        let server = library.server
+        let id = try await server.refile(record, as: type)
+        toasts.show(
+          t("item.moved", ["name": name, "kind": kind]), undoLabel: t("common.undo")
+        ) {
+          guard let before = record.fileType else { return }
+          Task {
+            do {
+              let moved = try await server.record(id, zone: record.zoneId)
+              try await server.refile(moved, as: before)
+            } catch { toasts.show(t("item.notMoved")) }
+            library.changed()
+          }
+        }
       } catch { toasts.show(t("item.notMoved")) }
       library.changed()
     }
@@ -450,7 +462,8 @@ private struct StateCard: View {
     VStack(alignment: .leading, spacing: 12) {
       CardTitle(t("item.state"))
       FactRow(name: t("item.where"), value: account.server?.display ?? "")
-      if let added = instant(record.createdAt) {
+      // Another kind makes a new record, which still says when the file came.
+      if let added = instant(record.payload["addedAt"]?.string ?? record.createdAt) {
         FactRow(name: t("item.added"), value: words.moment(added))
       }
       if let changed = record.changed {

@@ -170,7 +170,9 @@ export const Sheet = ({ open, onOpenChange, title, children, footer, id }: Sheet
       drag = null;
       if (event.clientY - start > surface.offsetHeight * 0.35 || speed > 0.5) {
         requestClose.current();
-      } else offset.to(0);
+      }
+      // It also goes back up when the page keeps it open.
+      offset.to(0);
     };
     grabber.addEventListener('pointerup', release, { signal });
     grabber.addEventListener('pointercancel', release, { signal });

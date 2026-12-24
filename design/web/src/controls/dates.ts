@@ -109,22 +109,35 @@ export const formatDuration = (minutes: number, locale: string) => {
 };
 
 /** Reads what people type: 9, 930, 9:30, 21.15, 9pm, 下午3:20. Returns null for anything else. */
-export const parseTime = (input: string): string | null => {
+/**
+ * Where a day has two halves, `half` tells which one 7:30 means. Over 6:30 PM it is the evening, and
+ * an end is the first 7:30 after the start.
+ */
+export const parseTime = (
+  input: string,
+  half?: { near?: string | undefined; after?: string | undefined },
+): string | null => {
   const value = input.normalize('NFKC').toLowerCase().replace(/\s/g, '');
   const match =
     /^(上午|下午|am|pm)?(\d{1,2})(?:[:.h点时]?(\d{2})分?|[:.h点时])?(a\.?m?\.?|p\.?m?\.?)?$/.exec(
       value,
     );
   if (!match) return null;
-  const [, before, hourText, minuteText, after] = match;
+  const [, front, hourText, minuteText, back] = match;
   let hour = Number(hourText);
   const minute = Number(minuteText ?? 0);
-  const half = before ?? after;
-  if (half) {
+  const said = front ?? back;
+  // 07:30 is the morning.
+  if (!said && half && hour > 0 && hour < 12 && !hourText!.startsWith('0')) {
+    const { near = '', after } = half;
+    const wait = after ? (hour * 60 + minute - minutesOf(after) + 1440) % 1440 || 1440 : 0;
+    if (after ? wait > 720 : near >= '12') hour += 12;
+  }
+  if (said) {
     if (hour < 1 || hour > 12) {
       if (hour > 23) return null;
     } else {
-      const isAfternoon = half.startsWith('p') || half === '下午';
+      const isAfternoon = said.startsWith('p') || said === '下午';
       hour = (hour % 12) + (isAfternoon ? 12 : 0);
     }
   }

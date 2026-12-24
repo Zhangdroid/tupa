@@ -235,6 +235,7 @@ extension RecordStore {
     try write(trip.zoneId, [.update(id: trip.id, ["tripV1": .object(details)])])
   }
 
+  /// People without a name are left out.
   public func addPeople(_ names: [String], to trip: Trip) throws {
     let names = names.map(trimmed).filter { !$0.isEmpty }
     if names.isEmpty { return }

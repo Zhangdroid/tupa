@@ -109,7 +109,7 @@ export function AddSheet({
   }
 
   /** Words whose meaning is in the fields go. */
-  const name = !draft || kind === 'task' ? text.trim() : nameOf(draft);
+  const name = !draft || (kind === 'task' && draft.form !== 'task') ? text.trim() : nameOf(draft);
   /** The words from which the name was made. */
   const whole = useRef({ name: '', text: '' });
   /** A name without anything to read in it. */
@@ -451,7 +451,8 @@ const speaks = ({ stop, expense }: ReturnType<typeof fill>) =>
   Object.keys({ ...stop, ...expense }).length > 0;
 
 /** A flight without other words is called by its number. */
-const nameOf = (draft: Draft) => draft.title || (draft.form !== 'expense' && draft.number) || '';
+const nameOf = (draft: Draft) =>
+  draft.title || (draft.form !== 'expense' && draft.form !== 'task' && draft.number) || '';
 
 /** One word is a name. There is nothing in it for a model to find. */
 const isSentence = (line: string) =>

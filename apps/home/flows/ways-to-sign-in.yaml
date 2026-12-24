@@ -32,6 +32,15 @@ tags:
 - tapOn:
     text: Make recovery codes
     label: Make them
+- assertVisible:
+    text: I saved them
+    label: Six codes appear
+- pressKey:
+    text: Escape
+    label: Close it by mistake
+- assertVisible:
+    text: Copy or download the codes first\..*
+    label: They stay, because nobody can show them again
 - tapOn:
     text: Copy
     label: Copy the codes

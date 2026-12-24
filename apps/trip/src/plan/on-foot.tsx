@@ -3,7 +3,7 @@ import { distance, useSpots } from '@tupa/app-web/world';
 import { useMemo } from 'react';
 import { MINUTE, useNow } from '../app/clock';
 import { useFormats } from '../app/format';
-import type { Stop, TripView } from '../core/model';
+import { kindOf, type Stop, type TripView } from '../core/model';
 import { cameFrom, onFoot } from '../core/pauses';
 import { spotOf } from '../core/spots';
 
@@ -29,10 +29,14 @@ export function OnFoot({ trip, stop }: { trip: TripView; stop: Stop }) {
   if (!minutes) return null;
   const { start, itineraryV1 } = stop.record.payload;
   const leave = Date.parse(start) - minutes * MINUTE;
+  // Nobody can leave before the plan before is over.
+  const { end, itineraryV1: before } = from.record.payload;
+  const ends = end && kindOf(before.kind) !== 'stay' ? Date.parse(end) : 0;
+  const tight = ends > Math.max(leave, now);
   return (
     <p className="on-foot t-num">
-      {t(leave > now ? 'leaveBy' : 'onFoot', {
-        time: formats.clock(new Date(leave).toISOString(), itineraryV1.timeZone),
+      {t(tight ? 'tightWalk' : leave > now ? 'leaveBy' : 'onFoot', {
+        time: formats.clock(new Date(tight ? ends : leave).toISOString(), itineraryV1.timeZone),
         duration: formats.duration(minutes),
         title: from.record.payload.title,
       })}

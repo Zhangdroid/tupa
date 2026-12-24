@@ -1,0 +1,50 @@
+appId: one.tupa.home
+name: See everyone who can open something, and end an assistant there
+tags:
+  - server
+---
+- openLink:
+    link: ${SERVER}/trip/
+    label: Dana opens Trip on their own server
+- tapOn:
+    text: New trip
+    label: Start a trip
+- tapOn:
+    text: Where to
+    label: Name a place
+- inputText: Kyoto
+- tapOn:
+    text: Create trip
+    label: Create the trip
+- tapOn:
+    text: People
+    label: Nobody else is in it yet
+- assertVisible:
+    text: Invite with a link
+    label: It is on the server now, ready to be shared
+- openLink:
+    link: ${CONNECT_LINK}
+    label: An assistant asks for access
+- tapOn:
+    text: 'Trip: Read'
+    label: It may read Trip
+- tapOn:
+    text: Allow
+    label: Allow that
+- assertVisible:
+    text: 'It can use: .*'
+    label: The assistant is in
+- launchApp:
+    label: Later, go back to Tupa
+- tapOn:
+    text: Your data.*
+    label: Look at everything you keep
+- tapOn:
+    text: Who can open it
+    label: Ask who else can open it
+- longPressOn:
+    text: 'Hold to end: Example Assistant'
+    label: The assistant stands there. End it
+- assertVisible:
+    text: Example Assistant can no longer open it
+    label: It is out

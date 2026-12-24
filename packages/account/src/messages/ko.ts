@@ -78,6 +78,8 @@ const messages: AccountMessages = {
   dataHint: '원본 파일도 들어 있고, 암호화되지 않아요.',
   downloading: '준비 중',
   downloaded: '다운로드했어요',
+  filesMissing: (count: number) =>
+    `내려받았지만 서버에서 찾지 못한 파일이 ${count}개 있어요. missing.json에 적어 두었어요.`,
   deleteAccount: '계정 삭제',
   deleteShort: '여기 있는 모든 것을 영구히 지워요.',
   deleteIt: '삭제',
@@ -171,6 +173,7 @@ const messages: AccountMessages = {
   confirmPassword: '현재 비밀번호',
   wrongPassword: '비밀번호가 맞지 않아요.',
   hasPasskey: '이 기기에는 이미 패스키가 있어요.',
+  codesOnce: '먼저 코드를 복사하거나 내려받으세요. 다시 볼 수 없어요.',
   codesHint: '패스키나 비밀번호를 잃어버렸을 때 코드 하나로 한 번 로그인할 수 있어요.',
   copy: '복사',
   copied: '복사했어요',

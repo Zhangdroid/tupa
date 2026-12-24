@@ -25,7 +25,7 @@ import { useCurrencies } from '../app/currencies';
 import { useFormats } from '../app/format';
 import { useTripPhoto } from '../app/photo';
 import { createTrip, daysMoved, removeTrip, updateTrip } from '../core/actions';
-import type { TripView } from '../core/model';
+import { namesIn, type TripView } from '../core/model';
 import { amountText, parseAmount } from '../core/money';
 import { guessPlace, isZone, zones } from '../core/places';
 import { daysBetween, deviceZone } from '../core/time';
@@ -139,8 +139,7 @@ export function TripForm({
   }, [zone]);
 
   const addPerson = () => {
-    const name = person.trim();
-    if (name) setPeople([...people, name]);
+    setPeople([...people, ...namesIn(person)]);
     setPerson('');
   };
 
@@ -180,7 +179,7 @@ export function TripForm({
         budgetMinor: parseAmount(budget.value, currency),
       },
     };
-    const names = person.trim() ? [...people, person.trim()] : people;
+    const names = [...people, ...namesIn(person)];
     if (photo && !isOwn(photo) && photo.id !== kept?.id) offered.use(photo);
     if (trip) {
       const undo = await updateTrip(store, trip, input);

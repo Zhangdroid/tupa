@@ -76,6 +76,8 @@ const en = {
   dataHint: 'With your original files, not encrypted.',
   downloading: 'Preparing',
   downloaded: 'Downloaded',
+  filesMissing: (count: number) =>
+    `Downloaded without ${count === 1 ? 'one file' : `${count} files`} that the server could not find. missing.json names ${count === 1 ? 'it' : 'them'}.`,
   deleteAccount: 'Delete account',
   deleteShort: 'Erases everything here, for good.',
   deleteIt: 'Delete',
@@ -168,6 +170,7 @@ const en = {
   confirmPassword: 'Your password',
   wrongPassword: 'The password is not correct.',
   hasPasskey: 'This device already has a passkey for you.',
+  codesOnce: 'Copy or download the codes first. You can’t see them again.',
   codesHint: 'Each code signs you in once, if you lose your passkey or password.',
   copy: 'Copy',
   copied: 'Copied',

@@ -291,6 +291,12 @@ async function answer(request: Request) {
     headers: request.headers,
     ...(body !== undefined && { body }),
   });
+  // What only fills the server is no file that someone could download.
+  if (response.ok && request.method === 'GET' && pathname.endsWith('/assets')) {
+    const page = (await response.json()) as { items: { hash: string }[] };
+    const items = page.items.filter(({ hash }) => hash !== 'counted-only');
+    return Response.json({ ...page, items });
+  }
   if (inJar && response.ok) {
     const { deviceKey, ...rest } = (await response.json()) as { deviceKey: string };
     about.deviceKey = deviceKey;

@@ -46,7 +46,8 @@ data class AddDraft(
   val wantsForm = kind != AddKind.Task && (chosen != null || filled.speaks)
 
   /** Words whose meaning is in the fields go. A flight without other words is called by its number. */
-  val name: String = if (kind == AddKind.Task || draft == null) text.trim() else draft.name
+  val name: String = 
+    if (draft == null || (kind == AddKind.Task && draft !is Draft.Task)) text.trim() else draft.name
 
   val isReady = name.isNotEmpty() && (kind != AddKind.Expense || expense.values.isReady)
 
@@ -162,6 +163,7 @@ private val Draft.name: String
       is Draft.Cost -> expense.title
       is Draft.Plan -> stop.title.ifEmpty { stop.number.orEmpty() }
       is Draft.Idea -> stop.title
+      is Draft.Task -> title
     }
 
 /** One word says nothing that a model would know better. */

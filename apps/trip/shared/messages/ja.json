@@ -69,6 +69,7 @@
     "fillEvening": "夜は空いています。予定を追加",
     "leaveBy": "{time}までに出発。「{title}」から歩いて約{duration}です。",
     "onFoot": "「{title}」から歩いて約{duration}です。",
+    "tightWalk": "「{title}」は{time}に終わり、そこから歩いて約{duration}です。",
     "gap": "{duration}の空き",
     "hours": "{hours}時間",
     "minutes": "{minutes}分",

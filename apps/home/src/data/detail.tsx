@@ -11,7 +11,9 @@ import {
   toast,
 } from '@tupa/controls';
 import type { AssistantState } from '@tupa/schemas/assistant';
+import type { CloudRecord } from '@tupa/schemas';
 import type { InventoryItem, InventoryZone } from '@tupa/schemas/inventory';
+import type { TupaClient } from '@tupa/sdk';
 import { useEffect, useState } from 'react';
 import { factsOf, opensInBrowser, sniff } from './facts';
 import { fileTypes, type FileType } from './formats';
@@ -79,6 +81,10 @@ const useFile = ({ record }: InventoryItem) => {
   return { has: typeof hash === 'string', isPhoto, small, file, load };
 };
 
+/** Another kind makes a new record, which still says when the file came. */
+const addedOf = ({ payload, createdAt }: CloudRecord) =>
+  typeof payload.addedAt === 'string' ? payload.addedAt : createdAt;
+
 const Line = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div>
     <dt>{label}</dt>
@@ -104,6 +110,10 @@ const takesAlong = (
   return !via && endsEverywhere;
 };
 
+/** Ends what an app, an assistant or a token can open, everywhere at once. */
+export const endAccess = (client: TupaClient, kind: Reader['kind'], id: string) =>
+  kind === 'token' ? client.revokePersonalToken(id) : client.revokeApplication(id);
+
 const Readers = ({
   zoneId,
   readers,
@@ -128,8 +138,7 @@ const Readers = ({
       if (via === 'member') await client.removeMember(zoneId, id);
       else if (via === 'link') await client.revokeInvite(zoneId, id);
       else if (via === 'guest') await client.revoke(id, zoneId);
-      else if (kind === 'token') await client.revokePersonalToken(id);
-      else await client.revokeApplication(id);
+      else await endAccess(client, kind, id);
       toast(via === 'link' ? text.endedLink : text.ended(words.reader(reader)));
       onEnded();
     } catch {
@@ -366,7 +375,7 @@ const Readable = ({
           {isFile(record) && typeof record.payload.folder === 'string' && (
             <Line label={text.folder}>{record.payload.folder}</Line>
           )}
-          <Line label={text.added}>{words.moment(record.createdAt)}</Line>
+          <Line label={text.added}>{words.moment(addedOf(record))}</Line>
           <Line label={isDeleted ? text.deletedOn : text.changed}>
             {words.moment(Number(record.updatedAt.slice(0, 13)))}
           </Line>

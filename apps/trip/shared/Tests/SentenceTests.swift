@@ -57,6 +57,7 @@ func fields(_ draft: Draft) -> [String: JSON] {
   func list(_ people: [String]?) -> JSON? { people.map { .array($0.map { .string($0) }) } }
   var found: [String: JSON?]
   switch draft {
+  case .task(let title): found = ["form": .string("task"), "title": .string(title)]
   case .expense(let expense):
     found = [
       "form": .string("expense"), "title": .string(expense.title), "price": price(expense.price),

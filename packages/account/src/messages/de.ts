@@ -79,6 +79,8 @@ const messages: AccountMessages = {
   dataHint: 'Mit deinen Originaldateien, nicht verschlüsselt.',
   downloading: 'Wird vorbereitet',
   downloaded: 'Geladen',
+  filesMissing: (count: number) =>
+    `Geladen, aber ${count === 1 ? 'eine Datei hat' : `${count} Dateien hat`} der Server nicht gefunden. Mehr steht in missing.json.`,
   deleteAccount: 'Konto löschen',
   deleteShort: 'Löscht alles hier, für immer.',
   deleteIt: 'Löschen',
@@ -177,6 +179,7 @@ const messages: AccountMessages = {
   confirmPassword: 'Dein Passwort',
   wrongPassword: 'Das Passwort stimmt nicht.',
   hasPasskey: 'Dieses Gerät hat schon einen Passkey für dich.',
+  codesOnce: 'Kopiere oder lade die Codes erst. Du siehst sie nur jetzt.',
   codesHint: 'Jeder Code gilt für eine Anmeldung, falls du Passkey oder Passwort verlierst.',
   copy: 'Kopieren',
   copied: 'Kopiert',

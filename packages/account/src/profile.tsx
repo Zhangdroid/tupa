@@ -11,7 +11,7 @@ import {
   TextField,
   useField,
 } from '@tupa/controls';
-import { useEffect, useState } from 'react';
+import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { explain, Unfinished, useAccount, useAccountContext, useLastSignedIn } from './context';
 import { faces, firstFace, type PersonFace, tintOf } from './faces';
 import type { AccountUser } from './index';
@@ -70,14 +70,39 @@ export const AccountAvatar = ({
   );
 };
 
-/** The face or photo, and the name. A face counts at once, the name when it is saved. */
-const EditPerson = ({ user, onDone }: { user: AccountUser; onDone: () => void }) => {
+/** The face or photo, and the name. A face counts at once, the name when it is saved or the sheet closes. */
+const EditPerson = ({
+  user,
+  onDone,
+  ref,
+}: {
+  user: AccountUser;
+  onDone: () => void;
+  ref: Ref<{ save: () => Promise<boolean> }>;
+}) => {
   const { account, language } = useAccountContext();
   const text = accountMessages(language);
   const look = useLook(user);
   const [problem, setProblem] = useState<string | null>(null);
   const file = usePicture();
   const field = useField(user.name, (value) => (value.trim() ? null : text.needName));
+  /** Whether nothing is lost when the sheet goes now. */
+  const save = async () => {
+    const name = field.value.trim();
+    if (!name || name === user.name || name === tried.current) return true;
+    tried.current = name;
+    setProblem(null);
+    try {
+      await account!.rename(name);
+      return true;
+    } catch (error) {
+      setProblem(explain(error, text));
+      return false;
+    }
+  };
+  // After a failure, closing once more gives the name up.
+  const tried = useRef<string>(undefined);
+  useImperativeHandle(ref, () => ({ save }));
   if (file.picture)
     return (
       <>
@@ -204,9 +229,20 @@ export const EditAccount = ({
 }) => {
   const shown = useLastSignedIn(useAccount().state);
   const text = accountMessages(useAccountContext().language);
+  const person = useRef<{ save: () => Promise<boolean> }>(null);
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title={text.editPerson}>
-      {open && shown && <EditPerson user={shown.user} onDone={() => onOpenChange(false)} />}
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        if (next || !person.current) return onOpenChange(next);
+        // Whoever changes the name and closes the sheet meant it, like a face that they chose.
+        void person.current.save().then((isSafe) => isSafe && onOpenChange(false));
+      }}
+      title={text.editPerson}
+    >
+      {open && shown && (
+        <EditPerson ref={person} user={shown.user} onDone={() => onOpenChange(false)} />
+      )}
     </Sheet>
   );
 };

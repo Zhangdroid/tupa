@@ -139,6 +139,7 @@ public struct Filled {
   public init(_ draft: Draft?, before: AddKind?) {
     switch draft {
     case nil: break
+    case .task(let title): (kind, self.title) = (.task, title)
     case .expense(let draft):
       (kind, title) = (.expense, draft.title)
       cost(draft.price)

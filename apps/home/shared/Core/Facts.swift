@@ -10,17 +10,29 @@ public struct Fact: Hashable, Sendable {
 
 /// For machines, or shown elsewhere. The original has all of it.
 private let quiet: Set = [
-  "assetId", "color", "width", "height", "version", "scene", "id", "alt", "sample", "latitude",
+  "assetId", "addedAt", "color", "width", "height", "version", "scene", "id", "alt", "sample", "latitude",
   "longitude", "lat", "lng",
 ]
 private let names = ["title", "name", "subject", "label"]
 private func isID(_ text: String) -> Bool { text.count == 36 && UUID(uuidString: text) != nil }
+
+/// A place on the map also has a country, a currency and a time zone. People want its name.
+private func place(in value: JSON) -> String? {
+  guard let fields = value.object, fields["timeZone"]?.string != nil else { return nil }
+  return fields["name"]?.string
+}
 
 /// Reads any payload, also one of an app that this one has never heard of.
 public func facts(of payload: Payload) -> [Fact] {
   var facts: [Fact] = []
   func walk(_ value: JSON, _ path: [String]) {
     if let name = path.last, quiet.contains(name) { return }
+    // Who took the picture on the cover stands on the picture. It is not about the trip.
+    if path.last == "photo", value.object?["url"]?.string != nil { return }
+    if !path.isEmpty, let place = place(in: value) {
+      facts.append(Fact(path: path, value: .string(place)))
+      return
+    }
     switch value {
     case .null: return
     case .string(let text):
@@ -29,7 +41,8 @@ public func facts(of payload: Payload) -> [Fact] {
       if text.isEmpty || isID(text) || isAddress { return }
     case .array(let entries):
       let words = entries.compactMap { entry -> String? in
-        switch entry {
+        if let place = place(in: entry) { return place }
+        return switch entry {
         case .string(let text): text.isEmpty || isID(text) ? nil : text
         case .int(let number): String(number)
         case .double(let number): String(number)
@@ -39,7 +52,9 @@ public func facts(of payload: Payload) -> [Fact] {
       if !words.isEmpty {
         facts.append(Fact(path: path, value: .string(words.joined(separator: ", "))))
       }
-      for entry in entries where entry.object != nil { walk(entry, path) }
+      for entry in entries where entry.object != nil && place(in: entry) == nil {
+        walk(entry, path)
+      }
       return
     case .object(let fields):
       // The order of the fields is not kept, so they always stand in the same one.

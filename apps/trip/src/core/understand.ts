@@ -166,6 +166,8 @@ export function combine(
   answer: Record<string, unknown>,
   read: Draft | undefined,
 ): Draft | undefined {
+  // The list takes the words as they are.
+  if (read?.form === 'task') return read;
   const text = (key: string) => {
     const value = answer[key];
     const said = typeof value === 'string' ? value.trim() : '';
@@ -196,7 +198,8 @@ export function combine(
   const time =
     said && (!rules.time || half(said) === half(rules.time)) ? said : (rules.time ?? undefined);
   const end = clock(answer.endTime);
-  const endTime = time && end && end > time && !vague ? end : undefined;
+  const endTime =
+    time && end && end > time && !vague ? end : time === rules.time ? rules.endTime : undefined;
 
   const amount = answer.amount;
   const { currency } = read?.price ?? context;
@@ -265,7 +268,7 @@ export function combine(
     ...(people && people.length < context.people.length ? { people } : {}),
     ...(booked
       ? { status: 'booked' as const }
-      : answer.maybe === true
+      : answer.maybe === true || rules.status === 'maybe'
         ? { status: 'maybe' as const }
         : {}),
   };

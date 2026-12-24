@@ -580,8 +580,7 @@ struct TripForm: View {
       TextField(t("form.addPerson"), text: $name, prompt: hint("form.addPerson"))
         .focused($focus, equals: .person).submitLabel(.done)
         .onSubmit {
-          let next = name.trimmingCharacters(in: .whitespaces)
-          if !next.isEmpty { names.append(next) }
+          names += namesIn(name)
           name = ""
         }
         .formField()
@@ -839,8 +838,7 @@ struct TripForm: View {
     }
     if let photo, photo.id != plan?.photo?.id { session.world.use(photo) }
     // A name still in the field counts: people expect the main button to include it.
-    let last = name.trimmingCharacters(in: .whitespaces)
-    let people = names + (last.isEmpty ? [] : [last])
+    let people = names + namesIn(name)
     if let plan {
       if let undo = try store.updateTrip(plan, input) {
         toasts.show(t("form.newDates"), undoLabel: t("common.undo")) { try? undo() }

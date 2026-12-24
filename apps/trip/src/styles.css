@@ -1413,6 +1413,7 @@ summary.day-head::-webkit-details-marker {
 .on-foot {
   font-size: 15px;
   line-height: 1.45;
+  text-wrap: pretty;
 }
 .stop-facts + .on-foot {
   margin: 20px 0 4px;

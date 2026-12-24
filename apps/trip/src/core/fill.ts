@@ -8,6 +8,7 @@ export type AddKind = StopKind | 'expense' | 'task';
 /** What a sentence says about each field of the forms. A field it does not name is missing. */
 export function fill(draft: Draft | undefined, before: AddKind | undefined) {
   if (!draft) return { kind: undefined, stop: {}, expense: {} };
+  if (draft.form === 'task') return { kind: 'task' as AddKind, stop: {}, expense: {} };
   const { price, day } = draft;
   const plan = draft.form === 'expense' ? undefined : draft;
   const expense = draft.form === 'expense' ? draft : undefined;

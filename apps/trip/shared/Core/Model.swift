@@ -615,3 +615,9 @@ extension TripPlan {
     }.map(\.element)
   }
 }
+
+/// "Mia, Theo and Ana" are three people.
+public func namesIn(_ text: String) -> [String] {
+  Pattern("[,，、;；&＆]|\\s(?:and|und|et|y|和|と)\\s").replace(in: text) { _ in "\n" }
+    .split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+}

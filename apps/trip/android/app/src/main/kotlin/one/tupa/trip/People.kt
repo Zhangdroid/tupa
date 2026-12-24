@@ -88,6 +88,7 @@ import one.tupa.trip.addPeople
 import one.tupa.trip.claim
 import one.tupa.trip.copyLink
 import one.tupa.trip.dress
+import one.tupa.trip.namesIn
 import one.tupa.trip.remove
 import one.tupa.trip.rename
 
@@ -219,7 +220,7 @@ fun PeopleSheet(
             actions =
               KeyboardActions(
                 onDone = {
-                  store.addPeople(trip, listOf(added))
+                  store.addPeople(trip, namesIn(added))
                   added = ""
                 }
               ),

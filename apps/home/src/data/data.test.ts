@@ -135,6 +135,9 @@ describe('who can open it', () => {
       ['app', 3],
     ]);
     expect(reachOf([personal, trip], [])).toEqual([]);
+    const [person, assistant] = reachOf([personal, shared], doors);
+    expect(person).toMatchObject({ ids: [], places: [{ id: shared.id }] });
+    expect(assistant).toMatchObject({ ids: [doors[0]!.id], places: [] });
   });
   it('shows the most that one app can do, and hides an end that is a lifetime away', () => {
     const doors = granted(
@@ -242,12 +245,25 @@ describe('reading any record', () => {
       timeZone: 'Asia/Tokyo',
       shares: [{ minor: 620 }, { minor: 620 }],
     }).map(({ path }) => path.at(-1));
-    expect(names).toEqual(['name', 'timeZone', 'minor', 'minor']);
+    expect(names).toEqual(['place', 'timeZone', 'minor', 'minor']);
+  });
+  it('says a trip in few lines: its places by name, and not who took the picture', () => {
+    const place = (name: string) => ({
+      name,
+      country: 'JP',
+      currency: 'JPY',
+      timeZone: 'Asia/Tokyo',
+    });
+    const facts = factsOf({
+      photo: { url: 'https://example.org/1.jpg', author: 'Ana', source: 'x' },
+      destinations: [place('Kyoto'), place('Nara')],
+    });
+    expect(facts).toEqual([{ path: ['destinations'], value: 'Kyoto, Nara' }]);
   });
   it('keeps the addresses that a person kept, and not those of a picture inside', () => {
     const facts = factsOf({
       url: 'https://example.org/tea',
-      hero: { photo: { url: 'https://example.org/1.jpg', alt: 'Tea' } },
+      hero: { photo: { url: 'https://example.org/1.jpg', alt: 'Tea', author: 'Ana', source: 'x' } },
       sample: true,
       destination: { name: 'Uji', id: 'place.1' },
     });

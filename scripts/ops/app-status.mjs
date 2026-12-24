@@ -2,9 +2,8 @@
 //
 //   node scripts/ops/app-status.mjs [--out dist/app-status.json]
 //
-// The workflow "App status" runs it when an app changes, so nobody keeps the list by hand. Between those
-// runs the Worker of dev.tupa.one looks into the store every hour. What is for sale comes from the public
-// search of the App Store, Android apps from the releases on GitHub, and what is under way from the projects in `apps`. A key for
+// The workflow "App status" runs it after every push to main, so nobody keeps the list by hand. What is
+// for sale comes from the public search of the App Store, Android apps from the releases on GitHub, and what is under way from the projects in `apps`. A key for
 // App Store Connect adds whether Apple is reviewing it. It is optional, and only used to read:
 // TUPA_ASC_KEY holds the text of the .p8 file, next to TUPA_ASC_KEY_ID and TUPA_ASC_ISSUER.
 // The file goes public, so it says how far a version is and never why.

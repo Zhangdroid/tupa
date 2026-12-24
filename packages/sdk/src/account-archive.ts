@@ -1,6 +1,6 @@
 import type { CloudRecord } from '@tupa/schemas';
 import { assetHash } from './assets';
-import type { TupaClient } from './index';
+import { CloudError, type TupaClient } from './index';
 import { zip, type ZipEntry } from './zip';
 
 const about = `This is everything that was in your Tupa account.
@@ -14,14 +14,23 @@ zones.json names your spaces. Each folder in zones is one of them:
 Each folder is a Tupa archive. It can be checked and restored to another server
 with the archive command: https://github.com/Zhangdroid/tupa/blob/main/docs/operate/cloud-archive.md
 
+If there is a missing.json, the server could not give the files it names. Everything else is here.
+
 The files are not encrypted, so keep them in a private place.
 `;
 
+/** The server has no such file, or not the one it names. Asking again changes nothing. */
+const isGone = (error: unknown) =>
+  error instanceof CloudError &&
+  ([400, 404, 410].includes(error.status) || error.message === 'asset_corrupt');
+
 /**
  * Everything in an account as one ZIP file, with a folder in the archive format for each space.
- * `scripts/ops/archive.mjs` checks and restores such a folder.
+ * `scripts/ops/archive.mjs` checks and restores such a folder. A file that is gone or broken is no
+ * reason to keep all the others back. It is left out and named in `missing`.
  */
-export async function exportAccount(client: TupaClient, now = new Date()): Promise<Blob> {
+export async function exportAccount(client: TupaClient, now = new Date()) {
+  const missing: { zoneId: string; hash: string; records: string[] }[] = [];
   const { items: zones } = await client.zones();
   const entries: ZipEntry[] = [
     { name: 'README.txt', data: about },
@@ -39,14 +48,30 @@ export async function exportAccount(client: TupaClient, now = new Date()): Promi
       if (more && page.cursor <= cursor) throw Error('invalid_cursor');
       cursor = page.cursor;
     }
-    const assets: { hash: string; size: number }[] = [];
+    const listed: { hash: string; size: number }[] = [];
     let after: string | undefined;
     do {
       const page = await reader.assets(after);
-      assets.push(...page.items.map(({ hash, size }) => ({ hash, size })));
+      listed.push(...page.items.map(({ hash, size }) => ({ hash, size })));
       after = page.next;
     } while (after);
-    if (!records.size && !assets.length) continue;
+    if (!records.size && !listed.length) continue;
+
+    const assets: typeof listed = [];
+    const files: ZipEntry[] = [];
+    for (const { hash, size } of listed) {
+      const data = await reader.download(hash).catch((error: unknown) => {
+        if (isGone(error)) return undefined;
+        throw error;
+      });
+      if (data?.byteLength === size && (await assetHash(data)) === hash) {
+        assets.push({ hash, size });
+        files.push({ name: `zones/${id}/assets/${hash}`, data });
+      } else {
+        const of = [...records.values()].filter(({ payload }) => payload.assetId === hash);
+        missing.push({ zoneId: id, hash, records: of.map((record) => record.id) });
+      }
+    }
 
     const lines = [...records.values()].map((record) => JSON.stringify(record) + '\n').join('');
     const manifest = {
@@ -62,15 +87,11 @@ export async function exportAccount(client: TupaClient, now = new Date()): Promi
       { name: `zones/${id}/records.ndjson`, data: lines },
       { name: `zones/${id}/manifest.json`, data: json(manifest) },
       { name: `zones/${id}/assets/` },
+      ...files,
     );
-    for (const { hash, size } of assets) {
-      const data = await reader.download(hash);
-      if (data.byteLength !== size || (await assetHash(data)) !== hash)
-        throw Error('invalid_asset');
-      entries.push({ name: `zones/${id}/assets/${hash}`, data });
-    }
   }
-  return zip(entries, now);
+  if (missing.length) entries.push({ name: 'missing.json', data: json(missing) });
+  return { file: zip(entries, now), missing: missing.length };
 }
 
 const bytes = (text: string) => new TextEncoder().encode(text).buffer;

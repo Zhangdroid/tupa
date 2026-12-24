@@ -484,7 +484,7 @@
   /* A long button, as in German, goes below the words instead of squeezing them. */
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 14px 12px;
   font-weight: 600;
 }
 .thd-readers .t-icon {
@@ -503,7 +503,7 @@
   display: block;
 }
 .thd-readers li > span {
-  flex: 1 0 120px;
+  flex: 1 0 116px;
   min-width: 0;
 }
 .thd-readers .t-hold {

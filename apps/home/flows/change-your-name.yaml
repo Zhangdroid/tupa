@@ -1,0 +1,24 @@
+appId: one.tupa.home
+name: Change your name, and just close the sheet
+tags:
+  - server
+---
+- launchApp:
+    label: Open Tupa on your own server
+- tapOn:
+    text: .*Settings.*
+    label: Open the settings
+- tapOn:
+    text: About you
+    label: Open your face and name
+- tapOn:
+    text: Name
+    label: Go to the name
+- eraseText
+- inputText: Dana Winter
+- pressKey:
+    text: Escape
+    label: Close it without pressing Save
+- assertVisible:
+    text: .*Dana Winter.*
+    label: The new name is there

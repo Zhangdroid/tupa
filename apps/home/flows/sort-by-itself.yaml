@@ -58,6 +58,21 @@ tags:
     text: .*is under Documents now
     label: It says where it went
 - tapOn:
+    text: Undo
+    label: That was a mistake
+- tapOn:
+    text: Shopping list.*
+    label: It is back where it was
+- tapOn:
+    text: Other
+    label: Choose again
+- tapOn:
+    text: Documents
+    label: It is a document after all
+- assertVisible:
+    text: .*is under Documents now
+    label: It went there
+- tapOn:
     text: '.*Other.*'
     label: Look at the kinds again
 - tapOn:

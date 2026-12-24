@@ -69,6 +69,7 @@
     "fillEvening": "晚上有空，添加计划",
     "leaveBy": "最晚 {time} 出发，从“{title}”步行约 {duration}。",
     "onFoot": "从“{title}”步行约 {duration}。",
+    "tightWalk": "“{title}”{time} 才结束，从那里步行约 {duration}。",
     "gap": "空出 {duration}",
     "hours": "{hours} 小时",
     "minutes": "{minutes} 分钟",

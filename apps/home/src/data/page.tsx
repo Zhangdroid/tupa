@@ -30,7 +30,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useAccount } from '@tupa/account/react';
 import { Wall } from '@tupa/scenes/wall';
 import { emptyBin, moveToBin, takeOut } from './bin';
-import { Detail, readerIcons } from './detail';
+import { Detail, endAccess, readerIcons } from './detail';
 import { fillThumbnails } from './files';
 import type { FileType } from './formats';
 import { contentsOf, describeType, keepKinds, kindsIn, thingsIn, type Kind } from './kinds';
@@ -158,7 +158,7 @@ export const DataPage = ({
                     {text.emptyHint}
                   </>
                 ) : (
-                  <Summary overview={overview} words={words} />
+                  <Summary overview={overview} words={words} onEnded={onChange} />
                 )
               ) : (
                 '\u00a0'
@@ -246,7 +246,15 @@ const Nothing = ({
 );
 
 /** How much there is, and who else can open it. */
-const Summary = ({ overview, words }: { overview: Overview; words: Words }) => {
+const Summary = ({
+  overview,
+  words,
+  onEnded,
+}: {
+  overview: Overview;
+  words: Words;
+  onEnded: () => void;
+}) => {
   const { text, gap } = words;
   const { settings } = useMessages();
   const navigate = useNavigate();
@@ -254,6 +262,19 @@ const Summary = ({ overview, words }: { overview: Overview; words: Words }) => {
   const things = zones.reduce((sum, zone) => sum + thingsIn(zone), 0);
   const bytes = zones.reduce((sum, zone) => sum + zone.bytes, 0);
   const { count, readers } = openThings(zones, overview.doors);
+  const { account } = useAccount();
+  const [ending, setEnding] = useState(false);
+  const end = async (reader: Reader, ids: readonly string[]) => {
+    setEnding(true);
+    try {
+      for (const id of ids) await endAccess(account!.client, reader.kind, id);
+      toast(text.ended(words.reader(reader)));
+    } catch {
+      toast(text.notEnded);
+    }
+    setEnding(false);
+    onEnded();
+  };
   const names = words.readers(readers);
   const changed = Math.max(...zones.map(({ changedAt }) => changedAt ?? 0));
   const [isOpen, setOpen] = useStep('readers');
@@ -283,13 +304,28 @@ const Summary = ({ overview, words }: { overview: Overview; words: Words }) => {
           <Sheet open={isOpen} onOpenChange={setOpen} title={text.who}>
             <div className="thd-detail">
               <ul className="thd-readers">
-                {reach.map(({ reader, count }) => (
+                {reach.map(({ reader, count, ids, places }) => (
                   <li key={`${reader.kind} ${reader.id}`}>
                     <Icon name={readerIcons[reader.kind]} />
                     <span>
                       {words.reader(reader)}
-                      <small>{reader.waiting ? text.notYet : text.kept(count)}</small>
+                      <small>
+                        {reader.waiting ? text.notYet : text.kept(count)}
+                        {places.length > 0 && (
+                          <span>{words.list(places.map((zone) => nameOf(zone, words)))}</span>
+                        )}
+                      </small>
                     </span>
+                    {ids.length > 0 && (
+                      <HoldButton
+                        icon={false}
+                        disabled={ending}
+                        aria-label={`${text.holdToEnd}: ${words.reader(reader)}`}
+                        onConfirm={() => void end(reader, ids)}
+                      >
+                        {text.holdToEnd}
+                      </HoldButton>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -659,9 +695,14 @@ const Shelf = ({
     if (type === record.type) return;
     setIsOpen(false);
     try {
-      await refile(account!.client, record, type);
+      const { client } = account!;
+      const moved = await refile(client, record, type);
       const kind = words.kind({ id: describeType(type).kind });
-      toast(text.refiled(words.title(record), kind));
+      const onUndo = () =>
+        void refile(client, moved, record.type as FileType).then(onChange, () =>
+          toast(text.notRefiled),
+        );
+      toast(text.refiled(words.title(record), kind), { onUndo });
     } catch {
       toast(text.notRefiled);
     }
