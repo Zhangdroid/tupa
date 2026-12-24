@@ -86,6 +86,12 @@ jobs:
           path: iphone-apps
       - id: done
         run: echo "app=built" >> "$GITHUB_OUTPUT"
+      # Nothing plays it yet. This is the only place that says whether it still compiles.
+      - name: Build the main app
+        run: |
+          xcodebuild build -quiet -project apps/home/ios/Tupa.xcodeproj -scheme Tupa -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
 
   # The Macs with Xcode 27 are few and often taken. So only the build waits for one, and the flows play
   # on iOS 26, which the apps support too.

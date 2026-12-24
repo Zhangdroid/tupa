@@ -46,7 +46,7 @@ name: Leave a form by mistake and get the changes back
       platform: Android
     commands:
       - tapOn:
-          text: Cancel
+          text: Close
           label: Close the form
 - runFlow:
     when:
