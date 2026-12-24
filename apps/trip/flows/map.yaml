@@ -29,8 +29,12 @@ name: See the trip on a map, also when nobody knows where it is
     element: Map of the trip
     label: Go on to the map
 # A tap on a page that still moves only stops it.
-- waitForAnimationToEnd:
-    timeout: 3000
+- runFlow:
+    when:
+      true: ${maestro.platform != 'web'}
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 3000
 - tapOn:
     text: Map of the trip
     label: Open the map
