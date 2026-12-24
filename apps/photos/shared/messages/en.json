@@ -17,8 +17,8 @@
     "title": "Photos",
     "empty": "No photos yet",
     "emptyBody": "Choose a few. They sort themselves by trip and by month.",
-    "place": "You’re in <b>{place}</b>. {count, plural, one {<b># photo</b>} other {<b># photos</b>}} so far.",
-    "trip": "<b>{trip}</b> is on. {count, plural, one {<b># photo</b>} other {<b># photos</b>}} so far.",
+    "place": "Day {day} in <b>{place}</b>. {count, plural, one {<b># photo</b>} other {<b># photos</b>}} so far.",
+    "trip": "Day {day} of <b>{trip}</b>. {count, plural, one {<b># photo</b>} other {<b># photos</b>}} so far.",
     "count": "{count, plural, one {<b># photo</b>} other {<b># photos</b>}} since {year}.",
     "years": "{years, plural, one {A year ago today} other {# years ago today}}",
     "week": "{years, plural, one {A year ago this week} other {# years ago this week}}",
@@ -31,7 +31,7 @@
     "favorites": "Favorites",
     "films": "Films",
     "places": "Places",
-    "chapters": "Jump to",
+    "chapters": "Months and trips",
     "search": "Search",
     "clear": "Clear",
     "new": "Just added",
@@ -40,7 +40,9 @@
     "nothingBody": "Try a place, a trip, a month or a word from a caption.",
     "noFavorites": "No favorites yet",
     "noFavoritesBody": "Open a photo and press the star.",
-    "noFilms": "No films yet"
+    "noFilms": "No films yet",
+    "unplaced": "No place",
+    "allPlaced": "Every photo has a place"
   },
   "photo": {
     "photo": "Photo",
@@ -70,7 +72,7 @@
   },
   "map": {
     "title": "Places",
-    "without": "{count, plural, one {# photo has} other {# photos have}} no place. You can add it when you edit one.",
+    "without": "{count, plural, one {# photo has} other {# photos have}} no place",
     "empty": "No photo has a place yet",
     "emptyBody": "Photos from a phone often bring theirs. You can also add one when you edit a photo."
   }

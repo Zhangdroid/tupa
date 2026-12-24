@@ -10,10 +10,17 @@ name: See where the photos were taken
     label: Open the map
 - assertVisible:
     text: .*no place.*
-    label: It says how many photos have no place, and what helps
+    label: It says how many photos have no place
 - tapOn:
-    text: Back
-    label: Go back to the wall
+    text: .*no place
+    label: Look at those
 - assertVisible:
-    text: Search
-    label: The wall is there again
+    text: Not that tower
+    label: They are on the wall, ready to be completed
+- assertNotVisible:
+    text: Coffee with Mia
+- tapOn:
+    text: All
+    label: Show all photos again
+- assertVisible:
+    text: Coffee with Mia

@@ -15,7 +15,7 @@ export function EditSheet({ photo, ...sheet }: OpenSheet & { photo: Photo }) {
   const store = useRecords();
   const { placeOf } = useLibrary();
   const [caption, setCaption] = useState(photo.caption);
-  const [day, setDay] = useState(photo.day);
+  const [day, setDay] = useState(photo.takenAt ? photo.day : '');
   const [time, setTime] = useState(photo.time);
   const [before] = useState(() => placeOf(photo) ?? '');
   const [text, setText] = useState(before);

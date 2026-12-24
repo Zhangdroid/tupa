@@ -54,9 +54,12 @@ function linesOf(text: string, width: number) {
 function lineOf(facts: readonly string[], width: number) {
   const widthOf = widthIn('400 14px');
   let line = facts[0] ?? '';
-  for (const fact of facts.slice(1)) {
+  for (const [at, fact] of facts.entries()) {
+    if (!at) continue;
     const longer = `${line} · ${fact}`;
-    if (widthOf(longer) > width) break;
+    const left = facts.length - at;
+    // The number of those that are left out needs room too.
+    if (widthOf(left > 1 ? `${longer} +${left}` : longer) > width) return `${line} +${left}`;
     line = longer;
   }
   return line;
@@ -70,7 +73,7 @@ export function useTitles() {
   return useMemo(
     () => ({
       title: ({ key, trip, to }: Chapter) =>
-        key === 'new' ? t('new') : (trip?.title ?? words.month(to)),
+        key === 'new' ? t('new') : key.length === 4 ? key : (trip?.title ?? words.month(to)),
       facts({ key, trip, photos, from, to }: Chapter) {
         const count = t('photos', { count: photos.length });
         if (trip) return [words.range(from, to), count];
@@ -222,7 +225,7 @@ function Picture({ photo, x, y, width, height }: Tile) {
       {small === null && <Icon name={photo.isFilm ? 'film' : 'photo'} />}
       {(photo.isFilm || photo.favorite) && (
         <span className="ph-marks">
-          {photo.favorite && <Icon name="star" />}
+          {photo.favorite && <Icon name="star" className="ph-full" />}
           {photo.isFilm && (
             <>
               <Icon name="film" />

@@ -15,7 +15,7 @@ How, and when not to, is in [the guide](../../docs/build/reasons.md).
 - **Someone wants to** see their photos, mostly the latest, sometimes “the ones from Iceland”.
 - **Ways:** (A) One wall by date, as phones do. Nothing to set up, but a trip is only a pile of days. (B) Albums that people make and fill. Exactly what they want, and most people never do it. (C) One wall whose chapters come from what Tupa knows already: a trip in Trip names its days, every other photo belongs to its month.
 - **Chosen:** C, because Trip and Photos share one server, so the name is there without asking. Nobody picks a trip for a photo. Someone without Trip gets A.
-- **Ten times more:** the wall draws only what is near the window. The sheet “Jump to” leads to any chapter in two taps, and a search narrows it.
+- **Ten times more:** the wall draws only what is near the window. The sheet “Months and trips” leads to any chapter in two taps, and a search narrows it.
 
 ### Add photos
 
@@ -52,11 +52,11 @@ How, and when not to, is in [the guide](../../docs/build/reasons.md).
 
 ## States
 
-| Screen | One entry                | Many entries                                    | A fact is missing                                 | Very long words               | Nothing yet                                   |
-| ------ | ------------------------ | ----------------------------------------------- | ------------------------------------------------- | ----------------------------- | --------------------------------------------- |
-| Home   | One chapter, no jump     | Rows that end on both edges, months share a row | Without a day it stands where it was added        | A title goes to a second line | The arch, a sentence and the button to add    |
-| Photo  | No arrows                | Arrows, a swipe, the keys                       | “Added December 23”, no gap for the place         | The caption wraps             | A deleted one says so and leads to all photos |
-| Places | The map stands around it | Neighbors share a sign with their number        | The line at the top says how many, and what helps | Does not occur                | A line says so                                |
+| Screen | One entry                | Many entries                                    | A fact is missing                                    | Very long words               | Nothing yet                                   |
+| ------ | ------------------------ | ----------------------------------------------- | ---------------------------------------------------- | ----------------------------- | --------------------------------------------- |
+| Home   | One chapter, no jump     | Rows that end on both edges, months share a row | Without a day it stands where it was added           | A title goes to a second line | The arch, a sentence and the button to add    |
+| Photo  | No arrows                | Arrows, a swipe, the keys                       | “Added December 23”, no gap for the place            | The caption wraps             | A deleted one says so and leads to all photos |
+| Places | The map stands around it | Neighbors share a sign with their number        | The line at the top says how many, and leads to them | Does not occur                | A line says so                                |
 
 ## What moves
 
@@ -69,7 +69,7 @@ How, and when not to, is in [the guide](../../docs/build/reasons.md).
 
 ## The small surprise
 
-“A year ago this week”: the photo that the page brings back belongs to this day, or to the days around it. Without one it is the last trip, and without a trip the sentence stands alone. During a trip the page knows it: “Seven days in Kyoto is on. 4 photos so far.”
+“A year ago this week”: the photo that the page brings back belongs to this day, or to the days around it. Without one it is the last trip, and without a trip the sentence stands alone. During a trip the page knows it: “Day 2 of Seven days in Kyoto. 4 photos so far.”
 
 ## What must not get lost
 
@@ -91,8 +91,15 @@ Compared with Apple Photos, Google Photos and Immich.
 
 Two rounds at most, as in [the guide](../../docs/testing/critic.md).
 
-| Round | Worst finding | What was done |
-| ----- | ------------- | ------------- |
-| 1     | TODO          | TODO          |
+| Round | Worst finding                                              | What was done                                                                                                        |
+| ----- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 1     | The chosen pill of the wall shone through the open photo   | The control draws nothing while something covers it, in every app                                                    |
+| 1     | Undo brought a photo back, but not into sight              | The photo stands there again, large, or the wall goes to it                                                          |
+| 1     | On a phone the photos came last on the first screen        | Places and the list of months are two buttons beside the search, and the card is lower. More than one row is in view |
+| 1     | The greeting said what the first chapter says              | It says which day of the trip it is                                                                                  |
+| 1     | A choice such as the favorites left most of the wall empty | With few photos in each month, a year is one chapter                                                                 |
+| 1     | Places named how many photos have no place, but not which  | The line leads to them                                                                                               |
+| 1     | The empty page has a door, not a picture about photos      | Kept. A new scene needs the yes of the owner                                                                         |
+| 1     | A single photo of a month stands alone in a wide window    | Kept where the next chapter fills a row. Months are not mixed                                                        |
 
-**Still weak, or seen by nobody yet:** TODO
+**Still weak, or seen by nobody yet:** how swiping, pinching and dragging feel on a real phone, a library of thousands of photos on a slow phone, and the map with its streets, because the computer that built it could not reach the map service. There was no second round.

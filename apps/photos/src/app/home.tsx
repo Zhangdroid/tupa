@@ -10,8 +10,9 @@ import { today } from '@tupa/app-web/time';
 import { UploadPanel } from '@tupa/app-web/uploads/panel';
 import { useUploadWords } from '@tupa/app-web/uploads/words';
 import { Button, Icon, SearchField, Segmented, toast } from '@tupa/controls';
-import { useDeferredValue, useMemo, useRef } from 'react';
+import { useDeferredValue, useMemo, useRef, useState } from 'react';
 import { chaptersOf, greet, tripOf, type Greeting } from '../core/chapters';
+import type { Trip } from '../core/model';
 import { find, namesOf } from '../core/search';
 import { useAddPhotos } from './add';
 import { ChaptersSheet } from './chapters-sheet';
@@ -20,7 +21,7 @@ import { Order } from './order';
 import { PhotoWall, type WallHandle } from './wall';
 import { useWords } from './words';
 
-export type Show = 'favorites' | 'films';
+export type Show = 'favorites' | 'films' | 'unplaced';
 export interface Look {
   show?: Show | undefined;
   q?: string | undefined;
@@ -32,7 +33,13 @@ function useShown({ show, q = '' }: Look) {
   const words = useWords();
   return useMemo(() => {
     const some = photos.filter((photo) =>
-      show === 'favorites' ? photo.favorite : show === 'films' ? photo.isFilm : true,
+      show === 'favorites'
+        ? photo.favorite
+        : show === 'films'
+          ? photo.isFilm
+          : show === 'unplaced'
+            ? !photo.place
+            : true,
     );
     return find(some, q, (photo) => [
       photo.caption,
@@ -55,10 +62,15 @@ export function Home({ look }: { look: Look }) {
   // Typing stays quick with thousands of photos.
   const late = useDeferredValue(look);
   const shown = useShown(late);
-  const chapters = useMemo(() => chaptersOf(shown, trips, fresh), [shown, trips, fresh]);
+  const chapters = useMemo(
+    () => chaptersOf(shown, trips, fresh, !!(late.show || late.q)),
+    [shown, trips, fresh, late],
+  );
   const order = useMemo(() => chapters.flatMap(({ photos }) => photos), [chapters]);
   // The button stays while a search leaves less, so that nothing beside it moves.
   const isLong = useMemo(() => chaptersOf(photos, trips, fresh).length > 3, [photos, trips, fresh]);
+  const [wasUnplaced, setUnplaced] = useState(false);
+  if (look.show === 'unplaced' && !wasUnplaced) setUnplaced(true);
   const hasFilms = photos.some(({ isFilm }) => isFilm);
   const add = useAddPhotos();
   const change = (next: Look) =>
@@ -92,6 +104,10 @@ export function Home({ look }: { look: Look }) {
                     { value: 'all', label: t('wall.all') },
                     { value: 'favorites', label: t('wall.favorites') },
                     ...(hasFilms ? [{ value: 'films' as const, label: t('wall.films') }] : []),
+                    // The map leads here. It stays for the visit, so that the others don't move.
+                    ...(wasUnplaced
+                      ? [{ value: 'unplaced' as const, label: t('wall.unplaced') }]
+                      : []),
                   ]}
                 />
                 <SearchField
@@ -103,6 +119,7 @@ export function Home({ look }: { look: Look }) {
                 {isLong && (
                   <Button
                     disabled={chapters.length < 2}
+                    aria-label={t('wall.chapters')}
                     onClick={() =>
                       show((sheet) => (
                         <ChaptersSheet
@@ -114,9 +131,10 @@ export function Home({ look }: { look: Look }) {
                     }
                   >
                     <Icon name="calendar" />
-                    {t('wall.chapters')}
+                    <span className="ph-word">{t('wall.chapters')}</span>
                   </Button>
                 )}
+                {photos.some((photo) => photo.place) && <ToPlaces />}
               </div>
               {chapters.length ? (
                 <PhotoWall ref={wall} chapters={chapters} />
@@ -156,13 +174,35 @@ const Sending = () => {
 function Nothing({ look }: { look: Look }) {
   const t = useTranslations('wall');
   if (look.q) return <Empty title={t('nothing')} body={t('nothingBody')} />;
+  if (look.show === 'unplaced') return <Empty title={t('allPlaced')} />;
   if (look.show === 'films') return <Empty title={t('noFilms')} />;
   return <Empty title={t('noFavorites')} body={t('noFavoritesBody')} />;
 }
 
+/** The first day of a trip is day 1. */
+const dayOf = ({ from }: Trip) => (Date.parse(today()) - Date.parse(from)) / 86_400_000 + 1;
+
+function ToPlaces() {
+  const t = useTranslations('wall');
+  const { buildLocation, navigate } = useRouter();
+  return (
+    <Button
+      href={buildLocation({ to: '/places' }).publicHref}
+      aria-label={t('places')}
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+        event.preventDefault();
+        void navigate({ to: '/places' });
+      }}
+    >
+      <Icon name="pin" />
+      <span className="ph-word">{t('places')}</span>
+    </Button>
+  );
+}
+
 /** What a friend would say about the photos, and the one that is worth a second look today. */
 function Top() {
-  const { buildLocation, navigate } = useRouter();
   const t = useTranslations();
   const { photos, trips } = useLibrary();
   const greeting = useMemo(() => greet(photos, trips, today()), [photos, trips]);
@@ -176,23 +216,20 @@ function Top() {
         <p className="t-title ph-greeting">
           {'trip' in now
             ? place?.name && !more.length
-              ? t.rich('home.place', { b, place: place.name, count: now.count })
-              : t.rich('home.trip', { b, trip: now.trip.title, count: now.count })
+              ? t.rich('home.place', {
+                  b,
+                  place: place.name,
+                  day: dayOf(now.trip),
+                  count: now.count,
+                })
+              : t.rich('home.trip', {
+                  b,
+                  trip: now.trip.title,
+                  day: dayOf(now.trip),
+                  count: now.count,
+                })
             : t.rich('home.count', { b, count: now.count, year: now.since })}
         </p>
-        {photos.some((photo) => photo.place) && (
-          <Button
-            href={buildLocation({ to: '/places' }).publicHref}
-            onClick={(event) => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-              event.preventDefault();
-              void navigate({ to: '/places' });
-            }}
-          >
-            <Icon name="pin" />
-            {t('wall.places')}
-          </Button>
-        )}
       </div>
       {memory && <Memory memory={memory} />}
     </div>

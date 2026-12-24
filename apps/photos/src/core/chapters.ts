@@ -3,7 +3,7 @@ import type { Photo, Trip } from './model';
 
 /** Photos that belong together: those of a trip, or what is left of a month. */
 export interface Chapter {
-  /** `trip:…`, `2026-12` or `new`. */
+  /** `trip:…`, `2026-12`, `2026` or `new`. */
   key: string;
   trip?: Trip;
   /** The first and the last day in it. */
@@ -43,12 +43,31 @@ export function chaptersOf(
   photos: readonly Photo[],
   trips: readonly Trip[],
   fresh: ReadonlySet<string> = new Set(),
+  /** A choice can leave one or two photos of each month, and most of the wall empty. Then a year is one. */
+  isChoice = false,
+): Chapter[] {
+  const chapters = sort(photos, (photo) => {
+    if (fresh.has(photo.id)) return { key: 'new' };
+    const trip = tripOf(photo, trips);
+    return trip ? { key: `trip:${trip.id}`, trip } : { key: photo.day.slice(0, 7) };
+  });
+  if (isChoice && chapters.length > 1 && photos.length < chapters.length * few)
+    return sort(photos, ({ day }) => ({ key: day.slice(0, 4) }));
+  return [
+    ...chapters.filter(({ key }) => key === 'new'),
+    ...chapters.filter(({ key }) => key !== 'new'),
+  ];
+}
+/** With fewer in a chapter than this, most chapters fill no row. */
+const few = 4;
+
+function sort(
+  photos: readonly Photo[],
+  chapterOf: (photo: Photo) => { key: string; trip?: Trip },
 ): Chapter[] {
   const chapters = new Map<string, Chapter>();
   for (const photo of photos) {
-    const isNew = fresh.has(photo.id);
-    const trip = isNew ? undefined : tripOf(photo, trips);
-    const key = isNew ? 'new' : trip ? `trip:${trip.id}` : photo.day.slice(0, 7);
+    const { key, trip } = chapterOf(photo);
     const chapter = chapters.get(key);
     // They come newest first, so each one moves the beginning.
     if (chapter) {
@@ -63,8 +82,7 @@ export function chaptersOf(
         photos: [photo],
       });
   }
-  const all = [...chapters.values()];
-  return [...all.filter(({ key }) => key === 'new'), ...all.filter(({ key }) => key !== 'new')];
+  return [...chapters.values()];
 }
 
 /** What the page says first, and the photo that it brings back. */

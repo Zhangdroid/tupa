@@ -17,8 +17,8 @@
     "title": "Fotos",
     "empty": "Aún no hay fotos",
     "emptyBody": "Elige unas cuantas. Se ordenan solas por viaje y por mes.",
-    "place": "Estás en <b>{place}</b>. Llevas {count, plural, one {<b># foto</b>} other {<b># fotos</b>}}.",
-    "trip": "<b>{trip}</b> está en marcha. Llevas {count, plural, one {<b># foto</b>} other {<b># fotos</b>}}.",
+    "place": "Día {day} en <b>{place}</b>. Llevas {count, plural, one {<b># foto</b>} other {<b># fotos</b>}}.",
+    "trip": "Día {day} de <b>{trip}</b>. Llevas {count, plural, one {<b># foto</b>} other {<b># fotos</b>}}.",
     "count": "{count, plural, one {<b># foto</b>} other {<b># fotos</b>}} desde {year}.",
     "years": "{years, plural, one {Hoy hace un año} other {Hoy hace # años}}",
     "week": "{years, plural, one {Hace un año por estas fechas} other {Hace # años por estas fechas}}",
@@ -31,7 +31,7 @@
     "favorites": "Favoritas",
     "films": "Vídeos",
     "places": "Lugares",
-    "chapters": "Ir a",
+    "chapters": "Meses y viajes",
     "search": "Buscar",
     "clear": "Borrar",
     "new": "Recién añadidas",
@@ -40,7 +40,9 @@
     "nothingBody": "Prueba con un lugar, un viaje, un mes o una palabra de la descripción.",
     "noFavorites": "Aún no hay favoritas",
     "noFavoritesBody": "Abre una foto y toca la estrella.",
-    "noFilms": "Aún no hay vídeos"
+    "noFilms": "Aún no hay vídeos",
+    "unplaced": "Sin lugar",
+    "allPlaced": "Todas las fotos tienen lugar"
   },
   "photo": {
     "photo": "Foto",
@@ -70,7 +72,7 @@
   },
   "map": {
     "title": "Lugares",
-    "without": "{count, plural, one {# foto no tiene} other {# fotos no tienen}} lugar. Puedes añadirlo al editarla.",
+    "without": "{count, plural, one {# foto sin lugar} other {# fotos sin lugar}}",
     "empty": "Ninguna foto tiene lugar todavía",
     "emptyBody": "Las fotos del móvil suelen traer el suyo. También puedes añadirlo al editar una foto."
   }

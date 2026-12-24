@@ -21,4 +21,4 @@ name: Delete a photo by mistake and bring it back
     label: It was a mistake
 - assertVisible:
     text: Coffee with Mia
-    label: The photo is there again
+    label: The photo is there again, large as before

@@ -17,8 +17,8 @@
     "title": "Fotos",
     "empty": "Noch keine Fotos",
     "emptyBody": "Wähle ein paar aus. Sie sortieren sich nach Reise und Monat.",
-    "place": "Du bist in <b>{place}</b>. Bisher {count, plural, one {<b># Foto</b>} other {<b># Fotos</b>}}.",
-    "trip": "<b>{trip}</b> läuft. Bisher {count, plural, one {<b># Foto</b>} other {<b># Fotos</b>}}.",
+    "place": "Tag {day} in <b>{place}</b>. Bisher {count, plural, one {<b># Foto</b>} other {<b># Fotos</b>}}.",
+    "trip": "<b>{trip}</b>, Tag {day}. Bisher {count, plural, one {<b># Foto</b>} other {<b># Fotos</b>}}.",
     "count": "{count, plural, one {<b># Foto</b>} other {<b># Fotos</b>}} seit {year}.",
     "years": "{years, plural, one {Heute vor einem Jahr} other {Heute vor # Jahren}}",
     "week": "{years, plural, one {Vor einem Jahr um diese Zeit} other {Vor # Jahren um diese Zeit}}",
@@ -31,7 +31,7 @@
     "favorites": "Favoriten",
     "films": "Videos",
     "places": "Orte",
-    "chapters": "Springen",
+    "chapters": "Monate und Reisen",
     "search": "Suchen",
     "clear": "Löschen",
     "new": "Gerade hinzugefügt",
@@ -40,7 +40,9 @@
     "nothingBody": "Versuche einen Ort, eine Reise, einen Monat oder ein Wort aus einer Beschreibung.",
     "noFavorites": "Noch keine Favoriten",
     "noFavoritesBody": "Öffne ein Foto und drücke den Stern.",
-    "noFilms": "Noch keine Videos"
+    "noFilms": "Noch keine Videos",
+    "unplaced": "Ohne Ort",
+    "allPlaced": "Jedes Foto hat einen Ort"
   },
   "photo": {
     "photo": "Foto",
@@ -70,7 +72,7 @@
   },
   "map": {
     "title": "Orte",
-    "without": "{count, plural, one {# Foto hat} other {# Fotos haben}} keinen Ort. Du kannst ihn beim Bearbeiten ergänzen.",
+    "without": "{count, plural, one {# Foto ohne Ort} other {# Fotos ohne Ort}}",
     "empty": "Noch kein Foto hat einen Ort",
     "emptyBody": "Fotos vom Handy bringen ihn oft mit. Du kannst ihn auch beim Bearbeiten ergänzen."
   }

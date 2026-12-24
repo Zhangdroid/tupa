@@ -1,4 +1,4 @@
-import { useNavigate, useRouter } from '@tanstack/react-router';
+import { Link, useNavigate, useRouter } from '@tanstack/react-router';
 import { stepBack } from '@tupa/app-web/app/back';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { TupaMap, type MapPlace } from '@tupa/app-web/map';
@@ -68,7 +68,12 @@ export function Places() {
         </button>
         <div>
           <h1 className="t-heading">{t('map.title')}</h1>
-          {places.length > 0 && without > 0 && <p>{t('map.without', { count: without })}</p>}
+          {places.length > 0 && without > 0 && (
+            <Link to="/" search={{ show: 'unplaced' }}>
+              {t('map.without', { count: without })}
+              <Icon name="right" />
+            </Link>
+          )}
         </div>
       </header>
     </div>

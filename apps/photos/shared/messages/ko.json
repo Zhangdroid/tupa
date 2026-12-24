@@ -17,8 +17,8 @@
     "title": "사진",
     "empty": "아직 사진이 없습니다",
     "emptyBody": "몇 장 골라 보세요. 여행과 달에 따라 알아서 정리됩니다.",
-    "place": "지금 <b>{place}</b>에 있습니다. 지금까지 {count, plural, other {<b>사진 #장</b>}}.",
-    "trip": "<b>{trip}</b> 여행 중입니다. 지금까지 {count, plural, other {<b>사진 #장</b>}}.",
+    "place": "<b>{place}</b>에서 {day}일째입니다. 지금까지 {count, plural, other {<b>사진 #장</b>}}.",
+    "trip": "<b>{trip}</b> {day}일째입니다. 지금까지 {count, plural, other {<b>사진 #장</b>}}.",
     "count": "{year}년부터 {count, plural, other {<b>사진 #장</b>}}.",
     "years": "{years, plural, other {#년 전 오늘}}",
     "week": "{years, plural, other {#년 전 이맘때}}",
@@ -31,7 +31,7 @@
     "favorites": "즐겨찾기",
     "films": "동영상",
     "places": "장소",
-    "chapters": "이동",
+    "chapters": "달과 여행",
     "search": "검색",
     "clear": "지우기",
     "new": "방금 추가됨",
@@ -40,7 +40,9 @@
     "nothingBody": "장소, 여행, 달 또는 설명에 있는 단어로 찾아 보세요.",
     "noFavorites": "아직 즐겨찾기가 없습니다",
     "noFavoritesBody": "사진을 열고 별을 누르세요.",
-    "noFilms": "아직 동영상이 없습니다"
+    "noFilms": "아직 동영상이 없습니다",
+    "unplaced": "장소 없음",
+    "allPlaced": "모든 사진에 장소가 있습니다"
   },
   "photo": {
     "photo": "사진",
@@ -70,7 +72,7 @@
   },
   "map": {
     "title": "장소",
-    "without": "{count, plural, other {사진 #장에 장소가 없습니다. 편집할 때 추가할 수 있습니다.}}",
+    "without": "{count, plural, other {장소가 없는 사진 #장}}",
     "empty": "아직 장소가 있는 사진이 없습니다",
     "emptyBody": "휴대폰 사진에는 보통 장소가 들어 있습니다. 편집할 때도 추가할 수 있습니다."
   }

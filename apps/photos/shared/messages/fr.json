@@ -17,8 +17,8 @@
     "title": "Photos",
     "empty": "Pas encore de photos",
     "emptyBody": "Choisissez-en quelques-unes. Elles se rangent par voyage et par mois.",
-    "place": "Vous êtes à <b>{place}</b>. {count, plural, one {<b># photo</b>} other {<b># photos</b>}} pour l’instant.",
-    "trip": "<b>{trip}</b>, c’est maintenant. {count, plural, one {<b># photo</b>} other {<b># photos</b>}} pour l’instant.",
+    "place": "Jour {day} à <b>{place}</b>. {count, plural, one {<b># photo</b>} other {<b># photos</b>}} pour l’instant.",
+    "trip": "Jour {day} de <b>{trip}</b>. {count, plural, one {<b># photo</b>} other {<b># photos</b>}} pour l’instant.",
     "count": "{count, plural, one {<b># photo</b>} other {<b># photos</b>}} depuis {year}.",
     "years": "{years, plural, one {Il y a un an aujourd’hui} other {Il y a # ans aujourd’hui}}",
     "week": "{years, plural, one {Il y a un an cette semaine} other {Il y a # ans cette semaine}}",
@@ -31,7 +31,7 @@
     "favorites": "Favoris",
     "films": "Vidéos",
     "places": "Lieux",
-    "chapters": "Aller à",
+    "chapters": "Mois et voyages",
     "search": "Chercher",
     "clear": "Effacer",
     "new": "Ajoutées à l’instant",
@@ -40,7 +40,9 @@
     "nothingBody": "Essayez un lieu, un voyage, un mois ou un mot d’une légende.",
     "noFavorites": "Pas encore de favoris",
     "noFavoritesBody": "Ouvrez une photo et touchez l’étoile.",
-    "noFilms": "Pas encore de vidéos"
+    "noFilms": "Pas encore de vidéos",
+    "unplaced": "Sans lieu",
+    "allPlaced": "Toutes les photos ont un lieu"
   },
   "photo": {
     "photo": "Photo",
@@ -70,7 +72,7 @@
   },
   "map": {
     "title": "Lieux",
-    "without": "{count, plural, one {# photo n’a} other {# photos n’ont}} pas de lieu. Vous pouvez l’ajouter en modifiant une photo.",
+    "without": "{count, plural, one {# photo sans lieu} other {# photos sans lieu}}",
     "empty": "Aucune photo n’a encore de lieu",
     "emptyBody": "Les photos d’un téléphone apportent souvent le leur. Vous pouvez aussi l’ajouter en modifiant une photo."
   }

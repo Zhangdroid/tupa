@@ -64,7 +64,8 @@ export function Viewer({ id, look }: { id: string; look: Look }) {
   const go = useCallback(
     (step: number) => {
       const next = list[at + step];
-      if (!next) return;
+      // The step before may still be on its way when someone closes the photo.
+      if (!next || leaving.current) return;
       void navigate({
         to: '/$photoId',
         params: { photoId: next.id },
@@ -124,6 +125,17 @@ export function Viewer({ id, look }: { id: string; look: Look }) {
       <Bar
         photo={known}
         onClose={() => void close()}
+        onRestored={(id) => {
+          // The photo comes back into sight, wherever someone has gone in the meantime.
+          if (room.current)
+            void navigate({
+              to: '/$photoId',
+              params: { photoId: id },
+              search: look,
+              ...{ replace: true, resetScroll: false, viewTransition: false },
+            });
+          else requestAnimationFrame(() => reveal(id));
+        }}
         onRemoved={() => (at < list.length - 1 ? go(1) : at > 0 ? go(-1) : goHome())}
       />
       <div className="ph-stage" {...bind}>
@@ -237,10 +249,12 @@ function Bar({
   photo,
   onClose,
   onRemoved,
+  onRestored,
 }: {
   photo: Photo;
   onClose: () => void;
   onRemoved: () => void;
+  onRestored: (id: string) => void;
 }) {
   const t = useTranslations();
   const store = useRecords();
@@ -261,7 +275,9 @@ function Bar({
   const remove = async () => {
     onRemoved();
     const undo = await removePhoto(store, photo);
-    toast(t('common.deleted'), { onUndo: () => void undo().catch(failed) });
+    toast(t('common.deleted'), {
+      onUndo: () => void undo().then(() => onRestored(photo.id), failed),
+    });
   };
   return (
     <div className="ph-bar">
@@ -318,16 +334,11 @@ function Facts({ photo }: { photo: Photo }) {
       <p key={`${facts.join()}${trip?.title}`}>
         {facts.map((fact, at) => (
           <span key={at}>
-            {at > 0 && ' · '}
             {fact}
+            {(at < facts.length - 1 || trip) && <i> · </i>}
           </span>
         ))}
-        {trip && (
-          <span data-own>
-            <i> · </i>
-            {trip.title}
-          </span>
-        )}
+        {trip && <span>{trip.title}</span>}
       </p>
     </div>
   );

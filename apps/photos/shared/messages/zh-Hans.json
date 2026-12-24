@@ -17,8 +17,8 @@
     "title": "照片",
     "empty": "还没有照片",
     "emptyBody": "先挑几张放进来，它们会按旅行和月份自己排好。",
-    "place": "你在<b>{place}</b>，已经有 {count, plural, other {<b># 张照片</b>}}。",
-    "trip": "<b>{trip}</b>正在进行，已经有 {count, plural, other {<b># 张照片</b>}}。",
+    "place": "今天是在<b>{place}</b>的第 {day} 天，已经有 {count, plural, other {<b># 张照片</b>}}。",
+    "trip": "<b>{trip}</b>，今天是第 {day} 天，已经有 {count, plural, other {<b># 张照片</b>}}。",
     "count": "{year} 年以来，{count, plural, other {<b># 张照片</b>}}。",
     "years": "{years, plural, other {# 年前的今天}}",
     "week": "{years, plural, other {# 年前的这几天}}",
@@ -31,7 +31,7 @@
     "favorites": "收藏",
     "films": "视频",
     "places": "地点",
-    "chapters": "跳到",
+    "chapters": "月份和旅行",
     "search": "搜索",
     "clear": "清除",
     "new": "刚刚添加",
@@ -40,7 +40,9 @@
     "nothingBody": "试试地点、旅行、月份，或者说明里的一个词。",
     "noFavorites": "还没有收藏",
     "noFavoritesBody": "打开一张照片，按一下星星。",
-    "noFilms": "还没有视频"
+    "noFilms": "还没有视频",
+    "unplaced": "没有地点",
+    "allPlaced": "每张照片都有地点了"
   },
   "photo": {
     "photo": "照片",
@@ -70,7 +72,7 @@
   },
   "map": {
     "title": "地点",
-    "without": "{count, plural, other {# 张照片没有地点。编辑照片时可以补上。}}",
+    "without": "{count, plural, other {# 张照片没有地点}}",
     "empty": "还没有带地点的照片",
     "emptyBody": "手机拍的照片通常自带地点。编辑照片时也可以补上。"
   }

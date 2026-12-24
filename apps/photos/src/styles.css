@@ -28,10 +28,14 @@ a {
 }
 
 /* ---------- the first words ---------- */
+/* What is around the photo while it is open. Its glass would shine through the dark. */
+.ph-home[inert] :is(.ph-tools, .ta-brand, footer) {
+  visibility: hidden;
+}
 .ph-top {
   display: grid;
-  gap: 22px;
-  margin: 10px 0 26px;
+  gap: 18px;
+  margin: 10px 0 20px;
 }
 .ph-top > div {
   display: grid;
@@ -53,7 +57,7 @@ a {
   position: relative;
   display: flex;
   align-items: end;
-  min-height: 210px;
+  min-height: 180px;
   overflow: hidden;
   isolation: isolate;
   border-radius: var(--t-radius-card);
@@ -91,12 +95,12 @@ a {
 .ph-memory span::before {
   content: '';
   position: absolute;
-  inset: -90px 0 0;
+  inset: -64px 0 0;
   z-index: -1;
   background: linear-gradient(
     transparent,
-    color-mix(in srgb, var(--t-shade) 66%, transparent) 90px,
-    color-mix(in srgb, var(--t-shade) 78%, transparent)
+    color-mix(in srgb, var(--t-shade) 58%, transparent) 64px,
+    color-mix(in srgb, var(--t-shade) 74%, transparent)
   );
 }
 .ph-memory small {
@@ -104,7 +108,7 @@ a {
   font-weight: 600;
 }
 .ph-memory b {
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 740;
   line-height: 1.2;
   letter-spacing: -0.02em;
@@ -119,6 +123,9 @@ a {
   .ph-memory {
     min-height: clamp(230px, 40svh, 460px);
   }
+  .ph-memory span::before {
+    inset: -80px 0 0;
+  }
   .ph-memory b {
     font-size: 32px;
   }
@@ -127,9 +134,9 @@ a {
 /* ---------- the choice above the wall ---------- */
 .ph-tools {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
-  margin-bottom: 30px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  margin-bottom: 24px;
 }
 .ph-tools > .t-segmented {
   grid-column: 1 / -1;
@@ -137,20 +144,35 @@ a {
 .ph-tools > .t-segmented > button {
   padding: 0 14px;
 }
-.ph-tools > .t-search:last-child {
-  grid-column: 1 / -1;
+/* On a narrow screen the photos matter more than the words on these two. */
+.ph-tools > .t-button {
+  width: 50px;
+  padding: 0;
+}
+.ph-word {
+  display: none;
 }
 @media (min-width: 820px) {
   .ph-tools {
-    grid-template-columns: auto minmax(0, 340px) auto;
+    grid-template-columns: max-content minmax(0, 340px) auto auto;
     justify-content: start;
+    gap: 12px;
+    margin-bottom: 30px;
   }
-  .ph-tools > .t-segmented,
-  .ph-tools > .t-search:last-child {
+  .ph-tools > .t-segmented {
     grid-column: auto;
   }
   .ph-tools > .t-segmented > button {
     padding: 0 22px;
+  }
+}
+@media (min-width: 1200px) {
+  .ph-tools > .t-button {
+    width: auto;
+    padding: 0 24px;
+  }
+  .ph-word {
+    display: inline;
   }
 }
 
@@ -226,6 +248,9 @@ a {
   font-weight: 600;
   color: #fff; /* design: words on a photo are light in both schemes */
   background: color-mix(in srgb, var(--t-shade) 62%, transparent);
+}
+.ph-full path {
+  fill: currentColor;
 }
 .ph-marks .t-icon {
   width: 15px;
@@ -426,12 +451,12 @@ a {
 body:has(.ph-room):has(.t-dock)::after {
   content: none;
 }
-/* On a narrow screen the trip takes a line of its own, without the dot before it. */
+/* On a narrow screen the day has a line of its own, without the dot behind it. */
 @media (max-width: 819px) {
-  .ph-facts p span[data-own] {
+  .ph-facts p span:first-child {
     display: block;
   }
-  .ph-facts p span[data-own] i {
+  .ph-facts p span:first-child i {
     display: none;
   }
 }
@@ -449,8 +474,9 @@ body:has(.ph-room):has(.t-dock)::after {
   right: 16px;
 }
 @media (min-width: 820px) {
-  .ph-stage {
-    margin: 0 76px;
+  /* The arrows stand beside it. */
+  .ph-frame {
+    width: min(100cqw - 152px, 100cqh * var(--ratio));
   }
 }
 /* A finger swipes. */
@@ -520,9 +546,25 @@ body:has(.ph-room):has(.t-dock)::after {
   height: 100%;
   object-fit: cover;
 }
+.ph-map > header a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  font-size: 15px;
+  font-weight: 620;
+}
+.ph-map > header a .t-icon {
+  width: 16px;
+  height: 16px;
+}
+.ph-map .a-map-credit {
+  right: 100px;
+}
 /* On a narrow screen the corner belongs to the plus. */
 @media (max-width: 819px) {
   .ph-map .a-map-credit {
+    right: 12px;
     bottom: calc(92px + env(safe-area-inset-bottom));
   }
 }

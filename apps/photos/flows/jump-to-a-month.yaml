@@ -6,7 +6,7 @@ name: Get to an old photo without scrolling for minutes
     label: Open Photos with the examples
 - runFlow: parts/samples.yaml
 - tapOn:
-    text: Jump to
+    text: Months and trips
     label: Open the list of trips and months
 - tapOn:
     text: Around Iceland by van.*

@@ -17,8 +17,8 @@
     "title": "写真",
     "empty": "写真はまだありません",
     "emptyBody": "何枚か選んでください。旅行と月ごとに自動で並びます。",
-    "place": "<b>{place}</b>にいます。これまでに{count, plural, other {<b>#枚</b>}}。",
-    "trip": "<b>{trip}</b>の途中です。これまでに{count, plural, other {<b>#枚</b>}}。",
+    "place": "<b>{place}</b>で{day}日目。これまでに{count, plural, other {<b>#枚</b>}}。",
+    "trip": "<b>{trip}</b>の{day}日目。これまでに{count, plural, other {<b>#枚</b>}}。",
     "count": "{year}年から{count, plural, other {<b>#枚の写真</b>}}。",
     "years": "{years, plural, other {#年前の今日}}",
     "week": "{years, plural, other {#年前の今ごろ}}",
@@ -31,7 +31,7 @@
     "favorites": "お気に入り",
     "films": "動画",
     "places": "場所",
-    "chapters": "移動",
+    "chapters": "月と旅行",
     "search": "検索",
     "clear": "消去",
     "new": "追加したばかり",
@@ -40,7 +40,9 @@
     "nothingBody": "場所、旅行、月、または説明の中の言葉で試してください。",
     "noFavorites": "お気に入りはまだありません",
     "noFavoritesBody": "写真を開いて星を押してください。",
-    "noFilms": "動画はまだありません"
+    "noFilms": "動画はまだありません",
+    "unplaced": "場所なし",
+    "allPlaced": "すべての写真に場所があります"
   },
   "photo": {
     "photo": "写真",
@@ -70,7 +72,7 @@
   },
   "map": {
     "title": "場所",
-    "without": "{count, plural, other {#枚に場所がありません。編集するときに追加できます。}}",
+    "without": "{count, plural, other {場所のない写真が#枚}}",
     "empty": "場所のある写真はまだありません",
     "emptyBody": "スマートフォンの写真にはたいてい場所が入っています。編集するときにも追加できます。"
   }
