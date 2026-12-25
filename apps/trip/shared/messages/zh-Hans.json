@@ -399,6 +399,7 @@
     "left": "你已退出“{title}”",
     "waiting": "还没说自己是哪一位",
     "you": "你",
+    "tookOut": "已经打不开这个旅程",
     "notJoined": "还没加入"
   },
   "settle": {

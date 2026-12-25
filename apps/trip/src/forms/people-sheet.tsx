@@ -101,6 +101,8 @@ export function PeopleSheet({
             person={person}
             index={index}
             member={memberOf(person)}
+            // Without a connection nobody knows who is still in it.
+            isOut={access.isKnown && !!person.payload.member && !memberOf(person)}
             {...(trip.owner ? {} : { onAccess: change })}
           />
         ))}
@@ -170,6 +172,7 @@ function Person({
   person,
   index,
   member,
+  isOut,
   onAccess,
 }: {
   trip: TripView;
@@ -177,6 +180,8 @@ function Person({
   index: number;
   /** Their account, once they joined. */
   member: ZoneMember | undefined;
+  /** They joined once, and were taken out or left. */
+  isOut: boolean;
   onAccess?: ChangeAccess;
 }) {
   const t = useTranslations();
@@ -229,7 +234,7 @@ function Person({
               ? 'people.joined'
               : 'people.joinedView',
         )
-      : t('people.notJoined');
+      : t(isOut ? 'people.tookOut' : 'people.notJoined');
   const words = (
     <>
       <Face {...faceOf(person)} index={index} />

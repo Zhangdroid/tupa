@@ -399,6 +399,7 @@
     "left": "Vous avez quitté « {title} »",
     "waiting": "N’a pas encore dit qui c’est",
     "you": "Vous",
+    "tookOut": "Ne peut plus l’ouvrir",
     "notJoined": "Pas encore inscrit"
   },
   "settle": {
