@@ -13,7 +13,7 @@ const messages: AccountMessages = {
   choosePhoto: 'Choisir une photo',
   anotherPhoto: 'En choisir une autre',
   removePhoto: 'Maintenir pour retirer',
-  movePhoto: 'Votre photo. Faites-la glisser, ou utilisez les flèches du clavier.',
+  movePhoto: 'Faites glisser la photo, ou utilisez les flèches du clavier.',
   zoom: 'Taille',
   unreadablePhoto: 'Ce navigateur ne peut pas ouvrir ce fichier. Essayez un JPEG ou un PNG.',
   save: 'Enregistrer',

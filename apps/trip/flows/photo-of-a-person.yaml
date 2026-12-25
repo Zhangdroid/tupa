@@ -1,0 +1,75 @@
+appId: one.tupa.trip
+name: Give someone a photo, and cut out their face
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- addMedia:
+    files:
+      - ../../home/flows/media/Morning walk.jpg
+    label: Have a photo at hand
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: People|\d+ people
+    label: Open the people of the trip
+- tapOn:
+    text: Mia.*
+    label: Open someone
+- tapOn:
+    text: My photo
+    label: Choose a photo for them
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: Photo taken on .*
+          label: Take the newest one
+# All photos together have a name too, made of the names of each.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # The library of a slow simulator takes a while to open.
+      - extendedWaitUntil:
+          visible: Photo, ((?!Photo, ).)*
+          timeout: 90000
+      - tapOn:
+          text: Photo, ((?!Photo, ).)*
+          index: 0
+          label: Take the newest one
+- assertVisible:
+    text: Drag .*
+    label: The photo waits under a round window
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - tapOn:
+          text: Size
+          label: Make the face larger
+- runFlow:
+    when:
+      platform: Android
+    commands: &drag
+      - swipe:
+          start: 60%,30%
+          end: 40%,30%
+          duration: 600
+          label: Move the photo
+- runFlow:
+    when:
+      platform: iOS
+    commands: *drag
+- tapOn:
+    text: Save
+    label: Keep this part of it
+- assertNotVisible:
+    text: Drag .*
+    label: The people of the trip are back
+- assertVisible:
+    text: Mia.*
+    label: And the photo stands by the name

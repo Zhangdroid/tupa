@@ -214,7 +214,6 @@ export { photoAddress, PhotoCredit } from './credit';
 export {
   draftPhoto,
   isOwn,
-  prepareFace,
   preparePicture,
   useFile,
   useOwnPhoto,

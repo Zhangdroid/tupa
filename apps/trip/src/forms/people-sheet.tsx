@@ -1,4 +1,4 @@
-import { faces } from '@tupa/account/react';
+import { CropSheet, faces } from '@tupa/account/react';
 import {
   Button,
   HoldButton,
@@ -12,7 +12,7 @@ import {
 } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Face } from '@tupa/app-web/parts';
-import { prepareFace } from '@tupa/app-web/photo';
+import { preparePicture } from '@tupa/app-web/photo';
 import type { Payload } from '@tupa/schemas';
 import { useRecords } from '@tupa/app-web/records';
 import { type MemberRole, useMembers, type ZoneMember } from '@tupa/app-web/share';
@@ -189,6 +189,8 @@ function Person({
   const [name, setName] = useState(person.payload.name);
   const [open, setOpen] = useState(false);
   const files = useRef<HTMLInputElement>(null);
+  /** Chosen, but not cut out yet. */
+  const [photo, setPhoto] = useState<Blob>();
   const expenses = trip.purchases.filter(({ payload: { purchase } }) =>
     [purchase.payer, ...(purchase.payers ?? []), ...purchase.shares].some(
       (one) => (typeof one === 'object' ? one.participant : one) === person.id,
@@ -210,9 +212,11 @@ function Person({
       onUndo: () => void store.write(trip.zoneId, [{ kind: 'restore', id: person.id }]),
     });
   };
-  const look = async (write: { patch: Payload; unset?: string[]; file?: Blob }) => {
+  const save = (write: { patch: Payload; unset?: string[]; file?: Blob }) =>
+    store.write(trip.zoneId, [{ kind: 'update', id: person.id, ...write }]);
+  const look = async (write: { patch: Payload; unset?: string[] }) => {
     try {
-      await store.write(trip.zoneId, [{ kind: 'update', id: person.id, ...write }]);
+      await save(write);
     } catch {
       toast(t('common.saveFailed'));
     }
@@ -220,8 +224,8 @@ function Person({
   const { emoji, assetId } = person.payload;
   const takePhoto = async (file: File | undefined) => {
     if (!file) return;
-    const photo = await prepareFace(file).catch(() => toast(t('photo.unreadable')));
-    if (photo) await look({ patch: {}, file: photo, ...(emoji ? { unset: ['emoji'] } : {}) });
+    const picture = await preparePicture(file).catch(() => toast(t('photo.unreadable')));
+    if (picture) setPhoto(picture.file);
   };
   const mine = person.id === trip.me?.id;
   const standing = mine
@@ -302,6 +306,13 @@ function Person({
               void takePhoto(event.target.files?.[0]);
               event.target.value = '';
             }}
+          />
+          <CropSheet
+            title={person.payload.name}
+            photo={photo}
+            onSave={(file) => save({ patch: {}, file, ...(emoji ? { unset: ['emoji'] } : {}) })}
+            onAnother={() => files.current?.click()}
+            onClose={() => setPhoto(undefined)}
           />
         </div>
       )}

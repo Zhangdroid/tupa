@@ -26,16 +26,6 @@ const longest = 2400;
 /** Makes a picture fit to keep. Drawing it again also drops where and when it was taken. */
 export const preparePicture = async (file: Blob) => draw(await readPicture(file), longest);
 
-/** The middle of a picture as a square, for the face of someone. */
-export async function prepareFace(file: Blob) {
-  const picture = await readPicture(file);
-  const side = Math.min(picture.width, picture.height);
-  const [x, y] = [(picture.width - side) / 2, (picture.height - side) / 2];
-  const middle = await createImageBitmap(picture, x, y, side, side);
-  picture.close();
-  return (await draw(middle, 384)).file;
-}
-
 async function draw(picture: ImageBitmap, longest: number): Promise<{ file: Blob; cover: Cover }> {
   const scale = Math.min(1, longest / Math.max(picture.width, picture.height));
   const canvas = document.createElement('canvas');

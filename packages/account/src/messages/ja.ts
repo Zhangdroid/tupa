@@ -13,7 +13,7 @@ const messages: AccountMessages = {
   choosePhoto: '写真を選ぶ',
   anotherPhoto: '別の写真を選ぶ',
   removePhoto: '長押しで削除',
-  movePhoto: 'あなたの写真。ドラッグか矢印キーで位置を合わせます。',
+  movePhoto: '写真をドラッグするか、矢印キーで位置を合わせます。',
   zoom: 'サイズ',
   unreadablePhoto: 'このブラウザではこのファイルを開けません。JPEGかPNGをお試しください。',
   save: '保存',
