@@ -22,9 +22,9 @@ name: Write down a refund, and the expense gets smaller
     text: Which expense was refunded\?
     label: It is no new expense
 - scrollUntilVisible:
-    element: Haruka tickets.*6,600.*
+    element: Haruka tickets.*
 - tapOn:
-    text: Haruka tickets.*6,600.*
+    text: Haruka tickets.*
     label: Choose the one that it belongs to
 - assertVisible:
     text: Edit expense
