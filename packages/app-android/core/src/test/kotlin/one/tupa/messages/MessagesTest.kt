@@ -27,6 +27,7 @@ class MessagesTest {
     assertEquals("In 38 days", en("test.days", "days" to 38))
     assertEquals("Day 2 of 7", en("test.of", "day" to 2, "of" to 7))
     assertEquals("1 item", en("test.one", "n" to 1))
+    assertEquals("1,221 items", en("test.one", "n" to 1221))
     assertEquals("test.missing", en("test.missing"))
     assertEquals("1 项", zh("test.one", "n" to 1))
     assertEquals("0 heure", fr("test.one", "n" to 0))

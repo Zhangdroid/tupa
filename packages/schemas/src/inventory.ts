@@ -51,6 +51,8 @@ const cursor = z.strictObject({
   zoneId: uuid,
   /** Only in a list by size. */
   bytes: z.int().nonnegative().optional(),
+  /** Only in a list by name: whether its name has the words. */
+  named: z.boolean().optional(),
 });
 /** Newest first, over all zones of the owner. Every filter narrows the others. */
 export const inventoryQuery = z.strictObject({
@@ -82,8 +84,11 @@ export const inventoryQuery = z.strictObject({
     .optional(),
   /** When nothing has a word of `q`, look for the one that it was meant to be. */
   similar: z.literal(true).optional(),
-  /** `size` lists only what has a file, the largest first. */
-  by: z.enum(['time', 'size']).default('time'),
+  /**
+   * `size` lists only what has a file, the largest first. `name` puts what has the words of `q` in its
+   * name before what only mentions them.
+   */
+  by: z.enum(['time', 'size', 'name']).default('time'),
   after: cursor.optional(),
   limit: z.int().min(1).max(100).default(50),
 });

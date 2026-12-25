@@ -1,5 +1,7 @@
 package one.tupa.messages
 
+import java.text.NumberFormat
+import java.util.Locale
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -20,6 +22,7 @@ internal fun resource(path: String): String? =
  */
 class Messages(language: String, app: String? = null) {
   val language = if (language in languages) language else languages.first()
+  private val locale = Locale.forLanguageTag(this.language)
   private val texts = mutableMapOf<String, String>()
 
   init {
@@ -83,7 +86,10 @@ class Messages(language: String, app: String? = null) {
             val count = value.toString().toDoubleOrNull() ?: 0.0
             // Half an hour between two clocks is not a whole number.
             val written = if (count % 1 == 0.0) count.toLong().toString() else count.toString()
-            append(format(choose(parts[2], written), values, written))
+            // A large number is written the way the language does, such as 1,221.
+            val shown =
+              if (count % 1 == 0.0) NumberFormat.getIntegerInstance(locale).format(count) else written
+            append(format(choose(parts[2], written), values, shown))
           } else if (parts.size == 3 && parts[1] == "select") {
             val options = options(parts[2])
             append(format(options[value?.toString()] ?: options["other"] ?: "", values, number))

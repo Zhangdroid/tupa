@@ -89,6 +89,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Search for a kind and a month in plain words                        | search-in-plain-words      |
 | Come back from another app to the same search and thing             | search-in-plain-words      |
 | Find something in spite of a typing error                           | find-despite-a-slip        |
+| Find first what has the words in its name                           | name-before-mention        |
 | Find the largest files                                              | make-room                  |
 | Give a file another name, undo that                                 | make-room                  |
 | Find a plan inside a trip, go back with one step                    | find-inside-a-trip         |

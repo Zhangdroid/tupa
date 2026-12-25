@@ -786,7 +786,7 @@ const Shelf = ({
     return {
       view,
       ...(kind ? { types: kind.types } : {}),
-      ...(q ? { q, similar: true as const } : {}),
+      ...(q ? { q, similar: true as const, by: 'name' as const } : {}),
       ...(meaning ? { also: meaning.also } : {}),
       ...(isBySize ? { by: 'size' as const } : {}),
       ...(who === 'people' ? { shared: true as const } : {}),

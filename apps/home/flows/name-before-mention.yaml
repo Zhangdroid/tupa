@@ -1,0 +1,22 @@
+appId: one.tupa.home
+name: Find first what has the words in its name
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa
+- tapOn:
+    text: Your data.*
+    label: Look at everything you keep
+- tapOn:
+    text: Search
+    label: Search for Lisbon
+- inputText: lisbon
+- assertVisible:
+    text: Lisbon → Porto.*
+    label: The train from Lisbon stands on top, although the flight home is later
+- assertVisible:
+    text: Porto → London.*
+    label: What only mentions Lisbon comes after it
+- assertVisible:
+    text: Lisbon and Porto.*
+    label: The trip is with the names

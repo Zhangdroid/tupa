@@ -113,7 +113,7 @@ struct HomeScreen: View {
         // A number stays with what it counts.
         .replacing(#/(\d) /#) { $0.1 + "\u{a0}" } : words.list(names)
     let opens = t.pieces(
-      count < things ? "home.openTo" : "home.openToAll", ["names": who, "count": count])
+      count < things ? "home.openTo" : "home.openToAll", ["names": who, "count": words.count(count)])
     return total + [gap] + words.apart(opens)
   }
 

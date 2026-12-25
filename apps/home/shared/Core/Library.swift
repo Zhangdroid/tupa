@@ -117,7 +117,8 @@ extension Question {
     var query = Query(view: isWhole ? .things : .entries)
     query.types = kind?.types
     if !search.isEmpty {
-      (query.q, query.also, query.similar) = (String(search.prefix(256)), also, true)
+      (query.q, query.also) = (String(search.prefix(256)), also)
+      (query.similar, query.by) = (true, "name")
     }
     let zones = inside.map { [$0] } ?? overview.zones
     if who == .people { query.shared = true }
@@ -158,8 +159,8 @@ extension Question {
       query.after = after
       do { return try await server.records(query) } catch {
         // A server from before this looks for the words alone.
-        guard query.also != nil || query.similar != nil, !(error is CancellationError) else { throw error }
-        (query.also, query.similar) = (nil, nil)
+        guard query.also != nil || query.by != nil, !(error is CancellationError) else { throw error }
+        (query.also, query.similar, query.by) = (nil, nil, nil)
         return try await server.records(query)
       }
     }
