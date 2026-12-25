@@ -556,6 +556,15 @@ class TripTest {
   }
 
   @Test
+  fun guessesPlacesInEveryLanguage() {
+    val given = tupaJson.decodeFromString<List<List<String>>>(File("../../shared/Tests/guesses.json").readText())
+    for (line in given) {
+      val guess = PlaceGuess.of(line[0])
+      assertEquals(line.drop(1), listOf(guess?.timeZone, guess?.currency), line[0])
+    }
+  }
+
+  @Test
   fun guessesPlaces() {
     for ((text, guess) in
       listOf(

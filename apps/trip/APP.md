@@ -185,6 +185,13 @@ If the plan before ends later than one would have to leave, a time to leave woul
 - **Chosen:** C. Each place stands by itself before the trip is made, so a wrong guess is seen and removed. “Portland, Oregon” stays one.
 - **Ten times more:** ten places are ten names that can be removed or moved.
 
+### Know the money and the clock of a place without a connection
+
+- **Someone wants to** begin a trip to 東京, München or 마드리드 and not choose the time zone and the money.
+- **Ways:** (A) Ask the map service only. Nothing without a connection. (B) Names in English and Chinese. Everyone else got the money of their home. (C) One table with the names in every language of the app, for all three platforms.
+- **Chosen:** C. A name can hide in another: 马德里 (Madrid) ends with 德里 (Delhi), and was in India. So the longer name stands first in the table, and a test looks up every name.
+- **Ten times more:** more places are more lines in `shared/places.json`. What the table does not know keeps the time zone and the money of the phone, and both can be changed.
+
 ### Add something for another trip from the first screen
 
 - **Someone wants to** note a dinner in the trip after this one while they are still traveling.

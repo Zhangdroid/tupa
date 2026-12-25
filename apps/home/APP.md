@@ -150,7 +150,13 @@
 - **Someone wants to** know that a file arrived. The list is sorted by the day of a thing, so next week's trip stands above it, and a photo from last year is far below.
 - **Ways:** (A) Only say it in the message at the bottom. It is gone after a few seconds and shows nothing. (B) Sort the whole list by the day something was added. Then a trip and its photos fall apart. (C) Show up to five of them above the list, until the next files or the next visit.
 - **Chosen:** C. They do not stand in the list a second time. A text file shows its first words when it is opened.
-- **Later:** the iPhone app has only the message.
+- **On the iPhone:** the app can stay open for days, so they leave after an hour.
+
+### Find a trip where its days are
+
+- **Someone wants to** find last summer's trip near last summer's photos.
+- **Ways:** (A) By the day when the trip was made. All five trips of the example stood on one day. (B) By its first day.
+- **Chosen:** B, in the list, in a search for a month and for assistants that ask for a time. A trip without dates stays on the day when it was made.
 
 ### Change what an assistant may do
 
