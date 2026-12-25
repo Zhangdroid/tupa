@@ -5,6 +5,11 @@ name: Keep a ticket with a plan, also without a connection
     clearState: true
     label: Open Trip with the examples
 - runFlow: parts/samples.yaml
+# Android needs a moment before a new file stands among the newest.
+- addMedia:
+    files:
+      - ../../home/flows/media/Morning walk.jpg
+    label: Have a photo of the ticket at hand
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: Open the trip that is under way
@@ -15,10 +20,6 @@ name: Keep a ticket with a plan, also without a connection
 - tapOn:
     text: .*Ryōan-ji.*
     label: Open it
-- addMedia:
-    files:
-      - ../../home/flows/media/Morning walk.jpg
-    label: Have a photo of the ticket at hand
 - scrollUntilVisible:
     element: Add a ticket or photo
 - tapOn:

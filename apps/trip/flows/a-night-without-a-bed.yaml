@@ -54,6 +54,10 @@ name: See which nights have no place to stay
     element: 2 nights without a place to stay
     direction: UP
     label: The trip says that two nights are left
+# On the way up it is found while it still lies under the buttons at the top.
+- scrollUntilVisible:
+    element: .*still open
+    direction: UP
 - tapOn:
     text: Add a stay
     label: Fill the gap

@@ -404,8 +404,9 @@ private fun Bar(
     var top by remember { mutableFloatStateOf(0f) }
     // Between the button on the left and those on the right, however many people there are.
     val between = with(LocalDensity.current) { room - buttons - (76 + 16 + 10).dp.toPx() }.coerceAtLeast(0f)
-    // A name that would get too small to read there is cut instead.
-    if (between < wide * 0.5f)
+    // A name that would get too small to read there takes two lines instead. On the smallest
+    // phones not even one word fits, so the photo has to say it.
+    if (between < wide * 0.5f && between >= with(LocalDensity.current) { 60.dp.toPx() })
       Box(
         Modifier.padding(start = 76.dp)
           .width(with(LocalDensity.current) { between.toDp() })
@@ -416,8 +417,8 @@ private fun Bar(
       ) {
         Text(
           trip.title,
-          style = tupaText(16, 700, tight = true),
-          maxLines = 1,
+          style = tupaText(15, 700, tight = true),
+          maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
       }

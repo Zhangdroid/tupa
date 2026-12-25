@@ -237,7 +237,9 @@ fun Face(look: PersonLook, index: Int, size: Dp = 32.dp) {
 /** Who comes along. More than four people become three and a number. */
 @Composable
 fun Faces(people: List<PersonLook>, label: String, modifier: Modifier = Modifier, size: Dp = 32.dp) {
-  val shown = if (people.size > 4) people.take(3) else people
+  // Large ones stand in a bar, where the name of the page needs room too.
+  val most = if (size > 32.dp) 3 else 4
+  val shown = if (people.size > most) people.take(most - 1) else people
   Row(
     modifier.clearAndSetSemantics { contentDescription = label },
     Arrangement.spacedBy(size * -0.25f),
