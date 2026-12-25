@@ -66,7 +66,7 @@ data class TripDraft(
     copy(offered = emptyList(), guessed = null) == other.copy(offered = emptyList(), guessed = null)
 
   val all: List<TripDestination>
-    get() = places + listOfNotNull(query.trim().takeIf { it.isNotEmpty() }?.let { TripDestination(it) })
+    get() = places + placesIn(query).map { TripDestination(it) }
 
   private val first
     get() = all.firstOrNull()
@@ -126,8 +126,8 @@ data class TripDraft(
 
   fun adding(place: TripDestination) = copy(places = places + place, query = "", guessed = null)
 
-  /** Takes the text in the field for a place as it stands. */
-  fun settlePlace() = if (query.isBlank()) this else adding(TripDestination(query.trim()))
+  /** Takes the text in the field for a place, or for several, as it stands. */
+  fun settlePlace() = if (query.isBlank()) this else copy(places = all, query = "", guessed = null)
 
   fun without(place: TripDestination) = copy(places = places - place, guessed = null)
 

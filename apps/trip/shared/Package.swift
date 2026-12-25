@@ -26,5 +26,5 @@ let package = Package(
         [.copy("samples.\($0).json"), .copy("sights.\($0).json")]
       }),
     .testTarget(
-      name: "TripCoreTests", dependencies: ["TripCore"], path: "Tests", exclude: ["earlier.json", "sentences.json", "understand.json"]),
+      name: "TripCoreTests", dependencies: ["TripCore"], path: "Tests", exclude: ["earlier.json", "places.json", "sentences.json", "understand.json"]),
   ])

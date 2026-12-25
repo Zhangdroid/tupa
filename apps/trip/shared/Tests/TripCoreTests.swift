@@ -635,3 +635,11 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(plan().ideas.map(\.name) == ["Tower"] && plan().days[0].stops.isEmpty)
   }
 }
+
+/// `places.json` holds a line, its language and the places in it.
+@Test func takesSeveralPlacesApart() throws {
+  let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "places.json")
+  for line in try JSONDecoder().decode([[String]].self, from: Data(contentsOf: file)) {
+    #expect(placesIn(line[0], locale: Locale(identifier: line[1])) == Array(line.dropFirst(2)))
+  }
+}

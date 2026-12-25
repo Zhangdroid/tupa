@@ -43,6 +43,35 @@ public struct PlaceGuess: Hashable, Sendable {
   }
 }
 
+/// "京都、奈良、大阪" and "Kyoto, Nara, Osaka" are three places, as the example in the field says.
+/// "Kyoto, Japan" and "Portland, Oregon" are one, so commas divide only a longer list that does not
+/// end with a country.
+public func placesIn(_ text: String, locale: Locale) -> [String] {
+  func split(by marks: String) -> [String] {
+    var names: [String] = []
+    for part in text.split(whereSeparator: { marks.contains($0) }) {
+      let name = part.trimmingCharacters(in: .whitespacesAndNewlines)
+      if !name.isEmpty, !names.contains(name) { names.append(name) }
+    }
+    return names
+  }
+  let parts = split(by: "、，,;；")
+  let last = parts.last ?? ""
+  let isShort = last.count < 4 && last.allSatisfy { $0.isLetter && $0.isLowercase != $0.isUppercase }
+  let isWhole = isShort || isCountry(last, locale: locale)
+  let enough = text.contains { "，;；".contains($0) } ? 2 : 3
+  return isWhole || parts.count < enough ? split(by: "、") : parts
+}
+
+private func isCountry(_ name: String, locale: Locale) -> Bool {
+  let wanted = name.lowercased()
+  return Locale.Region.isoRegions.contains { region in
+    [locale, Locale(identifier: "en")].contains {
+      $0.localizedString(forRegionCode: region.identifier)?.lowercased() == wanted
+    }
+  }
+}
+
 func decodeResource<Value: Decodable>(_ name: String) -> Value {
   let file = Bundle.module.url(forResource: name, withExtension: "json")!
   // The files are part of the app, so a failure is a mistake in the build.

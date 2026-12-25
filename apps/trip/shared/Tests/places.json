@@ -1,0 +1,13 @@
+[
+  ["Kyoto, Nara, Osaka", "en-US", "Kyoto", "Nara", "Osaka"],
+  ["京都、奈良、大阪", "ja-JP", "京都", "奈良", "大阪"],
+  ["成都、重庆", "zh-CN", "成都", "重庆"],
+  ["成都，重庆", "zh-CN", "成都", "重庆"],
+  ["京都，日本", "zh-CN", "京都，日本"],
+  ["Kyoto, Japan", "en-US", "Kyoto, Japan"],
+  ["Portland, Oregon", "en-US", "Portland, Oregon"],
+  ["Portland, Oregon, USA", "en-US", "Portland, Oregon, USA"],
+  ["Lyon, Rhône, Frankreich", "de-DE", "Lyon, Rhône, Frankreich"],
+  ["Lisbon", "en-US", "Lisbon"],
+  [" ", "en-US"]
+]

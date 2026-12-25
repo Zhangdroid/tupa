@@ -1,4 +1,4 @@
-import { connectionsOf, useAccount, useRegion } from '@tupa/account/react';
+import { connectionsOf, CopyOfAll, useAccount, useRegion } from '@tupa/account/react';
 import { AsyncButton, Button, Ground, Icon, type IconName, Sheet, Slider } from '@tupa/controls';
 import { Heap } from '@tupa/scenes/heap';
 import { numberFormat } from '@tupa/schemas/formats';
@@ -303,6 +303,7 @@ const Numbers = ({ status }: { status: ServerStatus }) => {
           </div>
         )}
       </dl>
+      <CopyOfAll />
     </section>
   );
 };

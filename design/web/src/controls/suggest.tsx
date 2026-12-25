@@ -271,6 +271,7 @@ export const SuggestListField = ({
     null,
   );
   const boxHeight = useRef(0);
+  const growth = useRef<Animation>(null);
   const tokens = () => [...(list.current?.querySelectorAll<HTMLElement>('.t-token') ?? [])];
   const follow = () => {
     const held = drag.current;
@@ -303,10 +304,17 @@ export const SuggestListField = ({
   }, [values]);
   useBrowserLayoutEffect(() => {
     // Another row makes the field taller, and what lies below it glides along.
-    if (box.current!.getAnimations().length) return;
+    const running = growth.current?.playState === 'running' ? growth.current : null;
+    const from = running ? box.current!.offsetHeight : boxHeight.current;
+    const at = running?.currentTime ?? null;
+    // Only without its own motion does the field tell how high it wants to be.
+    running?.cancel();
     const height = box.current!.offsetHeight;
-    if (!calm() && boxHeight.current && boxHeight.current !== height) {
-      box.current!.animate([{ height: `${boxHeight.current}px` }, { height: `${height}px` }], {
+    if (running && height === boxHeight.current) {
+      running.play();
+      running.currentTime = at;
+    } else if (!calm() && from && from !== height) {
+      growth.current = box.current!.animate([{ height: `${from}px` }, { height: `${height}px` }], {
         duration: 300,
         easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
       });

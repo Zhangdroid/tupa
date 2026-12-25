@@ -137,7 +137,7 @@ struct TripForm: View {
 
   private var typed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
   /// Text that is still in the field counts, because people expect the main button to include it.
-  private var all: [TripDestination] { places + (typed.isEmpty ? [] : [.init(name: typed)]) }
+  private var all: [TripDestination] { places + placesIn(query, locale: locale).map { .init(name: $0) } }
   private var first: TripDestination? { all.first }
   private var guess: PlaceGuess? { first.flatMap { PlaceGuess($0.name) } }
   private var scene: SceneChoice { chosenScene ?? guess?.scene ?? .arch }
@@ -244,7 +244,10 @@ struct TripForm: View {
       ChoiceSheet(question: $0).preferredColorScheme(router.open == nil ? nil : .dark)
     }
     .modifier(SaysUnsaved(left: left))
-    .onChange(of: query) { search.look(for: query) }
+    .onChange(of: query) {
+      // Several places in one line are not the name of one.
+      search.look(for: placesIn(query, locale: locale).count > 1 ? "" : query)
+    }
     .task(id: places.first) { await findPhotos() }
     .task(id: title) { await guessPlace() }
   }
@@ -481,7 +484,7 @@ struct TripForm: View {
           .accessibilityLabel(t("form.destination"))
           .focused($focus, equals: .place).submitLabel(.done).autocorrectionDisabled()
           .onSubmit {
-            if !typed.isEmpty { places.append(.init(name: typed)) }
+            places = all
             query = ""
           }
         }

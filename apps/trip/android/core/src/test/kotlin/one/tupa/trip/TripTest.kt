@@ -1,11 +1,13 @@
 package one.tupa.trip
 
+import java.io.File
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -18,6 +20,7 @@ import one.tupa.messages.Messages
 import one.tupa.records.JoinedZone
 import one.tupa.records.RecordStore
 import one.tupa.records.Write
+import one.tupa.records.tupaJson
 import one.tupa.time.ComputerPatterns
 import one.tupa.time.Days
 import one.tupa.time.clock
@@ -543,6 +546,13 @@ class TripTest {
     assertEquals(listOf("Tea house"), more.ideas.map { it.stop.title })
     assertEquals(listOf("Try a public bath"), more.lostIdeas.map { it.name })
     assertEquals(3 to listOf(2), more.placed.size to more.ways().map { it.size })
+  }
+
+  @Test
+  fun takesSeveralPlacesApart() {
+    val given = tupaJson.decodeFromString<List<List<String>>>(File("../../shared/Tests/places.json").readText())
+    for (line in given)
+      assertEquals(line.drop(2), placesIn(line[0], Locale.forLanguageTag(line[1])), line[0])
   }
 
   @Test

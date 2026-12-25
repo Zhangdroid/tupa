@@ -1,0 +1,43 @@
+# Every place in one line, the way the example in the field shows it.
+appId: one.tupa.trip
+name: Name every city of a trip in one line
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: New trip
+    label: Choose a new trip
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - tapOn:
+          text: Where to
+          label: Name the places
+- runFlow:
+    when:
+      true: ${maestro.platform != 'web'}
+    commands:
+      # The field has no name of its own on a phone yet, only its example.
+      - tapOn:
+          text: Kyoto, Nara, Osaka
+          label: Name the places
+- inputText: Lisbon, Porto, Madrid
+- pressKey: Enter
+- assertVisible:
+    text: Remove Porto
+    label: Each of them stands by itself
+- tapOn:
+    text: Remove Madrid
+    label: Leave one out again
+- tapOn:
+    text: Create trip|Save
+    label: Create the trip
+- assertVisible:
+    text: Lisbon.*Porto.*
+    label: The trip goes to both

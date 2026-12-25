@@ -16,7 +16,8 @@ name: Add something to the trip that its day belongs to
     text: Add to “Lisbon and Porto” instead
     label: Its day belongs to the other trip. Go there
 - assertVisible:
-    text: Add to “Lisbon and Porto”
+    # A phone shows only the name of the trip above the form.
+    text: (Add to “)?Lisbon and Porto”?
     label: The same words are in a form of that trip
 - tapOn:
     text: Add

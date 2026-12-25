@@ -72,6 +72,7 @@
 - **Ways:** (A) Stop when the server cannot give one file. Nothing is ever missing unnoticed, but one broken file keeps thousands of good ones back. (B) Leave that file out, name it in `missing.json` and say how many there are.
 - **Chosen:** B. A lost connection still stops it, because then trying again helps.
 - **Ten times more:** the list of missing files grows, the message stays one line.
+- **Where:** in the settings, and on the page about the server, where people ask if their things are safe.
 
 ### Touch the picture
 
