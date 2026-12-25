@@ -418,7 +418,8 @@ extension TripPlan {
   /// How long people usually stay in a hotel that they add on this day: until the next one, or until
   /// they go home. Whoever travels through several places stays one night until they say more.
   public func usualNights(from day: Day) -> Int {
-    guard let last = details.endDay, destinations.count < 2, nights(on: day).isEmpty else { return 1 }
+    guard let last = trip.details.endDay, trip.destinations.count < 2, nights(on: day).isEmpty
+    else { return 1 }
     let stays = days.flatMap(\.stops).filter { $0.kind == .stay }.map(\.day)
     if stays.contains(day) { return 1 }
     return max(1, day.days(until: (stays.filter { $0 > day } + [last]).min()!))
@@ -428,7 +429,7 @@ extension TripPlan {
   /// whoever wrote down none may sleep at home or with friends.
   public var openNights: [Day] {
     let stops = days.flatMap(\.stops)
-    guard let start = details.startDay, let end = details.endDay,
+    guard let start = trip.details.startDay, let end = trip.details.endDay,
       stops.contains(where: { $0.kind == .stay })
     else { return [] }
     let nights = stops.filter { [.stay, .flight, .train, .transport].contains($0.kind) }
