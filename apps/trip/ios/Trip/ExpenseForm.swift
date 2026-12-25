@@ -208,6 +208,7 @@ struct ExpenseFields: View {
       prompt: Text(verbatim: rest.map { amountText($0, currency) } ?? "0")
         .foregroundStyle(.muted)
     )
+    .accessibilityLabel(t("form.shareOf", ["name": person.name]))
     .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
     .frame(minWidth: 64, maxWidth: 110).cursorAtTheEnd()
   }

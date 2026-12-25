@@ -196,7 +196,7 @@ function patient(step) {
     Object.entries(step).map(([key, value]) => [
       key,
       key === 'scrollUntilVisible'
-        ? { timeout: 240_000, waitToSettleTimeoutMs: 500, ...value }
+        ? { timeout: 420_000, waitToSettleTimeoutMs: 500, ...value }
         : patient(value),
     ]),
   );

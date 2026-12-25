@@ -1119,6 +1119,15 @@ html:not(.t-gl) .t-droplet {
   color: var(--t-danger);
   white-space: nowrap;
 }
+.t-field .t-field-message[data-opens] {
+  transition:
+    height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.t-field:not([data-invalid]) .t-field-message[data-opens] {
+  height: 0;
+  padding-block: 0;
+}
 .t-field .t-field-message > span {
   display: block;
   opacity: 0;

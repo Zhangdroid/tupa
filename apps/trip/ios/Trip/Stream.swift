@@ -747,7 +747,14 @@ struct StopMoves: View {
     if plan.days.count > 1 {
       Menu {
         ForEach(plan.days.filter { $0.day != stop.day }) { item in
-          Button(formats.longDay(item.day)) { choose(.day(item.day)) }
+          let count = item.stops.count
+          Button {
+            choose(.day(item.day))
+          } label: {
+            Text(formats.longDay(item.day))
+            // A menu shows it smaller, under the day.
+            Text(t(count == 0 ? "ideas.openDay" : "ideas.others", ["count": count]))
+          }
         }
       } label: {
         MenuLabel(t("stop.move"), .calendar, scheme)

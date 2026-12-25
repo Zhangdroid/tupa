@@ -26,6 +26,7 @@ export const FieldFrame = ({
   label,
   example,
   error,
+  opens = false,
   multiline = false,
   messageId,
   boxRef,
@@ -33,6 +34,8 @@ export const FieldFrame = ({
   after,
   children,
 }: FieldParts & {
+  /** Makes room for the message only while there is one, for a field that is seldom wrong. */
+  opens?: boolean;
   multiline?: boolean;
   icon?: IconName | undefined;
   /** Stands at the end of the field, such as a hint or a button. */
@@ -66,8 +69,13 @@ export const FieldFrame = ({
         <span className="t-field-focus" />
         {after}
       </span>
-      {error !== undefined && (
-        <span id={messageId} className="t-field-message" role="alert">
+      {(opens || error !== undefined) && (
+        <span
+          id={messageId}
+          className="t-field-message"
+          data-opens={opens ? '' : undefined}
+          role="alert"
+        >
           <span>{message}</span>
         </span>
       )}

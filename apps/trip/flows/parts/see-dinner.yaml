@@ -4,6 +4,16 @@ appId: one.tupa.trip
 ---
 - scrollUntilVisible:
     element: .*Dinner in Pontocho.*|\d+ done
+# The folded line may be the first to come into view, down where the days of the iPhone take the tap.
+- runFlow:
+    when:
+      platform: iOS
+      visible: \d+ done
+    commands:
+      - swipe:
+          start: 50%,60%
+          end: 50%,40%
+          duration: 1000
 - repeat:
     while:
       notVisible: .*Dinner in Pontocho.*

@@ -222,6 +222,7 @@ export const TimeField = ({
     <div>
       <FieldFrame
         {...{ label, error, messageId }}
+        opens={problem === undefined && unreadable !== undefined}
         boxRef={box}
         after={
           length > 0 && (
