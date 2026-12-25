@@ -52,6 +52,60 @@ export function whereabouts(trip: TripView, now: Date): TripDestination | undefi
   return destinations.reduce((a, b) => (away(b) < away(a) ? b : a));
 }
 
+/** On the way, so its position says where it begins and not where the day goes on. */
+const travels = ({ record }: Stop) =>
+  ['flight', 'train', 'transport'].includes(kindOf(record.payload.itineraryV1.kind));
+
+/**
+ * The cities of one day of a trip through several, in the order of its plans, so an excursion shows
+ * as well. The last one is where the day ends: at its last plan after a journey, or where the night
+ * is. A day without either stays where the one before it was. Empty when that cannot be told,
+ * because a wrong city is worse than none.
+ */
+export function citiesOf(
+  { destinations, days }: Pick<TripView, 'destinations' | 'days'>,
+  day: string,
+): TripDestination[] {
+  if (destinations.length < 2) return [];
+  const cityOf = (stop: Stop) => {
+    const { latitude, longitude } = stop.record.payload.itineraryV1;
+    if (travels(stop) || latitude === undefined) return [];
+    const [closest] = destinations
+      .filter((place) => place.latitude !== undefined)
+      .map((place) => ({
+        place,
+        away: Math.hypot(place.latitude! - latitude, place.longitude! - longitude!),
+      }))
+      .toSorted((a, b) => a.away - b.away);
+    // About 150 kilometers. Whatever lies further away is no part of any of them.
+    return closest && closest.away < 1.5 ? [closest.place] : [];
+  };
+  const all = days.flatMap(({ stops }) => stops);
+  let last: TripDestination | undefined;
+  for (const { day: one, stops } of days) {
+    if (one > day) break;
+    const moved = stops.findLastIndex(travels);
+    const beds = all.filter(
+      (stop) =>
+        kindOf(stop.record.payload.itineraryV1.kind) === 'stay' &&
+        stop.day <= one &&
+        (stop.endDay ?? stop.day) > one,
+    );
+    const here =
+      stops
+        .slice(moved + 1)
+        .flatMap(cityOf)
+        .at(-1) ?? beds.flatMap(cityOf).at(-1);
+    if (one === day) {
+      const seen = stops.flatMap(cityOf);
+      const end = here ?? seen.at(-1) ?? last;
+      return end ? [...new Set(seen.filter((city) => city !== end)), end] : [];
+    }
+    last = here ?? (moved < 0 ? last : undefined);
+  }
+  return [];
+}
+
 /**
  * What a friend would say about this trip right now, in at most three sentences. Every one of them
  * is true at this moment. A fact that is not known, such as the weather, is left out.

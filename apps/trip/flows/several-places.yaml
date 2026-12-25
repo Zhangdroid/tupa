@@ -52,9 +52,9 @@ name: Name every city of a trip in one line
       - assertVisible:
           text: Not sure yet
           label: One touch opens the calendar
-      - pressKey:
-          text: Escape
-          label: Close it
+      - tapOn:
+          text: Where to
+          label: Close it by going on somewhere else
 - tapOn:
     text: Create trip|Save
     label: Create the trip

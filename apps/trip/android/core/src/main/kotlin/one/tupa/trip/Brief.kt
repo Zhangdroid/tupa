@@ -62,6 +62,49 @@ fun TripPlan.whereabouts(now: Instant = Instant.now()): TripDestination? {
   }
 }
 
+/** On the way, so its position says where it begins and not where the day goes on. */
+private fun Stop.travels() = kind in setOf(StopKind.Flight, StopKind.Train, StopKind.Transport)
+
+/**
+ * The cities of one day of a trip through several, in the order of its plans, so an excursion shows
+ * as well. The last one is where the day ends: at its last plan after a journey, or where the night
+ * is. A day without either stays where the one before it was. Empty when that cannot be told,
+ * because a wrong city is worse than none. It follows `src/core/brief.ts`.
+ */
+fun TripPlan.citiesOn(day: LocalDate): List<TripDestination> {
+  val places = trip.destinations
+  if (places.size < 2) return emptyList()
+  fun city(stop: Stop): TripDestination? {
+    val latitude = stop.details.latitude ?: return null
+    val longitude = stop.details.longitude ?: return null
+    if (stop.travels()) return null
+    fun away(one: TripDestination) =
+      if (one.latitude == null || one.longitude == null) Double.MAX_VALUE
+      else hypot(one.latitude - latitude, one.longitude - longitude)
+    // About 150 kilometers. Whatever lies further away is no part of any of them.
+    return places.minBy(::away).takeIf { away(it) < 1.5 }
+  }
+  var last: TripDestination? = null
+  for (date in days) {
+    if (date.day > day) break
+    val moved = date.stops.indexOfLast { it.travels() }
+    val beds =
+      stops.filter {
+        it.kind == StopKind.Stay && it.day <= date.day && (it.endDay ?: it.day) > date.day
+      }
+    val here =
+      date.stops.drop(moved + 1).mapNotNull(::city).lastOrNull()
+        ?: beds.mapNotNull(::city).lastOrNull()
+    if (date.day == day) {
+      val seen = date.stops.mapNotNull(::city)
+      val end = here ?: seen.lastOrNull() ?: last ?: return emptyList()
+      return seen.filter { it != end }.distinct() + end
+    }
+    last = here ?: last.takeIf { moved < 0 }
+  }
+  return emptyList()
+}
+
 /**
  * What a friend would say about this trip right now, in at most three sentences. Every one of them
  * is true at this moment. A fact that is not known, such as the weather, is left out. It follows

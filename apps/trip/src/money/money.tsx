@@ -176,6 +176,15 @@ export function Money({
         <strong className="t-num" style={{ '--letters': total.length } as CSSProperties}>
           {total}
         </strong>
+        {others.length > 0 && (
+          <p className="your-share">
+            {t('otherCurrency', {
+              amounts: others
+                .map(([code, total]) => formats.money(total.spendingMinor, code))
+                .join(' + '),
+            })}
+          </p>
+        )}
         {share !== undefined && (
           <p className="your-share">
             {t('yourShare', { amount: formats.money(share, main.currency) })}
@@ -215,15 +224,6 @@ export function Money({
           </p>
         )}
         {converted && <p>{t('converted')}</p>}
-        {others.length > 0 && (
-          <p>
-            {t('otherCurrency', {
-              amounts: others
-                .map(([code, total]) => formats.money(total.spendingMinor, code))
-                .join('　'),
-            })}
-          </p>
-        )}
       </Card>
 
       {(shared || others.length > 0 || settleCurrency) && (
@@ -231,13 +231,14 @@ export function Money({
           {shared && (
             <h2 className="t-heading">
               {mine.length
-                ? mine.map(([code, minor]) => (
-                    <span key={code}>
-                      {all(minor > 0 ? 'trip.owedToYou' : 'trip.youOwe', {
-                        amount: formats.money(Math.abs(minor), code),
-                      })}
-                    </span>
-                  ))
+                ? // One line for what comes in and one for what goes out, in any number of currencies.
+                  (['owedToYou', 'youOwe'] as const).map((way) => {
+                    const sums = mine.filter(([, minor]) => minor > 0 === (way === 'owedToYou'));
+                    const amount = sums
+                      .map(([code, minor]) => formats.money(Math.abs(minor), code))
+                      .join(' + ');
+                    return amount && <span key={way}>{all(`trip.${way}`, { amount })}</span>;
+                  })
                 : t(owed.length ? 'owing' : 'settled')}
             </h2>
           )}
@@ -269,7 +270,7 @@ export function Money({
             <span>
               {settleCurrency
                 ? t('settleIn', { currency: settleCurrency })
-                : t(others.length ? 'settleOwn' : 'converter')}
+                : t(others.length ? 'settleOne' : 'converter')}
             </span>
             <Icon name="right" />
           </button>

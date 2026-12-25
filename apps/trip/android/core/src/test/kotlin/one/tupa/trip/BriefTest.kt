@@ -62,6 +62,41 @@ class BriefTest {
   }
 
   @Test
+  fun knowsInWhichCityEachDayIsSpent() {
+    val now = Instant.parse("2027-04-01T00:00:00Z")
+    fun cities() =
+      TripPlan.of(id, store.content.value.records, now)!!.let { plan ->
+        plan.days.take(3).map { plan.citiesOn(it.day).joinToString { city -> city.name } }
+      }
+    val trip = Trip.all(store.content.value.records).single()
+    fun add(title: String, kind: StopKind, day: Int, hour: Int, spot: Pair<Double, Double>, until: Int? = null) =
+      store.saveStop(
+        trip,
+        StopInput(
+          title,
+          kind,
+          LocalDate.of(2027, 4, day),
+          LocalTime.of(hour, 0),
+          endDay = until?.let { LocalDate.of(2027, 4, it) },
+          endTime = until?.let { LocalTime.of(11, 0) },
+          details = StopDetails(latitude = spot.first, longitude = spot.second),
+        ),
+      )
+    assertEquals(listOf("", "", ""), cities())
+    add("Temple", StopKind.Activity, 5, 8, 35.01 to 135.7)
+    assertEquals(listOf("Kyoto", "Kyoto", "Kyoto"), cities())
+    // Nobody said where the train goes, so the day after it has no city.
+    add("Train", StopKind.Train, 6, 12, 34.98 to 135.76)
+    assertEquals(listOf("Kyoto", "Kyoto", ""), cities())
+    add("Hotel", StopKind.Stay, 6, 16, 35.71 to 139.8, until = 8)
+    assertEquals(listOf("Kyoto", "Tokyo", "Tokyo"), cities())
+    // A day trip shows both, and ends where the night is.
+    add("Garden", StopKind.Activity, 7, 9, 35.02 to 135.76)
+    add("Dinner", StopKind.Meal, 7, 20, 35.7 to 139.7)
+    assertEquals("Kyoto, Tokyo", cities()[2])
+  }
+
+  @Test
   fun greetsFromTheLastPlaceAndNamesTheNext() {
     assertEquals(listOf("hello.plain", "timeNow"), say("2027-04-06T00:00:00Z").keys())
     val trip = Trip.all(store.content.value.records).single()

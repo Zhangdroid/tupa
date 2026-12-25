@@ -170,7 +170,7 @@
     "settledNow": "Marqué comme payé",
     "otherCurrency": "Plus {amounts}",
     "settleIn": "Comptes en {currency}",
-    "settleOwn": "Chaque devise à part",
+    "settleOne": "Tout régler en une devise",
     "needRate": "Il manque le taux pour {currencies} : les montants restent dans leur devise.",
     "converted": "Converti au taux de chaque jour",
     "yourShare": "Votre part {amount}",

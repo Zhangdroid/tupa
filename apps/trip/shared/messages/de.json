@@ -170,7 +170,7 @@
     "settledNow": "Als bezahlt markiert",
     "otherCurrency": "Dazu {amounts}",
     "settleIn": "Abrechnung in {currency}",
-    "settleOwn": "Jede Währung für sich",
+    "settleOne": "In einer Währung abrechnen",
     "needRate": "Der Kurs für {currencies} fehlt, darum bleiben die Beträge in ihrer Währung.",
     "converted": "Umgerechnet zum Kurs des jeweiligen Tages",
     "yourShare": "Dein Anteil {amount}",

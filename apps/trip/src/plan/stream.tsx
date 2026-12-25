@@ -4,6 +4,7 @@ import { DaySky, Degrees, degreesText, Living, skyOf } from '@tupa/app-web/momen
 import { Empty } from '@tupa/app-web/parts';
 import { Fragment, type ReactNode, useEffect } from 'react';
 import { useFormats } from '../app/format';
+import { citiesOf } from '../core/brief';
 import type { Stop, TripView } from '../core/model';
 import { today } from '../core/time';
 import { useForms } from '../forms/sheets';
@@ -78,6 +79,9 @@ function Day({ trip, day, stops }: { trip: TripView; day: string; stops: Stop[] 
   const { startDay, endDay } = trip.details;
   const outside = !startDay || day < startDay || day > (endDay ?? startDay);
   const position = trip.days.findIndex((item) => item.day === day) + 1;
+  const cities = citiesOf(trip, day)
+    .map(({ name }) => name)
+    .join(formats.comma);
   // Where the night is spent, unless the plans of this day say so themselves.
   const nights = trip.days
     .flatMap((item) => item.stops)
@@ -94,7 +98,14 @@ function Day({ trip, day, stops }: { trip: TripView; day: string; stops: Stop[] 
           {formats.relativeDay(day, trip.timeZone) ?? formats.weekdayLong(day)}
         </b>
         <small>
-          {[formats.month(day), outside ? t('outside') : t('day', { day: position })].join(' · ')}
+          {[
+            // Where the city changes, it is worth more than the month, which rarely does.
+            (!cities || position === 1 || day.endsWith('-01')) && formats.month(day),
+            outside ? t('outside') : t('day', { day: position }),
+            cities,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </small>
       </span>
       {weather && (

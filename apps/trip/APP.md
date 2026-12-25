@@ -212,6 +212,19 @@ If the plan before ends later than one would have to leave, a time to leave woul
 - **Chosen:** C. The words for a refund are known in eight languages. The sheet then asks which expense it was, the one that the words name first, and its form opens with the smaller sum. When all of it came back, the expense goes, with Undo. A settled expense is not offered, because it can no longer change.
 - **Ten times more:** five expenses are offered, the likely ones first.
 
+### One ticket paid in dollars
+
+- **Someone wants to** know what the trip costs and who owes what, after one payment in another currency.
+- **Ways:** (A) A line of its own for each currency everywhere. True, but five lines for three people. (B) Change everything into one currency at once. Short, but the rate is a guess that nobody agreed to. (C) Keep the currencies, in one line for each direction, and offer the one currency.
+- **Chosen:** C. The other currencies stand right below the total, “You get back” names all sums in one line, and the button says what it does: settle in one currency.
+
+### Which city a day is in
+
+- **Someone wants to** see at a glance when they are in Kyoto, in Nara and in Osaka, and pack for the weather there.
+- **Ways:** (A) Ask for the days of each place in the form of the trip. Exact, but one more thing to fill in and to keep right. (B) Read it from the plans and the hotel of each day.
+- **Chosen:** B. The line below the day names the cities in their order, and the weather is the one of the last. A trip to one place says nothing, because it would repeat its title. When nothing tells where a day is, no city stands there, because a wrong one is worse.
+- **Ten times more:** three weeks through ten cities read like a list.
+
 ### Paste more than a form can hold
 
 - **Someone wants to** paste the whole plan of a month.

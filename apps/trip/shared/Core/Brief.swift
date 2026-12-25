@@ -65,6 +65,46 @@ extension TripPlan {
     trip.whereabouts(stops, now: now)
   }
 
+  /// The cities of one day of a trip through several, in the order of its plans, so an excursion
+  /// shows as well. The last one is where the day ends: at its last plan after a journey, or where
+  /// the night is. A day without either stays where the one before it was. Empty when that cannot be
+  /// told, because a wrong city is worse than none. It follows `src/core/brief.ts`.
+  public func cities(on day: Day) -> [TripDestination] {
+    let places = trip.destinations
+    guard places.count > 1 else { return [] }
+    /// On the way, so its position says where it begins and not where the day goes on.
+    func travels(_ stop: Stop) -> Bool { [.flight, .train, .transport].contains(stop.kind) }
+    func city(_ stop: Stop) -> TripDestination? {
+      guard !travels(stop), let latitude = stop.details.latitude,
+        let longitude = stop.details.longitude
+      else { return nil }
+      func away(_ one: TripDestination) -> Double {
+        guard let north = one.latitude, let east = one.longitude else { return .infinity }
+        return hypot(north - latitude, east - longitude)
+      }
+      // About 150 kilometers. Whatever lies further away is no part of any of them.
+      return places.min { away($0) < away($1) }.flatMap { away($0) < 1.5 ? $0 : nil }
+    }
+    var last: TripDestination?
+    for date in days where date.day <= day {
+      let moved = date.stops.lastIndex(where: travels)
+      let beds = stops.filter {
+        $0.kind == .stay && $0.day <= date.day && ($0.endDay ?? $0.day) > date.day
+      }
+      let after = date.stops.dropFirst(moved.map { $0 + 1 } ?? 0)
+      let here = after.compactMap(city).last ?? beds.compactMap(city).last
+      if date.day == day {
+        let seen = date.stops.compactMap(city)
+        guard let end = here ?? seen.last ?? last else { return [] }
+        return seen.reduce(into: []) { names, one in
+          if one != end, !names.contains(one) { names.append(one) }
+        } + [end]
+      }
+      last = here ?? (moved == nil ? last : nil)
+    }
+    return []
+  }
+
   /// What a friend would say about this trip right now, in at most three sentences. Every one of
   /// them is true at this moment. A fact that is not known, such as the weather, is left out.
   /// It follows `src/core/brief.ts`.

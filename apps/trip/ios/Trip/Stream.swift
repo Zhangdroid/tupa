@@ -213,7 +213,9 @@ private struct DayCard: View {
       VStack(alignment: .leading, spacing: 1) {
         Text(formats.relativeDay(day, in: plan.timeZone) ?? formats.weekdayLong(day))
           .font(tupaFont(18, .semibold))
-        let place = position.map { t("trip.day", ["day": $0]) } ?? t("trip.outside")
+        let count = position.map { t("trip.day", ["day": $0]) } ?? t("trip.outside")
+        let cities = plan.cities(on: day).map(\.name).joined(separator: formats.comma)
+        let place = cities.isEmpty ? count : count + " · " + cities
         // The month is news only on the first day of the trip and where another one begins.
         let named = day == plan.days.first?.day || day.hasSuffix("-01")
         ViewThatFits(in: .horizontal) {

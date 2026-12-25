@@ -1,0 +1,16 @@
+appId: one.tupa.trip
+name: See in which city each day of a trip is
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- scrollUntilVisible:
+    element: .*Day 5 · Nara, Kyoto.*
+    label: An excursion shows both cities
+- scrollUntilVisible:
+    element: .*Day 7 · Osaka.*
+    label: The last day is in another one

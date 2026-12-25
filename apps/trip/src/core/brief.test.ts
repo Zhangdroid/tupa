@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import en from '../../shared/messages/en.json';
 import zh from '../../shared/messages/zh-Hans.json';
 import { createTrip, newStop, saveStop } from './actions';
-import { brief, clockDifference } from './brief';
+import { brief, citiesOf, clockDifference } from './brief';
 import { readTrip } from './model';
 import { defaultTitle } from './title';
 
@@ -98,6 +98,45 @@ describe('the greeting', () => {
     const say = (at: string) => brief(read(new Date(at)), new Date(at), { zone: here });
     expect(names(say('2027-04-20T00:00:00Z'))).toEqual(['after', 'afterCount']);
     expect(names(say('2027-06-20T00:00:00Z'))).toEqual(['afterCount']);
+  });
+
+  it('knows in which city each day is spent', async () => {
+    const { store, read } = await trip();
+    const now = new Date('2027-04-01T00:00:00Z');
+    const cities = () =>
+      read(now).days.map(({ day }) =>
+        citiesOf(read(now), day)
+          .map(({ name }) => name)
+          .join(),
+      );
+    const add = (
+      title: string,
+      kind: 'activity' | 'train' | 'stay',
+      day: string,
+      time: string,
+      [latitude, longitude]: [number, number],
+      end?: string,
+    ) =>
+      saveStop(store, read(now), {
+        title,
+        kind,
+        day,
+        time,
+        ...(end ? { endDay: end, endTime: '11:00' } : {}),
+        details: { latitude, longitude },
+      });
+    expect(cities()).toEqual(['', '', '']);
+    await add('Temple', 'activity', '2027-04-05', '08:00', [35.01, 135.7]);
+    expect(cities()).toEqual(['Kyoto', 'Kyoto', 'Kyoto']);
+    // Nobody said where the train goes, so the day after it has no city.
+    await add('Train', 'train', '2027-04-06', '12:00', [34.98, 135.76]);
+    expect(cities()).toEqual(['Kyoto', 'Kyoto', '']);
+    await add('Hotel', 'stay', '2027-04-06', '16:00', [35.71, 139.8], '2027-04-08');
+    expect(cities().slice(0, 3)).toEqual(['Kyoto', 'Tokyo', 'Tokyo']);
+    // A day trip shows both, and ends where the night is.
+    await add('Garden', 'activity', '2027-04-07', '09:00', [35.02, 135.76]);
+    await add('Dinner', 'activity', '2027-04-07', '20:00', [35.7, 139.7]);
+    expect(cities()[2]).toBe('Kyoto,Tokyo');
   });
 
   it('has the same sentences in every language', () => {
