@@ -664,13 +664,15 @@ private fun DayHead(
       )
       val count =
         if (inside) formats.t("trip.day", "day" to first!!.daysUntil(day) + 1)
-        else formats.t("trip.outside")
+        // A trip without dates has no inside either.
+        else if (first != null) formats.t("trip.outside")
+        else null
       val cities = plan.citiesOn(day).joinToString(formats.comma) { it.name }
-      val place = if (cities.isEmpty()) count else "$count · $cities"
+      val place = listOfNotNull(count, cities.ifEmpty { null })
       // The month is news only on the first day of the trip and where another one begins.
-      val named = day == plan.days.first().day || day.dayOfMonth == 1
+      val named = day == plan.days.first().day || day.dayOfMonth == 1 || place.isEmpty()
       Text(
-        if (named) formats.days.month(day) + " · " + place else place,
+        (listOfNotNull(formats.days.month(day).takeIf { named }) + place).joinToString(" · "),
         style = tupaText(14, color = Tupa.colors.muted),
       )
       if (Tupa.largeText) sky()

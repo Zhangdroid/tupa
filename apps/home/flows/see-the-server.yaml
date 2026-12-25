@@ -46,7 +46,7 @@ tags:
     text: Download
     label: Take a copy of everything from here too
 - assertVisible:
-    text: Downloaded
+    text: Saved
     label: It is on this device now
 - tapOn:
     text: Home

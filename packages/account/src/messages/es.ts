@@ -77,7 +77,7 @@ const messages: AccountMessages = {
   copyOfAll: 'Una copia de todo',
   dataHint: 'Con tus archivos originales, sin cifrar.',
   downloading: 'Preparando',
-  downloaded: 'Descargado',
+  downloaded: 'Listo',
   filesMissing: (count: number) =>
     `Descargado sin ${count === 1 ? 'un archivo' : `${count} archivos`} que el servidor no encontró. Los detalles están en missing.json.`,
   deleteAccount: 'Eliminar cuenta',

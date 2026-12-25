@@ -11,6 +11,7 @@ name: See which idea is near the plans of a day
 - scrollUntilVisible:
     element: Map of the trip
     label: Go to the map
+- runFlow: parts/lift-the-map.yaml
 - tapOn:
     text: Map of the trip
     label: Open it

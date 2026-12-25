@@ -77,7 +77,7 @@ const messages: AccountMessages = {
   copyOfAll: '전체 사본',
   dataHint: '원본 파일도 들어 있고, 암호화되지 않아요.',
   downloading: '준비 중',
-  downloaded: '다운로드했어요',
+  downloaded: '완료',
   filesMissing: (count: number) =>
     `내려받았지만 서버에서 찾지 못한 파일이 ${count}개 있어요. missing.json에 적어 두었어요.`,
   deleteAccount: '계정 삭제',
