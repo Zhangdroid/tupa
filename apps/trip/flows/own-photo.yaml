@@ -32,6 +32,10 @@ name: Give a trip a photo of your own
     when:
       platform: iOS
     commands:
+      # The library of a slow simulator takes a while to open.
+      - extendedWaitUntil:
+          visible: Photo, ((?!Photo, ).)*
+          timeout: 90000
       - tapOn:
           text: Photo, ((?!Photo, ).)*
           index: 0
