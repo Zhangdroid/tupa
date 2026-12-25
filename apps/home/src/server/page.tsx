@@ -37,7 +37,7 @@ export function ServerPage({
 }) {
   const text = useMessages().server;
   return (
-    <main className="ths">
+    <div className="ths">
       {status ? (
         <Details status={status} onRefresh={onRefresh} {...problems} />
       ) : (
@@ -51,7 +51,7 @@ export function ServerPage({
           <Ground />
         </div>
       )}
-    </main>
+    </div>
   );
 }
 

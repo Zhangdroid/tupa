@@ -144,6 +144,7 @@ const messages: AccountMessages = {
   change: '変更',
   make: '作成',
   checking: '確認中',
+  noConnection: '接続がありません',
   isSet: '設定済み',
   notSet: '未設定',
   accessSummary: (password, keys, codes) =>

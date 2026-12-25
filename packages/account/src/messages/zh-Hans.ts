@@ -137,6 +137,7 @@ const messages: AccountMessages = {
   change: '修改',
   make: '生成',
   checking: '正在查看',
+  noConnection: '没有网络',
   isSet: '已设置',
   notSet: '未设置',
   accessSummary: (password, keys, codes) =>

@@ -144,6 +144,7 @@ const messages: AccountMessages = {
   change: '변경',
   make: '만들기',
   checking: '확인 중',
+  noConnection: '연결이 없어요',
   isSet: '설정됨',
   notSet: '설정 안 됨',
   accessSummary: (password, keys, codes) =>
