@@ -27,6 +27,9 @@ interface City {
 const fold = (text: string) =>
   text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[’']/g, '').toLowerCase().trim();
 
+/** So many rows from the top are large cities and places that people travel to. */
+const WELL_KNOWN = 2500;
+
 export class Cities {
   private readonly cities: City[];
   private readonly currencies: Record<string, string>;
@@ -58,7 +61,7 @@ export class Cities {
         latitude: Number(latitude),
         longitude: Number(longitude),
         timeZone: zones[Number(zone)]!,
-        keys: [fold(name), ...chinese],
+        keys: [name, ...chinese].map(fold),
       };
     });
   }
@@ -127,7 +130,18 @@ export class Cities {
     const countries = within.length ? [] : this.countries(first, locale);
     // The largest exact match goes first. A tiny namesake elsewhere does not beat a famous city.
     const cities = [...exact.slice(0, 2), ...begins, ...exact.slice(2), ...contains];
-    return [...countries, ...cities.map((city) => this.place(city, locale))].slice(0, limit);
+    const places = cities.map((city) => this.place(city, locale));
+    // Whoever writes Faro means the town and not the Faroe Islands, which only begin like it.
+    const isTown =
+      exact[0] && this.cities.indexOf(exact[0]) < WELL_KNOWN && !this.isCountry(first, locale);
+    const best = isTown ? places.splice(0, 1) : [];
+    return [...best, ...countries, ...places].slice(0, limit);
+  }
+
+  private isCountry(text: string, locale: string) {
+    return Object.keys(this.currencies).some((code) =>
+      [locale, 'en'].some((one) => fold(countryName(code, one)) === text),
+    );
   }
 
   /** People also travel to a whole country. Its largest city stands in for its time and position. */

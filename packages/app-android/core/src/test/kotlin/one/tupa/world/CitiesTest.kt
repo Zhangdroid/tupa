@@ -24,6 +24,19 @@ class CitiesTest {
   }
 
   @Test
+  fun knowsWherePeopleTravelTo() {
+    assertEquals("Bali" to "ID", first("Bali").let { it.name to it.country })
+    assertEquals("ID", first("巴厘岛", Locale.SIMPLIFIED_CHINESE).country)
+    assertEquals("ID", first("バリ島", Locale.JAPAN).country)
+    // The town, not the islands that only begin like it.
+    assertEquals("Faro", first("Faro").name)
+    // A small town that hardly anyone knows does not stand before a whole country.
+    assertEquals("Italy", first("Ita").name)
+    // The largest city stands in for its country.
+    assertEquals("Asia/Jakarta", first("Indonesia").timeZone)
+  }
+
+  @Test
   fun aCountryIsAPlaceToo() {
     val japan = first("Japan")
     assertEquals("Japan" to null, japan.name to japan.detail)
