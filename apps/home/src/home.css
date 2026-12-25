@@ -466,6 +466,8 @@
   .th-settings {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
+    /* The wall comes first for a phone. The Tab key goes the way the eyes go here. */
+    reading-flow: grid-columns;
     gap: 24px clamp(40px, 5vw, 72px);
   }
   .th-settings > .th-house {
