@@ -1,0 +1,42 @@
+appId: one.tupa.home
+name: Take the rest away from an assistant that has a part
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa
+- tapOn:
+    text: .*Settings.*
+    label: Open the settings
+- scrollUntilVisible:
+    element:
+      text: Connected assistants.*
+    label: Look for the assistants
+- tapOn:
+    text: Connected assistants.*
+    label: See who is connected
+- tapOn:
+    text: 'Change: ChatGPT'
+    label: Change what ChatGPT may do
+- scrollUntilVisible:
+    element:
+      text: Only Note, Book so far
+    label: It has a part of the notes
+- tapOn:
+    text: 'Notes and reading: Read'
+    label: Press the box with the dash, to take them away
+- tapOn:
+    text: Save
+    label: Save it
+- tapOn:
+    text: Tupa.*
+    label: Go home
+- tapOn:
+    text: Your data.*
+    label: Look at everything you keep
+- tapOn:
+    text: Search
+    label: Search for a note
+- inputText: Ideas for the balcony
+- assertVisible:
+    text: .*Ideas for the balcony.*Only you.*
+    label: ChatGPT cannot open it any more

@@ -1,0 +1,66 @@
+appId: one.tupa.home
+name: Hear who can open a file after it moved
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa with examples
+- tapOn:
+    text: Your data.*
+    label: Open everything you keep
+- addMedia:
+    files:
+      - media/Train ticket.pdf
+    label: Have a ticket at hand
+- tapOn:
+    text: Add files
+    label: Add it
+- assertVisible:
+    text: 1 added
+    label: Nobody else can open it
+- addMedia:
+    files:
+      - media/Train ticket.pdf
+    label: The same ticket lies there a second time
+- tapOn:
+    text: Add files
+    label: Add it again by mistake
+- assertVisible:
+    text: Train ticket.* was here already
+    label: It says which file that is
+- tapOn:
+    text: Train ticket.*
+    label: Open the ticket
+- tapOn:
+    text: Documents
+    label: Say what it is
+- tapOn:
+    text: Photos
+    label: Put it under Photos
+- assertVisible:
+    text: .*is under Photos now\. Herbs can open it there\.
+    label: An app that may see photos sees this one now, and it says so
+- tapOn:
+    text: Train ticket.*
+    label: Open it there
+- assertVisible:
+    text: Open the file
+    label: A ticket under Photos can still be opened
+- scrollUntilVisible:
+    element:
+      text: Move to the bin
+    label: Go to the end of the page
+- assertVisible:
+    text: Then Tupa apps stop showing it.*
+    label: It says what would happen
+- tapOn:
+    text: Move to the bin
+    label: Delete it
+- tapOn:
+    text: Bin
+    label: Look into the bin
+- tapOn:
+    text: Train ticket.*
+    label: Open it there
+- assertVisible:
+    text: Once it is back, Herbs can open it again\.
+    label: Nobody is let in again without a word

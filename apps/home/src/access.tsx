@@ -52,7 +52,11 @@ export const AccessTable = ({ choice, onChoice }: AccessProps) => {
           aria-label={`${name}: ${text.connectModes[mode]}`}
           checked={hasAll(choice, mode, of)}
           mixed={hasSome(choice, mode, of)}
-          onCheckedChange={(on) => onChoice(give(choice, mode, on, of))}
+          // One that has a part of it loses that part first. A press that meant to narrow it
+          // must never open the rest. The line for everything fills up as such a box always does.
+          onCheckedChange={(on) =>
+            onChoice(give(choice, mode, on && !(of.length === 1 && hasSome(choice, mode, of)), of))
+          }
         />
       </td>
     );

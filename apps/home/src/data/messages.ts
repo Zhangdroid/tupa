@@ -93,6 +93,7 @@ function build(language: string, own: typeof en) {
       refused: () => upload.refused,
     },
     skip: upload.skip,
+    wasHere: (name: string) => say('upload.knownOne', { name }),
     justAdded: upload.fresh,
 
     toBin: bin.move,
@@ -111,6 +112,7 @@ function build(language: string, own: typeof en) {
     deletedOn: item.deleted,
     bringBack: bin.restore,
     isBack: (name: string) => say('bin.restored', { name }),
+    opensAgain: (names: string) => say('bin.opensAgain', { names }),
     notBack: bin.notRestored,
     holdToErase: bin.hold,
     eraseHint: (isWhole: boolean) => (isWhole ? bin.eraseWhole : bin.erase),
@@ -151,6 +153,10 @@ function build(language: string, own: typeof en) {
     showInside: item.showInside,
     kindOf: item.kind,
     refiled: (name: string, kind: string) => say('item.moved', { name, kind }),
+    refiledOpens: (name: string, kind: string, names: string) =>
+      say('item.movedOpens', { name, kind, names }),
+    refiledCloses: (name: string, kind: string, names: string) =>
+      say('item.movedCloses', { name, kind, names }),
     notRefiled: item.notMoved,
     nameOf: word.name,
     renamed: (old: string, name: string) => say('item.renamed', { old, name }),

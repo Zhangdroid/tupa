@@ -42,6 +42,8 @@ import {
   reachOf,
   readersOf,
   readersOfNew,
+  readersOnce,
+  type Reach,
   type Reader,
 } from './readers';
 import { useStep } from './step';
@@ -60,6 +62,8 @@ export type Who = 'all' | 'people' | 'apps';
 export interface Filter {
   kind?: string | undefined;
   who?: Who | undefined;
+  /** The ID of the one reader that `who` is narrowed to. */
+  reader?: string | undefined;
   /** The ID of a zone, to look inside a trip. */
   inside?: string | undefined;
   /** Show what was deleted instead. */
@@ -70,6 +74,7 @@ export interface Filter {
   by?: 'size' | undefined;
 }
 
+const accessOf = ({ who, reader }: Filter) => `${who} ${reader}`;
 const noApps: never[] = [];
 const noZones: readonly InventoryZone[] = [];
 
@@ -129,10 +134,26 @@ export const DataPage = ({
   const { kinds } = wall;
   const kind = kinds.find(({ id }) => id === filter.kind);
   const who = filter.who ?? 'all';
+  const reader = useMemo(
+    () =>
+      overview && filter.reader && who !== 'all'
+        ? reachOf(overview.inventory.zones, overview.doors).find(
+            (one) => one.reader.id === filter.reader,
+          )
+        : undefined,
+    [filter.reader, overview, who],
+  );
   const doors = overview?.doors;
   const open = useMemo(
-    () => (who === 'all' || !doors ? undefined : openKinds(shown, doors, who)),
-    [doors, shown, who],
+    () =>
+      who === 'all' || !doors
+        ? undefined
+        : openKinds(
+            who === 'people' ? sharedWith(shown, reader) : shown,
+            reader?.own ?? doors,
+            who,
+          ),
+    [doors, reader, shown, who],
   );
   const choices = useMemo((): KindChoice[] => {
     const total = shown.reduce((sum, zone) => sum + thingsIn(zone), 0);
@@ -175,7 +196,12 @@ export const DataPage = ({
                     {text.emptyHint}
                   </>
                 ) : (
-                  <Summary overview={overview} words={words} onEnded={onChange} />
+                  <Summary
+                    overview={overview}
+                    words={words}
+                    onEnded={onChange}
+                    onFilter={onFilter}
+                  />
                 )
               ) : (
                 '\u00a0'
@@ -200,6 +226,7 @@ export const DataPage = ({
               row={row}
               more={more}
               chosen={kind?.id}
+              access={accessOf(filter)}
               onChoose={(next) => onFilter({ ...filter, kind: next })}
               words={words}
             />
@@ -235,6 +262,7 @@ export const DataPage = ({
           more={more}
           onRoom={setRoom}
           filter={filter}
+          reader={reader}
           onFilter={onFilter}
           onChange={onChange}
         />
@@ -265,6 +293,10 @@ const Nothing = ({
   </div>
 );
 
+/** The zones that people were let into, or that this one was. */
+const sharedWith = (zones: readonly InventoryZone[], reader: Reach | undefined) =>
+  reader ? zones.filter(({ id }) => reader.places.some((place) => place.id === id)) : zones;
+
 /** A trip as one thing of the list, to open it from elsewhere. */
 const asItem = ({ header }: InventoryZone): InventoryItem | undefined =>
   header
@@ -276,10 +308,12 @@ const Summary = ({
   overview,
   words,
   onEnded,
+  onFilter,
 }: {
   overview: Overview;
   words: Words;
   onEnded: () => void;
+  onFilter: (next: Filter) => void;
 }) => {
   const { text, gap } = words;
   const { settings } = useMessages();
@@ -335,7 +369,25 @@ const Summary = ({
                     <Icon name={readerIcons[reader.kind]} />
                     <span>
                       {words.reader(reader)}
-                      <small>{reader.waiting ? text.notYet : text.kept(count)}</small>
+                      <small>
+                        {reader.waiting && text.notYet}
+                        {!reader.waiting && !count && text.kept(count)}
+                        {!reader.waiting && count > 0 && (
+                          <button
+                            type="button"
+                            className="thd-place-in"
+                            aria-label={`${words.reader(reader)}: ${text.kept(count)}`}
+                            onClick={() =>
+                              onFilter({
+                                who: ids.length ? 'apps' : 'people',
+                                reader: reader.id,
+                              })
+                            }
+                          >
+                            {text.kept(count)}
+                          </button>
+                        )}
+                      </small>
                     </span>
                     {places.length > 0 && (
                       <div>
@@ -408,6 +460,7 @@ const Filters = ({
   more,
   onRoom,
   filter,
+  reader,
   onFilter,
   search,
   onSearch,
@@ -418,6 +471,8 @@ const Filters = ({
   /** How many kinds fit in one line besides everything. */
   onRoom: (room: number) => void;
   filter: Filter;
+  /** The name of the only one whose things are shown. */
+  reader: string | undefined;
   onFilter: (next: Filter) => void;
   search: string;
   onSearch: (search: string) => void;
@@ -427,6 +482,7 @@ const Filters = ({
   const all = [...first, ...rest];
   const total = all.length;
   const chosen = all.find(({ id }) => id === filter.kind)?.id;
+  const access = accessOf(filter);
   const count = (value: number) => value.toLocaleString(language);
   const labels = all.map(({ name, shown }) => `${name} ${count(shown)}`).join();
   // One line, however long the words are. A copy that nobody sees tells how wide they are.
@@ -451,11 +507,18 @@ const Filters = ({
     for (const one of line.querySelectorAll('[data-ruler] > *')) observer.observe(one);
     measure();
     return () => observer.disconnect();
-  }, [labels, total, chosen, onRoom]);
+  }, [access, labels, total, chosen, onRoom]);
   const isInMore = rest.some(({ id }) => id === chosen);
   return (
     <div className="thd-filters">
-      <div ref={box} role="group" aria-label={text.kinds} className="thd-chips">
+      {/* Others stand here for another reader, so the line comes anew and none of them jumps. */}
+      <div
+        key={access}
+        ref={box}
+        role="group"
+        aria-label={text.kinds}
+        className="thd-chips thd-arrive"
+      >
         {first.map(({ id, icon, name, shown }) => (
           <Chip
             key={id ?? ''}
@@ -531,9 +594,13 @@ const Filters = ({
             { value: 'all', label: text.anyone },
             { value: 'people', label: text.shared },
             { value: 'apps', label: text.apps },
+            ...(reader === undefined ? [] : [{ value: 'one' as const, label: reader }]),
           ]}
-          value={filter.who ?? 'all'}
-          onValueChange={(next) => onFilter({ ...filter, who: next === 'all' ? undefined : next })}
+          value={reader === undefined ? (filter.who ?? 'all') : 'one'}
+          onValueChange={(next) => {
+            if (next === 'one') return;
+            onFilter({ ...filter, who: next === 'all' ? undefined : next, reader: undefined });
+          }}
         />
         <IconButton icon="trash" label={text.bin} onClick={() => onFilter({ bin: true })} />
       </div>
@@ -552,12 +619,15 @@ const Kinds = ({
   row: { first, rest },
   more,
   chosen,
+  access,
   onChoose,
   words: { text },
 }: {
   row: Row;
   more: MoreKinds;
   chosen: string | undefined;
+  /** Whose things are shown. Another one has other windows. */
+  access: string;
   onChoose: (kind: string | undefined) => void;
   words: Words;
 }) => {
@@ -594,7 +664,8 @@ const Kinds = ({
       bright={useMemo(() => shares.split(',').map(Number), [shares])}
     >
       <div
-        className="t-arches"
+        key={access}
+        className="t-arches thd-arrive"
         aria-hidden="true"
         style={{ '--across': items.length } as CSSProperties}
         onPointerLeave={() => setNear(undefined)}
@@ -659,6 +730,7 @@ const Shelf = ({
   more: moreKinds,
   onRoom,
   filter,
+  reader,
   onFilter,
   onChange,
 }: {
@@ -673,6 +745,8 @@ const Shelf = ({
   more: MoreKinds;
   onRoom: (room: number) => void;
   filter: Filter;
+  /** The only one whose things are shown. */
+  reader: Reach | undefined;
   onFilter: (next: Filter) => void;
   /** After something was deleted or an access ended. */
   onChange: () => void;
@@ -696,7 +770,12 @@ const Shelf = ({
   // Whoever looks for words also means what is inside a trip.
   const view = kind || place || q || isBySize ? 'entries' : 'things';
   const query = useMemo((): InventoryQuery => {
-    const within = who === 'apps' ? appScopes(shown, doors, view) : undefined;
+    const within =
+      who === 'apps'
+        ? appScopes(shown, reader?.own ?? doors, view)
+        : who === 'people' && reader
+          ? sharedWith(shown, reader).map(({ id }) => ({ zoneId: id }))
+          : undefined;
     return {
       view,
       ...(kind ? { types: kind.types } : {}),
@@ -710,7 +789,7 @@ const Shelf = ({
           ? { within: [{ zoneId: place.id }] }
           : {}),
     };
-  }, [doors, isBySize, kind, meaning, place, q, shown, view, who]);
+  }, [doors, isBySize, kind, meaning, place, q, reader, shown, view, who]);
   const { list, failed, more, retry } = useList(query, version);
   const justAdded = useFresh(version);
   const isWhole = !q && !place && !isBySize && !kind && who === 'all';
@@ -750,7 +829,7 @@ const Shelf = ({
       await moveToBin(client, record, standsForAll);
       const onUndo = () => void takeOut(client, record).then(onChange, () => toast(text.notBack));
       toast(text.movedToBin(name), { onUndo });
-      if (filter.inside === record.zoneId) onFilter({ who: filter.who });
+      if (filter.inside === record.zoneId) onFilter({ who: filter.who, reader: filter.reader });
     } catch {
       toast(text.notMoved);
     }
@@ -762,13 +841,26 @@ const Shelf = ({
     setIsOpen(false);
     try {
       const { client } = account!;
+      const zone = zones.get(record.zoneId)!;
+      // Whoever may read documents now reads this one, which nobody expects who only sorts.
+      const [before, after] = [record.type, type].map((type) =>
+        words.readers(readersOnce(zone, doors, { id: record.id, type })),
+      ) as [string[], string[]];
+      const opens = after.filter((name) => !before.includes(name));
+      const closes = before.filter((name) => !after.includes(name));
       const moved = await refile(client, record, type);
       const kind = words.kind({ id: describeType(type).kind });
+      const name = words.title(record);
+      const said = opens.length
+        ? text.refiledOpens(name, kind, words.list(opens))
+        : closes.length
+          ? text.refiledCloses(name, kind, words.list(closes))
+          : text.refiled(name, kind);
       const onUndo = () =>
         void refile(client, moved, record.type as FileType).then(onChange, () =>
           toast(text.notRefiled),
         );
-      toast(text.refiled(words.title(record), kind), { onUndo });
+      toast(said, { onUndo });
     } catch {
       toast(text.notRefiled);
     }
@@ -796,13 +888,17 @@ const Shelf = ({
       {isBySize && (
         <div className="thd-place">
           <h2 className="t-heading">{text.largest}</h2>
-          <Button onClick={() => onFilter({ who: filter.who })}>{text.leave}</Button>
+          <Button onClick={() => onFilter({ who: filter.who, reader: filter.reader })}>
+            {text.leave}
+          </Button>
         </div>
       )}
       {place && (
         <div className="thd-place">
           <h2 className="t-heading">{text.insideOf(nameOf(place, words))}</h2>
-          <Button onClick={() => onFilter({ who: filter.who })}>{text.leave}</Button>
+          <Button onClick={() => onFilter({ who: filter.who, reader: filter.reader })}>
+            {text.leave}
+          </Button>
         </div>
       )}
       <Filters
@@ -810,6 +906,7 @@ const Shelf = ({
         more={moreKinds}
         onRoom={onRoom}
         filter={filter}
+        reader={reader && words.reader(reader.reader)}
         onFilter={onFilter}
         search={search}
         onSearch={setSearch}
@@ -986,7 +1083,7 @@ const useSearch = (filter: Filter, onFilter: (next: Filter) => void) => {
 
 /** What was deleted, until it is brought back or erased. */
 const Bin = ({
-  overview: { inventory },
+  overview: { inventory, doors },
   version,
   words,
   onChange,
@@ -1108,7 +1205,8 @@ const Bin = ({
             key={open.record.id}
             item={open}
             zone={zone}
-            readers={[]}
+            // Who can open it once it is back, said before and not after.
+            readers={readersOnce(zone, doors, open.record)}
             assistant={undefined}
             inside={undefined}
             onInside={() => {}}

@@ -50,6 +50,8 @@
 - **Someone wants to** know who the “5 more” are.
 - **Ways:** (A) Look at every thing, one by one. (B) All names in the sentence. Too long from the third on. (C) A list behind the sentence, with how much each of them can open.
 - **Chosen:** C. An app, an assistant or a token can end right there, because whoever finds an unknown name wants it out at once. People keep their place under each thing, since they may share several. Their line names those, and each name opens the thing, where it can end. The way back leads to the list again.
+- **Which things those are** opens from the number beside each name, as the list of the page with only what this one can open. A second list inside the sheet would have no search and no kinds.
+- **Someone who was invited** and has not joined stands in the list, but the sentence above does not count them. They open nothing yet.
 - **Ten times more:** the list grows, whoever opens the most stands first.
 
 ### Make room
@@ -64,6 +66,7 @@
 - **Someone wants to** put a ticket under Documents that went to Other.
 - **Ways:** (A) The server makes a new record for the new kind, so the file counts as added today. Simple, but the date is wrong. (B) The new record remembers the day of the first one, and an Undo takes the choice back.
 - **Chosen:** B. Sorting is not adding, and a wrong press should cost one press.
+- **Another kind can have other readers.** An assistant that may read photos reads a ticket that is put there. (A) Ask before it moves. A question for something that costs one press to undo. (B) Say it in the line that says where it went, with Undo beside it. B, as for files that are added. A thing in the bin says before it is brought back who can open it then.
 - **Ten times more:** the day travels along however often the kind changes.
 
 ### Take a copy of everything
@@ -87,6 +90,7 @@
 - **Ways:** (A) One button for everything, and the windows of the picture for the rest. Short, but nobody saw that the windows are the choice, and the button said what a press would do instead of what was chosen. (B) A few ready packages. Quick, but each new kind of data asks which package it belongs to. (C) One line for each kind of data with a box for reading and one for editing, and everything on the first line.
 - **Chosen:** C, asked for by the owner. Two presses give everything, and each part can be taken out again. It makes the card longer. The windows show the same choice in light and can still be pressed. Where an assistant cannot edit yet, there is no box, so nobody believes that they gave more than they did.
 - **Later:** the same card opens from the settings, for one that is connected. Before, the only way to take something back was to end it and to connect again. It changes every connection of that assistant at once, as ending does. Programs on one computer count as one, and all of their names stand there.
+- **A box with a dash** has a part of its kind. (A) A press fills it up, as such a box does elsewhere. (B) A press empties it, the next one fills it. B, because whoever opens this page to take something away must not give more by the same press. Only the first line, which stands for all kinds, fills up.
 - **Ten times more:** a new kind of data is one more line. Past about fifteen lines they need groups.
 
 ### Agree before the server's model gets anything

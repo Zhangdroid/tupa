@@ -1185,6 +1185,7 @@ summary.day-head::-webkit-details-marker {
   opacity: 0;
 }
 .stop-text {
+  overflow-wrap: anywhere;
   display: grid;
   align-content: start;
   padding: 7px 0 9px 2px;

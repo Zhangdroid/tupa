@@ -230,7 +230,12 @@ struct UploadCard: View {
       library.changed()
       let (added, known) = (uploads.added, uploads.known)
       if added == 0 {
-        if known > 0 { toasts.show(t("upload.known", ["count": known])) }
+        if known == 1, let name = uploads.knownName {
+          // One file says which it is, so that nobody looks for it.
+          toasts.show(t("upload.knownOne", ["name": name]))
+        } else if known > 0 {
+          toasts.show(t("upload.known", ["count": known]))
+        }
         return
       }
       let done =

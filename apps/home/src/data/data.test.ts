@@ -11,6 +11,7 @@ import {
   openKinds,
   openThings,
   reachOf,
+  readersOnce,
   readersOf,
   readersOfNew,
 } from './readers';
@@ -208,6 +209,26 @@ describe('who can open it', () => {
       ],
     };
     expect(readersOf(shared, [])).toMatchObject([{ name: 'Mia', can: 'edit', waiting: true }]);
+    // They open nothing until then, but whoever looks for them finds them.
+    expect(openThings([personal, shared], [])).toEqual({ count: 0, readers: [] });
+    expect(reachOf([personal, shared], [])).toMatchObject([
+      { reader: { waiting: true }, places: [{ id: shared.id }] },
+    ]);
+    // A trip in the bin has no first record, and nobody opens it there.
+    expect(reachOf([personal, { ...shared, header: null, types: [] }], [])).toEqual([]);
+  });
+  it('knows who opens a thing once it has another kind, or is back from the bin', () => {
+    const doors = granted(
+      app({ access: [{ type: 'tupa.document', mode: 'read' }], connection: chatgpt }),
+      app({ apps: [{ app: 'trip', mode: 'write' }], connection: chatgpt }),
+    );
+    const as = (type: string) => readersOnce(personal, doors, { id: id(50), type });
+    expect(as('tupa.photo')).toEqual([]);
+    expect(as('tupa.document')).toMatchObject([{ name: 'ChatGPT' }]);
+    const gone = { ...trip, header: null, types: [] };
+    expect(readersOnce(gone, doors, { id: id(51), type: 'tupa.trip' })).toMatchObject([
+      { name: 'ChatGPT', can: 'edit' },
+    ]);
   });
   it('tells a link apart from the people who came through it', () => {
     const [link, mia] = readersOf(

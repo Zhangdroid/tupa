@@ -17,6 +17,8 @@ export interface Uploads {
   added: number;
   /** Files that were on the server before. */
   known: number;
+  /** The name of the last of those. */
+  knownName: string | undefined;
   /** The records of the added ones, to take exactly those back. */
   fresh: readonly string[];
   /** What kinds of records those are, to say who can open them. */
@@ -36,6 +38,7 @@ export interface Uploads {
 export const noUploads: Uploads = {
   added: 0,
   known: 0,
+  knownName: undefined,
   fresh: [],
   types: [],
   waiting: 0,
@@ -153,7 +156,9 @@ export function createUploads({
       if (before.deleted) await server.push({ id: before.id, op, deleted: false });
       return leave(
         item,
-        before.deleted ? added(before.id, before.type) : () => ({ known: state.known + 1 }),
+        before.deleted
+          ? added(before.id, before.type)
+          : () => ({ known: state.known + 1, knownName: name }),
       );
     }
     await server.send(file, digest);
@@ -224,7 +229,7 @@ export function createUploads({
 
   /** A round that is over makes room for the count of the next one. */
   const begin = () => {
-    if (!open.size) set({ added: 0, known: 0, fresh: [], types: [] });
+    if (!open.size) set({ added: 0, known: 0, knownName: undefined, fresh: [], types: [] });
   };
   const enter = (items: readonly Waiting[]) => {
     for (const item of items) {

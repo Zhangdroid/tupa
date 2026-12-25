@@ -36,6 +36,8 @@ import TupaRecords
   public private(set) var added = 0
   /// Files that were on the server before.
   public private(set) var known = 0
+  /// The name of the last of those.
+  public private(set) var knownName: String?
   /// The records of the added ones, to take exactly those back.
   public private(set) var fresh: [String] = []
   /// What kinds of records those are, to say who can open them.
@@ -98,7 +100,7 @@ import TupaRecords
   /// Starts a new count, unless files of the last round still wait. Call it once for everything that
   /// was chosen together: the first file can be on the server before the second one is read.
   public func begin() {
-    if open.isEmpty { (added, known, fresh, types) = (0, 0, [], []) }
+    if open.isEmpty { (added, known, knownName, fresh, types) = (0, 0, nil, [], []) }
   }
 
   /// Takes a file over. It is moved when it can be, so give a copy of what must stay.
@@ -170,7 +172,7 @@ import TupaRecords
     erase(item)
     leave(item)
     guard let record else {
-      known += 1
+      (known, knownName) = (known + 1, item.name)
       return
     }
     fresh.append(record)

@@ -1,0 +1,32 @@
+appId: one.tupa.home
+name: See exactly what one assistant can open
+tags:
+  - web
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa with examples
+- tapOn:
+    text: Your data.*
+    label: Open everything you keep
+- tapOn:
+    text: Who can open it
+    label: Ask who else can open something
+- tapOn:
+    text: 'ChatGPT: .* things'
+    label: See which things that are
+- assertVisible:
+    text: ChatGPT
+    label: The list beside the search says whose they are
+- assertNotVisible:
+    text: Photos.*
+    label: ChatGPT may not see photos, so none stand here
+- tapOn:
+    text: ChatGPT
+    label: Open that list
+- tapOn:
+    text: AI and apps
+    label: Look at what any of them can open
+- assertVisible:
+    text: Photos.*
+    label: The photos are there, because Herbs may see them
