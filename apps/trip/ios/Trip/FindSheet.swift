@@ -2,6 +2,7 @@ import SwiftUI
 import TripCore
 import TupaAppUI
 import TupaTime
+import TupaTokens
 import TupaUI
 
 /// Looks for words in the whole trip. A plan opens on top, so what was found is still there after.
