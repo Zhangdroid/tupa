@@ -90,7 +90,7 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
   }
   .split(whereSeparator: \.isWhitespace).joined(separator: " ")
   // 小米付 is short for 小米付的.
-  let paying = Pattern("(?<![已支])付(?=$|[\\s，。,.])").replace(in: everything) { _ in "付的" }
+  let paying = Pattern("(?<![已支豆])付(?=$|[\\s，。,.])").replace(in: everything) { _ in "付的" }
   let told = rewrite(paying)
   // "Remind me to" is no part of what there is to do.
   let written = Pattern("^\(anyOf(words.task))[\\s:：,，]*(?=.)").replace(in: told) { _ in "" }
@@ -104,7 +104,7 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
   let number: (kind: StopKind, text: String)? =
     // Chinese leaves no space around it.
     reader.take(
-      "(?<![\\p{Script=Latin}\\p{N}])([A-Z][A-Z\\d]|\\d[A-Z])(\\s?)(\\d{1,4})(?![\\p{Script=Latin}\\p{N}:次])"
+      "(?<![\\p{Script=Latin}\\p{N}])(?![GDCZTK]\\d{1,4}(?:次|高铁|高鐵|动车|動車|火车|火車))([A-Z][A-Z\\d]|\\d[A-Z])(\\s?)(\\d{1,4})(?![\\p{Script=Latin}\\p{N}:次])"
     ) {
       let (carrier, digits) = ($0[1]!, $0[3]!)
       let name = carrier.uppercased()
@@ -114,7 +114,7 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
         && !["AM", "PM", "ON", "AT", "IN", "TO", "NO", "US", "RM", "HK", "NT"].contains(name)
         ? (.flight, "\(name) \(digits)") : nil
     }
-    ?? reader.take("(?<![\\p{L}\\p{N}])([GDCZTK]\\d{1,4})(?=次|[^\\p{L}\\p{N}]|$)次?") {
+    ?? reader.take("(?<![\\p{Script=Latin}\\p{N}])([GDCZTK]\\d{1,4})(?=次|高铁|高鐵|动车|動車|火车|火車|[^\\p{L}\\p{N}]|$)次?") {
       $0[1]!.first!.isUppercase ? (.train, $0[1]!) : nil
     }
   if let number, kind != .train { kind = number.kind }
@@ -219,9 +219,9 @@ struct Words: Decodable {
   let ordinals, spoken: [String: Int]
   let holidays: [String: [String]]
   let currencies: [String: [String]]
-  let task, errand, treat, paidBy, me, checkIn, checkOut, depart, arrive: [String]
+  let task, errand, treat, mine, paidBy, me, checkIn, checkOut, depart, arrive: [String]
   /// With # for the number of days.
-  let soon: [String]
+  let soon, soonWeeks: [String]
   let shortDays: [[String]]
 }
 let words: Words = decodeResource("words")
@@ -500,13 +500,15 @@ private func nextDay(_ context: SentenceContext, on weekday: Int) -> Day? {
 /// In two days, 三天后
 private func readSoon(_ reader: Reader, _ today: Day) -> Day? {
   let many = "(\(anyOf(Array(words.numbers.keys)))|[\(han)\\d]{1,3})"
-  for said in words.soon {
+  for (said, unit) in words.soon.map({ ($0, 1) }) + words.soonWeeks.map({ ($0, 7) }) {
     let parts = said.split(separator: "#", omittingEmptySubsequences: false)
       .map { escape(String($0)) }
     let start = parts[0].isEmpty ? "" : "(?<!\\p{L})\(parts[0])"
     let day: Day? = reader.take("\(start)\(many)\\s*\(parts[1])(?!\\p{Script=Latin})") {
-      guard let days = count($0[1]!), (1..<32).contains(days) else { return nil }
-      return today.adding(days)
+      guard let many = count($0[1]!), many > 0, many * unit < (unit > 1 ? 57 : 32) else {
+        return nil
+      }
+      return today.adding(many * unit)
     }
     if let day { return day }
   }
@@ -855,12 +857,16 @@ private func readPeople(
   // The person who writes paid, unless someone else is named.
   reader.drop(by + anyOf(words.me))
   let named = context.people.dropFirst().filter { !$0.name.isEmpty && reader.has([$0.name]) }
-  guard let me = context.people.first, !named.isEmpty else { return (nil, nil) }
+  guard let me = context.people.first else { return (nil, nil) }
+  // Whoever treats the others gets nothing back. The words stay, because they say what it was.
+  if priced, reader.has(words.mine) { return (me.id, [me.id]) }
+  if named.isEmpty { return (nil, nil) }
   let all = anyOf(named.map(\.name))
-  let host = named.first {
-    let one = anyOf([$0.name])
-    return priced && reader.drop("\(by)\(one)|\(one)(?:['’]s)?\\s*(?:a\\s+)?\(anyOf(words.treat))")
+  let treats = named.first {
+    priced && reader.drop("\(anyOf([$0.name]))(?:['’]s)?\\s*(?:a\\s+)?\(anyOf(words.treat))")
   }
+  if let treats { return (treats.id, [treats.id]) }
+  let host = named.first { priced && reader.drop("\(by)\(anyOf([$0.name]))") }
   let before = named.first {
     Pattern("\(anyOf([$0.name]))\\s*(?:has\\s+|hat\\s+|a\\s+)?\(anyOf(words.paid))")
       .matches(reader.rest)
@@ -926,4 +932,32 @@ private func goal(in rest: String) -> String? {
   ).first(in: rest)?.groups[1]
     ?? Pattern("(?:[Gg]o to|around)\\s+(?:the\\s+)?(\\p{Lu}[^\(gap),.]*)", exact: true)
     .first(in: rest)?.groups[1]?.trimmingCharacters(in: .whitespaces)
+}
+
+/// A pasted plan for a day holds several things: 早9点西湖，下午3点灵隐寺. The first one comes back by
+/// itself, and the rest waits for its own form. Words that only add to what stands before them stay.
+public func firstOf(_ text: String, _ context: SentenceContext) -> (first: String, rest: String) {
+  let own = Pattern("^(?:\(anyOf(words.checkOut + words.arrive + words.depart))|[-–—~～])")
+  func stands(_ part: String) -> Bool {
+    if part.isEmpty || own.matches(part) { return false }
+    switch readSentence(part, context) {
+    case .stop(let stop):
+      return !stop.title.isEmpty && (stop.time != nil || stop.nights != nil || stop.number != nil)
+    case .expense(let expense): return !expense.title.isEmpty
+    default: return false
+    }
+  }
+  // A comma inside a number is no gap.
+  let between = Pattern("(?<!\\d)[,，、]\\s*|[,，、](?!\\d)\\s*|[;；。\\n]\\s*")
+  let whole = text as NSString
+  for (range, _) in between.all(in: text) {
+    let first = whole.substring(to: range.location).trimmingCharacters(in: .whitespacesAndNewlines)
+    let rest = whole.substring(from: range.location + range.length)
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    let end = between.first(in: rest)?.range.location ?? (rest as NSString).length
+    let next = (rest as NSString).substring(to: end)
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    if stands(next), stands(first) { return (first, rest) }
+  }
+  return (text, "")
 }

@@ -50,6 +50,9 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Go later with the whole trip, hear what must be booked again          | move-a-trip            |
 | Plan a trip like one that is over                                     | once-more              |
 | See which trip something new went to, and that its day is outside     | not-this-trip          |
+| Write several plans in one line, and add one after the other          | a-whole-day-at-once    |
+| Add something to the trip that its day belongs to                     | meant-for-another-trip |
+| Get back what was typed when the page went away                       | keep-the-words         |
 | Add one hotel for all nights of a trip                                | a-bed-for-every-night  |
 | See which nights have no place to stay                                | a-night-without-a-bed  |
 | Notice that a night already has a place to stay                       | two-beds-a-night       |
@@ -82,6 +85,9 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Choose dark once, and it stays                                     | stay-dark             |
 | Look at one plan, at the time of its place                         | read-a-plan           |
 | See when a trip is, among all your data                            | trip-by-its-days      |
+| See what was just added first, and read the words of a text file   | see-what-came         |
+| Save what an assistant may do, and it gets nothing more            | keep-what-it-may      |
+| Search for a day the way the list writes it                        | search-in-plain-words |
 | Hear who else can open a new photo                                 | say-who-can-open      |
 | Delete, undo, bin, erase for good                                  | delete-and-bring-back |
 | See and copy the original record                                   | see-what-is-kept      |

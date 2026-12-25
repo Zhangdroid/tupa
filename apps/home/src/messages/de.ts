@@ -152,6 +152,7 @@ const messages: Messages = {
   connectTripDetail: 'Reisen, Pläne, Buchungen, Kosten',
   connectOnlyTrip: 'Bisher lässt sich nur Trip ändern.',
   connectModes: shared.connect.modes,
+  connectPart: (names: string) => `Bisher nur ${names}`,
   connectTripHint:
     'Der Assistent soll dir vor dem Sichern eine Liste zeigen und nachfragen. Du kannst alles auf einmal zurücknehmen.',
   connectChoose: 'Wähl mindestens etwas aus, das gelesen oder geändert werden darf.',

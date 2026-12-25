@@ -142,6 +142,11 @@ public struct TripDetails: Hashable, Sendable {
 public struct Trip: Hashable, Sendable, Identifiable {
   public let record: Record
   public var id: String { record.id }
+  /// Whether this day is one of the trip.
+  public func covers(_ day: Day) -> Bool {
+    guard let first = details.startDay else { return false }
+    return first <= day && day <= details.endDay ?? first
+  }
   public var zoneId: String { record.zoneId }
   public let title: String
   public let details: TripDetails

@@ -179,6 +179,12 @@ data class Trip(
   val id
     get() = record.id
 
+  /** Whether this day is one of the trip. */
+  fun covers(day: LocalDate): Boolean {
+    val first = details.startDay ?: return false
+    return day >= first && day <= (details.endDay ?: first)
+  }
+
   val zoneId
     get() = record.zoneId
 

@@ -1783,7 +1783,9 @@ summary.day-head::-webkit-details-marker {
 }
 
 /* Money */
+/* A long sum gets smaller until it fits its card. */
 .spent.t-card {
+  container-type: inline-size;
   gap: 0;
   color: var(--t-muted);
 }
@@ -1799,7 +1801,7 @@ summary.day-head::-webkit-details-marker {
 }
 .spent strong {
   display: block;
-  font-size: clamp(42px, 13vw, 64px);
+  font-size: min(clamp(42px, 13vw, 64px), calc(100cqi / (var(--letters) * 0.6)));
   font-weight: 740;
   line-height: 1.15;
   letter-spacing: -0.03em;

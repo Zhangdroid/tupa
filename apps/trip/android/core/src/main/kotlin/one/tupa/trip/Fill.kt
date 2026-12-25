@@ -60,6 +60,9 @@ private constructor(
   /** Whether the sentence, and not a hand, says this now. */
   fun isRead(key: FormKey<V, *>) = key in read && key !in own
 
+  /** Whether the sentence said this, and no hand has changed the form. */
+  fun isSaid(key: FormKey<V, *>) = own.isEmpty() && (key in read || key in settled)
+
   /** Keeps what the sentence says when its words are about to go. */
   fun settle() = Layers(base, settled + read, own, read)
 

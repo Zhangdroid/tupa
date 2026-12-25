@@ -182,6 +182,11 @@ fun TripScreens(
                     store,
                     again ?: TripSheet.Add(plan.openingDay(now), isHome = true),
                     onNewTrip = { starting = true },
+                    others =
+                      OtherTrips(trips) { trip, sheet ->
+                        again = sheet
+                        adding = trip.id
+                      },
                   ) {
                     again = it
                     adding = if (it == null) null else id

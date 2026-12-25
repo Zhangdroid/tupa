@@ -1,0 +1,27 @@
+appId: one.tupa.home
+name: See what was just added, and read it
+tags:
+  - server
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa on your own server
+- tapOn:
+    text: Your data.*
+    label: Open everything you keep
+- addMedia:
+    files:
+      - media/Shopping list.txt
+    label: Have a list at hand
+- tapOn:
+    text: Add files
+    label: Add it
+- assertVisible:
+    text: Just added
+    label: It stands above everything else
+- tapOn:
+    text: .*Shopping list.*
+    label: Open it
+- assertVisible:
+    text: .*two lemons.*
+    label: Its words are right there

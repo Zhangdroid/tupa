@@ -9,6 +9,7 @@ private struct Given: Decodable {
   let today, startDay, endDay, currency: String
   let people: [String]
   let cases: [[JSON]]
+  let several: [[String]]
   static let all: Given = {
     let file = URL(filePath: #filePath).deletingLastPathComponent().appending(
       path: "sentences.json")
@@ -25,6 +26,15 @@ struct SentenceTests {
     let text = try #require(item[0].string)
     let wanted: [String: JSON] = try #require(item[1].decoded())
     #expect(readSentence(text, context).map(fields) == wanted, "\(text)")
+  }
+
+  @Test(arguments: Given.all.several) func takesApart(_ item: [String]) {
+    let given = Given.all
+    let context = SentenceContext(
+      today: given.today, startDay: given.startDay, endDay: given.endDay, currency: given.currency,
+      people: given.people.map { .init(id: $0, name: $0) }, monthFirst: true)
+    let (first, rest) = firstOf(item[0], context)
+    #expect([first, rest] == [item[1], item[2]])
   }
 
   @Test func needsNoCurrencyOnceThisIsAnExpense() {

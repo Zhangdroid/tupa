@@ -295,16 +295,20 @@ function readShortDay(reader: Reader, context: SentenceContext) {
   );
 }
 
-/** In two days, 三天后 */
+/** In two days, 三天后, in six weeks */
 function readSoon(reader: Reader, { today }: SentenceContext) {
   const many = `(${anyOf(Object.keys(words.numbers))}|[${han}\\d]{1,3})`;
-  for (const said of words.soon) {
+  const all = [
+    ...words.soon.map((said) => [said, 1] as const),
+    ...words.soonWeeks.map((said) => [said, 7] as const),
+  ];
+  for (const [said, unit] of all) {
     const [before, after] = said.split('#').map(escape) as [string, string];
     const day = reader.take(
       new RegExp(`${before && `(?<!\\p{L})${before}`}${many}\\s*${after}(?!\\p{Script=Latin})`),
       ([, text]) => {
-        const days = count(text!);
-        return days && days < 32 ? addDays(today, days) : undefined;
+        const days = (count(text!) ?? 0) * unit;
+        return days && days < (unit > 1 ? 57 : 32) ? addDays(today, days) : undefined;
       },
     );
     if (day) return day;
@@ -639,17 +643,21 @@ function readPeople(reader: Reader, { people }: SentenceContext, priced: boolean
   // The person who writes paid, unless someone else is named.
   reader.take(new RegExp(`${by}${anyOf(words.me)}`), () => true);
   const named = others.filter(({ name }) => find([name]).test(reader.rest));
+  // Whoever treats the others gets nothing back. The words stay, because they say what it was.
+  if (me && priced && reader.has(words.mine)) return { payer: me.id, people: [me.id] };
   if (!named.length) return {};
   const all = anyOf(named.map(({ name }) => name));
-  const host = priced
+  const treats = priced
     ? named.find(({ name }) =>
         reader.take(
-          new RegExp(
-            `${by}${anyOf([name])}|${anyOf([name])}(?:['’]s)?\\s*(?:a\\s+)?${anyOf(words.treat)}`,
-          ),
+          new RegExp(`${anyOf([name])}(?:['’]s)?\\s*(?:a\\s+)?${anyOf(words.treat)}`),
           () => true,
         ),
       )
+    : undefined;
+  if (treats) return { payer: treats.id, people: [treats.id] };
+  const host = priced
+    ? named.find(({ name }) => reader.take(new RegExp(`${by}${anyOf([name])}`), () => true))
     : undefined;
   const before = named.find(({ name }) =>
     new RegExp(`${anyOf([name])}\\s*(?:has\\s+|hat\\s+|a\\s+)?${anyOf(words.paid)}`, 'iu').test(
@@ -719,7 +727,7 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
     // 周五晚 is not five nights.
     .replace(/((?:[周週]|星期|[礼禮]拜)[一二三四五六日天][早晚])(?!上|餐|饭|飯)/g, '$1上')
     // 小米付 is short for 小米付的.
-    .replace(/(?<![已支])付(?=$|[\s，。,.])/g, '付的')
+    .replace(/(?<![已支豆])付(?=$|[\s，。,.])/g, '付的')
     .replace(/\s+/g, ' ')
     .trim();
   const whole = rewrite(short);
@@ -736,7 +744,7 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
   const number =
     // Chinese leaves no space around it.
     reader.take(
-      /(?<![\p{Script=Latin}\p{N}])([A-Z][A-Z\d]|\d[A-Z])(\s?)(\d{1,4})(?![\p{Script=Latin}\p{N}:次])/u,
+      /(?<![\p{Script=Latin}\p{N}])(?![GDCZTK]\d{1,4}(?:次|高铁|高鐵|动车|動車|火车|火車))([A-Z][A-Z\d]|\d[A-Z])(\s?)(\d{1,4})(?![\p{Script=Latin}\p{N}:次])/u,
       ([, carrier, space, digits]) => {
         const name = carrier!.toUpperCase();
         // The search ignores case. Small letters are only a flight when nothing else looks like it.
@@ -747,8 +755,9 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
           : undefined;
       },
     ) ??
-    reader.take(/(?<![\p{L}\p{N}])([GDCZTK]\d{1,4})(?=次|[^\p{L}\p{N}]|$)次?/u, (g) =>
-      /^[A-Z]/.test(g[1]!) ? { kind: 'train' as const, text: g[1]! } : undefined,
+    reader.take(
+      /(?<![\p{Script=Latin}\p{N}])([GDCZTK]\d{1,4})(?=次|高铁|高鐵|动车|動車|火车|火車|[^\p{L}\p{N}]|$)次?/u,
+      (g) => (/^[A-Z]/.test(g[1]!) ? { kind: 'train' as const, text: g[1]! } : undefined),
     );
   if (number && kind !== 'train') kind = number.kind;
   const total = reader.has(words.total);
@@ -881,4 +890,29 @@ function goal(rest: string) {
       .exec(rest)?.[1]
       ?.trim()
   );
+}
+
+/**
+ * A pasted plan for a day holds several things: 早9点西湖，下午3点灵隐寺. The first one comes back by
+ * itself, and the rest waits for its own form. Words that only add to what stands before them stay.
+ */
+export function firstOf(text: string, context: SentenceContext): { first: string; rest: string } {
+  const own = new RegExp(
+    `^(?:${anyOf([...words.checkOut, ...words.arrive, ...words.depart])}|[-–—~～])`,
+    'iu',
+  );
+  const stands = (part: string) => {
+    if (!part || own.test(part)) return false;
+    const draft = readSentence(part, context);
+    if (!draft?.title || draft.form === 'task' || draft.form === 'idea') return false;
+    return draft.form === 'expense' || Boolean(draft.time ?? draft.nights ?? draft.number);
+  };
+  for (const { index, 0: gap } of text.matchAll(
+    /(?<!\d)[,，、]\s*|[,，、](?!\d)\s*|[;；。\n]\s*/gu,
+  )) {
+    const [first, rest] = [text.slice(0, index).trim(), text.slice(index + gap.length).trim()];
+    const next = rest.split(/(?<!\d)[,，、]|[,，、](?!\d)|[;；。\n]/u)[0]!.trim();
+    if (stands(next) && stands(first)) return { first, rest };
+  }
+  return { first: text, rest: '' };
 }

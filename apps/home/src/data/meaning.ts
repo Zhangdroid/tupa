@@ -101,6 +101,7 @@ export function meaningOf(
   let rest = text.normalize('NFKC').toLowerCase().trim();
   let year: number | undefined;
   let month: number | undefined;
+  let day: number | undefined;
   let kind: NamedKind | undefined;
 
   for (const [said, name] of spoken) rest = rest.replace(said, name);
@@ -108,14 +109,27 @@ export function meaningOf(
   if (then) rest = then.rest;
   // Without spaces between the words, each is cut out.
   rest = rest
+    .replace(
+      /(?<!\d)((?:19|20)\d\d)[-/.](1[0-2]|0?[1-9])[-/.](3[01]|[12]\d|0?[1-9])(?!\d)/,
+      (_, ...found: string[]) => {
+        [year, month, day] = [Number(found[0]), Number(found[1]) - 1, Number(found[2])];
+        return ' ';
+      },
+    )
     .replace(/(\d{4})\s*[年년]/, (_, found: string) => {
       year = Number(found);
       return ' ';
     })
     .replace(/(?<!\d)(1[0-2]|0?[1-9])\s*[月월]/, (_, found: string) => {
       month = Number(found) - 1;
+      // Only now is a day the day of a month: 12月24日.
+      return ' @';
+    })
+    .replace(/@\s*(3[01]|[12]\d|0?[1-9])\s*[日号號일]/, (_, found: string) => {
+      day = Number(found);
       return ' ';
-    });
+    })
+    .replace('@', ' ');
   for (const one of kinds) {
     const found = one.names
       .map((name) => name.toLowerCase())
@@ -129,7 +143,16 @@ export function meaningOf(
   }
 
   const words = rest.split(/[\s,]+/).filter(Boolean);
-  const left = words.filter((word) => {
+  const isMonth = (word: string | undefined) =>
+    word !== undefined && monthOf(word, language, false) !== undefined;
+  const left = words.filter((word, at) => {
+    // Dec 24, and 24 December.
+    if (month === undefined || day === undefined)
+      if (/^(3[01]|[12]\d|0?[1-9])\.?$/.test(word))
+        if (isMonth(words[at - 1]) || isMonth(words[at + 1])) {
+          day = Number.parseInt(word, 10);
+          return false;
+        }
     if (year === undefined && /^(19|20)\d\d$/.test(word)) {
       year = Number(word);
       return false;
@@ -157,7 +180,11 @@ export function meaningOf(
       year === undefined
         ? Array.from({ length: back + ahead + 1 }, (_, at) => now.getFullYear() - back + at)
         : [year];
-    for (const one of years) add(new Date(one, month, 1), new Date(one, month + 1, 1));
+    for (const one of years)
+      if (day === undefined) add(new Date(one, month, 1), new Date(one, month + 1, 1));
+      // Not every year has a 29 February.
+      else if (new Date(one, month, day).getMonth() === month)
+        add(new Date(one, month, day), new Date(one, month, day + 1));
   } else if (year !== undefined) add(new Date(year, 0, 1), new Date(year + 1, 0, 1));
 
   const says: string[] = kind ? [kind.names[0]!] : [];
@@ -166,8 +193,9 @@ export function meaningOf(
     says.push(
       new Intl.DateTimeFormat(language, {
         ...(month === undefined ? {} : { month: 'long' }),
+        ...(day === undefined ? {} : { day: 'numeric' }),
         ...(year === undefined ? {} : { year: 'numeric' }),
-      }).format(new Date(year ?? now.getFullYear(), month ?? 0, 1)),
+      }).format(new Date(year ?? now.getFullYear(), month ?? 0, day ?? 1)),
     );
   const q = left.filter((word) => !small.has(word)).join(' ');
   return {

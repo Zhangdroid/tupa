@@ -10,6 +10,8 @@ const DOT = 12;
 
 export interface CheckboxProps extends Omit<ComponentPropsWithRef<'input'>, 'type'> {
   onCheckedChange?: (checked: boolean) => void;
+  /** Only a part of what it stands for is chosen. A press chooses all of it. */
+  mixed?: boolean;
   /** Draws a line through the text once checked, for lists of things to do. */
   strike?: boolean;
 }
@@ -21,12 +23,16 @@ export const Checkbox = ({
   onCheckedChange,
   onChange,
   strike = false,
+  mixed = false,
   ...props
 }: CheckboxProps) => (
   <label className={`t-choice t-checkbox ${strike ? 't-strike' : ''} ${className}`}>
     <input
       {...props}
       type="checkbox"
+      ref={(input) => {
+        if (input) input.indeterminate = mixed;
+      }}
       onChange={(event) => {
         onChange?.(event);
         onCheckedChange?.(event.target.checked);

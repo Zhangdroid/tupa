@@ -712,6 +712,14 @@ const Shelf = ({
     };
   }, [doors, isBySize, kind, meaning, place, q, shown, view, who]);
   const { list, failed, more, retry } = useList(query, version);
+  const justAdded = useFresh(version);
+  const isWhole = !q && !place && !isBySize && !kind && who === 'all';
+  const isFresh = ({ record: { id } }: InventoryItem) =>
+    isWhole && justAdded.some(({ record }) => record.id === id);
+  // The list knows more about them, such as how large they are.
+  const fresh = justAdded.map(
+    (item) => list?.items.find(({ record }) => record.id === item.record.id) ?? item,
+  );
 
   const [isOpen, setIsOpen, held] = useStep('thing');
   // The sheet keeps its content while it closes, and a reload opens it again.
@@ -813,6 +821,22 @@ const Shelf = ({
         </p>
       )}
       <Grow>
+        {isWhole && fresh.length > 0 && (
+          <section className="thd-fresh thd-arrive" aria-label={text.justAdded}>
+            <h2 className="t-heading">{text.justAdded}</h2>
+            <Items
+              items={fresh}
+              asWall={false}
+              zones={zones}
+              inside={undefined}
+              readersFor={readersFor}
+              onOpen={openItem}
+              words={words}
+            />
+          </section>
+        )}
+      </Grow>
+      <Grow>
         {list ? (
           <section
             key={list.key}
@@ -822,7 +846,9 @@ const Shelf = ({
           >
             {list.items.length ? (
               <Items
-                items={list.items.filter(({ record }) => record.id !== place?.header?.id)}
+                items={list.items.filter(
+                  (item) => item.record.id !== place?.header?.id && !isFresh(item),
+                )}
                 asWall={isWall(list)}
                 zones={zones}
                 inside={place?.id}
@@ -893,6 +919,40 @@ const Shelf = ({
       </Sheet>
     </>
   );
+};
+
+/** So many of the things that were just added are shown on their own. */
+const freshAtMost = 5;
+
+/**
+ * What came with the last files, the newest first. A photo from last year or a list that begins with
+ * next week's trip would hide them, and then nobody sees that it worked.
+ */
+const useFresh = (version: number) => {
+  const { account } = useAccount();
+  const { uploads } = useUploads();
+  const { waiting, fresh } = uploads;
+  const ids = waiting ? '' : fresh.slice(-freshAtMost).join();
+  const [items, setItems] = useState<InventoryItem[]>([]);
+  useEffect(() => {
+    if (!account || !ids) return setItems([]);
+    let current = true;
+    const found = ids.split(',').map((id) => account.client.get(id).catch(() => undefined));
+    void Promise.all(found).then((records) => {
+      if (!current) return;
+      const there = records.filter((record) => record !== undefined && !record.deleted);
+      setItems(
+        there.reverse().map((record) => ({
+          ...{ record: record!, occurred: record!.createdAt },
+          ...{ bytes: null, thumbnail: false },
+        })),
+      );
+    });
+    return () => {
+      current = false;
+    };
+  }, [account, ids, version]);
+  return items;
 };
 
 const { kind: english } = englishMessages;

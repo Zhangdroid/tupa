@@ -133,6 +133,7 @@
     "notErased": "没能删除，请再试一次。"
   },
   "upload": {
+    "fresh": "刚刚添加",
     "adding": "正在添加第<b> {at} </b>个，共 {all} 个",
     "left": "还剩 {size}。可以先离开，回来后会接着传。",
     "offline": "{count, plural, other {<b># 个</b>在等网络}}",
@@ -148,7 +149,7 @@
     "large": "超过了 {size}，服务器收不下",
     "unreadable": "读不出来",
     "empty": "这个文件是空的",
-    "opens": "{count, plural, other {{done}，其中有{names}能打开的}}",
+    "opens": "{count, plural, other {{done}，{names}能打开其中一些}}",
     "refused": "服务器没有接收",
     "skip": "不要这些了",
     "preparing": "正在读取你选的内容",

@@ -148,6 +148,7 @@ const messages: Messages = {
   connectTripDetail: '여행, 일정, 예약, 비용',
   connectOnlyTrip: '지금은 Trip만 편집할 수 있어요.',
   connectModes: shared.connect.modes,
+  connectPart: (names: string) => `지금은 ${names}만`,
   connectTripHint:
     '어시스턴트는 저장하기 전에 목록을 보여 주고 물어보도록 되어 있어요. 한 번에 모두 되돌릴 수도 있어요.',
   connectChoose: '읽거나 편집할 수 있는 것을 하나 이상 고르세요.',

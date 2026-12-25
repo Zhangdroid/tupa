@@ -2,9 +2,20 @@ import type { AccountUser } from '@tupa/account';
 import { Checkbox, Icon, type IconName, usePrefersDark } from '@tupa/controls';
 import { Wall } from '@tupa/scenes/wall';
 import { useId, useMemo } from 'react';
-import { canWrite, type Choice, give, hasAll, type Part, parts, topics } from './connect-topics';
+import {
+  canWrite,
+  type Choice,
+  give,
+  hasAll,
+  hasSome,
+  type Part,
+  parts,
+  topics,
+} from './connect-topics';
+import { useDataMessages } from './data/messages';
 import { useOverview } from './data/use-data';
 import { type Messages, useMessages } from './messages';
+import { useLanguage } from './preferences';
 
 const icons = {
   trip: 'suitcase',
@@ -31,6 +42,8 @@ interface AccessProps {
 export const AccessTable = ({ choice, onChoice }: AccessProps) => {
   const text = useMessages();
   const id = useId();
+  const words: Record<string, string> = useDataMessages().word;
+  const list = new Intl.ListFormat(useLanguage(), { style: 'narrow', type: 'conjunction' });
   const box = (name: string, mode: 'read' | 'write', of: readonly Part[]) => {
     return (
       <td>
@@ -38,6 +51,7 @@ export const AccessTable = ({ choice, onChoice }: AccessProps) => {
           id={`${id}-${of.length > 1 ? 'all' : of[0]}-${mode}`}
           aria-label={`${name}: ${text.connectModes[mode]}`}
           checked={hasAll(choice, mode, of)}
+          mixed={hasSome(choice, mode, of)}
           onCheckedChange={(on) => onChoice(give(choice, mode, on, of))}
         />
       </td>
@@ -69,7 +83,12 @@ export const AccessTable = ({ choice, onChoice }: AccessProps) => {
           {line('all', text.connectEverything, text.connectLater, parts)}
           {parts.map((part) => {
             const { title, detail } = wordsOf(part, text);
-            return line(part, title, detail, [part]);
+            const some = choice.held?.[part]?.map(({ type }) => {
+              const name = type.split('.').at(-1)!;
+              return words[name] ?? name;
+            });
+            const only = some && text.connectPart(list.format(some));
+            return line(part, title, only ?? detail, [part]);
           })}
         </tbody>
       </table>

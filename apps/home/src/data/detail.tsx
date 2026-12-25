@@ -16,7 +16,7 @@ import type { CloudRecord } from '@tupa/schemas';
 import type { InventoryItem, InventoryZone } from '@tupa/schemas/inventory';
 import type { TupaClient } from '@tupa/sdk';
 import { useEffect, useState } from 'react';
-import { factsOf, opensInBrowser, sniff, withCharset } from './facts';
+import { factsOf, opensInBrowser, sniff, startOf, withCharset } from './facts';
 import { fileTypes, type FileType } from './formats';
 import { readyPicture, saveAs } from './files';
 import { isFile } from '../uploads/refile';
@@ -45,7 +45,11 @@ const useVersions = ({ record: { zoneId, id, updatedAt } }: InventoryItem) => {
 
 type Loaded = { data: ArrayBuffer; type?: string; url?: string };
 /** Photos load by themselves. Any other file waits until the person wants it. */
-const useFile = ({ record }: InventoryItem) => {
+/** A larger text is read when someone asks for it. */
+const readAtMost = 1_000_000;
+
+const useFile = (item: InventoryItem) => {
+  const { record } = item;
   const { account } = useAccount();
   const { zoneId, type } = record;
   const hash = record.payload.assetId;
@@ -79,7 +83,20 @@ const useFile = ({ record }: InventoryItem) => {
       if (url) URL.revokeObjectURL(url);
     };
   }, [account, hash, isPhoto, zoneId]);
-  return { has: typeof hash === 'string', isPhoto, small, file, load };
+  const isText = record.payload.mime === 'text/plain' && (item.bytes ?? 0) <= readAtMost;
+  const [start, setStart] = useState('');
+  useEffect(() => {
+    if (!account || !isText || typeof hash !== 'string') return;
+    let current = true;
+    account.client
+      .zoneFile(zoneId, hash)
+      .then((data) => current && setStart(startOf(data)))
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [account, hash, isText, zoneId]);
+  return { has: typeof hash === 'string', isPhoto, small, file, load, start };
 };
 
 /** Another kind makes a new record, which still says when the file came. */
@@ -291,7 +308,7 @@ const Readable = ({
 }: DetailProps) => {
   const { text } = words;
   const { record } = item;
-  const { has, isPhoto, small, file, load } = useFile(item);
+  const { has, isPhoto, small, file, load, start } = useFile(item);
   const versions = useVersions(item);
   const [problem, setProblem] = useState(false);
   const name = words.title(record);
@@ -347,6 +364,7 @@ const Readable = ({
               {file?.url ? <img src={file.url} alt={name} /> : !small && <Icon name="photo" />}
             </div>
           )}
+          {start && <p className="thd-start">{start}</p>}
           <div className="thd-actions">
             {canOpen && (
               <AsyncButton

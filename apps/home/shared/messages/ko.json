@@ -133,6 +133,7 @@
     "notErased": "지우지 못했습니다. 다시 시도하세요."
   },
   "upload": {
+    "fresh": "방금 추가됨",
     "adding": "{all}개 중 <b>{at}</b>번째 추가 중",
     "left": "{size} 남음. 나가도 괜찮습니다. 돌아오면 이어집니다.",
     "offline": "{count, plural, other {<b>#개</b>가 연결을 기다립니다}}",

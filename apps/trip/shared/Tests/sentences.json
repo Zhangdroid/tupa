@@ -1238,7 +1238,8 @@
           "minor": 6000,
           "currency": "USD"
         },
-        "payer": "Mia"
+        "payer": "Mia",
+        "sharedBy": ["Mia"]
       }
     ],
     [
@@ -1250,7 +1251,8 @@
           "minor": 300,
           "currency": "JPY"
         },
-        "payer": "小米"
+        "payer": "小米",
+        "sharedBy": ["小米"]
       }
     ],
     [
@@ -1774,7 +1776,8 @@
           "minor": 2400,
           "currency": "JPY"
         },
-        "payer": "小米"
+        "payer": "小米",
+        "sharedBy": ["小米"]
       }
     ],
     [
@@ -1905,6 +1908,142 @@
           "currency": "USD"
         }
       }
+    ],
+    [
+      "10号晚7点半寿司",
+      {
+        "form": "stop",
+        "title": "寿司",
+        "kind": "meal",
+        "day": "2027-04-10",
+        "time": "19:30"
+      }
+    ],
+    [
+      "10号早9点西湖",
+      {
+        "form": "stop",
+        "title": "西湖",
+        "kind": "activity",
+        "day": "2027-04-10",
+        "time": "09:00"
+      }
+    ],
+    [
+      "晚8点看夜景",
+      {
+        "form": "stop",
+        "title": "看夜景",
+        "kind": "activity",
+        "time": "20:00"
+      }
+    ],
+    [
+      "10号中午12点半吃陈麻婆豆付",
+      {
+        "form": "stop",
+        "title": "吃陈麻婆豆付",
+        "kind": "meal",
+        "day": "2027-04-10",
+        "time": "12:30"
+      }
+    ],
+    [
+      "晚饭300块我请客",
+      {
+        "form": "expense",
+        "title": "晚饭我请客",
+        "price": {
+          "minor": 300,
+          "currency": "JPY"
+        },
+        "payer": "Lin",
+        "sharedBy": ["Lin"]
+      }
+    ],
+    [
+      "请大家喝啤酒2400",
+      {
+        "form": "expense",
+        "title": "我请大家喝啤酒",
+        "price": {
+          "minor": 2400,
+          "currency": "JPY"
+        },
+        "payer": "Lin",
+        "sharedBy": ["Lin"]
+      }
+    ],
+    [
+      "Drinks 40 dollars, my treat",
+      {
+        "form": "expense",
+        "title": "Drinks my treat",
+        "price": {
+          "minor": 4000,
+          "currency": "USD"
+        },
+        "payer": "Lin",
+        "sharedBy": ["Lin"]
+      }
+    ],
+    [
+      "Dinner in 6 weeks",
+      {
+        "form": "stop",
+        "title": "Dinner",
+        "kind": "meal",
+        "day": "2027-05-18"
+      }
+    ],
+    [
+      "两周后去看牙",
+      {
+        "form": "stop",
+        "title": "看牙",
+        "kind": "activity",
+        "day": "2027-04-20"
+      }
+    ],
+    [
+      "10号G8609高铁早9点",
+      {
+        "form": "stop",
+        "title": "高铁",
+        "kind": "train",
+        "day": "2027-04-10",
+        "time": "09:00",
+        "number": "G8609"
+      }
     ]
+  ],
+  "several": [
+    ["27号早9点西湖，下午3点灵隐寺", "27号早9点西湖", "下午3点灵隐寺"],
+    [
+      "早9点西湖，然后喝茶，下午3点灵隐寺；晚7点楼外楼",
+      "早9点西湖，然后喝茶",
+      "下午3点灵隐寺；晚7点楼外楼"
+    ],
+    [
+      "9am Fushimi Inari, 1pm lunch at Vermillion, 3pm Tofukuji",
+      "9am Fushimi Inari",
+      "1pm lunch at Vermillion, 3pm Tofukuji"
+    ],
+    ["9:00 museum\n12:30 lunch", "9:00 museum", "12:30 lunch"],
+    ["午饭300块，打车50块", "午饭300块", "打车50块"],
+    ["午饭花了八十五块，小米付的", "午饭花了八十五块，小米付的", ""],
+    ["Dinner 60 dollars, Mia's treat", "Dinner 60 dollars, Mia's treat", ""],
+    ["下午三点半到五点逛锦市场，人均500", "下午三点半到五点逛锦市场，人均500", ""],
+    ["周一入住格兰维亚酒店，周四退房", "周一入住格兰维亚酒店，周四退房", ""],
+    [
+      "Check in 3pm at Hotel Granvia, check out Thursday at 11",
+      "Check in 3pm at Hotel Granvia, check out Thursday at 11",
+      ""
+    ],
+    ["NH 211 at 11:20, arrives 15:05", "NH 211 at 11:20, arrives 15:05", ""],
+    ["Dinner at 7, with Mia", "Dinner at 7, with Mia", ""],
+    ["Taxi 1,200 yen", "Taxi 1,200 yen", ""],
+    ["Milk, bread, eggs", "Milk, bread, eggs", ""],
+    ["成都、重庆", "成都、重庆", ""]
   ]
 }

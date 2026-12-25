@@ -153,6 +153,7 @@ const messages: Messages = {
   connectTripDetail: 'Voyages, plans, réservations, dépenses',
   connectOnlyTrip: 'Pour l’instant, seul Trip peut être modifié.',
   connectModes: shared.connect.modes,
+  connectPart: (names: string) => `Seulement ${names} pour l’instant`,
   connectTripHint:
     'L’assistant a pour consigne de vous montrer une liste et de demander avant d’enregistrer. Vous pouvez tout annuler d’un coup.',
   connectChoose: 'Choisissez au moins une chose qu’il peut lire ou modifier.',

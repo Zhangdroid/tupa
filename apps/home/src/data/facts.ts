@@ -120,6 +120,17 @@ export function withCharset(type: string, data: BufferSource) {
   }
 }
 
+/** How a text begins, to know it by its words. Nothing for bytes that are no text after all. */
+export function startOf(data: BufferSource, most = 600) {
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(data).trim();
+    if (text.includes('\0')) return '';
+    return text.length > most ? `${text.slice(0, most).trimEnd()}…` : text;
+  } catch {
+    return '';
+  }
+}
+
 /** What the bytes are, because a record may not say it, or say it wrong. */
 export function sniff(bytes: Uint8Array): string | undefined {
   const head = String.fromCharCode(...bytes.subarray(0, 12));

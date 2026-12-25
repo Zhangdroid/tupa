@@ -87,7 +87,7 @@ fun readSentence(text: String, context: SentenceContext): Draft? {
       .replace(whole) { it.value + "上" }
       .spaced()
   // 小米付 is short for 小米付的.
-  val paying = pattern("(?<![已支])付(?=$|[\\s，。,.])").replace(everything) { "付的" }
+  val paying = pattern("(?<![已支豆])付(?=$|[\\s，。,.])").replace(everything) { "付的" }
   val told = rewrite(paying)
   // "Remind me to" is no part of what there is to do.
   val written = pattern("^${anyOf(words.task)}[\\s:：,，]*(?=.)").replace(told, "")
@@ -241,6 +241,7 @@ internal class Words(
   val task: List<String>,
   val errand: List<String>,
   val treat: List<String>,
+  val mine: List<String>,
   val paidBy: List<String>,
   val me: List<String>,
   val checkIn: List<String>,
@@ -249,6 +250,7 @@ internal class Words(
   val arrive: List<String>,
   /** With # for the number of days. */
   val soon: List<String>,
+  val soonWeeks: List<String>,
   val shortDays: List<List<String>>,
   val currencies: Map<String, List<String>>,
 )
@@ -428,7 +430,7 @@ private fun readCode(reader: Reader): String? =
 private fun readNumber(reader: Reader): Pair<StopKind, String>? =
   // Chinese leaves no space around it.
   reader.take(
-    "(?<![\\p{IsLatin}\\p{N}])([A-Z][A-Z\\d]|\\d[A-Z])(\\s?)(\\d{1,4})(?![\\p{IsLatin}\\p{N}:次])"
+    "(?<![\\p{IsLatin}\\p{N}])(?![GDCZTK]\\d{1,4}(?:次|高铁|高鐵|动车|動車|火车|火車))([A-Z][A-Z\\d]|\\d[A-Z])(\\s?)(\\d{1,4})(?![\\p{IsLatin}\\p{N}:次])"
   ) {
     val carrier = it[1]!!
     val digits = it[3]!!
@@ -438,7 +440,7 @@ private fun readNumber(reader: Reader): Pair<StopKind, String>? =
     if ((name == carrier || small) && name !in noCarriers) StopKind.Flight to "$name $digits"
     else null
   }
-    ?: reader.take("(?<![\\p{L}\\p{N}])([GDCZTK]\\d{1,4})(?=次|[^\\p{L}\\p{N}]|$)次?") {
+    ?: reader.take("(?<![\\p{IsLatin}\\p{N}])([GDCZTK]\\d{1,4})(?=次|高铁|高鐵|动车|動車|火车|火車|[^\\p{L}\\p{N}]|$)次?") {
       if (it[1]!!.first().isUpperCase()) StopKind.Train to it[1]!! else null
     }
 
@@ -541,13 +543,14 @@ private fun readShortDay(reader: Reader, context: SentenceContext): LocalDate? {
 
 /** In two days, 三天后 */
 private fun readSoon(reader: Reader, today: LocalDate): LocalDate? =
-  words.soon.firstNotNullOfOrNull { said ->
+  (words.soon.map { it to 1 } + words.soonWeeks.map { it to 7 }).firstNotNullOfOrNull { (said, unit) ->
     val (before, after) = said.split('#').map(Regex::escape)
     val start = if (said.startsWith('#')) "" else "(?<!\\p{L})$before"
     reader.take(
       "$start(${anyOf(words.numbers.keys)}|[$HAN\\d]{1,3})\\s*$after(?!\\p{IsLatin})"
     ) {
-      count(it[1]!!)?.takeIf { days -> days in 1..31 }?.let { days -> today.plusDays(days.toLong()) }
+      val days = (count(it[1]!!) ?: 0) * unit
+      if (days in 1..(if (unit > 1) 56 else 31)) today.plusDays(days.toLong()) else null
     }
   }
 
@@ -854,13 +857,18 @@ private fun readPeople(reader: Reader, context: SentenceContext, priced: Boolean
   reader.drop("$by${anyOf(words.me)}")
   val named = context.people.drop(1).filter { it.name.isNotEmpty() && reader.has(listOf(it.name)) }
   val me = context.people.firstOrNull()
-  if (me == null || named.isEmpty()) return Who()
+  if (me == null) return Who()
+  // Whoever treats the others gets nothing back. The words stay, because they say what it was.
+  if (priced && reader.has(words.mine)) return Who(me.id, listOf(me.id))
+  if (named.isEmpty()) return Who()
   val all = anyOf(named.map { it.name })
-  val host =
+  val treats =
     named.firstOrNull {
       val one = anyOf(listOf(it.name))
-      priced && reader.drop("$by$one|$one(?:['’]s)?\\s*(?:a\\s+)?${anyOf(words.treat)}")
+      priced && reader.drop("$one(?:['’]s)?\\s*(?:a\\s+)?${anyOf(words.treat)}")
     }
+  if (treats != null) return Who(treats.id, listOf(treats.id))
+  val host = named.firstOrNull { priced && reader.drop("$by${anyOf(listOf(it.name))}") }
   val before =
     named.firstOrNull {
       pattern("${anyOf(listOf(it.name))}\\s*(?:has\\s+|hat\\s+|a\\s+)?${anyOf(words.paid)}")
@@ -932,3 +940,30 @@ private fun goalIn(rest: String): String? {
     "去(?!$DOING|[爬滑游潜购拍健泡骑打跑])([^$GAP\\s\\p{P}]{2,}?)(?:$DOING|[$GAP\\s\\p{P}]|$)"
   ) ?: find("(?:[Gg]o to|around)\\s+(?:the\\s+)?(\\p{Lu}[^$GAP,.]*)")?.trim()
 }
+
+/**
+ * A pasted plan for a day holds several things: 早9点西湖，下午3点灵隐寺. The first one comes back by
+ * itself, and the rest waits for its own form. Words that only add to what stands before them stay.
+ */
+fun firstOf(text: String, context: SentenceContext): Pair<String, String> {
+  val own = pattern("^(?:${anyOf(words.checkOut + words.arrive + words.depart)}|[-–—~～])")
+  fun stands(part: String): Boolean {
+    if (part.isEmpty() || own.containsMatchIn(part)) return false
+    return when (val draft = readSentence(part, context)) {
+      is Draft.Plan ->
+        draft.stop.title.isNotEmpty() &&
+          (draft.stop.time != null || draft.stop.nights != null || draft.stop.number != null)
+      is Draft.Cost -> draft.expense.title.isNotEmpty()
+      else -> false
+    }
+  }
+  for (gap in between.findAll(text)) {
+    val first = text.substring(0, gap.range.first).trim()
+    val rest = text.substring(gap.range.last + 1).trim()
+    if (stands(rest.split(between, 2).first().trim()) && stands(first)) return first to rest
+  }
+  return text to ""
+}
+
+/** A comma inside a number is no gap. */
+private val between = Regex("(?<!\\d)[,，、]\\s*|[,，、](?!\\d)\\s*|[;；。\n]\\s*")

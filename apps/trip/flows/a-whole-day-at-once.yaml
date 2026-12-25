@@ -1,0 +1,37 @@
+appId: one.tupa.trip
+name: Write down a whole day in one line
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Add
+    label: Press the plus on the first screen
+- tapOn:
+    text: What would you like to add.*
+    label: Write two plans in one line
+- inputText: Tomorrow 9am bamboo grove, 3pm tea house
+- assertVisible:
+    text: 'Next: 3pm tea house'
+    label: The first one goes into the form, the second one waits
+- tapOn:
+    text: Add
+    label: Add the first
+- assertVisible:
+    text: Tea house
+    label: The second one is in the form now
+- tapOn:
+    text: Add
+    label: Add it too
+- tapOn:
+    text: Seven days in Kyoto.*
+    label: Open the trip
+- scrollUntilVisible:
+    element:
+      text: .*Bamboo grove.*
+    label: The first is there
+- scrollUntilVisible:
+    element:
+      text: .*Tea house.*
+    label: And the second, on the same day

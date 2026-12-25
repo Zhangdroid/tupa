@@ -137,3 +137,16 @@
 - **Ways:** (A) Names on the windows and again in the lines below. Each thing stood there twice. (B) No picture. Plain, but the page loses its house. (C) One low row of lights without names, and the names once in the lines.
 - **Chosen:** C. A window still opens its line.
 - **Ten times more:** more kinds of access are more lines. The row has room for about seven windows.
+
+### See what was just added
+
+- **Someone wants to** know that a file arrived. The list is sorted by the day of a thing, so next week's trip stands above it, and a photo from last year is far below.
+- **Ways:** (A) Only say it in the message at the bottom. It is gone after a few seconds and shows nothing. (B) Sort the whole list by the day something was added. Then a trip and its photos fall apart. (C) Show up to five of them above the list, until the next files or the next visit.
+- **Chosen:** C. They do not stand in the list a second time. A text file shows its first words when it is opened.
+- **Later:** the iPhone app has only the message.
+
+### Change what an assistant may do
+
+- **Someone wants to** take one thing back from an assistant that reads only a part of a topic, such as notes and books but no documents.
+- **Ways:** (A) Check the whole topic, because the page knows no parts. Then Save gives the assistant more than it had, and nobody chose that. (B) Leave it empty. Then Save takes something away. (C) A checkbox with a bar, and a line that names the part.
+- **Chosen:** C. Saving without a change changes nothing. A press on the checkbox gives the whole topic, as the line above it says.

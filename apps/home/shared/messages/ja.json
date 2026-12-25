@@ -133,6 +133,7 @@
     "notErased": "消せませんでした。もう一度お試しください。"
   },
   "upload": {
+    "fresh": "追加したばかり",
     "adding": "{all} 件中<b> {at} </b>件目を追加中",
     "left": "残り {size}。離れても大丈夫です。戻ると続きから送ります。",
     "offline": "{count, plural, other {<b># 件</b>が接続を待っています}}",

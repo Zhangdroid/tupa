@@ -1,0 +1,24 @@
+appId: one.tupa.trip
+name: Get back what was typed when the page went away
+tags:
+  - web
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- tapOn:
+    text: Add
+    label: Press the plus on the first screen
+- tapOn:
+    text: What would you like to add.*
+    label: Begin to write a plan
+- inputText: Tomorrow 9am bamboo grove
+- launchApp:
+    stopApp: true
+    label: The page is loaded again before anything was saved
+- tapOn:
+    text: Undo
+    label: Trip offers the words. Take them back
+- assertVisible:
+    text: .*bamboo grove.*
+    label: They are in the form again

@@ -27,6 +27,7 @@ private class Given(
   val currency: String,
   val people: List<String>,
   val cases: List<JsonArray>,
+  val several: List<List<String>>,
 )
 
 private fun day(text: String) = LocalDate.parse(text)
@@ -52,6 +53,7 @@ class SentenceTest {
       }
     assertTrue(given.cases.size > 50)
     assertEquals("", wrong.joinToString("\n"))
+    for ((text, first, rest) in given.several) assertEquals(first to rest, firstOf(text, context))
   }
 
   @Test

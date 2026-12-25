@@ -18,6 +18,8 @@ export function useLayers<T extends object>(first: () => T, read: Partial<T> = {
     set: (patch: Partial<T>) => setOwn((before) => ({ ...before, ...patch })),
     /** Whether the sentence, and not a hand, says this now. */
     isRead: (key: keyof T) => key in read && !(key in own),
+    /** Whether the sentence said this, and no hand has changed the form. */
+    isSaid: (key: keyof T) => (key in read || key in settled) && !Object.keys(own).length,
     /** Keeps what the sentence says when its words are about to go. */
     settle: () => setSettled((before) => ({ ...before, ...read })),
     /** A better reading of the words that are gone. Choices made by hand stay. */

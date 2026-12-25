@@ -143,6 +143,7 @@ const messages: Messages = {
   connectTripDetail: '旅行、计划、预订、花费',
   connectOnlyTrip: '目前只有 Trip 可以编辑。',
   connectModes: shared.connect.modes,
+  connectPart: (names: string) => `目前只有${names}`,
   connectTripHint: 'Tupa 要求助手先列出内容、问过你再保存。保存后也可以一次全部撤销。',
   connectChoose: '请至少选一项它可以读取或编辑的内容。',
   connectChooseOrEnd: '请至少选一项。想全部收回，就在设置里断开连接。',

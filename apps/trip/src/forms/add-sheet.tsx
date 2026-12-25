@@ -8,12 +8,13 @@ import { languageName, spoken, useDictation } from '@tupa/app-web/voice';
 import { useEffect, useRef, useState } from 'react';
 import { useFormats } from '../app/format';
 import { kindIcons } from '../app/kinds';
+import { useTrip, useTrips } from '../app/trips';
 import { addTask, saveStop, type Undo } from '../core/actions';
 import { ideasFor } from '../core/pauses';
 import { type AddKind, fill } from '../core/fill';
 import { isLink } from '../core/link';
-import { type IdeaRecord, kindOf, stopKinds, type TripView } from '../core/model';
-import { type Draft, readSentence, type SentenceContext } from '../core/sentence';
+import { type IdeaRecord, kindOf, stopKinds, type TripSummary, type TripView } from '../core/model';
+import { type Draft, firstOf, readSentence, type SentenceContext } from '../core/sentence';
 import { today } from '../core/time';
 import { understand } from '../core/understand';
 import { showPlan } from '../plan/day-rail';
@@ -21,6 +22,7 @@ import { useChecked } from './checked';
 import { ExpenseFields, useExpense } from './expense-fields';
 import type { FormRequest } from './sheets';
 import { StopFields, useStop } from './stop-fields';
+import { keepWords } from './kept-words';
 
 /** Someone who pauses this long, in ms, has written something worth a form. */
 const PAUSE = 700;
@@ -38,6 +40,7 @@ export function AddSheet({
   time,
   as,
   home = false,
+  line = '',
   onOther,
 }: {
   open: boolean;
@@ -52,13 +55,15 @@ export function AddSheet({
   as?: AddKind | undefined;
   /** It stands on the first screen, where a new trip can be started too. */
   home?: boolean | undefined;
+  /** What is still to add from a line that held several things. */
+  line?: string | undefined;
   onOther: (request: FormRequest) => void;
 }) {
   const t = useTranslations();
   const region = useRegion();
   const formats = useFormats();
   const store = useRecords();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(line);
   /** Its facts are in the fields already, so it only is a name now. */
   const [settled, setSettled] = useState('');
   const [chosen, setChosen] = useState<AddKind | undefined>(as);
@@ -82,10 +87,14 @@ export function AddSheet({
   /** What stood there before letters that are still becoming a Chinese or Japanese word. */
   const [composing, setComposing] = useState<string>();
   const words = composing ?? text;
-  const quick = words === settled ? undefined : readSentence(words, context);
+  /** One line can hold a whole day. The form takes one plan after the other. */
+  const [kept, setKept] = useState('');
+  const { first, rest } =
+    words === settled || chosen === 'task' ? { first: words, rest: kept } : firstOf(words, context);
+  const quick = words === settled ? undefined : readSentence(first, context);
   /** What a model read in the same words. It comes later and knows more ways to say things. */
   const [better, setBetter] = useState<{ text: string; draft: Draft }>();
-  const draft = quick && better?.text === words ? better.draft : quick;
+  const draft = quick && better?.text === first ? better.draft : quick;
   const read = fill(draft, known);
   const kind = chosen ?? read.kind ?? known;
   const stop = useStop({
@@ -99,6 +108,14 @@ export function AddSheet({
     },
   });
   const expense = useExpense({ trip, read: read.expense });
+  // On the first screen a plan goes to the trip that is on. Its day may belong to another one.
+  const named = home && stop.isSaid('day') ? stop.values.day : '';
+  const trips = useTrips();
+  const lies = ({ details: { startDay, endDay = startDay } }: TripSummary) =>
+    Boolean(named && startDay && startDay <= named && named <= endDay!);
+  const other = useTrip(
+    !named || lies(trip) ? undefined : trips.find((one) => !one.readOnly && lies(one))?.record.id,
+  );
 
   // Another sentence begins, and what the one before said no longer counts.
   const [anew, setAnew] = useState(false);
@@ -133,7 +150,7 @@ export function AddSheet({
     });
   };
   const accept = (line: string, draft: Draft, before: AddKind | undefined) => {
-    if (text === line) return setBetter({ text: line, draft });
+    if (first === line) return setBetter({ text: line, draft });
     // The words are gone already. Another name or another sentence counts more than the answer.
     if (text !== settled || whole.current.text !== line || kind === 'task') return;
     const found = fill(draft, before);
@@ -148,11 +165,12 @@ export function AddSheet({
   const settle = () => {
     // Without a name the words stay, so that nobody wonders where they went.
     if (!draft || kind === 'task' || !name) return;
-    consult(text);
+    consult(first);
+    setKept(rest);
     stop.settle();
     expense.settle();
     if (read.kind) setKnown(read.kind);
-    whole.current = { name, text };
+    whole.current = { name, text: first };
     if (name !== text) box.current?.setAttribute('data-settles', '');
     write(name);
   };
@@ -181,9 +199,9 @@ export function AddSheet({
   const written = !listening && composing === undefined && kind !== 'task' && text !== settled;
   useEffect(() => {
     if (!written) return;
-    const timer = setTimeout(() => latest.current.consult(text), PAUSE);
+    const timer = setTimeout(() => latest.current.consult(first), PAUSE);
     return () => clearTimeout(timer);
-  }, [text, written]);
+  }, [first, written]);
   useEffect(() => () => asked.current?.stop.abort(), []);
   // Someone may have typed while the browser got ready. What is said last counts most.
   useEffect(() => {
@@ -249,6 +267,7 @@ export function AddSheet({
     hush();
     if (!what.check()) return false;
     let done: string;
+    let on = day;
     let outside = false;
     let undo: Undo;
     if (kind === 'task') {
@@ -265,6 +284,7 @@ export function AddSheet({
       ({ undo } = saved);
       if (saved.added) showPlan(saved.added);
       const { day } = stop.values;
+      on = day || on;
       done = day ? t('add.toDay', { day: formats.day(day) }) : t('add.toIdeas');
       const { startDay, endDay = startDay } = trip.details;
       outside = Boolean(day && startDay && (day < startDay || day > endDay!));
@@ -272,8 +292,20 @@ export function AddSheet({
     // From the first screen it is not in sight which trip it went to, nor that its days are others.
     const told = [home && trip.title, done, outside && t('trip.outside')];
     toast(told.filter(Boolean).join('\u00a0· '), { onUndo: () => void undo() });
+    if (rest) onOther({ kind: 'add', trip, day: on, home, line: rest });
     return true;
   };
+
+  // A reload, or going back from the first page, closes the page without a word.
+  const everything =
+    text === settled && whole.current.text
+      ? [whole.current.text, rest].filter(Boolean).join('; ')
+      : text;
+  useEffect(() => {
+    if (!open || !everything.trim()) return;
+    keepWords({ tripId: trip.record.id, day, home, line: everything });
+    return () => keepWords(undefined);
+  }, [open, everything, trip.record.id, day, home]);
 
   /* A free stretch and what waits for one belong together. */
   const ideas = as || home || text ? [] : ideasFor(trip, day, time);
@@ -310,6 +342,7 @@ export function AddSheet({
       open={open}
       onClose={onClose}
       onReopen={onReopen}
+      isBegun={Boolean(line && text)}
       title={home ? t('nav.addTo', { title: trip.title }) : t('add.title')}
       onSave={save}
       saveLabel={t('common.add')}
@@ -335,7 +368,8 @@ export function AddSheet({
           onChange={({ target: { value } }) => {
             // Whoever types no longer needs to know why nothing was heard.
             if (!busy) hush();
-            setText(value.replaceAll('\n', ' '));
+            // A line of a list is a thing of its own.
+            setText(value.replace(/\s*\n+\s*(?=\S)/g, '; ').replaceAll('\n', ' '));
             if (replaces(value, settled)) setAnew(true);
           }}
           onPaste={(event) => {
@@ -389,7 +423,7 @@ export function AddSheet({
               <i />
             </span>
           )}
-          {status || '\u00a0'}
+          {status || (rest ? t('add.next', { line: rest }) : '\u00a0')}
         </p>
         {listening && voice.missing && (
           <div className="add-online">
@@ -418,6 +452,16 @@ export function AddSheet({
           </div>
         )}
       </Grow>
+      {other && kind !== 'expense' && kind !== 'task' && (
+        <Button
+          onClick={() => {
+            onOther({ kind: 'add', trip: other, day: named, home, line: everything });
+            onClose();
+          }}
+        >
+          {t('add.otherTrip', { title: other.title })}
+        </Button>
+      )}
       {ideas.length > 0 && (
         <Choices label={t('add.fromIdeas')}>
           {ideas.map((idea) => (

@@ -24,15 +24,25 @@ data class AddDraft(
   private val anew: Boolean = false,
   /** What a model read in the same words. It comes later and knows more ways to say things. */
   private val better: Pair<String, Draft>? = null,
+  /** What waited behind the words that are gone. */
+  private val waiting: String = "",
 ) {
   /** A line, and what this was known to be before it. */
   data class Words(val line: String, val known: AddKind?)
 
+  private val reads = context.copy(spends = chosen == AddKind.Expense)
+  private val parts = if (text == settled || chosen == AddKind.Task) null else firstOf(text, reads)
+
+  /** One line can hold a whole day. The form takes one plan after the other. */
+  private val line = parts?.first ?: text
+
+  /** What comes after this plan. */
+  val rest: String = if (parts == null) waiting else parts.second
   private val draft: Draft? =
-    when (text) {
-      settled -> null
-      better?.first -> better.second
-      else -> readSentence(text, context.copy(spends = chosen == AddKind.Expense))
+    when {
+      text == settled -> null
+      line == better?.first -> better.second
+      else -> readSentence(line, reads)
     }
   private val filled = Filled.of(draft, known)
   val kind: AddKind? = chosen ?: filled.kind ?: known
@@ -41,6 +51,19 @@ data class AddDraft(
       if (kind is AddKind.Plan) it.with(StopValues.Kind, kind.kind) else it
     }
   val expense: Layers<ExpenseValues> = expenseLayers.reading(filled.expense)
+
+  /** The day that the line names for a plan, as long as nothing was changed by hand. */
+  val saidDay: LocalDate? =
+    stopLayers
+      .reading(filled.stop)
+      .takeIf { kind is AddKind.Plan && it.isSaid(StopValues.Day) }
+      ?.values
+      ?.day
+
+  /** Everything that was written, also when it went to the fields. */
+  val whole: String =
+    if (text == settled && gone != null) listOf(gone.line, waiting).filter { it.isNotEmpty() }.joinToString("; ")
+    else text
 
   /** There is something to put in a form. */
   val wantsForm = kind != AddKind.Task && (chosen != null || filled.speaks)
@@ -66,8 +89,9 @@ data class AddDraft(
         stopLayers = stop.settle(),
         expenseLayers = expense.settle(),
         known = filled.kind ?: known,
-        gone = Words(text, known),
+        gone = Words(line, known),
         made = name,
+        waiting = rest,
       )
       .naming(name)
   }
@@ -115,7 +139,7 @@ data class AddDraft(
   /** What a model can read as well. Null when it is no sentence, or a to-do, which keeps its words. */
   val words: Words?
     get() =
-      (if (text == settled) gone else Words(text, known))?.takeIf {
+      (if (text == settled) gone else Words(line, known))?.takeIf {
         kind != AddKind.Task && isSentence(it.line)
       }
 
@@ -125,8 +149,8 @@ data class AddDraft(
 
   /** Takes over what a model read in [words], unless they are no longer what counts. */
   fun accept(found: Draft, words: Words): AddDraft {
-    if (text != settled && text == words.line) {
-      val next = copy(better = text to found)
+    if (text != settled && line == words.line) {
+      val next = copy(better = line to found)
       if (!anew || !next.filled.speaks) return next
       return next.copy(
         anew = false,

@@ -55,6 +55,22 @@ it('knows last year and this week', () => {
   });
   expect(read('todays')).toBeUndefined();
 });
+it('knows a day the way the list writes it', () => {
+  const during = (text: string, language = 'en') =>
+    meaningOf(text, [photos, zhaopian], language, now)?.also.during;
+  const day = {
+    from: new Date(2026, 5, 20).toISOString(),
+    to: new Date(2026, 5, 21).toISOString(),
+  };
+  for (const text of ['2026-06-20', 'June 20, 2026', 'photos Jun 20 2026', '20 June 2026'])
+    expect(during(text)).toEqual([day]);
+  expect(during('2026年6月20日', 'zh-Hans')).toEqual([day]);
+  expect(during('6月20日', 'zh-Hans')).toContainEqual(day);
+  expect(during('20. Juni 2026', 'de')).toEqual([day]);
+  expect(during('Feb 29')?.every(({ from }) => new Date(from).getMonth() === 1)).toBe(true);
+  expect(meaningOf('6月20日', [], 'zh-Hans', now)?.says).toEqual(['6月20日']);
+  expect(during('top 10 photos 2026')).toHaveLength(1);
+});
 it('leaves plain words alone', () => {
   for (const text of ['kyoto', 'mar', 'dinner with mia', '12', 'ph'])
     expect(read(text)).toBeUndefined();

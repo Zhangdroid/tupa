@@ -78,6 +78,7 @@ export function FormSheet({
   open,
   onClose,
   onReopen,
+  isBegun = false,
   title,
   children,
   locked,
@@ -86,6 +87,8 @@ export function FormSheet({
   open: boolean;
   onClose: () => void;
   onReopen?: (() => void) | undefined;
+  /** It opened with words that are saved nowhere, so closing it loses them too. */
+  isBegun?: boolean;
   title: SheetProps['title'];
   children: ReactNode;
   locked?: string | undefined;
@@ -108,7 +111,8 @@ export function FormSheet({
     };
   }, []);
   const leave = () => {
-    const changed = before.current !== undefined && before.current !== contentOf(form.current!);
+    const changed =
+      isBegun || (before.current !== undefined && before.current !== contentOf(form.current!));
     onClose();
     if (changed && !locked && onReopen) toast(t('unsaved'), { onUndo: onReopen });
   };

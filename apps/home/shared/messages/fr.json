@@ -133,6 +133,7 @@
     "notErased": "Impossible de l’effacer. Réessayez."
   },
   "upload": {
+    "fresh": "Vient d’être ajouté",
     "adding": "Ajout de <b>{at}</b> sur {all}",
     "left": "Encore {size}. Vous pouvez partir, l’envoi reprendra à votre retour.",
     "offline": "{count, plural, one {<b>#</b> attend une connexion} other {<b>#</b> attendent une connexion}}",

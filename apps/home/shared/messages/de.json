@@ -133,6 +133,7 @@
     "notErased": "Das Löschen hat nicht geklappt. Versuch es noch mal."
   },
   "upload": {
+    "fresh": "Gerade hinzugefügt",
     "adding": "<b>{at}</b> von {all} wird hinzugefügt",
     "left": "Noch {size}. Du kannst gehen. Es geht weiter, wenn du zurückkommst.",
     "offline": "{count, plural, one {<b>#</b> wartet auf eine Verbindung} other {<b>#</b> warten auf eine Verbindung}}",
