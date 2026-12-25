@@ -34,6 +34,9 @@ name: Add one hotel for the whole trip
 - tapOn:
     text: Save
     label: Save it
+- assertNotVisible:
+    text: Save
+    label: The form is gone
 - tapOn:
     text: Add
     label: Press the plus

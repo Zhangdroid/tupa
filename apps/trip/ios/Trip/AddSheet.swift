@@ -386,6 +386,8 @@ struct AddSheet: View {
     .animation(TupaTokens.Motion.morph, value: status)
     .contentMargins(.top, 12, for: .scrollContent)
     .presentationDetents([.medium, .large], selection: $height)
+    // The second plan of a line opens with its words. They go to their fields like those just typed.
+    .onAppear { if !text.isEmpty, text != settled, !typing { settle() } }
     .onDisappear {
       voice.cancel()
       asked?.answer.cancel()
