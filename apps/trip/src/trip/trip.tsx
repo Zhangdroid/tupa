@@ -31,6 +31,7 @@ import { Stream } from '../plan/stream';
 import { Greeting, UsualNote } from './greeting';
 import { Head } from './head';
 import { NextCard } from './next-card';
+import { Opening } from './opening';
 import { Tiles } from './tiles';
 import type { TripViewName } from '../app/dock';
 
@@ -154,14 +155,7 @@ export function Trip() {
   useKeptPapers(trip);
 
   // On a new device it only arrives with the first sync.
-  if (!trip && (!ready || sync === 'syncing'))
-    return (
-      <div className="lost" data-page aria-busy="true">
-        <SceneSlot scene="arch" className="lost-scene" />
-        <h1 className="t-title">{t('trip.opening')}</h1>
-        <p>{t('trip.openingBody')}</p>
-      </div>
-    );
+  if (!trip && (!ready || sync === 'syncing')) return <Opening />;
   if (!trip)
     return (
       <div className="lost" data-page>

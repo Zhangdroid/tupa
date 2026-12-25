@@ -10,9 +10,11 @@ async function browser() {
   const { app, platform } = await fixture();
   let cookie = '';
   let connected = true;
+  const asked: string[] = [];
   const transport: typeof fetch = async (url, init) => {
     if (!connected) throw new TypeError('fetch failed');
     const target = new URL(url instanceof Request ? url.url : url);
+    asked.push(target.pathname);
     const headers = new Headers(init?.headers);
     if (cookie && target.pathname.startsWith('/v1/auth')) headers.set('Cookie', cookie);
     const response = await app.request(target.href, { ...init, headers });
@@ -39,7 +41,7 @@ async function browser() {
     } as unknown as NonNullable<AccountOptions['channel']>;
     return new Account({ origin: platform.origin, transport, storage, channel, label: 'Browser' });
   };
-  return { open, values, platform, connect: (value: boolean) => (connected = value) };
+  return { open, values, platform, asked, connect: (value: boolean) => (connected = value) };
 }
 const status = (account: Account) => account.state.status;
 
@@ -185,4 +187,26 @@ it('deletes the account with the password, in every open app', async () => {
     (await platform.db.all<{ n: number }>(`SELECT count(*) AS n FROM ${table}`))[0]!.n;
   expect([await count('users'), await count('zones'), await count('records')]).toEqual([0, 0, 0]);
   await expect(trip.signIn({ email, password })).rejects.toThrow('invalid_credentials');
+});
+
+it('opens as the last person while a slow server is still asked, and asks once', async () => {
+  const { open, asked } = await browser();
+  await open().signIn({ email, password });
+  asked.length = 0;
+  const trip = open();
+  const restored = trip.restore();
+  expect(trip.state).toMatchObject({ status: 'signed-in', offline: true, asking: true });
+  await Promise.all([restored, trip.client.inventory()]);
+  expect(trip.state).toMatchObject({ status: 'signed-in', offline: false, user: { email } });
+  expect(trip.state).not.toHaveProperty('asking');
+  expect(asked.toSorted()).toEqual(['/v1/auth/device/session', '/v1/me', '/v1/me/data']);
+});
+
+it('leaves the last person when their sign-in was ended elsewhere', async () => {
+  const { open, platform } = await browser();
+  await open().signIn({ email, password });
+  await platform.db.run('DELETE FROM sessions');
+  const trip = open();
+  await trip.restore();
+  expect(trip.state).toEqual({ status: 'signed-out' });
 });

@@ -26,6 +26,7 @@
     }
   },
   "home": {
+    "opening": "Llegan tus viajes",
     "title": "Viajes",
     "new": "Nuevo viaje",
     "empty": "¿Próximo destino?",

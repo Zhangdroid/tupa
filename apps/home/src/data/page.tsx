@@ -193,7 +193,7 @@ export const DataPage = ({
                 isEmpty ? (
                   <>
                     <b>{text.empty}</b>
-                    {words.gap}
+                    <br />
                     {text.emptyHint}
                   </>
                 ) : (

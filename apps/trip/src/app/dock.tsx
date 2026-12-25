@@ -18,6 +18,7 @@ export function AppDock() {
   const t = useTranslations();
   const open = useForms();
   const match = useMatch({ from: '/$tripId', shouldThrow: false });
+  const home = useMatch({ from: '/', shouldThrow: false });
   const inside = useTrip(match?.params.tripId);
   const labels = {
     navigation: t('nav.label'),
@@ -54,6 +55,8 @@ export function AppDock() {
     onSelect: () => (known ? start() : setAsked(true)),
   };
 
+  // The trip of an invitation is still on its way.
+  if (home?.search.join && !known) return null;
   // The map takes the whole screen. The glass of the button would lie over it.
   if (match?.search.view === 'map') return null;
   return (

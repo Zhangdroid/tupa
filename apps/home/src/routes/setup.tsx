@@ -70,8 +70,11 @@ function Steps({ server }: { server: SetupState | null }) {
   const created = (value: string) => {
     history.replaceState(history.state, '', '/setup');
     password.current = value;
-    if (typeof PublicKeyCredential === 'undefined') askForPhone();
-    else setStep('passkey');
+    // Let the button confirm before the next step.
+    setTimeout(() => {
+      if (typeof PublicKeyCredential === 'undefined') askForPhone();
+      else setStep('passkey');
+    }, 1100);
   };
   const page =
     step !== 'account' ? step : server?.open === false ? 'owned' : ticket ? 'account' : 'link';
