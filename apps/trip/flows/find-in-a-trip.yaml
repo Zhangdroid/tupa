@@ -11,6 +11,13 @@ name: Find a booking without knowing its day
 - tapOn:
     text: Find in this trip
     label: Look for something in it
+- inputText: hotel
+- assertVisible:
+    text: .*Townhouse in Higashiyama.*
+    label: Where they sleep is found, though nobody called it a hotel
+- tapOn:
+    text: Clear
+    label: Look for something else
 - inputText: k7qx
 - assertVisible:
     text: K7QX2M

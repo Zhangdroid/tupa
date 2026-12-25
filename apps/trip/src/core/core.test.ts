@@ -121,6 +121,11 @@ describe('find', () => {
       ['idea', undefined],
       ['task', undefined],
     ]);
+    // The word for a kind finds all of that kind, and 确认号 whatever has a number.
+    expect(found('餐厅')).toEqual([['plan', undefined]]);
+    expect(found('Restaurants')).toEqual([['plan', undefined]]);
+    expect(found('确认号')).toEqual([['plan', 'KX-2201']]);
+    expect(found('hotel')).toEqual([]);
     // Every word counts, in any order.
     expect(found('shoes cafe')).toEqual([['plan', 'No shoes']]);
     expect(found('cafe tokyo')).toEqual([]);

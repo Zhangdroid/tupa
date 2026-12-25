@@ -197,6 +197,8 @@ fun readSentence(text: String, context: SentenceContext): Draft? {
 internal class Words(
   /** What some words mean in others that are understood, as patterns. */
   val rewrites: List<List<String>>,
+  /** What someone looks for who wants everything of one kind. */
+  val looked: Map<String, List<String>>,
   val today: List<String>,
   val tonight: List<String>,
   val tomorrow: List<String>,

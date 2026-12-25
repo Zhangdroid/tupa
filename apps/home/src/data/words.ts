@@ -72,6 +72,24 @@ export function useWords(apps: readonly InstalledApp[]) {
       dateFormat(region, { year: 'numeric', month, day: 'numeric', timeZone: 'UTC' }).format(
         new Date(value),
       );
+    /** When a trip is, which its line in a list would not say, because it stands where it last changed. */
+    const daysOf = ({ payload }: InventoryItem['record']) => {
+      const { startDay, endDay = startDay } =
+        (payload as { tripV1?: { startDay?: string; endDay?: string } }).tripV1 ?? {};
+      if (!startDay || !endDay) return undefined;
+      const [from, to] = [date(startDay, 'UTC'), date(endDay, 'UTC')];
+      if (from === to) return from;
+      // Chinese would become 12/24 – 12/30 in the hands of the browser.
+      if (month === 'long')
+        return `${from}–${startDay.slice(0, 7) === endDay.slice(0, 7) ? to.replace(/^.*[年月]/, '') : to}`;
+      const thisYear = endDay.slice(0, 4) === String(new Date().getFullYear());
+      return dateFormat(region, {
+        month,
+        day: 'numeric',
+        timeZone: 'UTC',
+        ...(thisYear ? {} : { year: 'numeric' }),
+      }).formatRange(new Date(startDay), new Date(endDay));
+    };
     const reader = ({ name, kind, id }: Reader) =>
       kind === 'token'
         ? text.token
@@ -89,6 +107,7 @@ export function useWords(apps: readonly InstalledApp[]) {
       word,
       date,
       /** The day of a thing, or when it was deleted. A photo has the day of the place it shows. */
+      daysOf,
       dayOf({ record, occurred }: InventoryItem) {
         const there = record.deleted ? undefined : wallClock(record.payload.takenAt);
         return there ? date(there, 'UTC') : date(occurred);

@@ -442,6 +442,7 @@ struct ItemList: View {
     let type = words.typeName(record.type)
     var parts: [String] = []
     if type != words.title(record) { parts.append(type) }
+    if let days = words.days(of: record) { parts.append(days) }
     if let zone, zone.header?.id == record.id {
       let count = zone.contents.reduce(0) { $0 + $1.count }
       if count > 0 { parts.append(t("item.entries", ["count": count])) }

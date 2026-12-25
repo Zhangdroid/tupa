@@ -51,6 +51,10 @@ class FindTest {
       listOf("plan" to "Ask for the garden", "idea" to null, "task" to null),
       found("Garden"),
     )
+    // The word for a kind finds all of that kind, and 确认号 whatever has a number.
+    assertEquals(listOf<Pair<String, String?>>("plan" to null), found("餐厅"))
+    assertEquals(listOf<Pair<String, String?>>("plan" to "KX-2201"), found("确认号"))
+    assertEquals(emptyList(), found("hotel"))
     // Every word counts, in any order.
     assertEquals(listOf<Pair<String, String?>>("plan" to "No shoes"), found("shoes cafe"))
     assertEquals(emptyList(), found("cafe tokyo"))

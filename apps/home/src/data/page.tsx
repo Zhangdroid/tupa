@@ -1144,8 +1144,10 @@ const Items = ({
         const names = [...new Set(readers.map(words.reader))];
         const title = words.title(record);
         const typeName = words.typeName(record.type);
+        const days = words.daysOf(record);
         const about = [
           typeName !== title && typeName,
+          days,
           isWhole && zone
             ? text.entries(contentsOf(zone).types.reduce((sum, { count }) => sum + count, 0))
             : readersFor && zone && !zone.personal && zone.id !== inside && nameOf(zone, words),
@@ -1160,10 +1162,12 @@ const Items = ({
                 <strong>{title}</strong>
                 <small>
                   {about.join(' · ')}
-                  <span className="thd-when">
-                    {about.length > 0 && ' · '}
-                    {words.dayOf(item)}
-                  </span>
+                  {!days && (
+                    <span className="thd-when">
+                      {about.length > 0 && ' · '}
+                      {words.dayOf(item)}
+                    </span>
+                  )}
                 </small>
               </span>
               {readersFor && (

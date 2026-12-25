@@ -207,6 +207,8 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
 struct Words: Decodable {
   /// What some words mean in others that are understood, as patterns.
   let rewrites: [[String]]
+  /// What someone looks for who wants everything of one kind.
+  let looked: [String: [String]]
   let today, tonight, tomorrow, dayAfter, yesterday: [String]
   let weekdays, months: [[String]]
   let morning, afternoon, evening, noon, midnight, nights: [String]

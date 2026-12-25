@@ -27,16 +27,22 @@ private fun plain(text: String) =
  * `src/core/find.ts`.
  */
 fun TripPlan.find(text: String): List<Hit> {
-  val words = plain(text).split(Regex("""\s+""")).filter { it.isNotEmpty() }
-  if (words.isEmpty()) return emptyList()
+  val parts = plain(text).split(Regex("""\s+""")).filter { it.isNotEmpty() }
+  if (parts.isEmpty()) return emptyList()
   /** Whether it has them all, and the line that says so. */
   fun look(title: String, vararg others: String?): Pair<Boolean, String?> {
     val lines = others.flatMap { it?.lines().orEmpty() }.filter { it.isNotBlank() }
     val all = plain((listOf(title) + lines).joinToString("\n"))
-    if (!words.all { it in all }) return false to null
-    val missing = words.find { it !in plain(title) } ?: return true to null
+    if (!parts.all { it in all }) return false to null
+    val missing = parts.find { it !in plain(title) } ?: return true to null
     return true to lines.find { missing in plain(it) }?.trim()
   }
+  // 酒店 finds every place to stay, whatever its name is, and 确认号 whatever has a number.
+  val said = plain(text).trim()
+  val kind = words.looked.entries.find { (_, names) -> names.any { plain(it) == said } }?.key
+  val numbered = words.code.any { plain(it) == said }
+  fun suits(own: StopKind, code: String?): Pair<Boolean, String?> =
+    if (numbered && code != null) true to code else (kind == own.id) to null
   return buildList {
     for (stop in stops) {
       val more = stop.details
@@ -53,11 +59,12 @@ fun TripPlan.find(text: String): List<Hit> {
           more.room,
           *papersOf(stop.id).map { it.title }.toTypedArray(),
           stop.notes,
-        )
+        ).takeIf { it.first } ?: suits(stop.kind, more.confirmation)
       if (has) add(Hit.Plan(stop, why))
     }
     for (idea in ideas) {
-      val (has, why) = look(idea.name, idea.notes, idea.address, idea.planned?.details?.confirmation)
+      val (has, why) = look(idea.name, idea.notes, idea.address, idea.planned?.details?.confirmation).takeIf { it.first }
+          ?: suits(idea.kind, idea.planned?.details?.confirmation)
       if (has) add(Hit.Thought(idea, why))
     }
     for (expense in expenses) {

@@ -80,6 +80,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Take back what was just added, and only that                       | undo-adding           |
 | Choose dark once, and it stays                                     | stay-dark             |
 | Look at one plan, at the time of its place                         | read-a-plan           |
+| See when a trip is, among all your data                            | trip-by-its-days      |
 | Hear who else can open a new photo                                 | say-who-can-open      |
 | Delete, undo, bin, erase for good                                  | delete-and-bring-back |
 | See and copy the original record                                   | see-what-is-kept      |
