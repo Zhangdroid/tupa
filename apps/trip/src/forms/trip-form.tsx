@@ -20,7 +20,7 @@ import { coverOf, sceneOf } from '@tupa/app-web/scene';
 import { useDestinations, usePhotos, type Place } from '@tupa/app-web/world';
 import { sceneNames, type SceneName } from '@tupa/scenes';
 import type { TripDestination } from '@tupa/schemas/trip';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useCurrencies } from '../app/currencies';
 import { useFormats } from '../app/format';
 import { useTripPhoto } from '../app/photo';
@@ -136,6 +136,14 @@ export function TripForm({
     const rest = offered.items.filter(({ id }) => id !== kept?.id);
     return [...mine.map((one) => one.photo), ...(kept ? [kept] : []), ...rest];
   }, [offered.items, mine, kept?.id, kept && isOwn(kept) && kept.url]);
+
+  // Whoever has a keyboard types the place at once. On a phone it would cover the form.
+  const where = useRef<HTMLInputElement>(null);
+  const asksPlace = !from && !said;
+  useEffect(() => {
+    if (open && asksPlace && matchMedia('(hover: hover) and (pointer: fine)').matches)
+      where.current?.focus({ preventScroll: true });
+  }, [open, asksPlace]);
 
   const [failed, setFailed] = useState<string>();
   const picture =
@@ -255,6 +263,7 @@ export function TripForm({
         {dates.start && <p>{formats.range(dates.start, dates.end || dates.start)}</p>}
       </div>
       <SuggestListField
+        ref={where}
         label={t('form.destination')}
         example={t('form.destinationExample')}
         icon="pin"

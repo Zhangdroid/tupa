@@ -359,6 +359,14 @@ const browser = await chromium.launch({
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 
+/** Every answer of the server takes a second and a half longer, as on a weak connection. */
+const slowDown = (context, origin) =>
+  context.route(`${origin}/v1/**`, async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    // The page may have gone in the meantime.
+    await route.continue().catch(() => {});
+  });
+
 /** A film without a dot where the finger lands is hard to follow. */
 function showTouches() {
   addEventListener(
@@ -475,6 +483,7 @@ async function play(flow, alone = false) {
     if (helper) await context.route(`${helper.origin}/**`, helper.answer);
     if (tags.includes('server-model')) await serverModel(context, origin);
     if (person) await signIn(context, origin, person);
+    if (tags.includes('slow')) await slowDown(context, origin);
     const page = await context.newPage();
     page.on('crash', () => problems.push('The page crashed.'));
     page.on('pageerror', ({ message }) => {

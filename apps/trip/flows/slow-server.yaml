@@ -1,0 +1,41 @@
+appId: one.tupa.trip
+name: Open a trip although the server is slow
+tags:
+  - server
+  - slow
+---
+- launchApp:
+    label: Open Trip. Every answer of the server takes a while
+- tapOn:
+    text: New trip
+    label: Start a trip
+- tapOn:
+    text: Where to
+    label: Name a place
+- inputText: Porto
+- tapOn:
+    text: Create trip
+    label: Create the trip
+- assertVisible:
+    text: Porto.*
+    label: The trip opens without waiting
+- launchApp:
+    label: Close Trip and open it again
+- assertVisible:
+    text: .*Porto.*
+    label: The trip is there at once
+- tapOn:
+    text: Settings
+    label: Open the settings
+- assertVisible:
+    text: Synced
+    label: The server has it now too
+- launchApp:
+    clearState: true
+    label: Open Trip on another phone, which has nothing yet
+- tapOn:
+    text: .*Porto.*
+    label: The trip arrives
+- assertVisible:
+    text: Ideas.*
+    label: And opens

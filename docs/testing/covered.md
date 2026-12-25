@@ -44,6 +44,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Invite someone, who joins with an account of their own                | invite                  |
 | Send a copy                                                           | send-a-copy             |
 | Open and use it without a connection, find it on another phone later  | offline                 |
+| Open a trip at once although the server is slow                       | slow-server             |
 | Change the language                                                   | language                |
 | Delete a trip, undo                                                   | delete-a-trip           |
 | Take a plan off its day, back to the ideas, undo                      | move-a-plan             |
