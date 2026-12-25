@@ -430,7 +430,7 @@ private fun readCode(reader: Reader): String? =
 private fun readNumber(reader: Reader): Pair<StopKind, String>? =
   // Chinese leaves no space around it.
   reader.take(
-    "(?<![\\p{IsLatin}\\p{N}])([A-Z][A-Z\\d]|\\d[A-Z])(\\s?)(\\d{1,4})(?![\\p{IsLatin}\\p{N}:次])"
+    "(?<![\\p{IsLatin}\\p{N}])(?![GDCZTK]\\d{1,4}(?:次|高铁|高鐵|动车|動車|火车|火車))([A-Z][A-Z\\d]|\\d[A-Z])(\\s?)(\\d{1,4})(?![\\p{IsLatin}\\p{N}:次])"
   ) {
     val carrier = it[1]!!
     val digits = it[3]!!
@@ -440,7 +440,7 @@ private fun readNumber(reader: Reader): Pair<StopKind, String>? =
     if ((name == carrier || small) && name !in noCarriers) StopKind.Flight to "$name $digits"
     else null
   }
-    ?: reader.take("(?<![\\p{L}\\p{N}])([GDCZTK]\\d{1,4})(?=次|[^\\p{L}\\p{N}]|$)次?") {
+    ?: reader.take("(?<![\\p{IsLatin}\\p{N}])([GDCZTK]\\d{1,4})(?=次|高铁|高鐵|动车|動車|火车|火車|[^\\p{L}\\p{N}]|$)次?") {
       if (it[1]!!.first().isUpperCase()) StopKind.Train to it[1]!! else null
     }
 

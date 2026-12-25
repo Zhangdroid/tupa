@@ -557,11 +557,11 @@
   gap: 8px;
 }
 
-/* The plus floats over the page. Where the page reaches under it, the page fades out below its upper
-   edge, so a line is either whole or on its way out, and never loses its end behind the plus. At the
-   end of the page there is room for the plus, and the band goes. */
+/* The plus floats over the page. On a narrow screen the page fades out below its upper edge, so a
+   line is either whole or on its way out, and never loses its end behind the plus. At the end of the
+   page there is room for the plus, and the band goes. */
 @supports (animation-timeline: scroll()) {
-  @media (max-width: 1279px) {
+  @media (max-width: 959px) {
     body:has(.t-dock[data-corner])::after {
       content: '';
       position: fixed;

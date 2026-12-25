@@ -744,7 +744,7 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
   const number =
     // Chinese leaves no space around it.
     reader.take(
-      /(?<![\p{Script=Latin}\p{N}])([A-Z][A-Z\d]|\d[A-Z])(\s?)(\d{1,4})(?![\p{Script=Latin}\p{N}:次])/u,
+      /(?<![\p{Script=Latin}\p{N}])(?![GDCZTK]\d{1,4}(?:次|高铁|高鐵|动车|動車|火车|火車))([A-Z][A-Z\d]|\d[A-Z])(\s?)(\d{1,4})(?![\p{Script=Latin}\p{N}:次])/u,
       ([, carrier, space, digits]) => {
         const name = carrier!.toUpperCase();
         // The search ignores case. Small letters are only a flight when nothing else looks like it.
@@ -755,8 +755,9 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
           : undefined;
       },
     ) ??
-    reader.take(/(?<![\p{L}\p{N}])([GDCZTK]\d{1,4})(?=次|[^\p{L}\p{N}]|$)次?/u, (g) =>
-      /^[A-Z]/.test(g[1]!) ? { kind: 'train' as const, text: g[1]! } : undefined,
+    reader.take(
+      /(?<![\p{Script=Latin}\p{N}])([GDCZTK]\d{1,4})(?=次|高铁|高鐵|动车|動車|火车|火車|[^\p{L}\p{N}]|$)次?/u,
+      (g) => (/^[A-Z]/.test(g[1]!) ? { kind: 'train' as const, text: g[1]! } : undefined),
     );
   if (number && kind !== 'train') kind = number.kind;
   const total = reader.has(words.total);

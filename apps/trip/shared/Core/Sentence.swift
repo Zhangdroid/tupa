@@ -104,7 +104,7 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
   let number: (kind: StopKind, text: String)? =
     // Chinese leaves no space around it.
     reader.take(
-      "(?<![\\p{Script=Latin}\\p{N}])([A-Z][A-Z\\d]|\\d[A-Z])(\\s?)(\\d{1,4})(?![\\p{Script=Latin}\\p{N}:次])"
+      "(?<![\\p{Script=Latin}\\p{N}])(?![GDCZTK]\\d{1,4}(?:次|高铁|高鐵|动车|動車|火车|火車))([A-Z][A-Z\\d]|\\d[A-Z])(\\s?)(\\d{1,4})(?![\\p{Script=Latin}\\p{N}:次])"
     ) {
       let (carrier, digits) = ($0[1]!, $0[3]!)
       let name = carrier.uppercased()
@@ -114,7 +114,7 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
         && !["AM", "PM", "ON", "AT", "IN", "TO", "NO", "US", "RM", "HK", "NT"].contains(name)
         ? (.flight, "\(name) \(digits)") : nil
     }
-    ?? reader.take("(?<![\\p{L}\\p{N}])([GDCZTK]\\d{1,4})(?=次|[^\\p{L}\\p{N}]|$)次?") {
+    ?? reader.take("(?<![\\p{Script=Latin}\\p{N}])([GDCZTK]\\d{1,4})(?=次|高铁|高鐵|动车|動車|火车|火車|[^\\p{L}\\p{N}]|$)次?") {
       $0[1]!.first!.isUppercase ? (.train, $0[1]!) : nil
     }
   if let number, kind != .train { kind = number.kind }

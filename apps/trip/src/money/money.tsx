@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { type CSSProperties, useMemo, useRef } from 'react';
 import { Button, Card, Icon, hideToast, toast } from '@tupa/controls';
 import { settlementPreview } from '@tupa/schemas/settlement';
 import type { CloudRecord } from '@tupa/schemas';
@@ -124,6 +124,7 @@ export function Money({
       : t('split', { count: shares.length });
   };
   const left = budget === undefined ? 0 : budget - main.spent;
+  const total = formats.money(main.spent, main.currency);
   const pay = async (transfer: Transfer) => {
     // The next line moves up to where the finger still is.
     if (Date.now() - paid.current < 350) return;
@@ -172,7 +173,9 @@ export function Money({
     <>
       <Card as="section" className="spent">
         <p>{t('spent')}</p>
-        <strong className="t-num">{formats.money(main.spent, main.currency)}</strong>
+        <strong className="t-num" style={{ '--letters': total.length } as CSSProperties}>
+          {total}
+        </strong>
         {share !== undefined && (
           <p className="your-share">
             {t('yourShare', { amount: formats.money(share, main.currency) })}

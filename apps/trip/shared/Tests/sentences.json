@@ -2004,6 +2004,17 @@
         "kind": "activity",
         "day": "2027-04-20"
       }
+    ],
+    [
+      "10号G8609高铁早9点",
+      {
+        "form": "stop",
+        "title": "高铁",
+        "kind": "train",
+        "day": "2027-04-10",
+        "time": "09:00",
+        "number": "G8609"
+      }
     ]
   ],
   "several": [
