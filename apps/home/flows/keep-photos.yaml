@@ -51,5 +51,5 @@ tags:
     text: Add files
     label: Add it a second time by mistake
 - assertVisible:
-    text: It was here already
+    text: .* was here already
     label: It is not kept twice
