@@ -41,7 +41,9 @@ class People(Case):
         people = self.listed()
         shown = people[person]
         self.assertEqual(set(shown), {"id", "name", "email", "admin", "createdAt", "photo", "face",
-                                      "bytes", "sharing", "zones", "through", "leaving"})
+                                      "bytes", "sharing", "zones", "losing", "through",
+                                      "leaving"})
+        self.assertEqual(shown["losing"], [])
         self.assertEqual((shown["name"], shown["admin"], shown["bytes"], shown["sharing"],
                           shown["through"], shown["leaving"]),
                          ("Guest", False, 0, 0, self.zone, False))
@@ -54,6 +56,23 @@ class People(Case):
         joined = self.listed()[self.other.get("me")["id"]]
         self.assertIsNone(joined["through"])
         self.assertIn(self.zone, [zone["id"] for zone in joined["zones"]])
+
+    def test_the_list_names_what_goes_with_someone_only_when_shared(self):
+        guest, person = self.register("Guest")
+        links = {}
+        for title in ("Picnic", "Secret party"):
+            zone = guest.post("zones", {"name": title + " " + self.zone}, 201)["id"]
+            header = guest.in_zone(zone).create("tupa.trip", {"title": title})
+            links[title] = zone, guest.post("zones/" + zone + "/invites", {
+                "label": title, "app": "trip", "recordId": header["id"]}, 201)["link"]
+        self.assertEqual(self.listed()[person]["losing"], [])
+        zone, link = links["Picnic"]
+        self.owner.post("join", {"secret": link.split("/join#")[1]})
+        people = self.listed()
+        self.assertEqual(people[person]["losing"], [{"id": zone, "title": "Picnic"}])
+        # Being in their trip does not turn it into one that they were let into.
+        self.assertEqual([one["id"] for one in people[person]["zones"]], [self.zone])
+        self.assertNotIn("Secret party", str(people))
 
     def test_only_the_administrator_signed_in_with_an_account(self):
         guest, person = self.register("Guest")
