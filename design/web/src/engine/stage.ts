@@ -466,11 +466,15 @@ const applyScheme = () => {
   for (const listener of schemeListeners) listener();
   wake(300);
 };
+/** The newest wish. A transition starts a moment later, and must not bring back an older one. */
+let wanted: Scheme = 'system';
 /** Uses light or dark mode for the whole page, or follows the system. */
 export const setScheme = (value: Scheme) => {
+  wanted = value;
   const root = document.documentElement;
   const before = prefersDark();
   const apply = () => {
+    if (wanted !== value) return;
     asked = value;
     if (value === 'system') delete root.dataset.theme;
     else root.dataset.theme = value;

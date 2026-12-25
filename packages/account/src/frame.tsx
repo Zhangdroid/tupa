@@ -60,7 +60,8 @@ export const pageScript = `try{var s=localStorage.getItem('${colorsKey}');if(s==
 /** Applies the colors that the person chose in any Tupa app. Call it once near the root. */
 export const useSavedScheme = () => {
   const { colors } = usePreferences();
-  useEffect(() => setScheme(colors ?? 'system'), [colors]);
+  // The first render of a page made ahead does not know the choice yet, so it is read here.
+  useEffect(() => setScheme(preferences.values.colors ?? 'system'), [colors]);
 };
 
 export interface PageFooterProps {
