@@ -42,7 +42,7 @@ export function NextCard({ trip, onTurn }: { trip: TripView; onTurn: (to: TripVi
   if (phase.kind === 'now')
     return card(
       <div className="next-open">
-        <b>{t('nothingNext')}</b>
+        <b>{t(trip.days.some(({ stops }) => stops.length) ? 'nothingNext' : 'nothingYet')}</b>
         {add(openingDay(trip))}
       </div>,
     );

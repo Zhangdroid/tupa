@@ -2053,11 +2053,17 @@ input.task-words {
   color: var(--t-muted);
   background-size: 100% 1.5px;
 }
-/* It waits until someone points at the line or changes it. */
+/* It waits until someone changes the line. With a mouse it is in sight, but steps back. */
 .list li .quiet {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s;
+}
+@media (hover: hover) {
+  .list li .quiet {
+    opacity: 0.45;
+    pointer-events: auto;
+  }
 }
 .list li:is(:hover, :focus-within) .quiet,
 .list li .quiet[data-shown] {

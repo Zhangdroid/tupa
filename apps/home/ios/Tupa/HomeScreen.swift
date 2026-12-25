@@ -73,7 +73,12 @@ struct HomeScreen: View {
             Text(t("who.title")).underline().frame(minHeight: 44).contentShape(.rect)
           }
           .buttonStyle(.plain)
-          .sheet(isPresented: $showsReaders) { ReadersSheet() }
+          .sheet(isPresented: $showsReaders) {
+            ReadersSheet {
+              showsReaders = false
+              path.append(.inside($0))
+            }
+          }
         }
       }
       // The card of the uploads says it already.

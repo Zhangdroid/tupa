@@ -24,6 +24,10 @@ public struct Inventory: Codable, Hashable, Sendable {
     /// Holds single things. Every other zone is one thing, such as a trip.
     public var personal: Bool
     public var header: Record?
+    /// A trip as one thing of the list, to open it from elsewhere.
+    public var item: Item? {
+      header.map { Item(record: $0, bytes: nil, thumbnail: false, occurred: $0.createdAt) }
+    }
     public var types: [TypeCount]
     public var files: Int
     public var bytes: Int

@@ -513,6 +513,29 @@
   flex: 1 0 116px;
   min-width: 0;
 }
+/* What someone shares leads to the thing itself, where it can end. */
+.thd-readers li > div {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin: -14px 0 -10px;
+  padding-left: 42px;
+}
+.thd-place-in {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--t-ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-color: var(--t-muted);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
 .thd-readers .t-hold {
   flex: none;
   margin-left: auto;

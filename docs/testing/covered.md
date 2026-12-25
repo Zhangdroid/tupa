@@ -72,6 +72,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Find a plan inside a trip, go back with one step                   | find-inside-a-trip    |
 | See everyone who can open something                                | find-inside-a-trip    |
 | End an assistant from the list of who can open things              | end-from-the-list     |
+| Go from a name to what they share, end it there, and come back     | from-a-name           |
 | Download a copy of everything                                      | take-a-copy           |
 | Change the name, also when the sheet is just closed                | change-your-name      |
 | Take back what was just added, and only that                       | undo-adding           |

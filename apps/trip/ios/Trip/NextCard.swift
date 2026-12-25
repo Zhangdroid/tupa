@@ -49,7 +49,8 @@ struct NextCard: View {
 
   private var during: some View {
     HStack {
-      Text(t("trip.nothingNext")).font(tupaFont(18, .semibold))
+      Text(t(plan.days.allSatisfy(\.stops.isEmpty) ? "trip.nothingYet" : "trip.nothingNext"))
+       .font(tupaFont(18, .semibold))
       Spacer()
       add(plan.openingDay())
     }
