@@ -31,6 +31,7 @@ import {
   transfers,
   transfersIn,
 } from './money';
+import { toCalendar } from './calendar';
 import { addPapers, papersOf } from './papers';
 import { addSamples, hasSamples, removeSamples } from './samples';
 import { localClock, movedEnd, toInstant } from './time';
@@ -48,6 +49,41 @@ async function kyoto() {
   return { store, read: () => readTrip(store.getSnapshot().records, id, now)! };
 }
 const lunch = { title: 'Lunch', kind: 'meal', day: '2027-04-06', time: '12:30' } as const;
+
+describe('a calendar', () => {
+  it('has every plan with its time, and names each so that it can change', async () => {
+    const { store, read } = await kyoto();
+    const { plan } = await saveStop(store, read(), {
+      ...lunch,
+      endTime: '13:30',
+      place: 'Nishiki, stall 4',
+      details: { confirmation: 'KX-2201', status: 'maybe' },
+      notes:
+        'No shoes; cash only\nAsk for the garden, which is behind the second door on the left side',
+    });
+    await saveStop(store, read(), {
+      title: 'Gifts',
+      kind: 'activity',
+      day: '2027-04-07',
+      time: undefined,
+    });
+    const words = { number: 'Number', confirmation: 'Booking', seat: 'Seat', room: 'Room' };
+    const text = toCalendar(read(), words);
+    const lines = text.replaceAll('\r\n ', '').split('\r\n');
+    expect(lines).toContain(`UID:${plan}@tupa`);
+    expect(lines).toContain('DTSTART:20270406T033000Z');
+    expect(lines).toContain('DTEND:20270406T043000Z');
+    expect(lines).toContain('LOCATION:Nishiki\\, stall 4');
+    expect(lines).toContain('STATUS:TENTATIVE');
+    expect(lines.find((line) => line.startsWith('DESCRIPTION:'))).toBe(
+      'DESCRIPTION:No shoes\\; cash only\\nAsk for the garden\\, which is behind the second door on the left side\\nBooking: KX-2201',
+    );
+    expect(lines).toContain('DTSTART;VALUE=DATE:20270407');
+    expect(lines).toContain('DTEND;VALUE=DATE:20270408');
+    for (const line of text.split('\r\n'))
+      expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
+  });
+});
 
 describe('find', () => {
   it('looks through plans, ideas, money and the list, also in notes and numbers', async () => {

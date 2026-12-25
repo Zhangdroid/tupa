@@ -122,7 +122,9 @@
     "nothingYet": "這裡還什麼都沒有",
     "stayingOn": "住在{title}",
     "usual": "往年同期",
-    "usualNote": "兩週以後的日子顯示的是過去五年同期的天氣，不是預報。"
+    "usualNote": "兩週以後的日子顯示的是過去五年同期的天氣，不是預報。",
+    "toCalendar": "加入行事曆",
+    "calendarFile": "已儲存，開啟這個檔案就能加入行事曆"
   },
   "ideas": {
     "empty": "想去的，先放這裡",

@@ -122,7 +122,9 @@
     "nothingYet": "这里还什么都没有",
     "stayingOn": "住在{title}",
     "usual": "往年同期",
-    "usualNote": "两周以后的日子显示的是过去五年同期的天气，不是预报。"
+    "usualNote": "两周以后的日子显示的是过去五年同期的天气，不是预报。",
+    "toCalendar": "加到日历",
+    "calendarFile": "已保存，打开这个文件就能加进日历"
   },
   "ideas": {
     "empty": "想去的，先放这里",

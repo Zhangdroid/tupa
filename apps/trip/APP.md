@@ -104,6 +104,13 @@ If the plan before ends later than one would have to leave, a time to leave woul
 - **Chosen:** C. The greeting begins higher, today stands above the map, and two or more plans that are over fold into one line, “3 done”, which opens. The map opens with the next plan chosen. The greeting does not name that plan any more, because its card says the same right below. Before and after the trip nothing changes.
 - **Ten times more:** a day with thirty plans still begins with the next one.
 
+### Plans in your own calendar
+
+- **Someone wants to** see the trip beside work and family, where they look anyway.
+- **Ways:** (A) An address that the calendar asks again and again. Always right, but the server would need an open address with the whole trip behind it, and Google asks only a few times a day. (B) One plan at a time. Twenty plans are twenty taps. (C) All plans as one file, which every calendar reads.
+- **Chosen:** C, at the end of the days. Each plan keeps its name, so taking them again changes what is there where the calendar allows it. A stay and a plan without a time do not count as busy.
+- **Ten times more:** a hundred plans are still one tap.
+
 ### Keep a ticket with its plan
 
 - **Someone wants to** show a boarding pass or a ticket at a gate, where there is often no connection.

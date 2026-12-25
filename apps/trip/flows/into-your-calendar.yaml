@@ -1,0 +1,23 @@
+appId: one.tupa.trip
+name: Take the plans into your own calendar
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- scrollUntilVisible:
+    element: Add to your calendar
+    label: Go to the end of the days
+- tapOn:
+    text: Add to your calendar
+    label: Take all plans along
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - assertVisible:
+          text: Saved. Open the file .*
+          label: The browser has the file, and the calendar opens it
