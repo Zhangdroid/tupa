@@ -110,6 +110,7 @@ import one.tupa.trip.addPeople
 import one.tupa.trip.createTrip
 import one.tupa.trip.destination
 import one.tupa.trip.onceMore
+import one.tupa.trip.placesIn
 import one.tupa.trip.removeTrip
 import one.tupa.trip.updateTrip
 import one.tupa.world.Cities
@@ -453,7 +454,7 @@ private fun Destinations(draft: TripDraft, onChange: (TripDraft) -> Unit) {
   var found by remember { mutableStateOf(emptyList<City>()) }
   LaunchedEffect(draft.query) {
     found =
-      if (draft.query.isBlank()) emptyList()
+      if (placesIn(draft.query).size != 1) emptyList()
       else withContext(Dispatchers.Default) { Cities.all.search(draft.query, formats.days.locale, 5) }
   }
   FormGroup(title = t("form.destination")) {

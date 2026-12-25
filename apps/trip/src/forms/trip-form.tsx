@@ -28,7 +28,7 @@ import { createTrip, datesNote, nextTime, removeTrip, updateTrip } from '../core
 import { onceMore } from '../core/link';
 import { namesIn, type TripView } from '../core/model';
 import { amountText, parseAmount } from '../core/money';
-import { guessPlace, isZone, zones } from '../core/places';
+import { guessPlace, isZone, placesIn, zones } from '../core/places';
 import { daysBetween, deviceZone, today } from '../core/time';
 import { defaultTitle } from '../core/title';
 
@@ -70,13 +70,15 @@ export function TripForm({
   const [places, setPlaces] = useState<TripDestination[]>(from?.destinations ?? []);
   const [query, setQuery] = useState('');
   const [noPlace, setNoPlace] = useState(false);
-  const found = useDestinations(query);
+  // Several places in one line are not the name of one.
+  const found = useDestinations(placesIn(query, region).length > 1 ? '' : query);
   const [dates, setDates] = useState({
     start: (again ?? before)?.startDay ?? '',
     end: again?.endDay ?? before?.endDay ?? before?.startDay ?? '',
   });
   // Text that is still in the field counts, because people expect the main button to include it.
-  const all = query.trim() ? [...places, { name: query.trim() }] : places;
+  const typed: TripDestination[] = placesIn(query, region).map((name) => ({ name }));
+  const all = [...places, ...typed];
   const first = all[0];
   const sameFirst = from && first && first.name === from.destinations[0]?.name;
 
@@ -256,11 +258,12 @@ export function TripForm({
         onValuesChange={(values) => {
           setNoPlace(false);
           setPlaces(
-            values.map(
-              ({ id, title: name }) =>
+            values.flatMap(({ id, title }) => {
+              const known =
                 places.find((place) => idOf(place) === id) ??
-                clean(found.items.find((place) => idOf(place) === id)) ?? { name },
-            ),
+                clean(found.items.find((place) => idOf(place) === id));
+              return known ?? placesIn(title, region).map((name) => ({ name }));
+            }),
           );
         }}
         query={query}

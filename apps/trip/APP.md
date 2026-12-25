@@ -176,6 +176,13 @@ If the plan before ends later than one would have to leave, a time to leave woul
 - **Chosen:** C. The next one keeps the day until a part names another. A part that only adds something, such as “arrives 15:05”, stays with what stands before it.
 - **Ten times more:** ten parts are ten presses. An assistant can then read the whole message.
 
+### Name several places at once
+
+- **Someone wants to** write “Kyoto, Nara, Osaka” into a new trip, as the example in the field does.
+- **Ways:** (A) One press for each place. The whole line became one place that no map knows. (B) Divide at every comma. “Kyoto, Japan” would be two. (C) Divide at 、 always, and at commas only in a list of three or more that does not end with a country or a short code.
+- **Chosen:** C. Each place stands by itself before the trip is made, so a wrong guess is seen and removed. “Portland, Oregon” stays one.
+- **Ten times more:** ten places are ten names that can be removed or moved.
+
 ### Add something for another trip from the first screen
 
 - **Someone wants to** note a dinner in the trip after this one while they are still traveling.
