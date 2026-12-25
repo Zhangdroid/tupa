@@ -1,0 +1,39 @@
+# The clock of a trip stands with a name that people use, and is found by that name.
+appId: one.tupa.trip
+name: Choose the local time of a trip by the name of a city
+tags:
+  - web
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: New trip
+    label: Choose a new trip
+- tapOn:
+    text: Where to
+    label: Name a place
+- inputText: Kyoto
+- pressKey: Enter
+- tapOn:
+    text: More options
+    label: Look at the rest of the form
+- tapOn:
+    text: Time zone
+    label: Look for another one
+- eraseText
+- inputText: nowhere
+- assertVisible:
+    text: Unknown time zone.*
+    label: A name that no clock has is said at once
+- eraseText
+- inputText: los ang
+- tapOn:
+    text: Los Angeles.*Pacific Time
+    label: A few letters are enough, and it says what the time is called
+- assertNotVisible:
+    text: Unknown time zone.*
+    label: It is chosen

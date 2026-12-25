@@ -280,7 +280,7 @@
     "amount": "Gib einen Betrag ein, zum Beispiel {example}",
     "sharedBy": "Wähle mindestens eine Person",
     "destination": "Nenne einen Ort, an den du willst",
-    "timeZone": "Unbekannte Zeitzone. Versuch Asia/Tokyo",
+    "timeZone": "Unbekannte Zeitzone. Versuch Tokyo",
     "budget": "Gib eine Zahl ein, zum Beispiel 5000",
     "link": "Gib eine Webadresse ein"
   },

@@ -280,7 +280,7 @@
     "amount": "Escribe un importe, como {example}",
     "sharedBy": "Elige al menos a una persona",
     "destination": "Escribe un lugar al que quieras ir",
-    "timeZone": "Zona horaria desconocida. Prueba Asia/Tokyo",
+    "timeZone": "Zona horaria desconocida. Prueba Tokyo",
     "budget": "Escribe un número, como 5000",
     "link": "Escribe una dirección web"
   },

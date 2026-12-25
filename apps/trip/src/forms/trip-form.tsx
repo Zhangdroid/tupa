@@ -28,7 +28,7 @@ import { createTrip, datesNote, nextTime, removeTrip, updateTrip } from '../core
 import { onceMore } from '../core/link';
 import { namesIn, type TripView } from '../core/model';
 import { amountText, parseAmount } from '../core/money';
-import { guessPlace, isZone, placesIn, zones } from '../core/places';
+import { cityOf, findZones, guessPlace, isZone, placesIn } from '../core/places';
 import { daysBetween, deviceZone, today } from '../core/time';
 import { defaultTitle } from '../core/title';
 
@@ -83,6 +83,9 @@ export function TripForm({
   const sameFirst = from && first && first.name === from.destinations[0]?.name;
 
   const [zone, setZone] = useState<string>();
+  /** What someone types to find another time zone. */
+  const [zoneText, setZoneText] = useState<string>();
+  const [badZone, setBadZone] = useState(false);
   const [money, setMoney] = useState<string>();
   const guess = first && guessPlace(first.name);
   const timeZone =
@@ -139,14 +142,11 @@ export function TripForm({
     (value) => (!value.trim() || parseAmount(value, currency) ? null : t('error.budget')),
   );
   const currencies = useCurrencies([currency, first?.currency, home]);
-  const zoneItems = useMemo(() => {
-    const words = (zone ?? '').toLowerCase().replaceAll(' ', '_');
-    if (!words || isZone(words)) return [];
-    return zones()
-      .filter((name) => name.toLowerCase().includes(words))
-      .slice(0, 6)
-      .map((name) => ({ id: name, title: name.replaceAll('_', ' ') }));
-  }, [zone]);
+  // What is no zone never reaches the dates, which cannot be written without one.
+  const isNamed = zoneText?.trim().toLowerCase() === cityOf(timeZone).toLowerCase();
+  const noZone =
+    zoneText !== undefined && !isNamed && !isZone(zoneText.trim().replaceAll(' ', '_'));
+  const zoneItems = useMemo(() => findZones(zoneText ?? '', region), [zoneText, region]);
 
   const addPerson = () => {
     setPeople([...people, ...namesIn(person)]);
@@ -158,7 +158,8 @@ export function TripForm({
   const note = trip && datesNote(trip, after);
 
   const save = async () => {
-    const zoneOk = isZone(timeZone);
+    const zoneOk = !noZone && isZone(timeZone);
+    setBadZone(!zoneOk);
     if (!zoneOk) setMore(true);
     setNoPlace(!first);
     if (!first || !zoneOk || !budget.check()) return false;
@@ -360,11 +361,21 @@ export function TripForm({
         <div className="a-form more arrive">
           <SuggestField
             label={t('form.timeZone')}
-            value={(zone ?? timeZone).replaceAll('_', ' ')}
-            onValueChange={(value) => setZone(value.trim().replaceAll(' ', '_'))}
-            onPick={({ id }) => setZone(id)}
+            value={zoneText ?? (isZone(timeZone) ? cityOf(timeZone) : timeZone)}
+            onValueChange={(value) => {
+              setZoneText(value);
+              setBadZone(false);
+              const [only] = findZones(value, region, 1);
+              const id = value.trim().replaceAll(' ', '_');
+              if (only?.title.toLowerCase() === value.trim().toLowerCase()) setZone(only.id);
+              else if (isZone(id)) setZone(id);
+            }}
+            onPick={({ id }) => {
+              setZone(id);
+              setZoneText(undefined);
+            }}
             items={zoneItems}
-            error={isZone(timeZone) ? null : t('error.timeZone')}
+            error={noZone && (badZone || !zoneItems.length) ? t('error.timeZone') : null}
           />
           <FieldPair>
             <SelectField

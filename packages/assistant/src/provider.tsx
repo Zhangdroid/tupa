@@ -177,7 +177,10 @@ function Session({
 /** For an app that opens the assistant from a place of its own. `null` while signed out. */
 export const useAssistant = () => {
   const assistant = use(Context);
-  return assistant && { open: assistant.open, isReady: assistant.isReady };
+  if (!assistant) return null;
+  const { open, isReady, state } = assistant;
+  /** The model that this person brought, once it is known. */
+  return { open, isReady, ownModel: state?.settings?.model };
 };
 
 /** Reads a few words into the object that a schema describes, or gives `undefined`. */
