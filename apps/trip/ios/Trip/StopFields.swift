@@ -71,6 +71,12 @@ struct StopFields: View {
               ForEach(nightChoices(day), id: \.self) { Text(label(day.adding($0))).tag($0) }
             }
             .modifier(Took(on: form.isRead(\.nights)))
+            if form.values.details.status != .maybe,
+              let taken = plan.otherStay(from: day, nights: nights(day), own: known?.id)
+            {
+              Text(t("form.sameNights", ["title": taken.title]))
+                .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+            }
           }
           if day != nil || form[\.time] != nil {
             OptionalDateRow(

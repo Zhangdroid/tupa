@@ -337,7 +337,7 @@ private fun StopForm(
     KindGrid(StopKind.entries.map { AddKind.Plan(it) }, 3, AddKind.Plan(kind)) {
       if (it is AddKind.Plan) form = form.with(StopValues.Kind, it.kind)
     }
-    StopFields(plan, form, { form = it }, title, { title = it })
+    StopFields(plan, form, { form = it }, title, { title = it }, stop?.id)
     // A plan shows them before its form opens. An idea has no other page.
     if (idea != null && plan.papersOf(idea.id).isNotEmpty()) Papers(plan, idea.id, store) { onClosed(null) }
   }

@@ -226,6 +226,7 @@
     "more": "옵션 더 보기",
     "less": "옵션 접기",
     "leave": "체크아웃",
+    "sameNights": "이 기간에는 이미 “{title}” 숙소가 있어요",
     "newIdea": "아이디어 추가",
     "editIdea": "아이디어 편집",
     "destinationExample": "교토, 나라, 오사카",

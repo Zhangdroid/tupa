@@ -23,6 +23,7 @@ import {
   readTrips,
   type Stop,
   openNights,
+  otherStay,
   usualNights,
 } from './model';
 import { find } from './find';
@@ -503,6 +504,11 @@ describe('plans', () => {
     const inn = { title: 'Inn', kind: 'stay', day: '2027-04-06', time: '15:00' } as const;
     await saveStop(store, read(), { ...inn, endDay: '2027-04-07', endTime: '11:00' });
     expect(openNights(read())).toEqual(['2027-04-05']);
+    // Another hotel for the same night is worth a word, one for the night before is not.
+    const other = otherStay(read(), '2027-04-05', 2);
+    expect(other?.record.payload.title).toBe('Inn');
+    expect(otherStay(read(), '2027-04-05', 1)).toBeUndefined();
+    expect(otherStay(read(), '2027-04-06', 1, other?.record.id)).toBeUndefined();
     const bus = {
       title: 'Night bus',
       kind: 'transport',

@@ -52,6 +52,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | See which trip something new went to, and that its day is outside     | not-this-trip          |
 | Add one hotel for all nights of a trip                                | a-bed-for-every-night  |
 | See which nights have no place to stay                                | a-night-without-a-bed  |
+| Notice that a night already has a place to stay                       | two-beds-a-night       |
 | Write down a price in one line without its currency                   | say-a-price            |
 | Settle in one currency, type a rate                                   | settle-in-one-currency |
 | Open a copy that someone sent                                         | open-a-copy            |

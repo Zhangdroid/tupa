@@ -9,7 +9,7 @@ import {
 } from '@tupa/schemas/trip';
 import type { WorldPhoto } from '@tupa/schemas/world';
 import { guessPlace } from './places';
-import { dayRange, daysBetween, deviceZone, today } from './time';
+import { addDays, dayRange, daysBetween, deviceZone, today } from './time';
 
 type Typed<P> = Omit<CloudRecord, 'payload'> & { payload: P };
 
@@ -171,6 +171,18 @@ export function openNights({ details, days }: Pick<TripView, 'details' | 'days'>
   return dayRange(details.startDay, details.endDay)
     .slice(0, -1)
     .filter((night) => !beds.some(({ day, endDay }) => day <= night && (endDay ?? day) > night));
+}
+
+/** Another place to stay for some of the same nights. Someone who only compares hotels has none. */
+export function otherStay(trip: Pick<TripView, 'days'>, day: string, nights: number, own?: string) {
+  const until = addDays(day, nights);
+  return trip.days
+    .flatMap(({ stops }) => stops)
+    .find(({ record, day: from, endDay: to = from }) => {
+      const { kind, status } = record.payload.itineraryV1;
+      const other = record.id !== own && kindOf(kind) === 'stay' && status !== 'maybe';
+      return other && from < until && to > day;
+    });
 }
 
 export const kindOf = (kind: string | undefined): StopKind =>

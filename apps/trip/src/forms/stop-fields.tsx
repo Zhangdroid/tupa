@@ -26,6 +26,7 @@ import {
   type StopKind,
   type StopRecord,
   type TripView,
+  otherStay,
 } from '../core/model';
 import { amountText, parseAmount } from '../core/money';
 import { addDays, daysBetween, localClock, movedEnd } from '../core/time';
@@ -206,6 +207,7 @@ export function useStop({
     values: { ...values, nights },
     trip,
     known,
+    own: stop?.id,
     link,
     price,
     filled,
@@ -274,6 +276,8 @@ export function StopFields({ form }: { form: ReturnType<typeof useStop> }) {
     detail: formats.weekday(value),
   });
   const stay = kind === 'stay';
+  const taken =
+    stay && day && status !== 'maybe' ? otherStay(trip, day, nights, form.own) : undefined;
   const journey = isJourney(kind);
   /** It ends on another clock, so the difference between the two times says nothing. */
   const zones = flown ?? known;
@@ -340,6 +344,11 @@ export function StopFields({ form }: { form: ReturnType<typeof useStop> }) {
             items={leaving.map(label)}
           />
         </Took>
+      )}
+      {taken && (
+        <p className="a-form-note" role="status">
+          {t('form.sameNights', { title: taken.record.payload.title })}
+        </p>
       )}
       {(day || time) && (
         <FieldPair>

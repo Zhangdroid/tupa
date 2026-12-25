@@ -226,6 +226,7 @@
     "more": "Más opciones",
     "less": "Menos opciones",
     "leave": "Salida el",
+    "sameNights": "Ya hay alojamiento para esas fechas: {title}",
     "newIdea": "Añadir una idea",
     "editIdea": "Editar idea",
     "destinationExample": "Kioto, Nara, Osaka",

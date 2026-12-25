@@ -438,6 +438,15 @@ extension TripPlan {
     }
   }
 
+  /// Another place to stay for some of the same nights. Someone who only compares hotels has none.
+  public func otherStay(from day: Day, nights: Int, own: String?) -> Stop? {
+    let until = day.adding(nights)
+    return days.flatMap(\.stops).first {
+      $0.id != own && $0.kind == .stay && $0.details.status != .maybe && $0.day < until
+        && ($0.endDay ?? $0.day) > day
+    }
+  }
+
   /// Where the night of this day is spent, unless its own plans say so.
   public func nights(on day: Day) -> [Stop] {
     days.flatMap(\.stops).filter { $0.kind == .stay && $0.day < day && ($0.endDay ?? "") > day }
