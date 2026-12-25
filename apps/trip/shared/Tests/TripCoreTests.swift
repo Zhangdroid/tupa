@@ -636,6 +636,15 @@ private let newYork = TimeZone(identifier: "America/New_York")!
   }
 }
 
+/// `guesses.json` holds a name in any language, its time zone and its money.
+@Test func guessesPlacesInEveryLanguage() throws {
+  let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "guesses.json")
+  for line in try JSONDecoder().decode([[String]].self, from: Data(contentsOf: file)) {
+    let guess = PlaceGuess(line[0])
+    #expect([guess?.timeZone, guess?.currency] == [line[1], line[2]], "\(line[0])")
+  }
+}
+
 /// `places.json` holds a line, its language and the places in it.
 @Test func takesSeveralPlacesApart() throws {
   let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "places.json")

@@ -68,6 +68,19 @@ public struct Overview: Hashable, Sendable {
     }
   }
 
+  /// What came with the last files, the newest first and only a few of them. The app can stay open for
+  /// days, and after an hour nobody would call them new.
+  public func arrived(_ ids: [String], now: Date = .now) async throws -> [Item] {
+    let ids = Array(ids.suffix(5).reversed())
+    if ids.isEmpty { return [] }
+    var query = Query(view: .entries)
+    query.within = [.init(ids: ids)]
+    let items = try await server.records(query).items.filter { item in
+      item.record.changed.map { now.timeIntervalSince($0) < 3600 } ?? false
+    }
+    return ids.compactMap { id in items.first { $0.id == id } }
+  }
+
   private static func read(_ server: DataServer) async throws -> Overview {
     // Who can open what must be right, so a failure there fails the page.
     async let inventory = server.inventory()

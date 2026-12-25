@@ -110,12 +110,12 @@ export function useWords(apps: readonly InstalledApp[]) {
       daysOf,
       dayOf({ record, occurred }: InventoryItem) {
         const there = record.deleted ? undefined : wallClock(record.payload.takenAt);
-        // An expense has a day and no hour, so it is the same day everywhere.
-        const { purchase, repayment, reversal } = record.payload as Record<
+        // An expense and a trip have a day and no hour, so it is the same day everywhere.
+        const { purchase, repayment, reversal, tripV1 } = record.payload as Record<
           string,
-          { day?: string }
+          { day?: string; startDay?: string }
         >;
-        const day = (purchase ?? repayment ?? reversal)?.day;
+        const day = (purchase ?? repayment ?? reversal)?.day ?? tripV1?.startDay;
         if (day && !record.deleted) return date(day, 'UTC');
         return there ? date(there, 'UTC') : date(occurred);
       },

@@ -19,6 +19,16 @@ class Inventory(Case):
         }, 201)
         return self.public.as_token(account["accessToken"]), account["zoneId"]
 
+    def test_a_trip_lies_on_its_first_day(self):
+        user, _ = self.account("trip-days")
+        trip = user.post("zones", {"name": "Porto"}, 201)["id"]
+        user.in_zone(trip).create("tupa.trip", {
+            "title": "Porto", "tripV1": {"startDay": "2026-01-20", "endDay": "2026-01-22"},
+        })
+        page = user.post(RECORDS, {"view": "things"})
+        self.assertEqual([item["occurred"] for item in page["items"]],
+                         ["2026-01-20T00:00:00.000Z"])
+
     def test_overview_lists_filters_and_boundaries(self):
         user, home = self.account("inventory")
         old = user.in_zone(home).create("tupa.note", {

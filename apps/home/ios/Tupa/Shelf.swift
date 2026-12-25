@@ -14,6 +14,7 @@ struct Shelf: View {
   /// The only one whose things are shown, chosen in the list of everyone.
   var only: Binding<Reader?> = .constant(nil)
   @Environment(Library.self) private var library
+  @Environment(Uploads.self) private var uploads
   @Environment(\.words) private var words
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var listing: Listing?
@@ -26,11 +27,18 @@ struct Shelf: View {
   @State private var search = ""
   @FocusState private var isSearching: Bool
   @State private var open: Item?
+  /// What came with the last files. The list begins with the latest day of a thing, so a photo from
+  /// last year would stand far below.
+  @State private var arrived: [Item] = []
   /// The room that the list keeps. It follows a list that gets shorter with the same motion.
   @State private var room: CGFloat = 0
 
   private struct Ask: Hashable {
     let question: Question
+    let version: Int
+  }
+  private struct Arrival: Hashable {
+    let ids: [String]
     let version: Int
   }
 
@@ -43,6 +51,9 @@ struct Shelf: View {
     let question = Question.list(
       of: overview, kind: kind, who: who, search: search, inside: inside, also: meaning?.also,
       reader: one)
+    let isWhole = inside == nil && kind == nil && who == .all && one == nil && search.isEmpty
+    let arrived = isWhole && !finds ? arrived : []
+    let fresh = uploads.waiting == 0 && inside == nil ? uploads.fresh : []
     VStack(alignment: .leading, spacing: 18) {
       if !finds {
         let choices = choices(of: kinds, in: inside.map { [$0] } ?? overview.zones)
@@ -61,7 +72,17 @@ struct Shelf: View {
         Text(t("home.meant", ["words": meant.typed, "meant": meant.found])).foregroundStyle(.muted)
           .transition(.opacity)
       }
-      list(photos: kinds.first { $0.id == "photos" }?.types, question: question)
+      if !arrived.isEmpty {
+        VStack(alignment: .leading, spacing: 5) {
+          CardTitle(t("upload.fresh"))
+          ItemList(items: arrived, overview: overview, open: $open)
+        }
+        .padding(.vertical, 8)
+        .transition(.opacity)
+      }
+      list(
+        photos: kinds.first { $0.id == "photos" }?.types, question: question,
+        above: Set(arrived.map(\.id)))
     }
     .onChange(of: found, initial: true) { windows = kinds }
     .onChange(of: only.wrappedValue) { _, reader in
@@ -74,6 +95,11 @@ struct Shelf: View {
       // Someone who types asks once, not for every letter.
       if listing.question != nil, !search.isEmpty { try? await Task.sleep(for: .milliseconds(250)) }
       if !Task.isCancelled { await listing.show(question) }
+    }
+    .task(id: Arrival(ids: fresh, version: library.version)) {
+      // Without an answer, what stands there stays.
+      guard let items = try? await library.arrived(fresh), !Task.isCancelled else { return }
+      withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { self.arrived = items }
     }
     .sheet(item: $open) { item in
       DetailSheet(item: item) { path.append(.inside($0)) }
@@ -169,11 +195,14 @@ struct Shelf: View {
       .buttonStyle(RoundButton(isFilled: isFilled))
   }
 
-  @ViewBuilder private func list(photos: [String]?, question: Question) -> some View {
+  /// `above` stands over the list already, so it is not in it a second time.
+  @ViewBuilder private func list(photos: [String]?, question: Question, above: Set<String>)
+    -> some View
+  {
     if let listing, listing.failed {
       Failed { library.changed() }
     } else if let listing, let items = listing.items {
-      let shown = items.filter { $0.id != inside?.header?.id }
+      let shown = items.filter { $0.id != inside?.header?.id && !above.contains($0.id) }
       // The old list stays until the new one is there, in the form that it had.
       let isWall =
         photos != nil && listing.question?.types == photos && shown.allSatisfy(\.isPhoto)
@@ -181,7 +210,7 @@ struct Shelf: View {
         // One form fades into the other in the same place, and rows that stay glide. Photos have no
         // room of their own above them, as the rows of the list do.
         ZStack(alignment: .top) {
-          if shown.isEmpty {
+          if shown.isEmpty, above.isEmpty {
             nothing.transition(.opacity)
           } else if isWall {
             PhotoWall(items: shown, overview: overview, open: $open)

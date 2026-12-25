@@ -512,6 +512,29 @@ struct BinTests {
     #expect(list.failed)
   }
 
+  @Test func showsTheLastFilesForAnHour() async throws {
+    let asked = Mutex<[String]>([])
+    let api = DataServer { _, _, _, body in
+      let query = try JSONDecoder().decode(Query.self, from: body!)
+      let ids = query.within?.first?.ids ?? []
+      asked.withLock { $0 = ids }
+      // The server has an order of its own.
+      let items = ids.sorted().map {
+        Item(record: record("tupa.file", id: $0), bytes: 1, thumbnail: false, occurred: "x")
+      }
+      return try JSONEncoder().encode(Page(items: items, next: nil))
+    }
+    let library = Library(server: api, folder: folder)
+    let added = Date(timeIntervalSince1970: 1_797_847_200)
+    let ids = ["f", "e", "d", "c", "b", "a"]
+    let items = try await library.arrived(ids, now: added.addingTimeInterval(60))
+    #expect(items.map(\.id) == ["a", "b", "c", "d", "e"])
+    #expect(asked.withLock { $0 }.count == 5)
+    let later = try await library.arrived(ids, now: added.addingTimeInterval(3700))
+    #expect(later.isEmpty)
+    #expect(try await library.arrived([]).isEmpty)
+  }
+
   @Test func asksForWhatIsChosen() {
     let zone = Inventory.Zone(
       id: "trip", name: "Trip", personal: false, header: record("tupa.trip", zone: "trip"),
