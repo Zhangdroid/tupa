@@ -381,6 +381,24 @@ class ScreensTest(private val name: String, private val device: String) {
     assertTrue(plan().ideas.any { it.name == dinner.title })
   }
 
+  /** The page goes to a new plan, on a day further down and on one further up. */
+  @Test
+  fun aNewPlanIsInSight() {
+    val (t, _) = openSamples()
+    val height = rule.onAllNodes(isRoot()).onFirst().fetchSemanticsNode().size.height
+    for ((title, line) in listOf("Massage" to "Massage in 4 days at 3 pm", "Karaoke" to "Karaoke tomorrow at 1 pm")) {
+      rule.onNode(hasContentDescription(t("nav.add"))).performClick()
+      pass(1500)
+      rule.onNode(hasContentDescription(t("say.label"))).performTextInput(line)
+      pass(2400)
+      rule.onAllNodes(hasContentDescription(t("common.add"))).onLast().performClick()
+      pass(2400)
+      keep("33-$title")
+      val box = rule.onAllNodes(hasText(title, substring = true)).onFirst().fetchSemanticsNode().boundsInRoot
+      assertTrue("$title is at $box of $height", box.top > height * 0.15f && box.bottom < height * 0.85f)
+    }
+  }
+
   /** The largest text of the phone. Nothing is wider than the screen, and no amount breaks. */
   @Test
   @Config(fontScale = 2f)

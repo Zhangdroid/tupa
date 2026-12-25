@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,10 +53,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
@@ -77,6 +81,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -186,6 +191,30 @@ private fun NoTime() {
   if (!Tupa.largeText) Spacer(Modifier.width(LocalTimeWidth.current))
 }
 
+/** The plan that was just added. The page goes to it, because the form hid where it went. */
+private class Added {
+  var stop by mutableStateOf<String?>(null)
+}
+
+private val LocalAdded = staticCompositionLocalOf { Added() }
+
+/** Brings [stop] into the middle of the page once it is added. */
+@Composable
+private fun Modifier.goneTo(stop: Stop, isPast: Boolean = false): Modifier {
+  val added = LocalAdded.current
+  val view = remember { BringIntoViewRequester() }
+  var size by remember { mutableStateOf(IntSize.Zero) }
+  val around = LocalWindowInfo.current.containerSize.height * 0.3f
+  LaunchedEffect(added.stop) {
+    if (added.stop != stop.id) return@LaunchedEffect
+    // It is laid out one step after it is saved, and later where the days that are over unfold.
+    delay(if (isPast) 520 else 120)
+    view.bringIntoView(Rect(0f, -around, size.width.toFloat(), size.height + around))
+    added.stop = null
+  }
+  return bringIntoViewRequester(view).onSizeChanged { size = it }
+}
+
 /** One trip over its photo: what a friend would say about it, and every day in one long stream. */
 @Composable
 fun TripPage(
@@ -211,6 +240,7 @@ fun TripPage(
   val sky = if (isNow && plan.next != null) 0.3f else 0.45f
   KeepPapers(plan, store)
   var sheet by remember { mutableStateOf<TripSheet?>(null) }
+  val added = remember { Added() }
   val view = { stop: Stop -> sheet = TripSheet.View(stop.id) }
   val add =
     { day: LocalDate, time: LocalTime? -> sheet = TripSheet.Add(day, time, AddKind.Plan(StopKind.Activity)) }
@@ -267,7 +297,7 @@ fun TripPage(
         }
       }
       if (!isNow) MapCard(plan, Modifier.arrives(7), onMap)
-      CompositionLocalProvider(LocalTimeWidth provides timeWidth()) {
+      CompositionLocalProvider(LocalTimeWidth provides timeWidth(), LocalAdded provides added) {
         Stream(plan, now, days, view, add, { sheet = TripSheet.EditTrip }.takeUnless { trip.readOnly }) {
           if (isNow) MapCard(plan, Modifier.arrives(8), onMap)
         }
@@ -322,7 +352,15 @@ fun TripPage(
     }
     }
   }
-  TripSheets(plan, store, sheet, onList = { onPart(TripPart.List) }, onRemoved = onBack, onMade = onMade) {
+  TripSheets(
+    plan,
+    store,
+    sheet,
+    onList = { onPart(TripPart.List) },
+    onRemoved = onBack,
+    onMade = onMade,
+    onAdded = { added.stop = it },
+  ) {
     sheet = it
   }
 }
@@ -529,6 +567,10 @@ private fun Stream(
   val today = now.day(plan.trip.timeZone)
   val over = if (plan.trip.phase is Phase.Now) plan.days.filter { it.day < today } else emptyList()
   var behind by rememberSaveable { mutableStateOf(false) }
+  val added = LocalAdded.current.stop
+  LaunchedEffect(added) {
+    if (over.any { date -> date.stops.any { it.id == added } }) behind = true
+  }
   if (plan.days.isEmpty()) {
     Card(Modifier.arrives(7), PaddingValues()) {
       Row(
@@ -718,6 +760,10 @@ private fun DayPlans(
   val isOver = { stop: Stop -> isToday && (stop.end ?: stop.start) < now }
   val done = timed.indexOfFirst { !isOver(it) }.let { if (it < 0) timed.size else it }.takeIf { it > 1 } ?: 0
   var unfolded by rememberSaveable(date.day) { mutableStateOf(false) }
+  val added = LocalAdded.current.stop
+  LaunchedEffect(added) {
+    if (timed.take(done).any { it.id == added }) unfolded = true
+  }
   if (done > 0) DoneLine(done, unfolded) { unfolded = !unfolded }
   val first = if (unfolded) 0 else done
   val between = pauses(timed)
@@ -846,7 +892,8 @@ private fun StopRow(plan: TripPlan, stop: Stop, over: Boolean, lined: Boolean, o
   val formats = LocalFormats.current
   val muted = Tupa.colors.muted
   Row(
-    Modifier.fillMaxWidth()
+    Modifier.goneTo(stop, isPast = stop.day < LocalDate.now(stop.timeZone))
+      .fillMaxWidth()
       .alpha(if (over) 0.82f else 1f)
       .clickable(onClick = onOpen)
       .height(IntrinsicSize.Min),
@@ -898,7 +945,8 @@ private fun FocusCard(plan: TripPlan, stop: Stop, now: Instant, onOpen: () -> Un
   val until = if (on) stop.end ?: stop.start else stop.start
   val minutes = ceil(Duration.between(now, until).seconds / 60.0).toInt()
   Column(
-    Modifier.padding(vertical = 4.dp)
+    Modifier.goneTo(stop)
+      .padding(vertical = 4.dp)
       .fillMaxWidth()
       .pressable(onClick = onOpen)
       .background(Tupa.colors.ink.copy(alpha = 0.08f), RoundedCornerShape(TupaTokens.Radius.Field))

@@ -132,6 +132,8 @@ fun TripSheets(
   onRemoved: () -> Unit = {},
   /** Opens a trip that was made here. */
   onMade: (String) -> Unit = {},
+  /** Goes to a plan that was just added. */
+  onAdded: (String) -> Unit = {},
   onChange: (TripSheet?) -> Unit,
 ) {
   val formats = LocalFormats.current
@@ -152,7 +154,7 @@ fun TripSheets(
     is TripSheet.Again -> Unit
     is TripSheet.Add ->
       key(asked, plan.trip.id) {
-        AddSheet(plan, store, asked, again?.left as? AddDraft, onNewTrip, onChange, others, leave)
+        AddSheet(plan, store, asked, again?.left as? AddDraft, onNewTrip, onChange, others, onAdded, leave)
       }
     is TripSheet.View ->
       plan.stops.find { it.id == asked.stop }?.let { stop ->

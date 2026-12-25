@@ -304,10 +304,11 @@ fun RecordStore.saveStop(
   return added
 }
 
-/** Adds a plan or an idea. Returns how to take it out again. */
-fun RecordStore.addStop(trip: Trip, input: StopInput): Undo {
+/** Adds a plan or an idea, and gives [onPlan] the plan. Returns how to take it out again. */
+fun RecordStore.addStop(trip: Trip, input: StopInput, onPlan: (String) -> Unit = {}): Undo {
   if (input.day == null) return add(trip, Write.Create("tupa.place", shelved(input, null)))
   val added = saveStop(trip, input)
+  added?.let(onPlan)
   return { write(trip.zoneId, listOfNotNull(added?.let { Write.Remove(it) })) }
 }
 
