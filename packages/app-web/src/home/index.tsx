@@ -33,11 +33,11 @@ export function HomePage({
       <Brand app={useAppName()} note={days.long(today())}>
         <Avatar onClick={onSettings} />
       </Brand>
-      <main data-page>
+      <div className="a-main" data-page>
         {title && <h1 className="a-unseen">{title}</h1>}
         {children}
         <SyncNote />
-      </main>
+      </div>
       <PageFooter language={language} />
     </div>
   );

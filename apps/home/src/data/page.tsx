@@ -183,7 +183,7 @@ export const DataPage = ({
   // Who comes to throw things away needs the list, not the wall.
   const isPlain = filter.bin || filter.by === 'size' || undefined;
   return (
-    <main className="thd" data-page>
+    <div className="thd" data-page>
       <section className="thd-top" data-plain={isPlain}>
         <header className="thd-head">
           <Headline as="h1" of={text.title} lit />
@@ -275,7 +275,7 @@ export const DataPage = ({
           </Nothing>
         )
       )}
-    </main>
+    </div>
   );
 };
 

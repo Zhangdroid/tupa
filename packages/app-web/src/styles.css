@@ -503,13 +503,13 @@
   display: flex;
   flex-direction: column;
 }
-.a-home > :is(.ta-brand, main, footer) {
+.a-home > :is(.ta-brand, .a-main, footer) {
   width: 100%;
   max-width: var(--a-width);
   margin-inline: auto;
   padding-inline: var(--a-side);
 }
-.a-home > main {
+.a-home > .a-main {
   position: relative;
   flex: 1;
   display: flex;

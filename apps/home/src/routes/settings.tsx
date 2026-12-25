@@ -50,7 +50,7 @@ function Settings() {
               {text.done}
             </Link>
           </Brand>
-          <main className="th-settings" data-page>
+          <div className="th-settings" data-page>
             <header>
               <h1 className="t-title">{text.settings}</h1>
             </header>
@@ -60,7 +60,7 @@ function Settings() {
               <AssistantSection />
               {server?.sandbox && <Sandbox />}
             </div>
-          </main>
+          </div>
           <Footer />
         </div>
       )}
