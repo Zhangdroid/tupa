@@ -81,7 +81,7 @@ it('starts offline as the last person and recovers with the next request', async
   expect(status(trip)).toBe('signed-in');
   connect(true);
   await trip.client.account();
-  expect(trip.state).toMatchObject({ status: 'signed-in', offline: false });
+  await expect.poll(() => trip.state).toMatchObject({ status: 'signed-in', offline: false });
 });
 
 it('renews expired access without interrupting a running sync', async () => {
@@ -200,6 +200,21 @@ it('opens as the last person while a slow server is still asked, and asks once',
   expect(trip.state).toMatchObject({ status: 'signed-in', offline: false, user: { email } });
   expect(trip.state).not.toHaveProperty('asking');
   expect(asked.toSorted()).toEqual(['/v1/auth/device/session', '/v1/me', '/v1/me/data']);
+});
+
+it('says that the server is there only once requests can use the sign-in', async () => {
+  const { open } = await browser();
+  await open().signIn({ email, password });
+  const trip = open();
+  const asked: Promise<unknown>[] = [];
+  trip.subscribe(() => {
+    // The settings ask for this as soon as they can, and it can't ask for access itself.
+    if (trip.state.status === 'signed-in' && !trip.state.offline)
+      asked.push(trip.client.passkeys());
+  });
+  await trip.restore();
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  await Promise.all(asked);
 });
 
 it('leaves the last person when their sign-in was ended elsewhere', async () => {
