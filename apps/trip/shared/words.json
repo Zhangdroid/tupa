@@ -1257,8 +1257,20 @@
     ["sat"]
   ],
   "currencies": {
-    "USD": ["us$", "usd", "dollars", "dollar", "bucks", "美元", "美金", "ドル", "달러", "dólares"],
-    "EUR": ["€", "eur", "euros", "euro", "欧元", "歐元", "ユーロ", "유로"],
+    "USD": [
+      "us$",
+      "usd",
+      "刀",
+      "dollars",
+      "dollar",
+      "bucks",
+      "美元",
+      "美金",
+      "ドル",
+      "달러",
+      "dólares"
+    ],
+    "EUR": ["€", "eur", "欧", "歐", "euros", "euro", "欧元", "歐元", "ユーロ", "유로"],
     "GBP": [
       "£",
       "gbp",

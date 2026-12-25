@@ -591,8 +591,10 @@ function readPrice(reader: Reader, context: SentenceContext, paid: boolean): Pri
       ([, number, scale]) => read(number!, scale, context.currency),
     ) ??
     (paid
-      ? reader.take(new RegExp(`(?<![\\d:])${amount}(?![\\d:])`), ([, number, scale]) =>
-          read(number!, scale, context.currency),
+      ? // 买了3张票 counts tickets.
+        reader.take(
+          new RegExp(`(?<![\\d:])${amount}(?![\\d:]|\\s*[张張份个個杯瓶件位人晚天])`),
+          ([, number, scale]) => read(number!, scale, context.currency),
         )
       : undefined) ??
     // 4.50 coffee, taxi 32. "Dinner for 3" and "3/5" are something else.
