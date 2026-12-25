@@ -29,6 +29,7 @@ import one.tupa.time.clock
 import one.tupa.trip.Hit
 import one.tupa.trip.TripPlan
 import one.tupa.trip.find
+import one.tupa.trip.meantWords
 
 /** Looks for words in the whole trip. It opens with [text] again after something found was read. */
 @Composable
@@ -54,8 +55,20 @@ fun FindSheet(
         }
       }
     }
-    val hits = remember(plan, words) { plan.find(words) }
+    val (meant, hits) =
+      remember(plan, words) {
+        val direct = plan.find(words)
+        val meant = if (direct.isEmpty() && words.isNotBlank()) plan.meantWords(words) else null
+        meant to (meant?.let(plan::find) ?: direct)
+      }
     Column(Modifier.padding(top = 8.dp)) {
+      if (meant != null && hits.isNotEmpty()) {
+        Text(
+          t("find.meant", "words" to words.trim(), "meant" to meant),
+          Modifier.padding(vertical = 8.dp),
+          style = tupaText(16, color = Tupa.colors.muted),
+        )
+      }
       for (hit in hits) {
         when (hit) {
           is Hit.Plan -> {

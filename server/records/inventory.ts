@@ -17,7 +17,7 @@ import { requireThat, type Arg, type Platform } from '../core/platform';
 import { peoplePerLink } from '../sharing/members';
 import { erase } from './erase';
 import { normalize } from './records';
-import { maySlip, meantIn, slips } from './similar';
+import { maySlip, meantIn, slips } from '@tupa/schemas/similar';
 
 // The first record of a zone is its header, and record IDs sort by creation.
 // A relation only joins two records, so it never stands for the whole.

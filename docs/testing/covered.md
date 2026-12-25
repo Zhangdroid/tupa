@@ -20,6 +20,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Write a stay from day to day, or a to-do, and it finds its place      | say-it-your-way         |
 | A model finds in a line what the rules miss                           | read-by-a-model         |
 | Find something in a trip by its words, also by its booking number     | find-in-a-trip          |
+| Find something in a trip in spite of a typing error                   | find-in-a-trip          |
 | See on the map which idea is near the plans of a day                  | ideas-on-the-map        |
 | Keep a ticket with a plan, and open it without a connection           | keep-a-ticket           |
 | Take all plans of a trip into your own calendar                       | into-your-calendar      |

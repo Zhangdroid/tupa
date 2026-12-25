@@ -27,13 +27,25 @@ private fun has(all: String, word: String) =
 private fun plain(text: String) =
   Normalizer.normalize(text, Normalizer.Form.NFKD).replace(marks, "").lowercase()
 
+private fun partsOf(text: String) = plain(text).split(Regex("""\s+""")).filter { it.isNotEmpty() }
+
+/** The words that were meant, for when nothing has the typed ones: "koyto hotel" is "kyoto hotel". */
+fun TripPlan.meantWords(text: String): String? {
+  val texts =
+    stops.flatMap { listOf(it.title, it.place, it.details.address, it.details.carrier, it.details.provider, it.notes) } +
+      ideas.flatMap { listOf(it.name, it.notes, it.address) } +
+      expenses.map { it.purchase.title } +
+      tasks.map { it.title }
+  return rightWords(texts.filterNotNull().map(::plain), partsOf(text))
+}
+
 /**
  * Looks through everything in a trip: plans in the order of their days, then ideas, expenses and the
  * list. Every word must be somewhere in it, also in its notes or in its booking number. The same as
  * `src/core/find.ts`.
  */
 fun TripPlan.find(text: String): List<Hit> {
-  val parts = plain(text).split(Regex("""\s+""")).filter { it.isNotEmpty() }
+  val parts = partsOf(text)
   if (parts.isEmpty()) return emptyList()
   /** Whether it has them all, and the line that says so. */
   fun look(title: String, vararg others: String?): Pair<Boolean, String?> {

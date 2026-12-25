@@ -1,3 +1,4 @@
+import { rightWords } from '@tupa/schemas/similar';
 import { papersOf } from './papers';
 import words from '../../shared/words.json';
 import {
@@ -34,12 +35,31 @@ function asked(text: string) {
   return { kind, code: has(words.code) };
 }
 
+const partsOf = (text: string) => plain(text).split(/\s+/).filter(Boolean);
+
+/** The words that were meant, for when nothing has the typed ones: "koyto hotel" is "kyoto hotel". */
+export function meantWords(trip: TripView, text: string) {
+  const plans = trip.days.flatMap(({ stops }) => stops.map(({ record }) => record.payload));
+  const texts = [
+    ...plans.flatMap(({ title, itineraryV1: { place, address, carrier, provider, notes } }) => [
+      ...[title, place, address, carrier, provider, notes],
+    ]),
+    ...trip.ideas.flatMap(({ payload: { name, notes, address } }) => [name, notes, address]),
+    ...trip.purchases.map(({ payload }) => payload.purchase.title),
+    ...trip.tasks.map(({ payload }) => payload.title),
+  ];
+  return rightWords(
+    texts.flatMap((one) => (one ? [plain(one)] : [])),
+    partsOf(text),
+  );
+}
+
 /**
  * Looks through everything in a trip: plans in the order of their days, then ideas, expenses and
  * the list. Every word must be somewhere in it, also in its notes or in its booking number.
  */
 export function find(trip: TripView, text: string): Hit[] {
-  const parts = plain(text).split(/\s+/).filter(Boolean);
+  const parts = partsOf(text);
   if (!parts.length) return [];
   const look = (title: string, ...others: (string | undefined)[]) => {
     const lines = others.flatMap((other) => other?.split('\n') ?? []).filter((line) => line.trim());

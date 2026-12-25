@@ -111,7 +111,7 @@ If the plan before ends later than one would have to leave, a time to leave woul
 
 - **Someone wants to** show the booking of the hotel at its desk, and does not know on which day it stands.
 - **Ways:** (A) Scroll through the days, which works for a weekend. (B) A field on the page, always in sight, which takes room from the plan. (C) A button at the top that opens one field over everything in the trip.
-- **Chosen:** C. It looks through plans, ideas, expenses and the list, also in notes and booking numbers, and shows the line that has the words. What is opened from there lies on top, so the finds are still there after.
+- **Chosen:** C. It looks through plans, ideas, expenses and the list, also in notes and booking numbers, and shows the line that has the words. What is opened from there lies on top, so the finds are still there after. When nothing has a word and one slip explains it, the finds of the right word stand there, with a line above that says so.
 - **Ten times more:** a trip of three months works the same, two words narrow it down.
 
 ### Ideas on the map
