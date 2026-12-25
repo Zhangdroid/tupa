@@ -429,6 +429,7 @@
     "entranceHint": "你存在这里的一切，以及谁能打开。",
     "tripDay": "第 {day}/{of} 天",
     "lastChange": "上次改动是{when}。",
+    "noConnection": "没有网络。这是{when}的内容。",
     "insideOf": "{name}里面",
     "leave": "回到全部",
     "you": "只有你",

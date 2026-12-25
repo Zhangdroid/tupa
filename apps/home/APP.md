@@ -38,6 +38,13 @@
 - **What comes first:** (A) The newest, as in the list. Then “passport” shows last week's packing list, and the passport itself is far below. (B) What has the words in its name, then what only mentions them, each from the newest. B, because people search by the name.
 - **Ten times more:** with thousands of finds the kinds above narrow them down.
 
+### Look without a connection
+
+- **Someone wants to** read a booking on a plane or in a cellar.
+- **Ways:** (A) Say that there is no connection. The iPhone could show its last answers, and the browser nothing. (B) Copy every record into the browser, as Trip does with its trips. Right for an app that edits, but here it would be a second copy of everything. (C) Keep the last answers to what was looked at, and say from when they are.
+- **Chosen:** C, on both. The search looks through what was kept. When it finds nothing there, the page does not say “not found”, because it could not ask. Signing out erases what was kept.
+- **Ten times more:** the last 60 answers stay, whatever there is on the server.
+
 ### Look at one thing and come back
 
 - **Someone wants to** read about one thing, then go on where they were.

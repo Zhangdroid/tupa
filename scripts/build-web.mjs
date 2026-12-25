@@ -204,8 +204,14 @@ if (demo) {
         : !paths.some((other) => other && file.startsWith(`${other}/`)),
     );
     const files = own.filter((file) => file !== (path ? `${path}/index.html` : 'index.html'));
+    // The start page shows them all, also those that nobody opened here yet.
+    const icons = path
+      ? []
+      : all.filter((file) => paths.some((other) => other && file === `${other}/icon.svg`));
     const isLarge = (file) => statSync(join(output, file)).size > 1_200_000;
-    lists.apps[path] = files.filter((file) => !isLarge(file)).map((file) => `/${file}`);
+    lists.apps[path] = [...files.filter((file) => !isLarge(file)), ...icons].map(
+      (file) => `/${file}`,
+    );
     lists.large[path] = files.filter(isLarge).map((file) => `/${file}`);
   }
   let worker = readFileSync('packages/account/src/offline/worker.js', 'utf8');

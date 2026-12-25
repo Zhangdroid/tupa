@@ -98,12 +98,12 @@ async function asset(request, app) {
   return answer;
 }
 
-/** Small files that keep their name, such as the list of apps. */
-async function plain(request, app) {
+/** Small files that keep their name, such as the list of apps. The start page has the icon of each. */
+async function plain(request) {
   try {
     return await fetch(request);
   } catch (error) {
-    const found = await caches.match(request, { cacheName: cacheOf(app), ignoreVary: true });
+    const found = await caches.match(request, { ignoreVary: true });
     if (found) return found;
     throw error;
   }
@@ -122,6 +122,6 @@ addEventListener('fetch', (event) => {
     // Also files that this worker does not list: the next one may have kept them already.
     event.respondWith(asset(request, app));
   } else if (apps[app].includes(pathname)) {
-    event.respondWith(plain(request, app));
+    event.respondWith(plain(request));
   }
 });

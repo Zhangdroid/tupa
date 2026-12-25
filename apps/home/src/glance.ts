@@ -3,6 +3,7 @@ import { useAccount } from '@tupa/account/react';
 import type { Inventory, InventoryZone } from '@tupa/schemas/inventory';
 import type { TripDetails } from '@tupa/schemas/trip';
 import { useEffect, useState } from 'react';
+import { asking } from './data/answers';
 
 /** The trip that a person is on, or else the next one. */
 export interface TripAhead {
@@ -37,7 +38,7 @@ export function tripAhead(
 /** Kept for the next visit, so the cards say it from the first frame. */
 let last: { user: string; inventory: Inventory } | undefined;
 
-/** `undefined` until the server answers, and `null` when it does not. */
+/** `undefined` until the server answers, and `null` when it does not and never did. */
 export function useInventory(user: string) {
   const { account } = useAccount();
   const [inventory, setInventory] = useState<Inventory | null | undefined>(
@@ -46,7 +47,11 @@ export function useInventory(user: string) {
   useEffect(() => {
     if (!account) return;
     let current = true;
-    account.client.inventory().then(
+    asking(
+      { user, key: 'inventory' },
+      () => account.client.inventory(),
+      ({ value }) => current && setInventory((known) => known ?? value),
+    ).then(
       (value) => {
         last = { user, inventory: value };
         if (current) setInventory(value);

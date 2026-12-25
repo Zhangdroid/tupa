@@ -98,7 +98,7 @@ export const DataPage = ({
   }, [edits, queue]);
   const version = useSteady(uploads.changes, 2500) + edits;
   const onChange = useCallback(() => setEdits((count) => count + 1), []);
-  const { overview, failed, retry } = useOverview(user, version);
+  const { overview, keptAt, failed, retry } = useOverview(user, version);
   const words = useWords(overview?.apps ?? noApps);
   const { text } = words;
   const { account } = useAccount();
@@ -199,6 +199,7 @@ export const DataPage = ({
                 ) : (
                   <Summary
                     overview={overview}
+                    keptAt={keptAt}
                     words={words}
                     onEnded={onChange}
                     onFilter={onFilter}
@@ -307,11 +308,13 @@ const asItem = ({ header }: InventoryZone): InventoryItem | undefined =>
 /** How much there is, and who else can open it. */
 const Summary = ({
   overview,
+  keptAt,
   words,
   onEnded,
   onFilter,
 }: {
   overview: Overview;
+  keptAt: number | undefined;
   words: Words;
   onEnded: () => void;
   onFilter: (next: Filter) => void;
@@ -356,7 +359,9 @@ const Summary = ({
               : text.openToAll(who, things)
         }
       />
-      {changed > 0 && gap + text.lastChange(words.ago(changed))}
+      {keptAt
+        ? gap + text.noConnection(words.ago(keptAt))
+        : changed > 0 && gap + text.lastChange(words.ago(changed))}
       {reach.length > 0 && (
         <>
           <button type="button" className="thd-all" onClick={() => setOpen(true)}>

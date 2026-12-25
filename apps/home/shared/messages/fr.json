@@ -429,6 +429,7 @@
     "entranceHint": "Tout ce que vous gardez ici, et qui peut l’ouvrir.",
     "tripDay": "Jour {day} sur {of}",
     "lastChange": "Dernière modification : {when}.",
+    "noConnection": "Pas de connexion. Dernière lecture : {when}.",
     "insideOf": "Dans {name}",
     "leave": "Tout afficher à nouveau",
     "you": "Vous seul",

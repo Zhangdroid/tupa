@@ -429,6 +429,7 @@
     "entranceHint": "여기에 간직한 모든 것과 볼 수 있는 사람.",
     "tripDay": "{of}일 중 {day}일째",
     "lastChange": "마지막 변경: {when}.",
+    "noConnection": "연결이 없어요. 마지막으로 불러온 때: {when}.",
     "insideOf": "{name} 안",
     "leave": "전체로 돌아가기",
     "you": "나만",

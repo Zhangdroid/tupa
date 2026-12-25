@@ -429,6 +429,7 @@
     "entranceHint": "All you keep here, and who can open it.",
     "tripDay": "Day {day} of {of}",
     "lastChange": "The last change was {when}.",
+    "noConnection": "No connection. Last loaded {when}.",
     "insideOf": "Inside {name}",
     "leave": "Show everything again",
     "you": "Only you",
