@@ -120,6 +120,8 @@ const messages: AccountMessages = {
     count === 1
       ? 'Diese Person teilt etwas mit anderen, etwa eine Reise. Es verschwindet auch für die anderen.'
       : `Diese Person teilt ${count} Dinge mit anderen, etwa Reisen. Sie verschwinden auch für die anderen.`,
+  removeLoses: (titles) => `Du verlierst auch ${titles}, denn das gehört dieser Person.`,
+  canOpen: (titles) => `Kann ${titles} öffnen`,
   removeStays: (titles) => `Diese Person verlässt ${titles}. Was sie dort hinzugefügt hat, bleibt.`,
   quoted: (title) => `„${title}“`,
   yourThings: 'was du mit ihr teilst',

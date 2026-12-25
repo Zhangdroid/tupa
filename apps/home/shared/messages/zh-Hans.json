@@ -146,6 +146,8 @@
     "failed": "{count, plural, other {有<b> # 个</b>没能添加}}",
     "large": "超过了 {size}，服务器收不下",
     "unreadable": "读不出来",
+    "empty": "这个文件是空的",
+    "opens": "{count, plural, other {{done}，{names}也能打开}}",
     "refused": "服务器没有接收",
     "skip": "不要这些了",
     "preparing": "正在读取你选的内容",

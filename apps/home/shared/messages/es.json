@@ -146,6 +146,8 @@
     "failed": "{count, plural, one {<b>#</b> no se pudo añadir} other {<b>#</b> no se pudieron añadir}}",
     "large": "Más de {size}, el máximo de tu servidor",
     "unreadable": "No se pudo leer",
+    "empty": "Este archivo está vacío",
+    "opens": "{count, plural, one {{done}. Lo puede abrir: {names}.} other {{done}. Puede abrir al menos uno: {names}.}}",
     "refused": "Tu servidor no lo aceptó",
     "skip": "Dejarlos fuera",
     "preparing": "Leyendo tu selección",

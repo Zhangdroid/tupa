@@ -83,10 +83,13 @@ function build(language: string, own: typeof en) {
         : !added
           ? say('upload.known', { count: known })
           : say('upload.doneKnown', { added, known }),
+    opensNew: (done: string, count: number, names: string) =>
+      say('upload.opens', { done, count, names }),
     notAdded: (count: number) => strong('upload.failed', { count }),
     reason: {
       large: (size: string) => say('upload.large', { size }),
       unreadable: () => upload.unreadable,
+      empty: () => upload.empty,
       refused: () => upload.refused,
     },
     skip: upload.skip,

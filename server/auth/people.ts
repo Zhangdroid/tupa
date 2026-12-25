@@ -38,29 +38,36 @@ export function peopleRoutes(me: CloudApp, platform: Platform) {
         JOIN zone_members m ON m.zone=z.id WHERE s.owner=u.id) AS sharing
        FROM users u ORDER BY u.admin DESC,u.created DESC,u.id`,
     );
-    // Only zones of the administrator. Where else someone is a member is not theirs to know.
-    const joined = await db.all<{
+    // Only zones that the administrator owns or is in. Where else someone is, is not theirs to know.
+    const between = await db.all<{
       user: string;
       id: string;
       title: string | null;
       joinedAt: number;
+      own: number;
     }>(
-      `SELECT m.user,m.zone AS id,m.joined AS joinedAt,
+      `SELECT CASE WHEN z.space=? THEN m.user ELSE s.owner END AS user,
+       m.zone AS id,m.joined AS joinedAt,z.space=? AS own,
        CASE WHEN json_type(r.doc,'$.payload.title')='text' THEN json_extract(r.doc,'$.payload.title')
             WHEN json_type(r.doc,'$.payload.name')='text' THEN json_extract(r.doc,'$.payload.name') END AS title
-       FROM zone_members m JOIN zones z ON z.id=m.zone
+       FROM zone_members m JOIN zones z ON z.id=m.zone JOIN spaces s ON s.id=z.space
        LEFT JOIN records r ON r.zone=m.zone AND r.id=m.record
-       WHERE z.space=? ORDER BY m.joined,m.zone`,
+       WHERE z.space=? OR m.user=? ORDER BY m.joined,m.zone`,
       p.space,
+      p.space,
+      p.space,
+      p.user,
     );
-    const memberships = Map.groupBy(joined, (row) => row.user);
+    const shared = Map.groupBy(between, (row) => row.user);
     const items = people.map(({ admin, deleting, ...person }) => {
-      const zones = memberships.get(person.id) ?? [];
+      const both = shared.get(person.id) ?? [];
+      const zones = both.filter(({ own }) => own);
       return {
         ...person,
         admin: !!admin,
         leaving: !!deleting,
         zones: zones.map(({ id, title, joinedAt }) => ({ id, title, joinedAt })),
+        losing: both.filter(({ own }) => !own).map(({ id, title }) => ({ id, title })),
         // An invitation makes the account and the membership in the same moment.
         through: zones.find(({ joinedAt }) => joinedAt === person.createdAt)?.id ?? null,
       };

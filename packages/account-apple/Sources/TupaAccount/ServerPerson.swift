@@ -19,6 +19,8 @@ public struct ServerPerson: Decodable, Equatable, Identifiable, Sendable {
   /// How many of their own zones other people are in.
   let sharing: Int
   let zones: [Zone]
+  /// Zones of theirs that this person is in, and loses with them. An older server does not say it.
+  let losing: [Zone]?
   /// The zone whose invitation made the account.
   let through: String?
   /// A removal that was interrupted.
@@ -27,4 +29,6 @@ public struct ServerPerson: Decodable, Equatable, Identifiable, Sendable {
   var since: Date { Date(timeIntervalSince1970: createdAt / 1000) }
   /// What the invitation was about.
   var cameWith: String? { zones.first { $0.id == through }?.title }
+  /// What they can open, unless the invitation names the only one already.
+  var opens: [String] { zones.count == 1 && cameWith != nil ? [] : zones.compactMap(\.title) }
 }

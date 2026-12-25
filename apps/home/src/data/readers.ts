@@ -158,6 +158,18 @@ export function readersOf(
   return readers;
 }
 
+/** Who can open new things of these types among those of the person, also the first of its kind. */
+export function readersOfNew(
+  zones: readonly InventoryZone[],
+  doors: readonly Door[],
+  types: readonly string[],
+) {
+  const home = zones.find(({ personal }) => personal);
+  if (!home) return [];
+  const zone = { ...home, types: types.map((type) => ({ type, count: 1 })) };
+  return types.flatMap((type) => readersOf(zone, doors, { id: '', type }));
+}
+
 /** How many things someone else can open, and who. */
 export function openThings(zones: readonly InventoryZone[], doors: readonly Door[]) {
   let count = 0;

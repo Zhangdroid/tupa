@@ -9,6 +9,14 @@
 - **Chosen:** B, because the file says what it is. What is unknown goes to Other, and a wrong guess can be changed under Kind. iPhone keeps photos and files in two places, so there the plus opens on the photos, with a way to the files above them.
 - **Ten times more:** scans, films and formats of tomorrow come in the same way. The plus stays as it is.
 
+### Say who sees what is new
+
+- **Someone wants to** put a photo here and thinks that only they can see it. An app they once allowed to read photos sees it too.
+- **Ways:** (A) Ask for each file who may open it. Exact, but one more question for something decided before. (B) Say nothing, and show the names in the list. True, but nobody looks there after adding. (C) Say it in the same line that says the file is there, with Undo beside it.
+- **Chosen:** C. When nobody else can open it, the line stays as short as it was.
+- **An empty file** is named as not added. A scan that went wrong would look safe otherwise.
+- **Ten times more:** many files are one line, with all names in it.
+
 ### Look at one kind
 
 - **Someone wants to** see only their photos, or only their bills.
@@ -107,6 +115,13 @@
 - **Ways:** (A) Only on the home page. One place, but the list in the settings shows devices and has no way to add one. (B) Also below each list, with the same sheet.
 - **Chosen:** B. The steps for an assistant are numbered, and only for the one that the person has, after the address and its Copy.
 - **Ten times more:** other assistants join ChatGPT and Claude in the choice.
+
+### Remove someone from the server
+
+- **Someone wants to** take an account away from a person who left. A trip that this person made goes with them, also for everyone who was in it.
+- **Ways:** (A) Only warn in general. Short, but nobody knows whether it means their own trip. (B) Hand their trips to someone else. Gives away what belongs to them. (C) Name what each person can open, and before the end name the trips that go for the one who removes them.
+- **Chosen:** C. The server only names trips that both are in, so an administrator learns nothing about the others.
+- **Ten times more:** the names become a longer sentence. It is read once, right before something that cannot be taken back.
 
 ### See how much room is left
 

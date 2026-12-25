@@ -404,6 +404,15 @@ extension Record { fileprivate var fields: Payload { (try? JSON(encoding: self).
     uploads.close()
   }
 
+  @Test func namesAnEmptyFileAndTheKindsOfTheOthers() async throws {
+    let uploads = try uploads()
+    try uploads.add(file(""), name: "Scan.pdf")
+    try uploads.add(file("%PDF-1"), name: "Ticket.pdf")
+    try await settle(uploads) { uploads.waiting == 0 }
+    #expect(uploads.failures.map(\.reason) == [.empty])
+    #expect(uploads.types == ["tupa.file"])
+  }
+
   @Test func namesWhatCannotBeAddedAndTriesAgain() async throws {
     let uploads = try uploads()
     try uploads.add(file(String(repeating: "a", count: 2000)), name: "Film.txt")

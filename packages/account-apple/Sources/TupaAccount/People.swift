@@ -100,6 +100,7 @@
             Text(verbatim: person.email.replacing("@", with: "@\u{200B}"))
               .accessibilityLabel(Text(verbatim: person.email))
             Text(arrival)
+            if let names = quoted(person.opens, locale) { Text(accountText("Can open \(names)")) }
             Text(space)
           }
           .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
@@ -127,6 +128,13 @@
       return person.bytes == 0
         ? accountText("No files") : accountText("\(fileSize(person.bytes, locale)) of files")
     }
+  }
+
+  /// “Kyoto” and “Lisbon”.
+  private func quoted(_ titles: [String], _ locale: Locale) -> String? {
+    if titles.isEmpty { return nil }
+    return titles.map { String(localized: accountText("“\($0)”")) }
+      .formatted(.list(type: .and).locale(locale))
   }
 
   private func fileSize(_ bytes: Int64, _ locale: Locale) -> String {
@@ -170,6 +178,9 @@
               "They share \(person.sharing) things with others, such as trips. Those are gone for those people too."
             ))
         }
+        if let lost = quoted((person.losing ?? []).compactMap(\.title), locale) {
+          Text(accountText("You lose \(lost) too, because it belongs to them."))
+        }
         if !person.zones.isEmpty {
           Text(
             accountText(
@@ -185,10 +196,8 @@
     }
 
     private var shared: String {
-      let titles = person.zones.compactMap(\.title).map { String(localized: accountText("“\($0)”")) }
-      return titles.isEmpty
-        ? String(localized: accountText("what you share with them"))
-        : titles.formatted(.list(type: .and).locale(locale))
+      quoted(person.zones.compactMap(\.title), locale)
+        ?? String(localized: accountText("what you share with them"))
     }
 
     private func erase(_ password: String) async throws {

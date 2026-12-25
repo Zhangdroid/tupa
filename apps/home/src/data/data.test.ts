@@ -5,7 +5,15 @@ import { describe, expect, it } from 'vite-plus/test';
 import { inOrder } from './bin';
 import { factsOf, readable, sniff, titleOf } from './facts';
 import { keepKinds, kindsIn, thingsIn } from './kinds';
-import { appScopes, doorsOf, openKinds, openThings, reachOf, readersOf } from './readers';
+import {
+  appScopes,
+  doorsOf,
+  openKinds,
+  openThings,
+  reachOf,
+  readersOf,
+  readersOfNew,
+} from './readers';
 
 const id = (n: number) => `01900000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 const zone = (n: number, types: Record<string, number>, more: Partial<InventoryZone> = {}) =>
@@ -101,6 +109,11 @@ describe('who can open it', () => {
     ]);
     expect(readersOf(personal, doors, { id: id(51), type: 'tupa.photo' })).toEqual([]);
     expect(readersOf(trip, doors)).toEqual([]);
+    // The first note is open too, although there was none before.
+    expect(readersOfNew([{ ...personal, types: [] }], doors, ['tupa.note'])).toMatchObject(
+      readersOf(personal, doors, { id: '', type: 'tupa.note' }),
+    );
+    expect(readersOfNew([personal], doors, ['tupa.photo'])).toEqual([]);
     expect(openThings([personal, trip], doors).count).toBe(3);
     expect(appScopes([personal, trip], doors, 'things')).toEqual([
       { zoneId: id(1), types: ['tupa.note'] },

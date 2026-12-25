@@ -20,6 +20,8 @@ export const serverPerson = z.strictObject({
   zones: z.array(
     z.strictObject({ id: z.string(), title: z.string().nullable(), joinedAt: z.int() }),
   ),
+  /** Zones of theirs that the administrator is in, and loses when they go. */
+  losing: z.array(z.strictObject({ id: z.string(), title: z.string().nullable() })),
   /** The one whose invitation made the account. `null` if there was none, or they have left it. */
   through: z.string().nullable(),
   /** A removal that was interrupted. Removing them again finishes it. */

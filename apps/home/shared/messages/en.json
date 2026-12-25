@@ -146,6 +146,8 @@
     "failed": "{count, plural, one {<b>#</b> could not be added} other {<b>#</b> could not be added}}",
     "large": "Larger than {size}, the most your server takes",
     "unreadable": "Could not be read",
+    "empty": "This file is empty",
+    "opens": "{count, plural, one {{done}. {names} can open it.} other {{done}. {names} can open at least one of them.}}",
     "refused": "Your server did not take it",
     "skip": "Leave them out",
     "preparing": "Reading your choice",

@@ -118,6 +118,8 @@ const messages: AccountMessages = {
     count === 1
       ? '여행 같은 항목 1개를 다른 사람과 공유하고 있어요. 그 사람들에게서도 사라져요.'
       : `여행 같은 항목 ${count}개를 다른 사람과 공유하고 있어요. 그 사람들에게서도 사라져요.`,
+  removeLoses: (titles) => `${titles}은(는) 이 사람의 것이라 나도 볼 수 없게 돼요.`,
+  canOpen: (titles) => `${titles}을(를) 열 수 있어요`,
   removeStays: (titles) => `${titles}에서 나가요. 거기에 추가한 내용은 남아요.`,
   quoted: (title) => `“${title}”`,
   yourThings: '내가 공유한 항목',

@@ -237,8 +237,12 @@ struct UploadCard: View {
         known == 0
         ? t("upload.done", ["count": added])
         : t("upload.doneKnown", ["added": added, "known": known])
+      let names = words.readers(library.overview?.readers(ofNew: uploads.types) ?? [])
+      let said =
+        names.isEmpty
+        ? done : t("upload.opens", ["done": done, "count": added, "names": words.list(names)])
       let (uploads, library, toasts, fresh) = (uploads, library, toasts, uploads.fresh)
-      toasts.show(done, undoLabel: t("common.undo")) {
+      toasts.show(said, undoLabel: t("common.undo")) {
         Task {
           do { try await uploads.undo(fresh) } catch { toasts.show(t("bin.notMoved")) }
           library.changed()

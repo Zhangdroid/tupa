@@ -146,6 +146,8 @@
     "failed": "{count, plural, other {<b>#개</b>를 추가하지 못했습니다}}",
     "large": "서버 한도인 {size}보다 큽니다",
     "unreadable": "읽지 못했습니다",
+    "empty": "빈 파일이에요",
+    "opens": "{count, plural, other {{done}. {names}도 열 수 있어요}}",
     "refused": "서버가 받지 않았습니다",
     "skip": "빼기",
     "preparing": "선택한 항목을 읽는 중",

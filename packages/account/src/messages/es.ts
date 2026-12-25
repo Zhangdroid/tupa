@@ -119,6 +119,8 @@ const messages: AccountMessages = {
     count === 1
       ? 'Esta persona comparte algo con otros, como un viaje. También desaparecerá para ellos.'
       : `Esta persona comparte ${count} cosas con otros, como viajes. También desaparecerán para ellos.`,
+  removeLoses: (titles) => `También pierdes ${titles}, porque es de esta persona.`,
+  canOpen: (titles) => `Puede abrir ${titles}`,
   removeStays: (titles) => `Esta persona saldrá de ${titles}. Lo que añadió allí se queda.`,
   quoted: (title) => `«${title}»`,
   yourThings: 'lo que compartes con esta persona',
