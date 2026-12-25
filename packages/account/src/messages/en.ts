@@ -141,6 +141,7 @@ const en = {
   change: 'Change',
   make: 'Make',
   checking: 'Checking',
+  noConnection: 'No connection',
   isSet: 'Set',
   notSet: 'Not set',
   accessSummary: (password: boolean, keys: number, codes: number) =>

@@ -48,6 +48,7 @@ function build(language: string, own: typeof en) {
     openToAll: (names: string, count: number) => strong('home.openToAll', { names, count }),
     andMore: (first: string, count: number) => say('home.more', { first, count }),
     lastChange: (when: string) => say('web.lastChange', { when }),
+    noConnection: (when: string) => say('web.noConnection', { when }),
     justNow: common.justNow,
     kinds: nav.kinds,
     moreKinds: nav.more,

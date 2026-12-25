@@ -146,6 +146,7 @@ const messages: AccountMessages = {
   change: 'Cambiar',
   make: 'Crear',
   checking: 'Comprobando',
+  noConnection: 'Sin conexión',
   isSet: 'Configurada',
   notSet: 'Sin configurar',
   accessSummary: (password, keys, codes) =>

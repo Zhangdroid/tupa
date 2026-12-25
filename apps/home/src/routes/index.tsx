@@ -117,7 +117,7 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
           />
         </div>
       </Brand>
-      <main>
+      <div className="th-main">
         <header className="th-hero">
           <div data-page>
             <p>
@@ -167,7 +167,7 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
             </Link>
           )}
         </section>
-      </main>
+      </div>
       {/* They stand below the apps, so they wait for them and are not pushed down. */}
       {apps && (
         <section className="th-tools" aria-label={text.tools} data-page>

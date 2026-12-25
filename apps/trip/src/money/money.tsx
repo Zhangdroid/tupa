@@ -1,10 +1,11 @@
+import { useOwnLook } from '@tupa/account/react';
 import { type CSSProperties, useMemo, useRef } from 'react';
 import { Button, Card, Icon, hideToast, toast } from '@tupa/controls';
 import { settlementPreview } from '@tupa/schemas/settlement';
 import type { CloudRecord } from '@tupa/schemas';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
-import { Empty, Face } from '@tupa/app-web/parts';
+import { Empty, Face, isOwnWord } from '@tupa/app-web/parts';
 import { useFormats } from '../app/format';
 import { settle, takeBack } from '../core/actions';
 import { faceOf, type PurchaseRecord, type TripView } from '../core/model';
@@ -36,6 +37,7 @@ export function Money({
   const all = useTranslations();
   const formats = useFormats();
   const store = useRecords();
+  const look = useOwnLook();
   const { currency, budgetMinor, settleCurrency } = trip.details;
   const paid = useRef(0);
   const { rateOf, needs, busy } = useTripRates(trip, settleCurrency);
@@ -167,6 +169,32 @@ export function Money({
       'owesYou' | 'repaidToYou',
     ],
   ) => t(from === me ? fromMe : to === me ? toMe : others, { from: nameOf(from), to: nameOf(to) });
+  /** Who owes whom, for those who do not use Tupa. They would not know who “you” or “Me” is. */
+  const nameForAll = (id: string) => {
+    const name = nameOf(id);
+    return id === me && isOwnWord(name) ? look.name || name : name;
+  };
+  const canSend = 'share' in navigator;
+  const send = async () => {
+    const text = [
+      trip.title,
+      ...owed.map(({ from, to, minor, currency }) =>
+        t('debt', {
+          from: nameForAll(from),
+          to: nameForAll(to),
+          amount: formats.money(minor, currency),
+        }),
+      ),
+    ].join('\n');
+    try {
+      if (canSend) return await navigator.share({ text });
+    } catch (error) {
+      // Closing the share sheet is an answer too.
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+    }
+    await navigator.clipboard.writeText(text);
+    toast(all('stop.copied'));
+  };
   const byDay = Map.groupBy(trip.purchases, (record) => record.payload.purchase.day);
 
   return (
@@ -264,6 +292,13 @@ export function Money({
                 currencies: unknown.map(({ from }) => from).join(formats.comma),
               })}
             </p>
+          )}
+          {shared && owed.length > 0 && (
+            <button type="button" className="settle-in" onClick={() => void send()}>
+              <Icon name="share" />
+              <span>{t(canSend ? 'sendDebts' : 'copyDebts')}</span>
+              <Icon name="right" />
+            </button>
           )}
           <button type="button" className="settle-in" disabled={trip.readOnly} onClick={onSettleIn}>
             <Icon name="coin" />

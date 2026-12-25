@@ -112,7 +112,7 @@
   background: var(--t-recess);
 }
 
-.th-home main,
+.th-main,
 .th-tools,
 .th-settings {
   position: relative;
@@ -122,7 +122,7 @@
   margin: 0 auto;
   padding: 0 var(--ta-side);
 }
-.th-home main {
+.th-main {
   flex: 1;
   padding-bottom: 40px;
 }

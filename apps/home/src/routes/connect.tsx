@@ -220,7 +220,7 @@ const Gate = ({
 }) => (
   <div className="ta-page">
     <Brand />
-    <main className="th-gate" data-page>
+    <div className="th-gate" data-page>
       <header>
         <Headline as="h1" of={title} />
         <p className="t-lead">{useMessages().connectIntro}</p>
@@ -232,7 +232,7 @@ const Gate = ({
       <Card className="ta-form">
         <Grow>{children}</Grow>
       </Card>
-    </main>
+    </div>
     <Footer />
   </div>
 );

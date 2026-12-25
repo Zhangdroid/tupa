@@ -98,7 +98,7 @@ export const DataPage = ({
   }, [edits, queue]);
   const version = useSteady(uploads.changes, 2500) + edits;
   const onChange = useCallback(() => setEdits((count) => count + 1), []);
-  const { overview, failed, retry } = useOverview(user, version);
+  const { overview, keptAt, failed, retry } = useOverview(user, version);
   const words = useWords(overview?.apps ?? noApps);
   const { text } = words;
   const { account } = useAccount();
@@ -183,7 +183,7 @@ export const DataPage = ({
   // Who comes to throw things away needs the list, not the wall.
   const isPlain = filter.bin || filter.by === 'size' || undefined;
   return (
-    <main className="thd" data-page>
+    <div className="thd" data-page>
       <section className="thd-top" data-plain={isPlain}>
         <header className="thd-head">
           <Headline as="h1" of={text.title} lit />
@@ -199,6 +199,7 @@ export const DataPage = ({
                 ) : (
                   <Summary
                     overview={overview}
+                    keptAt={keptAt}
                     words={words}
                     onEnded={onChange}
                     onFilter={onFilter}
@@ -274,7 +275,7 @@ export const DataPage = ({
           </Nothing>
         )
       )}
-    </main>
+    </div>
   );
 };
 
@@ -307,11 +308,13 @@ const asItem = ({ header }: InventoryZone): InventoryItem | undefined =>
 /** How much there is, and who else can open it. */
 const Summary = ({
   overview,
+  keptAt,
   words,
   onEnded,
   onFilter,
 }: {
   overview: Overview;
+  keptAt: number | undefined;
   words: Words;
   onEnded: () => void;
   onFilter: (next: Filter) => void;
@@ -356,7 +359,9 @@ const Summary = ({
               : text.openToAll(who, things)
         }
       />
-      {changed > 0 && gap + text.lastChange(words.ago(changed))}
+      {keptAt
+        ? gap + text.noConnection(words.ago(keptAt))
+        : changed > 0 && gap + text.lastChange(words.ago(changed))}
       {reach.length > 0 && (
         <>
           <button type="button" className="thd-all" onClick={() => setOpen(true)}>

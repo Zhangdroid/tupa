@@ -429,6 +429,7 @@
     "entranceHint": "ここにしまったものすべてと、見られる人。",
     "tripDay": "{of}日間の{day}日目",
     "lastChange": "最後の変更は{when}です。",
+    "noConnection": "接続がありません。最後の読み込みは{when}です。",
     "insideOf": "{name}の中",
     "leave": "すべてに戻る",
     "you": "あなただけ",

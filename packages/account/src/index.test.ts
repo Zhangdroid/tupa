@@ -1,4 +1,4 @@
-import { expect, it } from 'vite-plus/test';
+import { expect, it, vi } from 'vite-plus/test';
 import { fixture } from '../../../server/runtime/test-installation';
 import { Account, type AccountOptions } from './index';
 
@@ -68,6 +68,22 @@ it('signs out every open app', async () => {
   await photos.signOut();
   await expect.poll(() => status(trip)).toBe('signed-out');
   await expect(trip.client.account()).rejects.toMatchObject({ status: 401 });
+});
+
+it('erases the kept answers of the server with the sign-out', async () => {
+  const erased: string[] = [];
+  vi.stubGlobal('indexedDB', { deleteDatabase: (name: string) => void erased.push(name) });
+  try {
+    const { open } = await browser();
+    const account = open();
+    await account.signIn({ email, password });
+    const { state } = account;
+    expect(erased).toEqual([]);
+    await account.signOut();
+    expect(erased).toEqual([`tupa.answers.${state.status === 'signed-in' && state.user.id}`]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 it('starts offline as the last person and recovers with the next request', async () => {

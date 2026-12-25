@@ -429,6 +429,7 @@
     "entranceHint": "Alles, was du hier aufhebst, und wer es öffnen kann.",
     "tripDay": "Tag {day} von {of}",
     "lastChange": "Letzte Änderung: {when}.",
+    "noConnection": "Keine Verbindung. Letzter Stand: {when}.",
     "insideOf": "In {name}",
     "leave": "Wieder alles zeigen",
     "you": "Nur du",

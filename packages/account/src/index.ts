@@ -371,6 +371,9 @@ export class Account {
   }
 
   private forget() {
+    // The last answers of the server, which the main app keeps for a time without a connection.
+    const user = this.remembered();
+    if (user) globalThis.indexedDB?.deleteDatabase(`tupa.answers.${user.id}`);
     this.client.credentials = { accessToken: '' };
     this.storage?.removeItem(storageKey);
     this.set({ status: 'signed-out' });

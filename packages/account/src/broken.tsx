@@ -26,13 +26,13 @@ export const BrokenPage = ({ error }: { error: unknown }) => {
   return (
     <div className="ta-page">
       <Brand />
-      <main className="ta-middle ta-broken" data-page>
+      <div className="ta-middle ta-broken" data-page>
         <h1 className="t-title">{text.broken}</h1>
         <p>{text.brokenHint}</p>
         <Button variant="primary" onClick={() => location.reload()}>
           {text.openAgain}
         </Button>
-      </main>
+      </div>
       <Ground stones />
     </div>
   );

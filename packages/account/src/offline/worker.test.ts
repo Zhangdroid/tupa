@@ -59,8 +59,13 @@ function worker(
       open,
       keys: async () => [...kept.keys()],
       delete: async (name: string) => kept.delete(name),
-      match: async (request: Request | string, { cacheName }: { cacheName: string }) =>
-        kept.has(cacheName) ? (await open(cacheName)).match(request) : undefined,
+      match: async (request: Request | string, { cacheName }: { cacheName?: string }) => {
+        for (const name of cacheName ? [cacheName] : [...kept.keys()]) {
+          const found = kept.has(name) && (await (await open(name)).match(request));
+          if (found) return found;
+        }
+        return undefined;
+      },
     },
     addEventListener: (type: string, listener: (event: object) => void) =>
       (listeners[type] = listener),
@@ -107,6 +112,17 @@ it('opens an app that was used before without a connection, and only that one', 
   expect(await browser.get('/trip')).toBe('trip 1');
   expect(await browser.get('/trip/assets/trip-1.js', 'cors')).toBe('trip code');
   await expect(browser.get('/settings')).rejects.toThrow('Failed to fetch');
+});
+
+it('has the icon of an app on the start page before that app was opened', async () => {
+  const icon = '/trip/icon.svg';
+  const browser = worker(
+    { apps: { '': [icon], trip: [icon, '/trip/assets/trip-1.js'] } },
+    { ...files, [icon]: 'icon' },
+  );
+  await browser.keep('');
+  browser.server.down = true;
+  expect(await browser.get(icon, 'no-cors')).toBe('icon');
 });
 
 it('prefers the page of the server, except when the server is broken', async () => {

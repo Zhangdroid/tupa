@@ -41,6 +41,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Put an idea on a day, use the list, undo                              | ideas-and-list          |
 | Write several things for the list in one line                         | pack-several-things     |
 | Pay back what is owed                                                 | settle-up               |
+| Send who owes whom to friends without Tupa                            | send-who-owes           |
 | Take back a payment that was recorded by mistake                      | take-back-a-payment     |
 | Give a trip a photo of your own                                       | own-photo               |
 | Invite someone, who joins with an account of their own                | invite                  |
@@ -90,6 +91,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Come back from another app to the same search and thing             | search-in-plain-words      |
 | Find something in spite of a typing error                           | find-despite-a-slip        |
 | Find first what has the words in its name                           | name-before-mention        |
+| Look at everything, and search it, without a connection             | look-without-a-connection  |
 | Find the largest files                                              | make-room                  |
 | Give a file another name, undo that                                 | make-room                  |
 | Find a plan inside a trip, go back with one step                    | find-inside-a-trip         |

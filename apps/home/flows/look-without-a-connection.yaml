@@ -1,0 +1,58 @@
+appId: one.tupa.home
+name: Look at everything without a connection
+tags:
+  - server
+---
+- launchApp:
+    label: Open Tupa on your own server
+- tapOn:
+    text: Your data.*
+    label: Open everything you keep
+- addMedia:
+    files:
+      - media/Evening in Uji.HEIC
+      - media/Train ticket.pdf
+    label: Have a photo and a ticket at hand
+- tapOn:
+    text: Add files
+    label: Add both
+- assertVisible:
+    text: 2 things.*
+    label: They are there
+- setAirplaneMode: enabled
+- launchApp:
+    label: Close Tupa and open it again, without a connection
+- assertVisible:
+    text: .*2 things.*
+    label: The start page knows how much there is
+- tapOn:
+    text: Your data.*
+    label: Open everything you keep
+- assertVisible:
+    text: .*No connection. Last loaded.*
+    label: The page says from when this is
+- assertVisible:
+    text: Evening in Uji.*
+    label: Everything is still there
+- tapOn:
+    text: Search
+    label: Look for the ticket
+- inputText: ticket
+- assertVisible:
+    text: Train ticket.*
+    label: The search finds it too
+- tapOn:
+    text: Train ticket.*
+    label: Open it
+- assertVisible:
+    text: Original
+    label: What is known about it is here
+- setAirplaneMode: disabled
+- launchApp:
+    label: The connection is back
+- tapOn:
+    text: Your data.*
+    label: Open everything you keep
+- assertVisible:
+    text: .*The last change was.*
+    label: The page is up to date again

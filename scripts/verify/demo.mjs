@@ -117,13 +117,14 @@ const chosen = apps.filter(({ path }) => !only.length || only.includes(path || '
 const full = new Map();
 for (const { path } of chosen) {
   const start = path ? `/${path}/` : '/';
-  full.set(start, await open(start));
+  await open(start);
   if (!(await page.locator('.ta-demo').isVisible()))
     problems.add(`${start} does not say that it is a demo.`);
 }
 for (const { path } of chosen) {
   const app = { path, start: path ? `/${path}/` : '/' };
-  await open(app.start);
+  // On the first visit the examples can come after everything else has been still for a while.
+  full.set(app.start, await open(app.start));
   const links = await page.$$eval('a[href]', (all) => all.map(({ href }) => href));
   const pages = pagesOf(apps.find((one) => one.path === path));
   const waiting = [
