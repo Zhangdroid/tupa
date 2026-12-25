@@ -50,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.SolidColor
@@ -196,7 +197,9 @@ fun FormGroup(
     }
     Column(
       Modifier.fillMaxWidth()
-        .background(formFill, RoundedCornerShape(TupaTokens.Radius.Card))
+        // The light of a filled row ends at the round corners too.
+        .clip(RoundedCornerShape(TupaTokens.Radius.Card))
+        .background(formFill)
         .padding(vertical = 6.dp)
         .animateContentSize(TupaTokens.Motion.morph()),
       content = content,
