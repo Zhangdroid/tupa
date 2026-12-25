@@ -30,6 +30,40 @@ private func monthNames(_ locale: Locale, isWide: Bool) -> [String] {
   return (names ?? []).map { $0.lowercased().trimmingCharacters(in: ["."]) }
 }
 
+/// What people say beside the words that the system knows.
+private let spoken = [
+  ("这个?(月|周)", "本$1"), ("這個?(月|週)", "本$1"), ("(上|本)个?星期", "$1周"), ("(上|本)個?星期", "$1週"),
+]
+
+/// "Last year" and "yesterday", in the language of the page or in English, and when that was.
+private func relative(
+  _ text: inout String, _ locales: [Locale], _ calendar: Calendar, _ now: Date
+) -> (name: String, span: Query.Span)? {
+  for locale in locales {
+    let format = RelativeDateTimeFormatter()
+    format.locale = locale
+    format.dateTimeStyle = .named
+    for unit in [Calendar.Component.year, .month, .weekOfYear, .day] {
+      for away in [-1, 0] {
+        var parts = DateComponents()
+        parts.setValue(away, for: unit)
+        let name = format.localizedString(from: parts).lowercased()
+        guard let range = text.range(of: name) else { continue }
+        let next = text[range.upperBound...].first?.isLetter ?? false
+        let before = text[..<range.lowerBound].last?.isLetter ?? false
+        if !isEastern(name), next || before { continue }
+        guard let start = calendar.dateInterval(of: unit, for: now)?.start,
+          let from = calendar.date(byAdding: unit, value: away, to: start),
+          let to = calendar.date(byAdding: unit, value: away + 1, to: start)
+        else { continue }
+        text.replaceSubrange(range, with: " ")
+        return (name, Query.Span(from: from, to: to))
+      }
+    }
+  }
+  return nil
+}
+
 /// "photos of June 2026" means a kind and a time. Nothing when the words are only words. The search
 /// still finds the words themselves too, so a wrong guess hides nothing.
 public func meaning(
@@ -41,6 +75,15 @@ public func meaning(
   var month: Int?
   var kind: (kind: Kind, name: String)?
 
+  var calendar = Calendar(identifier: .gregorian)
+  calendar.timeZone = zone
+  calendar.locale = locale
+  // Weeks begin on Sunday in English here, and on Monday elsewhere.
+  calendar.firstWeekday = locale.language.languageCode == .english ? 1 : 2
+  for (said, name) in spoken {
+    rest = rest.replacingOccurrences(of: said, with: name, options: .regularExpression)
+  }
+  let then = relative(&rest, [locale, Locale(identifier: "en")], calendar, now)
   // Without spaces between the words, each is cut out.
   func cut(_ pattern: String) -> Int? {
     guard let range = rest.range(of: pattern, options: .regularExpression) else { return nil }
@@ -85,16 +128,17 @@ public func meaning(
     }
     left.append(word)
   }
-  if kind == nil, year == nil, month == nil { return nil }
+  if kind == nil, then == nil, year == nil, month == nil { return nil }
 
-  var calendar = Calendar(identifier: .gregorian)
-  calendar.timeZone = zone
   let thisYear = calendar.component(.year, from: now)
   func day(_ year: Int, _ month: Int) -> Date {
     calendar.date(from: DateComponents(year: year, month: month, day: 1)) ?? now
   }
   var during: [Query.Span] = []
-  if let month {
+  let isThen = year == nil && month == nil
+  if isThen, let then {
+    during = [then.span]
+  } else if let month {
     let years = year.map { [$0] } ?? Array((thisYear - back)...(thisYear + ahead))
     during = years.map { Query.Span(from: day($0, month), to: day($0, month + 1)) }
   } else if let year {
@@ -102,7 +146,9 @@ public func meaning(
   }
 
   var says = kind.map { [$0.name] } ?? []
-  if !during.isEmpty {
+  if isThen, let then {
+    says.append(then.name)
+  } else if !during.isEmpty {
     var style = Date.FormatStyle.dateTime
     if month != nil { style = style.month(.wide) }
     if year != nil { style = style.year() }

@@ -56,6 +56,18 @@ export function isUneven(shares: Shares) {
   return Math.max(...all) - Math.min(...all) > 1;
 }
 
+/** Dollars, and yen and yuan, share a sign. */
+const shared = new Set(['JPY', 'CNY', 'AUD', 'CAD', 'HKD', 'MXN', 'NZD', 'SGD', 'TWD']);
+
+/**
+ * JP¥ beside ¥ in Chinese, and CN¥ beside ¥ in English, so that nobody takes yen for yuan. A plain $
+ * is the US dollar, except in Traditional Chinese, where it is the one of Taiwan.
+ */
+const display = (currency: string, locale: string) =>
+  shared.has(currency) || (currency === 'USD' && /^zh-(Hant|TW|HK)/.test(locale))
+    ? 'symbol'
+    : 'narrowSymbol';
+
 export function formatMoney(
   minor: number | bigint,
   currency: string,
@@ -67,7 +79,7 @@ export function formatMoney(
   return numberFormat(locale, {
     style: 'currency',
     currency,
-    currencyDisplay: 'narrowSymbol',
+    currencyDisplay: display(currency, locale),
     ...(short
       ? { notation: 'compact', maximumSignificantDigits: 3 }
       : { minimumFractionDigits: Number.isInteger(value) ? 0 : digits }),

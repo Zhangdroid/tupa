@@ -64,7 +64,7 @@ class Formats(val days: Days) {
 
   /** For little room: a long amount is rounded, such as ¥308K. */
   fun sum(minor: Long, currency: String): String =
-    money(minor, currency).takeIf { it.length <= 8 } ?: money(minor, currency, short = true)
+    money(minor, currency).takeIf { it.length <= 9 } ?: money(minor, currency, short = true)
 
   /** Joins names in a row. */
   val comma = if (t.language.startsWith("zh") || t.language == "ja") "、" else ", "

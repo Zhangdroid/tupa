@@ -672,5 +672,9 @@ struct ProblemTests {
   #expect(read("Fotos im März", "Fotos", "de_DE")?.says == ["Fotos", "März"])
   #expect(read("2026年6月的照片", "照片", "zh_CN")?.also.q == nil)
   #expect(read("京都照片", "照片", "zh_CN")?.also.q == "京都")
+  let lastYear = try #require(read("photos from last year")?.also.during?.first)
+  #expect(lastYear.from == "2025-01-01T08:00:00Z")
+  #expect(read("去年的照片", "照片", "zh_CN")?.also.during?.first == lastYear)
+  #expect(read("这周的照片", "照片", "zh_CN")?.also.during?.count == 1)
   for text in ["kyoto", "mar", "dinner with mia", "12", ""] { #expect(read(text) == nil) }
 }

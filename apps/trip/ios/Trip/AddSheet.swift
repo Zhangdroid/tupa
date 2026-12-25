@@ -501,15 +501,19 @@ struct AddSheet: View {
       case .success(let input):
         let added = try store.addStop(input, to: plan.trip)
         router.show(added.plan, of: plan)
-        tell(
-          input.day.map { t("add.toDay", ["day": formats.day($0)]) } ?? t("add.toIdeas"),
-          added.undo)
+        let told = input.day.map { t("add.toDay", ["day": formats.day($0)]) } ?? t("add.toIdeas")
+        tell(isOutside(input.day) ? "\(told)\u{a0}· \(t("trip.outside"))" : told, added.undo)
       }
     }
     return nil
   }
+  private func isOutside(_ day: Day?) -> Bool {
+    guard let day, let first = plan.trip.details.startDay else { return false }
+    return day < first || day > plan.trip.details.endDay ?? first
+  }
+  /// From the first screen it is not in sight which trip it went to.
   private func tell(_ words: String, _ undo: @escaping @MainActor () throws -> Void) {
-    toasts.show(words, undoLabel: t("common.undo")) { try? undo() }
+    toasts.show(isHome ? "\(plan.title)\u{a0}· \(words)" : words, undoLabel: t("common.undo")) { try? undo() }
   }
 }
 

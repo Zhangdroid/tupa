@@ -162,6 +162,13 @@
   .thd-find > :first-child {
     grid-column: 1 / -1;
   }
+  /* While someone searches, the field stands at the top and what it finds right below it. */
+  .thd-find {
+    scroll-margin-top: 16px;
+  }
+  main:has(.thd-find[data-searching], .thd-find input:focus) {
+    min-height: calc(100svh + 640px);
+  }
   .thd-find > .t-chip {
     justify-self: start;
   }

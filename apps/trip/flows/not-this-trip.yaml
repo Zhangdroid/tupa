@@ -1,0 +1,23 @@
+appId: one.tupa.trip
+name: See which trip something new went to
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Add
+    label: Press the plus on the first screen
+- tapOn:
+    text: What would you like to add.*
+    label: Write a plan for a day long after the trip that is under way
+- inputText: Concert in 20 days at 8 PM
+- scrollUntilVisible:
+    element: Place
+    label: The form opens below the line
+- tapOn:
+    text: Add
+    label: Add it
+- assertVisible:
+    text: .*Seven days in Kyoto.*Added to .*Outside the trip dates.*
+    label: It says which trip it went to, and that its day lies outside

@@ -53,7 +53,7 @@ export function useWords(apps: readonly InstalledApp[]) {
         ...(thisYear ? {} : { year: 'numeric' }),
       }).format(value);
     };
-    const moment = (at: string | number, timeZone?: 'UTC') =>
+    const moment = (at: string | number, timeZone?: string) =>
       dateFormat(region, {
         ...(timeZone ? { timeZone } : {}),
         year: 'numeric',
@@ -84,6 +84,8 @@ export function useWords(apps: readonly InstalledApp[]) {
       text,
       language,
       gap: text.gap,
+      /** Between short names in a row, where a sentence would be too long. */
+      comma: /^(zh|ja)/.test(language) ? '、' : ', ',
       word,
       date,
       /** The day of a thing, or when it was deleted. A photo has the day of the place it shows. */
@@ -135,24 +137,49 @@ export function useWords(apps: readonly InstalledApp[]) {
       },
       /** `Itinerary, place` for a field inside another. Wrappers for a version say nothing. */
       field: ({ path }: Fact) => word(path.at(-1)!),
-      value({ path, value }: Fact, currency?: string) {
+      value(
+        { path, value }: Fact,
+        currency?: string,
+        /** Where it happens. A dinner in Kyoto is at six there, wherever the reader is. */
+        zones: { timeZone?: string | undefined; endTimeZone?: string | undefined } = {},
+      ) {
+        const name = path.at(-1)!;
         if (typeof value === 'boolean') return value ? text.yes : text.no;
         if (typeof value === 'number') {
-          if (/minor$/i.test(path.at(-1)!) && currency) {
+          if (name === 'amount' && currency)
+            return numberFormat(region, { style: 'currency', currency }).format(value);
+          if (/minor$/i.test(name) && currency) {
             const format = numberFormat(region, { style: 'currency', currency });
             const { maximumFractionDigits = 2 } = format.resolvedOptions();
             return format.format(value / 10 ** maximumFractionDigits);
           }
           return numberFormat(region, { maximumFractionDigits: 6 }).format(value);
         }
-        if (path.at(-1) === 'mime') return value.split('/').at(-1)!.toUpperCase();
-        const there = path.at(-1) === 'takenAt' && wallClock(value);
+        if ((name === 'kind' || name === 'status') && common[value]) return common[value];
+        if (/^currency$/i.test(name) || /timeZone$/i.test(name)) return named(name, value);
+        if (name === 'mime') return value.split('/').at(-1)!.toUpperCase();
+        const there = name === 'takenAt' && wallClock(value);
         if (there) return moment(there, 'UTC');
         if (/^\d{4}-\d\d-\d\d$/.test(value)) return plainDay(value);
-        if (/^\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)$/.test(value)) return moment(value);
+        if (/^\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)$/.test(value))
+          return moment(value, name === 'end' ? zones.endTimeZone : zones.timeZone);
         return value;
       },
     };
+    /** "Japan Time" for `Asia/Tokyo`, and "Japanese Yen" for `JPY`. */
+    function named(name: string, value: string) {
+      try {
+        if (/^currency$/i.test(name))
+          return new Intl.DisplayNames([language], { type: 'currency' }).of(value) ?? value;
+        const parts = new Intl.DateTimeFormat(language, {
+          timeZone: value,
+          timeZoneName: 'longGeneric',
+        }).formatToParts();
+        return parts.find(({ type }) => type === 'timeZoneName')?.value ?? value;
+      } catch {
+        return value;
+      }
+    }
     function plainDate(at: number) {
       return dateFormat(region, { year: 'numeric', month, day: 'numeric' }).format(new Date(at));
     }

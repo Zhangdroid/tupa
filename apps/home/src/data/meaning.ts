@@ -46,6 +46,48 @@ function monthOf(word: string, language: string, isAlone: boolean) {
   return undefined;
 }
 
+/** The start of a week, a month or a year that lies this many of them away. */
+function startOf(unit: Unit, now: Date, away: number, language: string) {
+  const [year, month, date] = [now.getFullYear(), now.getMonth(), now.getDate()];
+  if (unit === 'year') return new Date(year + away, 0, 1);
+  if (unit === 'month') return new Date(year, month + away, 1);
+  if (unit === 'day') return new Date(year, month, date + away);
+  // Weeks begin on Sunday in English here, and on Monday elsewhere.
+  const since = (now.getDay() + (language.startsWith('en') ? 0 : 6)) % 7;
+  return new Date(year, month, date - since + away * 7);
+}
+/** What people say beside the words that `Intl` knows. */
+const spoken = [
+  [/这个?(月|周)/, '本$1'],
+  [/這個?(月|週)/, '本$1'],
+  [/(上|本)个?星期/, '$1周'],
+  [/(上|本)個?星期/, '$1週'],
+] as const;
+type Unit = 'day' | 'week' | 'month' | 'year';
+const units: Unit[] = ['year', 'month', 'week', 'day'];
+
+/** "Last year" and "yesterday", in the language of the page or in English. */
+function relative(text: string, language: string, now: Date) {
+  for (const locale of new Set([language, 'en'])) {
+    const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+    for (const unit of units)
+      for (const away of [-1, 0]) {
+        const name = format.format(away, unit).toLowerCase();
+        const at = text.indexOf(name);
+        if (at < 0) continue;
+        const [before = '', after = ''] = [text[at - 1], text[at + name.length]];
+        if (!isEastern(name) && /\p{L}/u.test(before + after)) continue;
+        return {
+          name,
+          from: startOf(unit, now, away, language),
+          to: startOf(unit, now, away + 1, language),
+          rest: `${text.slice(0, at)} ${text.slice(at + name.length)}`,
+        };
+      }
+  }
+  return undefined;
+}
+
 /**
  * "photos of June 2026" means a kind and a time. Nothing when the words are only words. The search
  * still finds the words themselves too, so a wrong guess hides nothing.
@@ -61,6 +103,9 @@ export function meaningOf(
   let month: number | undefined;
   let kind: NamedKind | undefined;
 
+  for (const [said, name] of spoken) rest = rest.replace(said, name);
+  const then = relative(rest, language, now);
+  if (then) rest = then.rest;
   // Without spaces between the words, each is cut out.
   rest = rest
     .replace(/(\d{4})\s*[年년]/, (_, found: string) => {
@@ -101,12 +146,13 @@ export function meaningOf(
     if (found) kind = found;
     return !found;
   });
-  if (!kind && year === undefined && month === undefined) return;
+  if (!kind && !then && year === undefined && month === undefined) return;
 
   const during: NonNullable<Also['during']> = [];
   const add = (from: Date, to: Date) =>
     during.push({ from: from.toISOString(), to: to.toISOString() });
-  if (month !== undefined) {
+  if (then && month === undefined && year === undefined) add(then.from, then.to);
+  else if (month !== undefined) {
     const years =
       year === undefined
         ? Array.from({ length: back + ahead + 1 }, (_, at) => now.getFullYear() - back + at)
@@ -115,7 +161,8 @@ export function meaningOf(
   } else if (year !== undefined) add(new Date(year, 0, 1), new Date(year + 1, 0, 1));
 
   const says: string[] = kind ? [kind.names[0]!] : [];
-  if (during.length)
+  if (then && month === undefined && year === undefined) says.push(then.name);
+  else if (during.length)
     says.push(
       new Intl.DateTimeFormat(language, {
         ...(month === undefined ? {} : { month: 'long' }),

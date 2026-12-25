@@ -696,9 +696,19 @@ function clean(text: string) {
   return title.charAt(0).toLocaleUpperCase() + title.slice(1);
 }
 
+/**
+ * Says in other words what the rest would not understand: 大后天 is in three days, 半夜12点 is 0:00,
+ * AA splits a bill, and a taxi for 1200 has a price.
+ */
+const rewrite = (text: string) =>
+  words.rewrites.reduce(
+    (line, [said, meant]) => line.replace(new RegExp(said!, 'giu'), meant!),
+    text,
+  );
+
 /** Reads one line. Everything it finds can still be changed in the form. */
 export function readSentence(text: string, context: SentenceContext): Draft | undefined {
-  const whole = text
+  const short = text
     .normalize('NFC')
     // 明晚 is short for 明天晚上, and 今早 for 今天早上.
     .replace(/([今明后後昨])([早晚])(?!上|餐|饭|飯)/g, (short, day: string, part: string) =>
@@ -710,6 +720,7 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
     .replace(/(?<![已支])付(?=$|[\s，。,.])/g, '付的')
     .replace(/\s+/g, ' ')
     .trim();
+  const whole = rewrite(short);
   // "Remind me to" is no part of what there is to do.
   const written = whole.replace(new RegExp(`^${anyOf(words.task)}[\\s:：,，]*(?=.)`, 'iu'), '');
   if (!written) return undefined;
@@ -822,8 +833,10 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
     const named = reader.rest.replace(new RegExp(`${anyOf(words.checkIn)}\\s*`, 'iu'), GAP);
     if (clean(named)) reader.rest = named;
   }
-  const title = clean(reader.rest);
-  const place = placeIn(title, kind) ?? (moves(kind) ? undefined : goal(reader.rest));
+  const said = clean(reader.rest);
+  // 住大阪 stands under a night, where 住在 is written already.
+  const title = (kind === 'stay' && /^入?住在?(\p{Script=Han}{2,}.*)$/u.exec(said)?.[1]) || said;
+  const place = placeIn(said, kind) ?? (moves(kind) ? undefined : goal(reader.rest));
   return {
     form: day || time || nights || number ? 'stop' : 'idea',
     title,

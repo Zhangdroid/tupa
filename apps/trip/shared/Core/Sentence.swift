@@ -67,6 +67,16 @@ public struct SentenceContext: Sendable {
   }
 }
 
+/// Says in other words what the rest would not understand: 大后天 is in three days, 半夜12点 is 0:00,
+/// AA splits a bill, and a taxi for 1200 has a price.
+private func rewrite(_ text: String) -> String {
+  words.rewrites.reduce(text) { line, pair in
+    Pattern(pair[0]).replace(in: line) { groups in
+      pair[1].replacingOccurrences(of: "$1", with: groups.count > 1 ? groups[1] ?? "" : "")
+    }
+  }
+}
+
 /// Reads one line. Everything it finds can still be changed in the form.
 public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
   let short = Pattern("([今明后後昨])([早晚])(?!上|餐|饭|飯)")
@@ -79,12 +89,13 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
     $0[0]! + "上"
   }
   .split(whereSeparator: \.isWhitespace).joined(separator: " ")
-  // "Remind me to" is no part of what there is to do.
-  let written = Pattern("^\(anyOf(words.task))[\\s:：,，]*(?=.)").replace(in: everything) { _ in "" }
-  guard !written.isEmpty else { return nil }
   // 小米付 is short for 小米付的.
-  let line = writeDates(
-    writeAmounts(Pattern("(?<![已支])付(?=$|[\\s，。,.])").replace(in: written) { _ in "付的" }))
+  let paying = Pattern("(?<![已支])付(?=$|[\\s，。,.])").replace(in: everything) { _ in "付的" }
+  let told = rewrite(paying)
+  // "Remind me to" is no part of what there is to do.
+  let written = Pattern("^\(anyOf(words.task))[\\s:：,，]*(?=.)").replace(in: told) { _ in "" }
+  guard !written.isEmpty else { return nil }
+  let line = writeDates(writeAmounts(written))
   let reader = Reader(line)
   let paid = reader.has(words.paid)
   var kind = readKind(line)
@@ -149,7 +160,7 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
   let maybe = !booked && (reader.drop(anyOf(words.maybe)) || wish)
   if maybe { while reader.drop(anyOf(words.maybe)) {} }
 
-  let asked = written != everything
+  let asked = written != told
   let errand = Pattern("^\(anyOf(words.errand)).").matches(written)
   let plain = price == nil && day == nil && nights == nil && number == nil && !booked && !maybe
   if time == nil, asked || (errand && plain) {
@@ -174,11 +185,15 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
     let named = (reader.rest as NSString).replacingCharacters(in: found.range, with: gap)
     if !clean(named).isEmpty { reader.rest = named }
   }
-  let title = clean(reader.rest)
+  let said = clean(reader.rest)
+  // 住大阪 stands under a night, where 住在 is written already.
+  let lodging =
+    kind == .stay ? Pattern("^入?住在?(\\p{Script=Han}{2,}.*)$").first(in: said)?.groups[1] : nil
+  let title = lodging ?? said
   var draft = StopDraft(title: title, kind: kind ?? .activity)
   (draft.day, draft.time, draft.endTime, draft.nights) = (day, time, endTime, nights)
   (draft.place, draft.number, draft.price) = (
-    place(in: title, draft.kind) ?? (moves ? nil : goal(in: reader.rest)), number?.text, price
+    place(in: said, draft.kind) ?? (moves ? nil : goal(in: reader.rest)), number?.text, price
   )
   if let people = who.people, people.count < context.people.count { draft.people = people }
   draft.code = code
@@ -190,6 +205,8 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
 // MARK: - Words
 
 struct Words: Decodable {
+  /// What some words mean in others that are understood, as patterns.
+  let rewrites: [[String]]
   let today, tonight, tomorrow, dayAfter, yesterday: [String]
   let weekdays, months: [[String]]
   let morning, afternoon, evening, noon, midnight, nights: [String]

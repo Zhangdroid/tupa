@@ -49,6 +49,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Change the dates and the people of a trip                             | change-a-trip          |
 | Go later with the whole trip, hear what must be booked again          | move-a-trip            |
 | Plan a trip like one that is over                                     | once-more              |
+| See which trip something new went to, and that its day is outside     | not-this-trip          |
 | Add one hotel for all nights of a trip                                | a-bed-for-every-night  |
 | See which nights have no place to stay                                | a-night-without-a-bed  |
 | Write down a price in one line without its currency                   | say-a-price            |
@@ -77,6 +78,8 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Download a copy of everything                                      | take-a-copy           |
 | Change the name, also when the sheet is just closed                | change-your-name      |
 | Take back what was just added, and only that                       | undo-adding           |
+| Choose dark once, and it stays                                     | stay-dark             |
+| Look at one plan, at the time of its place                         | read-a-plan           |
 | Hear who else can open a new photo                                 | say-who-can-open      |
 | Delete, undo, bin, erase for good                                  | delete-and-bring-back |
 | See and copy the original record                                   | see-what-is-kept      |

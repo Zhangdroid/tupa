@@ -321,7 +321,9 @@ fun TripPage(
     }
     }
   }
-  TripSheets(plan, store, sheet, onList = { onPart(TripPart.List) }, onRemoved = onBack) { sheet = it }
+  TripSheets(plan, store, sheet, onList = { onPart(TripPart.List) }, onRemoved = onBack, onMade = onMade) {
+    sheet = it
+  }
 }
 
 /** The name begins at the top of the photo and moves into the bar when the page scrolls. */

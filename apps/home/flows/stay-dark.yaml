@@ -1,0 +1,23 @@
+appId: one.tupa.home
+name: Choose dark once, and it stays
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa
+- tapOn:
+    text: Use dark colors
+    label: Make it dark at the foot of the page
+- assertVisible:
+    text: Use light colors
+    label: The page is dark
+- launchApp:
+    label: Open it again later
+- assertVisible:
+    text: Use light colors
+    label: It is still dark
+- tapOn:
+    text: Use light colors
+    label: Make it light
+- assertVisible:
+    text: Use dark colors
+    label: The page is light

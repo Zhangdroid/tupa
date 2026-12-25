@@ -23,7 +23,7 @@ private func place(in value: JSON) -> String? {
 }
 
 /// Reads any payload, also one of an app that this one has never heard of.
-public func facts(of payload: Payload) -> [Fact] {
+public func facts(of payload: Payload, comma: String = ", ") -> [Fact] {
   var facts: [Fact] = []
   func walk(_ value: JSON, _ path: [String]) {
     if let name = path.last, quiet.contains(name) { return }
@@ -50,7 +50,7 @@ public func facts(of payload: Payload) -> [Fact] {
         }
       }
       if !words.isEmpty {
-        facts.append(Fact(path: path, value: .string(words.joined(separator: ", "))))
+        facts.append(Fact(path: path, value: .string(words.joined(separator: comma))))
       }
       for entry in entries where entry.object != nil && place(in: entry) == nil {
         walk(entry, path)

@@ -25,6 +25,17 @@ interface Patterns {
   ): String
 }
 
+/** Dollars, and yen and yuan, share a sign. */
+private val shared = setOf("JPY", "CNY", "AUD", "CAD", "HKD", "MXN", "NZD", "SGD", "TWD")
+
+/**
+ * Whether a currency needs more than its bare sign: JP¥ beside ¥ in Chinese, and CN¥ beside ¥ in
+ * English, so that nobody takes yen for yuan. A plain $ is the US dollar, except in Traditional
+ * Chinese, where it is the one of Taiwan.
+ */
+fun sharesSign(currency: String, locale: Locale): Boolean =
+  currency in shared || (currency == "USD" && locale.toLanguageTag().startsWith("zh-Hant"))
+
 /** Days and times written the way one language writes them, with the clock that a person chose. */
 class Days(
   val t: Messages,

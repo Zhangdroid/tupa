@@ -1588,6 +1588,270 @@
         "kind": "activity",
         "day": "2027-04-07"
       }
+    ],
+    [
+      "大后天下午三点去奈良喂鹿",
+      {
+        "form": "stop",
+        "title": "奈良喂鹿",
+        "kind": "activity",
+        "day": "2027-04-09",
+        "time": "15:00",
+        "place": "奈良"
+      }
+    ],
+    [
+      "大后天晚上八点半心斋桥吃螃蟹2万日元",
+      {
+        "form": "stop",
+        "title": "心斋桥吃螃蟹",
+        "kind": "meal",
+        "day": "2027-04-09",
+        "time": "20:30",
+        "price": {
+          "minor": 20000,
+          "currency": "JPY"
+        }
+      }
+    ],
+    [
+      "半夜12点看灯",
+      {
+        "form": "stop",
+        "title": "看灯",
+        "kind": "activity",
+        "time": "00:00"
+      }
+    ],
+    [
+      "今晚12点看烟花",
+      {
+        "form": "stop",
+        "title": "看烟花",
+        "kind": "activity",
+        "day": "2027-04-07",
+        "time": "00:00"
+      }
+    ],
+    [
+      "明晚12点去酒吧",
+      {
+        "form": "stop",
+        "title": "酒吧",
+        "kind": "activity",
+        "day": "2027-04-08",
+        "time": "00:00",
+        "place": "酒吧"
+      }
+    ],
+    [
+      "半夜2点到机场",
+      {
+        "form": "stop",
+        "title": "机场",
+        "kind": "activity",
+        "time": "02:00"
+      }
+    ],
+    [
+      "凌晨12点半的飞机",
+      {
+        "form": "stop",
+        "title": "飞机",
+        "kind": "flight",
+        "time": "00:30"
+      }
+    ],
+    [
+      "午饭AA 3000",
+      {
+        "form": "expense",
+        "title": "午饭",
+        "price": {
+          "minor": 3000,
+          "currency": "JPY"
+        }
+      }
+    ],
+    [
+      "晚饭 9000 AA",
+      {
+        "form": "expense",
+        "title": "晚饭",
+        "price": {
+          "minor": 9000,
+          "currency": "JPY"
+        }
+      }
+    ],
+    [
+      "AA 3000的飞机",
+      {
+        "form": "stop",
+        "title": "飞机",
+        "kind": "flight",
+        "number": "AA 3000"
+      }
+    ],
+    [
+      "打车 1200",
+      {
+        "form": "expense",
+        "title": "打车",
+        "price": {
+          "minor": 1200,
+          "currency": "JPY"
+        }
+      }
+    ],
+    [
+      "打车去机场 3500",
+      {
+        "form": "expense",
+        "title": "打车去机场",
+        "price": {
+          "minor": 3500,
+          "currency": "JPY"
+        }
+      }
+    ],
+    [
+      "晚饭 5600",
+      {
+        "form": "expense",
+        "title": "晚饭",
+        "price": {
+          "minor": 5600,
+          "currency": "JPY"
+        }
+      }
+    ],
+    [
+      "晚饭 1930",
+      {
+        "form": "idea",
+        "title": "晚饭 1930",
+        "kind": "meal"
+      }
+    ],
+    [
+      "门票 600",
+      {
+        "form": "expense",
+        "title": "门票",
+        "price": {
+          "minor": 600,
+          "currency": "JPY"
+        }
+      }
+    ],
+    [
+      "门票600，明天",
+      {
+        "form": "stop",
+        "title": "门票600",
+        "kind": "activity",
+        "day": "2027-04-07"
+      }
+    ],
+    [
+      "阿哲请大家喝啤酒2400",
+      {
+        "form": "expense",
+        "title": "阿哲请大家喝啤酒",
+        "price": {
+          "minor": 2400,
+          "currency": "JPY"
+        }
+      }
+    ],
+    [
+      "小米请大家喝啤酒2400",
+      {
+        "form": "expense",
+        "title": "喝啤酒",
+        "price": {
+          "minor": 2400,
+          "currency": "JPY"
+        },
+        "payer": "小米"
+      }
+    ],
+    [
+      "下午三点半到五点逛锦市场，人均500",
+      {
+        "form": "stop",
+        "title": "锦市场",
+        "kind": "activity",
+        "time": "15:30",
+        "endTime": "17:00",
+        "price": {
+          "minor": 1500,
+          "currency": "JPY"
+        }
+      }
+    ],
+    [
+      "后天住大阪一晚",
+      {
+        "form": "stop",
+        "title": "大阪",
+        "kind": "stay",
+        "day": "2027-04-08",
+        "nights": 1,
+        "place": "大阪"
+      }
+    ],
+    [
+      "4月8日到4月10日住成都春熙路亚朵酒店",
+      {
+        "form": "stop",
+        "title": "成都春熙路亚朵酒店",
+        "kind": "stay",
+        "day": "2027-04-08",
+        "nights": 2,
+        "place": "成都春熙路亚朵酒店"
+      }
+    ],
+    [
+      "咖啡 480 小米付的",
+      {
+        "form": "expense",
+        "title": "咖啡",
+        "price": {
+          "minor": 480,
+          "currency": "JPY"
+        },
+        "payer": "小米"
+      }
+    ],
+    [
+      "酒店 1204",
+      {
+        "form": "idea",
+        "title": "酒店 1204",
+        "kind": "stay"
+      }
+    ],
+    [
+      "住青旅两晚",
+      {
+        "form": "stop",
+        "title": "青旅",
+        "kind": "stay",
+        "nights": 2,
+        "place": "青旅"
+      }
+    ],
+    [
+      "Concert in 20 days at 8 PM",
+      {
+        "form": "stop",
+        "kind": "activity",
+        "title": "Concert",
+        "day": "2027-04-26",
+        "time": "20:00"
+      }
     ]
   ]
 }
