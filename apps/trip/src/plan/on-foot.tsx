@@ -33,10 +33,13 @@ export function OnFoot({ trip, stop }: { trip: TripView; stop: Stop }) {
   const { end, itineraryV1: before } = from.record.payload;
   const ends = end && kindOf(before.kind) !== 'stay' ? Date.parse(end) : 0;
   const tight = ends > Math.max(leave, now);
+  // It begins soon, and the time to leave for it is over.
+  const late = !tight && leave <= now && now < Date.parse(start);
+  const time = tight ? ends : late ? now + minutes * MINUTE : leave;
   return (
     <p className="on-foot t-num">
-      {t(tight ? 'tightWalk' : leave > now ? 'leaveBy' : 'onFoot', {
-        time: formats.clock(new Date(tight ? ends : leave).toISOString(), itineraryV1.timeZone),
+      {t(tight ? 'tightWalk' : late ? 'lateWalk' : leave > now ? 'leaveBy' : 'onFoot', {
+        time: formats.clock(new Date(time).toISOString(), itineraryV1.timeZone),
         duration: formats.duration(minutes),
         title: from.record.payload.title,
       })}

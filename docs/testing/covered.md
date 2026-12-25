@@ -51,6 +51,8 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Plan a trip like one that is over                                     | once-more              |
 | See which trip something new went to, and that its day is outside     | not-this-trip          |
 | Write several plans in one line, and add one after the other          | a-whole-day-at-once    |
+| Add something to the trip that its day belongs to                     | meant-for-another-trip |
+| Get back what was typed when the page went away                       | keep-the-words         |
 | Add one hotel for all nights of a trip                                | a-bed-for-every-night  |
 | See which nights have no place to stay                                | a-night-without-a-bed  |
 | Notice that a night already has a place to stay                       | two-beds-a-night       |

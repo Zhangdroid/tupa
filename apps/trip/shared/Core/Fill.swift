@@ -46,6 +46,10 @@ public struct Layers<Values> {
   public func isRead(_ key: PartialKeyPath<Values>) -> Bool {
     read.changes[key] != nil && own.changes[key] == nil
   }
+  /// Whether the sentence said this, and no hand has changed the form.
+  public func isSaid(_ key: PartialKeyPath<Values>) -> Bool {
+    own.isEmpty && (read.changes[key] ?? settled.changes[key]) != nil
+  }
   /// Keeps what the sentence says when its words are about to go.
   public mutating func settle() { settled.changes.merge(read.changes) { $1 } }
   /// A better reading of the words that are gone. Choices made by hand stay.

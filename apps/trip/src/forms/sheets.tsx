@@ -1,4 +1,4 @@
-import { createContext, use, useCallback, type ReactNode } from 'react';
+import { createContext, use, useCallback, useEffect, type ReactNode, useState } from 'react';
 import { useBlocker } from '@tanstack/react-router';
 import { useSheetStack, type OpenSheet } from '@tupa/app-web/form';
 import { SettingsSheet } from '@tupa/app-web/settings';
@@ -22,6 +22,7 @@ import { AddSheet } from './add-sheet';
 import { ExpenseForm } from './expense-form';
 import { FindSheet } from './find-sheet';
 import { ImportSheet } from './import-sheet';
+import { type KeptWords, takeWords } from './kept-words';
 import { InviteSheet } from './invite-sheet';
 import { PaperSheet } from './papers';
 import { PeopleSheet } from './people-sheet';
@@ -40,6 +41,8 @@ export type FormRequest =
       time?: string | undefined;
       as?: AddKind;
       home?: boolean;
+      /** What is still to add from a line that held several things. */
+      line?: string;
     }
   | { kind: 'people' | 'settle' | 'invite' | 'who' | 'find'; tripId: string }
   | {
@@ -83,6 +86,16 @@ export function FormsProvider({ children }: { children: ReactNode }) {
     },
     [put, t],
   );
+  // What stood in a form when the page went away. It comes back in the same way as after a slip.
+  const [left, setLeft] = useState<KeptWords>();
+  useEffect(() => setLeft((before) => before ?? takeWords()), []);
+  const trip = useTrip(left?.tripId);
+  useEffect(() => {
+    if (!left || !trip) return;
+    const { day, home, line } = left;
+    setLeft(undefined);
+    toast(t('common.unsaved'), { onUndo: () => show({ kind: 'add', trip, day, home, line }) });
+  }, [left, trip, show, t]);
   // Going back closes what lies on top first, and the page below stays.
   useBlocker({
     disabled: !isOpen,

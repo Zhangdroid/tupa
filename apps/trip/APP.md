@@ -168,3 +168,23 @@ If the plan before ends later than one would have to leave, a time to leave woul
 - **Ways:** (A) “2/4”, done and all. Exact, but people have to work out what is left. (B) Only what is left.
 - **Chosen:** B, and a check when nothing is left. In the money, debts that concern the reader stand first for the same reason.
 - **Ten times more:** the number stays one number.
+
+### Write a whole day in one line
+
+- **Someone wants to** paste the plan for a day that a friend sent, with a time and a place in each part.
+- **Ways:** (A) One form for the whole line. It took one time and one of the names, and the rest was lost or wrong. (B) Save all parts at once. Fast, but a mistake is found days later in the street. (C) One form after the other. The first part fills the form, the rest stands below the line, and Add opens the next one.
+- **Chosen:** C. The next one keeps the day until a part names another. A part that only adds something, such as “arrives 15:05”, stays with what stands before it.
+- **Ten times more:** ten parts are ten presses. An assistant can then read the whole message.
+
+### Add something for another trip from the first screen
+
+- **Someone wants to** note a dinner in the trip after this one while they are still traveling.
+- **Ways:** (A) Always the trip that is on, and say so afterwards. (B) Ask for the trip first, every time. (C) Read the day. When it lies in another trip, a button offers that one.
+- **Chosen:** C. Nothing moves without a press, because two trips can share a day.
+- **Ten times more:** the first trip that has the day is offered.
+
+### Get back what was typed
+
+- **Someone wants to** go on after a reload, or after one step back too many, which leaves the page without a word.
+- **Ways:** (A) Ask before leaving. A browser shows its own warning, also to people who want to leave. (B) Keep the words in this tab and offer them once with Undo, as after a sheet that was closed by a slip.
+- **Chosen:** B. Only the words come back, and they fill the form again.

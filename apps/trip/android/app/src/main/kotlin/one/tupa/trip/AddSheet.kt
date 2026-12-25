@@ -56,6 +56,7 @@ import one.tupa.design.FormSheet
 import one.tupa.design.Icon
 import one.tupa.design.QuietButton
 import one.tupa.design.Tupa
+import one.tupa.design.SoftButton
 import one.tupa.design.TupaIcon
 import one.tupa.design.TupaTokens
 import one.tupa.design.formFill
@@ -92,6 +93,10 @@ fun AddSheet(
   /** What was in it when it was closed by mistake. */
   left: AddDraft?,
   onNewTrip: () -> Unit,
+  /** The line held more than one thing, and the next one is in this. */
+  onNext: (TripSheet) -> Unit,
+  /** The day belongs to another trip. */
+  others: OtherTrips?,
   onClosed: (left: AddDraft?) -> Unit,
 ) {
   val formats = LocalFormats.current
@@ -109,8 +114,9 @@ fun AddSheet(
       chosen = ask.kind,
     )
   }
-  var draft by remember { mutableStateOf(left ?: start) }
+  var draft by remember { mutableStateOf(left ?: start.write(ask.line)) }
   var done by remember { mutableStateOf(false) }
+  var saved by remember { mutableStateOf(false) }
   val voice = rememberDictation()
   // The form opens as soon as there is something to put in it.
   var shown by remember {
@@ -143,10 +149,18 @@ fun AddSheet(
   FormSheet(
     if (ask.isHome) plan.trip.title else t("add.title"),
     formLabels("common.add"),
-    { onClosed(draft.takeUnless { done || it.says(start) }) },
+    {
+      val rest = draft.rest.takeIf { saved && it.isNotEmpty() }
+      if (rest == null) onClosed(draft.takeUnless { done || it.says(start) })
+      else {
+        // It goes on where this one was, until a plan names another day.
+        onNext(TripSheet.Add(draft.stop.values.day ?: ask.day, isHome = ask.isHome, line = rest))
+      }
+    },
     save = {
       draft.save(plan, store, formats) { words, undo ->
         done = true
+        saved = true
         // From the first screen it is not in sight which trip it went to.
         val told = if (ask.isHome) "${plan.trip.title}\u00a0· $words" else words
         notices.show(told, formats.t("common.undo"), undo)
@@ -201,6 +215,15 @@ fun AddSheet(
             Icon(TupaIcon.Plus, size = 18.dp)
           }
         }
+      }
+    }
+    // On the first screen a plan goes to the trip that is on. Its day may belong to another one.
+    val named = draft.saidDay?.takeUnless(plan.trip::covers)
+    val other = named?.let { day -> others?.trips?.find { !it.readOnly && it.covers(day) } }
+    if (others != null && other != null) {
+      SoftButton(t("add.otherTrip", "title" to other.title), Modifier.fillMaxWidth()) {
+        done = true
+        others.onAdd(other, TripSheet.Add(named, isHome = true, line = draft.whole))
       }
     }
     KindGrid(AddKind.all, 4, draft.kind) {
@@ -267,8 +290,8 @@ private fun AddDraft.save(
         is Checked.Mistake -> return formats.problem(checked)
         is Checked.Ready -> {
           val day = checked.input.day
-          val (first, last) = plan.trip.details.startDay to plan.trip.details.endDay
-          val outside = day != null && first != null && (day < first || day > (last ?: first))
+          val outside =
+            day != null && plan.trip.details.startDay != null && !plan.trip.covers(day)
           val told =
             if (day == null) t("add.toIdeas") else t("add.toDay", "day" to formats.days.short(day))
           tell(
@@ -312,7 +335,8 @@ private fun Line(
   val prompt = if (voice.phase == Dictation.Phase.Listening) t("add.speak") else example
   val status =
     when (voice.phase) {
-      Dictation.Phase.Idle -> null
+      Dictation.Phase.Idle ->
+        draft.rest.takeIf { it.isNotEmpty() }?.let { t("add.next", "line" to it) }
       Dictation.Phase.Asking -> t("say.asking")
       Dictation.Phase.Listening -> t("say.listening")
       Dictation.Phase.Failed -> t("say.unheard")

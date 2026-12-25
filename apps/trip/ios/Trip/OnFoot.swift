@@ -23,12 +23,16 @@ struct OnFoot<Content: View>: View {
           // Nobody can leave before the plan before is over.
           let ends = from.day == stop.day && from.kind != .stay ? from.end : nil
           let late = ends.flatMap { $0 > max(leave, clock.date) ? $0 : nil }
+          // It begins soon, and the time to leave for it is over.
+          let hurries = late == nil && leave <= clock.date && clock.date < stop.start
+          let there = hurries ? clock.date.addingTimeInterval(Double(60 * minutes)) : nil
           Text(
             t(
               late != nil
-                ? "trip.tightWalk" : leave > clock.date ? "trip.leaveBy" : "trip.onFoot",
+                ? "trip.tightWalk"
+                : hurries ? "trip.lateWalk" : leave > clock.date ? "trip.leaveBy" : "trip.onFoot",
               [
-                "time": formats.clock((late ?? leave).clock(in: stop.timeZone)),
+                "time": formats.clock((late ?? there ?? leave).clock(in: stop.timeZone)),
                 "duration": formats.duration(minutes: minutes), "title": from.title,
               ])
           )

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,6 +33,7 @@ import one.tupa.design.TextRow
 import one.tupa.design.TimeLabels
 import one.tupa.design.TupaIcon
 import one.tupa.records.RecordStore
+import one.tupa.time.daysUntil
 import one.tupa.trip.AddDraft
 import one.tupa.trip.AddKind
 import one.tupa.trip.Checked
@@ -44,6 +46,7 @@ import one.tupa.trip.Stop
 import one.tupa.trip.StopInput
 import one.tupa.trip.StopKind
 import one.tupa.trip.StopValues
+import one.tupa.trip.Trip
 import one.tupa.trip.TripDraft
 import one.tupa.trip.TripPlan
 import one.tupa.trip.change
@@ -67,6 +70,8 @@ sealed interface TripSheet {
     val kind: AddKind? = null,
     /** It stands on the first screen, where a new trip can be started too. */
     val isHome: Boolean = false,
+    /** What is still to add from a line that was written before. */
+    val line: String = "",
   ) : TripSheet
 
   /** Everything about one plan, to read. [found] is what was looked for, and closing goes back to it. */
@@ -104,6 +109,9 @@ sealed interface TripSheet {
   data class Again(val sheet: TripSheet, val left: Any) : TripSheet
 }
 
+/** The trips of the first screen, and how to go on adding in another one of them. */
+class OtherTrips(val trips: List<Trip>, val onAdd: (Trip, TripSheet) -> Unit)
+
 /** The sheet that [sheet] asks for. It closes by itself when another device removed the thing. */
 @Composable
 fun TripSheets(
@@ -112,6 +120,8 @@ fun TripSheets(
   sheet: TripSheet?,
   /** Starts another trip, from where one can be started. */
   onNewTrip: () -> Unit = {},
+  /** Where else something can be added from the first screen. */
+  others: OtherTrips? = null,
   /** Shows the list of the trip. */
   onList: () -> Unit = {},
   onRemoved: () -> Unit = {},
@@ -135,7 +145,10 @@ fun TripSheets(
   when (asked) {
     null,
     is TripSheet.Again -> Unit
-    is TripSheet.Add -> AddSheet(plan, store, asked, again?.left as? AddDraft, onNewTrip, leave)
+    is TripSheet.Add ->
+      key(asked, plan.trip.id) {
+        AddSheet(plan, store, asked, again?.left as? AddDraft, onNewTrip, onChange, others, leave)
+      }
     is TripSheet.View ->
       plan.stops.find { it.id == asked.stop }?.let { stop ->
         StopSheet(
@@ -151,7 +164,15 @@ fun TripSheets(
                 close()
                 if (day != null) {
                   val undo = store.move(plan.trip, stop, day)
-                  notices.show(t("stop.moved", "day" to formats.days.short(day)), t("common.undo"), undo)
+                  // A stay keeps its nights, so its last day moves too.
+                  val nights = stop.endDay?.let(stop.day::daysUntil) ?: 0
+                  val until = day.plusDays(nights.toLong()).takeIf { nights > 0 }
+                  val named = until?.let { formats.days.range(day, it) } ?: formats.days.short(day)
+                  val (first, last) = plan.trip.details.startDay to plan.trip.details.endDay
+                  val outside = first != null && (day < first || (until ?: day) > (last ?: first))
+                  val moved = t("stop.moved", "day" to named)
+                  val told = if (outside) "$moved\u00a0· ${t("trip.outside")}" else moved
+                  notices.show(told, t("common.undo"), undo)
                 } else {
                   val input = StopInput(stop.title, stop.kind, place = stop.place, notes = stop.notes)
                   val undo = store.shelve(plan.trip, stop, input)

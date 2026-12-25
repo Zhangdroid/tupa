@@ -5,6 +5,7 @@ import { type ReactNode, useState } from 'react';
 import { useFormats } from '../app/format';
 import { moveStop, saveStop, type Undo } from '../core/actions';
 import { mapLinks } from '../core/maps';
+import { addDays, daysBetween } from '../core/time';
 import { expenseOf, kindOf, type Stop, type TripView } from '../core/model';
 import { DayChoice, daysToChoose } from '../plan/day-choice';
 import { showPlan } from '../plan/day-rail';
@@ -57,9 +58,18 @@ export function StopSheet({
     }
   };
   const move = async (day: string) => {
+    // A stay keeps its nights, so its last day moves too.
+    const { startDay, endDay = startDay } = trip.details;
+    const until =
+      stop.endDay && stop.endDay > stop.day
+        ? addDays(day, daysBetween(stop.day, stop.endDay))
+        : undefined;
+    const outside = startDay && (day < startDay || (until ?? day) > endDay!) && t('trip.outside');
     await change(
       () => moveStop(store, trip, stop, day),
-      t('stop.moved', { day: formats.day(day) }),
+      [t('stop.moved', { day: until ? formats.range(day, until) : formats.day(day) }), outside]
+        .filter(Boolean)
+        .join('\u00a0· '),
     );
     // Whoever moves a plan sees where it went.
     showPlan(stop.record.id);

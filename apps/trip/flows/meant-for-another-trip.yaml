@@ -1,0 +1,26 @@
+appId: one.tupa.trip
+name: Add something to the trip that its day belongs to
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Add
+    label: Press the plus on the first screen
+- tapOn:
+    text: What would you like to add.*
+    label: Write something for a trip that comes later
+- inputText: Fado evening in 6 weeks at 8 PM
+- tapOn:
+    text: Add to “Lisbon and Porto” instead
+    label: Its day belongs to the other trip. Go there
+- assertVisible:
+    text: Add to “Lisbon and Porto”
+    label: The same words are in a form of that trip
+- tapOn:
+    text: Add
+    label: Add it
+- assertVisible:
+    text: .*Lisbon and Porto.*Added to .*
+    label: It is in the right trip

@@ -28,6 +28,8 @@ struct AddSheet: View {
   @State private var settled = ""
   /// The words from which the name was made.
   @State private var whole = ""
+  /// What waited behind the words that are gone.
+  @State private var waiting = ""
   /// Another sentence begins, and what the one before said will no longer count.
   @State private var anew = false
   @State private var reading = Reading()
@@ -50,10 +52,14 @@ struct AddSheet: View {
   /// Every field asks what the sentence says, and reading it takes a while. So it is read once.
   private final class Reading {
     private var text: String?
-    private var draft: Draft?
-    func of(_ text: String, _ read: () -> Draft?) -> Draft? {
-      if text != self.text { (self.text, draft) = (text, read()) }
-      return draft
+    private var found: (parts: (first: String, rest: String), draft: Draft?)?
+    func of(
+      _ text: String, _ read: () -> (parts: (first: String, rest: String), draft: Draft?)
+    ) -> (parts: (first: String, rest: String), draft: Draft?) {
+      if text == self.text, let found { return found }
+      let new = read()
+      (self.text, found) = (text, new)
+      return new
     }
     /// The same words mean something else now.
     func forget() { text = nil }
@@ -63,6 +69,7 @@ struct AddSheet: View {
     let text: String
     let settled: String
     let whole: String
+    var waiting = ""
     let chosen: AddKind?
     let known: AddKind?
     let stop: Layers<StopValues>
@@ -80,6 +87,7 @@ struct AddSheet: View {
     _text = State(initialValue: left?.text ?? "")
     _settled = State(initialValue: left?.settled ?? "")
     _whole = State(initialValue: left?.whole ?? "")
+    _waiting = State(initialValue: left?.waiting ?? "")
     _chosen = State(initialValue: left?.chosen ?? kind)
     _known = State(initialValue: left?.known)
     _stopLayers = State(
@@ -95,8 +103,21 @@ struct AddSheet: View {
 
   private var draft: Draft? {
     if text == settled { return nil }
-    if let better, better.text == text { return better.draft }
-    return reading.of(text) { readSentence(text, context) }
+    if let better, better.text == first { return better.draft }
+    return read.draft
+  }
+  /// One line can hold a whole day. The form takes one plan after the other.
+  private var read: (parts: (first: String, rest: String), draft: Draft?) {
+    reading.of(text) {
+      let context = context
+      let parts = chosen == .task ? (first: text, rest: "") : firstOf(text, context)
+      return (parts, readSentence(parts.first, context))
+    }
+  }
+  private var first: String { text == settled ? text : read.parts.first }
+  /// What comes after this plan.
+  private var rest: String {
+    text == settled || chosen == .task ? waiting : read.parts.rest
   }
   private var filled: Filled { Filled(draft, before: known) }
   private var kind: AddKind? { chosen ?? filled.kind ?? known }
@@ -158,7 +179,7 @@ struct AddSheet: View {
     )
   }
   private func accept(_ draft: Draft, for line: String, before: AddKind?) {
-    if text == line {
+    if text != settled, first == line {
       better = (line, draft)
       return
     }
@@ -175,8 +196,9 @@ struct AddSheet: View {
   private func settle() {
     // Without a name the words stay, so that nobody wonders where they went.
     guard draft != nil, kind != .task, !name.isEmpty else { return }
-    consult(text)
-    whole = text
+    let (first, rest) = (first, rest)
+    consult(first)
+    (whole, waiting) = (first, rest)
     let (name, kind) = (name, filled.kind)
     var (stop, expense) = (stop, expense)
     stop.settle()
@@ -211,6 +233,35 @@ struct AddSheet: View {
   }
   /// A name without anything to read in it.
   private func write(_ name: String) { (settled, text) = (name, name) }
+
+  /// On the first screen a plan goes to the trip that is on. Its day may belong to another one.
+  private var other: (trip: Trip, day: Day)? {
+    var said = stopLayers
+    said.read = filled.stop
+    guard isHome, case .stop? = kind, said.isSaid(\.day), let day = said.values.day,
+      !plan.trip.covers(day),
+      let trip = store.trips.first(where: { !$0.readOnly && $0.covers(day) })
+    else { return nil }
+    return (trip, day)
+  }
+  private func add(to other: (trip: Trip, day: Day)) {
+    guard let plan = store.plan(other.trip.id) else { return }
+    let line = text == settled ? [whole, waiting].filter { !$0.isEmpty }.joined(separator: "; ") : text
+    done = true
+    goOn(with: line, in: plan, on: other.day)
+  }
+  /// The next thing gets a form of its own.
+  private func goOn(with line: String, in plan: TripPlan, on day: Day?) {
+    let next = Left(
+      text: line, settled: "", whole: "", chosen: nil, known: nil,
+      stop: Layers(StopValues(plan, day: day, time: nil)), expense: Layers(ExpenseValues(plan)),
+      shown: true)
+    let (request, router) = (FormRequest.add(plan, day: day, isHome: isHome), router)
+    Task {
+      await closeSheets()
+      router.reopen(request, with: next)
+    }
+  }
 
   // MARK: The sheet
 
@@ -260,6 +311,12 @@ struct AddSheet: View {
           }
         } header: {
           FormCaption(t("add.fromIdeas"))
+        }
+      }
+      if let other {
+        Section {
+          Button(t("add.otherTrip", ["title": other.trip.title])) { add(to: other) }
+            .frame(maxWidth: .infinity)
         }
       }
       Section {
@@ -335,7 +392,7 @@ struct AddSheet: View {
     .task(id: text) {
       guard text != settled, !listening, kind != .task else { return }
       try? await Task.sleep(for: .seconds(0.7))
-      if !Task.isCancelled, text != settled { consult(text) }
+      if !Task.isCancelled, text != settled { consult(first) }
     }
     .modifier(SaysUnsaved(left: left))
     .sensoryFeedback(.selection, trigger: listening)
@@ -411,7 +468,9 @@ struct AddSheet: View {
       if typing, voice.phase != .idle || !voice.text.isEmpty { voice.cancel() }
       guard text.contains("\n") else { return }
       // The return key ends the line, because a sentence has only one.
-      text = text.replacing("\n", with: " ").trimmingCharacters(in: .whitespaces)
+      // Lines that were pasted are things of their own.
+      let gap = text.count > old.count + 1 ? "; " : " "
+      text = text.trimmingCharacters(in: .whitespacesAndNewlines).replacing("\n", with: gap)
       typing = false
     }
   }
@@ -442,7 +501,7 @@ struct AddSheet: View {
 
   private var status: String? {
     switch voice.phase {
-    case .idle: nil
+    case .idle: rest.isEmpty ? nil : t("add.next", ["line": rest])
     case .asking: t("say.asking")
     case .listening: t("say.listening")
     case .failed: t("say.unheard")
@@ -457,7 +516,7 @@ struct AddSheet: View {
     // A link that was pasted opens by itself.
     if done || nothing || LinkContent.isLink(text) { return nil }
     return Left(
-      text: text, settled: settled, whole: whole, chosen: chosen, known: known, stop: stopLayers,
+      text: text, settled: settled, whole: whole, waiting: waiting, chosen: chosen, known: known, stop: stopLayers,
       expense: expenseLayers, shown: shown)
   }
 
@@ -474,8 +533,13 @@ struct AddSheet: View {
   }
 
   private func save() throws -> String? {
+    let (rest, day) = (rest, stop.values.day ?? day)
     let problem = try submit()
     done = problem == nil
+    if done, !rest.isEmpty {
+      // It goes on where this one was, until a plan names another day.
+      goOn(with: rest, in: plan, on: day)
+    }
     return problem
   }
   private func submit() throws -> String? {
@@ -508,8 +572,8 @@ struct AddSheet: View {
     return nil
   }
   private func isOutside(_ day: Day?) -> Bool {
-    guard let day, let first = plan.trip.details.startDay else { return false }
-    return day < first || day > plan.trip.details.endDay ?? first
+    guard let day, plan.trip.details.startDay != nil else { return false }
+    return !plan.trip.covers(day)
   }
   /// From the first screen it is not in sight which trip it went to.
   private func tell(_ words: String, _ undo: @escaping @MainActor () throws -> Void) {

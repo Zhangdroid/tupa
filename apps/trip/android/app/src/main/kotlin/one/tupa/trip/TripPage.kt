@@ -962,10 +962,20 @@ private fun OnFoot(plan: TripPlan, stop: Stop, now: Instant, modifier: Modifier 
   val leave = stop.start.minus(Duration.ofMinutes(minutes.toLong()))
   // Nobody can leave before the plan before is over.
   val late = from.end?.takeIf { from.day == stop.day && from.kind != StopKind.Stay && it > leave && it > now }
+  // It begins soon, and the time to leave for it is over.
+  val there =
+    now.plus(Duration.ofMinutes(minutes.toLong())).takeIf {
+      late == null && leave <= now && now < stop.start
+    }
   Text(
     formats.t(
-      if (late != null) "trip.tightWalk" else if (leave > now) "trip.leaveBy" else "trip.onFoot",
-      "time" to formats.days.clock((late ?: leave).clock(stop.timeZone)),
+      when {
+        late != null -> "trip.tightWalk"
+        there != null -> "trip.lateWalk"
+        leave > now -> "trip.leaveBy"
+        else -> "trip.onFoot"
+      },
+      "time" to formats.days.clock((late ?: there ?: leave).clock(stop.timeZone)),
       "duration" to formats.duration(minutes),
       "title" to from.title,
     ),

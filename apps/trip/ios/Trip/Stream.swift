@@ -710,8 +710,15 @@ enum StopChange {
         switch self {
         case .day(let day):
           let undo = try store.move(stop, to: day, in: plan.trip)
+          // A stay keeps its nights, so its last day moves too.
+          let nights = stop.endDay.map { stop.day.days(until: $0) } ?? 0
+          let until = nights > 0 ? day.adding(nights) : nil
+          let named = until.map { formats.range(day, $0) } ?? formats.day(day)
+          let (first, last) = (plan.trip.details.startDay, plan.trip.details.endDay)
+          let isOutside = first.map { day < $0 || until ?? day > last ?? $0 } ?? false
+          let moved = t("stop.moved", ["day": named])
           toasts.show(
-            t("stop.moved", ["day": formats.day(day)]), undoLabel: t("common.undo")
+            isOutside ? "\(moved)\u{a0}· \(t("trip.outside"))" : moved, undoLabel: t("common.undo")
           ) { try? undo() }
         case .idea:
           let undo = try store.shelve(

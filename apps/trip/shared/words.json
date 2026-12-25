@@ -1132,6 +1132,26 @@
     "llevar",
     "einpacken"
   ],
+  "mine": [
+    "my treat",
+    "on me",
+    "i treat",
+    "i’m treating",
+    "i'm treating",
+    "我请",
+    "我請",
+    "我买单",
+    "我買單",
+    "我来付",
+    "我來付",
+    "ich lade ein",
+    "geht auf mich",
+    "je vous invite",
+    "c’est moi qui invite",
+    "c'est moi qui invite",
+    "invito yo",
+    "yo invito"
+  ],
   "treat": [
     "treat",
     "treated",
@@ -1214,6 +1234,11 @@
     "llega"
   ],
   "rewrites": [
+    ["^(?=[请請](?:大家|客))", "我"],
+    [
+      "([日号號月火水木金土]|\\d{4}-\\d\\d?-\\d\\d?|\\d/\\d\\d?|^|[\\s，,；;。、])\\s*([早晚])(?=[\\d一二两兩三四五六七八九十]{1,3}\\s*[点點:：時])",
+      "$1$2上"
+    ],
     ["大[后後]天(?:晚上|半夜|午夜|深夜|夜里|夜裡)\\s*(?:12|十二|零)\\s*[点點]", "4天后0点"],
     ["(?<!大)[后後]天(?:晚上|半夜|午夜|深夜|夜里|夜裡)\\s*(?:12|十二|零)\\s*[点點]", "3天后0点"],
     ["大[后後]天", "3天后"],
@@ -1246,6 +1271,24 @@
     "#日後",
     "#日后",
     "#일 후"
+  ],
+  "soonWeeks": [
+    "in # weeks",
+    "in # week",
+    "in # wochen",
+    "in # woche",
+    "dans # semaines",
+    "dans # semaine",
+    "en # semanas",
+    "en # semana",
+    "#周后",
+    "#週後",
+    "#个星期后",
+    "#個星期後",
+    "#个礼拜后",
+    "#個禮拜後",
+    "#週間後",
+    "#주 후"
   ],
   "shortDays": [
     ["sun"],

@@ -1,6 +1,6 @@
 import { expect, it } from 'vite-plus/test';
 import given from '../../shared/Tests/sentences.json';
-import { readSentence } from './sentence';
+import { firstOf, readSentence } from './sentence';
 
 const { today, startDay, endDay, currency, people, cases } = given;
 it.each(cases as [string, unknown][])('reads “%s”', (text, wanted) => {
@@ -41,4 +41,12 @@ it('needs no currency once this is an expense', () => {
   expect(minor('coffee 4.50', false)).toBeUndefined();
   expect(minor('dinner for 3')).toBeUndefined();
   expect(minor('museum 3/5')).toBeUndefined();
+});
+
+it.each(given.several as [string, string, string][])('takes “%s” apart', (text, first, rest) => {
+  const context = {
+    ...{ today, startDay, endDay, currency, monthFirst: true },
+    people: people.map((name) => ({ id: name, name })),
+  };
+  expect(firstOf(text, context)).toEqual({ first, rest });
 });
