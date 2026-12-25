@@ -28,10 +28,7 @@ name: See the trip on a map, also when nobody knows where it is
 - scrollUntilVisible:
     element: Map of the trip
     label: Go on to the map
-# Low on a phone, the note about the new plan lies over the map and takes the tap.
-- scrollUntilVisible:
-    element: Tomorrow|.*Tomorrow.*Day \d.*
-    label: The whole map is in sight
+- runFlow: parts/lift-the-map.yaml
 # A tap on a page that still moves only stops it.
 - runFlow:
     when:

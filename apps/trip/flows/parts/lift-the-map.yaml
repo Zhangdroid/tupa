@@ -1,0 +1,11 @@
+# The map may only peek in at the bottom, where a message or the days of the trip take the tap.
+appId: one.tupa.trip
+---
+- runFlow:
+    when:
+      true: ${maestro.platform != 'web'}
+    commands:
+      - swipe:
+          start: 50%,60%
+          end: 50%,40%
+          duration: 1000

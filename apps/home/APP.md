@@ -34,6 +34,7 @@
 - **Ways:** (A) Under All, look only at what stands there: files, notes, and trips by their name. The list and the search show the same, but a dinner is “not found” although it is kept. (B) Look everywhere, and say under each find which trip it is in.
 - **Chosen:** B. Without words, All still shows a trip as one thing.
 - **Plain words:** people type “photos June” and mean a kind and a time. (A) More filters, for the month and the year. (B) The search understands it, and a line above the finds says what it understood. B, because it needs no new control. The words themselves are searched too, so a wrong guess hides nothing.
+- **A typing error:** (A) “Nothing found”, and people look for the mistake themselves. (B) Offer the right word as a button. (C) Show at once what has the right word, and say so in a line above. C, because one slip has hardly ever two meanings, and there was nothing else to show. It happens only when nothing has the word as it was typed.
 - **Ten times more:** with thousands of finds the kinds above narrow them down.
 
 ### Look at one thing and come back
@@ -90,7 +91,7 @@
 - **Someone wants to** let ChatGPT or Claude plan a trip, and keep it away from their messages. Or give it everything at once and go on.
 - **Ways:** (A) One button for everything, and the windows of the picture for the rest. Short, but nobody saw that the windows are the choice, and the button said what a press would do instead of what was chosen. (B) A few ready packages. Quick, but each new kind of data asks which package it belongs to. (C) One line for each kind of data with a box for reading and one for editing, and everything on the first line.
 - **Chosen:** C, asked for by the owner. Two presses give everything, and each part can be taken out again. It makes the card longer. The windows show the same choice in light and can still be pressed. Where an assistant cannot edit yet, there is no box, so nobody believes that they gave more than they did.
-- **Later:** the same card opens from the settings, for one that is connected. Before, the only way to take something back was to end it and to connect again. It changes every connection of that assistant at once, as ending does. Programs on one computer count as one, and all of their names stand there.
+- **Later:** the same card opens from the settings, for one that is connected. Before, the only way to take something back was to end it and to connect again. It changes every connection of that assistant at once, as ending does. Programs on one computer count as one, and all of their names stand there. After saving, the card says what the assistant lost or got before the settings come back, because “Saved” alone left people looking the change up again.
 - **A box with a dash** has a part of its kind. (A) A press fills it up, as such a box does elsewhere. (B) A press empties it, the next one fills it. B, because whoever opens this page to take something away must not give more by the same press. Only the first line, which stands for all kinds, fills up.
 - **Ten times more:** a new kind of data is one more line. Past about fifteen lines they need groups.
 

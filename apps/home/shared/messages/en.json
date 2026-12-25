@@ -25,6 +25,7 @@
     "retry": "Try again",
     "notFound": "Nothing found",
     "notFoundBody": "Try another word, or fewer of them.",
+    "meant": "Nothing has “{words}”. This is “{meant}”.",
     "nobody": "Not shared with anyone",
     "nobodyBody": "When you invite someone, what they can open is listed here.",
     "noApps": "No AI or app can open anything",

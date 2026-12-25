@@ -11,6 +11,7 @@ name: See which idea is near the plans of a day
 - scrollUntilVisible:
     element: Map of the trip
     label: Go to the map
+- runFlow: parts/lift-the-map.yaml
 - tapOn:
     text: Map of the trip
     label: Open it
@@ -20,11 +21,12 @@ name: See which idea is near the plans of a day
 - assertVisible:
     text: Head south from Ginkaku-ji
     label: The path of the philosophers is there, with what was noted
+# The sign on the map has the same name as the card, so the card is found by its note.
 - tapOn:
-    text: .*Philosopher’s Path.*
+    text: Head south from Ginkaku-ji
     label: See where it is
 - tapOn:
-    text: .*Philosopher’s Path.*
+    text: Head south from Ginkaku-ji
     label: Open it to give it a day
 - assertVisible:
     text: Edit idea

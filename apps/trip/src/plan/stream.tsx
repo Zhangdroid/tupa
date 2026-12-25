@@ -101,7 +101,8 @@ function Day({ trip, day, stops }: { trip: TripView; day: string; stops: Stop[] 
           {[
             // Where the city changes, it is worth more than the month, which rarely does.
             (!cities || position === 1 || day.endsWith('-01')) && formats.month(day),
-            outside ? t('outside') : t('day', { day: position }),
+            // A trip without dates has no inside either.
+            outside ? startDay && t('outside') : t('day', { day: position }),
             cities,
           ]
             .filter(Boolean)

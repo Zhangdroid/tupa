@@ -57,6 +57,8 @@ public struct Page: Codable, Hashable, Sendable {
   }
   public var items: [Item]
   public var next: Cursor?
+  /// The words that were found instead of the typed ones.
+  public var meant: String? = nil
 }
 
 /// What narrows a list. Everything that is left out does not.
@@ -90,6 +92,8 @@ public struct Query: Codable, Hashable, Sendable {
   public var shared: Bool?
   public var q: String?
   public var also: Also?
+  /// Looks for the word that was meant when nothing has the typed one.
+  public var similar: Bool?
   public var after: Page.Cursor?
   public var limit: Int?
   public init(view: View = .things) { self.view = view }

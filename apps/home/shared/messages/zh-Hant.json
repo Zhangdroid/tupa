@@ -25,6 +25,7 @@
     "retry": "再試一次",
     "notFound": "沒有找到",
     "notFoundBody": "換個詞，或少打幾個字試試。",
+    "meant": "沒有「{words}」，下面是「{meant}」。",
     "nobody": "沒有分享給任何人",
     "nobodyBody": "你邀請別人之後，對方能打開的東西會列在這裡。",
     "noApps": "沒有 AI 或 App 能打開你的資料",

@@ -7,7 +7,7 @@ import { useFormats } from '../app/format';
 import { KindIcon } from '../app/kinds';
 import { saveStop } from '../core/actions';
 import { DayChoice, daysToChoose } from '../plan/day-choice';
-import { kindOf, type IdeaRecord, type TripView } from '../core/model';
+import { kindOf, plannedOf, type IdeaRecord, type TripView } from '../core/model';
 import { SightText, useIdeaSight, useNear } from '../plan/sight';
 
 /**
@@ -73,6 +73,9 @@ function Idea({
   const store = useRecords();
   const { name, notes } = idea.payload;
   const kind = kindOf(idea.payload.kind);
+  const { time } = plannedOf(idea) ?? {};
+  // Said before there was a day for it. It counts once there is one.
+  const said = [time && formats.time(time), notes].filter(Boolean).join(' · ');
   const words = [name, trip.destinations[0]?.name].filter(Boolean).join(', ');
   const plan = async (day: string, button: HTMLElement) => {
     const parts = [button.closest<HTMLElement>('.idea')!];
@@ -124,7 +127,7 @@ function Idea({
         </span>
         <span>
           <b>{name}</b>
-          {notes && <small>{notes}</small>}
+          {said && <small>{said}</small>}
         </span>
         <span className="idea-more" aria-hidden="true">
           <Icon name="down" />

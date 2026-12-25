@@ -15,5 +15,5 @@ tags:
     text: Download
     label: Take a copy of everything
 - assertVisible:
-    text: Downloaded
+    text: Saved
     label: It is on this device now

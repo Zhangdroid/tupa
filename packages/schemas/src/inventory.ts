@@ -80,6 +80,8 @@ export const inventoryQuery = z.strictObject({
       q: z.string().trim().min(1).max(256).optional(),
     })
     .optional(),
+  /** When nothing has a word of `q`, look for the one that it was meant to be. */
+  similar: z.literal(true).optional(),
   /** `size` lists only what has a file, the largest first. */
   by: z.enum(['time', 'size']).default('time'),
   after: cursor.optional(),
@@ -100,6 +102,8 @@ export type InventoryItem = z.infer<typeof inventoryItem>;
 export const inventoryPage = z.strictObject({
   items: z.array(inventoryItem),
   next: cursor.nullable(),
+  /** The words that were found instead of `q`. Only for a query that asked for `similar`. */
+  meant: z.string().optional(),
 });
 export type InventoryPage = z.infer<typeof inventoryPage>;
 

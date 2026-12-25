@@ -27,7 +27,7 @@ const icons = {
   messages: 'letter',
   fitness: 'kettlebell',
 } as const satisfies Record<Part, IconName>;
-const wordsOf = (part: Part, text: Messages) =>
+export const wordsOf = (part: Part, text: Messages) =>
   part === 'trip' ? { title: 'Trip', detail: text.connectTripDetail } : text.topics[part];
 
 interface AccessProps {

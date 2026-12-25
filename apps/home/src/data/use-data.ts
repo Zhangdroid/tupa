@@ -104,16 +104,18 @@ export interface List {
   key: string;
   items: InventoryItem[];
   next: InventoryPage['next'];
+  /** The words that were found instead of the typed ones. */
+  meant?: string | undefined;
 }
 
 /** A new first page on top of what someone has scrolled through, so that they stay where they are. */
-export function freshen(old: List, { items, next }: InventoryPage): List {
+export function freshen(old: List, { items, next, meant }: InventoryPage): List {
   const last = items.at(-1);
   const at = last ? old.items.findIndex(({ record }) => record.id === last.record.id) : -1;
-  if (at < 0 || !next) return { key: old.key, items, next };
+  if (at < 0 || !next) return { key: old.key, items, next, meant };
   const shown = new Set(items.map(({ record }) => record.id));
   const rest = old.items.slice(at + 1).filter(({ record }) => !shown.has(record.id));
-  return { key: old.key, items: [...items, ...rest], next: rest.length ? old.next : next };
+  return { key: old.key, items: [...items, ...rest], next: rest.length ? old.next : next, meant };
 }
 
 function ask(client: TupaClient, key: string, from?: NonNullable<InventoryPage['next']>) {
@@ -151,7 +153,9 @@ export function useList(query: InventoryQuery | 'bin', version: number) {
     ask(account.client, key, list.next)
       .then(
         ({ items, next }) =>
-          setList((now) => (now === list ? { key, items: [...now.items, ...items], next } : now)),
+          setList((now) =>
+            now === list ? { ...now, items: [...now.items, ...items], next } : now,
+          ),
         () => {},
       )
       .finally(() => {

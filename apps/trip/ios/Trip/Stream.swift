@@ -213,14 +213,16 @@ private struct DayCard: View {
       VStack(alignment: .leading, spacing: 1) {
         Text(formats.relativeDay(day, in: plan.timeZone) ?? formats.weekdayLong(day))
           .font(tupaFont(18, .semibold))
-        let count = position.map { t("trip.day", ["day": $0]) } ?? t("trip.outside")
+        // A trip without dates has no inside either.
+        let outside = start == nil ? nil : t("trip.outside")
+        let count = position.map { t("trip.day", ["day": $0]) } ?? outside
         let cities = plan.cities(on: day).map(\.name).joined(separator: formats.comma)
-        let place = cities.isEmpty ? count : count + " · " + cities
+        let place = [count, cities.isEmpty ? nil : cities].compactMap(\.self)
         // The month is news only on the first day of the trip and where another one begins.
-        let named = day == plan.days.first?.day || day.hasSuffix("-01")
+        let named = day == plan.days.first?.day || day.hasSuffix("-01") || place.isEmpty
         ViewThatFits(in: .horizontal) {
-          if named { Text(formats.month(day) + " · " + place) }
-          Text(place)
+          if named { Text(([formats.month(day)] + place).joined(separator: " · ")) }
+          if !place.isEmpty { Text(place.joined(separator: " · ")) }
         }
         .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
         // It has a shorter form, so only the name of the day decides what fits.
@@ -747,7 +749,14 @@ struct StopMoves: View {
     if plan.days.count > 1 {
       Menu {
         ForEach(plan.days.filter { $0.day != stop.day }) { item in
-          Button(formats.longDay(item.day)) { choose(.day(item.day)) }
+          let count = item.stops.count
+          Button {
+            choose(.day(item.day))
+          } label: {
+            Text(formats.longDay(item.day))
+            // A menu shows it smaller, under the day.
+            Text(t(count == 0 ? "ideas.openDay" : "ideas.others", ["count": count]))
+          }
         }
       } label: {
         MenuLabel(t("stop.move"), .calendar, scheme)

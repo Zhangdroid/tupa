@@ -75,7 +75,7 @@ const en = {
   copyOfAll: 'A copy of everything',
   dataHint: 'With your original files, not encrypted.',
   downloading: 'Preparing',
-  downloaded: 'Downloaded',
+  downloaded: 'Saved',
   filesMissing: (count: number) =>
     `Downloaded without ${count === 1 ? 'one file' : `${count} files`} that the server could not find. missing.json names ${count === 1 ? 'it' : 'them'}.`,
   deleteAccount: 'Delete account',

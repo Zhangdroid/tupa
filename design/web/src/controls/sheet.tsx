@@ -69,7 +69,15 @@ export const Sheet = ({ open, onOpenChange, title, children, footer, id }: Sheet
       headingRef.current!.removeAttribute('tabindex');
       if (!dialog.open) dialog.showModal();
       // The browser starts in the first field. One that is filled in already needs no keyboard yet.
-      const first = document.activeElement;
+      let first = document.activeElement;
+      // Where the page of the sheet scrolls, the browser takes that page itself for the first one.
+      if (first?.matches('.t-sheet-body')) {
+        first =
+          [...first.querySelectorAll<HTMLElement>('input, textarea, select, button, a[href]')].find(
+            (one) => !(one as HTMLInputElement).disabled && one.offsetParent,
+          ) ?? first;
+        (first as HTMLElement).focus({ preventScroll: true });
+      }
       if (first?.matches('input, textarea') && (first as HTMLInputElement).value) {
         const heading = headingRef.current!;
         heading.tabIndex = -1;

@@ -38,8 +38,8 @@ How a reason is written: [Say why before you build](../../docs/build/reasons.md)
 
 - **Someone wants to** decide later when to go to a restaurant that is already booked.
 - **Ways:** (A) Keep only the name and the notes, as for any idea. Short, but the booking number is gone. (B) Keep everything and show it again once there is a day.
-- **Chosen:** B. The idea looks as before, and its form has everything.
-- **Ten times more:** the list of ideas stays as short as it is, because an idea shows only its name and notes.
+- **Chosen:** B. The idea looks as before, with its time in front of the notes, and its form has everything. In a trip without dates a time that someone typed would otherwise seem lost.
+- **Ten times more:** the list of ideas stays as short as it is, because an idea shows only its name, its time and its notes.
 
 ### Move a plan to another day
 

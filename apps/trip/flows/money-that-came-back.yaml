@@ -21,6 +21,12 @@ name: Write down a refund, and the expense gets smaller
 - assertVisible:
     text: Which expense was refunded\?
     label: It is no new expense
+# The keyboard of an iPhone covers the list.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - pressKey: Enter
 - scrollUntilVisible:
     element: Haruka tickets.*
 - tapOn:

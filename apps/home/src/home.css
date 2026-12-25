@@ -168,7 +168,7 @@
   pointer-events: auto;
 }
 /* A long greeting takes two lines, and the date still stands below the foot of the picture. */
-@media (max-width: 859px) {
+@media (max-width: 599px), (max-width: 859px) and (min-height: 521px) {
   .th-hero > div:first-child {
     padding-top: calc(min(52vw, 220px) * 0.86 - 28px);
   }
@@ -193,7 +193,8 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-@media (min-width: 860px) {
+/* On a phone that lies on its side, the words stand beside the picture too. */
+@media (min-width: 860px), (min-width: 600px) and (max-height: 520px) {
   .th-hero {
     grid-template-columns: minmax(0, 1fr) 400px;
     --size: min(44vh, 400px);

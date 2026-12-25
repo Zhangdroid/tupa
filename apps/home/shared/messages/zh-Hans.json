@@ -25,6 +25,7 @@
     "retry": "再试一次",
     "notFound": "没有找到",
     "notFoundBody": "换个词，或者少写几个字试试。",
+    "meant": "没有“{words}”，下面是“{meant}”。",
     "nobody": "没有共享给任何人",
     "nobodyBody": "你邀请别人之后，对方能打开的东西会列在这里。",
     "noApps": "没有 AI 或应用能打开你的数据",

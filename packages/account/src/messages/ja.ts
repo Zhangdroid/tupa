@@ -77,7 +77,7 @@ const messages: AccountMessages = {
   copyOfAll: 'すべてのコピー',
   dataHint: '元のファイルも含みます。暗号化はされません。',
   downloading: '準備中',
-  downloaded: 'ダウンロードしました',
+  downloaded: '完了',
   filesMissing: (count: number) =>
     `ダウンロードしましたが、サーバーに見つからないファイルが${count}件ありました。missing.jsonに書いてあります。`,
   deleteAccount: 'アカウントを削除',

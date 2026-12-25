@@ -57,6 +57,10 @@ struct Shelf: View {
         Text(meaning.says.joined(separator: " · ")).foregroundStyle(.muted)
           .transition(.opacity)
       }
+      if !search.isEmpty, let meant = listing?.meant {
+        Text(t("home.meant", ["words": meant.typed, "meant": meant.found])).foregroundStyle(.muted)
+          .transition(.opacity)
+      }
       list(photos: kinds.first { $0.id == "photos" }?.types, question: question)
     }
     .onChange(of: found, initial: true) { windows = kinds }

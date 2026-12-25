@@ -103,6 +103,8 @@ fun AddSheet(
   onNext: (TripSheet) -> Unit,
   /** The day belongs to another trip. */
   others: OtherTrips?,
+  /** A plan is on its day now. */
+  onAdded: (String) -> Unit,
   onClosed: (left: AddDraft?) -> Unit,
 ) {
   val formats = LocalFormats.current
@@ -184,7 +186,7 @@ fun AddSheet(
         null
       } else if (draft.isMoneyBack && draft.name.isNotEmpty()) {
         t(if (lowered.isEmpty()) "add.refundNone" else "add.refund")
-      } else draft.save(plan, store, formats) { words, undo ->
+      } else draft.save(plan, store, formats, onAdded) { words, undo ->
         done = true
         saved = true
         // From the first screen it is not in sight which trip it went to.
@@ -333,6 +335,7 @@ private fun AddDraft.save(
   plan: TripPlan,
   store: RecordStore,
   formats: Formats,
+  onAdded: (String) -> Unit,
   tell: (String, () -> Unit) -> Unit,
 ): String? {
   val t = formats.t
@@ -362,7 +365,7 @@ private fun AddDraft.save(
             if (day == null) t("add.toIdeas") else t("add.toDay", "day" to formats.days.short(day))
           tell(
             if (outside) "$told\u00a0· ${t("trip.outside")}" else told,
-            store.addStop(plan.trip, checked.input),
+            store.addStop(plan.trip, checked.input, onAdded),
           )
         }
       }

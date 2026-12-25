@@ -60,6 +60,9 @@ name: Put an idea on a day and tick off a task
       - tapOn:
           text: Delete
           label: Delete it
+      # The keyboard comes back and lifts the message.
+      - waitForAnimationToEnd:
+          timeout: 4000
 - runFlow:
     when:
       platform: Android

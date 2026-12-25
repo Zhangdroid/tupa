@@ -133,6 +133,7 @@ function build(language: string, own: typeof en) {
     noAppsHint: home.noAppsBody,
     notFound: home.notFound,
     notFoundHint: home.notFoundBody,
+    meant: (words: string, meant: string) => say('home.meant', { words, meant }),
     failed: home.failed,
     failedHint: home.failedBody,
     retry: home.retry,

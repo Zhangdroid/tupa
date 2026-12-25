@@ -47,6 +47,9 @@ tags:
 - scrollUntilVisible:
     element: .*Tapas by the river.*
     label: The plan is on its day
+- assertNotVisible:
+    text: .*Outside the trip dates.*
+    label: A trip without dates calls no day outside
 - assertVisible:
     text: .*8:45.*
     label: It begins at the time that was said

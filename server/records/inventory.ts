@@ -17,6 +17,7 @@ import { requireThat, type Arg, type Platform } from '../core/platform';
 import { peoplePerLink } from '../sharing/members';
 import { erase } from './erase';
 import { normalize } from './records';
+import { maySlip, meantIn, slips } from './similar';
 
 // The first record of a zone is its header, and record IDs sort by creation.
 // A relation only joins two records, so it never stands for the whole.
@@ -46,9 +47,10 @@ const sizeOf = `(SELECT b.size FROM blobs b
 
 type Condition = { where: string; params: Arg[] };
 /** Every word is somewhere in the record. */
+const wordsOf = (q: string) => [...new Set(normalize(q).split(/\s+/).filter(Boolean))];
 const says = (q: string): Condition => ({
   where: 'NOT EXISTS(SELECT 1 FROM json_each(?) w WHERE instr(r.search,w.value)=0)',
-  params: [JSON.stringify([...new Set(normalize(q).split(/\s+/).filter(Boolean))])],
+  params: [JSON.stringify(wordsOf(q))],
 });
 const fits = ({ types, during, q }: NonNullable<InventoryQuery['also']>): Condition | undefined => {
   const all: Condition[] = [];
@@ -136,6 +138,42 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
     };
   }
 
+  /**
+   * What the words were meant to be, among the records that `where` allows. It reads the start of
+   * each, where the names are, because it looks through all of them.
+   */
+  async function meantBy(
+    q: string,
+    where: readonly string[],
+    params: readonly Arg[],
+  ): Promise<Map<string, string> | undefined> {
+    const words = wordsOf(q);
+    const found = new Map<string, string>();
+    if (words.length > 6) return;
+    const from = `FROM zones z JOIN records r ON r.zone=z.id WHERE ${where.join(' AND ')}`;
+    for (const word of words.filter(maySlip)) {
+      const known = await db.all(
+        `SELECT 1 ${from} AND instr(r.search,?)>0 LIMIT 1`,
+        ...params,
+        word,
+      );
+      if (known.length) continue;
+      const near = await db.all<{ text: string }>(
+        `SELECT substr(r.search,1,300) AS text ${from}
+         AND EXISTS(SELECT 1 FROM json_each(?) s WHERE substr(r.search,1,300) LIKE s.value) LIMIT 200`,
+        ...params,
+        JSON.stringify(slips(word)),
+      );
+      const meant = meantIn(
+        near.map(({ text }) => text),
+        word,
+      );
+      if (!meant) return;
+      found.set(word, meant);
+    }
+    return found.size ? found : undefined;
+  }
+
   me.get('/data', async (c) => {
     const p = c.get('principal');
     requireThat(!Object.keys(c.req.query()).length);
@@ -202,7 +240,7 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
 
   me.post('/data/records', async (c) => {
     const p = c.get('principal');
-    const { view, types, within, shared, thumbnail, q, also, by, after, limit } =
+    const { view, types, within, shared, thumbnail, q, similar, also, by, after, limit } =
       inventoryQuery.parse(await json(c));
     const where = ['z.space=?', 'r.deleted=0', `NOT ${binned}`];
     const params: Arg[] = [p.space];
@@ -243,27 +281,58 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
           AND NOT EXISTS(SELECT 1 FROM thumbnails t WHERE t.zone=b.zone AND t.hash=b.hash))`,
         thumbnailLimit,
       );
-    if (q) {
-      const [direct, meant] = [says(q), also && fits(also)];
-      if (meant) add(`(${direct.where} OR ${meant.where})`, ...direct.params, ...meant.params);
-      else add(direct.where, ...direct.params);
-    }
+    const past: Condition[] = [];
     if (by === 'size') {
       add(`${sizeOf} IS NOT NULL`);
       if (after) {
         requireThat(after.bytes !== undefined);
-        add(`(${sizeOf},r.id,r.zone)<(?,?,?)`, after.bytes, after.id, after.zoneId);
+        past.push({
+          where: `(${sizeOf},r.id,r.zone)<(?,?,?)`,
+          params: [after.bytes, after.id, after.zoneId],
+        });
       }
     } else if (after)
-      add('(r.occurred,r.id,r.zone)<(?,?,?)', after.occurred, after.id, after.zoneId);
-    const page = await list(
-      where,
-      params,
-      'r.occurred',
-      limit,
-      'r.id',
-      by === 'size' ? sizeOf : 'r.occurred',
-    );
+      past.push({
+        where: '(r.occurred,r.id,r.zone)<(?,?,?)',
+        params: [after.occurred, after.id, after.zoneId],
+      });
+    const pageFor = (words: string | undefined, instead?: typeof also) => {
+      const narrowed = [...past];
+      if (words) {
+        const [direct, other] = [says(words), instead && fits(instead)];
+        narrowed.push(
+          other
+            ? {
+                where: `(${direct.where} OR ${other.where})`,
+                params: [...direct.params, ...other.params],
+              }
+            : direct,
+        );
+      }
+      return list(
+        [...where, ...narrowed.map((one) => one.where)],
+        [...params, ...narrowed.flatMap((one) => one.params)],
+        'r.occurred',
+        limit,
+        'r.id',
+        by === 'size' ? sizeOf : 'r.occurred',
+      );
+    };
+    let page = await pageFor(q, also);
+    if (q && similar && !page.items.length) {
+      const meant = await meantBy(q, where, params);
+      if (meant) {
+        const right = (text: string) =>
+          wordsOf(text)
+            .map((word) => meant.get(word) ?? word)
+            .join(' ');
+        const found = await pageFor(
+          right(q),
+          also && { ...also, ...(also.q && { q: right(also.q) }) },
+        );
+        if (found.items.length) page = { ...found, meant: right(q) };
+      }
+    }
     await recheckPrincipal(platform, p);
     return c.json(page);
   });

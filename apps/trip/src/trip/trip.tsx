@@ -269,7 +269,8 @@ export function Trip() {
                           trip.owner && t('trip.by', { name: trip.owner }),
                         ]
                           .filter(Boolean)
-                          .join(' · ')
+                          // No line begins with a dot.
+                          .join('\u00a0· ')
                       : trip.title}
                   </p>
                   <h1 className="t-title" tabIndex={-1}>
