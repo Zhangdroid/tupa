@@ -38,6 +38,14 @@ export const AccessSection = () => {
   const [open, setOpen] = useState(false);
   const [changes, setChanges] = useState(0);
   const online = state.status === 'signed-in' && !state.offline;
+  // While the page opens, nobody knows yet whether the server is there.
+  const [lost, setLost] = useState(false);
+  useEffect(() => {
+    if (online) return setLost(false);
+    const timer = setTimeout(() => setLost(true), 3000);
+    return () => clearTimeout(timer);
+  }, [online]);
+  const waiting = lost ? text.noConnection : text.checking;
   useEffect(() => {
     if (!account || !online) return;
     let current = true;
@@ -64,21 +72,18 @@ export const AccessSection = () => {
       summary={
         access
           ? text.accessSummary(access.hasPassword, access.keys.length, access.recoveryCodes)
-          : text.checking
+          : waiting
       }
-      inShort={access ? inShort(access, text) : text.checking}
+      inShort={access ? inShort(access, text) : waiting}
     >
-      <Row
-        label={text.passkeys}
-        detail={access ? text.passkeyCount(access.keys.length) : text.checking}
-      >
+      <Row label={text.passkeys} detail={access ? text.passkeyCount(access.keys.length) : waiting}>
         <Button disabled={!access} aria-label={text.addPasskey} onClick={() => start('passkey')}>
           {text.add}
         </Button>
       </Row>
       <Row
         label={text.password}
-        detail={access ? (access.hasPassword ? text.isSet : text.notSet) : text.checking}
+        detail={access ? (access.hasPassword ? text.isSet : text.notSet) : waiting}
       >
         <Button
           disabled={!access}
@@ -95,7 +100,7 @@ export const AccessSection = () => {
             ? access.recoveryCodes
               ? text.codesLeft(access.recoveryCodes)
               : text.noWayBack
-            : text.checking
+            : waiting
         }
       >
         <Button disabled={!access} aria-label={text.newCodes} onClick={() => start('codes')}>

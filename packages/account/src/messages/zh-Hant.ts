@@ -142,6 +142,7 @@ const messages: AccountMessages = {
   change: '修改',
   make: '產生',
   checking: '正在檢視',
+  noConnection: '沒有網路',
   isSet: '已設定',
   notSet: '未設定',
   accessSummary: (password, keys, codes) =>

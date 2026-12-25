@@ -32,6 +32,11 @@ export function findProblems({ end = false } = {}) {
       detail: `${document.documentElement.scrollWidth - width} pixels too wide`,
     });
 
+  // Someone who listens to the page jumps to the main part of it. Two of them, and they have to guess.
+  const mains = document.querySelectorAll('main');
+  if (mains.length !== 1)
+    problems.push({ rule: 'Not one main part', text: document.title, detail: `${mains.length}` });
+
   // The wall draws what stands in its windows. Whatever still shows there looks pasted on.
   for (const flat of scope.querySelectorAll('[data-drawn] [data-opening] :is(svg, img, span)'))
     if (flat.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
@@ -277,7 +282,7 @@ export function findProblems({ end = false } = {}) {
       const box = element.getBoundingClientRect();
       return [box.left + parseFloat(paddingLeft), box.right - parseFloat(paddingRight)];
     };
-    const [left, right] = inner(home.querySelector('main'));
+    const [left, right] = inner(home.querySelector('.a-main'));
     for (const part of home.querySelectorAll(':scope > .ta-brand, :scope > footer')) {
       const [from, to] = inner(part);
       if (Math.abs(from - left) > 1 || Math.abs(to - right) > 1)
@@ -295,7 +300,7 @@ export function findProblems({ end = false } = {}) {
   }
 
   // The first thing to open is in full view, however small the window. A picture gives way to it.
-  const firstCard = home?.querySelector('main .t-card');
+  const firstCard = home?.querySelector('.a-main .t-card');
   if (firstCard && !end && !scrollY) {
     const over = Math.round(firstCard.getBoundingClientRect().bottom - height);
     if (over > 0 && firstCard.offsetHeight < height * 0.6)
