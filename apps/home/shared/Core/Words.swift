@@ -114,10 +114,13 @@ public struct Words: Sendable {
     if !item.record.deleted, let there = wall(item.record.payload["takenAt"]?.string) {
       return date(there, zone: .gmt)
     }
-    // An expense has a day and no hour, so it is the same day everywhere.
+    // An expense and a trip have a day and no hour, so it is the same day everywhere.
     if !item.record.deleted {
-      for name in ["purchase", "repayment", "reversal"] {
-        if let day = item.record.payload[name]?["day"]?.string, let there = instant("\(day)T00:00:00Z") {
+      for name in ["purchase", "repayment", "reversal", "tripV1"] {
+        let inside = item.record.payload[name]
+        if let day = inside?["day"]?.string ?? inside?["startDay"]?.string,
+          let there = instant("\(day)T00:00:00Z")
+        {
           return date(there, zone: .gmt)
         }
       }

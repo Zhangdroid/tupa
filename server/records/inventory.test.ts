@@ -430,6 +430,18 @@ it('erases a live empty app record and its older versions with its zone', async 
   );
 });
 
+it('puts a trip on its first day, also after the day has changed', async () => {
+  const { client } = await fixture();
+  const trip = await client.create('tupa.trip', { title: 'Iceland' });
+  const occurred = async () => {
+    const { items } = await client.inventoryRecords({ view: 'entries' });
+    return items.find(({ record }) => record.id === trip.id)?.occurred;
+  };
+  expect(await occurred()).toBe(trip.createdAt);
+  await client.update(trip.id, { tripV1: { startDay: '2027-05-24', endDay: '2027-05-30' } });
+  expect(await occurred()).toBe('2027-05-24T00:00:00.000Z');
+});
+
 it('puts an expense on its own day', async () => {
   const { client } = await fixture();
   const lin = await client.create('tupa.participant', { name: 'Lin' });

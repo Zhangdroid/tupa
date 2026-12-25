@@ -1,0 +1,22 @@
+[
+  ["马德里", "Europe/Madrid", "EUR"],
+  ["馬德里", "Europe/Madrid", "EUR"],
+  ["德里", "Asia/Kolkata", "INR"],
+  ["威尼斯", "Europe/Rome", "EUR"],
+  ["尼斯", "Europe/Paris", "EUR"],
+  ["突尼斯", "Africa/Tunis", "TND"],
+  ["罗马尼亚", "Europe/Bucharest", "RON"],
+  ["東京", "Asia/Tokyo", "JPY"],
+  ["紐約", "America/New_York", "USD"],
+  ["ロンドン", "Europe/London", "GBP"],
+  ["バリ島", "Asia/Makassar", "IDR"],
+  ["パリ", "Europe/Paris", "EUR"],
+  ["인도네시아", "Asia/Jakarta", "IDR"],
+  ["서울 여행", "Asia/Seoul", "KRW"],
+  ["München", "Europe/Berlin", "EUR"],
+  ["Zürich", "Europe/Zurich", "CHF"],
+  ["Londres", "Europe/London", "GBP"],
+  ["Une semaine en Islande", "Atlantic/Reykjavik", "ISK"],
+  ["Países Bajos, Rotterdam", "Europe/Amsterdam", "EUR"],
+  ["华沙", "Europe/Warsaw", "PLN"]
+]
