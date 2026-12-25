@@ -1,5 +1,6 @@
 package one.tupa.trip.app
 
+import android.content.Intent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -22,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -33,7 +35,9 @@ import kotlin.math.abs
 import one.tupa.app.Face
 import one.tupa.app.LocalNotices
 import one.tupa.app.LocalOpen
+import one.tupa.app.LocalSession
 import one.tupa.app.PersonLook
+import one.tupa.app.isOwnWord
 import one.tupa.design.Card
 import one.tupa.design.FittingText
 import one.tupa.design.Icon
@@ -55,6 +59,7 @@ import one.tupa.trip.Purchase
 import one.tupa.trip.Rates
 import one.tupa.trip.Repaid
 import one.tupa.trip.Settlement
+import one.tupa.trip.Transfer
 import one.tupa.trip.TripPlan
 import one.tupa.trip.convert
 import one.tupa.trip.repaid
@@ -253,23 +258,57 @@ private fun Owed(
         style = tupaText(15, color = Tupa.colors.muted),
       )
     }
-    if (!trip.readOnly) {
-      Row(
-        Modifier.fillMaxWidth()
-          .clickable(role = Role.Button, onClick = onSettle)
-          .heightIn(min = TupaTokens.Size.Touch),
-        Arrangement.spacedBy(12.dp),
-        Alignment.CenterVertically,
-      ) {
-        Icon(TupaIcon.Coin, size = 22.dp)
-        val words =
-          trip.details.settleCurrency?.let { t("money.settleIn", "currency" to it) }
-            ?: t(if (settled.spent.size > 1) "money.settleOne" else "money.converter")
-        Text(words, Modifier.weight(1f), style = tupaText(15, 600))
-        Icon(TupaIcon.Right, size = 18.dp, color = Tupa.colors.muted)
+    if (trip.people.size > 1 && settled.owed.isNotEmpty()) {
+      val context = LocalContext.current
+      val user = LocalSession.current.account.signIn.collectAsStateWithLifecycle().value?.user
+      More(TupaIcon.Share, t("money.sendDebts")) {
+        val send =
+          Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, formats.debts(plan, settled.owed, user?.name))
+        context.startActivity(Intent.createChooser(send, null))
       }
     }
+    if (!trip.readOnly) {
+      val words =
+        trip.details.settleCurrency?.let { t("money.settleIn", "currency" to it) }
+          ?: t(if (settled.spent.size > 1) "money.settleOne" else "money.converter")
+      More(TupaIcon.Coin, words, onSettle)
+    }
   }
+}
+
+@Composable
+private fun More(icon: TupaIcon, words: String, onClick: () -> Unit) {
+  Row(
+    Modifier.fillMaxWidth()
+      .clickable(role = Role.Button, onClick = onClick)
+      .heightIn(min = TupaTokens.Size.Touch),
+    Arrangement.spacedBy(12.dp),
+    Alignment.CenterVertically,
+  ) {
+    Icon(icon, size = 22.dp)
+    Text(words, Modifier.weight(1f), style = tupaText(15, 600))
+    Icon(TupaIcon.Right, size = 18.dp, color = Tupa.colors.muted)
+  }
+}
+
+/** Who owes whom, for those who do not use Tupa. They would not know who “you” or “Me” is. */
+private fun Formats.debts(plan: TripPlan, owed: List<Transfer>, own: String?): String {
+  val name = { id: String ->
+    val known = plan.trip.name(id)
+    if (id == plan.trip.me?.id && isOwnWord(known) && !own.isNullOrEmpty()) own else known
+  }
+  val lines =
+    owed.map {
+      t(
+        "money.debt",
+        "from" to name(it.from),
+        "to" to name(it.to),
+        "amount" to money(it.minor, it.currency),
+      )
+    }
+  return (listOf(plan.trip.title) + lines).joinToString("\n")
 }
 
 /** A sentence about two people, which speaks to the person who reads it. */

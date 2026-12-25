@@ -87,6 +87,9 @@ const animals = ['🦊', '🐳', '🐨', '🐥', '🐼', '🦉', '🐢', '🐰']
 /** What an app writes for the person who uses it. The name stays when the language changes. */
 const own = ['Me', '我', '自分', '나', 'Moi', 'Ich', 'Yo'];
 
+/** Whether a name only means the person who uses the app. To anybody else it says nothing. */
+export const isOwnWord = (name: string) => own.includes(name);
+
 /** Someone in a list of people. */
 export interface Someone {
   name: string;
@@ -119,7 +122,7 @@ export function Face({
 }) {
   const look = useOwnLook();
   const photo = useFile(zoneId, assetId);
-  const isOwn = isMe ?? (own.includes(name) || (!!look.name && look.name === name));
+  const isOwn = isMe ?? (isOwnWord(name) || (!!look.name && look.name === name));
   const others = animals.filter((animal) => animal !== look.face);
   const picture = photo ?? (isOwn && !emoji && !assetId ? look.photo : undefined);
   return (
