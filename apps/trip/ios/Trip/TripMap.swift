@@ -517,6 +517,26 @@ private struct WholeMap: View {
     withAnimation(reduceMotion ? nil : .smooth(duration: 0.4)) { row = place.id }
   }
 
+  private func choices(_ placed: [Placed]) -> some View {
+    HStack(spacing: 0) {
+      choice(nil, empty: false) { Text(t("trip.allDays")).padding(.horizontal, 8) }
+      if !plan.ideas.isEmpty {
+        choice(ideasOnly, empty: false) { Text(t("trip.ideas")).padding(.horizontal, 8) }
+      }
+      ForEach(plan.days) { item in
+        choice(item.day, empty: !placed.contains { $0.day == item.day }) {
+          VStack(spacing: 0) {
+            Text(formats.weekday(item.day)).font(tupaFont(12, relativeTo: .caption2))
+            Text(String(Int(item.day.suffix(2)) ?? 0)).font(tupaFont(17, .bold))
+              .monospacedDigit()
+          }
+        }
+        .accessibilityLabel(formats.longDay(item.day))
+      }
+    }
+    .padding(5)
+  }
+
   private func top(_ placed: [Placed]) -> some View {
     HStack(spacing: 10) {
       Button {
@@ -528,27 +548,13 @@ private struct WholeMap: View {
       .buttonStyle(PressButton())
       if plan.days.count > 1 {
         ScrollViewReader { reader in
-          ScrollView(.horizontal) {
-            HStack(spacing: 0) {
-              choice(nil, empty: false) { Text(t("trip.allDays")).padding(.horizontal, 8) }
-              if !plan.ideas.isEmpty {
-                choice(ideasOnly, empty: false) { Text(t("trip.ideas")).padding(.horizontal, 8) }
-              }
-              ForEach(plan.days) { item in
-                choice(item.day, empty: !placed.contains { $0.day == item.day }) {
-                  VStack(spacing: 0) {
-                    Text(formats.weekday(item.day)).font(tupaFont(12, relativeTo: .caption2))
-                    Text(String(Int(item.day.suffix(2)) ?? 0)).font(tupaFont(17, .bold))
-                      .monospacedDigit()
-                  }
-                }
-                .accessibilityLabel(formats.longDay(item.day))
-              }
-            }
-            .padding(5)
+          // Five days fit beside the button on most phones, but not with the ideas or on a small one.
+          ViewThatFits(in: .horizontal) {
+            choices(placed)
+            ScrollView(.horizontal) { choices(placed) }
+              .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize, axes: .horizontal)
           }
-          .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-          .fixedSize(horizontal: plan.days.count < 6, vertical: true)
+          .fixedSize(horizontal: false, vertical: true)
           .background(.mapPanel, in: .capsule).clipShape(.capsule)
           .onChange(of: day, initial: true) {
             withAnimation(TupaTokens.Motion.morph) { reader.scrollTo(day ?? "", anchor: .center) }
