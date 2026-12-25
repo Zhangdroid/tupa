@@ -105,6 +105,7 @@ import one.tupa.app.SyncNote
 import one.tupa.app.SystemBars
 import one.tupa.app.degrees
 import one.tupa.app.skyOf
+import one.tupa.app.withLinks
 import one.tupa.design.Card
 import one.tupa.design.DockRoom
 import one.tupa.design.FormGroup
@@ -970,7 +971,7 @@ private fun FocusCard(plan: TripPlan, stop: Stop, now: Instant, onOpen: () -> Un
       (listOf(time) + listOfNotNull(stop.place?.takeIf { it != stop.title })).joinToString(" · "),
       style = tupaText(15, color = Tupa.colors.muted, digits = true),
     )
-    stop.notes?.let { Text(it, style = tupaText(15)) }
+    stop.notes?.let { Text(withLinks(it), style = tupaText(15)) }
     if (!on) OnFoot(plan, stop, now, Modifier.padding(top = 8.dp))
     if (stop.hasPlace) {
       val links = LocalUriHandler.current
@@ -1115,7 +1116,8 @@ fun StopSheet(
             for ((name, value) in facts) {
               Column {
                 Text(name, style = tupaText(13, color = Tupa.colors.muted))
-                if (value == details.confirmation) Copyable(value) else Text(value, style = tupaText(17))
+                if (value == details.confirmation) Copyable(value)
+                else Text(if (value == stop.notes) withLinks(value) else AnnotatedString(value), style = tupaText(17))
               }
             }
           }

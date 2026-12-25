@@ -2473,6 +2473,10 @@ html:not(:has(dialog[open])) :is([data-stays='face'], [data-stands-for='face']) 
 .t-heading {
   font-weight: 700;
   text-wrap: balance;
+  /* People name things as they like, and one word may be wider than a phone. */
+  hyphens: auto;
+  hyphenate-limit-chars: 14 5 5;
+  overflow-wrap: anywhere;
 }
 .t-display {
   font-size: clamp(42px, 5.3vw, 84px);

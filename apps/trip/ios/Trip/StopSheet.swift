@@ -144,7 +144,9 @@ struct StopSheet: View {
         }
       }
       if let notes = stop.notes {
-        fact(.notebook, t("form.notes")) { Text(notes).fontWeight(.regular) }
+        fact(.notebook, t("form.notes")) {
+          Text(withLinks(notes)).fontWeight(.regular).tint(.ink)
+        }
       }
     }
     .padding(16)

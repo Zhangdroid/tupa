@@ -1,7 +1,7 @@
 import { useFile } from '../photo/own';
 import { useOwnLook } from '@tupa/account/react';
 import { Button } from '@tupa/controls';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslations } from '../i18n';
 import { useSnapshot } from '../records';
 
@@ -14,6 +14,34 @@ export function useArrival(key: string | undefined) {
   const [changed, setChanged] = useState(false);
   if (key !== first && !changed) setChanged(true);
   return changed ? 'arrive' : '';
+}
+
+/** An address inside a text, without the full stop or the bracket after it. */
+const address = /https?:\/\/[^\s<>"“”「」《》，。；！？、（）]+/gu;
+
+/** What someone wrote, with every web address in it as a link. A long one shows where it leads. */
+export function Linked({ children }: { children: string }) {
+  const parts: ReactNode[] = [];
+  let from = 0;
+  for (const { 0: match, index } of children.matchAll(address)) {
+    const found = match.replace(/[.,;:!?)\]'’]+$/u, '');
+    if (!URL.canParse(found)) continue;
+    const { host, pathname, search, hash } = new URL(found);
+    const isShort = pathname + search + hash === '/';
+    parts.push(
+      children.slice(from, index),
+      <a key={index} href={found} title={found} target="_blank" rel="noreferrer">
+        {host.replace(/^www\./, '') + (isShort ? '' : '/…')}
+      </a>,
+    );
+    from = index + found.length;
+  }
+  return (
+    <>
+      {parts}
+      {children.slice(from)}
+    </>
+  );
 }
 
 /** Says what belongs here and offers the one thing to do next. */
