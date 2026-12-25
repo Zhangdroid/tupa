@@ -34,13 +34,6 @@ name: Put an idea into free time, and see plans that overlap
 - tapOn:
     text: Add
     label: Save it
-# The page goes to the new plan by itself. A finger would stop it.
-- runFlow:
-    when:
-      true: ${maestro.platform != 'web'}
-    commands:
-      - waitForAnimationToEnd:
-          timeout: 3000
 - scrollUntilVisible:
     element: Overlaps with Yudofu lunch
     label: The day says that lunch is still on at one

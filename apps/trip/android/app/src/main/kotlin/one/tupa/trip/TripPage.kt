@@ -57,12 +57,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
@@ -596,8 +593,6 @@ private fun Stream(
     }
     return
   }
-  val shown = LocalShown.current
-  LaunchedEffect(shown.id) { if (over.any { shown.says(it.stops) }) behind = true }
   if (over.isNotEmpty()) {
     val turn by animateFloatAsState(if (behind) 180f else 0f, tween(360), label = "")
     Column {
@@ -809,7 +804,7 @@ private fun DayPlans(
       }
     }
     val over = isOver(stop)
-    if (stop == focus) Box(Modifier.found(stop)) { FocusCard(plan, stop, now) { onOpen(stop) } }
+    if (stop == focus) FocusCard(plan, stop, now) { onOpen(stop) }
     else {
       val lined = index < timed.lastIndex && timed[index + 1] != focus
       StopRow(plan, stop, over, lined) { onOpen(stop) }
