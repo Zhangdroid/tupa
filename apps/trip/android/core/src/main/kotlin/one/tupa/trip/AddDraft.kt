@@ -32,7 +32,7 @@ data class AddDraft(
     when (text) {
       settled -> null
       better?.first -> better.second
-      else -> readSentence(text, context)
+      else -> readSentence(text, context.copy(spends = chosen == AddKind.Expense))
     }
   private val filled = Filled.of(draft, known)
   val kind: AddKind? = chosen ?: filled.kind ?: known
@@ -74,6 +74,10 @@ data class AddDraft(
 
   /** What someone chooses by hand comes after what they wrote. */
   fun choose(next: AddKind): AddDraft {
+    // "Coffee 4.50" has a price once it is an expense.
+    if (next == AddKind.Expense && text.any(Char::isDigit)) {
+      return copy(chosen = next, settled = "").settle()
+    }
     val after = settle()
     val words = if (next == AddKind.Task && after.isSettled) after.gone!!.line else after.text
     return after.copy(chosen = next, text = words)

@@ -230,6 +230,8 @@
     "addPersonExample": "Tapez un nom, puis Entrée",
     "moved": "Le programme suit la date de départ",
     "stayed": "Le programme garde ses dates",
+    "rebook": "Réservé pour les anciens jours, pensez à modifier aussi : {titles}",
+    "leftOut": "Sera hors du voyage : {titles}",
     "newDates": "Dates modifiées",
     "remove": "Retirer {name}",
     "photo": "Arrière-plan",

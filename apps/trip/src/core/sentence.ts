@@ -52,6 +52,8 @@ export interface SentenceContext {
   people: readonly { id: string; name: string }[];
   /** Whether 4/5 is the fifth of April. */
   monthFirst: boolean;
+  /** Someone said already that this is an expense, so a number needs no currency to be its price. */
+  spends?: boolean;
 }
 
 /** Stands where something was understood and taken out. */
@@ -591,6 +593,15 @@ function readPrice(reader: Reader, context: SentenceContext, paid: boolean): Pri
     (paid
       ? reader.take(new RegExp(`(?<![\\d:])${amount}(?![\\d:])`), ([, number, scale]) =>
           read(number!, scale, context.currency),
+        )
+      : undefined) ??
+    // 4.50 coffee, taxi 32. "Dinner for 3" and "3/5" are something else.
+    (context.spends
+      ? reader.take(
+          new RegExp(
+            `(?<![\\d:/.,-])(?:(\\d+[.,]\\d{2})(?![\\d:/.,-])|(?<!(?:for|für|pour|para) )${amount}\\s*$)`,
+          ),
+          ([, exact, number, scale]) => read(exact ?? number!, scale, context.currency),
         )
       : undefined)
   );

@@ -196,6 +196,21 @@
 .a-form-actions .t-primary {
   flex: 2 1 0;
 }
+/* “Zum Löschen halten” leaves the main action room for its own word. */
+@media (max-width: 420px) {
+  .a-form-actions .t-button {
+    padding-inline: 14px;
+  }
+  .a-form-actions .t-button:not(:last-child) {
+    flex: 1 0 auto;
+    gap: 6px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .a-form-actions .t-primary {
+    min-width: 96px;
+  }
+}
 
 /* What appears settles into place once. It never moves what is already there. */
 .arrive {

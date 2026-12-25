@@ -8,6 +8,7 @@ import {
   type IdeaRecord,
   type Planned,
   type PurchaseRecord,
+  type Stop,
   type StopKind,
   type StopRecord,
   type TripView,
@@ -76,6 +77,36 @@ export function daysMoved(before: Dates, after: Dates) {
   const end = daysBetween(before.endDay ?? before.startDay, after.endDay ?? after.startDay);
   return Math.sign(start) === Math.sign(end) ? start : 0;
 }
+
+/** What new dates do to the plans, for the form to say before anyone saves them. */
+export function datesNote(trip: Pick<TripView, 'details' | 'days'>, after: Dates) {
+  const { startDay, endDay } = trip.details;
+  const stops = trip.days.flatMap((day) => day.stops);
+  if (!startDay || !after.startDay || !stops.length) return;
+  if (after.startDay === startDay && (after.endDay ?? after.startDay) === (endDay ?? startDay))
+    return;
+  const shift = daysMoved(trip.details, after);
+  const isIn = (day: string, dates: Dates) =>
+    day >= dates.startDay! && day <= (dates.endDay ?? dates.startDay!);
+  const leftOut = stops.filter(
+    ({ day }) => isIn(day, trip.details) && !isIn(addDays(day, shift), after),
+  );
+  // A ticket does not move along by itself.
+  const rebook = shift
+    ? stops.filter(({ record: { payload } }) => payload.itineraryV1.status === 'booked')
+    : [];
+  return { moves: shift !== 0, rebook: few(rebook), leftOut: few(leftOut) };
+}
+
+/** The first three by name, and how many more. */
+const few = (stops: readonly Stop[]) =>
+  [
+    stops
+      .slice(0, 3)
+      .map(({ record }) => record.payload.title)
+      .join(', '),
+    ...(stops.length > 3 ? [`+${stops.length - 3}`] : []),
+  ].join(' ');
 
 /** Edits the trip itself. Returns how to take new dates back, when there are any. */
 export async function updateTrip(

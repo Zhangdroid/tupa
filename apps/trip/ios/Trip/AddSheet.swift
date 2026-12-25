@@ -55,6 +55,8 @@ struct AddSheet: View {
       if text != self.text { (self.text, draft) = (text, read()) }
       return draft
     }
+    /// The same words mean something else now.
+    func forget() { text = nil }
   }
 
   struct Left {
@@ -136,7 +138,7 @@ struct AddSheet: View {
       endDay: plan.details.endDay, currency: plan.details.currency ?? preferences.homeCurrency,
       people: ([me].compactMap(\.self) + plan.people.filter { $0.id != me?.id })
         .map { .init(id: $0.id, name: $0.name) },
-      monthFirst: order?.first == "M")
+      monthFirst: order?.first == "M", spends: chosen == .expense)
   }
 
   /// A model reads the words too, if there is one.
@@ -185,6 +187,12 @@ struct AddSheet: View {
   }
   /// What someone chooses by hand comes after what they wrote.
   private func choose(_ next: AddKind) {
+    // "Coffee 4.50" has a price once it is an expense.
+    if next == .expense, text.contains(where: \.isNumber) {
+      (chosen, settled) = (next, "")
+      reading.forget()
+      return settle()
+    }
     settle()
     if next == .task, text == settled, !whole.isEmpty { text = whole }
     chosen = next

@@ -61,6 +61,8 @@ data class SentenceContext(
   val people: List<Named>,
   /** Whether 4/5 is the fifth of April. */
   val monthFirst: Boolean,
+  /** Someone said already that this is an expense, so a number needs no currency to be its price. */
+  val spends: Boolean = false,
 ) {
   data class Named(val id: String, val name: String)
 }
@@ -806,6 +808,14 @@ private fun readPrice(reader: Reader, context: SentenceContext, paid: Boolean): 
     }
     ?: if (paid) {
       reader.take("(?<![\\d:])$amount(?![\\d:])") { read(it[1]!!, it[2], context.currency) }
+    } else null
+    // 4.50 coffee, taxi 32. "Dinner for 3" and "3/5" are something else.
+    ?: if (context.spends) {
+      reader.take(
+        "(?<![\\d:/.,-])(?:(\\d+[.,]\\d{2})(?![\\d:/.,-])|(?<!(?:for|für|pour|para) )$amount\\s*$)"
+      ) {
+        read(it[1] ?: it[2]!!, it[3], context.currency)
+      }
     } else null
 }
 

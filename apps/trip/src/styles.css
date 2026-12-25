@@ -1908,8 +1908,12 @@ summary.day-head::-webkit-details-marker {
 }
 .owed-row > span:nth-child(2) {
   display: grid;
-  flex: 1 0 auto;
+  /* Long words take a second line, so that the buttons of all rows stay below each other. */
+  flex: 1 1 0;
+  min-width: min-content;
   font-size: 15px;
+}
+.owed-row b {
   white-space: nowrap;
 }
 .owed-row .a-face,

@@ -24,7 +24,7 @@ import { useMemo, useState } from 'react';
 import { useCurrencies } from '../app/currencies';
 import { useFormats } from '../app/format';
 import { useTripPhoto } from '../app/photo';
-import { createTrip, daysMoved, removeTrip, updateTrip } from '../core/actions';
+import { createTrip, datesNote, removeTrip, updateTrip } from '../core/actions';
 import { namesIn, type TripView } from '../core/model';
 import { amountText, parseAmount } from '../core/money';
 import { guessPlace, isZone, zones } from '../core/places';
@@ -145,16 +145,7 @@ export function TripForm({
 
   /** What new dates do to the plans, said before anyone saves them. */
   const after = { startDay: dates.start, endDay: dates.end || dates.start };
-  const isNew =
-    !!before?.startDay &&
-    !!dates.start &&
-    (after.startDay !== before.startDay || after.endDay !== (before.endDay ?? before.startDay));
-  const hint =
-    isNew && trip?.days.some(({ stops }) => stops.length)
-      ? daysMoved(before, after)
-        ? 'form.moved'
-        : 'form.stayed'
-      : undefined;
+  const note = trip && datesNote(trip, after);
 
   const save = async () => {
     const zoneOk = isZone(timeZone);
@@ -278,7 +269,13 @@ export function TripForm({
         clearLabel={t('form.noDates')}
         summary={(from, to) => t('form.nights', { count: daysBetween(from, to) })}
       />
-      {hint && <p className="hint">{t(hint)}</p>}
+      {note && (
+        <div className="hint" role="status">
+          <p>{t(note.moves ? 'form.moved' : 'form.stayed')}</p>
+          {note.rebook && <p>{t('form.rebook', { titles: note.rebook })}</p>}
+          {note.leftOut && <p>{t('form.leftOut', { titles: note.leftOut })}</p>}
+        </div>
+      )}
       <PhotoChoice
         label={t('form.photo')}
         photos={photos}

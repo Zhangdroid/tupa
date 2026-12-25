@@ -21,6 +21,7 @@ import { saveStop } from '../core/actions';
 import {
   plannedOf,
   kindOf,
+  usualNights,
   type IdeaRecord,
   type StopKind,
   type StopRecord,
@@ -40,7 +41,8 @@ export interface StopValues {
   day: string;
   time: string;
   endTime: string;
-  nights: number;
+  /** Unknown until someone says it, see `usualNights`. */
+  nights: number | undefined;
   spot: Pick<ItineraryDetails, 'place' | 'address' | 'latitude' | 'longitude'>;
   notes: string;
   status: (typeof statuses)[number];
@@ -97,7 +99,7 @@ export function useStop({
       day: placed?.day ?? suggested,
       time: stop && !before?.anytime ? clockOf(stop, 'start') : (waiting?.time ?? free),
       endTime: stop?.payload.end ? clockOf(stop, 'end') : (waiting?.endTime ?? ''),
-      nights: placed?.endDay ? Math.max(1, daysBetween(placed.day, placed.endDay)) : 1,
+      nights: placed?.endDay ? Math.max(1, daysBetween(placed.day, placed.endDay)) : placed && 1,
       spot: {
         place: known?.place ?? '',
         ...(known?.address && { address: known.address }),
@@ -121,7 +123,8 @@ export function useStop({
     read,
   );
   const values = chosen ? { ...layers.values, kind: chosen } : layers.values;
-  const { kind, day, time, endTime, nights, spot, flown, currency, people } = values;
+  const { kind, day, time, endTime, spot, flown, currency, people } = values;
+  const nights = values.nights ?? (day ? usualNights(trip, day) : 1);
   const link = useChecked<HTMLInputElement>(values.link, (value) =>
     !value.trim() || URL.canParse(webAddress(value)) ? null : t('error.link'),
   );
@@ -198,7 +201,19 @@ export function useStop({
     return { added: plan, opened, undo };
   };
 
-  return { ...layers, values, trip, known, link, price, filled, more, setMore, save, onName };
+  return {
+    ...layers,
+    values: { ...values, nights },
+    trip,
+    known,
+    link,
+    price,
+    filled,
+    more,
+    setMore,
+    save,
+    onName,
+  };
 }
 
 /** The fields below the name and the kind. */

@@ -230,6 +230,8 @@
     "addPersonExample": "名前を入力してEnter",
     "moved": "出発日に合わせて予定も動きます",
     "stayed": "予定はそのままの日に残ります",
+    "rebook": "予約は元の日付のままです。予約の変更もお忘れなく：{titles}",
+    "leftOut": "旅行の期間から外れます：{titles}",
     "newDates": "日程を変更しました",
     "remove": "{name}さんを外す",
     "photo": "背景",

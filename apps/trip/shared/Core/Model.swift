@@ -415,6 +415,15 @@ extension TripPlan {
 
   public subscript<Value>(dynamicMember key: KeyPath<Trip, Value>) -> Value { trip[keyPath: key] }
 
+  /// How long people usually stay in a hotel that they add on this day: until the next one, or until
+  /// they go home. Whoever travels through several places stays one night until they say more.
+  public func usualNights(from day: Day) -> Int {
+    guard let last = details.endDay, destinations.count < 2, nights(on: day).isEmpty else { return 1 }
+    let stays = days.flatMap(\.stops).filter { $0.kind == .stay }.map(\.day)
+    if stays.contains(day) { return 1 }
+    return max(1, day.days(until: (stays.filter { $0 > day } + [last]).min()!))
+  }
+
   /// Where the night of this day is spent, unless its own plans say so.
   public func nights(on day: Day) -> [Stop] {
     days.flatMap(\.stops).filter { $0.kind == .stay && $0.day < day && ($0.endDay ?? "") > day }

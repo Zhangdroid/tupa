@@ -250,6 +250,31 @@ class TripTest {
     assertNull(save("2027-04-03", "2027-04-08"))
   }
 
+  @Test
+  fun saysWhatNewDatesDoToThePlans() {
+    fun note(from: String, to: String) = plan.datesNote(details(from, to))
+    assertNull(note("2027-04-06", "2027-04-08"))
+    val train =
+      lunch.copy(kind = StopKind.Train, day = day("2027-04-07"), details = StopDetails(status = StopStatus.Booked))
+    store.saveStop(trip, lunch)
+    for ((index, title) in listOf("A", "B", "C", "D").withIndex()) {
+      store.saveStop(trip, train.copy(title = title, time = time("08:0$index")))
+    }
+    assertNull(note("2027-04-05", "2027-04-07"))
+    assertEquals(DatesNote(true, "A, B, C +1", null), note("2027-04-07", "2027-04-09"))
+    assertEquals(DatesNote(false, null, "A, B, C +1"), note("2027-04-05", "2027-04-06"))
+  }
+
+  @Test
+  fun knowsHowLongSomeoneStays() {
+    assertEquals(2, plan.usualNights(day("2027-04-05")))
+    assertEquals(1, plan.usualNights(day("2027-04-07")))
+    val inn = lunch.copy(title = "Inn", kind = StopKind.Stay, day = day("2027-04-06"), endDay = day("2027-04-07"))
+    store.saveStop(trip, inn.copy(endTime = time("11:00")))
+    assertEquals(1, plan.usualNights(day("2027-04-05")))
+    assertEquals(1, plan.usualNights(day("2027-04-06")))
+  }
+
   private val booked =
     StopDetails(confirmation = "KX-88", seat = "12A", price = Price(4_200, "JPY"), latitude = 35.0, longitude = 135.7)
 

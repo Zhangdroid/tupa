@@ -44,6 +44,9 @@ class TripDraftTest {
   @Test
   fun theSecondTapEndsTheTrip() {
     val begun = new.choosing(day, false)
+    val long = begun.choosing(day.plusDays(3), true)
+    // Another first day keeps the length.
+    assertEquals(day.plusDays(5), long.choosing(day.plusDays(2), false).end)
     assertEquals(day.plusDays(3), begun.choosing(day.plusDays(3), true).end)
     // An earlier day begins anew.
     assertEquals(day.minusDays(1), begun.choosing(day.minusDays(1), true).start)

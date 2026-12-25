@@ -1,0 +1,29 @@
+appId: one.tupa.trip
+name: Write down a coffee without naming the currency
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Money.*
+    label: Open the money of the trip
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: What was it.*|Description|What would you like to add.*
+    label: Write one line
+- inputText: Melon soda 480
+- tapOn:
+    text: Add
+    label: Save it
+- scrollUntilVisible:
+    element: .*Melon soda.*
+    label: The expense is in the list
+- assertVisible:
+    text: .*¥480.*
+    label: It has the price

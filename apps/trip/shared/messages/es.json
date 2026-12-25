@@ -230,6 +230,8 @@
     "addPersonExample": "Escribe un nombre y pulsa Intro",
     "moved": "Tus planes se mueven con la fecha de salida",
     "stayed": "Tus planes se quedan en sus días",
+    "rebook": "Reservado para los días anteriores, cambia también estas reservas: {titles}",
+    "leftOut": "Quedará fuera del viaje: {titles}",
     "newDates": "Fechas cambiadas",
     "remove": "Quitar a {name}",
     "photo": "Fondo",

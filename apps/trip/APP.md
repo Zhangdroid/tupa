@@ -9,6 +9,8 @@ How a reason is written: [Say why before you build](../../docs/build/reasons.md)
 - **Someone wants to** go a week later, or stay a day longer.
 - **Ways:** (A) Ask each time whether the plans come along. Exact, but one more question for something the dates already say. (B) Always move the plans with the first day. Simple, but arriving a day earlier moves a booked hotel. (C) Move them when both ends go the same way, otherwise leave them.
 - **Chosen:** C. The form says which of the two will happen before it is saved, and one press takes it back. Someone who moves the trip by a day and also stays longer gets the plans moved.
+- **Another first day** takes the last one along, as a calendar does with an event. Before, a short trip became a day trip when it began two days later. Whoever arrives earlier and still leaves on the old day chooses that day again.
+- **Bookings:** a ticket does not move with the page. So the form names what is booked for the old days, and what would lie outside a shorter trip. It could forbid the change or remove the mark “booked”, but only the person knows whether they called the hotel already.
 - **Ten times more:** a trip with a hundred plans works the same. One Undo brings all of them back.
 
 ### Take the day from a plan
@@ -31,6 +33,19 @@ How a reason is written: [Say why before you build](../../docs/build/reasons.md)
 - **Ways:** (A) Change only the start. What was typed is what happens, but dinner at 20:15 then ends at 20:00, a day later. (B) Say that the end no longer fits. Honest, but one more thing to do each time. (C) Move the end by the same amount.
 - **Chosen:** C, as calendars do. The end is right below and can still be changed. A stay and a flight that was looked up keep both times, because each comes from somewhere else.
 - **Ten times more:** one change stays one change, however many plans the day has.
+
+### Add a hotel
+
+- **Someone wants to** write down where they sleep.
+- **Ways:** (A) One night, as nobody said more. Exact, but most people stay in one hotel, and nothing says that the second night has no bed. (B) Ask for the last night each time. (C) Until the next hotel, or until they go home. A trip through several places stays at one night.
+- **Chosen:** C. The day of leaving is right there and can be changed.
+- **Ten times more:** each further hotel ends the one before it only for new entries. What is saved stays as it is.
+
+### Write down a price without a currency
+
+- **Someone wants to** note a coffee for 4.50 while the others wait.
+- **Ways:** (A) Ask for the amount in its own field, as before. (B) Take any number for a price. “Dinner for 3” would cost 3. (C) Take it only where someone chose an expense, and only a number with cents or at the end.
+- **Chosen:** C. The money page chooses the expense already, so one line and Add are enough.
 
 ### Take back what was just saved
 
