@@ -505,7 +505,8 @@ class ScreensTest(private val name: String, private val device: String) {
     val title = t("example.activity")
     val today = java.time.Instant.now().atZone(plan().trip.timeZone).toLocalDate()
     val details = StopDetails(confirmation = "KX-88", price = Price(3_000, "JPY"))
-    val ride = StopInput(title, StopKind.Activity, today, java.time.LocalTime.of(23, 10), details = details)
+    // The last minute of the day, as what is over folds away.
+    val ride = StopInput(title, StopKind.Activity, today, java.time.LocalTime.of(23, 59), details = details)
     rule.runOnUiThread { val _ = store.saveStop(plan().trip, ride) }
     rule.onAllNodes(hasText(plan().trip.title)).onFirst().performClick()
     pass(3000)

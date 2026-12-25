@@ -360,7 +360,8 @@ export class Account {
       void this.restore();
       throw Error('account_changed');
     }
-    this.online();
+    // The client takes the session once this returns. Whoever waits for the server may ask then.
+    setTimeout(() => this.online());
     return session;
   }
 
