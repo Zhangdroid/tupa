@@ -70,6 +70,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -647,6 +648,7 @@ private fun PlaceCard(
           else -> time
         },
         maxLines = if (place.isIdea) 1 else Int.MAX_VALUE,
+        overflow = TextOverflow.Ellipsis,
         style = tupaText(14, color = Tupa.colors.muted, digits = true),
       )
     }

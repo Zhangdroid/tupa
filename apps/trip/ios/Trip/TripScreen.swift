@@ -475,6 +475,8 @@ private struct MovingTitle: View {
   let width: CGFloat
   let from: CGFloat
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  /// How wide the name is at the top of the photo.
+  @State private var wide: CGFloat = 0
 
   var body: some View {
     // Until the name has arrived the page has no place yet.
@@ -482,7 +484,12 @@ private struct MovingTitle: View {
     let mix: (CGFloat, CGFloat) -> CGFloat = { a, b in a + (b - a) * along }
     let scale = mix(1, 18.0 / 30)
     let faces: CGFloat = plan.people.count > 2 ? 102 : plan.people.count > 1 ? 72 : 44
-    let room = mix(width - 64, width - 72 - 16 - faces - 10 - 44 - 12)
+    // Between the button on the left and those on the right. Only the plan can be searched.
+    let others = CGFloat((plan.readOnly ? 0 : 1) + (compact ? 0 : 1))
+    let between = max(1, width - 72 - 16 - faces - others * 54 - 12)
+    // A name that would get too small to read there takes two lines instead.
+    let fits = wide * 0.6 * 0.8 <= between
+    let room = fits ? mix(width - 64, between) : width - 64
     let start = entrance.named || reduceMotion ? 0 : from
     // Pulled down, the name goes along with the page.
     let pulled = compact ? 0 : -min(0, place.top)
@@ -498,7 +505,23 @@ private struct MovingTitle: View {
         .scaleEffect(scale, anchor: .leading)
         // The middle of the toolbar lies 28 points above.
         .offset(x: mix(32, 72), y: mix(30, -48))
+        .opacity(fits ? 1 : 1 - along)
         .accessibilityAddTraits(.isHeader)
+        .background {
+          Text(plan.title).font(tupaFont(30, .bold, relativeTo: .title)).tracking(-0.5)
+            .fixedSize().hidden()
+            .onGeometryChange(for: CGFloat.self) {
+              $0.size.width
+            } action: {
+              wide = $0
+            }
+        }
+      Text(plan.title).font(tupaFont(15, .bold, relativeTo: .subheadline))
+        .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
+        .frame(width: between, height: 44, alignment: .leading)
+        .offset(x: 72, y: -50)
+        .opacity(fits ? 0 : max(0, along * 2 - 1))
+        .accessibilityHidden(true)
     }
     .shadow(color: .shade.opacity(0.4), radius: 5)
     // Both lines travel as one.
