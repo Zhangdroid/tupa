@@ -514,6 +514,18 @@ data class TripPlan(
   private val bills
     get() = expenses.associate { it.id to it.purchase }
 
+  /**
+   * How long people usually stay in a hotel that they add on this day: until the next one, or until
+   * they go home. Whoever travels through several places stays one night until they say more.
+   */
+  fun usualNights(day: LocalDate): Int {
+    val last = trip.details.endDay ?: return 1
+    if (nights(day).isNotEmpty() || trip.destinations.size > 1) return 1
+    val stays = stops.filter { it.kind == StopKind.Stay }.map { it.day }
+    if (stays.any { it == day }) return 1
+    return maxOf(1, day.daysUntil((stays.filter { it > day } + last).min()))
+  }
+
   /** Where the night of this day is spent, unless its own plans say so. */
   fun nights(day: LocalDate): List<Stop> =
     stops.filter { it.kind == StopKind.Stay && it.day < day && (it.endDay ?: day) > day }

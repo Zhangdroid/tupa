@@ -130,7 +130,27 @@ export function FormSheet({
       }
     >
       {locked && <p className="a-form-note">{locked}</p>}
-      <fieldset ref={form} className="a-form" disabled={Boolean(locked)}>
+      <fieldset
+        ref={form}
+        className="a-form"
+        disabled={Boolean(locked)}
+        onKeyDown={(event) => {
+          // Return saves from a field of one line, as in any form. In a longer text it begins a new
+          // line, and together with Ctrl or Command it saves from there too.
+          const { key, ctrlKey, metaKey, nativeEvent, target } = event;
+          if (key !== 'Enter' || event.defaultPrevented || nativeEvent.isComposing) return;
+          const isLine =
+            target instanceof HTMLInputElement && !target.matches('[type=checkbox], [type=radio]');
+          if (!isLine && !((ctrlKey || metaKey) && target instanceof HTMLTextAreaElement)) return;
+          // The keyboard of a phone has this key to go away.
+          if (matchMedia('(pointer: coarse)').matches) return;
+          event.preventDefault();
+          event.currentTarget
+            .closest('dialog')
+            ?.querySelector<HTMLButtonElement>('.a-form-actions .t-button:last-child')
+            ?.click();
+        }}
+      >
         {children}
       </fieldset>
     </Sheet>

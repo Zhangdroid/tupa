@@ -385,8 +385,10 @@ export const DateRangeField = ({
       close();
       return;
     }
-    // A last day before the first one starts again.
-    setRange({ start: day, end: part === 'start' && end >= day ? end : '' });
+    // Another first day keeps the length, as a calendar does with an event. A last day before the
+    // first one starts again.
+    const length = part === 'start' && isDay(start) && isDay(end) ? daysBetween(start, end) : -1;
+    setRange({ start: day, end: length < 0 ? '' : addDays(day, length) });
     setPart('end');
   };
   const isPreview = part === 'end' && start && preview && preview >= start;

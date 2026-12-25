@@ -154,6 +154,31 @@ fun TripDetails.daysMoved(next: TripDetails): Int {
   return if (start.sign == end.sign) start else 0
 }
 
+/** What new dates do to the plans. The names are of booked plans to change, and of plans left out. */
+data class DatesNote(val moves: Boolean, val rebook: String?, val leftOut: String?)
+
+fun TripPlan.datesNote(next: TripDetails): DatesNote? {
+  val from = trip.details.startDay ?: return null
+  val to = next.startDay ?: return null
+  val old = from..(trip.details.endDay ?: from)
+  val new = to..(next.endDay ?: to)
+  if (stops.isEmpty() || old == new) return null
+  val shift = trip.details.daysMoved(next)
+  return DatesNote(
+    moves = shift != 0,
+    // A ticket does not move along by itself.
+    rebook = if (shift == 0) null else few(stops.filter { it.details.status == StopStatus.Booked }),
+    leftOut = few(stops.filter { it.day in old && it.day.plusDays(shift.toLong()) !in new }),
+  )
+}
+
+/** The first three by name, and how many more. */
+private fun few(stops: List<Stop>): String? {
+  if (stops.isEmpty()) return null
+  val more = stops.size - 3
+  return stops.take(3).joinToString { it.title } + if (more > 0) " +$more" else ""
+}
+
 /** Saves the trip itself. Returns how to take new dates back, when there are any. */
 fun RecordStore.updateTrip(plan: TripPlan, input: TripInput): Undo? {
   val before = plan.trip.record.payload

@@ -150,6 +150,38 @@ extension TripDetails {
   }
 }
 
+/// What new dates do to the plans. The names are of booked plans to change, and of plans left out.
+public struct DatesNote: Equatable, Sendable {
+  public let moves: Bool
+  public let rebook: String?
+  public let leftOut: String?
+}
+
+extension TripPlan {
+  /// For the form to say before anyone saves new dates.
+  public func datesNote(_ next: TripDetails) -> DatesNote? {
+    guard let from = details.startDay, let to = next.startDay else { return nil }
+    let (last, end) = (details.endDay ?? from, next.endDay ?? to)
+    let stops = days.flatMap(\.stops)
+    if stops.isEmpty || (from == to && last == end) { return nil }
+    let shift = details.daysMoved(to: next)
+    let leftOut = stops.filter {
+      let day = $0.day.adding(shift)
+      return $0.day >= from && $0.day <= last && (day < to || day > end)
+    }
+    // A ticket does not move along by itself.
+    let rebook = shift == 0 ? [] : stops.filter { $0.details.status == .booked }
+    return DatesNote(moves: shift != 0, rebook: few(rebook), leftOut: few(leftOut))
+  }
+}
+
+/// The first three by name, and how many more.
+private func few(_ stops: [Stop]) -> String? {
+  if stops.isEmpty { return nil }
+  let names = stops.prefix(3).map(\.title).joined(separator: ", ")
+  return stops.count > 3 ? "\(names) +\(stops.count - 3)" : names
+}
+
 public enum TripError: Error { case invalidTime }
 
 /// The changes that screens make. Each one is saved completely or not at all.

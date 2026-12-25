@@ -63,7 +63,8 @@ public struct StopValues {
   /// Clocks as dates in UTC, for the time pickers.
   public var time: Date?
   public var endTime: Date?
-  public var nights = 1
+  /// Nil until someone says it, see `usualNights`.
+  public var nights: Int?
   public var place = ""
   public var notes = ""
   public var details = StopDetails()

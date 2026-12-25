@@ -55,6 +55,26 @@ class SentenceTest {
   }
 
   @Test
+  fun needsNoCurrencyOnceThisIsAnExpense() {
+    fun minor(text: String, spends: Boolean = true): Long? {
+      val context =
+        SentenceContext(day("2027-04-06"), currency = "USD", people = emptyList(), monthFirst = true, spends = spends)
+      return when (val draft = readSentence(text, context)) {
+        is Draft.Cost -> draft.expense.price.minor
+        is Draft.Plan -> draft.stop.price?.minor
+        is Draft.Idea -> draft.stop.price?.minor
+        else -> null
+      }
+    }
+    assertEquals(450, minor("coffee 4.50"))
+    assertEquals(450, minor("4.50 coffee"))
+    assertEquals(3200, minor("打车 32"))
+    assertEquals(450, minor("coffee 4.50 yesterday"))
+    for (text in listOf("dinner for 3", "museum 3/5")) assertNull(minor(text))
+    assertNull(minor("coffee 4.50", spends = false))
+  }
+
+  @Test
   fun nothingInAnEmptyLine() {
     val context =
       SentenceContext(day("2027-04-06"), currency = "JPY", people = emptyList(), monthFirst = false)

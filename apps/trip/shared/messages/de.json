@@ -230,6 +230,8 @@
     "addPersonExample": "Namen eingeben und Enter drücken",
     "moved": "Dein Plan wandert mit dem Starttag mit",
     "stayed": "Dein Plan bleibt an seinen Tagen",
+    "rebook": "Noch für die alten Tage gebucht, also auch umbuchen: {titles}",
+    "leftOut": "Liegt dann außerhalb der Reise: {titles}",
     "newDates": "Reisedaten geändert",
     "remove": "{name} entfernen",
     "photo": "Hintergrund",

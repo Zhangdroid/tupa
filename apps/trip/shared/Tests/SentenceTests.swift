@@ -27,6 +27,25 @@ struct SentenceTests {
     #expect(readSentence(text, context).map(fields) == wanted, "\(text)")
   }
 
+  @Test func needsNoCurrencyOnceThisIsAnExpense() {
+    func minor(_ text: String, spends: Bool = true) -> Int? {
+      let context = SentenceContext(
+        today: "2027-04-06", currency: "USD", people: [], monthFirst: true, spends: spends)
+      switch readSentence(text, context) {
+      case .expense(let draft): return draft.price.minor
+      case .stop(let draft), .idea(let draft): return draft.price?.minor
+      default: return nil
+      }
+    }
+    #expect(minor("coffee 4.50") == 450)
+    #expect(minor("4.50 coffee") == 450)
+    #expect(minor("打车 32") == 3200)
+    #expect(minor("coffee 4.50 yesterday") == 450)
+    #expect(minor("dinner for 3") == nil)
+    #expect(minor("museum 3/5") == nil)
+    #expect(minor("coffee 4.50", spends: false) == nil)
+  }
+
   @Test func nothingInAnEmptyLine() {
     let context = SentenceContext(
       today: "2027-04-06", currency: "JPY", people: [], monthFirst: false)

@@ -135,11 +135,12 @@ fun StopFields(
       }
       if (day != null && kind == StopKind.Stay) {
         val left = plan.days.lastOrNull()?.day?.let(day::daysUntil) ?: 0
-        val nights = ((1..maxOf(1, left)) + form[StopValues.Nights]).distinct().sorted()
+        val chosen = form[StopValues.Nights] ?: plan.usualNights(day)
+        val nights = ((1..maxOf(1, left)) + chosen).distinct().sorted()
         PickRow(
           t("form.leave"),
           nights.map { it to formats.named(day.plusDays(it.toLong())) },
-          form[StopValues.Nights],
+          chosen,
           Modifier.took(form.isRead(StopValues.Nights)),
         ) {
           set(StopValues.Nights, it)

@@ -47,6 +47,9 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Make a trip longer while the plans keep their days, undo              | make-a-trip-longer     |
 | Move a plan straight to another day                                   | none                   |
 | Change the dates and the people of a trip                             | change-a-trip          |
+| Go later with the whole trip, hear what must be booked again          | move-a-trip            |
+| Add one hotel for all nights of a trip                                | a-bed-for-every-night  |
+| Write down a price in one line without its currency                   | say-a-price            |
 | Settle in one currency, type a rate                                   | settle-in-one-currency |
 | Open a copy that someone sent                                         | open-a-copy            |
 | Paste a link from an assistant                                        | paste-a-link           |

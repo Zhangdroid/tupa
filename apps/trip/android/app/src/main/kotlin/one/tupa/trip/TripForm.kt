@@ -98,6 +98,7 @@ import one.tupa.design.tupaText
 import one.tupa.records.RecordStore
 import one.tupa.time.daysUntil
 import one.tupa.trip.Checked
+import one.tupa.trip.DatesNote
 import one.tupa.trip.SceneChoice
 import one.tupa.trip.Trip
 import one.tupa.trip.TripCover
@@ -558,16 +559,17 @@ private fun Dates(draft: TripDraft, onChange: (TripDraft) -> Unit) {
         }
       }
     }
-    val hint = draft.datesHint
+    val note = draft.datesNote
     // The words stay while they fade out.
-    var said by remember { mutableStateOf("form.moved") }
-    if (hint != null) said = hint
-    AnimatedVisibility(hint != null) {
-      Text(
-        t(said),
-        Modifier.padding(horizontal = 20.dp),
-        style = tupaText(14, color = Tupa.colors.muted),
-      )
+    var said by remember { mutableStateOf(DatesNote(moves = true, rebook = null, leftOut = null)) }
+    if (note != null) said = note
+    AnimatedVisibility(note != null) {
+      Column(Modifier.padding(horizontal = 20.dp), Arrangement.spacedBy(4.dp)) {
+        val style = tupaText(14, color = Tupa.colors.muted)
+        Text(t(if (said.moves) "form.moved" else "form.stayed"), style = style)
+        said.rebook?.let { Text(t("form.rebook", "titles" to it), style = style) }
+        said.leftOut?.let { Text(t("form.leftOut", "titles" to it), style = style) }
+      }
     }
   }
 }

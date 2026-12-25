@@ -140,6 +140,24 @@ export interface TripView extends TripSummary {
   next: Stop | undefined;
 }
 
+/**
+ * How long people usually stay in a hotel that they add on this day: until the next one, or until
+ * they go home. Whoever travels through several places stays one night until they say more.
+ */
+export function usualNights(
+  trip: Pick<TripView, 'details' | 'days' | 'destinations'>,
+  day: string,
+) {
+  const stays = trip.days
+    .flatMap(({ stops }) => stops)
+    .filter(({ record }) => kindOf(record.payload.itineraryV1.kind) === 'stay');
+  const taken = stays.some((stay) => stay.day <= day && (stay.endDay ?? stay.day) > day);
+  const last = trip.details.endDay;
+  if (taken || trip.destinations.length > 1 || !last) return 1;
+  const next = stays.map((stay) => stay.day).filter((other) => other > day);
+  return Math.max(1, daysBetween(day, [...next, last].sort()[0]!));
+}
+
 export const kindOf = (kind: string | undefined): StopKind =>
   stopKinds.find((known) => known === kind) ?? 'activity';
 

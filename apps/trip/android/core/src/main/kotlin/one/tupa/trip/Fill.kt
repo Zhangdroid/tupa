@@ -83,7 +83,8 @@ data class StopValues(
   val day: LocalDate? = null,
   val time: LocalTime? = null,
   val endTime: LocalTime? = null,
-  val nights: Int = 1,
+  /** Null until someone says it, see [TripPlan.usualNights]. */
+  val nights: Int? = null,
   val place: String = "",
   val notes: String = "",
   val details: StopDetails = StopDetails(),

@@ -46,7 +46,7 @@ fun StopValues.Companion.of(
       if (stop == null) waiting?.time ?: time
       else stop.start.clock(stop.timeZone).takeUnless { stop.anytime },
     endTime = if (stop == null) waiting?.endTime else stop.end?.clock(stop.endTimeZone),
-    nights = maxOf(1, stop?.endDay?.let(stop.day::daysUntil) ?: 1),
+    nights = stop?.let { maxOf(1, it.endDay?.let(it.day::daysUntil) ?: 1) },
     place = (stop?.place ?: waiting?.place).orEmpty(),
     notes = (stop?.notes ?: if (waiting == null) idea?.notes else waiting.notes).orEmpty(),
     details = details,
@@ -93,7 +93,7 @@ fun StopValues.input(title: String, plan: TripPlan, before: Stop? = null): Check
   val flight = flown?.takeIf { kind == StopKind.Flight && it.number == details.number }?.flight
   val over =
     flight?.let { it.from.day.daysUntil(it.to.day) }
-      ?: if (stay) nights else known.takeIf { it > 1 || it < 0 }
+      ?: if (stay) nights ?: day?.let(plan::usualNights) else known.takeIf { it > 1 || it < 0 }
   return Checked.Ready(
     StopInput(
       title = title,

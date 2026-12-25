@@ -2,6 +2,7 @@ package one.tupa.trip
 
 import java.time.LocalDate
 import java.time.ZoneId
+import one.tupa.time.daysUntil
 import one.tupa.time.zoneOf
 import one.tupa.world.City
 import one.tupa.world.WorldPhoto
@@ -138,9 +139,16 @@ data class TripDraft(
   fun guessing(place: TripDestination?) =
     if (asksTitle) copy(places = listOfNotNull(place), guessed = place) else this
 
-  /** The first tap says when it begins, the second when it ends. */
+  /**
+   * The first tap says when it begins, the second when it ends. Another first day keeps the length,
+   * as a calendar does with an event.
+   */
   fun choosing(day: LocalDate, ending: Boolean): TripDraft =
-    if (ending && start != null && day >= start) copy(end = day) else copy(start = day, end = day)
+    when {
+      ending && start != null && day >= start -> copy(end = day)
+      !ending && start != null && end != null -> copy(start = day, end = day.plusDays(start.daysUntil(end).toLong()))
+      else -> copy(start = day, end = day)
+    }
 
   fun input(): Checked<TripInput> {
     val first = first ?: return Checked.Mistake("error.destination")
@@ -172,16 +180,8 @@ data class TripDraft(
   }
 
   /** What new dates do to the plans, said before anyone saves them. */
-  val datesHint: String?
-    get() {
-      val before = plan?.trip?.details ?: return null
-      val from = before.startDay ?: return null
-      val to = start ?: return null
-      val last = end ?: to
-      if (plan.stops.isEmpty() || (to == from && last == (before.endDay ?: from))) return null
-      val moved = before.daysMoved(TripDetails(startDay = to, endDay = last))
-      return if (moved == 0) "form.stayed" else "form.moved"
-    }
+  val datesNote: DatesNote?
+    get() = start?.let { plan?.datesNote(TripDetails(startDay = it, endDay = end ?: it)) }
 
   /** Everyone added here, with the name still in the field. */
   val people

@@ -230,6 +230,8 @@
     "addPersonExample": "Type a name and press Enter",
     "moved": "Your plans move along with the start date",
     "stayed": "Your plans stay on their days",
+    "rebook": "Booked for the old days, so change these bookings too: {titles}",
+    "leftOut": "Then outside the trip: {titles}",
     "newDates": "Dates changed",
     "remove": "Remove {name}",
     "photo": "Background",

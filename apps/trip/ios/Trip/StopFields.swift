@@ -64,7 +64,10 @@ struct StopFields: View {
           }
           .modifier(Took(on: form.isRead(\.day)))
           if let day, kind == .stay {
-            Picker(t("form.leave"), selection: $form[\.nights]) {
+            Picker(
+              t("form.leave"),
+              selection: Binding(get: { nights(day) }, set: { form[\.nights] = $0 })
+            ) {
               ForEach(nightChoices(day), id: \.self) { Text(label(day.adding($0))).tag($0) }
             }
             .modifier(Took(on: form.isRead(\.nights)))
@@ -234,9 +237,10 @@ struct StopFields: View {
   }
 
   private func label(_ day: Day) -> String { formats.day(day) + "   " + formats.weekday(day) }
+  private func nights(_ day: Day) -> Int { form[\.nights] ?? plan.usualNights(from: day) }
   private func nightChoices(_ day: Day) -> [Int] {
     let left = plan.days.last.map { day.days(until: $0.day) } ?? 0
-    return Array(Set([form[\.nights]] + (left > 0 ? Array(1...left) : []))).sorted()
+    return Array(Set([nights(day)] + (left > 0 ? Array(1...left) : []))).sorted()
   }
 }
 
@@ -335,7 +339,7 @@ extension StopValues {
     endTime =
       stop.map { stop in stop.end.flatMap { Self.clock($0.clock(in: stop.endTimeZone)) } }
       ?? waiting?.endTime.flatMap(Self.clock)
-    nights = max(1, stop.flatMap { stop in stop.endDay.map { stop.day.days(until: $0) } } ?? 1)
+    nights = stop.map { stop in max(1, stop.endDay.map { stop.day.days(until: $0) } ?? 1) }
     place = stop?.place ?? waiting?.place ?? ""
     notes = stop?.notes ?? (waiting == nil ? idea?.notes : waiting?.notes) ?? ""
     details = stop?.details ?? waiting?.details ?? StopDetails()
@@ -372,7 +376,7 @@ extension StopValues {
     let flown = kind == .flight ? self.flown : nil
     let over =
       flown.map { $0.from.day.days(until: $0.to.day) }
-      ?? (stay ? nights : known > 1 || known < 0 ? known : nil)
+      ?? (stay ? nights ?? day.map(plan.usualNights(from:)) : known > 1 || known < 0 ? known : nil)
     var input = StopInput(
       title: title, kind: kind, day: day,
       time: time?.clock(in: .gmt) ?? (stay && day != nil ? "15:00" : nil),

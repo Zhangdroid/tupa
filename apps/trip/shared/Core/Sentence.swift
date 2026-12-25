@@ -49,11 +49,13 @@ public struct SentenceContext: Sendable {
   let currency: String
   let people: [Person]
   let monthFirst: Bool
+  /// Someone said already that this is an expense, so a number needs no currency to be its price.
+  let spends: Bool
   /// The person who uses the app comes first in `people`. The days are those of the trip, when it
   /// has any. `monthFirst` says whether 4/5 is the fifth of April.
   public init(
     today: Day, startDay: Day? = nil, endDay: Day? = nil, currency: String, people: [Person],
-    monthFirst: Bool
+    monthFirst: Bool, spends: Bool = false
   ) {
     self.today = today
     self.startDay = startDay
@@ -61,6 +63,7 @@ public struct SentenceContext: Sendable {
     self.currency = currency
     self.people = people
     self.monthFirst = monthFirst
+    self.spends = spends
   }
 }
 
@@ -795,6 +798,11 @@ private func readPrice(_ reader: Reader, _ context: SentenceContext, _ paid: Boo
     ?? (paid
       ? reader.take("(?<![\\d:])\(amount)(?![\\d:])") { read($0[1]!, $0[2], context.currency) }
       : nil)
+    // 4.50 coffee, taxi 32. "Dinner for 3" and "3/5" are something else.
+    ?? (context.spends
+      ? reader.take(
+        "(?<![\\d:/.,-])(?:(\\d+[.,]\\d{2})(?![\\d:/.,-])|(?<!(?:for|für|pour|para) )\(amount)\\s*$)"
+      ) { read($0[1] ?? $0[2]!, $0[3], context.currency) } : nil)
 }
 
 /// "Code 88123" and "ref KX-88" name a booking. The code for a door is something else.

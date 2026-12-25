@@ -226,6 +226,34 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(try save("2027-04-03", "2027-04-08") == nil)
   }
 
+  @Test func saysWhatNewDatesDoToThePlans() throws {
+    func note(_ from: String, _ to: String) -> DatesNote? { plan.datesNote(Self.details(from, to)) }
+    #expect(note("2027-04-06", "2027-04-08") == nil)
+    try store.saveStop(lunch(), in: plan.trip)
+    for (index, title) in ["A", "B", "C", "D"].enumerated() {
+      var train = StopInput(title: title, kind: .train, day: "2027-04-07", time: "08:0\(index)")
+      train.details = StopDetails()
+      train.details?.status = .booked
+      try store.saveStop(train, in: plan.trip)
+    }
+    #expect(note("2027-04-05", "2027-04-07") == nil)
+    let moved = try #require(note("2027-04-07", "2027-04-09"))
+    #expect(moved.moves && moved.rebook == "A, B, C +1" && moved.leftOut == nil)
+    let shorter = try #require(note("2027-04-05", "2027-04-06"))
+    #expect(!shorter.moves && shorter.rebook == nil && shorter.leftOut == "A, B, C +1")
+  }
+
+  @Test func knowsHowLongSomeoneStays() throws {
+    #expect(plan.usualNights(from: "2027-04-05") == 2)
+    #expect(plan.usualNights(from: "2027-04-07") == 1)
+    let inn = StopInput(
+      title: "Inn", kind: .stay, day: "2027-04-06", time: "15:00", endTime: "11:00",
+      endDay: "2027-04-07")
+    try store.saveStop(inn, in: plan.trip)
+    #expect(plan.usualNights(from: "2027-04-05") == 1)
+    #expect(plan.usualNights(from: "2027-04-06") == 1)
+  }
+
   /// Without a day, a booking waits with everything it knows.
   @Test func keepsABookingWhileItsDayIsOpen() throws {
     try store.saveStop(

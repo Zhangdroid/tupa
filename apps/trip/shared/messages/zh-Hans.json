@@ -230,6 +230,8 @@
     "addPersonExample": "名字，按回车添加",
     "moved": "原有安排会跟着出发日期一起挪动",
     "stayed": "原有安排留在原来的日期",
+    "rebook": "这些订的还是原来的日期，记得去改签或改订：{titles}",
+    "leftOut": "这样会落在行程之外：{titles}",
     "newDates": "日期已修改",
     "remove": "移除 {name}",
     "photo": "背景",

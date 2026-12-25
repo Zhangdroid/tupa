@@ -77,6 +77,7 @@ export function AddSheet({
     monthFirst:
       new Intl.DateTimeFormat(region).formatToParts(0).find(({ type }) => type !== 'literal')
         ?.type === 'month',
+    spends: chosen === 'expense',
   };
   /** What stood there before letters that are still becoming a Chinese or Japanese word. */
   const [composing, setComposing] = useState<string>();
@@ -215,6 +216,8 @@ export function AddSheet({
   }, [kind, listening]);
   const choose = (next: AddKind) => {
     if (next === 'task' && text === whole.current.name) setText(whole.current.text);
+    // "Coffee 4.50" has a price once it is an expense.
+    if (next === 'expense' && /\d/.test(text)) setSettled('');
     what.clear();
     setChosen(next);
   };

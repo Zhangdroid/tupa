@@ -688,8 +688,13 @@ struct TripForm: View {
         .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
       }
       if let datesNote {
-        Text(t(datesNote)).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
-          .transition(.opacity)
+        VStack(alignment: .leading, spacing: 4) {
+          Text(t(datesNote.moves ? "form.moved" : "form.stayed"))
+          if let titles = datesNote.rebook { Text(t("form.rebook", ["titles": titles])) }
+          if let titles = datesNote.leftOut { Text(t("form.leftOut", ["titles": titles])) }
+        }
+        .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+        .transition(.opacity)
       }
     }
   }
@@ -802,14 +807,11 @@ struct TripForm: View {
   }
 
   /// What new dates do to the plans, said before anyone saves them.
-  private var datesNote: String? {
-    guard let plan, let from = plan.details.startDay, let start,
-      plan.days.contains(where: { !$0.stops.isEmpty })
-    else { return nil }
+  private var datesNote: DatesNote? {
+    guard let plan, let start else { return nil }
     var next = TripDetails()
     (next.startDay, next.endDay) = (Day(utc: start), Day(utc: end ?? start))
-    if next.startDay == from, next.endDay == plan.details.endDay ?? from { return nil }
-    return plan.details.daysMoved(to: next) == 0 ? "form.stayed" : "form.moved"
+    return plan.datesNote(next)
   }
 
   private func save() throws -> String? {

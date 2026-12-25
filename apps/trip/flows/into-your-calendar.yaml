@@ -5,9 +5,11 @@ name: Take the plans into your own calendar
     clearState: true
     label: Open Trip with the examples
 - runFlow: parts/samples.yaml
+- scrollUntilVisible:
+    element: .*Santorini and Naxos.*
 - tapOn:
-    text: .*Seven days in Kyoto.*
-    label: Open the trip that is under way
+    text: .*Santorini and Naxos.*
+    label: Open a trip that comes later
 - scrollUntilVisible:
     element: Add to your calendar
     label: Go to the end of the days

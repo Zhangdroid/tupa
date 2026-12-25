@@ -7,13 +7,23 @@ import {
   addTask,
   createTrip,
   savePurchase,
+  datesNote,
   removeTrip,
   saveStop,
   settle,
   stopInput,
   updateTrip,
 } from './actions';
-import { expenseOf, faceOf, openingDay, plannedOf, readTrip, readTrips, type Stop } from './model';
+import {
+  expenseOf,
+  faceOf,
+  openingDay,
+  plannedOf,
+  readTrip,
+  readTrips,
+  type Stop,
+  usualNights,
+} from './model';
 import { find } from './find';
 import { cameFrom, freeEvening, ideasFor, onFoot, pauses } from './pauses';
 import { guessPlace, isZone } from './places';
@@ -445,6 +455,39 @@ describe('plans', () => {
     expect(read().details).toMatchObject({ startDay: '2027-04-03', endDay: '2027-04-08' });
     // Without a change of the dates there is nothing to take back.
     expect(await updateTrip(store, read(), { ...input, details: {} })).toBeUndefined();
+  });
+
+  it('says what new dates do to the plans', async () => {
+    const { store, read } = await kyoto();
+    const note = (startDay: string, endDay: string) => datesNote(read(), { startDay, endDay });
+    expect(note('2027-04-06', '2027-04-08')).toBeUndefined();
+    await saveStop(store, read(), lunch);
+    for (const [index, title] of ['A', 'B', 'C', 'D'].entries())
+      await saveStop(store, read(), {
+        title,
+        kind: 'train',
+        day: '2027-04-07',
+        time: `08:0${index}`,
+        details: { status: 'booked' },
+      });
+    expect(note('2027-04-05', '2027-04-07')).toBeUndefined();
+    expect(note('2027-04-07', '2027-04-09')).toEqual({
+      moves: true,
+      rebook: 'A, B, C +1',
+      leftOut: '',
+    });
+    expect(note('2027-04-05', '2027-04-06')).toMatchObject({ moves: false, leftOut: 'A, B, C +1' });
+    expect(note('2027-04-06', '2027-04-07')).toMatchObject({ moves: false, rebook: '' });
+  });
+
+  it('knows how long someone stays who does not say it', async () => {
+    const { store, read } = await kyoto();
+    expect(usualNights(read(), '2027-04-05')).toBe(2);
+    expect(usualNights(read(), '2027-04-07')).toBe(1);
+    const inn = { title: 'Inn', kind: 'stay', day: '2027-04-06', time: '15:00' } as const;
+    await saveStop(store, read(), { ...inn, endDay: '2027-04-07', endTime: '11:00' });
+    expect(usualNights(read(), '2027-04-05')).toBe(1);
+    expect(usualNights(read(), '2027-04-06')).toBe(1);
   });
 
   it('finds the expense that a plan already has', async () => {
