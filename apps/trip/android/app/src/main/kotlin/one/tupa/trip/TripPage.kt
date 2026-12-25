@@ -428,7 +428,8 @@ private fun Bar(
     Column(Modifier.padding(start = 24.dp, end = 24.dp)) {
       Spacer(Modifier.height(68.dp))
       Text(
-        facts.joinToString(" · "),
+        // A line ends after a dot, never in the middle of a date. Something very long may break anywhere.
+        facts.joinToString("\u00a0· ") { if (it.length > 32) it else it.replace(' ', '\u00a0') },
         Modifier.arrives(3).graphicsLayer {
           alpha = 1 - (scrolled() / 44.dp.toPx()).coerceIn(0f, 1f)
           translationY = scrolled() * -0.4f

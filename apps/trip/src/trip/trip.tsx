@@ -9,6 +9,7 @@ import { useRecords, useSnapshot } from '@tupa/app-web/records';
 import { sceneOf, SceneSlot } from '@tupa/app-web/scene';
 import {
   Activity,
+  Fragment,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -269,8 +270,12 @@ export function Trip() {
                           trip.owner && t('trip.by', { name: trip.owner }),
                         ]
                           .filter(Boolean)
-                          // No line begins with a dot.
-                          .join('\u00a0· ')
+                          // A line ends after a dot, never in the middle of a date.
+                          .map((fact, index, { length }) => (
+                            <Fragment key={index}>
+                              <span>{index < length - 1 ? `${fact}\u00a0·` : fact}</span>{' '}
+                            </Fragment>
+                          ))
                       : trip.title}
                   </p>
                   <h1 className="t-title" tabIndex={-1}>

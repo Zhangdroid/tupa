@@ -730,6 +730,9 @@ details[open] > :nth-child(n + 2) {
   hyphenate-limit-chars: 14 5 5;
   overflow-wrap: anywhere;
 }
+.trip-facts > span {
+  display: inline-block;
+}
 .trip-facts {
   text-wrap: balance;
   font-size: 15px;
