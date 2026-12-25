@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,6 +42,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -457,6 +460,16 @@ private fun Destinations(draft: TripDraft, onChange: (TripDraft) -> Unit) {
       if (placesIn(draft.query).size != 1) emptyList()
       else withContext(Dispatchers.Default) { Cities.all.search(draft.query, formats.days.locale, 5) }
   }
+  // On a small phone they would stand behind the keyboard, where nobody knows of them.
+  val answers = remember { BringIntoViewRequester() }
+  LaunchedEffect(found) {
+    if (found.isEmpty()) return@LaunchedEffect
+    // They have a place only once they are drawn, and all of their room only when the card has grown.
+    withFrameNanos {}
+    answers.bringIntoView()
+    delay(400)
+    answers.bringIntoView()
+  }
   FormGroup(title = t("form.destination")) {
     for (place in draft.places) {
       Row(
@@ -477,36 +490,38 @@ private fun Destinations(draft: TripDraft, onChange: (TripDraft) -> Unit) {
         }
       }
     }
-    TextRow(
-      t("form.destination"),
-      draft.query,
-      { onChange(draft.copy(query = it)) },
-      example = t(if (draft.places.isEmpty()) "form.destinationExample" else "common.add"),
-      options = names,
-      actions =
-        KeyboardActions(
-          onDone = {
-            onChange(draft.settlePlace())
-            focus.clearFocus()
+    Column(Modifier.bringIntoViewRequester(answers)) {
+      TextRow(
+        t("form.destination"),
+        draft.query,
+        { onChange(draft.copy(query = it)) },
+        example = t(if (draft.places.isEmpty()) "form.destinationExample" else "common.add"),
+        options = names,
+        actions =
+          KeyboardActions(
+            onDone = {
+              onChange(draft.settlePlace())
+              focus.clearFocus()
+            }
+          ),
+      )
+      for (city in found) {
+        Row(
+          Modifier.fillMaxWidth()
+            .clickable(role = Role.Button) {
+              onChange(draft.adding(city.destination))
+              focus.clearFocus()
+            }
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 20.dp, vertical = 6.dp),
+          Arrangement.spacedBy(12.dp),
+          Alignment.CenterVertically,
+        ) {
+          Icon(TupaIcon.Pin, size = 22.dp)
+          Column {
+            Text(city.name, style = tupaText(16, 600))
+            city.detail?.let { Text(it, style = tupaText(14, color = Tupa.colors.muted)) }
           }
-        ),
-    )
-    for (city in found) {
-      Row(
-        Modifier.fillMaxWidth()
-          .clickable(role = Role.Button) {
-            onChange(draft.adding(city.destination))
-            focus.clearFocus()
-          }
-          .heightIn(min = 52.dp)
-          .padding(horizontal = 20.dp, vertical = 6.dp),
-        Arrangement.spacedBy(12.dp),
-        Alignment.CenterVertically,
-      ) {
-        Icon(TupaIcon.Pin, size = 22.dp)
-        Column {
-          Text(city.name, style = tupaText(16, 600))
-          city.detail?.let { Text(it, style = tupaText(14, color = Tupa.colors.muted)) }
         }
       }
     }
