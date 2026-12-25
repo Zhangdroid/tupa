@@ -20,6 +20,8 @@ const en = {
   done: 'Done',
   tools: 'More ways to use Tupa',
   assistant: shared.connect.title,
+  assistants: shared.house.assistants,
+  changeAssistants: 'Change',
   assistantHint: shared.connect.hint,
   showAddress: 'Show address',
   assistantGuide: shared.connect.guide,

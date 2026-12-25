@@ -114,6 +114,7 @@
 - **Someone wants to** add a second phone or assistant, and looks where the first one stands.
 - **Ways:** (A) Only on the home page. One place, but the list in the settings shows devices and has no way to add one. (B) Also below each list, with the same sheet.
 - **Chosen:** B. The steps for an assistant are numbered, and only for the one that the person has, after the address and its Copy.
+- **Once one is connected**, the home page names it and leads to what it may do, open in the settings. Offering the first steps again looked as if it had not worked. The next one is added there.
 - **Ten times more:** other assistants join ChatGPT and Claude in the choice.
 
 ### Remove someone from the server

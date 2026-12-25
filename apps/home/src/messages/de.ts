@@ -20,6 +20,8 @@ const messages: Messages = {
   done: 'Fertig',
   tools: 'Tupa anders nutzen',
   assistant: shared.connect.title,
+  assistants: shared.house.assistants,
+  changeAssistants: 'Ändern',
   assistantHint: shared.connect.hint,
   showAddress: 'Adresse zeigen',
   assistantGuide: shared.connect.guide,

@@ -49,12 +49,12 @@ tags:
     label: The assistant is in
 - launchApp:
     label: Go back to Tupa
+- assertVisible:
+    text: Example Assistant
+    label: The home page knows it now, and does not offer the first steps again
 - tapOn:
-    text: .*Settings.*
-    label: Open the settings
-- tapOn:
-    text: Connected assistants.*
-    label: See who is connected
+    text: Change
+    label: Go to what it may do
 - assertVisible:
     text: .*Can only read.*
     label: It can read, not edit
