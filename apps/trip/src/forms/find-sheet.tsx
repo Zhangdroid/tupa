@@ -4,7 +4,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useDeferredValue, useState } from 'react';
 import { useFormats } from '../app/format';
 import { KindIcon } from '../app/kinds';
-import { find, type Hit } from '../core/find';
+import { find, type Hit, meantWords } from '../core/find';
 import { kindOf, type TripView } from '../core/model';
 import type { FormRequest } from './sheets';
 
@@ -25,7 +25,9 @@ export function FindSheet({
   const navigate = useNavigate();
   const [text, setText] = useState('');
   const words = useDeferredValue(text.trim());
-  const hits = find(trip, words);
+  const direct = find(trip, words);
+  const meant = words && !direct.length ? meantWords(trip, words) : undefined;
+  const hits = meant ? find(trip, meant) : direct;
 
   const line = (hit: Hit) => {
     switch (hit.kind) {
@@ -86,6 +88,9 @@ export function FindSheet({
         autoFocus
       />
       <div className="found" role="status">
+        {meant && hits.length > 0 && (
+          <p className="a-form-note">{t('find.meant', { words, meant })}</p>
+        )}
         {hits.map((hit) => {
           const { id, icon, title, about, onOpen } = line(hit);
           return (

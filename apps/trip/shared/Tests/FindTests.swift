@@ -54,6 +54,17 @@ import TupaRecords
     #expect(found(" ").isEmpty)
   }
 
+  @Test func knowsWhatAMisspelledWordWasMeantToBe() throws {
+    try store.saveStop(
+      StopInput(title: "Dinner in Pontocho", kind: .meal, day: "2027-04-06", time: "19:00"),
+      in: plan.trip)
+    #expect(found("pontohco").isEmpty)
+    #expect(plan.meantWords("pontohco") == "pontocho")
+    #expect(plan.meantWords("Dinenr ponto") == "dinner ponto")
+    #expect(plan.meantWords("pontocho") == nil && plan.meantWords("pontohco elephant") == nil)
+    #expect(plan.meantWords("先斗厅先斗厅") == nil)
+  }
+
   @Test func keepsItsTicketsWhenAPlanBecomesAnIdeaAndUndoReturnsThem() throws {
     try store.saveStop(
       StopInput(title: "Lunch", kind: .meal, day: "2027-04-06", time: "12:30"), in: plan.trip)

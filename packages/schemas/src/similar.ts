@@ -45,3 +45,20 @@ export function meantIn(texts: readonly string[], typed: string): string | undef
       if (isSlip(typed, word)) counts.set(word, (counts.get(word) ?? 0) + 1);
   return [...counts].sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1))[0]?.[0];
 }
+
+/**
+ * What the words were meant to be, where these texts are everything there is. A word that is in one
+ * of them stays. Nothing when no word changes, or when one of them is nowhere and like nothing.
+ */
+export function rightWords(texts: readonly string[], words: readonly string[]) {
+  const right = words.map((word) =>
+    texts.some((text) => text.includes(word))
+      ? word
+      : maySlip(word)
+        ? meantIn(texts, word)
+        : undefined,
+  );
+  if (right.some((word) => word === undefined)) return undefined;
+  const said = right.join(' ');
+  return said === words.join(' ') ? undefined : said;
+}

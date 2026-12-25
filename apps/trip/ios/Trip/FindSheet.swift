@@ -15,10 +15,17 @@ struct FindSheet: View {
   @FocusState private var typing: Bool
 
   var body: some View {
-    let hits = plan.find(text)
+    let direct = plan.find(text)
+    let meant = direct.isEmpty ? plan.meantWords(text) : nil
+    let hits = meant.map(plan.find) ?? direct
     GlassSheet(t("find.title"), close: t("common.close")) {
       ScrollView {
         LazyVStack(alignment: .leading, spacing: 0) {
+          if let meant, !hits.isEmpty {
+            let words = text.trimmingCharacters(in: .whitespaces)
+            Text(t("find.meant", ["words": words, "meant": meant]))
+              .foregroundStyle(.muted).padding(.vertical, 8)
+          }
           ForEach(hits) { row($0) }
           if hits.isEmpty, !text.allSatisfy(\.isWhitespace) {
             Text(t("find.none")).foregroundStyle(.muted).padding(.vertical, 12)

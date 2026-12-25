@@ -430,7 +430,8 @@
     "title": "Chercher dans ce voyage",
     "label": "Nom, lieu, réservation",
     "clear": "Effacer",
-    "none": "Rien dans ce voyage ne contient ces mots."
+    "none": "Rien dans ce voyage ne contient ces mots.",
+    "meant": "Rien avec « {words} ». Voici « {meant} »."
   },
   "add": {
     "fromIdeas": "Parmi vos idées",

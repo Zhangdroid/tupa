@@ -430,8 +430,18 @@ async function pairLink({ origin, person }) {
   const { accessToken } = await post('login', undefined, person);
   return `${origin}/pair#${(await post('device/pair', accessToken, {})).code}`;
 }
-/** A busy computer can make a glide look like a jump, so these are played again, alone. */
+/**
+ * A busy computer can make a glide look like a jump, and a day that ends in the middle turns tonight
+ * into yesterday. These are played again, alone.
+ */
 const doubts = [];
+/** Which day it is here and in Kyoto, where the trip under way is, `since` this moment. */
+const days = (since) => {
+  const now = clock ? clock + Date.now() - since : Date.now();
+  return [undefined, 'Asia/Tokyo']
+    .map((timeZone) => new Date(now).toLocaleDateString('en', { timeZone }))
+    .join();
+};
 async function play(flow, alone = false) {
   const { app, id, name, steps, folder: from, tags } = flow;
   const needsServer = tags.includes('server');
@@ -440,6 +450,8 @@ async function play(flow, alone = false) {
     : demo;
   const { origin } = server;
   const problems = [];
+  const began = Date.now();
+  const today = days(began);
   const folder = folderOf(id);
   const frames = [];
   if (folder) mkdirSync(join(folder, 'frames'), { recursive: true });
@@ -588,7 +600,8 @@ async function play(flow, alone = false) {
   }
   await stage.end();
   if (needsServer) server.close();
-  if (jumped && jumped === problems.length && !alone) {
+  const isNextDay = problems.length > 0 && days(began) !== today;
+  if (((jumped && jumped === problems.length) || isNextDay) && !alone) {
     doubts.push(flow);
     return;
   }
