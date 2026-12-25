@@ -35,6 +35,9 @@ name: Name every city of a trip in one line
 - tapOn:
     text: Remove Madrid
     label: Leave one out again
+- assertNotVisible:
+    text: Remove Madrid
+    label: It is gone, the other two stay
 - tapOn:
     text: Create trip|Save
     label: Create the trip

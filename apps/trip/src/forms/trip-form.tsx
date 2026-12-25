@@ -271,6 +271,7 @@ export function TripForm({
         onQueryChange={setQuery}
         items={found.items.map(suggestion)}
         busy={found.busy}
+        stale={found.stale}
         removeLabel={(name) => t('form.removePlace', { name })}
         error={noPlace && !first ? t('error.destination') : null}
       />

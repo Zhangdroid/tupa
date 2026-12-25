@@ -200,6 +200,8 @@ export const SuggestField = ({
 };
 
 export interface SuggestListFieldProps extends SuggestParts {
+  /** The items still answer what was typed before, so Enter waits for the right ones. */
+  stale?: boolean;
   /** In order. The first one can have a meaning, such as naming the trip. */
   values: readonly Suggestion[];
   onValuesChange: (values: Suggestion[]) => void;
@@ -218,6 +220,7 @@ export const SuggestListField = ({
   error,
   items,
   busy = false,
+  stale = false,
   note,
   icon,
   maxLength,
@@ -258,7 +261,7 @@ export const SuggestListField = ({
   // Enter before the results are there takes the first one as soon as it arrives.
   const [isWaiting, setWaiting] = useState(false);
   useEffect(() => {
-    if (!isWaiting || busy) return;
+    if (!isWaiting || busy || stale) return;
     setWaiting(false);
     suggest.setWanted(false);
     if (items[0]) add(items[0]);
@@ -467,6 +470,10 @@ export const SuggestListField = ({
               addText();
             }}
             onKeyDown={(event) => {
+              if (stale && event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                return setWaiting(true);
+              }
               if (suggest.onKey(event)) return;
               if (['Enter', ',', '，', '、'].includes(event.key) && query.trim()) {
                 event.preventDefault();
