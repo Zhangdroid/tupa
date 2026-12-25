@@ -116,6 +116,16 @@ public struct Words: Sendable {
     }
     return instant(item.occurred).map { date($0) } ?? ""
   }
+  /// When a trip is, which its line in a list would not say, because it stands where it last changed.
+  public func days(of record: Record) -> String? {
+    let trip = record.payload["tripV1"]
+    guard let first = trip?["startDay"]?.string, let start = instant(first + "T00:00:00Z") else {
+      return nil
+    }
+    let last = trip?["endDay"]?.string ?? first
+    guard last != first, let end = instant(last + "T00:00:00Z") else { return date(start, zone: .gmt) }
+    return date(start, zone: .gmt) + " – " + date(end, zone: .gmt)
+  }
   public func ago(_ date: Date) -> String {
     if -date.timeIntervalSinceNow < 60 { return t("common.justNow") }
     var style = Date.RelativeFormatStyle(presentation: .named, unitsStyle: .wide)

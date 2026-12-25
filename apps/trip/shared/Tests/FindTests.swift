@@ -45,6 +45,9 @@ import TupaRecords
     #expect(found("cafe") == ["plan"])
     #expect(found("kx-22") == ["plan: KX-2201"])
     #expect(found("Garden") == ["plan: Ask for the garden", "idea", "task"])
+    // The word for a kind finds all of that kind, and 确认号 whatever has a number.
+    #expect(found("餐厅") == ["plan"] && found("Restaurants") == ["plan"])
+    #expect(found("确认号") == ["plan: KX-2201"] && found("hotel").isEmpty)
     // Every word counts, in any order.
     #expect(found("shoes cafe") == ["plan: No shoes"])
     #expect(found("cafe tokyo").isEmpty)

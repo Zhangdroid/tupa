@@ -46,8 +46,16 @@ extension TripPlan {
   /// the list. Every word must be somewhere in it, also in its notes or in its booking number. The
   /// same as `src/core/find.ts`.
   public func find(_ text: String) -> [Hit] {
-    let words = plain(text).split(whereSeparator: \.isWhitespace).map(String.init)
-    guard !words.isEmpty else { return [] }
+    let parts = plain(text).split(whereSeparator: \.isWhitespace).map(String.init)
+    guard !parts.isEmpty else { return [] }
+    // 酒店 finds every place to stay, whatever its name is, and 确认号 whatever has a number.
+    let said = parts.joined(separator: " ")
+    let kind = words.looked.first { $0.value.contains { plain($0) == said } }?.key
+    let numbered = words.code.contains { plain($0) == said }
+    func suits(_ own: StopKind, _ code: String?) -> (found: Bool, why: String?) {
+      if numbered, let code { return (true, code) }
+      return (kind == own.rawValue, nil)
+    }
     var hits: [Hit] = []
     for stop in days.flatMap(\.stops) {
       let more = stop.details
@@ -56,18 +64,20 @@ extension TripPlan {
         more.seat, more.room, stop.notes,
       ]
       let tickets = papers(of: stop.id).map(\.title)
-      let (found, why) = look(for: words, stop.title, others + tickets)
+      var (found, why) = look(for: parts, stop.title, others + tickets)
+      if !found { (found, why) = suits(stop.kind, more.confirmation) }
       if found { hits.append(Hit(thing: .plan(stop), why: why)) }
     }
     for idea in ideas {
       let others: [String?] = [idea.notes, idea.address, idea.planned?.details.confirmation]
-      let (found, why) = look(for: words, idea.name, others)
+      var (found, why) = look(for: parts, idea.name, others)
+      if !found { (found, why) = suits(idea.kind, idea.planned?.details.confirmation) }
       if found { hits.append(Hit(thing: .idea(idea), why: why)) }
     }
-    for expense in expenses where look(for: words, expense.purchase.title ?? "").found {
+    for expense in expenses where look(for: parts, expense.purchase.title ?? "").found {
       hits.append(Hit(thing: .expense(expense), why: nil))
     }
-    for task in tasks where look(for: words, task.title).found {
+    for task in tasks where look(for: parts, task.title).found {
       hits.append(Hit(thing: .task(task), why: nil))
     }
     return hits

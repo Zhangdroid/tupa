@@ -1,5 +1,13 @@
 import { papersOf } from './papers';
-import type { IdeaRecord, PurchaseRecord, Stop, TaskRecord, TripView } from './model';
+import words from '../../shared/words.json';
+import {
+  type IdeaRecord,
+  kindOf,
+  type PurchaseRecord,
+  type Stop,
+  type TaskRecord,
+  type TripView,
+} from './model';
 
 /** Something in a trip that has all the words. `why` is the line that has them, where the title has not. */
 export type Hit = { why?: string } & (
@@ -12,21 +20,32 @@ export type Hit = { why?: string } & (
 /** "cafe" finds "Café", and small letters find large ones. */
 const plain = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 
+/** 酒店 finds every place to stay, whatever its name is, and 确认号 whatever has a number. */
+function asked(text: string) {
+  const said = plain(text).trim();
+  const has = (names: string[]) => names.some((name) => plain(name) === said);
+  const kind = Object.entries(words.looked).find(([, names]) => has(names))?.[0];
+  return { kind, code: has(words.code) };
+}
+
 /**
  * Looks through everything in a trip: plans in the order of their days, then ideas, expenses and
  * the list. Every word must be somewhere in it, also in its notes or in its booking number.
  */
 export function find(trip: TripView, text: string): Hit[] {
-  const words = plain(text).split(/\s+/).filter(Boolean);
-  if (!words.length) return [];
+  const parts = plain(text).split(/\s+/).filter(Boolean);
+  if (!parts.length) return [];
   const look = (title: string, ...others: (string | undefined)[]) => {
     const lines = others.flatMap((other) => other?.split('\n') ?? []).filter((line) => line.trim());
     const all = plain([title, ...lines].join('\n'));
-    if (!words.every((word) => all.includes(word))) return undefined;
-    const missing = words.find((word) => !plain(title).includes(word));
+    if (!parts.every((word) => all.includes(word))) return undefined;
+    const missing = parts.find((word) => !plain(title).includes(word));
     const why = missing && lines.find((line) => plain(line).includes(missing));
     return why ? { why: why.trim() } : {};
   };
+  const about = asked(text);
+  const suits = (kind: string, code: string | undefined) =>
+    about.code && code ? { why: code } : about.kind === kind ? {} : undefined;
   const hits: Hit[] = [];
   for (const { stops } of trip.days)
     for (const stop of stops) {
@@ -34,12 +53,15 @@ export function find(trip: TripView, text: string): Hit[] {
       const { place, address, confirmation, number, carrier, provider, seat, room, notes } = plan;
       const booking = [confirmation, number, carrier, provider, seat, room];
       const papers = papersOf(trip, stop.record.id).map(({ payload }) => payload.title);
-      const hit = look(title, place, address, ...booking, ...papers, notes);
+      const hit =
+        look(title, place, address, ...booking, ...papers, notes) ??
+        suits(kindOf(plan.kind), confirmation);
       if (hit) hits.push({ kind: 'plan', stop, ...hit });
     }
   for (const idea of trip.ideas) {
-    const { name, notes, address, planV1 } = idea.payload;
-    const hit = look(name, notes, address, planV1?.confirmation);
+    const { name, kind, notes, address, planV1 } = idea.payload;
+    const hit =
+      look(name, notes, address, planV1?.confirmation) ?? suits(kindOf(kind), planV1?.confirmation);
     if (hit) hits.push({ kind: 'idea', idea, ...hit });
   }
   for (const purchase of trip.purchases) {
