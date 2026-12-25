@@ -204,7 +204,7 @@ One font, Tupa Rounded (our smaller version of WenYuan Rounded SC), for all lang
 **Owner.** Text on a card, tile, button or poster is never cut off with “…”. Someone should not have to open a card to read it.
 
 - Write our own words short enough for the narrowest card, in every language. “None yet” fits where “Keep the maybes here” does not. If a hint needs a sentence, it belongs on the page behind the card.
-- Let words that a person wrote wrap to another line, and let the card grow. Leave a line out before you cut it.
+- Let words that a person wrote wrap to another line, and let the card grow. Leave a line out before you cut it. One word or a pasted address can be wider than a phone, so it breaks too (`overflow-wrap: anywhere`, with a hyphen where the language has one).
 - Shorten a number by its form, such as €1.1K, never by cutting it.
 - Three places may cut: a toolbar title whose full text stands on the same page, a long text that opens in full with one tap, and what someone types in a field of one line.
 - Before you show a card, fill it with the longest real text at 390 and 1280 pixels in English and Chinese, and also empty.

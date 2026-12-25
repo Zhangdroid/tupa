@@ -1,0 +1,34 @@
+appId: one.tupa.trip
+name: Open a web address that stands in the notes of a plan
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- runFlow: parts/see-dinner.yaml
+- tapOn:
+    text: .*Dinner in Pontocho.*
+    label: Open the dinner of tonight
+- tapOn:
+    text: Edit
+    label: Change it
+- scrollUntilVisible:
+    element: Notes
+    label: Go to the notes
+- tapOn:
+    text: Notes
+    label: Write something down
+- inputText: 'The menu: https://www.example.com/pontocho/menu-of-the-winter?guests=2.'
+- tapOn:
+    text: Save
+    label: Save it
+- runFlow: parts/see-dinner.yaml
+- tapOn:
+    text: .*Dinner in Pontocho.*
+    label: Look at it
+- assertVisible:
+    text: .*example\.com/….*
+    label: The address is short, and a tap opens it

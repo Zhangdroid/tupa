@@ -714,6 +714,21 @@ details[open] > :nth-child(n + 2) {
   height: clamp(200px, 30svh, 280px);
   margin: 0 calc(-1 * var(--side));
 }
+/* What people typed: one word or a pasted address may be wider than its place. */
+:is(
+  .trip-facts,
+  .trip-bar > b,
+  .poster-words,
+  .idea-words,
+  .line b,
+  .line small,
+  .stop-facts,
+  .focus
+) {
+  hyphens: auto;
+  hyphenate-limit-chars: 14 5 5;
+  overflow-wrap: anywhere;
+}
 .trip-facts {
   text-wrap: balance;
   font-size: 15px;
@@ -2503,7 +2518,7 @@ input.task-words {
 }
 .stop-facts > div {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 14px;
 }
@@ -2512,6 +2527,10 @@ input.task-words {
   justify-items: start;
   margin: 0;
   white-space: pre-line;
+}
+.stop-facts a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .stop-facts button {
   display: flex;

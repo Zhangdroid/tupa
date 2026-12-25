@@ -1,5 +1,6 @@
 import { Button, Icon, Sheet, toast } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
+import { Linked } from '@tupa/app-web/parts';
 import { useRecords } from '@tupa/app-web/records';
 import { type ReactNode, useState } from 'react';
 import { useFormats } from '../app/format';
@@ -188,7 +189,9 @@ export function StopSheet({
         )}
         {details.notes && (
           <Fact icon={<Icon name="notebook" />} label={t('form.notes')}>
-            <span>{details.notes}</span>
+            <span>
+              <Linked>{details.notes}</Linked>
+            </span>
           </Fact>
         )}
       </dl>
