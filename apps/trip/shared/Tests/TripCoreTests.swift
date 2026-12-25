@@ -457,6 +457,8 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(en.money(128_050, "EUR") == "€1,280.50" && en.money(9_840, "JPY") == "¥9,840")
     #expect(en.phase(.upcoming(days: 1)) == "Tomorrow")
     #expect(en.duration(minutes: 90) == "1 h 30 min")
+    // Yen and yuan share a sign, so the one from abroad says where it is from.
+    #expect(en.money(6_000, "CNY") == "CN¥60" && en.money(6_000, "USD") == "$60")
     #expect(en.sum(9_840, "JPY") == "¥9,840")
     #expect(en.sum(30_800_000, "JPY") == "¥30.8M" && en.sum(123_456, "USD") == "$1,234.56")
     #expect(en.sum(12_345_678, "USD") == "$123,457")

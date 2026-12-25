@@ -26,6 +26,7 @@ import one.tupa.account.DeviceVault
 import one.tupa.account.Memory
 import one.tupa.records.tupaJson
 import one.tupa.time.Patterns
+import one.tupa.time.sharesSign
 
 /** Small things an app remembers. */
 class DeviceMemory(context: Context) : Memory {
@@ -112,7 +113,10 @@ object AndroidPatterns : Patterns {
     val style =
       NumberFormatter.withLocale(locale)
         .unit(Currency.getInstance(currency))
-        .unitWidth(NumberFormatter.UnitWidth.NARROW)
+        .unitWidth(
+          if (sharesSign(currency, locale)) NumberFormatter.UnitWidth.SHORT
+          else NumberFormatter.UnitWidth.NARROW
+        )
     return if (short) {
       style
         .notation(Notation.compactShort())

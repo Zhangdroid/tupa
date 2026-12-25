@@ -49,6 +49,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Change the dates and the people of a trip                             | change-a-trip          |
 | Go later with the whole trip, hear what must be booked again          | move-a-trip            |
 | Plan a trip like one that is over                                     | once-more              |
+| See which trip something new went to, and that its day is outside     | not-this-trip          |
 | Add one hotel for all nights of a trip                                | a-bed-for-every-night  |
 | See which nights have no place to stay                                | a-night-without-a-bed  |
 | Write down a price in one line without its currency                   | say-a-price            |

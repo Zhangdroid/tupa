@@ -121,13 +121,25 @@ public struct Formats: Sendable {
     return t("trip.hoursMinutes", ["hours": hours, "minutes": rest])
   }
 
+  /// Dollars, and yen and yuan, share a sign.
+  private static let shared: Set = [
+    "JPY", "CNY", "AUD", "CAD", "HKD", "MXN", "NZD", "SGD", "TWD",
+  ]
+
+  /// JP¥ beside ¥ in Chinese, and CN¥ beside ¥ in English, so that nobody takes yen for yuan. A
+  /// plain $ is the US dollar, except in Traditional Chinese, where it is the one of Taiwan.
+  private func style(_ currency: String) -> Decimal.FormatStyle.Currency {
+    let full =
+      Self.shared.contains(currency) || (currency == "USD" && t.language.hasPrefix("zh-Hant"))
+    return .currency(code: currency).presentation(full ? .standard : .narrow).locale(locale)
+  }
+
   public func money(_ minor: Int, _ currency: String) -> String {
     let digits = fractionDigits(currency)
     let value = Decimal(minor) / pow(10, digits)
     let whole = minor % (pow(10, digits) as NSDecimalNumber).intValue == 0
     return value.formatted(
-      .currency(code: currency).presentation(.narrow).locale(locale)
-        .precision(.fractionLength(whole ? 0 : digits)))
+      style(currency).precision(.fractionLength(whole ? 0 : digits)))
   }
 
   /// For little room: a long amount loses its cents, and one of millions is rounded, such as ¥1.2M.
@@ -135,12 +147,10 @@ public struct Formats: Sendable {
     let exact = money(minor, currency)
     if exact.count <= 9 { return exact }
     let value = Decimal(minor) / pow(10, fractionDigits(currency))
-    let whole = value.formatted(
-      .currency(code: currency).presentation(.narrow).locale(locale).precision(.fractionLength(0)))
+    let whole = value.formatted(style(currency).precision(.fractionLength(0)))
     if whole.count <= 10 { return whole }
     return value.formatted(
-      .currency(code: currency).presentation(.narrow).locale(locale).notation(.compactName)
-        .precision(.significantDigits(1...3)))
+      style(currency).notation(.compactName).precision(.significantDigits(1...3)))
   }
 
   /// Joins names in a row.

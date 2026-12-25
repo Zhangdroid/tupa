@@ -35,7 +35,10 @@ object ComputerPatterns : Patterns {
     val style =
       NumberFormatter.withLocale(locale)
         .unit(Currency.getInstance(currency))
-        .unitWidth(NumberFormatter.UnitWidth.NARROW)
+        .unitWidth(
+          if (sharesSign(currency, locale)) NumberFormatter.UnitWidth.SHORT
+          else NumberFormatter.UnitWidth.NARROW
+        )
     return if (short) {
       style
         .notation(Notation.compactShort())

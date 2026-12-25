@@ -67,6 +67,13 @@ data class SentenceContext(
   data class Named(val id: String, val name: String)
 }
 
+/**
+ * Says in other words what the rest would not understand: 大后天 is in three days, 半夜12点 is 0:00,
+ * AA splits a bill, and a taxi for 1200 has a price.
+ */
+private fun rewrite(text: String) =
+  words.rewrites.fold(text) { line, (said, meant) -> pattern(said).replace(line, meant) }
+
 /** Reads one line. Everything it finds can still be changed in the form. */
 fun readSentence(text: String, context: SentenceContext): Draft? {
   // 明晚 is short for 明天晚上, and 今早 for 今天早上.
@@ -79,12 +86,13 @@ fun readSentence(text: String, context: SentenceContext): Draft? {
     pattern("(?:[周週]|星期|[礼禮]拜)[一二三四五六日天][早晚](?!上|餐|饭|飯)")
       .replace(whole) { it.value + "上" }
       .spaced()
-  // "Remind me to" is no part of what there is to do.
-  val written = pattern("^${anyOf(words.task)}[\\s:：,，]*(?=.)").replace(everything, "")
-  if (written.isEmpty()) return null
   // 小米付 is short for 小米付的.
-  val line =
-    writeDates(writeAmounts(pattern("(?<![已支])付(?=$|[\\s，。,.])").replace(written) { "付的" }))
+  val paying = pattern("(?<![已支])付(?=$|[\\s，。,.])").replace(everything) { "付的" }
+  val told = rewrite(paying)
+  // "Remind me to" is no part of what there is to do.
+  val written = pattern("^${anyOf(words.task)}[\\s:：,，]*(?=.)").replace(told, "")
+  if (written.isEmpty()) return null
+  val line = writeDates(writeAmounts(written))
   val reader = Reader(line)
   val paid = reader.has(words.paid)
   var kind = readKind(line)
@@ -136,7 +144,7 @@ fun readSentence(text: String, context: SentenceContext): Draft? {
   val maybe = !booked && (reader.drop(anyOf(words.maybe)) || wish)
   if (maybe) reader.dropAll(words.maybe)
 
-  val asked = written != everything
+  val asked = written != told
   val errand = pattern("^${anyOf(words.errand)}.").containsMatchIn(written)
   val plain =
     price == null && day == null && nights == null && number == null && !booked && !maybe
@@ -160,7 +168,10 @@ fun readSentence(text: String, context: SentenceContext): Draft? {
     val named = reader.rest.replaceFirst(pattern("${anyOf(words.checkIn)}\\s*"), GAP)
     if (clean(named).isNotEmpty()) reader.rest = named
   }
-  val title = clean(reader.rest)
+  val said = clean(reader.rest)
+  // 住大阪 stands under a night, where 住在 is written already.
+  val lodging = if (kind == StopKind.Stay) Regex("^入?住在?(\\p{IsHan}{2,}.*)$").find(said) else null
+  val title = lodging?.groupValues?.get(1) ?: said
   val draft =
     StopDraft(
       title = title,
@@ -169,7 +180,7 @@ fun readSentence(text: String, context: SentenceContext): Draft? {
       time = time,
       endTime = endTime,
       nights = nights,
-      place = placeIn(title, kind) ?: if (moves) null else goalIn(reader.rest),
+      place = placeIn(said, kind) ?: if (moves) null else goalIn(reader.rest),
       number = number?.second,
       code = code,
       price = price,
@@ -184,6 +195,8 @@ fun readSentence(text: String, context: SentenceContext): Draft? {
 
 @Serializable
 internal class Words(
+  /** What some words mean in others that are understood, as patterns. */
+  val rewrites: List<List<String>>,
   val today: List<String>,
   val tonight: List<String>,
   val tomorrow: List<String>,

@@ -21,6 +21,13 @@ How a reason is written: [Say why before you build](../../docs/build/reasons.md)
 - **A shorter trip:** what no longer fits waits among the ideas. Nothing is lost.
 - **Two weeks later** the trip no longer says "Welcome back", only what it was.
 
+### Say which trip something went to
+
+- **Someone wants to** write down a concert on the first screen, long after the trip that is under way.
+- **Ways:** (A) Ask for the trip each time. Exact, but most of what is written during a trip belongs to it. (B) Find another trip by the date. Quiet, and wrong when two trips are possible. (C) Add it to the trip under way and say so.
+- **Chosen:** C. The message names the trip, says when the day lies outside its dates, and has Undo.
+- **Money from abroad:** yen and yuan share a sign, and so do many dollars. The one from elsewhere is written as JP¥, CN¥ or HK$.
+
 ### Take the day from a plan
 
 - **Someone wants to** decide later when to go to a restaurant that is already booked.

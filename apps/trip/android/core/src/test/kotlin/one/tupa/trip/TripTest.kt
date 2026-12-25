@@ -560,6 +560,10 @@ class TripTest {
   fun writesFormats() {
     val en = formats("en")
     assertEquals("€1,280.50" to "¥9,840", en.money(128_050, "EUR") to en.money(9_840, "JPY"))
+    // Yen and yuan share a sign, so the one from abroad says where it is from.
+    val zh = formats("zh-Hans")
+    assertEquals("JP¥9,840" to "¥60", zh.money(9_840, "JPY") to zh.money(6_000, "CNY"))
+    assertEquals("CN¥60" to "$60", en.money(6_000, "CNY") to en.money(6_000, "USD"))
     assertEquals("¥30.8M" to "¥9,840", en.sum(30_800_000, "JPY") to en.sum(9_840, "JPY"))
     assertEquals("Tomorrow", en.phase(Phase.Upcoming(1)))
     assertEquals("1 h 30 min", en.duration(90))

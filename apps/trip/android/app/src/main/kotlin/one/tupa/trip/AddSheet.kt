@@ -147,7 +147,9 @@ fun AddSheet(
     save = {
       draft.save(plan, store, formats) { words, undo ->
         done = true
-        notices.show(words, formats.t("common.undo"), undo)
+        // From the first screen it is not in sight which trip it went to.
+        val told = if (ask.isHome) "${plan.trip.title}\u00a0· $words" else words
+        notices.show(told, formats.t("common.undo"), undo)
       }
     },
     ready = draft.isReady,
@@ -265,8 +267,12 @@ private fun AddDraft.save(
         is Checked.Mistake -> return formats.problem(checked)
         is Checked.Ready -> {
           val day = checked.input.day
+          val (first, last) = plan.trip.details.startDay to plan.trip.details.endDay
+          val outside = day != null && first != null && (day < first || day > (last ?: first))
+          val told =
+            if (day == null) t("add.toIdeas") else t("add.toDay", "day" to formats.days.short(day))
           tell(
-            if (day == null) t("add.toIdeas") else t("add.toDay", "day" to formats.days.short(day)),
+            if (outside) "$told\u00a0· ${t("trip.outside")}" else told,
             store.addStop(plan.trip, checked.input),
           )
         }

@@ -249,6 +249,7 @@ export function AddSheet({
     hush();
     if (!what.check()) return false;
     let done: string;
+    let outside = false;
     let undo: Undo;
     if (kind === 'task') {
       undo = await addTask(store, trip.zoneId, name);
@@ -265,8 +266,12 @@ export function AddSheet({
       if (saved.added) showPlan(saved.added);
       const { day } = stop.values;
       done = day ? t('add.toDay', { day: formats.day(day) }) : t('add.toIdeas');
+      const { startDay, endDay = startDay } = trip.details;
+      outside = Boolean(day && startDay && (day < startDay || day > endDay!));
     }
-    toast(done, { onUndo: () => void undo() });
+    // From the first screen it is not in sight which trip it went to, nor that its days are others.
+    const told = [home && trip.title, done, outside && t('trip.outside')];
+    toast(told.filter(Boolean).join('\u00a0· '), { onUndo: () => void undo() });
     return true;
   };
 

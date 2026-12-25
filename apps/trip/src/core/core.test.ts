@@ -41,6 +41,7 @@ import {
   totalIn,
   transfers,
   transfersIn,
+  formatMoney,
 } from './money';
 import { toCalendar } from './calendar';
 import { addPapers, papersOf } from './papers';
@@ -778,4 +779,12 @@ describe('a trip of someone else', () => {
     ]);
     expect(asMia().me?.payload.name).toBe('Mia');
   });
+});
+
+it('tells yen from yuan, and dollars from dollars', () => {
+  expect(formatMoney(9840, 'JPY', 'zh-Hans')).toBe('JP¥9,840');
+  expect(formatMoney(6000, 'CNY', 'zh-Hans')).toBe('¥60');
+  expect(formatMoney(6000, 'CNY', 'en')).toBe('CN¥60');
+  expect(formatMoney(6000, 'USD', 'zh-Hans')).toBe('$60');
+  expect(formatMoney(6000, 'USD', 'zh-Hant')).toBe('US$60');
 });
