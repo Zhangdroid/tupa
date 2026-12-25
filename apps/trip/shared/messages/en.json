@@ -170,7 +170,7 @@
     "settledNow": "Marked as paid",
     "otherCurrency": "Plus {amounts}",
     "settleIn": "Settling in {currency}",
-    "settleOwn": "Each currency settled separately",
+    "settleOne": "Settle in one currency",
     "needRate": "The rate for {currencies} is missing, so amounts stay in their own currency.",
     "converted": "Converted at the rate of each day",
     "yourShare": "Your share {amount}",

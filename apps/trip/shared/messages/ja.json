@@ -170,7 +170,7 @@
     "settledNow": "支払い済みにしました",
     "otherCurrency": "ほかに{amounts}",
     "settleIn": "{currency}で精算",
-    "settleOwn": "通貨ごとに精算",
+    "settleOne": "1つの通貨にまとめて精算",
     "needRate": "{currencies}のレートがないため、元の通貨のまま表示しています。",
     "converted": "それぞれの日のレートで換算",
     "yourShare": "あなたの分 {amount}",

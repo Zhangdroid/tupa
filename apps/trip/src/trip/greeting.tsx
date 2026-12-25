@@ -5,7 +5,7 @@ import { useDayWeather, useWeather, type DayWeather } from '@tupa/app-web/world'
 import { useMemo, useState } from 'react';
 import { useNow } from '../app/clock';
 import { useFormats } from '../app/format';
-import { brief, whereabouts } from '../core/brief';
+import { brief, citiesOf, whereabouts } from '../core/brief';
 import type { Stop, TripSummary, TripView } from '../core/model';
 import { sampleDay, sampleWeather } from '../core/samples';
 import { deviceZone, today } from '../core/time';
@@ -52,7 +52,8 @@ export function useTripWeather(trip: TripSummary | TripView) {
 export function useTripDayWeather(trip: TripView, day: string): DayWeather | undefined {
   const { demo } = useSession();
   const now = new Date(useNow());
-  const here = destinationNow(trip, now);
+  // Each day has the sky of its own city.
+  const here = citiesOf(trip, day).at(-1) ?? destinationNow(trip, now);
   const days = trip.days.map((item) => item.day);
   const found = useDayWeather(here, day, days);
   return demo ? sampleDay(here?.country, day, now) : found;

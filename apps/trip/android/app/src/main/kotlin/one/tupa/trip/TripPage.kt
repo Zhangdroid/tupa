@@ -140,6 +140,7 @@ import one.tupa.trip.point
 import one.tupa.trip.unplaced
 import one.tupa.trip.brief
 import one.tupa.trip.expenseOf
+import one.tupa.trip.citiesOn
 import one.tupa.trip.whereabouts
 import one.tupa.world.WorldWeather
 import one.tupa.world.WorldWeatherDays
@@ -661,9 +662,11 @@ private fun DayHead(
         formats.days.relative(day, now.day(plan.trip.timeZone)) ?: formats.days.weekdayLong(day),
         style = tupaText(18, 600),
       )
-      val place =
+      val count =
         if (inside) formats.t("trip.day", "day" to first!!.daysUntil(day) + 1)
         else formats.t("trip.outside")
+      val cities = plan.citiesOn(day).joinToString(formats.comma) { it.name }
+      val place = if (cities.isEmpty()) count else "$count · $cities"
       // The month is news only on the first day of the trip and where another one begins.
       val named = day == plan.days.first().day || day.dayOfMonth == 1
       Text(

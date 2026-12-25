@@ -117,6 +117,11 @@ struct MoneyView: View {
         .font(tupaFont(44, .bold, relativeTo: .largeTitle)).monospacedDigit().tracking(-0.8)
         .contentTransition(.numericText())
         .minimumScaleFactor(0.6).lineLimit(1)
+      if !others.isEmpty {
+        let amounts = others.map { formats.money($0.minor, $0.currency) }.joined(separator: " + ")
+        Text(t("money.otherCurrency", ["amounts": amounts]))
+          .font(tupaFont(17, .semibold)).monospacedDigit()
+      }
       if let share = share(in: main.currency) {
         Text(t("money.yourShare", ["amount": formats.money(share, main.currency)]))
           .font(tupaFont(17, .semibold)).monospacedDigit().contentTransition(.numericText())
@@ -155,11 +160,6 @@ struct MoneyView: View {
         Text(t("money.converted")).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(
           .muted)
       }
-      if !others.isEmpty {
-        let amounts = others.map { formats.money($0.minor, $0.currency) }.joined(separator: "   ")
-        Text(t("money.otherCurrency", ["amounts": amounts]))
-          .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
-      }
     }
   }
 
@@ -196,13 +196,15 @@ struct MoneyView: View {
           if mine.isEmpty {
             Text(t(transfers.isEmpty ? "money.settled" : "money.owing"))
           } else {
-            ForEach(mine, id: \.currency) { currency, minor in
-              Text(
-                t(
-                  minor > 0 ? "trip.owedToYou" : "trip.youOwe",
-                  ["amount": formats.money(abs(minor), currency)])
-              )
-              .monospacedDigit().contentTransition(.numericText())
+            // One line for what comes in and one for what goes out, in any number of currencies.
+            ForEach(["trip.owedToYou", "trip.youOwe"], id: \.self) { way in
+              let sums = mine.filter { ($0.minor > 0) == (way == "trip.owedToYou") }
+              if !sums.isEmpty {
+                let amount = sums.map { formats.money(abs($0.minor), $0.currency) }
+                  .joined(separator: " + ")
+                Text(t(way, ["amount": amount]))
+                  .monospacedDigit().contentTransition(.numericText())
+              }
             }
           }
         }
@@ -228,7 +230,7 @@ struct MoneyView: View {
             TupaIconView(.coin).frame(width: 22, height: 22)
             Text(
               plan.details.settleCurrency.map { t("money.settleIn", ["currency": $0]) }
-                ?? t(settled.spent.count > 1 ? "money.settleOwn" : "money.converter")
+                ?? t(settled.spent.count > 1 ? "money.settleOne" : "money.converter")
             )
             .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
             TupaIconView(.right).frame(width: 18, height: 18).foregroundStyle(.muted)

@@ -1,0 +1,39 @@
+appId: one.tupa.trip
+name: Pay once in another currency, and still read the totals
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Money.*
+    label: Open the money of the trip
+- tapOn:
+    text: Add|Add expense
+    label: Press the plus
+- tapOn:
+    text: What was it.*|Description|What would you like to add.*
+    label: Write what was paid in dollars
+- inputText: Museum 60 USD
+- tapOn:
+    text: Add|Save
+    label: Save it
+- scrollUntilVisible:
+    element: Plus \$60.*
+    direction: UP
+    label: The dollars stand right below the total
+- scrollUntilVisible:
+    element: You get back .* \+ \$40.*
+    label: One line says what I get back, in both currencies
+- scrollUntilVisible:
+    element: Settle in one currency
+    label: A button offers to settle everything in one
+- tapOn:
+    text: Settle in one currency
+    label: Take the offer
+- assertVisible:
+    text: In one currency
+    label: Here is the choice, with its rates

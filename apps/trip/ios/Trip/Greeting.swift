@@ -167,7 +167,8 @@ struct WithDayWeather<Content: View>: View {
   @Environment(Session.self) private var session
 
   var body: some View {
-    let here = plan.whereabouts() ?? plan.destinations.first
+    // Each day has the sky of its own city.
+    let here = plan.cities(on: day).last ?? plan.whereabouts() ?? plan.destinations.first
     let days = plan.days.map(\.day)
     let weather =
       session.isDemo

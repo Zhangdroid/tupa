@@ -6,70 +6,72 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 
 ## Trip
 
-| Feature                                                               | Flow                   |
-| --------------------------------------------------------------------- | ---------------------- |
-| Start a trip with a place only                                        | new-trip               |
-| Name every city of a trip in one line                                 | several-places         |
-| Paste the message about a flight and a hotel                          | paste-a-booking        |
-| Choose the local time of a trip by the name of a city                 | another-clock          |
-| Add a plan, add an expense and split it                               | plan-and-split         |
-| Give one of them another amount, the others share the rest            | split-unevenly         |
-| Put a saved idea into free time, and see plans that overlap           | fill-free-time         |
-| See when to leave for the next place, and how long the walk takes     | walk-there             |
-| Add a plan or an expense in one line, by hand or both                 | add-in-one-sheet       |
-| Write a stay from day to day, or a to-do, and it finds its place      | say-it-your-way        |
-| A model finds in a line what the rules miss                           | read-by-a-model        |
-| Find something in a trip by its words, also by its booking number     | find-in-a-trip         |
-| See on the map which idea is near the plans of a day                  | ideas-on-the-map       |
-| Keep a ticket with a plan, and open it without a connection           | keep-a-ticket          |
-| Take all plans of a trip into your own calendar                       | into-your-calendar     |
-| Move a plan to another day without its form                           | another-day            |
-| Find a trip on a long home page                                       | find-a-trip            |
-| Say it instead, on a browser that has to get ready first              | say-it                 |
-| Speak another language than the one of the app                        | say-in-chinese         |
-| The microphone is refused                                             | say-refused            |
-| The browser never gets ready to listen                                | say-stuck              |
-| Rename a plan, copy a booking, delete                                 | change-a-plan          |
-| Close a form by mistake and get the changes back                      | keep-an-edit           |
-| Start a plan at another time, it lasts as long as before, undo        | change-a-time          |
-| Type a time the way people say it, 晚上七点半                         | type-a-time            |
-| Name the number of a booking in the line                              | say-a-booking-number   |
-| See the weather of each day, also of far and past days                | weather                |
-| See the trip on a map by day, also plans and trips without a position | map                    |
-| Put an idea on a day, use the list, undo                              | ideas-and-list         |
-| Write several things for the list in one line                         | pack-several-things    |
-| Pay back what is owed                                                 | settle-up              |
-| Take back a payment that was recorded by mistake                      | take-back-a-payment    |
-| Give a trip a photo of your own                                       | own-photo              |
-| Invite someone, who joins with an account of their own                | invite                 |
-| Send a copy                                                           | send-a-copy            |
-| Open and use it without a connection, find it on another phone later  | offline                |
-| Change the language                                                   | language               |
-| Delete a trip, undo                                                   | delete-a-trip          |
-| Take a plan off its day, back to the ideas, undo                      | move-a-plan            |
-| Give an idea a day in its form, with all that it kept, undo           | plan-an-idea           |
-| Put the price of a plan into the expenses only once                   | expense-once           |
-| Make a trip longer while the plans keep their days, undo              | make-a-trip-longer     |
-| Move a plan straight to another day                                   | none                   |
-| Change the dates and the people of a trip                             | change-a-trip          |
-| Go later with the whole trip, hear what must be booked again          | move-a-trip            |
-| Plan a trip like one that is over                                     | once-more              |
-| See which trip something new went to, and that its day is outside     | not-this-trip          |
-| Write several plans in one line, and add one after the other          | a-whole-day-at-once    |
-| Add something to the trip that its day belongs to                     | meant-for-another-trip |
-| Get back what was typed when the page went away                       | keep-the-words         |
-| Add one hotel for all nights of a trip                                | a-bed-for-every-night  |
-| See which nights have no place to stay                                | a-night-without-a-bed  |
-| Notice that a night already has a place to stay                       | two-beds-a-night       |
-| Write down a price in one line without its currency                   | say-a-price            |
-| Start a trip with its place and days in one line                      | a-trip-in-one-line     |
-| Write down a refund and choose the expense that it lowers             | money-that-came-back   |
-| Settle in one currency, type a rate                                   | settle-in-one-currency |
-| Open a copy that someone sent                                         | open-a-copy            |
-| Paste a link from an assistant                                        | paste-a-link           |
-| Look but not edit, leave a trip                                       | look-only              |
-| Take someone out of a trip                                            | take-someone-out       |
-| Look up a flight, search a photo                                      | none, needs keys       |
+| Feature                                                               | Flow                    |
+| --------------------------------------------------------------------- | ----------------------- |
+| Start a trip with a place only                                        | new-trip                |
+| Name every city of a trip in one line                                 | several-places          |
+| Paste the message about a flight and a hotel                          | paste-a-booking         |
+| Choose the local time of a trip by the name of a city                 | another-clock           |
+| Add a plan, add an expense and split it                               | plan-and-split          |
+| Give one of them another amount, the others share the rest            | split-unevenly          |
+| Put a saved idea into free time, and see plans that overlap           | fill-free-time          |
+| See when to leave for the next place, and how long the walk takes     | walk-there              |
+| Add a plan or an expense in one line, by hand or both                 | add-in-one-sheet        |
+| Write a stay from day to day, or a to-do, and it finds its place      | say-it-your-way         |
+| A model finds in a line what the rules miss                           | read-by-a-model         |
+| Find something in a trip by its words, also by its booking number     | find-in-a-trip          |
+| See on the map which idea is near the plans of a day                  | ideas-on-the-map        |
+| Keep a ticket with a plan, and open it without a connection           | keep-a-ticket           |
+| Take all plans of a trip into your own calendar                       | into-your-calendar      |
+| Move a plan to another day without its form                           | another-day             |
+| Find a trip on a long home page                                       | find-a-trip             |
+| Say it instead, on a browser that has to get ready first              | say-it                  |
+| Speak another language than the one of the app                        | say-in-chinese          |
+| The microphone is refused                                             | say-refused             |
+| The browser never gets ready to listen                                | say-stuck               |
+| Rename a plan, copy a booking, delete                                 | change-a-plan           |
+| Close a form by mistake and get the changes back                      | keep-an-edit            |
+| Start a plan at another time, it lasts as long as before, undo        | change-a-time           |
+| Type a time the way people say it, 晚上七点半                         | type-a-time             |
+| Name the number of a booking in the line                              | say-a-booking-number    |
+| See the weather of each day, also of far and past days                | weather                 |
+| See the trip on a map by day, also plans and trips without a position | map                     |
+| Put an idea on a day, use the list, undo                              | ideas-and-list          |
+| Write several things for the list in one line                         | pack-several-things     |
+| Pay back what is owed                                                 | settle-up               |
+| Take back a payment that was recorded by mistake                      | take-back-a-payment     |
+| Give a trip a photo of your own                                       | own-photo               |
+| Invite someone, who joins with an account of their own                | invite                  |
+| Send a copy                                                           | send-a-copy             |
+| Open and use it without a connection, find it on another phone later  | offline                 |
+| Change the language                                                   | language                |
+| Delete a trip, undo                                                   | delete-a-trip           |
+| Take a plan off its day, back to the ideas, undo                      | move-a-plan             |
+| Give an idea a day in its form, with all that it kept, undo           | plan-an-idea            |
+| Put the price of a plan into the expenses only once                   | expense-once            |
+| Make a trip longer while the plans keep their days, undo              | make-a-trip-longer      |
+| Move a plan straight to another day                                   | none                    |
+| Change the dates and the people of a trip                             | change-a-trip           |
+| Go later with the whole trip, hear what must be booked again          | move-a-trip             |
+| Plan a trip like one that is over                                     | once-more               |
+| See which trip something new went to, and that its day is outside     | not-this-trip           |
+| Write several plans in one line, and add one after the other          | a-whole-day-at-once     |
+| Add something to the trip that its day belongs to                     | meant-for-another-trip  |
+| Get back what was typed when the page went away                       | keep-the-words          |
+| Add one hotel for all nights of a trip                                | a-bed-for-every-night   |
+| See which nights have no place to stay                                | a-night-without-a-bed   |
+| Notice that a night already has a place to stay                       | two-beds-a-night        |
+| Write down a price in one line without its currency                   | say-a-price             |
+| Start a trip with its place and days in one line                      | a-trip-in-one-line      |
+| Write down a refund and choose the expense that it lowers             | money-that-came-back    |
+| Read the totals when something was paid in another currency           | money-in-two-currencies |
+| See in which city each day of a trip is                               | which-city-each-day     |
+| Settle in one currency, type a rate                                   | settle-in-one-currency  |
+| Open a copy that someone sent                                         | open-a-copy             |
+| Paste a link from an assistant                                        | paste-a-link            |
+| Look but not edit, leave a trip                                       | look-only               |
+| Take someone out of a trip                                            | take-someone-out        |
+| Look up a flight, search a photo                                      | none, needs keys        |
 
 ## Home
 

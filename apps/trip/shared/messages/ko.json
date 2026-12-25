@@ -170,7 +170,7 @@
     "settledNow": "갚음으로 표시했어요",
     "otherCurrency": "그 외 {amounts}",
     "settleIn": "{currency}로 정산",
-    "settleOwn": "통화별로 정산",
+    "settleOne": "한 통화로 모아서 정산",
     "needRate": "{currencies} 환율이 없어서 원래 통화로 보여 드려요.",
     "converted": "각 날짜의 환율로 환산",
     "yourShare": "내 몫 {amount}",

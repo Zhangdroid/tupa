@@ -170,7 +170,7 @@
     "settledNow": "已标记为已付",
     "otherCurrency": "另有 {amounts}",
     "settleIn": "用 {currency} 结算",
-    "settleOwn": "各币种分别结算",
+    "settleOne": "换成同一种货币结算",
     "needRate": "还缺 {currencies} 的汇率，先按原货币显示。",
     "converted": "按每天的汇率换算",
     "yourShare": "你的份额 {amount}",

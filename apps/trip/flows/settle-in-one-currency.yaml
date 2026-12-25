@@ -14,9 +14,9 @@ name: Settle everything in one currency, with a rate of your own
     text: Money.*
     label: Open the money of the trip
 - scrollUntilVisible:
-    element: 'Each currency settled separately|Currencies and rates|Settling in .*'
+    element: 'Settle in one currency|Currencies and rates|Settling in .*'
 - tapOn:
-    text: 'Each currency settled separately|Currencies and rates|Settling in .*'
+    text: 'Settle in one currency|Currencies and rates|Settling in .*'
     label: See how it is settled
 - tapOn:
     text: In one currency

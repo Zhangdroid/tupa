@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,6 +40,7 @@ import one.tupa.trip.Trip
 import one.tupa.trip.TripDestination
 import one.tupa.trip.TripPlan
 import one.tupa.trip.area
+import one.tupa.trip.citiesOn
 import one.tupa.trip.sampleDay
 import one.tupa.trip.sampleWeather
 import one.tupa.trip.whereabouts
@@ -97,15 +99,24 @@ fun weatherOf(trip: Trip, here: TripDestination? = null): WorldWeather? {
 @Composable
 fun dayWeatherOf(plan: TripPlan, now: Instant): Map<LocalDate, WorldWeatherDays.Day> {
   val open = LocalOpen.current
-  val place = plan.whereabouts(now) ?: plan.trip.destinations.firstOrNull()
+  val usual = plan.whereabouts(now) ?: plan.trip.destinations.firstOrNull()
+  // Each day has the sky of its own city.
+  val places = plan.days.associate { it.day to (plan.citiesOn(it.day).lastOrNull() ?: usual) }
   val days = plan.days.map { it.day }
   if (open.isDemo) {
-    return days.mapNotNull { sampleDay(it, place?.country, now) }.associateBy { it.day }
+    return days.mapNotNull { sampleDay(it, places[it]?.country, now) }.associateBy { it.day }
   }
-  val (latitude, longitude) = pointOf(plan.trip, place) ?: return emptyMap()
-  Fresh(latitude, longitude, days) { updateWeather(days, latitude, longitude) }
   val known by open.world.known.collectAsStateWithLifecycle()
-  return known.weather(days, latitude, longitude)
+  val found = mutableMapOf<LocalDate, WorldWeatherDays.Day>()
+  for (place in places.values.distinct()) {
+    key(place) {
+      pointOf(plan.trip, place)?.let { (latitude, longitude) ->
+        Fresh(latitude, longitude, days) { updateWeather(days, latitude, longitude) }
+        found += known.weather(days, latitude, longitude).filterKeys { places[it] == place }
+      }
+    }
+  }
+  return found
 }
 
 /** Where a place is. It is looked up by its name when nobody said so. */

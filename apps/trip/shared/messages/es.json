@@ -170,7 +170,7 @@
     "settledNow": "Marcado como pagado",
     "otherCurrency": "Más {amounts}",
     "settleIn": "Cuentas en {currency}",
-    "settleOwn": "Cada moneda por separado",
+    "settleOne": "Saldar todo en una moneda",
     "needRate": "Falta el tipo de cambio de {currencies}, así que los importes quedan en su moneda.",
     "converted": "Convertido al cambio de cada día",
     "yourShare": "Tu parte {amount}",

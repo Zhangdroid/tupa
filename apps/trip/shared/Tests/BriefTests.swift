@@ -132,6 +132,35 @@ private let tokyo = TripDestination(
     #expect(plan(at).days[0].stops[0].details == StopDetails())
   }
 
+  @Test func knowsInWhichCityEachDayIsSpent() throws {
+    let at = "2027-04-01T00:00:00Z"
+    func cities() -> [[String]] {
+      plan(at).days.prefix(3).map { plan(at).cities(on: $0.day).map(\.name) }
+    }
+    func add(
+      _ title: String, _ kind: StopKind, _ day: String, _ time: String, _ spot: (Double, Double),
+      until end: String? = nil
+    ) throws {
+      var details = StopDetails()
+      (details.latitude, details.longitude) = spot
+      var input = StopInput(title: title, kind: kind, day: day, time: time, details: details)
+      if let end { (input.endDay, input.endTime) = (end, "11:00") }
+      try store.saveStop(input, in: plan(at).trip)
+    }
+    #expect(cities() == [[], [], []])
+    try add("Temple", .activity, "2027-04-05", "08:00", (35.01, 135.7))
+    #expect(cities() == [["Kyoto"], ["Kyoto"], ["Kyoto"]])
+    // Nobody said where the train goes, so the day after it has no city.
+    try add("Train", .train, "2027-04-06", "12:00", (34.98, 135.76))
+    #expect(cities() == [["Kyoto"], ["Kyoto"], []])
+    try add("Hotel", .stay, "2027-04-06", "16:00", (35.71, 139.8), until: "2027-04-08")
+    #expect(cities() == [["Kyoto"], ["Tokyo"], ["Tokyo"]])
+    // A day trip shows both, and ends where the night is.
+    try add("Garden", .activity, "2027-04-07", "09:00", (35.02, 135.76))
+    try add("Dinner", .meal, "2027-04-07", "20:00", (35.7, 139.7))
+    #expect(cities()[2] == ["Kyoto", "Tokyo"])
+  }
+
   @Test func keepsWhereSomethingIsWhileItIsAnIdea() throws {
     let at = "2027-04-06T00:00:00Z"
     var input = StopInput(title: "Lunch", kind: .meal)

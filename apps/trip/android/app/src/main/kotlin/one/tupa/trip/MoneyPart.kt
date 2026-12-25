@@ -136,6 +136,11 @@ private fun Total(plan: TripPlan, settled: Settlement, found: Rates, now: Instan
   Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     Text(t("money.spent"), style = muted)
     FittingText(formats.money(minor, currency), tupaText(44, 700, tight = true, digits = true))
+    val others = settled.spent.drop(1)
+    if (others.isNotEmpty()) {
+      val amounts = others.joinToString(" + ") { formats.money(it.second, it.first) }
+      Text(t("money.otherCurrency", "amounts" to amounts), style = tupaText(17, 600, digits = true))
+    }
     val me = trip.me
     // Alone it is everything, which needs no words.
     if (me != null && trip.people.size > 1) {
@@ -174,11 +179,6 @@ private fun Total(plan: TripPlan, settled: Settlement, found: Rates, now: Instan
       Text(t("money.aDay", "amount" to formats.money(minor / length, currency)), style = muted)
     }
     if (settled.converted) Text(t("money.converted"), style = muted)
-    val others = settled.spent.drop(1)
-    if (others.isNotEmpty()) {
-      val amounts = others.joinToString("   ") { formats.money(it.second, it.first) }
-      Text(t("money.otherCurrency", "amounts" to amounts), style = muted)
-    }
   }
 }
 
@@ -212,9 +212,12 @@ private fun Owed(
         if (mine.isEmpty()) {
           Text(t(if (settled.owed.isEmpty()) "money.settled" else "money.owing"), style = style)
         }
-        for ((currency, minor) in mine) {
-          val key = if (minor > 0) "trip.owedToYou" else "trip.youOwe"
-          Text(t(key, "amount" to formats.money(abs(minor), currency)), style = style)
+        // One line for what comes in and one for what goes out, in any number of currencies.
+        for (way in listOf("trip.owedToYou", "trip.youOwe")) {
+          val sums = mine.filter { (_, minor) -> (minor > 0) == (way == "trip.owedToYou") }
+          if (sums.isEmpty()) continue
+          val amount = sums.joinToString(" + ") { (currency, minor) -> formats.money(abs(minor), currency) }
+          Text(t(way, "amount" to amount), style = style)
         }
       }
     }
@@ -261,7 +264,7 @@ private fun Owed(
         Icon(TupaIcon.Coin, size = 22.dp)
         val words =
           trip.details.settleCurrency?.let { t("money.settleIn", "currency" to it) }
-            ?: t(if (settled.spent.size > 1) "money.settleOwn" else "money.converter")
+            ?: t(if (settled.spent.size > 1) "money.settleOne" else "money.converter")
         Text(words, Modifier.weight(1f), style = tupaText(15, 600))
         Icon(TupaIcon.Right, size = 18.dp, color = Tupa.colors.muted)
       }
