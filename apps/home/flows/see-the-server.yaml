@@ -43,6 +43,12 @@ tags:
     text: .* of .* free
     label: And so does the disk
 - tapOn:
+    text: Download
+    label: Take a copy of everything from here too
+- assertVisible:
+    text: Downloaded
+    label: It is on this device now
+- tapOn:
     text: Home
     label: Go back
 - assertVisible:

@@ -7,14 +7,12 @@ import { Fold } from './fold';
 import { accountMessages } from './messages';
 import { Row } from './row';
 
-/** A copy of everything as one file, and the way to erase it all. Part of `AccountDetails`. */
-export const DataSection = () => {
-  const { account, state } = useAccount();
-  const shown = useLastSignedIn(state);
+/** Downloads everything as one file. The settings have it, and the page about the server. */
+export const CopyOfAll = () => {
+  const { account } = useAccount();
   const text = accountMessages(useAccountContext().language);
   const [problem, setProblem] = useState<string>();
-  const [open, setOpen] = useState(false);
-  if (!account || !shown) return null;
+  if (!account) return null;
   const download = async () => {
     setProblem(undefined);
     const now = new Date();
@@ -29,17 +27,29 @@ export const DataSection = () => {
     setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
   };
   return (
+    <Row label={text.copyOfAll} detail={problem ?? text.dataHint}>
+      <AsyncButton
+        action={download}
+        busy={text.downloading}
+        done={text.downloaded}
+        onError={(error) => setProblem(explain(error, text))}
+      >
+        {text.download}
+      </AsyncButton>
+    </Row>
+  );
+};
+
+/** A copy of everything as one file, and the way to erase it all. Part of `AccountDetails`. */
+export const DataSection = () => {
+  const { account, state } = useAccount();
+  const shown = useLastSignedIn(state);
+  const text = accountMessages(useAccountContext().language);
+  const [open, setOpen] = useState(false);
+  if (!account || !shown) return null;
+  return (
     <Fold name="data" icon="parcel" lit title={text.data} summary={text.dataSummary}>
-      <Row label={text.copyOfAll} detail={problem ?? text.dataHint}>
-        <AsyncButton
-          action={download}
-          busy={text.downloading}
-          done={text.downloaded}
-          onError={(error) => setProblem(explain(error, text))}
-        >
-          {text.download}
-        </AsyncButton>
-      </Row>
+      <CopyOfAll />
       <Row label={text.deleteAccount} detail={text.deleteShort}>
         <Button
           disabled={shown.offline}

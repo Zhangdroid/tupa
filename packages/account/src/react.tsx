@@ -15,7 +15,7 @@ export { faces } from './faces';
 export { AccountDetails, SignOut } from './details';
 export { AccessSection } from './access';
 export { connectionsOf, ConnectionsSection } from './connections';
-export { DataSection } from './data';
+export { CopyOfAll, DataSection } from './data';
 export { DevicesSection } from './devices';
 export { PeopleSection } from './people';
 export { type FoldName, type FoldState, type FoldWindows, FoldWindowsContext } from './fold';
