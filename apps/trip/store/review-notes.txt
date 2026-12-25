@@ -1,6 +1,7 @@
-WHAT CHANGED IN 2.0.1
-- Fixes: the window buttons on iPad no longer cover Back and Close, large text stays inside the page, plans keep their day and booking when a trip changes.
-- New and optional: "Ask Tupa", an assistant.
+WHAT CHANGED IN 2.0.2
+- The photo of someone in a trip can be moved and sized before it is saved.
+- Several plans in one line, ideas on the map, hints about nights without a place to stay and overlapping plans, a search inside a trip, uneven shares of an expense.
+- No new account, permission, purchase or kind of data.
 
 THE ASSISTANT (optional, off until someone turns it on)
 There are two ways, and nothing is sent before the person agrees.

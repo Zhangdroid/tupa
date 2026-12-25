@@ -13,7 +13,7 @@ const messages: AccountMessages = {
   choosePhoto: '选择照片',
   anotherPhoto: '换一张',
   removePhoto: '按住移除',
-  movePhoto: '你的头像。拖动调整位置，也可以用方向键。',
+  movePhoto: '拖动照片调整位置，也可以用方向键。',
   zoom: '大小',
   unreadablePhoto: '这个浏览器打不开这个文件，请换一张 JPEG 或 PNG。',
   save: '保存',

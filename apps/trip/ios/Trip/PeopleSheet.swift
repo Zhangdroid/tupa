@@ -23,6 +23,13 @@ struct PeopleSheet: View {
   /// Without a connection nobody knows who is still in it.
   @State private var isKnown = false
   @State private var inviting = false
+  /// Whose photo was just chosen and is not cut out yet.
+  @State private var cropping: Cropping?
+  private struct Cropping: Identifiable {
+    let person: Person
+    let photo: Data
+    var id: String { person.id }
+  }
 
   private var motion: Animation? { reduceMotion ? nil : .smooth(duration: 0.38) }
 
@@ -63,6 +70,12 @@ struct PeopleSheet: View {
     .task { await load() }
     .sheet(isPresented: $inviting, onDismiss: { Task { await load() } }) {
       InviteSheet(trip: plan.trip).preferredColorScheme(router.open == nil ? nil : .dark)
+    }
+    .sheet(item: $cropping) { chosen in
+      CropSheet(chosen.person.name, photo: chosen.photo) { file in
+        attempt { try store.dress(chosen.person, file: file, in: plan.trip) }
+      }
+      .preferredColorScheme(router.open == nil ? nil : .dark)
     }
     .presentationDetents([.fraction(0.8), .large])
   }
@@ -270,9 +283,9 @@ struct PeopleSheet: View {
   private func faces(_ person: Person) -> some View {
     ScrollView(.horizontal) {
       HStack(spacing: 4) {
-        OwnPhotoButton(face: true) { picture in
+        OwnPhotoButton { picture in
           guard let picture else { return toasts.show(t("photo.unreadable")) }
-          attempt { try store.dress(person, file: picture.file, in: plan.trip) }
+          cropping = Cropping(person: person, photo: picture.file)
         } label: {
           IconLabel(t("photo.own"), .camera, size: 24).frame(width: 46, height: 46)
             .background(.ink.opacity(person.assetId == nil ? 0.08 : 0.14), in: .circle)

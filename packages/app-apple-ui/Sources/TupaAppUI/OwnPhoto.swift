@@ -6,17 +6,14 @@
   /// Opens the photo library and gives back a picture that is fit to keep. It needs no permission,
   /// because the app only gets the photo that was chosen.
   public struct OwnPhotoButton<Label: View>: View {
-    let face: Bool
     let choose: (OwnPicture?) -> Void
     let label: Label
     @State private var item: PhotosPickerItem?
     @State private var busy = false
 
-    /// `face` cuts a square out of the middle. `choose` gets nil when the picture can't be read.
-    public init(
-      face: Bool = false, choose: @escaping (OwnPicture?) -> Void, @ViewBuilder label: () -> Label
-    ) {
-      (self.face, self.choose, self.label) = (face, choose, label())
+    /// `choose` gets nil when the picture can't be read. For a face, show it in `CropSheet` next.
+    public init(choose: @escaping (OwnPicture?) -> Void, @ViewBuilder label: () -> Label) {
+      (self.choose, self.label) = (choose, label())
     }
 
     public var body: some View {
@@ -29,14 +26,14 @@
         guard let item else { return }
         busy = true
         let data = try? await item.loadTransferable(type: Data.self)
-        let picture = await Self.prepare(data, face: face)
+        let picture = await Self.prepare(data)
         (busy, self.item) = (false, nil)
         choose(picture)
       }
     }
     /// A large photo takes a moment, so the screen goes on meanwhile.
-    @concurrent private static func prepare(_ data: Data?, face: Bool) async -> OwnPicture? {
-      data.flatMap { face ? OwnPicture(face: $0) : OwnPicture($0) }
+    @concurrent private static func prepare(_ data: Data?) async -> OwnPicture? {
+      data.flatMap { OwnPicture($0) }
     }
   }
 #endif

@@ -14,11 +14,12 @@ itinerary,planner,travel,flight,hotel,expense,split,packing,journey,map,vacation
 
 ## What's new
 
-• New: Ask Tupa. Ask about your trips or let it prepare a plan. You set it up in the settings with your own AI provider, and nothing is saved before you agree.
-• When your trip gets longer or shorter, your plans stay on their days
-• A plan that goes back to your ideas keeps its booking and price
-• Pages fit the screen with large text
-• On iPad, the window buttons no longer cover Back and Close
+• Move and size a photo yourself when you give someone in your trip a face
+• Write several plans or places in one line, and Trip adds them one after the other
+• See your ideas on the map, and when to leave for your next plan
+• Trip says which nights have no place to stay, and which plans overlap
+• Find anything in a trip, even with a typing error
+• Split an expense in different amounts, keep a ticket with its plan, and add all plans to your calendar
 
 ## Description
 

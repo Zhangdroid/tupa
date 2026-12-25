@@ -56,12 +56,14 @@ import one.tupa.account.PersonFace
 import one.tupa.account.Preferences
 import one.tupa.account.ZoneMember
 import one.tupa.app.AccountAvatar
+import one.tupa.app.CropSheet
 import one.tupa.app.Face
 import one.tupa.app.InvitationSheet
 import one.tupa.app.LocalNotices
 import one.tupa.app.LocalOpen
 import one.tupa.app.LocalSession
 import one.tupa.app.LocalSpeech
+import one.tupa.app.OwnPicture
 import one.tupa.app.PersonLook
 import one.tupa.app.rememberPicturePicker
 import one.tupa.design.Field
@@ -344,9 +346,14 @@ private fun PersonRow(
 private fun PersonFaces(plan: TripPlan, store: RecordStore, person: Person) {
   val t = LocalFormats.current.t
   val notices = LocalNotices.current
+  /** Chosen, but not cut out yet. */
+  var photo by remember { mutableStateOf<OwnPicture?>(null) }
   val pick = rememberPicturePicker { own ->
     if (own == null) notices.show(t("photo.unreadable"))
-    else store.dress(plan.trip, person, file = own.file)
+    else photo = own
+  }
+  photo?.let { own ->
+    CropSheet(person.name, own, { photo = null }) { store.dress(plan.trip, person, file = it) }
   }
   val ink = Tupa.colors.ink
   Row(

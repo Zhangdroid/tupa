@@ -21,26 +21,15 @@ public struct OwnPicture: Hashable, Sendable {
   /// Draws a picture again so that its longer side is at most `longest`. The default is wide enough
   /// for a large screen, and small enough to send over a phone network. Nil if it can't be read.
   public init?(_ data: Data, longest: Int = 2400) {
-    self.init(data, longest: longest, square: false)
-  }
-
-  /// The middle of a picture as a square, for the face of someone.
-  public init?(face data: Data) { self.init(data, longest: 384, square: true) }
-
-  private init?(_ data: Data, longest: Int, square: Bool) {
     #if canImport(ImageIO)
       let options: [CFString: Any] = [
         kCGImageSourceCreateThumbnailFromImageAlways: true,
         kCGImageSourceCreateThumbnailWithTransform: true,
-        kCGImageSourceThumbnailMaxPixelSize: square ? longest * 3 : longest,
+        kCGImageSourceThumbnailMaxPixelSize: longest,
       ]
       guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-        let whole = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+        let picture = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
       else { return nil }
-      let side = min(whole.width, whole.height)
-      let middle = CGRect(
-        x: (whole.width - side) / 2, y: (whole.height - side) / 2, width: side, height: side)
-      guard let picture = square ? whole.cropping(to: middle) : whole else { return nil }
       let scale = min(1, Double(longest) / Double(max(picture.width, picture.height)))
       let width = max(1, Int((Double(picture.width) * scale).rounded()))
       let height = max(1, Int((Double(picture.height) * scale).rounded()))

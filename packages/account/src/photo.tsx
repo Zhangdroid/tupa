@@ -1,4 +1,4 @@
-import { AsyncButton, Button, Slider } from '@tupa/controls';
+import { AsyncButton, Button, Sheet, Slider } from '@tupa/controls';
 import { type PointerEvent, useEffect, useRef, useState } from 'react';
 import { explain, useAccountContext } from './context';
 import { type Crop, firstCrop, inside, maxZoom, move, sideOf } from './crop';
@@ -57,15 +57,17 @@ export const usePicture = () => {
 /** Moves a new photo into the circle, then saves it. */
 export const CropPhoto = ({
   picture,
+  onSave,
   onAnother,
   onDone,
 }: {
   picture: HTMLImageElement;
+  /** Keeps the square that was cut out. */
+  onSave: (photo: Blob) => Promise<unknown>;
   onAnother: () => void;
   onDone: () => void;
 }) => {
-  const { account, language } = useAccountContext();
-  const text = accountMessages(language);
+  const text = accountMessages(useAccountContext().language);
   const [crop, setCrop] = useState<Crop>(() => firstCrop(sizeOf(picture)));
   const [problem, setProblem] = useState<string | null>(null);
   return (
@@ -84,7 +86,7 @@ export const CropPhoto = ({
         variant="primary"
         action={async () => {
           setProblem(null);
-          await account!.setPhoto(await cut(picture, crop));
+          await onSave(await cut(picture, crop));
           setTimeout(onDone, 900);
         }}
         onError={(error) => setProblem(explain(error, text))}
@@ -100,6 +102,47 @@ export const CropPhoto = ({
         {problem}
       </p>
     </div>
+  );
+};
+
+/** The same on a sheet of its own, for the photo of anyone. It is open while there is a `photo`. */
+export const CropSheet = ({
+  title,
+  photo,
+  onClose,
+  ...props
+}: {
+  title: string;
+  photo: Blob | undefined;
+  onSave: (photo: Blob) => Promise<unknown>;
+  onAnother: () => void;
+  onClose: () => void;
+}) => {
+  const [picture, setPicture] = useState<HTMLImageElement | null>(null);
+  useEffect(() => {
+    // While the sheet closes, the last picture stays on it.
+    if (!photo) return;
+    const next = new Image();
+    let current = true;
+    next.src = URL.createObjectURL(photo);
+    next.decode().then(
+      () => current && setPicture(next),
+      () => current && onClose(),
+    );
+    return () => {
+      current = false;
+      URL.revokeObjectURL(next.src);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only another photo is read again
+  }, [photo]);
+  return (
+    <Sheet
+      open={Boolean(photo && picture)}
+      onOpenChange={(open) => !open && onClose()}
+      title={title}
+    >
+      {picture && <CropPhoto key={picture.src} picture={picture} onDone={onClose} {...props} />}
+    </Sheet>
   );
 };
 

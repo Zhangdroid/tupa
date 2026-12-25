@@ -12,6 +12,7 @@ export { BrokenPage } from './broken';
 export { RecoveryCodes } from './recovery-codes';
 export { AccountAvatar, AccountSection, AccountWindow, EditAccount, useOwnLook } from './profile';
 export { faces } from './faces';
+export { CropSheet } from './photo';
 export { AccountDetails, SignOut } from './details';
 export { AccessSection } from './access';
 export { connectionsOf, ConnectionsSection } from './connections';

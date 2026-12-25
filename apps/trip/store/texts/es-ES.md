@@ -14,11 +14,12 @@ itinerario,viaje,vuelo,hotel,gastos,dividir,mapa,vacaciones,grupo,planificador,r
 
 ## What's new
 
-• Nuevo: Preguntar a Tupa. Pregunta por tus viajes o deja que te prepare un plan. Lo activas en los ajustes con tu propio servicio de IA, y no se guarda nada sin tu permiso.
-• Si el viaje se alarga o se acorta, tus planes siguen en su día
-• Un plan que vuelve a las ideas conserva su reserva y su precio
-• Las páginas caben en la pantalla con letra grande
-• En el iPad, los botones de la ventana ya no tapan Atrás y Cerrar
+• Mueve y amplía tú la foto cuando le pones cara a alguien del viaje
+• Escribe varios planes o lugares en una línea y Trip los añade uno tras otro
+• Mira tus ideas en el mapa y a qué hora salir hacia el próximo plan
+• Trip avisa de las noches sin alojamiento y de los planes que se solapan
+• Encuentra cualquier cosa del viaje, aunque la escribas con una errata
+• Reparte un gasto en importes distintos, guarda el billete con su plan y lleva todos los planes a tu calendario
 
 ## Description
 

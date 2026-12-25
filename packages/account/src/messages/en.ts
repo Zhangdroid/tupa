@@ -11,7 +11,7 @@ const en = {
   choosePhoto: 'Choose a photo',
   anotherPhoto: 'Choose another',
   removePhoto: 'Hold to remove',
-  movePhoto: 'Your photo. Drag it into place, or use the arrow keys.',
+  movePhoto: 'Drag the photo into place, or use the arrow keys.',
   zoom: 'Size',
   unreadablePhoto: 'This browser cannot open that file. Try a JPEG or PNG.',
   save: 'Save',

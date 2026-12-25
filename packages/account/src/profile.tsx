@@ -110,6 +110,7 @@ const EditPerson = ({
         <CropPhoto
           key={file.picture.src}
           picture={file.picture}
+          onSave={(photo) => account!.setPhoto(photo)}
           onAnother={file.pick}
           onDone={() => {
             preferences.set('face', undefined);
