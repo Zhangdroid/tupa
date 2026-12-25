@@ -1,4 +1,5 @@
 import { connectionsOf, CopyOfAll, useAccount, useRegion } from '@tupa/account/react';
+import { useAssistant } from '@tupa/assistant';
 import { AsyncButton, Button, Ground, Icon, type IconName, Sheet, Slider } from '@tupa/controls';
 import { Heap } from '@tupa/scenes/heap';
 import { numberFormat } from '@tupa/schemas/formats';
@@ -207,13 +208,18 @@ const Services = ({ services }: Pick<ServerStatus, 'services'>) => {
   const connected = useConnected();
   const assistants = connected.length ? connected.join(', ') : text.canConnect;
   const prompt = chosen && text.ask(text.services[chosen], location.origin);
+  // Whoever brought a model of their own needs none from the server.
+  const own = useAssistant()?.ownModel;
+  const shown = services.map((one) =>
+    one.id === 'model' && !one.on && own ? { ...one, on: true, name: own } : one,
+  );
   return (
     <section className="ths-services" aria-labelledby="ths-services" data-page>
       <h2 className="t-heading" id="ths-services">
         {text.connected}
       </h2>
       <ul>
-        {services
+        {shown
           .toSorted((a, b) => Number(b.on) - Number(a.on))
           .map(({ id, name, on }) => (
             <li key={id} data-on={on ? '' : undefined}>

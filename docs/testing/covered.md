@@ -10,6 +10,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | --------------------------------------------------------------------- | ---------------------- |
 | Start a trip with a place only                                        | new-trip               |
 | Name every city of a trip in one line                                 | several-places         |
+| Choose the local time of a trip by the name of a city                 | another-clock          |
 | Add a plan, add an expense and split it                               | plan-and-split         |
 | Give one of them another amount, the others share the rest            | split-unevenly         |
 | Put a saved idea into free time, and see plans that overlap           | fill-free-time         |

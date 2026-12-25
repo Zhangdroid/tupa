@@ -77,6 +77,42 @@ const vague = new Set([
 ]);
 
 export const zones = () => Intl.supportedValuesOf('timeZone');
+/** "Los Angeles" for America/Los_Angeles. */
+export const cityOf = (zone: string) => zone.split('/').at(-1)!.replaceAll('_', ' ');
+const names = new Map<string, string>();
+/** What the time there is called, such as "Japan Standard Time". */
+function timeOf(zone: string, locale: string) {
+  const key = `${locale}/${zone}`;
+  const known = names.get(key);
+  if (known) return known;
+  const parts = new Intl.DateTimeFormat(locale, {
+    timeZone: zone,
+    timeZoneName: 'longGeneric',
+  }).formatToParts();
+  const name = parts.find(({ type }) => type === 'timeZoneName')?.value ?? zone;
+  names.set(key, name);
+  return name;
+}
+/** The zones whose city, whole name or time has these words. */
+export function findZones(text: string, locale: string, most = 6) {
+  const words = text.trim().toLowerCase();
+  if (!words) return [];
+  const found: { id: string; title: string; detail: string }[] = [];
+  for (const id of zones()) {
+    const [title, detail] = [cityOf(id), timeOf(id, locale)];
+    if (
+      ![title, id, id.replaceAll('_', ' '), detail].some((one) => one.toLowerCase().includes(words))
+    )
+      continue;
+    found.push({ id, title, detail });
+  }
+  // The very name stands first, then a city that begins with the words.
+  const rank = ({ title }: { title: string }) => {
+    const name = title.toLowerCase();
+    return name === words ? 0 : name.startsWith(words) ? 1 : 2;
+  };
+  return found.toSorted((a, b) => rank(a) - rank(b)).slice(0, most);
+}
 export const isZone = (value: string) => {
   try {
     new Intl.DateTimeFormat('en', { timeZone: value });

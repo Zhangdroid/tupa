@@ -280,7 +280,7 @@
     "amount": "Enter an amount, such as {example}",
     "sharedBy": "Choose at least one person",
     "destination": "Name a place you want to go",
-    "timeZone": "Unknown time zone. Try Asia/Tokyo",
+    "timeZone": "Unknown time zone. Try Tokyo",
     "budget": "Enter a number, such as 5000",
     "link": "Enter a web address"
   },

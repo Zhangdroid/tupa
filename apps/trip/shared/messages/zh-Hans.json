@@ -280,7 +280,7 @@
     "amount": "填一个金额，比如 {example}",
     "sharedBy": "至少选一个人",
     "destination": "写一个想去的地方",
-    "timeZone": "没有这个时区，比如 Asia/Tokyo",
+    "timeZone": "没有这个时区，比如 Tokyo",
     "budget": "填一个数字，比如 5000",
     "link": "请输入网址"
   },
