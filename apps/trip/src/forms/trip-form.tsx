@@ -137,12 +137,15 @@ export function TripForm({
     return [...mine.map((one) => one.photo), ...(kept ? [kept] : []), ...rest];
   }, [offered.items, mine, kept?.id, kept && isOwn(kept) && kept.url]);
 
-  // Whoever has a keyboard types the place at once. On a phone it would cover the form.
+  // Whoever has a keyboard types the place at once. On a phone one would come up over the form, and
+  // for the name, which is the first field but needs no answer.
   const where = useRef<HTMLInputElement>(null);
   const asksPlace = !from && !said;
   useEffect(() => {
-    if (open && asksPlace && matchMedia('(hover: hover) and (pointer: fine)').matches)
+    if (!open || !asksPlace) return;
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches)
       where.current?.focus({ preventScroll: true });
+    else (document.activeElement as HTMLElement | null)?.blur();
   }, [open, asksPlace]);
 
   const [failed, setFailed] = useState<string>();
