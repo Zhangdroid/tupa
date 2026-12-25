@@ -1852,6 +1852,59 @@
         "day": "2027-04-26",
         "time": "20:00"
       }
+    ],
+    [
+      "大后天半夜12点看流星",
+      {
+        "form": "stop",
+        "kind": "activity",
+        "title": "看流星",
+        "day": "2027-04-10",
+        "time": "00:00"
+      }
+    ],
+    [
+      "后天晚上12点看流星",
+      {
+        "form": "stop",
+        "kind": "activity",
+        "title": "看流星",
+        "day": "2027-04-09",
+        "time": "00:00"
+      }
+    ],
+    [
+      "买了3张票 每张600",
+      {
+        "form": "expense",
+        "title": "3张票 每张",
+        "price": {
+          "minor": 600,
+          "currency": "JPY"
+        }
+      }
+    ],
+    [
+      "早餐 12.5欧",
+      {
+        "form": "expense",
+        "title": "早餐",
+        "price": {
+          "minor": 1250,
+          "currency": "EUR"
+        }
+      }
+    ],
+    [
+      "咖啡 5刀",
+      {
+        "form": "expense",
+        "title": "咖啡",
+        "price": {
+          "minor": 500,
+          "currency": "USD"
+        }
+      }
     ]
   ]
 }

@@ -281,6 +281,10 @@ class TripTest {
     val inn = lunch.copy(title = "Inn", kind = StopKind.Stay, day = day("2027-04-06"), endDay = day("2027-04-07"))
     store.saveStop(trip, inn.copy(endTime = time("11:00")))
     assertEquals(listOf(day("2027-04-05")), plan.openNights)
+    // Another hotel for the same night is worth a word, one for the night before is not.
+    val other = plan.otherStay(day("2027-04-05"), 2, null)
+    assertEquals("Inn" to null, other?.title to plan.otherStay(day("2027-04-05"), 1, null))
+    assertEquals(null, plan.otherStay(day("2027-04-06"), 1, other?.id))
     val bus = inn.copy(title = "Night bus", kind = StopKind.Transport, day = day("2027-04-05"), endDay = day("2027-04-06"))
     store.saveStop(trip, bus.copy(endTime = time("07:00")))
     assertEquals(emptyList<LocalDate>(), plan.openNights)

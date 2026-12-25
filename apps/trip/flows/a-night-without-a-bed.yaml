@@ -34,6 +34,12 @@ name: See which nights have no place to stay
 - tapOn:
     text: Save
     label: Save it
+# The iPhone still finds an empty field of the form while the form goes away.
+- assertVisible:
+    text: .*still open
+    label: The trip has its days
+- assertNotVisible:
+    text: Going with
 - tapOn:
     text: Add
     label: Press the plus

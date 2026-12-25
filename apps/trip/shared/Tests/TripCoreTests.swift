@@ -261,6 +261,10 @@ private let newYork = TimeZone(identifier: "America/New_York")!
       endDay: "2027-04-07")
     try store.saveStop(inn, in: plan.trip)
     #expect(plan.openNights == ["2027-04-05"])
+    // Another hotel for the same night is worth a word, one for the night before is not.
+    let other = plan.otherStay(from: "2027-04-05", nights: 2, own: nil)
+    #expect(other?.title == "Inn" && plan.otherStay(from: "2027-04-05", nights: 1, own: nil) == nil)
+    #expect(plan.otherStay(from: "2027-04-06", nights: 1, own: other?.id) == nil)
     let bus = StopInput(
       title: "Night bus", kind: .transport, day: "2027-04-05", time: "22:00", endTime: "07:00",
       endDay: "2027-04-06")

@@ -543,6 +543,16 @@ data class TripPlan(
         .filter { night -> nights.none { it.day <= night && (it.endDay ?: it.day) > night } }
     }
 
+  /** Another place to stay for some of the same nights. Someone who only compares hotels has none. */
+  fun otherStay(day: LocalDate, nights: Int, own: String?): Stop? =
+    stops.find {
+      it.id != own &&
+        it.kind == StopKind.Stay &&
+        it.details.status != StopStatus.Maybe &&
+        it.day < day.plusDays(nights.toLong()) &&
+        (it.endDay ?: it.day) > day
+    }
+
   /** Where the night of this day is spent, unless its own plans say so. */
   fun nights(day: LocalDate): List<Stop> =
     stops.filter { it.kind == StopKind.Stay && it.day < day && (it.endDay ?: day) > day }

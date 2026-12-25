@@ -83,6 +83,8 @@ fun StopFields(
   /** A place names a plan that has no name yet. */
   title: String,
   onTitle: (String) -> Unit,
+  /** The plan as it was saved. */
+  own: String? = null,
 ) {
   val formats = LocalFormats.current
   val t = formats.t
@@ -145,6 +147,13 @@ fun StopFields(
         ) {
           set(StopValues.Nights, it)
         }
+        val taken = plan.otherStay(day, chosen, own).takeIf { form.values.details.status != StopStatus.Maybe }
+        if (taken != null)
+          Text(
+            t("form.sameNights", "title" to taken.title),
+            Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+            style = tupaText(14, color = Tupa.colors.muted),
+          )
       }
       val time = form[StopValues.Time]
       // Without a day it only shows what is known, so that nothing is kept without a word.

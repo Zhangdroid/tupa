@@ -815,7 +815,7 @@ private func readPrice(_ reader: Reader, _ context: SentenceContext, _ paid: Boo
       "\(anyOf(words.total))\\s*\(amount)(?=\\s*(?:$|[\(gap),.;，。]|\(anyOf(["for"] + words.each + words.with))))"
     ) { read($0[1]!, $0[2], context.currency) }
     ?? (paid
-      ? reader.take("(?<![\\d:])\(amount)(?![\\d:])") { read($0[1]!, $0[2], context.currency) }
+      ? reader.take("(?<![\\d:])\(amount)(?![\\d:]|\\s*[张張份个個杯瓶件位人晚天])") { read($0[1]!, $0[2], context.currency) }
       : nil)
     // 4.50 coffee, taxi 32. "Dinner for 3" and "3/5" are something else.
     ?? (context.spends

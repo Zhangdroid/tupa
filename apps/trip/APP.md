@@ -21,6 +21,12 @@ How a reason is written: [Say why before you build](../../docs/build/reasons.md)
 - **A shorter trip:** what no longer fits waits among the ideas. Nothing is lost.
 - **Two weeks later** the trip no longer says "Welcome back", only what it was.
 
+### Two places for one night
+
+- **Someone wants to** write down a hotel, and forgot that another one is booked for the same night.
+- **Ways:** (A) Refuse it. Wrong for friends who sleep in two places. (B) A mark on the page of the trip. It comes after the money is spent. (C) One quiet line in the form.
+- **Chosen:** C. The line names the other place and stops nobody. Someone who marks one of them as "Maybe" only compares, so nothing is said.
+
 ### Say which trip something went to
 
 - **Someone wants to** write down a concert on the first screen, long after the trip that is under way.

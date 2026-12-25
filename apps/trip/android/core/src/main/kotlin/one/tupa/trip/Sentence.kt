@@ -822,7 +822,8 @@ private fun readPrice(reader: Reader, context: SentenceContext, paid: Boolean): 
       read(it[1]!!, it[2], context.currency)
     }
     ?: if (paid) {
-      reader.take("(?<![\\d:])$amount(?![\\d:])") { read(it[1]!!, it[2], context.currency) }
+      // 买了3张票 counts tickets.
+      reader.take("(?<![\\d:])$amount(?![\\d:]|\\s*[张張份个個杯瓶件位人晚天])") { read(it[1]!!, it[2], context.currency) }
     } else null
     // 4.50 coffee, taxi 32. "Dinner for 3" and "3/5" are something else.
     ?: if (context.spends) {

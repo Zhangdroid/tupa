@@ -226,6 +226,7 @@
     "more": "詳しく",
     "less": "閉じる",
     "leave": "チェックアウト",
+    "sameNights": "この期間はもう「{title}」に泊まる予定です",
     "newIdea": "アイデアを追加",
     "editIdea": "アイデアを編集",
     "destinationExample": "京都、奈良、大阪",
