@@ -67,7 +67,7 @@ extension TripPlan {
       + more.compactMap { name, value in value.map { name + ": " + $0 } }
     var lines = [
       "BEGIN:VEVENT", "UID:\(stop.id)@tupa",
-      "DTSTAMP:" + utc(Date(timeIntervalSince1970: Double(changed) / 1000)),
+      "DTSTAMP:" + utc(Foundation.Date(timeIntervalSince1970: Double(changed) / 1000)),
       "SEQUENCE:\(max(0, changed / 1000 - 1_700_000_000))",
     ]
     if stop.anytime {
