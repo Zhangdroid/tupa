@@ -137,7 +137,11 @@ function Join() {
           {view === 'codes' && (
             <>
               <Heading title={text.codesTitle} intro={text.codesIntro} />
-              <RecoveryCodes codes={codes} onSaved={() => void enterOrShow()} />
+              <RecoveryCodes
+                codes={codes}
+                onSaved={enterOrShow}
+                wait={{ busy: text.joining, done: text.joined }}
+              />
             </>
           )}
           {view === 'join' && state.status === 'signed-in' && (
@@ -175,7 +179,8 @@ function Join() {
                   else return false;
                   return true;
                 }}
-                onCreated={() => void enterOrShow()}
+                leaves
+                onCreated={enterOrShow}
                 onCreatedWithPasskey={(recoveryCodes) => {
                   setCodes(recoveryCodes);
                   setStep('codes');
@@ -219,6 +224,7 @@ const JoinButton = ({ action }: { action: () => Promise<void> }) => {
         }
         busy={text.joining}
         done={text.joined}
+        stays
       >
         {text.joinButton}
       </AsyncButton>

@@ -231,6 +231,12 @@ If the plan before ends later than one would have to leave, a time to leave woul
 - **Ways:** (A) Stop at 300 letters. The rest was gone without a word. (B) Take everything, and cut only between two things.
 - **Chosen:** B. What does not fit stands below the line as what comes next.
 
+### Open a trip while the server is slow
+
+- **Someone wants to** look at the next plan with one bar of reception.
+- **Ways:** (A) Wait until the server has confirmed who they are. Nobody sees a trip after they were signed out elsewhere, but the page is empty for seconds every time. (B) Show what this browser keeps at once, and ask meanwhile.
+- **Chosen:** B, as it already was without any connection. When the server says that the sign-in has ended, the page closes. On a new device nothing is there to show, so the page says what it waits for and offers the way to all trips.
+
 ### Write several things for the list
 
 - **Someone wants to** note a passport, a charger and an umbrella.

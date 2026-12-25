@@ -58,10 +58,12 @@ function joinedStore(db: OfflineSQLite, { origin, accountId }: ReplicaOptions['a
   };
 }
 
-/** Reads and writes the device's own copy, and syncs with the server whenever it can. */
 /** How soon it tries again while edits wait for a connection. */
 const soon = 10_000;
+/** How many zones it fetches at a time, so that a new device does not wait for one after the other. */
+const together = 4;
 
+/** Reads and writes the device's own copy, and syncs with the server whenever it can. */
 export function replicaStore({
   db,
   client,
@@ -196,27 +198,26 @@ export function replicaStore({
     let state: SyncState = 'synced';
     try {
       const latest = await discover();
-      for (const [zoneId, replica] of [...zones]) {
-        if (closed) return;
-        if (!hasNews(zoneId, replica, latest)) continue;
-        try {
-          troubled.add(zoneId);
-          await replica.sync();
-          troubled.delete(zoneId);
-        } catch (error) {
-          if (
-            joined.has(zoneId) &&
-            error instanceof CloudError &&
-            error.message === 'zone_not_found'
-          ) {
-            await lose(zoneId);
-            continue;
+      const waiting = [...zones].filter(([zoneId, replica]) => hasNews(zoneId, replica, latest));
+      const work = async () => {
+        // One refused trip must not stop the others. No connection or no session stops them all.
+        while (!closed && (state === 'synced' || state === 'blocked')) {
+          const next = waiting.shift();
+          if (!next) return;
+          const [zoneId, replica] = next;
+          try {
+            troubled.add(zoneId);
+            await replica.sync();
+            troubled.delete(zoneId);
+          } catch (error) {
+            const isGone = error instanceof CloudError && error.message === 'zone_not_found';
+            if (joined.has(zoneId) && isGone) await lose(zoneId);
+            else if (state === 'synced' || state === 'blocked') state = failure(error);
           }
-          state = failure(error);
-          // One refused trip must not stop the others. No connection or no session stops them all.
-          if (state !== 'blocked') break;
         }
-      }
+      };
+      await Promise.all(Array.from({ length: together }, work));
+      if (closed) return;
     } catch (error) {
       state = failure(error);
     }

@@ -2135,6 +2135,16 @@ input.task-words {
   margin-top: 14px;
 }
 
+/* Said only when it takes a while. On a quick server it would flash. */
+.later {
+  animation: t-later 0.4s 0.8s backwards;
+}
+@keyframes t-later {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Forms */
 /* The top of the form looks like the trip will. Its name is typed right on it. */
 .cover {

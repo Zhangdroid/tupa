@@ -1,4 +1,4 @@
-import { Button } from '@tupa/controls';
+import { AsyncButton, Button } from '@tupa/controls';
 import { useState } from 'react';
 import { useAccountContext } from './context';
 import { accountMessages } from './messages';
@@ -8,11 +8,14 @@ export const RecoveryCodes = ({
   codes,
   onKept,
   onSaved,
+  wait,
 }: {
   codes: string[];
   /** They were copied or downloaded, so nothing is lost when they go. */
   onKept?: () => void;
-  onSaved: () => void;
+  onSaved: () => void | Promise<void>;
+  /** What the button says while `onSaved` runs and after it, when the page then leaves. */
+  wait?: { busy: string; done: string };
 }) => {
   const { account, language } = useAccountContext();
   const text = accountMessages(language);
@@ -54,9 +57,15 @@ export const RecoveryCodes = ({
         </Button>
         <Button onClick={download}>{text.download}</Button>
       </div>
-      <Button variant="primary" onClick={onSaved}>
-        {text.saved}
-      </Button>
+      {wait ? (
+        <AsyncButton variant="primary" action={async () => onSaved()} {...wait} stays>
+          {text.saved}
+        </AsyncButton>
+      ) : (
+        <Button variant="primary" onClick={() => void onSaved()}>
+          {text.saved}
+        </Button>
+      )}
     </div>
   );
 };

@@ -67,6 +67,8 @@ export interface AsyncButtonProps extends Omit<ButtonProps, 'onClick' | 'action'
   onError?: (error: unknown) => void;
   busy: ReactNode;
   done: ReactNode;
+  /** The page leaves afterwards, so the confirmation stays until it is gone. */
+  stays?: boolean;
 }
 
 type Phase = 'idle' | 'busy' | 'done';
@@ -78,6 +80,7 @@ export const AsyncButton = ({
   onError,
   busy,
   done,
+  stays = false,
   children,
   variant = 'default',
   className = '',
@@ -119,6 +122,7 @@ export const AsyncButton = ({
     try {
       await action();
       go('done');
+      if (stays) return;
       await new Promise((resolve) => setTimeout(resolve, DONE_MS));
     } catch (error) {
       onError?.(error);

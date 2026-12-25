@@ -19,8 +19,11 @@ export interface AccountPhoto {
 export type AccountState =
   | { status: 'loading' }
   | { status: 'signed-out' }
-  /** `offline` means the server could not confirm the sign-in yet. */
-  | { status: 'signed-in'; user: AccountUser; offline: boolean };
+  /**
+   * `offline` means the server has not confirmed the sign-in yet. While it is being asked for the
+   * first time, `asking` is set too, so that a page does not call a slow server unreachable.
+   */
+  | { status: 'signed-in'; user: AccountUser; offline: boolean; asking?: boolean };
 
 export interface AccountOptions {
   /** The server. A web app is served by it, so the page's own address is the default. */
@@ -89,7 +92,12 @@ export class Account {
   /** Finds the sign-in left by any Tupa app on this server. Call it when the page opens. */
   async restore() {
     const generation = ++this.generation;
+    const last = this.current.status === 'loading' ? this.remembered() : undefined;
+    // What this browser keeps opens at once. A slow server must not hold it back.
+    if (last) this.set({ status: 'signed-in', user: last, offline: true, asking: true });
     try {
+      // The client asks for access itself, and shares it with whatever else the page asks for.
+      if (last) return await this.finish(generation);
       const session = await this.client.deviceSession();
       if (generation !== this.generation) return;
       // Replacing the credentials would interrupt a sync that is still valid.
@@ -358,7 +366,7 @@ export class Account {
 
   private online() {
     if (this.current.status === 'signed-in' && this.current.offline)
-      this.set({ ...this.current, offline: false });
+      this.set({ status: 'signed-in', user: this.current.user, offline: false });
   }
 
   private forget() {

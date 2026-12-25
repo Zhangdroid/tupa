@@ -381,6 +381,32 @@ class ScreensTest(private val name: String, private val device: String) {
     assertTrue(plan().ideas.any { it.name == dinner.title })
   }
 
+  /** Whoever adds a plan to a day further down sees it there. What someone else adds moves nothing. */
+  @Test
+  fun aNewPlanComesIntoSight() {
+    val (t, plan) = openSamples()
+    val store = (rule.activity.application as TripApp).session.open.value.store!!
+    val last = plan().days.last().day
+    fun add(title: String) {
+      val stop = StopInput(title, StopKind.Activity, last, java.time.LocalTime.of(6, 0))
+      rule.runOnUiThread { val _ = store.saveStop(plan().trip, stop) }
+      pass(600)
+    }
+    fun middle(title: String) =
+      rule.onAllNodes(hasText(title)).onLast().fetchSemanticsNode().positionInRoot.y
+    val height = rule.onAllNodes(isRoot()).onFirst().fetchSemanticsNode().size.height
+    add("Theirs")
+    pass(1800)
+    assertTrue(middle("Theirs") > height)
+    rule.onAllNodes(hasContentDescription(t("nav.add"))).onLast().performClick()
+    pass(1200)
+    add("Mine")
+    rule.onAllNodes(hasContentDescription(t("common.close"))).onLast().performClick()
+    pass(3000)
+    keep("33-new-plan")
+    assertTrue(middle("Mine") in 0f..height * 0.8f)
+  }
+
   /** The largest text of the phone. Nothing is wider than the screen, and no amount breaks. */
   @Test
   @Config(fontScale = 2f)
