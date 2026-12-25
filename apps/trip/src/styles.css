@@ -802,6 +802,9 @@ details[open] > :nth-child(n + 2) {
   gap: 12px;
   color: var(--t-muted);
 }
+.next-open + .next-open {
+  margin-top: 10px;
+}
 .next-open > span {
   display: grid;
 }

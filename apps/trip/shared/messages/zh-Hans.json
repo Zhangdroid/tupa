@@ -95,6 +95,8 @@
     "seat": "座位 {seat}",
     "backToPlan": "回到行程",
     "countdown": "{days, plural, =0 {就是今天} =1 {明天出发} other {还有 # 天}}",
+    "openNights": "{count, plural, other {有 # 晚还没有住处}}",
+    "addStay": "加住处",
     "openDays": "{count, plural, =0 {每天都有安排} other {还有 # 天没有安排}}",
     "nothingNext": "后面没有别的安排了",
     "owedToYou": "你应收 {amount}",

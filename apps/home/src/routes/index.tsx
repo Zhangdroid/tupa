@@ -14,7 +14,7 @@ import { LivingPicture, Picture } from '../picture';
 import { useLanguage } from '../preferences';
 import { ServerLine, ServerNotice, useServerStatus } from '../server/status';
 import { useServer } from '../setup-state';
-import { AssistantSheet, DeviceSheet, onPhone, useAssistants } from '../sheets';
+import { AssistantSheet, DeviceSheet, onPhone, useAssistantNames, useAssistants } from '../sheets';
 
 export const Route = createFileRoute('/')({ component: Home });
 
@@ -81,6 +81,7 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
   const [now] = useState(() => new Date());
   const { greeting, scene } = partOfDay(now.getHours());
   const assistants = useAssistants();
+  const letIn = useAssistantNames();
   useEffect(() => {
     fetch('/apps.json')
       .then((response) => (response.ok ? (response.json() as Promise<InstalledApp[]>) : []))
@@ -174,7 +175,16 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
           action={text.showCode}
           onOpen={() => setSheet('phone')}
         />
-        {assistants && (
+        {/* Whoever has one connected comes here for it, not to connect it again. */}
+        {assistants && letIn.length > 0 && (
+          <Tool
+            title={text.assistants}
+            hint={letIn.join(', ')}
+            action={text.changeAssistants}
+            onOpen={() => void navigate({ to: '/settings', hash: 'connections' })}
+          />
+        )}
+        {assistants && !letIn.length && (
           <Tool
             title={text.assistant}
             hint={text.assistantHint}

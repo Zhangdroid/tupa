@@ -76,7 +76,10 @@ const beside: readonly FoldName[] = ['devices', 'access', 'connections', 'people
  */
 const House = ({ user, admin }: { user: string; admin: boolean }) => {
   const dark = usePrefersDark();
-  const [chosen, setChosen] = useState<FoldName | null>(null);
+  const [chosen, setChosen] = useState<FoldName | null>(
+    // The home page leads to one line of the settings.
+    () => beside.find((name) => location.hash === `#${name}`) ?? null,
+  );
   const [editing, setEditing] = useState(false);
   const [states, setStates] = useState<Partial<Record<FoldName, FoldState | undefined>>>({});
   const onState = useCallback((name: FoldName, state: FoldState | undefined) => {

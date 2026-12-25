@@ -252,7 +252,11 @@ fun TripPage(
       Arrangement.spacedBy(16.dp),
     ) {
       Greeting(plan, now, weather, scroll::value, view)
-      if (trip.phase is Phase.Upcoming) First(plan, now, view)
+      if (trip.phase is Phase.Upcoming) {
+        First(plan, now, view) { night: LocalDate ->
+          sheet = TripSheet.Add(night, null, AddKind.Plan(StopKind.Stay))
+        }
+      }
       Tiles(plan, Modifier.arrives(6), onPart)
       // Before the days, because nobody looks for it below the last one. During the trip today comes
       // first, and the map follows it.
@@ -464,7 +468,7 @@ private fun Greeting(
 
 /** What the trip begins with, and how many days are still open. */
 @Composable
-private fun First(plan: TripPlan, now: Instant, onOpen: (Stop) -> Unit) {
+private fun First(plan: TripPlan, now: Instant, onOpen: (Stop) -> Unit, onStay: (LocalDate) -> Unit) {
   val formats = LocalFormats.current
   Card(Modifier.arrives(6), PaddingValues(18.dp)) {
     plan.next?.let { stop ->
@@ -493,6 +497,15 @@ private fun First(plan: TripPlan, now: Instant, onOpen: (Stop) -> Unit) {
       style =
         if (plan.next == null) tupaText(18, 600) else tupaText(15, color = Tupa.colors.muted),
     )
+    val nights = plan.openNights
+    if (nights.isNotEmpty()) {
+      Spacer(Modifier.height(10.dp))
+      Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        val said = formats.t("trip.openNights", "count" to nights.size)
+        Text(said, Modifier.weight(1f), style = tupaText(15, 600))
+        if (!plan.trip.readOnly) QuietButton(formats.t("trip.addStay")) { onStay(nights.first()) }
+      }
+    }
   }
 }
 

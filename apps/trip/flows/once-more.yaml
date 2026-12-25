@@ -23,8 +23,8 @@ name: Plan a trip like one that is over
 - tapOn:
     text: Plan a trip like this
     label: Do it again
-- assertVisible:
-    text: The plans, ideas and list come along.*
+- scrollUntilVisible:
+    element: The plans, ideas and list come along.*
     label: It says what comes along. The dates are the next time in the same season
 - tapOn:
     text: Create trip|Save

@@ -20,6 +20,8 @@ const messages: Messages = {
   done: '완료',
   tools: 'Tupa를 쓰는 다른 방법',
   assistant: shared.connect.title,
+  assistants: shared.house.assistants,
+  changeAssistants: '변경',
   assistantHint: shared.connect.hint,
   showAddress: '주소 보기',
   assistantGuide: shared.connect.guide,

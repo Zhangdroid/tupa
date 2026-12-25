@@ -158,6 +158,21 @@ export function usualNights(
   return Math.max(1, daysBetween(day, [...next, last].sort()[0]!));
 }
 
+/**
+ * Nights of the trip without a hotel and not on the way. Only a gap beside other hotels is one:
+ * whoever wrote down none may sleep at home or with friends.
+ */
+export function openNights({ details, days }: Pick<TripView, 'details' | 'days'>) {
+  const kindOfStop = ({ record }: Stop) => kindOf(record.payload.itineraryV1.kind);
+  const stops = days.flatMap((day) => day.stops);
+  if (!details.startDay || !details.endDay) return [];
+  if (!stops.some((stop) => kindOfStop(stop) === 'stay')) return [];
+  const beds = stops.filter((stop) => !['activity', 'meal'].includes(kindOfStop(stop)));
+  return dayRange(details.startDay, details.endDay)
+    .slice(0, -1)
+    .filter((night) => !beds.some(({ day, endDay }) => day <= night && (endDay ?? day) > night));
+}
+
 export const kindOf = (kind: string | undefined): StopKind =>
   stopKinds.find((known) => known === kind) ?? 'activity';
 

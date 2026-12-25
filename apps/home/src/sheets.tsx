@@ -1,4 +1,4 @@
-import { DemoOnlyHere } from '@tupa/account/react';
+import { connectionsOf, DemoOnlyHere, useAccount } from '@tupa/account/react';
 import { AsyncButton, Button, type Choice, Segmented, Sheet } from '@tupa/controls';
 import { useEffect, useState } from 'react';
 import { useMessages } from './messages';
@@ -38,6 +38,31 @@ export const useAssistants = () => {
     );
   }, []);
   return ready;
+};
+
+/** Kept for the next visit to the home page, so its line does not change under the eyes. */
+let lastNames: string[] = [];
+
+/** The names of the assistants that are let in. */
+export const useAssistantNames = () => {
+  const { account, state } = useAccount();
+  const [names, setNames] = useState(lastNames);
+  const online = state.status === 'signed-in' && !state.offline;
+  useEffect(() => {
+    if (!account || !online) return;
+    let current = true;
+    account.client.authorizations().then(
+      (value) => {
+        lastNames = connectionsOf(value).map(({ name }) => name);
+        if (current) setNames(lastNames);
+      },
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, [account, online]);
+  return names;
 };
 
 type Guided = 'chatgpt' | 'claude';

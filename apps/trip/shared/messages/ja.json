@@ -95,6 +95,8 @@
     "seat": "座席 {seat}",
     "backToPlan": "予定に戻る",
     "countdown": "{days, plural, =0 {いよいよ今日} =1 {いよいよ明日} other {あと#日}}",
+    "openNights": "{count, plural, other {#泊分の宿が未定です}}",
+    "addStay": "宿を追加",
     "openDays": "{count, plural, =0 {毎日予定があります} other {予定のない日があと#日}}",
     "nothingNext": "このあとの予定はありません",
     "owedToYou": "{amount}受け取ります",

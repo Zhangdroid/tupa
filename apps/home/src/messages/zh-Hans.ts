@@ -20,6 +20,8 @@ const messages: Messages = {
   done: '完成',
   tools: 'Tupa 的其他用法',
   assistant: shared.connect.title,
+  assistants: shared.house.assistants,
+  changeAssistants: '修改',
   assistantHint: shared.connect.hint,
   showAddress: '显示地址',
   assistantGuide: shared.connect.guide,

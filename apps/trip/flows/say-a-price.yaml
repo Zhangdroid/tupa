@@ -12,7 +12,7 @@ name: Write down a coffee without naming the currency
     text: Money.*
     label: Open the money of the trip
 - tapOn:
-    text: Add
+    text: Add|Add expense
     label: Press the plus
 - tapOn:
     text: What was it.*|Description|What would you like to add.*

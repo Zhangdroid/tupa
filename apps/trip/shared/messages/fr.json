@@ -95,6 +95,8 @@
     "seat": "Place {seat}",
     "backToPlan": "Retour au programme",
     "countdown": "{days, plural, =0 {C’est aujourd’hui} =1 {Demain} other {Encore # jours}}",
+    "openNights": "{count, plural, one {# nuit sans hébergement} other {# nuits sans hébergement}}",
+    "addStay": "Ajouter un hébergement",
     "openDays": "{count, plural, =0 {Chaque jour a son programme} one {# jour encore libre} other {# jours encore libres}}",
     "nothingNext": "Plus rien de prévu",
     "owedToYou": "On vous doit {amount}",

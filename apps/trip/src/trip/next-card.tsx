@@ -3,7 +3,7 @@ import { useTranslations } from '@tupa/app-web/i18n';
 import type { ReactNode } from 'react';
 import type { TripViewName } from '../app/dock';
 import { useFormats } from '../app/format';
-import { openingDay, type TripView } from '../core/model';
+import { openingDay, openNights, type TripView } from '../core/model';
 import { transfers } from '../core/money';
 import { useForms } from '../forms/sheets';
 
@@ -29,12 +29,30 @@ export function NextCard({ trip, onTurn }: { trip: TripView; onTurn: (to: TripVi
     const free = trip.days.filter(
       ({ day, stops }) => !stops.length && day >= startDay && day <= endDay,
     );
-    if (!free[0]) return null;
+    const nights = openNights(trip);
+    if (!free[0] && !nights[0]) return null;
     return card(
-      <div className="next-open">
-        <b>{t('openDays', { count: free.length })}</b>
-        {add(free[0].day)}
-      </div>,
+      <>
+        {free[0] && (
+          <div className="next-open">
+            <b>{t('openDays', { count: free.length })}</b>
+            {add(free[0].day)}
+          </div>
+        )}
+        {nights[0] && (
+          <div className="next-open">
+            <b>{t('openNights', { count: nights.length })}</b>
+            {!trip.readOnly && (
+              <Button
+                variant="ghost"
+                onClick={() => open({ kind: 'add', trip, day: nights[0], as: 'stay' })}
+              >
+                {t('addStay')}
+              </Button>
+            )}
+          </div>
+        )}
+      </>,
     );
   }
   // The greeting names what comes next, and it stands out among the days themselves.

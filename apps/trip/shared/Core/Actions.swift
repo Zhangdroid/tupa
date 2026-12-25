@@ -168,11 +168,11 @@ public struct DatesNote: Equatable, Sendable {
 extension TripPlan {
   /// For the form to say before anyone saves new dates.
   public func datesNote(_ next: TripDetails) -> DatesNote? {
-    guard let from = details.startDay, let to = next.startDay else { return nil }
-    let (last, end) = (details.endDay ?? from, next.endDay ?? to)
+    guard let from = trip.details.startDay, let to = next.startDay else { return nil }
+    let (last, end) = (trip.details.endDay ?? from, next.endDay ?? to)
     let stops = days.flatMap(\.stops)
     if stops.isEmpty || (from == to && last == end) { return nil }
-    let shift = details.daysMoved(to: next)
+    let shift = trip.details.daysMoved(to: next)
     let leftOut = stops.filter {
       let day = $0.day.adding(shift)
       return $0.day >= from && $0.day <= last && (day < to || day > end)
