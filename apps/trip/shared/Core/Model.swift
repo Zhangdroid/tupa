@@ -424,6 +424,19 @@ extension TripPlan {
     return max(1, day.days(until: (stays.filter { $0 > day } + [last]).min()!))
   }
 
+  /// Nights of the trip without a hotel and not on the way. Only a gap beside other hotels is one:
+  /// whoever wrote down none may sleep at home or with friends.
+  public var openNights: [Day] {
+    let stops = days.flatMap(\.stops)
+    guard let start = details.startDay, let end = details.endDay,
+      stops.contains(where: { $0.kind == .stay })
+    else { return [] }
+    let nights = stops.filter { [.stay, .flight, .train, .transport].contains($0.kind) }
+    return (0..<max(0, start.days(until: end))).map { start.adding($0) }.filter { night in
+      !nights.contains { $0.day <= night && ($0.endDay ?? $0.day) > night }
+    }
+  }
+
   /// Where the night of this day is spent, unless its own plans say so.
   public func nights(on day: Day) -> [Stop] {
     days.flatMap(\.stops).filter { $0.kind == .stay && $0.day < day && ($0.endDay ?? "") > day }

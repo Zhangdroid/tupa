@@ -14,7 +14,7 @@ struct NextCard: View {
     switch plan.phase {
     case .undated: EmptyView()
     // The greeting counts the days, and the first plan stands right below.
-    case .upcoming: if !open.isEmpty { card { before } }
+    case .upcoming: if !open.isEmpty || !plan.openNights.isEmpty { card { before } }
     // The greeting names what comes next, and it stands out among the days themselves.
     case .now: if plan.next == nil { card { during } }
     case .past:
@@ -39,11 +39,24 @@ struct NextCard: View {
     let last = plan.details.endDay ?? first
     return plan.days.filter { $0.stops.isEmpty && $0.day >= first && $0.day <= last }
   }
-  private var before: some View {
-    HStack {
-      Text(t("trip.openDays", ["count": open.count])).font(tupaFont(18, .semibold))
-      Spacer()
-      add(open.first?.day)
+  @ViewBuilder private var before: some View {
+    if !open.isEmpty {
+      HStack {
+        Text(t("trip.openDays", ["count": open.count])).font(tupaFont(18, .semibold))
+        Spacer()
+        add(open.first?.day)
+      }
+    }
+    if let night = plan.openNights.first {
+      HStack {
+        Text(t("trip.openNights", ["count": plan.openNights.count])).font(tupaFont(18, .semibold))
+        Spacer()
+        if !plan.readOnly {
+          Button(t("trip.addStay")) { router.form = .add(plan, day: night, as: .stop(.stay)) }
+            .font(tupaFont(15, .semibold, relativeTo: .subheadline))
+            .buttonStyle(.glass).buttonBorderShape(.capsule).layoutPriority(1)
+        }
+      }
     }
   }
 

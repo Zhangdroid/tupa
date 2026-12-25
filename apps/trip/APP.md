@@ -49,6 +49,14 @@ How a reason is written: [Say why before you build](../../docs/build/reasons.md)
 - **Chosen:** C. The day of leaving is right there and can be changed.
 - **Ten times more:** each further hotel ends the one before it only for new entries. What is saved stays as it is.
 
+### Notice a night without a bed
+
+- **Someone wants to** leave without finding out on the way that one night was never booked.
+- **Ways:** (A) Say nothing. The days show the hotels, but nobody counts the gaps. (B) Mark each empty night in the list of days. Exact, but it shouts on every trip that is still an idea. (C) One line on the first card before the trip, with a button that opens the form for the first such night.
+- **Chosen:** C, and only when the trip has at least one hotel. Without any, people may stay with friends or at home, and a warning would be noise. A night on a train, a plane or a bus counts as slept.
+- **When it goes wrong:** someone who sleeps at a friend's for one night of many sees the line until they write that down as a stay. It never blocks anything.
+- **Ten times more:** it is one line with a number, however many nights are open.
+
 ### Write down a price without a currency
 
 - **Someone wants to** note a coffee for 4.50 while the others wait.

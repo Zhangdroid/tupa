@@ -275,6 +275,17 @@ class TripTest {
     assertEquals(1, plan.usualNights(day("2027-04-06")))
   }
 
+  @Test
+  fun countsTheNightsWithoutAPlaceToStay() {
+    assertEquals(emptyList<LocalDate>(), plan.openNights)
+    val inn = lunch.copy(title = "Inn", kind = StopKind.Stay, day = day("2027-04-06"), endDay = day("2027-04-07"))
+    store.saveStop(trip, inn.copy(endTime = time("11:00")))
+    assertEquals(listOf(day("2027-04-05")), plan.openNights)
+    val bus = inn.copy(title = "Night bus", kind = StopKind.Transport, day = day("2027-04-05"), endDay = day("2027-04-06"))
+    store.saveStop(trip, bus.copy(endTime = time("07:00")))
+    assertEquals(emptyList<LocalDate>(), plan.openNights)
+  }
+
   private val booked =
     StopDetails(confirmation = "KX-88", seat = "12A", price = Price(4_200, "JPY"), latitude = 35.0, longitude = 135.7)
 

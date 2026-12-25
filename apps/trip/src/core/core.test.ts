@@ -22,6 +22,7 @@ import {
   readTrip,
   readTrips,
   type Stop,
+  openNights,
   usualNights,
 } from './model';
 import { find } from './find';
@@ -488,6 +489,22 @@ describe('plans', () => {
     await saveStop(store, read(), { ...inn, endDay: '2027-04-07', endTime: '11:00' });
     expect(usualNights(read(), '2027-04-05')).toBe(1);
     expect(usualNights(read(), '2027-04-06')).toBe(1);
+  });
+
+  it('counts the nights without a place to stay', async () => {
+    const { store, read } = await kyoto();
+    expect(openNights(read())).toEqual([]);
+    const inn = { title: 'Inn', kind: 'stay', day: '2027-04-06', time: '15:00' } as const;
+    await saveStop(store, read(), { ...inn, endDay: '2027-04-07', endTime: '11:00' });
+    expect(openNights(read())).toEqual(['2027-04-05']);
+    const bus = {
+      title: 'Night bus',
+      kind: 'transport',
+      day: '2027-04-05',
+      time: '22:00',
+    } as const;
+    await saveStop(store, read(), { ...bus, endDay: '2027-04-06', endTime: '07:00' });
+    expect(openNights(read())).toEqual([]);
   });
 
   it('finds the expense that a plan already has', async () => {

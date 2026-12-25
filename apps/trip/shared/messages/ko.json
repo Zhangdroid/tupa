@@ -95,6 +95,8 @@
     "seat": "좌석 {seat}",
     "backToPlan": "일정으로 돌아가기",
     "countdown": "{days, plural, =0 {오늘 떠나요} =1 {내일 떠나요} other {#일 남았어요}}",
+    "openNights": "{count, plural, other {#박의 숙소가 아직 없어요}}",
+    "addStay": "숙소 추가",
     "openDays": "{count, plural, =0 {매일 일정이 있어요} other {비어 있는 날 #일}}",
     "nothingNext": "남은 일정이 없어요",
     "owedToYou": "받을 돈 {amount}",

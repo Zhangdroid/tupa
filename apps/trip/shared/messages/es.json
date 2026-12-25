@@ -95,6 +95,8 @@
     "seat": "Asiento {seat}",
     "backToPlan": "Volver al plan",
     "countdown": "{days, plural, =0 {Hoy es el día} =1 {Mañana} other {Faltan # días}}",
+    "openNights": "{count, plural, one {# noche sin alojamiento} other {# noches sin alojamiento}}",
+    "addStay": "Añadir alojamiento",
     "openDays": "{count, plural, =0 {Todos los días tienen plan} one {# día sigue libre} other {# días siguen libres}}",
     "nothingNext": "No hay nada más planeado",
     "owedToYou": "Te deben {amount}",

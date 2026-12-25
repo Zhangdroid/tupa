@@ -526,6 +526,23 @@ data class TripPlan(
     return maxOf(1, day.daysUntil((stays.filter { it > day } + last).min()))
   }
 
+  /**
+   * Nights of the trip without a hotel and not on the way. Only a gap beside other hotels is one:
+   * whoever wrote down none may sleep at home or with friends.
+   */
+  val openNights: List<LocalDate>
+    get() {
+      val start = trip.details.startDay ?: return emptyList()
+      val end = trip.details.endDay ?: return emptyList()
+      if (stops.none { it.kind == StopKind.Stay }) return emptyList()
+      val nights =
+        stops.filter {
+          it.kind == StopKind.Stay || it.kind in setOf(StopKind.Flight, StopKind.Train, StopKind.Transport)
+        }
+      return List(maxOf(0, start.daysUntil(end).toInt())) { start.plusDays(it.toLong()) }
+        .filter { night -> nights.none { it.day <= night && (it.endDay ?: it.day) > night } }
+    }
+
   /** Where the night of this day is spent, unless its own plans say so. */
   fun nights(day: LocalDate): List<Stop> =
     stops.filter { it.kind == StopKind.Stay && it.day < day && (it.endDay ?: day) > day }

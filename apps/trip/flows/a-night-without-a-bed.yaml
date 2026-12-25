@@ -1,0 +1,70 @@
+appId: one.tupa.trip
+name: See which nights have no place to stay
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- scrollUntilVisible:
+    element: .*Marrakesh.*
+- tapOn:
+    text: .*Marrakesh.*
+    label: Open the trip without dates
+- tapOn:
+    text: Edit trip
+    label: Give it dates
+- scrollUntilVisible:
+    element: Arrive.*
+- tapOn:
+    text: Arrive.*
+    label: Choose the first day
+- scrollUntilVisible:
+    element: Next month
+- tapOn:
+    text: Next month
+    label: Look at the next month
+- scrollUntilVisible:
+    element: .* 10(, \d+)?
+- tapOn:
+    text: .* 10(, \d+)?
+    label: Come on the 10th
+- tapOn:
+    text: .* 14(, \d+)?
+    label: Leave on the 14th
+- tapOn:
+    text: Save
+    label: Save it
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: What would you like to add.*
+    label: Name a hotel for the first two nights
+- inputText: Hotel Yasmine from the 10th to the 12th
+- tapOn:
+    text: Add
+    label: Save it
+- scrollUntilVisible:
+    element: 2 nights without a place to stay
+    direction: UP
+    label: The trip says that two nights are left
+- tapOn:
+    text: Add a stay
+    label: Fill the gap
+- tapOn:
+    text: What would you like to add.*
+    label: Name the next hotel
+- inputText: Riad Palm
+- tapOn:
+    text: Add
+    label: Save it without choosing a day
+- scrollUntilVisible:
+    element: '.*Overnight: Riad Palm.*'
+    label: The new hotel has the last night too
+- scrollUntilVisible:
+    element: .*still open
+    direction: UP
+    label: Go back up
+- assertNotVisible:
+    text: .*without a place to stay
+    label: Every night has a bed

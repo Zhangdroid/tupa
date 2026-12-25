@@ -254,6 +254,20 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(plan.usualNights(from: "2027-04-06") == 1)
   }
 
+  @Test func countsTheNightsWithoutAPlaceToStay() throws {
+    #expect(plan.openNights == [])
+    let inn = StopInput(
+      title: "Inn", kind: .stay, day: "2027-04-06", time: "15:00", endTime: "11:00",
+      endDay: "2027-04-07")
+    try store.saveStop(inn, in: plan.trip)
+    #expect(plan.openNights == ["2027-04-05"])
+    let bus = StopInput(
+      title: "Night bus", kind: .transport, day: "2027-04-05", time: "22:00", endTime: "07:00",
+      endDay: "2027-04-06")
+    try store.saveStop(bus, in: plan.trip)
+    #expect(plan.openNights == [])
+  }
+
   /// Without a day, a booking waits with everything it knows.
   @Test func keepsABookingWhileItsDayIsOpen() throws {
     try store.saveStop(
