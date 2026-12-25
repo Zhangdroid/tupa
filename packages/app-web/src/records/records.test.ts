@@ -143,6 +143,24 @@ describe('replica store', () => {
     await Promise.all([phone.close(), laptop.close()]);
   });
 
+  it('asks once whose account it is, however many zones a new device opens', async () => {
+    const { device, asked } = await replica();
+    const phone = device();
+    for (let n = 0; n < 6; n++) await phone.createZone('Trip', header);
+    await phone.sync();
+    await phone.close();
+    asked.length = 0;
+    const laptop = device();
+    await laptop.sync();
+    expect(titles(laptop)).toHaveLength(6);
+    expect(asked.toSorted()).toEqual([
+      '/v1/me',
+      '/v1/me/records',
+      ...Array.from({ length: 6 }, () => '/v1/sync'),
+    ]);
+    await laptop.close();
+  });
+
   it('reopens unsent edits after a restart', async () => {
     const { device, connect } = await replica();
     const db = sqliteDriver(new DatabaseSync(':memory:'));

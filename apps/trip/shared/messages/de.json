@@ -26,6 +26,7 @@
     }
   },
   "home": {
+    "opening": "Deine Reisen kommen gleich",
     "title": "Reisen",
     "new": "Neue Reise",
     "empty": "Wohin als Nächstes?",

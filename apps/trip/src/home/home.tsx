@@ -2,7 +2,6 @@ import { getRouteApi, Link, Navigate, useLocation, useNavigate } from '@tanstack
 import { Button, Grow, Icon } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { HomePage } from '@tupa/app-web/home';
-import { Empty } from '@tupa/app-web/parts';
 import { photoAddress } from '@tupa/app-web/photo';
 import { useSnapshot } from '@tupa/app-web/records';
 import { coverOf, sceneOf, SceneSlot } from '@tupa/app-web/scene';
@@ -13,6 +12,7 @@ import { useTrips, useTripsKnown } from '../app/trips';
 import { isLink } from '../core/link';
 import type { TripSummary } from '../core/model';
 import { useForms } from '../forms/sheets';
+import { Opening } from '../trip/opening';
 import { Poster } from './poster';
 
 const route = getRouteApi('/');
@@ -24,7 +24,6 @@ export function Home() {
 
 /** Someone comes straight from an invitation. Their trip opens as soon as it is on this device. */
 function Joining({ zoneId }: { zoneId: string }) {
-  const t = useTranslations('trip');
   const { ready, sync } = useSnapshot();
   const trip = useTrips().find((one) => one.zoneId === zoneId);
   if (trip)
@@ -38,11 +37,7 @@ function Joining({ zoneId }: { zoneId: string }) {
     );
   // It was withdrawn in the meantime, or it needs a connection first.
   if (ready && sync !== 'syncing') return <Trips />;
-  return (
-    <div className="page">
-      <Empty title={t('opening')} body={t('openingBody')} />
-    </div>
-  );
+  return <Opening />;
 }
 
 function Trips() {
@@ -90,7 +85,11 @@ function Trips() {
           {/* With nothing ahead, the places that people have been are the page. */}
           {past[0] && <Poster trip={past[0]} />}
         </div>
-      ) : null}
+      ) : (
+        <p className="t-lead later" role="status">
+          {t('home.opening')}
+        </p>
+      )}
       {past.length > 1 && !ahead.length && (
         <div className="memories">
           {past.slice(1).map((trip) => (

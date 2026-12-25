@@ -266,6 +266,8 @@ interface Session {
   accessToken: string;
   refreshToken: string | undefined;
   refreshing?: Promise<void> | undefined;
+  /** Whose session it is. The server is asked once, however many zones it opens. */
+  account?: Promise<string> | undefined;
 }
 export interface SyncProvider {
   syncProvider?(scope: ReplicaScope): SyncProvider;
@@ -345,6 +347,29 @@ export class TupaClient implements SyncProvider {
     const headers = new Headers();
     if (this.session() !== session) throw Error('session_changed');
     const { accessToken, refreshToken } = session;
+    const renews = (refreshToken || this.renew) && retry && !path.startsWith('auth/');
+    const renewed = async () => {
+      session.refreshing ??= (
+        refreshToken
+          ? this.json<Credentials>('auth/refresh', 'POST', { refreshToken })
+          : this.renew!(accessToken)
+      )
+        .then((next) => {
+          if (this.session() !== session) throw Error('session_changed');
+          const selected = this.credentials.zoneId;
+          this.credentials = { ...next, ...(selected ? { zoneId: selected } : {}) };
+          session.credentials = this.credentials;
+          session.accessToken = next.accessToken;
+          session.refreshToken = next.refreshToken;
+        })
+        .finally(() => {
+          session.refreshing = undefined;
+        });
+      await session.refreshing;
+      return this.send(path, method, body, false, session, zoneId, signal);
+    };
+    // Without a token the server can only refuse. Asking for one first saves a trip there.
+    if (!accessToken && renews) return renewed();
     const proposalToken = accessToken.startsWith('proposal_');
     if (proposalToken && (path !== 'ai/proposals' || method !== 'POST' || zoneId || refreshToken))
       throw Error('proposal_token_scope');
@@ -363,28 +388,10 @@ export class TupaClient implements SyncProvider {
     }
     const res = await this.transport(new URL('/v1/' + path, this.url), request);
     if (this.session() !== session) throw Error('session_changed');
-    if (res.status === 401 && (refreshToken || this.renew) && retry && !path.startsWith('auth/')) {
-      if (this.credentials.accessToken === accessToken) {
-        const next = () =>
-          refreshToken
-            ? this.json<Credentials>('auth/refresh', 'POST', { refreshToken })
-            : this.renew!(accessToken);
-        session.refreshing ??= next()
-          .then((next) => {
-            if (this.session() !== session) throw Error('session_changed');
-            const selected = this.credentials.zoneId;
-            this.credentials = { ...next, ...(selected ? { zoneId: selected } : {}) };
-            session.credentials = this.credentials;
-            session.accessToken = next.accessToken;
-            session.refreshToken = next.refreshToken;
-          })
-          .finally(() => {
-            session.refreshing = undefined;
-          });
-        await session.refreshing;
-      }
-      return this.send(path, method, body, false, session, zoneId, signal);
-    }
+    if (res.status === 401 && renews)
+      return this.credentials.accessToken === accessToken
+        ? renewed()
+        : this.send(path, method, body, false, session, zoneId, signal);
     if (!res.ok) {
       const result = (await res.json().catch(() => null)) as {
         error?: unknown;
@@ -1720,7 +1727,14 @@ export class TupaClient implements SyncProvider {
           throw Error('account_mismatch');
         verified = true;
       } else if (!verified) {
-        if ((await this.account()).id !== accountId) throw Error('account_mismatch');
+        session.account ??= this.account().then(
+          ({ id }) => id,
+          (error: unknown) => {
+            session.account = undefined;
+            throw error;
+          },
+        );
+        if ((await session.account) !== accountId) throw Error('account_mismatch');
         verified = true;
       }
       const res = await this.send(

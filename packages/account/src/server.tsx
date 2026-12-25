@@ -19,16 +19,17 @@ export const ServerSection = ({
   const { account, state } = useAccount();
   const shown = useLastSignedIn(state);
   const text = accountMessages(useAccountContext().language);
+  const unreachable = shown?.offline && !shown.asking;
   if (!account || !shown) return null;
   return (
     <Card as="section" className="ta-server-card" aria-label={text.keptHere}>
       <Row
         icon="server"
-        lit={lit ?? !shown.offline}
+        lit={lit ?? !unreachable}
         label={text.keptHere}
         detail={
           <>
-            {!children && shown.offline ? text.offline : text.keptHereHint}
+            {!children && unreachable ? text.offline : text.keptHereHint}
             <b>{new URL(account.origin).host}</b>
           </>
         }

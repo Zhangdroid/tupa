@@ -32,6 +32,7 @@ export const CreateAccount = ({
   onStart,
   onRefused,
   done,
+  leaves = false,
   onCreated,
   onCreatedWithPasskey,
 }: {
@@ -44,7 +45,10 @@ export const CreateAccount = ({
   onRefused: (code: string) => boolean;
   /** What the button says at the end. */
   done: string;
-  onCreated: (password: string) => void;
+  /** The page leaves after `onCreated`. */
+  leaves?: boolean;
+  /** The button stays busy until this is over. */
+  onCreated: (password: string) => void | Promise<void>;
   onCreatedWithPasskey: (recoveryCodes: string[]) => void;
 }) => {
   const text = useMessages();
@@ -82,8 +86,7 @@ export const CreateAccount = ({
       email: email.value.trim(),
       password: password.value,
     });
-    // Let the button confirm and the door open before the next step.
-    setTimeout(() => onCreated(password.value), 1100);
+    await onCreated(password.value);
   };
   return (
     <>
@@ -135,6 +138,7 @@ export const CreateAccount = ({
           }}
           busy={withPasskey ? text.addingPasskey : text.creating}
           done={done}
+          stays={leaves && !withPasskey}
         >
           {withPasskey ? text.createWithPasskey : text.create}
         </AsyncButton>

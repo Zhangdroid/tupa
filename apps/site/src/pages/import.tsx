@@ -146,10 +146,12 @@ const Contents = ({ of, lang }: { of: Preview; lang: Lang }) => {
         )}
       </h1>
       <p className="t-lead">{facts.filter(Boolean).join(' · ')}</p>
-      <Card>
-        <Rows of={of.rows} lang={lang} />
-        {of.more > 0 && <p className="t-small">{words.more(of.more)}</p>}
-      </Card>
+      {(of.rows.length > 0 || of.more > 0) && (
+        <Card>
+          <Rows of={of.rows} lang={lang} />
+          {of.more > 0 && <p className="t-small">{words.more(of.more)}</p>}
+        </Card>
+      )}
     </>
   );
 };
