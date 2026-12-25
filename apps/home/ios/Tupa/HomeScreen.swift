@@ -15,6 +15,8 @@ struct HomeScreen: View {
   @State private var adds = false
   @State private var preparing = false
   @State private var showsReaders = false
+  /// The only one whose things are listed.
+  @State private var only: Reader?
 
   @State private var finds = false
   /// A touch on the picture of the empty page shows the next one.
@@ -38,7 +40,7 @@ struct HomeScreen: View {
             // Someone who has just chosen photos sees them arrive, and no offer to add some.
             if uploads.waiting == 0, !preparing { empty(picture: height * 0.4) }
           } else {
-            Shelf(overview: overview, path: $path, finds: $finds)
+            Shelf(overview: overview, path: $path, finds: $finds, only: $only)
           }
         } else if library.failed {
           Failed { library.changed() }
@@ -77,6 +79,9 @@ struct HomeScreen: View {
             ReadersSheet {
               showsReaders = false
               path.append(.inside($0))
+            } onReader: {
+              showsReaders = false
+              only = $0
             }
           }
         }

@@ -447,6 +447,7 @@
     "versions": "{count}",
     "close": "Cerrar",
     "undo": "Deshacer",
-    "largest": "Archivos más grandes"
+    "largest": "Archivos más grandes",
+    "narrow": "Cambiar su acceso"
   }
 }

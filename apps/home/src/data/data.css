@@ -550,6 +550,8 @@
   padding-left: 42px;
 }
 .thd-place-in {
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
   padding: 0;
   border: 0;

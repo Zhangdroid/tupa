@@ -447,6 +447,7 @@
     "versions": "{count} 件",
     "close": "閉じる",
     "undo": "元に戻す",
-    "largest": "大きいファイル"
+    "largest": "大きいファイル",
+    "narrow": "見られるものを変更"
   }
 }

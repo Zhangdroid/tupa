@@ -16,10 +16,27 @@ struct ReadersSheet: View {
   @State private var open: Item?
   /// Leads into a trip, by the ID of its zone.
   let onInside: (String) -> Void
+  /// Lists only what this one can open.
+  let onReader: (Reader) -> Void
 
   /// The words of the sentence above, without its full stop.
   private func things(_ count: Int) -> String {
     t("home.totalOnly", ["count": count]).trimmingCharacters(in: [".", "。"])
+  }
+
+  /// How many things that is, which leads to exactly those.
+  @ViewBuilder private func things(of one: Reach) -> some View {
+    if !one.reader.isWaiting {
+      Button {
+        onReader(one.reader)
+      } label: {
+        Text(things(one.count)).underline()
+          .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+          .frame(minHeight: 44).contentShape(.rect)
+      }
+      .buttonStyle(.plain).padding(.leading, 44).disabled(one.count == 0)
+      .accessibilityLabel("\(words.reader(one.reader)): \(things(one.count))")
+    }
   }
 
   /// What a person or a link shares. Each leads to the thing itself, where it can end.
@@ -63,7 +80,7 @@ struct ReadersSheet: View {
         ForEach(all) { one in
           SettingRow(
             Text(words.reader(one.reader)),
-            detail: Text(one.reader.isWaiting ? t("who.waiting") : things(one.count)),
+            detail: one.reader.isWaiting ? Text(t("who.waiting")) : nil,
             icon: one.reader.icon, hasLongAction: !one.ids.isEmpty
           ) {
             if !one.ids.isEmpty {
@@ -72,6 +89,7 @@ struct ReadersSheet: View {
                 .accessibilityLabel("\(t("who.hold")): \(words.reader(one.reader))")
             }
           }
+          things(of: one)
           places(one.places)
         }
       }

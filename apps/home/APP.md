@@ -52,6 +52,7 @@
 - **Chosen:** C. An app, an assistant or a token can end right there, because whoever finds an unknown name wants it out at once. People keep their place under each thing, since they may share several. Their line names those, and each name opens the thing, where it can end. The way back leads to the list again.
 - **Which things those are** opens from the number beside each name, as the list of the page with only what this one can open. A second list inside the sheet would have no search and no kinds.
 - **Someone who was invited** and has not joined stands in the list, but the sentence above does not count them. They open nothing yet.
+- **To take one part away** and keep the rest, a line below the name of an assistant leads to what it may do. Ending everything was the only offer before. The list of assistants in the settings leads here, because apps, links and people open things too.
 - **Ten times more:** the list grows, whoever opens the most stands first.
 
 ### Make room

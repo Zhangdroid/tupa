@@ -447,6 +447,7 @@
     "versions": "{count}",
     "close": "Schließen",
     "undo": "Rückgängig",
-    "largest": "Größte Dateien"
+    "largest": "Größte Dateien",
+    "narrow": "Zugriff ändern"
   }
 }

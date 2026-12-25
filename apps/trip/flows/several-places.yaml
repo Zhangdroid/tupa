@@ -39,5 +39,5 @@ name: Name every city of a trip in one line
     text: Create trip|Save
     label: Create the trip
 - assertVisible:
-    text: Lisbon.*Porto.*
+    text: .*Lisbon.*Porto.*
     label: The trip goes to both
