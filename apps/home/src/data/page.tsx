@@ -1,5 +1,6 @@
 import {
   Button,
+  calm,
   Chip,
   ChipSelect,
   Ground,
@@ -509,12 +510,19 @@ const Filters = ({
           </span>
         </div>
       </div>
-      <div className="thd-find">
+      <div className="thd-find" data-searching={search ? '' : undefined}>
         <SearchField
           label={text.search}
           clearLabel={text.clear}
           value={search}
           onValueChange={onSearch}
+          onFocus={({ currentTarget }) => {
+            // On a phone the keyboard would cover what the words find.
+            if (matchMedia('(max-width: 719px)').matches)
+              currentTarget
+                .closest('.thd-find')
+                ?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
+          }}
         />
         <ChipSelect
           label={text.access}
@@ -1162,7 +1170,7 @@ const Items = ({
                 <span className="thd-who" data-open={names.length ? '' : undefined}>
                   <Icon name="arch" />
                   {names.length
-                    ? names.slice(0, 2).join(', ') +
+                    ? names.slice(0, 2).join(words.comma) +
                       (names.length > 2 ? ` +${names.length - 2}` : '')
                     : text.you}
                 </span>

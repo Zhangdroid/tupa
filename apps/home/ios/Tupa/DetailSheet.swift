@@ -330,12 +330,15 @@ private struct FactsCard: View {
   @Environment(\.words) private var words
   var body: some View {
     let name = words.title(record)
-    let facts = facts(of: record.payload).filter { $0.value.string != name }
-    let currency = facts.first { $0.path.last == "currency" }?.value.string
+    let facts = facts(of: record.payload, comma: words.comma).filter { $0.value.string != name }
+    let known = { (name: String) in facts.first { $0.path.last == name }?.value.string }
+    let currency = known("currency")
+    let (there, endsThere) = (known("timeZone"), known("endTimeZone"))
     if !facts.isEmpty {
       VStack(alignment: .leading, spacing: 12) {
         ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
-          FactRow(name: words.field(fact), value: words.value(fact, currency: currency))
+          FactRow(name: words.field(fact), value: words.value(
+            fact, currency: currency, zone: there, endZone: endsThere))
         }
       }
       .card()
@@ -478,7 +481,7 @@ private struct ReadersCard: View {
       case .fields:
         reader.fields.isEmpty
           ? t("who.part")
-          : t("who.fields", ["fields": reader.fields.map(words.word).joined(separator: ", ")])
+          : t("who.fields", ["fields": reader.fields.map(words.word).joined(separator: words.comma)])
       }
     if reader.isWaiting { first = t("who.waiting") }
     if let until = reader.until {
@@ -486,6 +489,10 @@ private struct ReadersCard: View {
     }
     // Said before it happens, not after.
     if reader.via == nil { return first + "\n" + t("who.endsEverywhere") }
+    // People are let into all of a trip, not into one plan.
+    if let whole = zone.header, whole.id != record.id {
+      first += "\n" + t("who.endsWhole", ["name": words.title(whole)])
+    }
     if reader.via == .member, readers.contains(where: { $0.via == .link }) {
       return first + "\n" + t("who.endsLinks")
     }

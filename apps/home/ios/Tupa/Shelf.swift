@@ -425,7 +425,7 @@ struct ItemList: View {
           HStack(spacing: 5) {
             TupaIconView(first.icon, lit: true).frame(width: 16, height: 16)
             Text(
-              names.prefix(2).joined(separator: ", ")
+              names.prefix(2).joined(separator: words.comma)
                 + (names.count > 2 ? " +\(names.count - 2)" : ""))
           }
           .font(tupaFont(14, .medium, relativeTo: .footnote))

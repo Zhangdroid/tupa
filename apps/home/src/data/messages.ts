@@ -118,6 +118,7 @@ function build(language: string, own: typeof en) {
 
     holdToEnd: who.hold,
     endsLinks: who.endsLinks,
+    endsWhole: (name: string) => say('who.endsWhole', { name }),
     endsEverywhere: who.endsEverywhere,
     ended: (name: string) => say('who.ended', { name }),
     endedLink: who.endedLink,

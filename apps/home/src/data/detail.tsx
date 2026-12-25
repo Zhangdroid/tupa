@@ -16,7 +16,7 @@ import type { CloudRecord } from '@tupa/schemas';
 import type { InventoryItem, InventoryZone } from '@tupa/schemas/inventory';
 import type { TupaClient } from '@tupa/sdk';
 import { useEffect, useState } from 'react';
-import { factsOf, opensInBrowser, sniff } from './facts';
+import { factsOf, opensInBrowser, sniff, withCharset } from './facts';
 import { fileTypes, type FileType } from './formats';
 import { readyPicture, saveAs } from './files';
 import { isFile } from '../uploads/refile';
@@ -105,10 +105,12 @@ export const readerIcons = {
 const takesAlong = (
   { via }: Reader,
   readers: readonly Reader[],
-  { endsLinks, endsEverywhere }: Words['text'],
+  { endsLinks, endsEverywhere, endsWhole }: Words['text'],
+  whole: string | undefined,
 ) => {
-  if (via === 'member') return readers.some((one) => one.via === 'link') && endsLinks;
-  return !via && endsEverywhere;
+  if (!via) return [endsEverywhere];
+  const links = via === 'member' && readers.some((one) => one.via === 'link');
+  return [...(whole ? [endsWhole(whole)] : []), ...(links ? [endsLinks] : [])];
 };
 
 /** Ends what an app, an assistant or a token can open, everywhere at once. */
@@ -117,12 +119,15 @@ export const endAccess = (client: TupaClient, kind: Reader['kind'], id: string) 
 
 const Readers = ({
   zoneId,
+  whole,
   readers,
   assistant,
   onEnded,
   words,
 }: {
   zoneId: string;
+  /** What this is a part of, such as the trip of a plan. People are let into all of it. */
+  whole: string | undefined;
   onEnded: () => void;
   readers: readonly Reader[];
   assistant: AssistantState['settings'] | undefined;
@@ -164,12 +169,12 @@ const Readers = ({
                 {reader.waiting
                   ? text.notYet
                   : reader.can === 'fields' && reader.fields
-                    ? text.only(reader.fields.map(words.word).join(', '))
+                    ? text.only(reader.fields.map(words.word).join(words.comma))
                     : text.can[reader.can]}
                 {reader.until && ` · ${text.until(words.date(reader.until))}`}
-                {takesAlong(reader, readers, text) && (
-                  <span>{takesAlong(reader, readers, text)}</span>
-                )}
+                {takesAlong(reader, readers, text, whole).map((line) => (
+                  <span key={line}>{line}</span>
+                ))}
               </small>
             </span>
             <HoldButton
@@ -290,8 +295,13 @@ const Readable = ({
   const versions = useVersions(item);
   const [problem, setProblem] = useState(false);
   const name = words.title(record);
-  const facts = factsOf(record.payload).filter(({ value }) => value !== name);
-  const currency = facts.find(({ path }) => path.at(-1) === 'currency')?.value;
+  const facts = factsOf(record.payload, words.comma).filter(({ value }) => value !== name);
+  const known = (name: string) => {
+    const value = facts.find(({ path }) => path.at(-1) === name)?.value;
+    return typeof value === 'string' ? value : undefined;
+  };
+  const [currency, timeZone] = [known('currency'), known('timeZone')];
+  const zones = { timeZone, endTimeZone: known('endTimeZone') ?? timeZone };
   const mime = record.payload.mime;
   const canOpen = !isPhoto && typeof mime === 'string' && opensInBrowser(mime);
   // Chrome on Linux has no sheet to share with, and Firefox has none for files.
@@ -309,7 +319,7 @@ const Readable = ({
         page?.close();
         return saveAs(data, name);
       }
-      const url = URL.createObjectURL(new Blob([data], { type }));
+      const url = URL.createObjectURL(new Blob([data], { type: withCharset(type, data) }));
       page.location.replace(url);
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (error) {
@@ -322,7 +332,7 @@ const Readable = ({
     <dl className="thd-facts">
       {facts.map((fact, index) => (
         <Line key={index} label={words.field(fact)}>
-          {words.value(fact, typeof currency === 'string' ? currency : undefined)}
+          {words.value(fact, currency, zones)}
         </Line>
       ))}
     </dl>
@@ -418,6 +428,7 @@ const Readable = ({
       {!isDeleted && (
         <Readers
           zoneId={zone.id}
+          whole={zone.header && zone.header.id !== record.id ? words.title(zone.header) : undefined}
           readers={readers}
           assistant={assistant}
           onEnded={onEnded}

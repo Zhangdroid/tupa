@@ -44,7 +44,7 @@ const says = (one: Fact, other: Fact) =>
   one.path.join() !== other.path.join();
 
 /** Reads any payload, also one of an app that this page has never heard of. */
-export function factsOf(payload: CloudRecord['payload']): Fact[] {
+export function factsOf(payload: CloudRecord['payload'], comma = ', '): Fact[] {
   const facts: Fact[] = [];
   const walk = (value: Json, path: string[]) => {
     if (isEmpty(value) || quiet.has(path.at(-1) ?? '') || isAddress(value, path)) return;
@@ -59,7 +59,7 @@ export function factsOf(payload: CloudRecord['payload']): Fact[] {
         .map((entry) => placeIn(entry) ?? entry)
         .filter((entry) => typeof entry !== 'object' && !isEmpty(entry));
       const words = plain.filter((entry) => !uuid.test(String(entry)));
-      if (words.length) facts.push({ path, value: words.join(', ') });
+      if (words.length) facts.push({ path, value: words.join(comma) });
       for (const entry of value)
         if (typeof entry === 'object' && !placeIn(entry)) walk(entry, path);
       return;
@@ -108,6 +108,17 @@ export function readable(name: string) {
 const safe =
   /^(application\/pdf|image\/(png|jpeg|webp|gif|avif)|(video|audio)\/[\w.+-]+|text\/plain)$/;
 export const opensInBrowser = (mime: string) => safe.test(mime);
+
+/** Without a word about it, a browser reads text as if it were from Western Europe. */
+export function withCharset(type: string, data: BufferSource) {
+  if (type !== 'text/plain') return type;
+  try {
+    new TextDecoder('utf-8', { fatal: true }).decode(data);
+    return `${type};charset=utf-8`;
+  } catch {
+    return type;
+  }
+}
 
 /** What the bytes are, because a record may not say it, or say it wrong. */
 export function sniff(bytes: Uint8Array): string | undefined {

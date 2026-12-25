@@ -1,0 +1,25 @@
+appId: one.tupa.home
+name: Look at one plan of a trip among all your data
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa
+- tapOn:
+    text: Your data.*
+    label: Look at everything you keep
+- tapOn:
+    text: Search
+    label: Search for a dinner
+- inputText: sukiyaki
+- tapOn:
+    text: .*ukiyaki.*
+    label: Open it
+- assertVisible:
+    text: Japan Time|Japan Standard Time
+    label: The time is the one in Japan, and it says so
+- assertVisible:
+    text: .*6:00\sPM.*
+    label: Dinner is at six there, wherever you are
+- scrollUntilVisible:
+    element: Ending it ends it for all of.*
+    label: People see the whole trip, and that is said before you end it

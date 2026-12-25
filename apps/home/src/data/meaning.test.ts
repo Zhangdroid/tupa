@@ -36,6 +36,25 @@ it('knows the words of the person, and the English ones', () => {
   });
   expect(read('京都照片', zhaopian, 'zh-CN')).toMatchObject({ says: ['照片'], q: '京都' });
 });
+it('knows last year and this week', () => {
+  const during = (text: string, language = 'en') =>
+    meaningOf(text, [photos, zhaopian], language, now)?.also.during?.[0];
+  const span = (from: Date, to: Date) => ({ from: from.toISOString(), to: to.toISOString() });
+  const lastYear = span(new Date(2025, 0, 1), new Date(2026, 0, 1));
+  expect(during('photos from last year')).toEqual(lastYear);
+  expect(during('去年的照片', 'zh-Hans')).toEqual(lastYear);
+  expect(during('photos letztes Jahr', 'de')).toEqual(lastYear);
+  // The 24th is a Thursday.
+  const thisWeek = span(new Date(2026, 11, 21), new Date(2026, 11, 28));
+  expect(during('这周的照片', 'zh-Hans')).toEqual(thisWeek);
+  expect(during('昨天', 'zh-Hans')).toEqual(span(new Date(2026, 11, 23), new Date(2026, 11, 24)));
+  expect(read('去年的照片', zhaopian, 'zh-Hans')).toEqual({
+    says: ['照片', '去年'],
+    types,
+    count: 1,
+  });
+  expect(read('todays')).toBeUndefined();
+});
 it('leaves plain words alone', () => {
   for (const text of ['kyoto', 'mar', 'dinner with mia', '12', 'ph'])
     expect(read(text)).toBeUndefined();

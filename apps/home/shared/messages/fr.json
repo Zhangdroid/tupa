@@ -102,6 +102,7 @@
     "token": "Un jeton d’accès que vous avez créé",
     "link": "Toute personne ayant le lien",
     "endsLinks": "Les liens d’invitation prendront fin aussi",
+    "endsWhole": "L’accès à tout « {name} » prendra fin",
     "endsEverywhere": "Tous ses autres accès prendront fin aussi",
     "hold": "Maintenir pour retirer",
     "ended": "{name} n’y a plus accès",
@@ -245,7 +246,17 @@
     "duration": "Durée",
     "excerpt": "Extrait",
     "page": "Page",
-    "tags": "Étiquettes"
+    "tags": "Étiquettes",
+    "activity": "Activité",
+    "meal": "Repas",
+    "stay": "Séjour",
+    "flight": "Vol",
+    "train": "Train",
+    "transport": "Trajet",
+    "planned": "Prévu",
+    "booked": "Réservé",
+    "maybe": "Peut-être",
+    "birthday": "Anniversaire"
   },
   "server": {
     "fine": "Tout fonctionne",

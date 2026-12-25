@@ -77,6 +77,8 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Download a copy of everything                                      | take-a-copy           |
 | Change the name, also when the sheet is just closed                | change-your-name      |
 | Take back what was just added, and only that                       | undo-adding           |
+| Choose dark once, and it stays                                     | stay-dark             |
+| Look at one plan, at the time of its place                         | read-a-plan           |
 | Hear who else can open a new photo                                 | say-who-can-open      |
 | Delete, undo, bin, erase for good                                  | delete-and-bring-back |
 | See and copy the original record                                   | see-what-is-kept      |

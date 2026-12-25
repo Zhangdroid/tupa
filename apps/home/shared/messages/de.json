@@ -102,6 +102,7 @@
     "token": "Ein Zugriffstoken von dir",
     "link": "Alle mit dem Link",
     "endsLinks": "Damit enden auch die Einladungslinks",
+    "endsWhole": "Damit endet der Zugriff auf alles in „{name}“",
     "endsEverywhere": "Damit endet auch der übrige Zugriff",
     "hold": "Zum Beenden halten",
     "ended": "{name} hat keinen Zugriff mehr",
@@ -245,7 +246,17 @@
     "duration": "Dauer",
     "excerpt": "Auszug",
     "page": "Seite",
-    "tags": "Schlagwörter"
+    "tags": "Schlagwörter",
+    "activity": "Aktivität",
+    "meal": "Essen",
+    "stay": "Hotel",
+    "flight": "Flug",
+    "train": "Zug",
+    "transport": "Fahrt",
+    "planned": "Geplant",
+    "booked": "Gebucht",
+    "maybe": "Vielleicht",
+    "birthday": "Geburtstag"
   },
   "server": {
     "fine": "Alles läuft",

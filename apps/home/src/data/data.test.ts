@@ -3,7 +3,7 @@ import type { CloudRecord } from '@tupa/schemas';
 import type { InventoryZone } from '@tupa/schemas/inventory';
 import { describe, expect, it } from 'vite-plus/test';
 import { inOrder } from './bin';
-import { factsOf, readable, sniff, titleOf } from './facts';
+import { factsOf, readable, sniff, titleOf, withCharset } from './facts';
 import { keepKinds, kindsIn, thingsIn } from './kinds';
 import {
   appScopes,
@@ -272,6 +272,12 @@ describe('reading any record', () => {
       destinations: [place('Kyoto'), place('Nara')],
     });
     expect(facts).toEqual([{ path: ['destinations'], value: 'Kyoto, Nara' }]);
+  });
+  it('says that text is UTF-8 only when it is', () => {
+    const text = new TextEncoder().encode('周末买菜');
+    expect(withCharset('text/plain', text)).toBe('text/plain;charset=utf-8');
+    expect(withCharset('text/plain', new Uint8Array([0xd6, 0xdc]))).toBe('text/plain');
+    expect(withCharset('image/png', text)).toBe('image/png');
   });
   it('keeps the addresses that a person kept, and not those of a picture inside', () => {
     const facts = factsOf({

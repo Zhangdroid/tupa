@@ -127,13 +127,23 @@ public struct Words: Sendable {
   }
   public func count(_ number: Int) -> String { number.formatted(.number.locale(locale)) }
 
+  /// Between short names in a row, where a sentence would be too long.
+  public var comma: String {
+    ["zh", "ja"].contains(locale.language.languageCode?.identifier) ? "、" : ", "
+  }
   public func field(_ fact: Fact) -> String { word(fact.path.last ?? "") }
-  public func value(_ fact: Fact, currency: String? = nil) -> String {
+  /// `zone` is where it happens. A dinner in Kyoto is at six there, wherever the reader is.
+  public func value(
+    _ fact: Fact, currency: String? = nil, zone: String? = nil, endZone: String? = nil
+  ) -> String {
     let name = fact.path.last ?? ""
     switch fact.value {
     case .bool(let value): return t(value ? "common.yes" : "common.no")
     case .int, .double:
       let number = fact.value.double!
+      if let currency, name == "amount" {
+        return Decimal(number).formatted(Decimal.FormatStyle.Currency(code: currency).locale(locale))
+      }
       if let currency, name.lowercased().hasSuffix("minor") {
         let style = Decimal.FormatStyle.Currency(code: currency).locale(locale)
         // Yen has no smaller coin, and most others have a hundred of them.
@@ -142,6 +152,16 @@ public struct Words: Sendable {
       }
       return number.formatted(.number.precision(.fractionLength(0...6)).locale(locale))
     case .string(let value):
+      if name == "kind" || name == "status" {
+        let known = t("word.\(value)")
+        return known == "word.\(value)" ? value : known
+      }
+      if name.lowercased() == "currency" {
+        return locale.localizedString(forCurrencyCode: value) ?? value
+      }
+      if name.lowercased().hasSuffix("timezone") {
+        return TimeZone(identifier: value)?.localizedName(for: .generic, locale: locale) ?? value
+      }
       if name == "mime" { return value.split(separator: "/").last.map { $0.uppercased() } ?? value }
       if name == "takenAt", let there = wall(value) { return moment(there, zone: .gmt) }
       if value.wholeMatch(of: /\d{4}-\d\d-\d\d/) != nil, let day = instant(value + "T00:00:00Z") {
@@ -150,7 +170,8 @@ public struct Words: Sendable {
       if value.wholeMatch(of: /\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)/) != nil,
         let at = instant(value)
       {
-        return moment(at)
+        let there = (name == "end" ? endZone ?? zone : zone).flatMap { TimeZone(identifier: $0) }
+        return moment(at, zone: there)
       }
       return value
     default: return ""

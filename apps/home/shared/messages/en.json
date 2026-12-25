@@ -102,6 +102,7 @@
     "token": "An access token you made",
     "link": "Anyone with the link",
     "endsLinks": "Ending it also ends the invitation links",
+    "endsWhole": "Ending it ends it for all of “{name}”",
     "endsEverywhere": "Ending it ends everything it can open",
     "hold": "Hold to end",
     "ended": "{name} can no longer open it",
@@ -245,7 +246,17 @@
     "duration": "Duration",
     "excerpt": "Excerpt",
     "page": "Page",
-    "tags": "Tags"
+    "tags": "Tags",
+    "activity": "Activity",
+    "meal": "Food",
+    "stay": "Stay",
+    "flight": "Flight",
+    "train": "Train",
+    "transport": "Transit",
+    "planned": "Planned",
+    "booked": "Booked",
+    "maybe": "Maybe",
+    "birthday": "Birthday"
   },
   "server": {
     "fine": "Everything works",

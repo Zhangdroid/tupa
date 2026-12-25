@@ -102,6 +102,7 @@
     "token": "Un token de acceso que creaste",
     "link": "Cualquiera con el enlace",
     "endsLinks": "También terminan los enlaces de invitación",
+    "endsWhole": "Terminará su acceso a todo «{name}»",
     "endsEverywhere": "También termina el resto de su acceso",
     "hold": "Mantén para terminar",
     "ended": "{name} ya no puede abrirlo",
@@ -245,7 +246,17 @@
     "duration": "Duración",
     "excerpt": "Extracto",
     "page": "Página",
-    "tags": "Etiquetas"
+    "tags": "Etiquetas",
+    "activity": "Actividad",
+    "meal": "Comida",
+    "stay": "Estancia",
+    "flight": "Vuelo",
+    "train": "Tren",
+    "transport": "Trayecto",
+    "planned": "Planeado",
+    "booked": "Reservado",
+    "maybe": "Quizás",
+    "birthday": "Cumpleaños"
   },
   "server": {
     "fine": "Todo funciona",
