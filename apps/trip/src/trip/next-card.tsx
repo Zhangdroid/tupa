@@ -1,4 +1,4 @@
-import { Button, Card } from '@tupa/controls';
+import { Button, Card, Icon } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import type { ReactNode } from 'react';
 import type { TripViewName } from '../app/dock';
@@ -9,7 +9,7 @@ import { useForms } from '../forms/sheets';
 
 /**
  * The one thing that is still open: days without a plan before the trip, nothing ahead while it
- * lasts, and who owes what once it is over.
+ * lasts, and who owes what once it is over. Then the next one can begin with this one.
  */
 export function NextCard({ trip, onTurn }: { trip: TripView; onTurn: (to: TripViewName) => void }) {
   const t = useTranslations('trip');
@@ -42,13 +42,26 @@ export function NextCard({ trip, onTurn }: { trip: TripView; onTurn: (to: TripVi
   if (phase.kind === 'now')
     return card(
       <div className="next-open">
-        <b>{t('nothingNext')}</b>
+        <b>{t(trip.days.some(({ stops }) => stops.length) ? 'nothingNext' : 'nothingYet')}</b>
         {add(openingDay(trip))}
       </div>,
     );
-  if (phase.kind === 'past' && trip.people.length > 1 && trip.purchases.length)
-    return card(<Debts trip={trip} onTurn={onTurn} />);
-  return null;
+  if (phase.kind !== 'past') return null;
+  return (
+    <>
+      {trip.people.length > 1 &&
+        trip.purchases.length > 0 &&
+        card(<Debts trip={trip} onTurn={onTurn} />)}
+      <Button
+        variant="ghost"
+        className="to-calendar"
+        onClick={() => open({ kind: 'trip', like: trip })}
+      >
+        <Icon name="plus" />
+        {t('onceMore')}
+      </Button>
+    </>
+  );
 }
 
 function Debts({ trip, onTurn }: { trip: TripView; onTurn: (to: TripViewName) => void }) {

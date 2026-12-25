@@ -8,7 +8,8 @@ import TupaUI
 enum TripPage: String, CaseIterable { case plan, ideas, money, list }
 
 enum FormRequest: Identifiable {
-  case trip(TripPlan?)
+  /// A new trip can begin with the plans of another one.
+  case trip(TripPlan?, like: TripPlan? = nil)
   /// Without a day it is an idea. `time` is when a free stretch of the day begins, such as "14:00".
   case stop(
     TripPlan, day: Day? = nil, stop: Stop? = nil, idea: Idea? = nil, time: String? = nil)
@@ -27,7 +28,7 @@ enum FormRequest: Identifiable {
   case who(TripPlan)
   var id: String {
     switch self {
-    case .trip(let plan): "trip" + (plan?.id ?? "")
+    case .trip(let plan, let like): "trip" + (plan?.id ?? like?.id ?? "")
     case .stop(_, let day, let stop, let idea, _): "stop" + (stop?.id ?? idea?.id ?? day ?? "")
     case .expense(_, let expense, _): "expense" + (expense?.id ?? "")
     case .add(let plan, _, _, _): "add" + plan.id

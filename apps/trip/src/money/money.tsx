@@ -18,7 +18,7 @@ import {
   transfersIn,
   type Transfer,
 } from '../core/money';
-import { today } from '../core/time';
+import { daysBetween, today } from '../core/time';
 import { useTripRates } from './rates';
 
 export function Money({
@@ -105,6 +105,8 @@ export function Money({
   };
   const budget = budgetIn() || undefined;
   const converted = main.currency === settleCurrency && needs.length > 0;
+  const { startDay, endDay = startDay } = trip.details;
+  const length = startDay ? daysBetween(startDay, endDay!) + 1 : 0;
   const daysLeft = trip.days.filter(({ day }) => day >= now).length;
   /** What a day cost, when all of it was paid in one currency. */
   const sumOf = (records: PurchaseRecord[]) => {
@@ -203,6 +205,11 @@ export function Money({
               </p>
             )}
           </>
+        )}
+        {trip.phase.kind === 'past' && length > 1 && (
+          <p>
+            {t('aDay', { amount: formats.money(Math.round(main.spent / length), main.currency) })}
+          </p>
         )}
         {converted && <p>{t('converted')}</p>}
         {others.length > 0 && (

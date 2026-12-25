@@ -264,6 +264,12 @@ const Nothing = ({
   </div>
 );
 
+/** A trip as one thing of the list, to open it from elsewhere. */
+const asItem = ({ header }: InventoryZone): InventoryItem | undefined =>
+  header
+    ? { record: header, bytes: null, thumbnail: false, occurred: header.createdAt }
+    : undefined;
+
 /** How much there is, and who else can open it. */
 const Summary = ({
   overview,
@@ -297,6 +303,7 @@ const Summary = ({
   const names = words.readers(readers);
   const changed = Math.max(...zones.map(({ changedAt }) => changedAt ?? 0));
   const [isOpen, setOpen] = useStep('readers');
+  const [, openThing] = useStep('thing');
   const reach = useMemo(() => reachOf(zones, overview.doors), [zones, overview.doors]);
   if (!things) return '\u00a0';
   const who = names.length > 2 ? text.andMore(names[0]!, names.length - 1) : words.list(names);
@@ -327,13 +334,23 @@ const Summary = ({
                     <Icon name={readerIcons[reader.kind]} />
                     <span>
                       {words.reader(reader)}
-                      <small>
-                        {reader.waiting ? text.notYet : text.kept(count)}
-                        {places.length > 0 && (
-                          <span>{words.list(places.map((zone) => nameOf(zone, words)))}</span>
-                        )}
-                      </small>
+                      <small>{reader.waiting ? text.notYet : text.kept(count)}</small>
                     </span>
+                    {places.length > 0 && (
+                      <div>
+                        {places.map((zone) => (
+                          <button
+                            key={zone.id}
+                            type="button"
+                            className="thd-place-in"
+                            disabled={!zone.header}
+                            onClick={() => openThing(true, asItem(zone))}
+                          >
+                            {nameOf(zone, words)}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     {ids.length > 0 && (
                       <HoldButton
                         icon={false}
@@ -690,7 +707,9 @@ const Shelf = ({
 
   const [isOpen, setIsOpen, held] = useStep('thing');
   // The sheet keeps its content while it closes, and a reload opens it again.
-  const [chosen, setOpen] = useState(held as InventoryItem | undefined);
+  const [last, setOpen] = useState(held as InventoryItem | undefined);
+  const chosen = (held as InventoryItem | undefined) ?? last;
+  if (chosen !== last) setOpen(chosen);
   const open = list?.items.find(({ record }) => record.id === chosen?.record.id) ?? chosen;
   const openItem = (item: InventoryItem) => {
     setOpen(item);

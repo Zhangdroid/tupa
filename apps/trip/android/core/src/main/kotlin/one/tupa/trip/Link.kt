@@ -20,6 +20,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import one.tupa.time.daysUntil
 import one.tupa.records.RecordStore
 import one.tupa.records.Write
 import one.tupa.records.fields
@@ -489,6 +490,35 @@ fun RecordStore.bring(link: LinkContent.OfTrip, me: String, known: String?): Rec
     )
   if (link.stops.isNotEmpty()) write(made.zoneId, link.stops.map { creation(it, link.timeZone) })
   return made
+}
+
+/**
+ * What another trip like this one begins with: its plans on the same days of the new trip, its ideas
+ * and its list. Without dates, or after the last day, a plan waits as an idea.
+ */
+fun TripPlan.onceMore(next: TripDetails): List<Write> {
+  val copy = content(forOthers()) as? LinkContent.OfTrip ?: return emptyList()
+  val before = trip.details.startDay
+  val last = trip.details.endDay ?: before
+  val start = next.startDay
+  val end = next.endDay ?: start
+  val shift = if (before != null && start != null) before.daysUntil(start).toLong() else null
+  val plans =
+    copy.stops.map { stop ->
+      val was = stop.day
+      val wasIn = was != null && last != null && was <= last
+      val day = shift?.let { was?.plusDays(it) }?.takeUnless { wasIn && end != null && it > end }
+      val leaves = shift?.let { stop.endDay?.plusDays(it) }
+      stop.copy(
+        day = day,
+        // Nobody stays longer than the trip.
+        endDay = if (wasIn && leaves != null && end != null) minOf(leaves, end) else leaves,
+        // The next flight has a number of its own.
+        details = stop.details?.copy(number = null),
+      )
+    }
+  return plans.map { creation(it, trip.timeZone) } +
+    tasks.map { Write.Create("tupa.task", said("title" to it.title)) }
 }
 
 /** Adds plans and ideas that the trip does not have yet. Returns how many. */

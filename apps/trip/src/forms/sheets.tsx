@@ -32,7 +32,7 @@ import { WhoSheet } from './who-sheet';
 
 export type FormRequest =
   | { kind: 'settings' }
-  | { kind: 'trip'; trip?: TripView }
+  | { kind: 'trip'; trip?: TripView; like?: TripView }
   | {
       kind: 'add';
       trip: TripView;

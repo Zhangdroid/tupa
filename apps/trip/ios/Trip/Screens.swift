@@ -98,7 +98,8 @@ struct Forms: ViewModifier {
     content.sheet(item: item) { form in
       Group {
         switch form {
-        case .trip(let plan): TripForm(plan: plan, left: router.left as? TripForm.Left)
+        case .trip(let plan, let like):
+          TripForm(plan: plan, like: like, left: router.left as? TripForm.Left)
         // A plan or an expense that is not there yet is added in the one sheet for that.
         case .stop(let plan, let day, nil, nil, let time):
           AddSheet(plan: plan, day: day, time: time, left: router.left as? AddSheet.Left)

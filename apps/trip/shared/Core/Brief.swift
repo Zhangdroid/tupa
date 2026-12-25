@@ -99,12 +99,12 @@ extension TripPlan {
       let count = days.count { $0.day >= first && $0.day <= last }
       let after = BriefLine(text: "after", values: ["place": .text(place)])
       if stops.isEmpty { return [after] }
-      return [
-        after,
-        BriefLine(
-          text: "afterCount",
-          values: ["days": .number(Double(count)), "plans": .number(Double(stops.count))]),
-      ]
+      let counts = BriefLine(
+        text: "afterCount",
+        values: ["days": .number(Double(count)), "plans": .number(Double(stops.count))])
+      // Weeks later nobody is just coming back.
+      let isBack = last.days(until: now.day(in: trip.timeZone)) <= 14
+      return isBack ? [after, counts] : [counts]
 
     case .upcoming(let left):
       let first = BriefLine(

@@ -1,0 +1,32 @@
+appId: one.tupa.home
+name: Go from a name to what they share, end it there, and come back
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa with examples
+- tapOn:
+    text: Your data.*
+    label: Open everything you keep
+- tapOn:
+    text: Who can open it
+    label: Ask who else can open it
+- assertVisible:
+    text: Mia.*
+    label: Mia is one of them
+- tapOn:
+    text: Seven days in Kyoto
+    label: Open the trip that stands below the name
+- longPressOn:
+    text: 'Hold to end: Mia'
+    label: End what Mia can do
+- assertVisible:
+    text: Mia can no longer open it
+    label: Mia is out
+- back:
+    label: Go back
+- assertVisible:
+    text: 'Hold to end: Herbs'
+    label: The way back leads to the list again
+- assertNotVisible:
+    text: Mia.*
+    label: Mia is gone from it

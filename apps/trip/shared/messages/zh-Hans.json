@@ -123,6 +123,7 @@
     "stayingOn": "住在{title}",
     "usual": "往年同期",
     "usualNote": "两周以后的日子显示的是过去五年同期的天气，不是预报。",
+    "onceMore": "照这样再计划一次",
     "toCalendar": "加到日历",
     "calendarFile": "已保存，打开这个文件就能加进日历"
   },
@@ -148,6 +149,7 @@
     "edit": "编辑“{title}”"
   },
   "money": {
+    "aDay": "平均每天约 {amount}",
     "perDay": "还有 {count} 天，每天可用 {amount}",
     "spent": "总花费",
     "budget": "预算 {amount}",
@@ -231,6 +233,7 @@
     "moved": "原有安排会跟着出发日期一起挪动",
     "stayed": "原有安排留在原来的日期",
     "rebook": "这些订的还是原来的日期，记得去改签或改订：{titles}",
+    "onceMore": "计划、灵感和清单会带过来，预订信息、花费和票据不会。",
     "leftOut": "这样会落在行程之外：{titles}",
     "newDates": "日期已修改",
     "remove": "移除 {name}",

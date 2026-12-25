@@ -49,7 +49,7 @@
 
 - **Someone wants to** know who the “5 more” are.
 - **Ways:** (A) Look at every thing, one by one. (B) All names in the sentence. Too long from the third on. (C) A list behind the sentence, with how much each of them can open.
-- **Chosen:** C. An app, an assistant or a token can end right there, because whoever finds an unknown name wants it out at once. People keep their place under each thing, since they may share several, and their line names those.
+- **Chosen:** C. An app, an assistant or a token can end right there, because whoever finds an unknown name wants it out at once. People keep their place under each thing, since they may share several. Their line names those, and each name opens the thing, where it can end. The way back leads to the list again.
 - **Ten times more:** the list grows, whoever opens the most stands first.
 
 ### Make room

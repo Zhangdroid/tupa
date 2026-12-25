@@ -12,17 +12,30 @@ struct ReadersSheet: View {
   @Environment(Toasts.self) private var toasts
   @Environment(\.words) private var words
   @State private var ending: Reader?
+  /// What someone shares, opened from their line.
+  @State private var open: Item?
+  /// Leads into a trip, by the ID of its zone.
+  let onInside: (String) -> Void
 
   /// The words of the sentence above, without its full stop.
   private func things(_ count: Int) -> String {
     t("home.totalOnly", ["count": count]).trimmingCharacters(in: [".", "。"])
   }
 
-  /// How much it is, and for a person the names of what they share.
-  private func detail(_ one: Reach) -> String {
-    let count = one.reader.isWaiting ? t("who.waiting") : things(one.count)
-    let places = one.places.map { $0.header.map(words.title) ?? $0.name }
-    return places.isEmpty ? count : count + "\n" + words.list(places)
+  /// What a person or a link shares. Each leads to the thing itself, where it can end.
+  private func places(_ zones: [Inventory.Zone]) -> some View {
+    ForEach(zones, id: \.id) { zone in
+      if let item = zone.item {
+        Button {
+          open = item
+        } label: {
+          Text(words.title(item.record)).underline().multilineTextAlignment(.leading)
+            .font(tupaFont(15, .semibold, relativeTo: .subheadline))
+            .frame(minHeight: 44).contentShape(.rect)
+        }
+        .buttonStyle(.plain).padding(.leading, 44)
+      }
+    }
   }
 
   /// An app, an assistant or a token loses all that it can open.
@@ -50,7 +63,8 @@ struct ReadersSheet: View {
         ForEach(all) { one in
           SettingRow(
             Text(words.reader(one.reader)),
-            detail: Text(detail(one)), icon: one.reader.icon, hasLongAction: !one.ids.isEmpty
+            detail: Text(one.reader.isWaiting ? t("who.waiting") : things(one.count)),
+            icon: one.reader.icon, hasLongAction: !one.ids.isEmpty
           ) {
             if !one.ids.isEmpty {
               HoldButton(t("who.hold"), small: true) { end(one) }
@@ -58,6 +72,7 @@ struct ReadersSheet: View {
                 .accessibilityLabel("\(t("who.hold")): \(words.reader(one.reader))")
             }
           }
+          places(one.places)
         }
       }
       .card()
@@ -68,5 +83,6 @@ struct ReadersSheet: View {
     .overlay(alignment: .bottom) { ToastView().padding(.bottom, 16) }
     .font(tupaFont(17)).foregroundStyle(.ink).tint(.ink)
     .glassSheet()
+    .sheet(item: $open) { item in DetailSheet(item: item, onInside: onInside) }
   }
 }

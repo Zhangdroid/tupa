@@ -7,6 +7,7 @@ import java.time.ZoneId
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import one.tupa.time.daysUntil
 import one.tupa.time.clock
 import one.tupa.time.day
 import one.tupa.world.WeatherCondition
@@ -95,7 +96,9 @@ fun TripPlan.brief(
       val after = BriefLine("after", mapOf("place" to place))
       if (stops.isEmpty()) return listOf(after)
       val count = days.count { it.day in first..last }
-      return listOf(after, BriefLine("afterCount", mapOf("days" to count, "plans" to stops.size)))
+      // Weeks later nobody is just coming back.
+      val isBack = last.daysUntil(now.day(trip.timeZone)) <= 14
+      return listOfNotNull(after.takeIf { isBack }, BriefLine("afterCount", mapOf("days" to count, "plans" to stops.size)))
     }
 
     is Phase.Upcoming -> {

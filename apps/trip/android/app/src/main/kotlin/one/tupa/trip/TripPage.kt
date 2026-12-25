@@ -194,6 +194,7 @@ fun TripPage(
   now: Instant,
   onBack: () -> Unit,
   onPart: (TripPart) -> Unit,
+  onMade: (String) -> Unit,
   onMap: () -> Unit,
 ) = OnPhoto {
   val trip = plan.trip
@@ -255,6 +256,11 @@ fun TripPage(
       Tiles(plan, Modifier.arrives(6), onPart)
       // Before the days, because nobody looks for it below the last one. During the trip today comes
       // first, and the map follows it.
+      if (trip.phase == Phase.Past) {
+        QuietButton(formats.t("trip.onceMore"), Modifier.align(Alignment.CenterHorizontally)) {
+          sheet = TripSheet.OnceMore
+        }
+      }
       if (!isNow) MapCard(plan, Modifier.arrives(7), onMap)
       CompositionLocalProvider(LocalTimeWidth provides timeWidth()) {
         Stream(plan, now, days, view, add, { sheet = TripSheet.EditTrip }.takeUnless { trip.readOnly }) {

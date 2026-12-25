@@ -2,7 +2,17 @@
 import { deflateRawSync } from 'node:zlib';
 import { memoryStore } from '@tupa/app-web/records';
 import { expect, it } from 'vite-plus/test';
-import { addExpenses, addStops, bringTrip, copyLink, isLink, readLink, suggestTrip } from './link';
+import { addTask, createTrip, nextTime } from './actions';
+import {
+  addExpenses,
+  addStops,
+  bringTrip,
+  copyLink,
+  isLink,
+  onceMore,
+  readLink,
+  suggestTrip,
+} from './link';
 import { readTrip } from './model';
 
 const link = (data: object, version = 3) =>
@@ -180,6 +190,44 @@ it('gives someone else a copy without costs, people and codes', async () => {
   const flight = copy.stops.find(({ title }) => title === 'UA 837')!;
   expect(flight.details).toMatchObject({ number: 'UA 837', confirmation: undefined });
   expect(flight.details?.price).toBeUndefined();
+});
+
+it('begins another trip with the plans of one that is over', async () => {
+  const store = memoryStore();
+  const content = await readLink(link(kyoto));
+  if (content.type !== 'trip') throw Error('not a trip');
+  const { id, zoneId } = await bringTrip(store, content, { name: 'Me' });
+  await addTask(store, zoneId, 'Buy a rail pass');
+  const old = readTrip(store.getSnapshot().records, id)!;
+  // From Friday to Monday, as before.
+  const dates = nextTime(old.details, '2028-05-01');
+  expect(dates).toEqual({ startDay: '2029-03-30', endDay: '2029-04-02' });
+  const again = async (dates: { startDay?: string; endDay?: string }) => {
+    const made = await createTrip(store, {
+      title: 'Again',
+      scene: 'arch',
+      people: [],
+      details: dates,
+    });
+    await store.write(made.zoneId, onceMore(old, dates));
+    const trip = readTrip(store.getSnapshot().records, made.id)!;
+    return { trip, stops: trip.days.flatMap(({ stops }) => stops) };
+  };
+  // One day less than before.
+  const { trip, stops } = await again({ ...dates, endDay: '2029-04-01' });
+  const find = (title: string) => stops.find(({ record }) => record.payload.title === title);
+  // It still leaves the evening before, without its number and its code.
+  expect(find('UA 837')?.day).toBe('2029-03-29');
+  expect(find('UA 837')?.record.payload.itineraryV1).not.toHaveProperty('number');
+  expect(find('UA 837')?.record.payload.itineraryV1).not.toHaveProperty('confirmation');
+  // Nobody stays longer than the trip.
+  expect(find('Ryokan')?.record.payload.end).toBe('2029-04-01T02:00:00.000Z');
+  expect(trip.tasks.map(({ payload }) => payload.title)).toEqual(['Buy a rail pass']);
+  expect(trip.purchases).toEqual([]);
+  // Without dates everything waits as an idea.
+  const undated = await again({});
+  expect(undated.stops).toEqual([]);
+  expect(undated.trip.ideas).toHaveLength(stops.length + old.ideas.length);
 });
 
 it('keeps every place of a trip in a copy', async () => {

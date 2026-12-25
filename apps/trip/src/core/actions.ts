@@ -66,7 +66,15 @@ export async function createTrip(store: RecordStore, input: TripInput) {
   );
 }
 
-type Dates = Pick<TripInput['details'], 'startDay' | 'endDay'>;
+export type Dates = Pick<TripInput['details'], 'startDay' | 'endDay'>;
+/** The same days of the week and of the season, the next time they come. */
+export function nextTime({ startDay, endDay = startDay }: Dates, today: string) {
+  if (!startDay || !endDay) return undefined;
+  // 52 weeks, so that a trip from Friday to Monday stays one.
+  const by = 364 * Math.max(1, Math.ceil(daysBetween(startDay, today) / 364));
+  return { startDay: addDays(startDay, by), endDay: addDays(endDay, by) };
+}
+
 /**
  * By how many days new dates move the plans. A trip moves when both ends go the same way. When only
  * one does, it gets longer or shorter, and a booking keeps its day.

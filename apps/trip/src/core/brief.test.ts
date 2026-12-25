@@ -3,7 +3,7 @@ import { memoryStore } from '@tupa/app-web/records';
 import { describe, expect, it } from 'vite-plus/test';
 import en from '../../shared/messages/en.json';
 import zh from '../../shared/messages/zh-Hans.json';
-import { createTrip, saveStop } from './actions';
+import { createTrip, newStop, saveStop } from './actions';
 import { brief, clockDifference } from './brief';
 import { readTrip } from './model';
 import { defaultTitle } from './title';
@@ -84,6 +84,20 @@ describe('the greeting', () => {
   it('welcomes back', async () => {
     const { say } = await trip();
     expect(names(say('2027-04-20T00:00:00Z'))).toEqual(['after']);
+  });
+
+  it('does not welcome back weeks later', async () => {
+    const { store, read } = await trip();
+    const { zoneId } = read(new Date());
+    await store.write(zoneId, [
+      newStop(
+        { title: 'Temple', kind: 'activity', day: '2027-04-05', time: undefined },
+        'Asia/Tokyo',
+      ),
+    ]);
+    const say = (at: string) => brief(read(new Date(at)), new Date(at), { zone: here });
+    expect(names(say('2027-04-20T00:00:00Z'))).toEqual(['after', 'afterCount']);
+    expect(names(say('2027-06-20T00:00:00Z'))).toEqual(['afterCount']);
   });
 
   it('has the same sentences in every language', () => {

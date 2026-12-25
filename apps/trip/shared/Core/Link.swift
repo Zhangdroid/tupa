@@ -426,6 +426,36 @@ extension RecordStore {
     return made
   }
 
+  /// Fills a new trip with what another one had: its plans on the same days of the new trip, its
+  /// ideas and its list. Without dates, or after the last day, a plan waits as an idea.
+  public func fill(_ zoneId: String, from plan: TripPlan, on next: TripDetails) throws {
+    guard case .trip(let copy) = try LinkContent(json: JSONEncoder().encode(plan.copy)) else {
+      return
+    }
+    let before = plan.details.startDay
+    let last = plan.details.endDay ?? before
+    let end = next.endDay ?? next.startDay
+    let shift = before.flatMap { from in next.startDay.map { from.days(until: $0) } }
+    let plans = copy.stops.map { stop in
+      var stop = stop
+      let wasIn = stop.day.flatMap { day in last.map { day <= $0 } } ?? false
+      let leaves = shift.flatMap { by in stop.endDay?.adding(by) }
+      stop.day = shift.flatMap { by in stop.day?.adding(by) }
+      if wasIn, let day = stop.day, let end, day > end { stop.day = nil }
+      stop.endDay = leaves
+      // Nobody stays longer than the trip.
+      if wasIn, let leaves, let end { stop.endDay = min(leaves, end) }
+      // The next flight has a number of its own.
+      stop.details?.number = nil
+      return stop
+    }
+    let tasks = plan.tasks.map {
+      Write.create(type: "tupa.task", ["title": .string($0.title)])
+    }
+    let writes = try plans.map { try creation($0, plan.timeZone) } + tasks
+    if !writes.isEmpty { try write(zoneId, writes) }
+  }
+
   /// Adds plans and ideas that the trip does not have yet. Returns how many.
   public func add(_ stops: [StopInput], to plan: TripPlan) throws -> Int {
     func key(_ day: Day?, _ title: String) -> String { (day ?? "") + " " + title.lowercased() }

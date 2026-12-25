@@ -78,6 +78,9 @@ sealed interface TripSheet {
   /** The frame of the trip: where, when and with whom. */
   data object EditTrip : TripSheet
 
+  /** A new trip that begins with the plans of this one. */
+  data object OnceMore : TripSheet
+
   /** Who comes along. */
   data object People : TripSheet
 
@@ -112,6 +115,8 @@ fun TripSheets(
   /** Shows the list of the trip. */
   onList: () -> Unit = {},
   onRemoved: () -> Unit = {},
+  /** Opens a trip that was made here. */
+  onMade: (String) -> Unit = {},
   onChange: (TripSheet?) -> Unit,
 ) {
   val formats = LocalFormats.current
@@ -160,6 +165,8 @@ fun TripSheets(
     is TripSheet.Find -> FindSheet(plan, asked.text, onChange, onList, close)
     TripSheet.EditTrip ->
       TripForm(plan, store, leave, again?.left as? TripDraft, onRemoved = onRemoved)
+    TripSheet.OnceMore ->
+      TripForm(null, store, leave, again?.left as? TripDraft, like = plan, onMade = onMade)
     TripSheet.People ->
       PeopleSheet(plan, store, { onChange(TripSheet.Invite) }, onLeft = onRemoved, onClosed = close)
     TripSheet.Invite -> InviteSheet(plan, store) { onChange(TripSheet.People) }

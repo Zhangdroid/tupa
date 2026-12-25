@@ -49,6 +49,29 @@ private let kyoto = """
     #expect(stops["Bad facts"]?.anytime == true && stops["Bad facts"]?.details.link == nil)
   }
 
+  @Test func plansATripOnceMore() throws {
+    let store = RecordStore()
+    let plan = try open(store)
+    _ = try store.addTask("Buy a rail pass", to: plan.trip)
+    let old = store.plan(plan.id)!
+    let dates = try #require(old.details.nextTime(after: "2028-05-01"))
+    #expect(dates == ("2029-03-30", "2029-04-02"))
+    var details = old.details
+    (details.startDay, details.endDay) = (dates.start, "2029-04-01")
+    let made = try store.createTrip(
+      TripInput(title: "Again", details: details, scene: .arch, photo: nil), people: ["Me"])
+    try store.fill(made.zoneId, from: old, on: details)
+    let new = store.plan(made.id)!
+    let stops = Dictionary(uniqueKeysWithValues: new.days.flatMap(\.stops).map { ($0.title, $0) })
+    // It still leaves the evening before, without its number and its code.
+    #expect(stops["UA 837"]?.day == "2029-03-29")
+    #expect(stops["UA 837"]?.details.number == nil && stops["UA 837"]?.details.confirmation == nil)
+    // One day less, and nobody stays longer than the trip.
+    #expect(stops["Ryokan"]?.end?.instant == "2029-04-01T02:00:00.000Z")
+    #expect(new.tasks.map(\.title) == ["Buy a rail pass"] && new.expenses.isEmpty)
+    #expect(new.ideas.contains { $0.name == "Zoo" })
+  }
+
   @Test func givesSomeoneElseACopy() throws {
     let store = RecordStore()
     let plan = store.plan(try open(store).id)!
