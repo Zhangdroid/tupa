@@ -21,3 +21,26 @@ it.each([
   if (latitude === undefined) expect(found).toBeUndefined();
   else expect(found).toBeCloseTo(latitude, 1);
 });
+
+it.each([
+  ['Bali', 'en', 'Bali', 'ID'],
+  ['巴厘岛', 'zh-Hans', '巴厘岛', 'ID'],
+  ['バリ島', 'ja', 'Bali', 'ID'],
+  ['Hawaii', 'en', 'Hawaii', 'US'],
+  ['santor', 'en', 'Santorini', 'GR'],
+  ['Queenstown', 'en', 'Queenstown', 'NZ'],
+  ['Nara', 'en', 'Nara', 'JP'],
+  // The town, not the islands that only begin like it.
+  ['Faro', 'en', 'Faro', 'PT'],
+  ['Fiji', 'en', 'Fiji', 'FJ'],
+  // A small town that hardly anyone knows does not stand before a whole country.
+  ['Ita', 'en', 'Italy', 'IT'],
+  ['Greece', 'en', 'Greece', 'GR'],
+])('knows where people travel to: %s', (text, locale, name, country) => {
+  expect(cities.search(text, locale)[0]).toMatchObject({ name, country });
+});
+
+it('lets the largest city stand in for its country', () => {
+  expect(cities.search('Indonesia', 'en')[0]).toMatchObject({ timeZone: 'Asia/Jakarta' });
+  expect(cities.search('French Polynesia', 'en')[0]).toMatchObject({ latitude: -17.53 });
+});

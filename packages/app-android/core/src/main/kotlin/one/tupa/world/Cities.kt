@@ -47,7 +47,7 @@ class Cities internal constructor(text: String) {
     val timeZone: String,
   ) {
     /** What is compared with typed text. */
-    val keys = listOf(fold(name)) + chinese
+    val keys = (listOf(name) + chinese).map(::fold)
   }
 
   private val head: Head
@@ -120,8 +120,18 @@ class Cities internal constructor(text: String) {
     val countries = if (within.isEmpty()) countries(first, locale) else emptyList()
     // The largest exact match goes first. A tiny namesake elsewhere does not beat a famous city.
     val cities = exact.take(2) + begins + exact.drop(2) + contains
-    return (countries + cities.take(limit).map { it.place(locale) }).take(limit)
+    val places = cities.take(limit).map { it.place(locale) }
+    // Whoever writes Faro means the town and not the Faroe Islands, which only begin like it.
+    val isTown =
+      exact.firstOrNull()?.let { rows.indexOf(it) < WELL_KNOWN } == true && !isCountry(first, locale)
+    val best = places.take(if (isTown) 1 else 0)
+    return (best + countries + places.drop(best.size)).take(limit)
   }
+
+  private fun isCountry(text: String, locale: Locale) =
+    head.currencies.keys.any { code ->
+      listOf(locale, Locale.ENGLISH).any { fold(countryName(code, it)) == text }
+    }
 
   /** The city or country with exactly this name, as when the name of a trip says where it goes. */
   fun named(text: String, locale: Locale): City? {
@@ -177,6 +187,9 @@ class Cities internal constructor(text: String) {
   }
 
   companion object {
+    /** So many rows from the top are large cities and places that people travel to. */
+    private const val WELL_KNOWN = 2500
+
     /** Reading takes a moment, so it waits until someone needs it. Not for the main thread. */
     val all: Cities by lazy {
       val file = checkNotNull(Cities::class.java.classLoader?.getResourceAsStream("tupa/cities.txt"))

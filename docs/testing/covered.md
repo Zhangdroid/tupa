@@ -66,6 +66,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Write down a refund and choose the expense that it lowers             | money-that-came-back    |
 | Read the totals when something was paid in another currency           | money-in-two-currencies |
 | See in which city each day of a trip is                               | which-city-each-day     |
+| Find an island or a region, not only cities                           | an-island-as-a-place    |
 | Settle in one currency, type a rate                                   | settle-in-one-currency  |
 | Open a copy that someone sent                                         | open-a-copy             |
 | Paste a link from an assistant                                        | paste-a-link            |

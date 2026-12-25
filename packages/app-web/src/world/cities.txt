@@ -1,4 +1,4 @@
-{"zones":["Asia/Shanghai","Africa/Kinshasa","Europe/Istanbul","Africa/Lagos","Asia/Ho_Chi_Minh","Asia/Karachi","Asia/Kolkata","America/Sao_Paulo","America/Mexico_City","Europe/Moscow","Asia/Dhaka","Asia/Seoul","Asia/Tokyo","Africa/Cairo","Africa/Johannesburg","Europe/London","America/New_York","Asia/Jakarta","Asia/Bangkok","Asia/Taipei","America/Lima","America/Bogota","Asia/Hong_Kong","Asia/Baghdad","Asia/Tehran","Africa/Abidjan","Australia/Sydney","Asia/Singapore","Australia/Melbourne","Africa/Dar_es_Salaam","America/Santiago","Asia/Riyadh","Asia/Yangon","Asia/Kabul","Africa/Nairobi","Africa/Bamako","Africa/Addis_Ababa","America/Los_Angeles","Asia/Dubai","Africa/Casablanca","Europe/Berlin","Europe/Madrid","Asia/Pyongyang","Asia/Manila","Asia/Urumqi","America/Caracas","Europe/Kyiv","America/Argentina/Buenos_Aires","America/Toronto","America/Guayaquil","Australia/Brisbane","Africa/Luanda","America/Bahia","America/Chicago","Africa/Dakar","Africa/Mogadishu","Africa/Accra","Africa/Ouagadougou","America/Fortaleza","Australia/Perth","Africa/Algiers","Asia/Baku","Europe/Rome","Africa/Lubumbashi","America/Manaus","Africa/Lusaka","America/Santo_Domingo","Africa/Lome","America/Havana","Europe/Paris","America/Argentina/Cordoba","Asia/Damascus","America/La_Paz","Africa/Brazzaville","Asia/Tashkent","Asia/Almaty","Africa/Khartoum","Asia/Aden","Africa/Conakry","America/Tijuana","Asia/Beirut","Europe/Bucharest","Europe/Minsk","Europe/Budapest","Europe/Warsaw","Europe/Vienna","Africa/Kampala","America/Recife","America/Phoenix","Asia/Novosibirsk","Asia/Phnom_Penh","Pacific/Auckland","Africa/Harare","Africa/Monrovia","Europe/Stockholm","America/Ciudad_Juarez","America/Belem","Asia/Yekaterinburg","America/Asuncion","Asia/Makassar","Australia/Adelaide","Asia/Kuala_Lumpur","Asia/Kathmandu","Africa/Ndjamena","Indian/Antananarivo","Africa/Douala","Africa/Niamey","America/Edmonton","Africa/Tripoli","Asia/Amman","Europe/Belgrade","America/Montevideo","Africa/Maputo","America/Port-au-Prince","America/Merida","Africa/Nouakchott","Asia/Omsk","Europe/Prague","Europe/Samara","Europe/Copenhagen","Europe/Sofia","Asia/Yerevan","America/Monterrey","Africa/Kigali","Africa/Blantyre","Asia/Krasnoyarsk","Europe/Oslo","Asia/Tbilisi","America/Maceio","Asia/Ashgabat","Europe/Dublin","Europe/Brussels","Europe/Volgograd","America/Guatemala","America/Managua","Asia/Jerusalem","America/Jamaica","America/Chihuahua","America/Campo_Grande","Asia/Bishkek","America/Cancun","America/Indiana/Indianapolis","Europe/Amsterdam","America/Tegucigalpa","Africa/Libreville","Europe/Saratov","Asia/Ulaanbaatar","Asia/Vientiane","Africa/Bangui","America/Hermosillo","America/Mazatlan","Africa/Freetown","Asia/Muscat","Africa/Bujumbura","America/Winnipeg","Europe/Riga","America/Denver","Europe/Sarajevo","Africa/Tunis","Asia/Pontianak","Asia/Dushanbe","Africa/Porto-Novo","Europe/Athens","Europe/Zagreb","America/Vancouver","Europe/Helsinki","Asia/Macau","Asia/Colombo","America/Detroit","Asia/Kuwait","Europe/Chisinau","Asia/Barnaul","Europe/Ulyanovsk","Africa/Djibouti","America/Kentucky/Louisville","Asia/Irkutsk","Asia/Vladivostok","America/Cuiaba","Asia/Samarkand","America/Matamoros","Asia/Tomsk","Africa/Asmara","Asia/Novokuznetsk","America/Porto_Velho","America/Argentina/Tucuman","Europe/Simferopol","Europe/Vilnius","Europe/Astrakhan","America/El_Salvador","America/Argentina/Salta","Europe/Lisbon","Europe/Kirov","Asia/Aqtobe","Asia/Kuching","Europe/Kaliningrad","Europe/Skopje","America/Halifax","Africa/Juba","Africa/Bissau","Asia/Hebron","Europe/Bratislava","America/Boa_Vista","America/Rio_Branco","Europe/Tirane","America/Puerto_Rico","Europe/Zurich","Asia/Jayapura","Asia/Gaza","America/Panama","Europe/Tallinn","Africa/Windhoek","Atlantic/Canary","Africa/Maseru","Asia/Qyzylorda","Pacific/Honolulu","Asia/Chita","Asia/Qatar","Africa/Banjul","America/Costa_Rica","Asia/Oral","America/Araguaina","Asia/Atyrau","America/Anchorage","Pacific/Port_Moresby","Europe/Ljubljana","America/Regina","America/Argentina/Jujuy","Australia/Hobart","Africa/Gaborone","Europe/Podgorica","America/Boise","Asia/Yakutsk","America/Guyana","America/Nassau","America/Paramaribo","Asia/Qostanay","Asia/Nicosia","Asia/Sakhalin","Africa/El_Aaiun","America/Santarem","Asia/Kamchatka","America/Argentina/La_Rioja","Asia/Bahrain","Africa/Malabo","America/Argentina/San_Luis","America/Argentina/Catamarca","Indian/Mauritius","Indian/Reunion","Asia/Dili","Asia/Aqtau","Australia/Darwin","Atlantic/Cape_Verde","America/Argentina/San_Juan","America/Curacao","Atlantic/Reykjavik","America/Argentina/Mendoza","America/Punta_Arenas","Africa/Mbabane","America/St_Johns","America/Glace_Bay","Atlantic/Madeira","Indian/Maldives","Asia/Thimphu","America/Barbados","America/Argentina/Rio_Gallegos","Pacific/Noumea","Asia/Magadan","Pacific/Fiji","America/Martinique","America/Moncton","Africa/Ceuta","Europe/Luxembourg","Indian/Comoro","America/Port_of_Spain","America/Belize","Asia/Brunei","America/Cayenne","America/Argentina/Ushuaia","Pacific/Guadalcanal","Indian/Mayotte","America/Guadeloupe","Africa/Sao_Tome","America/Antigua","America/St_Thomas","Pacific/Saipan","America/Coyhaique","Pacific/Guam","Asia/Famagusta","America/Eirunepe","Pacific/Apia","Pacific/Tarawa","Pacific/Bougainville","Pacific/Efate","America/Juneau","America/Aruba","America/Cayman","America/Whitehorse","Europe/Gibraltar","Pacific/Tahiti","Europe/Isle_of_Man","America/St_Vincent","Indian/Mahe","Europe/Malta","Pacific/Tongatapu","America/Dawson_Creek","America/North_Dakota/New_Salem","Europe/Andorra","Atlantic/Azores","America/St_Lucia","Australia/Broken_Hill","America/Swift_Current","America/Dominica","Europe/Guernsey","Asia/Hovd","Asia/Anadyr","America/Nuuk","Pacific/Chuuk","Pacific/Rarotonga","Atlantic/Faroe","America/St_Kitts","Pacific/Pago_Pago","America/Kralendijk","Europe/San_Marino","America/Sitka","America/Tortola","America/Lower_Princes","America/Iqaluit","Pacific/Easter","Pacific/Galapagos","America/Goose_Bay","Pacific/Pohnpei","America/Kentucky/Monticello","America/Indiana/Vincennes","America/St_Barthelemy","America/Marigot","Europe/Vaduz","Atlantic/St_Helena","America/Menominee","America/Grand_Turk","Arctic/Longyearbyen","Atlantic/Stanley","America/Anguilla","Pacific/Wallis","Pacific/Nauru","America/Montserrat","Atlantic/Bermuda","Pacific/Norfolk","Pacific/Niue","Indian/Christmas","Pacific/Pitcairn","Indian/Kerguelen","Atlantic/South_Georgia"],"currencies":{"AD":"EUR","AE":"AED","AF":"AFN","AG":"XCD","AI":"XCD","AL":"ALL","AM":"AMD","AO":"AOA","AR":"ARS","AS":"USD","AT":"EUR","AU":"AUD","AW":"AWG","AX":"EUR","AZ":"AZN","BA":"BAM","BB":"BBD","BD":"BDT","BE":"EUR","BF":"XOF","BG":"BGN","BH":"BHD","BI":"BIF","BJ":"XOF","BL":"EUR","BM":"BMD","BN":"BND","BO":"BOB","BQ":"USD","BR":"BRL","BS":"BSD","BT":"BTN","BV":"NOK","BW":"BWP","BY":"BYN","BZ":"BZD","CA":"CAD","CC":"AUD","CD":"CDF","CF":"XAF","CG":"XAF","CH":"CHF","CI":"XOF","CK":"NZD","CL":"CLP","CM":"XAF","CN":"CNY","CO":"COP","CR":"CRC","CU":"CUP","CV":"CVE","CW":"XCG","CX":"AUD","CY":"EUR","CZ":"CZK","DE":"EUR","DJ":"DJF","DK":"DKK","DM":"XCD","DO":"DOP","DZ":"DZD","EC":"USD","EE":"EUR","EG":"EGP","EH":"MAD","ER":"ERN","ES":"EUR","ET":"ETB","FI":"EUR","FJ":"FJD","FK":"FKP","FM":"USD","FO":"DKK","FR":"EUR","GA":"XAF","GB":"GBP","GD":"XCD","GE":"GEL","GF":"EUR","GG":"GBP","GH":"GHS","GI":"GIP","GL":"DKK","GM":"GMD","GN":"GNF","GP":"EUR","GQ":"XAF","GR":"EUR","GS":"GBP","GT":"GTQ","GU":"USD","GW":"XOF","GY":"GYD","HK":"HKD","HM":"AUD","HN":"HNL","HR":"EUR","HT":"HTG","HU":"HUF","ID":"IDR","IE":"EUR","IL":"ILS","IM":"GBP","IN":"INR","IO":"USD","IQ":"IQD","IR":"IRR","IS":"ISK","IT":"EUR","JE":"GBP","JM":"JMD","JO":"JOD","JP":"JPY","KE":"KES","KG":"KGS","KH":"KHR","KI":"AUD","KM":"KMF","KN":"XCD","KP":"KPW","KR":"KRW","XK":"EUR","KW":"KWD","KY":"KYD","KZ":"KZT","LA":"LAK","LB":"LBP","LC":"XCD","LI":"CHF","LK":"LKR","LR":"LRD","LS":"LSL","LT":"EUR","LU":"EUR","LV":"EUR","LY":"LYD","MA":"MAD","MC":"EUR","MD":"MDL","ME":"EUR","MF":"EUR","MG":"MGA","MH":"USD","MK":"MKD","ML":"XOF","MM":"MMK","MN":"MNT","MO":"MOP","MP":"USD","MQ":"EUR","MR":"MRU","MS":"XCD","MT":"EUR","MU":"MUR","MV":"MVR","MW":"MWK","MX":"MXN","MY":"MYR","MZ":"MZN","NA":"NAD","NC":"XPF","NE":"XOF","NF":"AUD","NG":"NGN","NI":"NIO","NL":"EUR","NO":"NOK","NP":"NPR","NR":"AUD","NU":"NZD","NZ":"NZD","OM":"OMR","PA":"PAB","PE":"PEN","PF":"XPF","PG":"PGK","PH":"PHP","PK":"PKR","PL":"PLN","PM":"EUR","PN":"NZD","PR":"USD","PS":"ILS","PT":"EUR","PW":"USD","PY":"PYG","QA":"QAR","RE":"EUR","RO":"RON","RS":"RSD","RU":"RUB","RW":"RWF","SA":"SAR","SB":"SBD","SC":"SCR","SD":"SDG","SS":"SSP","SE":"SEK","SG":"SGD","SH":"SHP","SI":"EUR","SJ":"NOK","SK":"EUR","SL":"SLE","SM":"EUR","SN":"XOF","SO":"SOS","SR":"SRD","ST":"STN","SV":"USD","SX":"XCG","SY":"SYP","SZ":"SZL","TC":"USD","TD":"XAF","TF":"EUR","TG":"XOF","TH":"THB","TJ":"TJS","TK":"NZD","TL":"USD","TM":"TMT","TN":"TND","TO":"TOP","TR":"TRY","TT":"TTD","TV":"AUD","TW":"TWD","TZ":"TZS","UA":"UAH","UG":"UGX","UM":"USD","US":"USD","UY":"UYU","UZ":"UZS","VA":"EUR","VC":"XCD","VE":"VES","VG":"USD","VI":"USD","VN":"VND","VU":"VUV","WF":"XPF","WS":"WST","YE":"YER","YT":"EUR","ZA":"ZAR","ZM":"ZMW","ZW":"ZWG","CS":"RSD","AN":"ANG"}}
+{"zones":["Asia/Shanghai","Africa/Kinshasa","Europe/Istanbul","Africa/Lagos","Asia/Ho_Chi_Minh","Asia/Karachi","Asia/Kolkata","America/Sao_Paulo","America/Mexico_City","Europe/Moscow","Asia/Dhaka","Asia/Seoul","Asia/Tokyo","Africa/Cairo","Africa/Johannesburg","Europe/London","America/New_York","Asia/Jakarta","Asia/Bangkok","Asia/Taipei","America/Lima","America/Bogota","Asia/Hong_Kong","Asia/Baghdad","Asia/Tehran","Africa/Abidjan","Australia/Sydney","Asia/Singapore","Australia/Melbourne","Africa/Dar_es_Salaam","America/Santiago","Asia/Riyadh","Asia/Yangon","Asia/Kabul","Africa/Nairobi","Africa/Bamako","Africa/Addis_Ababa","America/Los_Angeles","Asia/Dubai","Africa/Casablanca","Europe/Berlin","Europe/Madrid","Asia/Pyongyang","Asia/Manila","Asia/Urumqi","America/Caracas","Europe/Kyiv","America/Argentina/Buenos_Aires","America/Toronto","America/Guayaquil","Australia/Brisbane","Africa/Luanda","America/Bahia","America/Chicago","Africa/Dakar","Africa/Mogadishu","Africa/Accra","Africa/Ouagadougou","America/Fortaleza","Australia/Perth","Africa/Algiers","Asia/Baku","Europe/Rome","Africa/Lubumbashi","America/Manaus","Africa/Lusaka","America/Santo_Domingo","Africa/Lome","America/Havana","Europe/Paris","America/Argentina/Cordoba","Asia/Damascus","America/La_Paz","Africa/Brazzaville","Asia/Tashkent","Asia/Almaty","Africa/Khartoum","Asia/Aden","Africa/Conakry","America/Tijuana","Asia/Beirut","Europe/Bucharest","Europe/Minsk","Europe/Budapest","Europe/Warsaw","Europe/Vienna","Africa/Kampala","America/Recife","America/Phoenix","Asia/Novosibirsk","Asia/Phnom_Penh","Pacific/Auckland","Africa/Harare","Africa/Monrovia","Europe/Stockholm","America/Ciudad_Juarez","America/Belem","Asia/Yekaterinburg","America/Asuncion","Asia/Makassar","Australia/Adelaide","Asia/Kuala_Lumpur","Asia/Kathmandu","Africa/Ndjamena","Indian/Antananarivo","Africa/Douala","Africa/Niamey","America/Edmonton","Africa/Tripoli","Asia/Amman","Europe/Belgrade","America/Montevideo","Africa/Maputo","America/Port-au-Prince","America/Merida","Africa/Nouakchott","Asia/Omsk","Europe/Prague","Europe/Samara","Europe/Copenhagen","Europe/Sofia","Asia/Yerevan","America/Monterrey","Africa/Kigali","Africa/Blantyre","Asia/Krasnoyarsk","Europe/Oslo","Asia/Tbilisi","America/Maceio","Asia/Ashgabat","Europe/Dublin","Europe/Brussels","Europe/Volgograd","America/Guatemala","America/Managua","Asia/Jerusalem","America/Jamaica","America/Chihuahua","America/Campo_Grande","Asia/Bishkek","America/Cancun","America/Indiana/Indianapolis","Europe/Amsterdam","America/Tegucigalpa","Africa/Libreville","Europe/Saratov","Asia/Ulaanbaatar","Asia/Vientiane","Africa/Bangui","America/Hermosillo","America/Mazatlan","Africa/Freetown","Asia/Muscat","Africa/Bujumbura","America/Winnipeg","Europe/Riga","America/Denver","Europe/Sarajevo","Africa/Tunis","Asia/Pontianak","Asia/Dushanbe","Africa/Porto-Novo","Europe/Athens","Europe/Zagreb","America/Vancouver","Europe/Helsinki","Asia/Macau","Asia/Colombo","America/Detroit","Asia/Kuwait","Europe/Chisinau","Asia/Barnaul","Europe/Ulyanovsk","Africa/Djibouti","America/Kentucky/Louisville","Asia/Irkutsk","Asia/Vladivostok","America/Cuiaba","Asia/Samarkand","America/Matamoros","Asia/Tomsk","Africa/Asmara","Asia/Novokuznetsk","America/Porto_Velho","America/Argentina/Tucuman","Europe/Simferopol","Europe/Vilnius","Europe/Astrakhan","America/El_Salvador","America/Argentina/Salta","Europe/Lisbon","Europe/Kirov","Asia/Aqtobe","Asia/Kuching","Europe/Kaliningrad","Europe/Skopje","America/Halifax","Africa/Juba","Africa/Bissau","Asia/Hebron","Europe/Bratislava","America/Boa_Vista","America/Rio_Branco","Europe/Tirane","America/Puerto_Rico","Europe/Zurich","Asia/Jayapura","Asia/Gaza","America/Panama","Europe/Tallinn","Africa/Windhoek","Atlantic/Canary","Africa/Maseru","Asia/Qyzylorda","Pacific/Honolulu","Asia/Chita","Asia/Qatar","Africa/Banjul","America/Costa_Rica","Asia/Oral","America/Araguaina","Asia/Atyrau","America/Anchorage","Pacific/Port_Moresby","Europe/Ljubljana","America/Regina","America/Argentina/Jujuy","Australia/Hobart","Africa/Gaborone","Europe/Podgorica","America/Boise","Asia/Yakutsk","America/Guyana","America/Nassau","America/Paramaribo","Asia/Qostanay","Asia/Nicosia","Asia/Sakhalin","Africa/El_Aaiun","America/Santarem","Asia/Kamchatka","America/Argentina/La_Rioja","Asia/Bahrain","Africa/Malabo","America/Argentina/San_Luis","America/Argentina/Catamarca","Indian/Mauritius","Indian/Reunion","Asia/Dili","Asia/Aqtau","Australia/Darwin","Atlantic/Cape_Verde","America/Argentina/San_Juan","America/Curacao","Atlantic/Reykjavik","America/Argentina/Mendoza","America/Punta_Arenas","Africa/Mbabane","America/St_Johns","America/Glace_Bay","Atlantic/Madeira","Indian/Maldives","Asia/Thimphu","America/Barbados","America/Argentina/Rio_Gallegos","Pacific/Noumea","Asia/Magadan","Pacific/Fiji","America/Martinique","America/Moncton","Africa/Ceuta","Europe/Luxembourg","Indian/Comoro","America/Port_of_Spain","America/Belize","Asia/Brunei","America/Cayenne","America/Argentina/Ushuaia","Pacific/Guadalcanal","Indian/Mayotte","America/Guadeloupe","Africa/Sao_Tome","America/Antigua","America/St_Thomas","Pacific/Saipan","America/Coyhaique","Pacific/Guam","Asia/Famagusta","America/Eirunepe","Pacific/Apia","Pacific/Tarawa","Pacific/Bougainville","Pacific/Efate","America/Juneau","America/Aruba","America/Cayman","America/Whitehorse","Europe/Gibraltar","Pacific/Tahiti","Europe/Isle_of_Man","America/St_Vincent","Indian/Mahe","Europe/Malta","Pacific/Tongatapu","America/Dawson_Creek","America/North_Dakota/New_Salem","Europe/Andorra","Atlantic/Azores","America/St_Lucia","Australia/Broken_Hill","America/Swift_Current","America/Dominica","Europe/Guernsey","Asia/Hovd","Asia/Anadyr","America/Nuuk","Pacific/Chuuk","Pacific/Rarotonga","Atlantic/Faroe","America/St_Kitts","Pacific/Pago_Pago","America/Kralendijk","Europe/San_Marino","America/Sitka","America/Tortola","America/Lower_Princes","America/Iqaluit","Pacific/Easter","Pacific/Galapagos","America/Goose_Bay","Pacific/Pohnpei","America/Kentucky/Monticello","America/Indiana/Vincennes","America/St_Barthelemy","America/Marigot","Europe/Vaduz","Atlantic/St_Helena","America/Menominee","America/Grand_Turk","Arctic/Longyearbyen","Atlantic/Stanley","America/Anguilla","Pacific/Wallis","Pacific/Nauru","America/Montserrat","Atlantic/Bermuda","Pacific/Norfolk","Pacific/Niue","Indian/Christmas","Pacific/Pitcairn","Indian/Kerguelen","Atlantic/South_Georgia","America/Noronha"],"currencies":{"AD":"EUR","AE":"AED","AF":"AFN","AG":"XCD","AI":"XCD","AL":"ALL","AM":"AMD","AO":"AOA","AR":"ARS","AS":"USD","AT":"EUR","AU":"AUD","AW":"AWG","AX":"EUR","AZ":"AZN","BA":"BAM","BB":"BBD","BD":"BDT","BE":"EUR","BF":"XOF","BG":"BGN","BH":"BHD","BI":"BIF","BJ":"XOF","BL":"EUR","BM":"BMD","BN":"BND","BO":"BOB","BQ":"USD","BR":"BRL","BS":"BSD","BT":"BTN","BV":"NOK","BW":"BWP","BY":"BYN","BZ":"BZD","CA":"CAD","CC":"AUD","CD":"CDF","CF":"XAF","CG":"XAF","CH":"CHF","CI":"XOF","CK":"NZD","CL":"CLP","CM":"XAF","CN":"CNY","CO":"COP","CR":"CRC","CU":"CUP","CV":"CVE","CW":"XCG","CX":"AUD","CY":"EUR","CZ":"CZK","DE":"EUR","DJ":"DJF","DK":"DKK","DM":"XCD","DO":"DOP","DZ":"DZD","EC":"USD","EE":"EUR","EG":"EGP","EH":"MAD","ER":"ERN","ES":"EUR","ET":"ETB","FI":"EUR","FJ":"FJD","FK":"FKP","FM":"USD","FO":"DKK","FR":"EUR","GA":"XAF","GB":"GBP","GD":"XCD","GE":"GEL","GF":"EUR","GG":"GBP","GH":"GHS","GI":"GIP","GL":"DKK","GM":"GMD","GN":"GNF","GP":"EUR","GQ":"XAF","GR":"EUR","GS":"GBP","GT":"GTQ","GU":"USD","GW":"XOF","GY":"GYD","HK":"HKD","HM":"AUD","HN":"HNL","HR":"EUR","HT":"HTG","HU":"HUF","ID":"IDR","IE":"EUR","IL":"ILS","IM":"GBP","IN":"INR","IO":"USD","IQ":"IQD","IR":"IRR","IS":"ISK","IT":"EUR","JE":"GBP","JM":"JMD","JO":"JOD","JP":"JPY","KE":"KES","KG":"KGS","KH":"KHR","KI":"AUD","KM":"KMF","KN":"XCD","KP":"KPW","KR":"KRW","XK":"EUR","KW":"KWD","KY":"KYD","KZ":"KZT","LA":"LAK","LB":"LBP","LC":"XCD","LI":"CHF","LK":"LKR","LR":"LRD","LS":"LSL","LT":"EUR","LU":"EUR","LV":"EUR","LY":"LYD","MA":"MAD","MC":"EUR","MD":"MDL","ME":"EUR","MF":"EUR","MG":"MGA","MH":"USD","MK":"MKD","ML":"XOF","MM":"MMK","MN":"MNT","MO":"MOP","MP":"USD","MQ":"EUR","MR":"MRU","MS":"XCD","MT":"EUR","MU":"MUR","MV":"MVR","MW":"MWK","MX":"MXN","MY":"MYR","MZ":"MZN","NA":"NAD","NC":"XPF","NE":"XOF","NF":"AUD","NG":"NGN","NI":"NIO","NL":"EUR","NO":"NOK","NP":"NPR","NR":"AUD","NU":"NZD","NZ":"NZD","OM":"OMR","PA":"PAB","PE":"PEN","PF":"XPF","PG":"PGK","PH":"PHP","PK":"PKR","PL":"PLN","PM":"EUR","PN":"NZD","PR":"USD","PS":"ILS","PT":"EUR","PW":"USD","PY":"PYG","QA":"QAR","RE":"EUR","RO":"RON","RS":"RSD","RU":"RUB","RW":"RWF","SA":"SAR","SB":"SBD","SC":"SCR","SD":"SDG","SS":"SSP","SE":"SEK","SG":"SGD","SH":"SHP","SI":"EUR","SJ":"NOK","SK":"EUR","SL":"SLE","SM":"EUR","SN":"XOF","SO":"SOS","SR":"SRD","ST":"STN","SV":"USD","SX":"XCG","SY":"SYP","SZ":"SZL","TC":"USD","TD":"XAF","TF":"EUR","TG":"XOF","TH":"THB","TJ":"TJS","TK":"NZD","TL":"USD","TM":"TMT","TN":"TND","TO":"TOP","TR":"TRY","TT":"TTD","TV":"AUD","TW":"TWD","TZ":"TZS","UA":"UAH","UG":"UGX","UM":"USD","US":"USD","UY":"UYU","UZ":"UZS","VA":"EUR","VC":"XCD","VE":"VES","VG":"USD","VI":"USD","VN":"VND","VU":"VUV","WF":"XPF","WS":"WST","YE":"YER","YT":"EUR","ZA":"ZAR","ZM":"ZMW","ZW":"ZWG","CS":"RSD","AN":"ANG"}}
 Shanghai	CN		31.22	121.46	0	上海/中国上海
 Beijing	CN		39.91	116.40	0	北京
 Shenzhen	CN		22.55	114.07	0	深圳/宝安/新安
@@ -514,7 +514,7 @@ Hengyang	CN		26.89	112.62	0	衡阳
 Prayagraj	IN		25.44	81.84	6	安拉阿巴德
 Trujillo	PE		-8.12	-79.03	20	特鲁希略
 Visakhapatnam	IN		17.68	83.20	6	维沙卡帕特南
-Goyang-si	KR		37.66	126.83	11	
+Goyang	KR		37.66	126.83	11	
 Yulin	CN		22.63	110.15	0	玉林
 Jodhpur	IN		26.27	73.01	6	焦特布尔
 Gwalior	IN		26.23	78.17	6	
@@ -615,7 +615,7 @@ Eskişehir	TR		39.78	30.52	2	埃斯基谢希尔
 Mysuru	IN		12.30	76.64	6	迈索尔
 Salem	IN		11.65	78.16	6	塞勒姆
 São Luís	BR		-2.53	-44.30	58	圣路易斯
-Seongnam-si	KR		37.44	127.14	11	
+Seongnam	KR		37.44	127.14	11	
 Cartagena	CO		10.40	-75.49	21	卡塔赫纳
 Antipolo	PH		14.63	121.12	43	
 Columbus	US	OH	39.96	-83.00	16	哥伦布
@@ -666,10 +666,10 @@ Guang’an	CN		30.47	106.64	0	广安市
 Johor Bahru	MY		1.47	103.76	101	新山
 Arifwala	PK		30.29	73.07	5	
 Pasig City	PH		14.59	121.06	43	
-Cheongju-si	KR		36.64	127.49	11	清州市
+Cheongju	KR		36.64	127.49	11	清州市
 Kanayannur	IN		9.97	76.27	6	
 Tegucigalpa	HN		14.08	-87.21	143	德古斯加巴/特古西加尔巴
-Bucheon-si	KR		37.50	126.78	11	
+Bucheon	KR		37.50	126.78	11	
 Thanh Hóa	VN		19.80	105.77	18	清化市
 Turin	IT		45.07	7.69	62	都灵
 Al Ain City	AE		24.19	55.76	38	艾因
@@ -792,7 +792,6 @@ Mississauga	CA		43.58	-79.66	48	密西沙加
 Lviv	UA		49.84	24.02	46	利沃夫
 Namangan	UZ		41.00	71.67	74	纳曼干
 Zaporizhzhya	UA		47.85	35.12	46	扎波罗热/扎波里日扎
-Zanzibar	TZ		-6.16	39.20	29	桑给巴尔市
 Saltillo	MX		25.43	-100.98	122	萨尔蒂约
 Latakia	SY		35.53	35.79	71	拉塔基亚
 Subang Jaya	MY		3.04	101.58	101	梳邦/梳邦再也
@@ -890,7 +889,7 @@ Jaboatão dos Guararapes	BR		-8.11	-35.01	87	热博阿陶
 Hoji ya Henda	AO		-8.81	13.29	51	
 Las Vegas	US	NV	36.17	-115.14	37	拉斯维加斯
 New South Memphis	US	TN	35.09	-90.06	53	
-Hwaseong-si	KR		37.21	126.82	11	华城市
+Hwaseong	KR		37.21	126.82	11	华城市
 Gold Coast	AU		-28.00	153.43	50	黄金海岸
 Łódź	PL		51.77	19.47	84	罗兹
 Jeonju	KR		35.82	127.15	11	全州
@@ -919,7 +918,7 @@ Glasgow	GB		55.87	-4.26	15	格拉斯哥
 Panshan	CN		41.19	122.05	0	
 Louisville	US	KY	38.25	-85.76	174	路易维尔
 Irkutsk	RU		52.30	104.29	175	伊尔库茨克
-Ansan-si	KR		37.32	126.82	11	安山
+Ansan	KR		37.32	126.82	11	安山
 Al Mansurah	EG		31.04	31.38	13	
 Kermanshah	IR		34.31	47.06	24	克尔曼沙赫
 Feira de Santana	BR		-12.27	-38.97	52	费拉迪圣安娜
@@ -961,7 +960,7 @@ Borama	SO		9.94	43.18	55	博拉马
 Pallabi	BD		23.82	90.37	10	
 Luancheng	CN		37.88	114.65	0	栾城
 Makhachkala	RU		42.98	47.50	9	
-Anyang-si	KR		37.39	126.93	11	
+Anyang	KR		37.39	126.93	11	
 Huambo	AO		-12.78	15.74	51	万博
 Samarkand	UZ		39.65	66.96	178	撒马尔罕
 Mengzi	CN		23.37	103.38	0	蒙自市
@@ -1231,7 +1230,7 @@ Malegaon	IN		20.55	74.53	6
 São José do Rio Preto	BR		-20.82	-49.38	7	普雷图河畔圣若泽
 Karabağlar	TR		38.38	27.13	2	
 Okene	NG		7.55	6.24	3	
-Uijeongbu-si	KR		37.74	127.05	11	
+Uijeongbu	KR		37.74	127.05	11	
 Bristol	GB		51.46	-2.60	15	布里斯托尔
 East London	ZA		-33.02	27.91	14	东伦敦
 Chéngguān Qū	CN		29.64	91.04	0	
@@ -1591,7 +1590,7 @@ Desna	UA		50.52	30.68	46
 Sector 6	RO		44.44	26.02	81	
 Canberra	AU		-35.28	149.13	26	坎培拉/堪培拉
 Avellaneda	AR		-34.66	-58.37	47	阿韦亚内达
-Nara-shi	JP		34.69	135.80	12	奈良
+Nara	JP		34.69	135.80	12	奈良
 Florence	IT		43.78	11.25	62	佛罗伦萨/翡冷翠
 Ahilyanagar	IN		19.09	74.74	6	
 Kollam	IN		8.88	76.58	6	奎隆
@@ -1983,6 +1982,184 @@ Mérida	VE		8.58	-71.17	45	梅里达市
 Linqu	CN		36.52	118.54	0	
 Uruapan	MX		19.42	-102.06	8	乌鲁阿潘
 Pātan	NP		27.68	85.31	102	
+Bali	ID		-8.41	115.19	99	巴厘岛/巴厘/峇里島/峇里岛/バリ島/バリ
+Lombok	ID		-8.65	116.32	99	龙目岛/龍目島/ロンボク島
+Gili Islands	ID		-8.35	116.05	99	吉利群岛/吉利群島
+Nusa Penida	ID		-8.73	115.54	99	佩尼达岛/珀尼达岛
+Komodo	ID		-8.58	119.44	99	科莫多岛/科莫多島/コモド島
+Phuket	TH		7.89	98.40	18	普吉岛/普吉/布吉島/プーケット
+Koh Samui	TH		9.51	100.01	18	苏梅岛/蘇梅島/サムイ島
+Phi Phi Islands	TH		7.74	98.77	18	皮皮岛/皮皮島/ピピ島
+Koh Tao	TH		10.10	99.84	18	涛岛/龜島/龟岛/タオ島
+Koh Phangan	TH		9.74	100.03	18	帕岸岛/帕岸島/パンガン島
+Koh Lanta	TH		7.62	99.04	18	兰塔岛/蘭塔島/ランタ島
+Phu Quoc	VN		10.22	103.96	4	富国岛/富國島/フーコック島
+Ha Long Bay	VN		20.91	107.18	4	下龙湾/下龍灣/ハロン湾
+Boracay	PH		11.97	121.92	43	长滩岛/長灘島/ボラカイ島
+Palawan	PH		9.83	118.74	43	巴拉望/パラワン島
+Bohol	PH		9.85	124.14	43	薄荷岛/薄荷島/ボホール島
+Siargao	PH		9.86	126.05	43	锡亚高岛/錫亞高島/シャルガオ島
+Langkawi	MY		6.35	99.80	101	兰卡威/浮罗交怡/蘭卡威/ランカウイ島
+Penang	MY		5.41	100.33	101	槟城/檳城/ペナン島
+Hokkaido	JP		43.06	141.35	12	北海道
+Okinawa	JP		26.21	127.68	12	冲绳/沖縄/沖繩/冲绳岛
+Miyakojima	JP		24.81	125.28	12	宫古岛/宮古島
+Ishigaki	JP		24.34	124.16	12	石垣岛/石垣島/石垣
+Yakushima	JP		30.36	130.53	12	屋久岛/屋久島
+Naoshima	JP		34.46	133.99	12	直岛/直島
+Mount Fuji	JP		35.49	138.80	12	富士山
+Lake Kawaguchi	JP		35.50	138.76	12	河口湖
+Niseko	JP		42.86	140.70	12	二世古/新雪谷/ニセコ
+Karuizawa	JP		36.35	138.60	12	轻井泽/輕井澤/軽井沢
+Shirakawa-go	JP		36.26	136.91	12	白川乡/白川鄉/白川郷
+Yufuin	JP		33.27	131.36	12	由布院/汤布院/湯布院
+Kinosaki Onsen	JP		35.63	134.81	12	城崎温泉/城崎溫泉
+Miyajima	JP		34.30	132.32	12	宫岛/严岛/宮島/嚴島
+Koyasan	JP		34.21	135.59	12	高野山
+Kyushu	JP		33.59	130.40	12	九州
+Shikoku	JP		34.34	134.05	12	四国/四國
+Jeju	KR		33.50	126.53	11	济州岛/济州/濟州島/済州島/제주도/제주
+Jiufen	TW		25.11	121.84	19	九份
+Kenting	TW		21.95	120.80	19	垦丁/墾丁
+Alishan	TW		23.51	120.80	19	阿里山
+Sun Moon Lake	TW		23.86	120.91	19	日月潭
+Penghu	TW		23.57	119.58	19	澎湖
+Jiuzhaigou	CN		33.16	103.92	0	九寨沟/九寨溝
+Shangri-La	CN		27.83	99.70	0	香格里拉
+Xishuangbanna	CN		22.01	100.80	0	西双版纳/西雙版納
+Wuzhen	CN		30.74	120.49	0	乌镇/烏鎮
+Moganshan	CN		30.60	119.87	0	莫干山
+Mogao Caves	CN		40.04	94.80	0	莫高窟
+Hainan	CN		20.04	110.35	0	海南/海南岛/海南島
+Tibet	CN		29.65	91.12	0	西藏
+Kashmir	IN		34.08	74.80	6	克什米尔/喀什米爾
+Goa	IN		15.49	73.83	6	果阿/ゴア
+Ladakh	IN		34.16	77.58	6	拉达克/拉達克
+Everest Base Camp	NP		28.00	86.85	102	珠峰大本营/珠穆朗玛峰大本营
+Annapurna	NP		28.41	83.82	102	安纳普尔纳/安娜普納
+Sigiriya	LK		7.95	80.76	167	锡吉里耶/狮子岩/獅子岩
+Santorini	GR		36.42	25.43	162	圣托里尼/聖托里尼/サントリーニ島
+Mykonos	GR		37.45	25.33	162	米科诺斯/米克諾斯/ミコノス島
+Paros	GR		37.09	25.15	162	帕罗斯岛/帕羅斯島/パロス島
+Naxos	GR		37.10	25.38	162	纳克索斯/納克索斯/ナクソス島
+Milos	GR		36.74	24.43	162	米洛斯/ミロス島
+Zakynthos	GR		37.79	20.90	162	扎金索斯/札金索斯/ザキントス島
+Rhodes	GR		36.44	28.22	162	罗德岛/羅德島/ロドス島
+Crete	GR		35.34	25.13	162	克里特岛/克里特/克里特島/クレタ島
+Meteora	GR		39.71	21.63	162	迈泰奥拉/梅黛奧拉
+Sicily	IT		37.60	14.02	62	西西里/西西里岛/西西里島/シチリア
+Sardinia	IT		40.12	9.01	62	撒丁岛/撒丁/薩丁尼亞/サルデーニャ
+Tuscany	IT		43.77	11.25	62	托斯卡纳/托斯卡納/トスカーナ
+Amalfi Coast	IT		40.63	14.60	62	阿马尔菲海岸/阿瑪菲海岸/アマルフィ海岸
+Positano	IT		40.63	14.48	62	波西塔诺/波西塔諾/ポジターノ
+Sorrento	IT		40.63	14.38	62	索伦托/蘇連多/ソレント
+Cinque Terre	IT		44.13	9.71	62	五渔村/五漁村/チンクエ・テッレ
+Dolomites	IT		46.54	12.14	62	多洛米蒂/多洛米提/ドロミーティ
+Lake Como	IT		45.99	9.26	62	科莫湖/コモ湖
+Lake Garda	IT		45.65	10.68	62	加尔达湖/加爾達湖/ガルダ湖
+Pompeii	IT		40.75	14.49	62	庞贝/龐貝/ポンペイ
+Elba	IT		42.78	10.28	62	厄尔巴岛/厄爾巴島
+Provence	FR		43.53	5.45	69	普罗旺斯/普羅旺斯/プロヴァンス
+Normandy	FR		49.18	-0.37	69	诺曼底/諾曼第/ノルマンディー
+Brittany	FR		48.11	-1.68	69	布列塔尼/布列塔尼亞/ブルターニュ
+French Riviera	FR		43.70	7.27	69	蔚蓝海岸/蔚藍海岸/コート・ダジュール
+Corsica	FR		42.15	9.10	69	科西嘉/科西嘉岛/科西嘉島/コルシカ島
+Mont-Saint-Michel	FR		48.64	-1.51	69	圣米歇尔山/聖米歇爾山/モン・サン・ミシェル
+Loire Valley	FR		47.41	0.98	69	卢瓦尔河谷/羅亞爾河谷/ロワール渓谷
+Versailles	FR		48.80	2.13	69	凡尔赛/凡爾賽/ヴェルサイユ
+Mallorca	ES		39.57	2.65	41	马略卡/马略卡岛/馬約卡島/マヨルカ島
+Majorca	ES		39.57	2.65	41	马约卡岛
+Menorca	ES		39.95	4.11	41	梅诺卡岛/梅諾卡島/メノルカ島
+Tenerife	ES		28.47	-16.25	211	特内里费/特内里费岛/特內里費島/テネリフェ島
+Gran Canaria	ES		28.12	-15.44	211	大加那利岛/大加那利島/グラン・カナリア島
+Lanzarote	ES		28.96	-13.55	211	兰萨罗特/蘭薩羅特島/ランサローテ島
+Canary Islands	ES		28.47	-16.25	211	加那利群岛/加那利群島/カナリア諸島
+Andalusia	ES		37.39	-5.99	41	安达卢西亚/安達盧西亞/アンダルシア
+Ronda	ES		36.74	-5.17	41	龙达/隆達/ロンダ
+Camino de Santiago	ES		42.88	-8.54	41	圣地亚哥之路/朝圣之路/朝聖之路
+Algarve	PT		37.02	-7.93	190	阿尔加维/阿爾加維/アルガルヴェ
+Faro	PT		37.02	-7.93	190	法鲁/法罗/法魯/ファロ
+Lagos	PT		37.10	-8.67	190	拉古什/拉各斯/ラゴス
+Madeira	PT		32.65	-16.91	260	马德拉/马德拉岛/馬德拉/マデイラ島
+Azores	PT		37.74	-25.67	307	亚速尔群岛/亞速群島/アゾレス諸島
+Hallstatt	AT		47.56	13.65	85	哈尔施塔特/哈修塔特/ハルシュタット
+Tyrol	AT		47.27	11.39	85	蒂罗尔/提洛/チロル
+Bavaria	DE		48.14	11.58	40	巴伐利亚/巴伐利亞/バイエルン
+Black Forest	DE		48.00	7.85	40	黑森林/シュヴァルツヴァルト
+Neuschwanstein	DE		47.56	10.75	40	新天鹅堡/新天鵝堡/ノイシュヴァンシュタイン城
+Jungfrau	CH		46.62	7.91	205	少女峰/ユングフラウ
+Grindelwald	CH		46.62	8.04	205	格林德瓦/グリンデルワルト
+Lauterbrunnen	CH		46.59	7.91	205	劳特布龙嫩/勞特布龍嫩/ラウターブルンネン
+Scotland	GB		55.95	-3.19	15	苏格兰/蘇格蘭/スコットランド
+Isle of Skye	GB		57.41	-6.19	15	斯凯岛/天空岛/天空島/スカイ島
+Scottish Highlands	GB		57.48	-4.22	15	苏格兰高地/蘇格蘭高地/ハイランド
+Cotswolds	GB		51.83	-1.83	15	科茨沃尔德/科茲窩/コッツウォルズ
+Lake District	GB		54.43	-2.96	15	湖区/湖區/湖水地方
+Cornwall	GB		50.26	-5.05	15	康沃尔/康瓦爾/コーンウォール
+Wales	GB		51.48	-3.18	15	威尔士/威爾斯/ウェールズ
+Stonehenge	GB		51.18	-1.83	15	巨石阵/巨石陣/ストーンヘンジ
+Lofoten	NO		68.23	14.57	126	罗弗敦/罗弗敦群岛/羅弗敦群島/ロフォーテン諸島
+Norwegian Fjords	NO		61.10	7.01	126	挪威峡湾/挪威峽灣
+Lapland	FI		66.50	25.73	165	拉普兰/拉普蘭/ラップランド
+Hvar	HR		43.17	16.44	163	赫瓦尔/赫瓦爾島/フヴァル島
+Plitvice Lakes	HR		44.88	15.62	163	十六湖/普利特维采湖/プリトヴィツェ湖群
+Transylvania	RO		45.80	24.15	81	特兰西瓦尼亚/外西凡尼亞/トランシルヴァニア
+Cappadocia	TR		38.64	34.83	2	卡帕多奇亚/卡帕多奇亞/カッパドキア
+Pamukkale	TR		37.92	29.12	2	棉花堡/パムッカレ
+Petra	JO		30.32	35.48	109	佩特拉/ペトラ
+Wadi Rum	JO		29.58	35.42	109	瓦迪拉姆/月亮谷/ワディ・ラム
+Dead Sea	JO		31.72	35.59	109	死海
+Sahara	MA		31.08	-4.01	39	撒哈拉/撒哈拉沙漠/サハラ砂漠
+Zanzibar	TZ		-6.16	39.19	29	桑给巴尔/桑给巴尔岛/尚吉巴/ザンジバル
+Serengeti	TZ		-2.33	34.83	29	塞伦盖蒂/塞倫蓋蒂/セレンゲティ
+Kilimanjaro	TZ		-3.35	37.34	29	乞力马扎罗/吉力馬札羅/キリマンジャロ
+Maasai Mara	KE		-1.41	35.01	34	马赛马拉/馬賽馬拉/マサイマラ
+Kruger National Park	ZA		-24.99	31.59	14	克鲁格国家公园/克魯格國家公園/クルーガー国立公園
+Victoria Falls	ZW		-17.93	25.83	92	维多利亚瀑布/維多利亞瀑布/ヴィクトリアの滝
+Hawaii	US	HI	21.31	-157.86	214	夏威夷/ハワイ/하와이
+Maui	US	HI	20.89	-156.47	214	毛伊岛/茂宜島/マウイ島
+Oahu	US	HI	21.31	-157.86	214	欧胡岛/歐胡島/オアフ島
+Kauai	US	HI	21.98	-159.37	214	考艾岛/考艾島/カウアイ島
+Big Island	US	HI	19.72	-155.09	214	夏威夷大岛/夏威夷大島/ハワイ島
+Yellowstone	US	WY	44.66	-111.10	156	黄石公园/黄石国家公园/黃石公園/イエローストーン
+Grand Teton	US	WY	43.48	-110.76	156	大提顿/大提頓/グランドティトン
+Yosemite	US	CA	37.75	-119.59	37	优胜美地/约塞米蒂/優勝美地/ヨセミテ
+Lake Tahoe	US	CA	39.10	-120.03	37	太浩湖/タホ湖
+Big Sur	US	CA	36.27	-121.81	37	大苏尔/大瑟爾/ビッグサー
+Carmel-by-the-Sea	US	CA	36.56	-121.92	37	卡梅尔/卡梅爾/カーメル
+Napa Valley	US	CA	38.30	-122.29	37	纳帕谷/納帕谷/ナパバレー
+Joshua Tree	US	CA	34.13	-116.31	37	约书亚树/約書亞樹/ジョシュア・ツリー
+Death Valley	US	CA	36.46	-116.87	37	死亡谷/デスバレー
+Grand Canyon	US	AZ	36.06	-112.14	88	大峡谷/大峽谷/グランドキャニオン
+Antelope Canyon	US	AZ	36.86	-111.37	88	羚羊谷/羚羊峡谷/アンテロープキャニオン
+Zion National Park	US	UT	37.20	-112.99	156	锡安国家公园/錫安國家公園/ザイオン国立公園
+Bryce Canyon	US	UT	37.64	-112.17	156	布莱斯峡谷/布萊斯峽谷/ブライスキャニオン
+Glacier National Park	US	MT	48.50	-113.98	156	冰川国家公园/冰川國家公園
+Martha's Vineyard	US	MA	41.45	-70.60	16	玛莎葡萄园岛/瑪莎葡萄園島
+Cape Cod	US	MA	41.67	-70.30	16	科德角/鱈魚角/ケープコッド
+Acadia	US	ME	44.39	-68.20	16	阿卡迪亚/阿卡迪亞
+Niagara Falls	CA		43.09	-79.08	48	尼亚加拉瀑布/尼加拉瀑布/ナイアガラの滝
+Jasper	CA		52.87	-118.08	107	贾斯珀/賈斯珀/ジャスパー
+Lake Louise	CA		51.43	-116.18	107	路易斯湖/露易絲湖/レイク・ルイーズ
+Vancouver Island	CA		48.43	-123.37	164	温哥华岛/溫哥華島/バンクーバー島
+Tulum	MX		20.21	-87.47	140	图卢姆/圖盧姆/トゥルム
+Riviera Maya	MX		20.63	-87.08	140	玛雅海岸/里維艾拉瑪雅
+Machu Picchu	PE		-13.16	-72.54	20	马丘比丘/馬丘比丘/マチュ・ピチュ
+Galápagos Islands	EC		-0.74	-90.31	328	加拉帕戈斯/加拉帕戈斯群岛/加拉巴哥群島/ガラパゴス諸島
+Patagonia	AR		-50.34	-72.26	264	巴塔哥尼亚/巴塔哥尼亞/パタゴニア
+Torres del Paine	CL		-51.00	-73.09	256	百内国家公园/百內國家公園/トーレス・デル・パイネ
+Easter Island	CL		-27.15	-109.43	327	复活节岛/復活節島/イースター島
+Salar de Uyuni	BO		-20.46	-66.83	72	乌尤尼盐沼/天空之镜/烏尤尼鹽沼/ウユニ塩湖
+Iguazu Falls	AR		-25.60	-54.57	70	伊瓜苏瀑布/伊瓜蘇瀑布/イグアスの滝
+Fernando de Noronha	BR		-3.85	-32.42	352	费尔南多迪诺罗尼亚
+Queenstown	NZ		-45.03	168.66	91	皇后镇/皇后鎮/クイーンズタウン
+Milford Sound	NZ		-44.67	167.93	91	米尔福德峡湾/米佛峽灣/ミルフォード・サウンド
+Lake Tekapo	NZ		-44.00	170.48	91	特卡波湖/蒂卡波湖/蒂卡波湖/テカポ湖
+Uluru	AU		-25.34	131.04	250	乌鲁鲁/艾尔斯岩/烏魯魯/ウルル
+Great Barrier Reef	AU		-16.92	145.77	50	大堡礁/グレートバリアリーフ
+Whitsunday Islands	AU		-20.28	148.72	50	圣灵群岛/聖靈群島/ウィットサンデー諸島
+Great Ocean Road	AU		-38.68	143.39	28	大洋路/グレート・オーシャン・ロード
+Tasmania	AU		-42.88	147.33	227	塔斯马尼亚/塔斯馬尼亞/タスマニア
 Fergana	UZ		40.38	71.78	74	费尔干纳
 Bahía Blanca	AR		-38.72	-62.27	47	布兰卡港
 Santol	PH		15.16	120.57	43	
@@ -2008,7 +2185,6 @@ Murmansk	RU		68.97	33.10	9	摩尔曼斯克
 Tirupati	IN		13.64	79.42	6	蒂鲁帕蒂
 Southend-on-Sea	GB		51.54	0.71	15	
 Lincoln	US	NE	40.80	-96.67	53	林肯
-Phu Quoc	VN		10.22	103.97	4	富国岛
 Baiyin	CN		36.55	104.17	0	白银
 Fukushima	JP		37.75	140.47	12	福岛
 Bergen	NO		60.39	5.32	126	卑尔根
@@ -2216,7 +2392,7 @@ Floridablanca	CO		7.06	-73.09	21
 Tokushima	JP		34.07	134.57	12	徳岛
 Sterlitamak	RU		53.64	55.95	97	斯捷尔利塔马克
 Anantapur	IN		14.68	77.61	6	阿纳恩塔普尔
-Gyeongsan-si	KR		35.82	128.74	11	庆山市
+Gyeongsan	KR		35.82	128.74	11	庆山市
 Sohag	EG		26.56	31.69	13	索哈杰
 Nagaoka	JP		37.45	138.85	12	长冈
 Sapopemba	BR		-23.60	-46.52	7	
@@ -2265,7 +2441,7 @@ Jurong Town	SG		1.33	103.72	27	裕廊
 Marāgheh	IR		37.39	46.24	24	
 Marāgheh	IR		35.83	59.63	24	
 Quilmes	AR		-34.72	-58.25	47	基尔梅斯
-Fukui-shi	JP		36.06	136.22	12	福井
+Fukui	JP		36.06	136.22	12	福井
 Lal Bahadur Nagar	IN		17.35	78.56	6	
 Mönchengladbach	DE		51.19	6.44	40	门兴格拉德巴赫
 Bagong Silang	PH		14.78	121.04	43	
@@ -2542,6 +2718,7 @@ Sylhet	BD		24.90	91.87	10	锡尔赫特市
 Paarl	ZA		-33.73	18.98	14	帕阿尔
 Garland	US	TX	32.91	-96.64	53	加兰
 Podgorica	ME		42.44	19.26	229	波德戈里察
+Kotor	ME		42.42	18.77	229	科托尔/科托爾/コトル
 Scottsdale	US	AZ	33.51	-111.90	88	斯科茨代尔
 Irving	US	TX	32.81	-96.95	53	欧文/欧林/艾荣
 Centurion	ZA		-25.86	28.19	14	杉球恩
@@ -2904,7 +3081,7 @@ Ciputat	ID		-6.24	106.70	17
 Kasangati	UG		0.44	32.60	86	
 Arlington	US	VA	38.88	-77.10	16	阿灵顿县
 Bishoftu	ET		8.75	38.98	36	
-Nishi-Tokyo-shi	JP		35.73	139.54	12	西东京/保谷市/田无市
+Nishi-Tokyo	JP		35.73	139.54	12	西东京/保谷市/田无市
 Changam-ch’on	KP		40.61	128.78	42	
 Bila Tserkva	UA		49.80	30.12	46	白采尔科维
 Oxnard	US	CA	34.20	-119.18	37	奥克斯纳德
@@ -2961,7 +3138,7 @@ Karnaphuli	BD		22.69	92.23	10
 Las Tunas	CU		20.96	-76.95	68	
 Matsue	JP		35.48	133.05	12	松江
 Bayamón	PR		18.40	-66.16	204	巴阿蒙
-Gimpo-si	KR		37.62	126.71	11	
+Gimpo	KR		37.62	126.71	11	
 Lauro de Freitas	BR		-12.89	-38.33	52	
 Deoghar	IN		24.49	86.70	6	德奥加尔
 Fianarantsoa	MG		-21.45	47.09	104	菲亚纳兰楚阿
@@ -3100,7 +3277,7 @@ Laayoune	EH		27.14	-13.19	238	阿尤恩
 Khammam	IN		17.25	80.14	6	卡姆马姆
 H̱olon	IL		32.01	34.78	135	
 Middelburg	ZA		-25.78	29.46	14	米德尔堡
-Icheon-si	KR		37.28	127.44	11	
+Icheon	KR		37.28	127.44	11	
 Khirdalan	AZ		40.45	49.76	61	
 Phra Pradaeng	TH		13.66	100.53	18	
 Moundou	TD		8.57	16.08	103	蒙杜
@@ -3122,7 +3299,7 @@ Maharagama	LK		6.85	79.93	167	马哈拉贾马
 Montgomery	US	AL	32.37	-86.30	53	蒙哥马利
 Liège	BE		50.63	5.57	131	列日
 Kumagaya	JP		36.13	139.39	12	熊谷
-Guri-si	KR		37.60	127.14	11	
+Guri	KR		37.60	127.14	11	
 Ambāla	IN		30.36	76.80	6	
 Grand Rapids	US	MI	42.96	-85.67	168	大急流城
 Prato	IT		43.88	11.10	62	普拉托
@@ -3222,7 +3399,7 @@ Labuan Bajo	ID		-8.50	119.89	99
 Anjō	JP		34.96	137.08	12	安城
 Boyeros	CU		23.01	-82.40	68	
 George	ZA		-33.96	22.46	14	乔治
-Tottori-shi	JP		35.50	134.23	12	鸟取
+Tottori	JP		35.50	134.23	12	鸟取
 Leganés	ES		40.33	-3.76	41	莱加内斯
 Acarigua	VE		9.55	-69.20	45	阿卡里瓜
 Hosa’ina	ET		7.55	37.85	36	
@@ -3260,7 +3437,6 @@ Beersheba	IL		31.25	34.79	135	贝尔谢巴
 El Oued	DZ		33.36	6.86	60	瓦德
 Overland Park	US	KS	38.98	-94.67	53	欧弗兰帕克
 Raebareli	IN		26.23	81.23	6	拉埃巴雷利
-Shangri-La	CN		27.83	99.71	0	香格里拉
 Springs	ZA		-26.25	28.40	14	
 Newport News	US	VA	36.98	-76.43	16	
 Yangcheng	CN		30.00	106.26	0	阳城/合阳城/阳城街道
@@ -3377,7 +3553,6 @@ Novozavodskyi	UA		51.49	31.26	46
 Tsentralnyi	UA		47.10	37.55	46	
 Passo Fundo	BR		-28.26	-52.41	7	帕苏丰杜
 Legaspi	PH		13.14	123.74	43	
-Phú Quốc	VN		10.29	104.01	4	
 Podolsk	RU		55.42	37.55	9	
 Purwakarta	ID		-6.56	107.44	17	
 Jizzax	UZ		40.13	67.83	178	吉扎克
@@ -4227,7 +4402,6 @@ Timika	ID		-4.61	136.68	206
 Pyatigorsk	RU		44.05	43.05	9	五山城
 Mbanza-Ngungu	CD		-5.26	14.86	1	
 Mercier–Hochelaga-Maisonneuve	CA		45.57	-73.55	48	
-Okinawa	JP		26.34	127.80	12	冲縄/冲绳市
 Middlesbrough	GB		54.58	-1.23	15	米德尔斯伯勒
 Shahrisabz	UZ		39.06	66.83	178	渴石/沙赫里萨布兹
 Moro	PK		26.66	68.00	5	
@@ -4908,7 +5082,7 @@ Guarapari	BR		-20.67	-40.50	7
 Ciudad Valles	MX		22.00	-99.01	8	
 Ouahigouya	BF		13.58	-2.42	57	瓦希古亚
 Poblacion	PH		14.38	121.03	43	
-Kashihara-shi	JP		34.51	135.79	12	橿原
+Kashihara	JP		34.51	135.79	12	橿原
 Ağrı	TR		39.71	43.04	2	阿勒
 Ashmūn	EG		30.30	30.98	13	
 Leeuwarden	NL		53.20	5.81	142	吕伐登
@@ -5136,6 +5310,8 @@ Cagua	VE		10.19	-67.46	45
 Fujairah	AE		25.12	56.34	38	富吉拉
 Mandimba	MZ		-14.35	35.65	112	
 Reykjavík	IS		64.14	-21.90	254	雷克雅未克/雷克亚维克/雷克雅维克
+Vík	IS		63.42	-19.01	254	维克/維克
+Blue Lagoon	IS		63.88	-22.45	254	蓝湖/藍湖/ブルーラグーン
 Dohad	IN		22.83	74.26	6	
 Cheltenham	GB		51.90	-2.08	15	切尔滕纳姆/卓特咸/车顿咸
 Huaraz	PE		-9.53	-77.53	20	瓦拉斯
@@ -5941,7 +6117,7 @@ Isehara	JP		35.40	139.31	12	伊势原
 Queluz	PT		38.76	-9.25	190	克卢什
 Ubá	BR		-21.12	-42.94	7	乌巴
 Betūl	IN		21.90	77.90	6	
-Chikushino-shi	JP		33.50	130.52	12	筑紫野
+Chikushino	JP		33.50	130.52	12	筑紫野
 Akademicheskoe	RU		60.01	30.39	9	
 Turgutlu	TR		38.50	27.70	2	
 Lida	BY		53.88	25.30	82	利达
@@ -6207,7 +6383,6 @@ Dipalpur	PK		30.67	73.65	5
 Kenosha	US	WI	42.58	-87.82	53	
 Nabire	ID		-3.36	135.50	206	
 Chanthaburi	TH		12.61	102.10	18	庄他武里
-Niagara Falls	CA		43.10	-79.07	48	尼亚加拉瀑布城
 Dongsheng	CN		39.82	109.98	0	东胜/东胜区
 Andria	IT		41.23	16.30	62	
 Tucupita	VE		9.06	-62.05	45	
@@ -7155,7 +7330,6 @@ Moriyama	JP		35.07	135.98	12	守山
 Ogden	US	UT	41.22	-111.97	156	奥格登
 Sóc Sơn	VN		21.26	105.85	18	
 Lakang	MM		24.66	97.19	32	
-Versailles	FR		48.80	2.13	69	
 Guozhen	CN		34.37	107.36	0	虢镇/虢镇镇/陈仓区
 Voznesenskyi	UA		47.93	37.63	46	
 Sandnes	NO		58.85	5.74	126	
@@ -7640,7 +7814,6 @@ Huehuetenango	GT		15.32	-91.47	133	韦韦特南戈
 Dosso	NE		13.05	3.19	106	
 Lüdenscheid	DE		51.22	7.63	40	吕登沙伊德
 Zarzis	TN		33.50	11.11	158	杰尔吉斯
-Phuket	TH		7.89	98.40	18	布吉市/普吉市
 Kahna Nau	PK		31.37	74.37	5	
 Polotsk	BY		55.49	28.79	82	波洛茨克
 Tefé	BR		-3.37	-64.72	64	
@@ -7689,7 +7862,7 @@ Sagaing	MM		21.88	95.98	32
 Koch Bihār	IN		26.33	89.45	6	
 Mooka	JP		36.43	140.02	12	真冈
 Tumen	CN		42.97	129.84	0	图们
-Natori-shi	JP		38.17	140.88	12	名取
+Natori	JP		38.17	140.88	12	名取
 Avilés	ES		43.55	-5.92	41	阿维莱斯
 Três Lagoas	BR		-20.79	-51.70	138	
 Armant	EG		25.62	32.54	13	
@@ -8095,7 +8268,7 @@ Balotra	IN		25.83	72.24	6
 Union City	US	CA	37.60	-122.02	37	联合市
 Bismil	TR		37.85	40.66	2	
 Aramoko-Ekiti	NG		7.70	5.04	3	
-Katori-shi	JP		35.90	140.50	12	香取/佐原市
+Katori	JP		35.90	140.50	12	香取/佐原市
 Kharar	IN		30.75	76.65	6	克勒尔
 Shancheng	CN		34.80	116.08	0	
 Bilecik	TR		40.14	29.98	2	比莱吉克
@@ -8532,7 +8705,6 @@ Bayramaly	TM		37.62	62.17	129
 Jiangyan	CN		32.51	120.14	0	姜堰/姜堰镇
 Maidenhead	GB		51.52	-0.72	15	梅登黑德
 Shiguai	CN		40.71	110.29	0	石拐/石拐区/石拐矿区
-Faro	PT		37.02	-7.93	190	
 Maebaru-chūō	JP		33.56	130.20	12	前原中央
 Eniwa	JP		42.89	141.58	12	恵庭
 Flagstaff	US	AZ	35.20	-111.65	88	弗拉格斯塔夫
@@ -8924,7 +9096,7 @@ Liuhe	CN		42.28	125.75	0	柳河/柳河县
 Jackson	US	TN	35.61	-88.81	53	杰克逊
 Embu-Guaçu	BR		-23.83	-46.81	7	
 Târgovişte	RO		44.93	25.46	81	
-Kashima-shi	JP		35.97	140.64	12	鹿岛/鹿嶋
+Kashima	JP		35.97	140.64	12	鹿岛/鹿嶋
 Abū al Maţāmīr	EG		30.91	30.17	13	
 Yuba City	US	CA	39.14	-121.62	37	尤巴城
 Hanyin Chengguanzhen	CN		32.89	108.50	0	汉阴县/汉阴城关镇
@@ -9486,7 +9658,7 @@ Sorgun	TR		39.81	35.19	2
 Fanlou	CN		34.48	116.85	0	
 Nasugbu	PH		14.07	120.63	43	
 Kannur	IN		11.87	75.36	6	卡努尔
-Tagajō-shi	JP		38.30	141.00	12	多贺城
+Tagajō	JP		38.30	141.00	12	多贺城
 Butare	RW		-2.60	29.74	123	
 Trnava	SK		48.38	17.59	200	特尔纳瓦
 Moknine	TN		35.63	10.90	158	
@@ -9934,7 +10106,6 @@ Mbale	KE		0.08	34.72	34
 Sviblovo	RU		55.85	37.63	9	
 Faruka	PK		31.89	72.41	5	
 Bangaon	IN		25.87	86.51	6	
-Wuzhen	CN		30.75	120.49	0	乌镇/乌镇镇
 Nzagi	AO		-8.39	15.30	51	
 Néma	MR		16.62	-7.26	115	
 Juan-les-Pins	FR		43.57	7.11	69	瑞昂莱潘
@@ -10737,7 +10908,6 @@ Tallang-dong	KR		33.49	126.48	11
 Saint-Jérôme	CA		45.78	-74.00	48	
 West Haven	US	CT	41.27	-72.95	16	西黑文
 Rosemead	US	CA	34.08	-118.07	37	柔似蜜
-Miyakojima	JP		24.79	125.31	12	宫古岛
 Sabinas	MX		27.86	-101.12	122	
 Bad Salzuflen	DE		52.09	8.74	40	巴特萨尔茨乌夫伦
 Cuenca	ES		40.07	-2.13	41	昆卡
@@ -12099,8 +12269,7 @@ Quimistán	HN		15.35	-88.41	143
 Vagharshapat	AM		40.17	44.29	121	埃奇米亚津/瓦加尔沙帕特
 Newark	US	OH	40.06	-82.40	16	
 Īṭahari̇̄	NP		26.66	87.27	102	
-Nanto-shi	JP		36.57	136.91	12	南砺
-Nanto	JP		36.51	136.89	12	南砺
+Nanto	JP		36.57	136.91	12	南砺
 Tānālūr	IN		10.95	75.91	6	
 Iriba	TD		15.12	22.25	103	
 Nkawkaw	GH		6.55	-0.76	56	
@@ -12174,7 +12343,6 @@ Queimadas	BR		-7.36	-35.90	58
 Cuijiaji	CN		36.63	119.71	0	崔家集
 Merouana	DZ		35.63	5.91	60	
 São Benedito	BR		-4.05	-40.87	58	
-Ishigaki	JP		24.34	124.16	12	石垣
 Roseville	US	MI	42.50	-82.94	168	罗斯维
 Balung	ID		-7.73	113.92	17	
 San Lorenzo	AR		-28.13	-58.77	70	
@@ -13679,7 +13847,7 @@ Hutchinson	US	KS	38.06	-97.93	53
 Leominster	US	MA	42.53	-71.76	16	莱敏斯特
 Bang Bua Thong	TH		13.92	100.42	18	
 Catonsville	US	MD	39.27	-76.73	16	卡顿斯维尔
-Kurobe-shi	JP		36.90	137.45	12	黒部/黒部新
+Kurobe	JP		36.90	137.45	12	黒部/黒部新
 Santa Helena	BR		-2.23	-45.30	58	
 Câmpina	RO		45.13	25.73	81	坎皮纳
 Slobozia	RO		44.56	27.36	81	
@@ -16024,6 +16192,8 @@ Izegem	BE		50.91	3.21	131	伊泽海姆
 Espelkamp	DE		52.38	8.62	40	埃斯佩尔坎普
 Montigny-lès-Metz	FR		49.10	6.15	69	蒙蒂尼莱梅特
 Papeete	PF		-17.53	-149.57	298	帕皮提
+Bora Bora	PF		-16.50	-151.74	298	波拉波拉岛/波拉波拉/波拉波拉島/ボラボラ島
+Tahiti	PF		-17.54	-149.57	298	大溪地/塔希提/タヒチ島/タヒチ
 Yuanyang	CN		34.79	104.78	0	鸳鸯镇
 Kuoyiqi	CN		37.35	79.72	44	阔依其
 Báigōng Jiēdào	CN		30.29	108.03	0	忠县/忠州/忠州镇
@@ -16696,7 +16866,7 @@ Stadthagen	DE		52.32	9.20	40	斯塔德哈根
 Piteå	SE		65.32	21.48	94	皮特奥
 Jacksonville Beach	US	FL	30.29	-81.39	16	杰克逊维尔海滩
 Sehnde	DE		52.31	9.97	40	塞恩德
-Bungo-Takada-shi	JP		33.56	131.45	12	豊后高田/高田
+Bungo-Takada	JP		33.56	131.45	12	豊后高田/高田
 Calabasas	US	CA	34.16	-118.64	37	卡拉巴萨斯
 Keetmanshoop	NA		-26.58	18.13	210	基特曼斯胡普
 Tochio-honchō	JP		37.48	139.00	12	栃尾本町
@@ -17427,7 +17597,6 @@ Hebian	CN		29.66	106.20	0	河边/河边镇
 Calatayud	ES		41.35	-1.64	41	卡拉泰乌德
 Wachtberg	DE		50.63	7.10	40	瓦特贝格
 Gabane	BW		-24.67	25.78	228	哈巴内
-Karuizawa	JP		36.35	138.63	12	軽井沢
 Rolla	US	MO	37.95	-91.77	53	罗拉
 Tukwila	US	WA	47.47	-122.26	37	塔克维拉
 Schwanewede	DE		53.22	8.59	40	施瓦内韦德
@@ -20571,7 +20740,6 @@ Urbana	US	OH	40.11	-83.75	16	厄巴那
 Ittigen	CH		46.97	7.48	205	伊蒂根
 Heddesheim	DE		49.51	8.60	40	黑德斯海姆
 Nantianhu	CN		29.70	107.92	0	南天湖/南天湖镇
-Zakynthos	GR		37.78	20.90	162	扎金索斯
 Lakeland Village	US	CA	33.64	-117.34	37	莱克兰村
 Tomball	US	TX	30.10	-95.62	53	汤姆博尔
 Gladeview	US	FL	25.84	-80.24	16	格拉德维尤
@@ -21161,7 +21329,6 @@ Qulukay	CN		43.96	81.66	44	曲鲁海
 Shibayama	JP		40.61	141.33	12	柴山
 Kolbuszowa	PL		50.24	21.78	84	科尔布绍瓦
 Temiskaming Shores	CA		47.49	-79.72	48	蒂米斯卡明湖岸市
-Queenstown	NZ		-45.03	168.66	91	皇后镇
 Springbok	ZA		-29.66	17.89	14	斯普林博克
 Arkhara	RU		49.42	130.08	231	阿尔哈拉
 Dnestrovsc	MD		46.62	29.91	170	德涅斯特罗夫斯克
@@ -21444,7 +21611,6 @@ Pont-Saint-Esprit	FR		44.26	4.65	69	蓬圣埃斯普里
 Del Aire	US	CA	33.92	-118.37	37	德尔艾利
 Kingston upon Thames	GB		51.41	-0.30	15	泰晤士河畔金斯顿
 Garadag	SO		9.49	46.87	55	加拉达格
-Pamukkale	TR		37.92	29.12	2	棉花堡
 Gudauri	GE		42.48	44.48	127	古多里
 Polýgyros	GR		40.38	23.44	162	波利伊罗斯
 Mantasoa	MG		-19.02	47.83	104	芒塔索阿
@@ -23259,7 +23425,6 @@ Kottingbrunn	AT		47.95	16.23	85	科廷布伦
 Lauchringen	DE		47.63	8.31	40	劳赫林根
 La Hulpe	BE		50.73	4.49	131	拉于尔普
 Saint-Jean-de-Monts	FR		46.79	-2.06	69	圣热昂德蒙特
-Joshua Tree	US	CA	34.13	-116.31	37	约书亚树
 Kuhmo	FI		64.13	29.52	165	库赫莫
 Bílovec	CZ		49.76	18.02	117	比洛韦茨
 Akranes	IS		64.32	-22.07	254	阿克拉内斯
@@ -26004,6 +26169,7 @@ Senglea	MT		35.89	14.52	302	森格莱阿
 Fiorentino	SM		43.91	12.46	322	菲奥伦蒂诺
 Fuerte Olimpo	PY		-21.04	-57.87	98	奥林波堡
 Longyearbyen	SJ		78.22	15.65	339	朗伊尔城
+Svalbard	SJ		78.22	15.65	339	斯瓦尔巴群岛/冷岸群島/スヴァールバル諸島
 Novaci	MK		41.04	21.46	195	诺瓦齐区
 Demir Hisar	MK		41.22	21.20	195	德米尔希萨尔
 Nova Sintra	CV		14.87	-24.70	251	新辛特拉

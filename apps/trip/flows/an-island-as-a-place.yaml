@@ -1,0 +1,39 @@
+# Islands and regions are no cities, and still what most people travel to.
+appId: one.tupa.trip
+name: Travel to an island, not a city
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: New trip
+    label: Choose a new trip
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - tapOn:
+          text: Where to
+          label: Name the place
+- runFlow:
+    when:
+      true: ${maestro.platform != 'web'}
+    commands:
+      # The field has no name of its own on a phone yet, only its example.
+      - tapOn:
+          text: Kyoto, Nara, Osaka
+          label: Name the place
+- inputText: Bali
+- tapOn:
+    text: Bali.*Indonesia
+    label: The island stands first
+- tapOn:
+    text: Create trip|Save
+    label: Create the trip
+- assertVisible:
+    text: Bali.*
+    label: The trip opens under the name of the island

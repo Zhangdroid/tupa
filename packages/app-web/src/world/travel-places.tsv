@@ -1,0 +1,184 @@
+Bali	ID		-8.41	115.19	Asia/Makassar	巴厘岛/巴厘/峇里島/峇里岛/バリ島/バリ
+Lombok	ID		-8.65	116.32	Asia/Makassar	龙目岛/龍目島/ロンボク島
+Gili Islands	ID		-8.35	116.05	Asia/Makassar	吉利群岛/吉利群島
+Nusa Penida	ID		-8.73	115.54	Asia/Makassar	佩尼达岛/珀尼达岛
+Komodo	ID		-8.58	119.44	Asia/Makassar	科莫多岛/科莫多島/コモド島
+Phuket	TH		7.89	98.4	Asia/Bangkok	普吉岛/普吉/布吉島/プーケット
+Koh Samui	TH		9.51	100.01	Asia/Bangkok	苏梅岛/蘇梅島/サムイ島
+Phi Phi Islands	TH		7.74	98.77	Asia/Bangkok	皮皮岛/皮皮島/ピピ島
+Koh Tao	TH		10.1	99.84	Asia/Bangkok	涛岛/龜島/龟岛/タオ島
+Koh Phangan	TH		9.74	100.03	Asia/Bangkok	帕岸岛/帕岸島/パンガン島
+Koh Lanta	TH		7.62	99.04	Asia/Bangkok	兰塔岛/蘭塔島/ランタ島
+Phu Quoc	VN		10.22	103.96	Asia/Ho_Chi_Minh	富国岛/富國島/フーコック島
+Ha Long Bay	VN		20.91	107.18	Asia/Ho_Chi_Minh	下龙湾/下龍灣/ハロン湾
+Boracay	PH		11.97	121.92	Asia/Manila	长滩岛/長灘島/ボラカイ島
+Palawan	PH		9.83	118.74	Asia/Manila	巴拉望/パラワン島
+Bohol	PH		9.85	124.14	Asia/Manila	薄荷岛/薄荷島/ボホール島
+Siargao	PH		9.86	126.05	Asia/Manila	锡亚高岛/錫亞高島/シャルガオ島
+Langkawi	MY		6.35	99.8	Asia/Kuala_Lumpur	兰卡威/浮罗交怡/蘭卡威/ランカウイ島
+Penang	MY		5.41	100.33	Asia/Kuala_Lumpur	槟城/檳城/ペナン島
+Hokkaido	JP		43.06	141.35	Asia/Tokyo	北海道
+Okinawa	JP		26.21	127.68	Asia/Tokyo	冲绳/沖縄/沖繩/冲绳岛
+Miyakojima	JP		24.81	125.28	Asia/Tokyo	宫古岛/宮古島
+Ishigaki	JP		24.34	124.16	Asia/Tokyo	石垣岛/石垣島/石垣
+Yakushima	JP		30.36	130.53	Asia/Tokyo	屋久岛/屋久島
+Naoshima	JP		34.46	133.99	Asia/Tokyo	直岛/直島
+Mount Fuji	JP		35.49	138.8	Asia/Tokyo	富士山
+Lake Kawaguchi	JP		35.5	138.76	Asia/Tokyo	河口湖
+Niseko	JP		42.86	140.7	Asia/Tokyo	二世古/新雪谷/ニセコ
+Karuizawa	JP		36.35	138.6	Asia/Tokyo	轻井泽/輕井澤/軽井沢
+Shirakawa-go	JP		36.26	136.91	Asia/Tokyo	白川乡/白川鄉/白川郷
+Yufuin	JP		33.27	131.36	Asia/Tokyo	由布院/汤布院/湯布院
+Kinosaki Onsen	JP		35.63	134.81	Asia/Tokyo	城崎温泉/城崎溫泉
+Miyajima	JP		34.3	132.32	Asia/Tokyo	宫岛/严岛/宮島/嚴島
+Koyasan	JP		34.21	135.59	Asia/Tokyo	高野山
+Kyushu	JP		33.59	130.4	Asia/Tokyo	九州
+Shikoku	JP		34.34	134.05	Asia/Tokyo	四国/四國
+Jeju	KR		33.5	126.53	Asia/Seoul	济州岛/济州/濟州島/済州島/제주도/제주
+Jiufen	TW		25.11	121.84	Asia/Taipei	九份
+Kenting	TW		21.95	120.8	Asia/Taipei	垦丁/墾丁
+Alishan	TW		23.51	120.8	Asia/Taipei	阿里山
+Sun Moon Lake	TW		23.86	120.91	Asia/Taipei	日月潭
+Penghu	TW		23.57	119.58	Asia/Taipei	澎湖
+Jiuzhaigou	CN		33.16	103.92	Asia/Shanghai	九寨沟/九寨溝
+Shangri-La	CN		27.83	99.7	Asia/Shanghai	香格里拉
+Xishuangbanna	CN		22.01	100.8	Asia/Shanghai	西双版纳/西雙版納
+Wuzhen	CN		30.74	120.49	Asia/Shanghai	乌镇/烏鎮
+Moganshan	CN		30.6	119.87	Asia/Shanghai	莫干山
+Mogao Caves	CN		40.04	94.8	Asia/Shanghai	莫高窟
+Hainan	CN		20.04	110.35	Asia/Shanghai	海南/海南岛/海南島
+Tibet	CN		29.65	91.12	Asia/Shanghai	西藏
+Kashmir	IN		34.08	74.8	Asia/Kolkata	克什米尔/喀什米爾
+Goa	IN		15.49	73.83	Asia/Kolkata	果阿/ゴア
+Ladakh	IN		34.16	77.58	Asia/Kolkata	拉达克/拉達克
+Everest Base Camp	NP		28	86.85	Asia/Kathmandu	珠峰大本营/珠穆朗玛峰大本营
+Annapurna	NP		28.41	83.82	Asia/Kathmandu	安纳普尔纳/安娜普納
+Sigiriya	LK		7.95	80.76	Asia/Colombo	锡吉里耶/狮子岩/獅子岩
+Santorini	GR		36.42	25.43	Europe/Athens	圣托里尼/聖托里尼/サントリーニ島
+Mykonos	GR		37.45	25.33	Europe/Athens	米科诺斯/米克諾斯/ミコノス島
+Paros	GR		37.09	25.15	Europe/Athens	帕罗斯岛/帕羅斯島/パロス島
+Naxos	GR		37.1	25.38	Europe/Athens	纳克索斯/納克索斯/ナクソス島
+Milos	GR		36.74	24.43	Europe/Athens	米洛斯/ミロス島
+Zakynthos	GR		37.79	20.9	Europe/Athens	扎金索斯/札金索斯/ザキントス島
+Rhodes	GR		36.44	28.22	Europe/Athens	罗德岛/羅德島/ロドス島
+Crete	GR		35.34	25.13	Europe/Athens	克里特岛/克里特/克里特島/クレタ島
+Meteora	GR		39.71	21.63	Europe/Athens	迈泰奥拉/梅黛奧拉
+Sicily	IT		37.6	14.02	Europe/Rome	西西里/西西里岛/西西里島/シチリア
+Sardinia	IT		40.12	9.01	Europe/Rome	撒丁岛/撒丁/薩丁尼亞/サルデーニャ
+Tuscany	IT		43.77	11.25	Europe/Rome	托斯卡纳/托斯卡納/トスカーナ
+Amalfi Coast	IT		40.63	14.6	Europe/Rome	阿马尔菲海岸/阿瑪菲海岸/アマルフィ海岸
+Positano	IT		40.63	14.48	Europe/Rome	波西塔诺/波西塔諾/ポジターノ
+Sorrento	IT		40.63	14.38	Europe/Rome	索伦托/蘇連多/ソレント
+Cinque Terre	IT		44.13	9.71	Europe/Rome	五渔村/五漁村/チンクエ・テッレ
+Dolomites	IT		46.54	12.14	Europe/Rome	多洛米蒂/多洛米提/ドロミーティ
+Lake Como	IT		45.99	9.26	Europe/Rome	科莫湖/コモ湖
+Lake Garda	IT		45.65	10.68	Europe/Rome	加尔达湖/加爾達湖/ガルダ湖
+Pompeii	IT		40.75	14.49	Europe/Rome	庞贝/龐貝/ポンペイ
+Elba	IT		42.78	10.28	Europe/Rome	厄尔巴岛/厄爾巴島
+Provence	FR		43.53	5.45	Europe/Paris	普罗旺斯/普羅旺斯/プロヴァンス
+Normandy	FR		49.18	-0.37	Europe/Paris	诺曼底/諾曼第/ノルマンディー
+Brittany	FR		48.11	-1.68	Europe/Paris	布列塔尼/布列塔尼亞/ブルターニュ
+French Riviera	FR		43.7	7.27	Europe/Paris	蔚蓝海岸/蔚藍海岸/コート・ダジュール
+Corsica	FR		42.15	9.1	Europe/Paris	科西嘉/科西嘉岛/科西嘉島/コルシカ島
+Mont-Saint-Michel	FR		48.64	-1.51	Europe/Paris	圣米歇尔山/聖米歇爾山/モン・サン・ミシェル
+Loire Valley	FR		47.41	0.98	Europe/Paris	卢瓦尔河谷/羅亞爾河谷/ロワール渓谷
+Versailles	FR		48.8	2.13	Europe/Paris	凡尔赛/凡爾賽/ヴェルサイユ
+Mallorca	ES		39.57	2.65	Europe/Madrid	马略卡/马略卡岛/馬約卡島/マヨルカ島
+Majorca	ES		39.57	2.65	Europe/Madrid	马约卡岛
+Menorca	ES		39.95	4.11	Europe/Madrid	梅诺卡岛/梅諾卡島/メノルカ島
+Tenerife	ES		28.47	-16.25	Atlantic/Canary	特内里费/特内里费岛/特內里費島/テネリフェ島
+Gran Canaria	ES		28.12	-15.44	Atlantic/Canary	大加那利岛/大加那利島/グラン・カナリア島
+Lanzarote	ES		28.96	-13.55	Atlantic/Canary	兰萨罗特/蘭薩羅特島/ランサローテ島
+Canary Islands	ES		28.47	-16.25	Atlantic/Canary	加那利群岛/加那利群島/カナリア諸島
+Andalusia	ES		37.39	-5.99	Europe/Madrid	安达卢西亚/安達盧西亞/アンダルシア
+Ronda	ES		36.74	-5.17	Europe/Madrid	龙达/隆達/ロンダ
+Camino de Santiago	ES		42.88	-8.54	Europe/Madrid	圣地亚哥之路/朝圣之路/朝聖之路
+Algarve	PT		37.02	-7.93	Europe/Lisbon	阿尔加维/阿爾加維/アルガルヴェ
+Faro	PT		37.02	-7.93	Europe/Lisbon	法鲁/法罗/法魯/ファロ
+Lagos	PT		37.1	-8.67	Europe/Lisbon	拉古什/拉各斯/ラゴス
+Madeira	PT		32.65	-16.91	Atlantic/Madeira	马德拉/马德拉岛/馬德拉/マデイラ島
+Azores	PT		37.74	-25.67	Atlantic/Azores	亚速尔群岛/亞速群島/アゾレス諸島
+Hallstatt	AT		47.56	13.65	Europe/Vienna	哈尔施塔特/哈修塔特/ハルシュタット
+Tyrol	AT		47.27	11.39	Europe/Vienna	蒂罗尔/提洛/チロル
+Bavaria	DE		48.14	11.58	Europe/Berlin	巴伐利亚/巴伐利亞/バイエルン
+Black Forest	DE		48	7.85	Europe/Berlin	黑森林/シュヴァルツヴァルト
+Neuschwanstein	DE		47.56	10.75	Europe/Berlin	新天鹅堡/新天鵝堡/ノイシュヴァンシュタイン城
+Jungfrau	CH		46.62	7.91	Europe/Zurich	少女峰/ユングフラウ
+Grindelwald	CH		46.62	8.04	Europe/Zurich	格林德瓦/グリンデルワルト
+Lauterbrunnen	CH		46.59	7.91	Europe/Zurich	劳特布龙嫩/勞特布龍嫩/ラウターブルンネン
+Scotland	GB		55.95	-3.19	Europe/London	苏格兰/蘇格蘭/スコットランド
+Isle of Skye	GB		57.41	-6.19	Europe/London	斯凯岛/天空岛/天空島/スカイ島
+Scottish Highlands	GB		57.48	-4.22	Europe/London	苏格兰高地/蘇格蘭高地/ハイランド
+Cotswolds	GB		51.83	-1.83	Europe/London	科茨沃尔德/科茲窩/コッツウォルズ
+Lake District	GB		54.43	-2.96	Europe/London	湖区/湖區/湖水地方
+Cornwall	GB		50.26	-5.05	Europe/London	康沃尔/康瓦爾/コーンウォール
+Wales	GB		51.48	-3.18	Europe/London	威尔士/威爾斯/ウェールズ
+Stonehenge	GB		51.18	-1.83	Europe/London	巨石阵/巨石陣/ストーンヘンジ
+Lofoten	NO		68.23	14.57	Europe/Oslo	罗弗敦/罗弗敦群岛/羅弗敦群島/ロフォーテン諸島
+Norwegian Fjords	NO		61.1	7.01	Europe/Oslo	挪威峡湾/挪威峽灣
+Svalbard	SJ		78.22	15.65	Arctic/Longyearbyen	斯瓦尔巴群岛/冷岸群島/スヴァールバル諸島
+Lapland	FI		66.5	25.73	Europe/Helsinki	拉普兰/拉普蘭/ラップランド
+Vík	IS		63.42	-19.01	Atlantic/Reykjavik	维克/維克
+Blue Lagoon	IS		63.88	-22.45	Atlantic/Reykjavik	蓝湖/藍湖/ブルーラグーン
+Kotor	ME		42.42	18.77	Europe/Podgorica	科托尔/科托爾/コトル
+Hvar	HR		43.17	16.44	Europe/Zagreb	赫瓦尔/赫瓦爾島/フヴァル島
+Plitvice Lakes	HR		44.88	15.62	Europe/Zagreb	十六湖/普利特维采湖/プリトヴィツェ湖群
+Transylvania	RO		45.8	24.15	Europe/Bucharest	特兰西瓦尼亚/外西凡尼亞/トランシルヴァニア
+Cappadocia	TR		38.64	34.83	Europe/Istanbul	卡帕多奇亚/卡帕多奇亞/カッパドキア
+Pamukkale	TR		37.92	29.12	Europe/Istanbul	棉花堡/パムッカレ
+Petra	JO		30.32	35.48	Asia/Amman	佩特拉/ペトラ
+Wadi Rum	JO		29.58	35.42	Asia/Amman	瓦迪拉姆/月亮谷/ワディ・ラム
+Dead Sea	JO		31.72	35.59	Asia/Amman	死海
+Sahara	MA		31.08	-4.01	Africa/Casablanca	撒哈拉/撒哈拉沙漠/サハラ砂漠
+Zanzibar	TZ		-6.16	39.19	Africa/Dar_es_Salaam	桑给巴尔/桑给巴尔岛/尚吉巴/ザンジバル
+Serengeti	TZ		-2.33	34.83	Africa/Dar_es_Salaam	塞伦盖蒂/塞倫蓋蒂/セレンゲティ
+Kilimanjaro	TZ		-3.35	37.34	Africa/Dar_es_Salaam	乞力马扎罗/吉力馬札羅/キリマンジャロ
+Maasai Mara	KE		-1.41	35.01	Africa/Nairobi	马赛马拉/馬賽馬拉/マサイマラ
+Kruger National Park	ZA		-24.99	31.59	Africa/Johannesburg	克鲁格国家公园/克魯格國家公園/クルーガー国立公園
+Victoria Falls	ZW		-17.93	25.83	Africa/Harare	维多利亚瀑布/維多利亞瀑布/ヴィクトリアの滝
+Hawaii	US	HI	21.31	-157.86	Pacific/Honolulu	夏威夷/ハワイ/하와이
+Maui	US	HI	20.89	-156.47	Pacific/Honolulu	毛伊岛/茂宜島/マウイ島
+Oahu	US	HI	21.31	-157.86	Pacific/Honolulu	欧胡岛/歐胡島/オアフ島
+Kauai	US	HI	21.98	-159.37	Pacific/Honolulu	考艾岛/考艾島/カウアイ島
+Big Island	US	HI	19.72	-155.09	Pacific/Honolulu	夏威夷大岛/夏威夷大島/ハワイ島
+Yellowstone	US	WY	44.66	-111.1	America/Denver	黄石公园/黄石国家公园/黃石公園/イエローストーン
+Grand Teton	US	WY	43.48	-110.76	America/Denver	大提顿/大提頓/グランドティトン
+Yosemite	US	CA	37.75	-119.59	America/Los_Angeles	优胜美地/约塞米蒂/優勝美地/ヨセミテ
+Lake Tahoe	US	CA	39.1	-120.03	America/Los_Angeles	太浩湖/タホ湖
+Big Sur	US	CA	36.27	-121.81	America/Los_Angeles	大苏尔/大瑟爾/ビッグサー
+Carmel-by-the-Sea	US	CA	36.56	-121.92	America/Los_Angeles	卡梅尔/卡梅爾/カーメル
+Napa Valley	US	CA	38.3	-122.29	America/Los_Angeles	纳帕谷/納帕谷/ナパバレー
+Joshua Tree	US	CA	34.13	-116.31	America/Los_Angeles	约书亚树/約書亞樹/ジョシュア・ツリー
+Death Valley	US	CA	36.46	-116.87	America/Los_Angeles	死亡谷/デスバレー
+Grand Canyon	US	AZ	36.06	-112.14	America/Phoenix	大峡谷/大峽谷/グランドキャニオン
+Antelope Canyon	US	AZ	36.86	-111.37	America/Phoenix	羚羊谷/羚羊峡谷/アンテロープキャニオン
+Zion National Park	US	UT	37.2	-112.99	America/Denver	锡安国家公园/錫安國家公園/ザイオン国立公園
+Bryce Canyon	US	UT	37.64	-112.17	America/Denver	布莱斯峡谷/布萊斯峽谷/ブライスキャニオン
+Glacier National Park	US	MT	48.5	-113.98	America/Denver	冰川国家公园/冰川國家公園
+Martha's Vineyard	US	MA	41.45	-70.6	America/New_York	玛莎葡萄园岛/瑪莎葡萄園島
+Cape Cod	US	MA	41.67	-70.3	America/New_York	科德角/鱈魚角/ケープコッド
+Acadia	US	ME	44.39	-68.2	America/New_York	阿卡迪亚/阿卡迪亞
+Niagara Falls	CA		43.09	-79.08	America/Toronto	尼亚加拉瀑布/尼加拉瀑布/ナイアガラの滝
+Jasper	CA		52.87	-118.08	America/Edmonton	贾斯珀/賈斯珀/ジャスパー
+Lake Louise	CA		51.43	-116.18	America/Edmonton	路易斯湖/露易絲湖/レイク・ルイーズ
+Vancouver Island	CA		48.43	-123.37	America/Vancouver	温哥华岛/溫哥華島/バンクーバー島
+Tulum	MX		20.21	-87.47	America/Cancun	图卢姆/圖盧姆/トゥルム
+Riviera Maya	MX		20.63	-87.08	America/Cancun	玛雅海岸/里維艾拉瑪雅
+Machu Picchu	PE		-13.16	-72.54	America/Lima	马丘比丘/馬丘比丘/マチュ・ピチュ
+Galápagos Islands	EC		-0.74	-90.31	Pacific/Galapagos	加拉帕戈斯/加拉帕戈斯群岛/加拉巴哥群島/ガラパゴス諸島
+Patagonia	AR		-50.34	-72.26	America/Argentina/Rio_Gallegos	巴塔哥尼亚/巴塔哥尼亞/パタゴニア
+Torres del Paine	CL		-51	-73.09	America/Punta_Arenas	百内国家公园/百內國家公園/トーレス・デル・パイネ
+Easter Island	CL		-27.15	-109.43	Pacific/Easter	复活节岛/復活節島/イースター島
+Salar de Uyuni	BO		-20.46	-66.83	America/La_Paz	乌尤尼盐沼/天空之镜/烏尤尼鹽沼/ウユニ塩湖
+Iguazu Falls	AR		-25.6	-54.57	America/Argentina/Cordoba	伊瓜苏瀑布/伊瓜蘇瀑布/イグアスの滝
+Fernando de Noronha	BR		-3.85	-32.42	America/Noronha	费尔南多迪诺罗尼亚
+Bora Bora	PF		-16.5	-151.74	Pacific/Tahiti	波拉波拉岛/波拉波拉/波拉波拉島/ボラボラ島
+Tahiti	PF		-17.54	-149.57	Pacific/Tahiti	大溪地/塔希提/タヒチ島/タヒチ
+Queenstown	NZ		-45.03	168.66	Pacific/Auckland	皇后镇/皇后鎮/クイーンズタウン
+Milford Sound	NZ		-44.67	167.93	Pacific/Auckland	米尔福德峡湾/米佛峽灣/ミルフォード・サウンド
+Lake Tekapo	NZ		-44	170.48	Pacific/Auckland	特卡波湖/蒂卡波湖/蒂卡波湖/テカポ湖
+Uluru	AU		-25.34	131.04	Australia/Darwin	乌鲁鲁/艾尔斯岩/烏魯魯/ウルル
+Great Barrier Reef	AU		-16.92	145.77	Australia/Brisbane	大堡礁/グレートバリアリーフ
+Whitsunday Islands	AU		-20.28	148.72	Australia/Brisbane	圣灵群岛/聖靈群島/ウィットサンデー諸島
+Great Ocean Road	AU		-38.68	143.39	Australia/Melbourne	大洋路/グレート・オーシャン・ロード
+Tasmania	AU		-42.88	147.33	Australia/Hobart	塔斯马尼亚/塔斯馬尼亞/タスマニア

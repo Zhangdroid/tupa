@@ -2,6 +2,8 @@
 
 Names, positions and time zones come from GeoNames (https://www.geonames.org), licensed under
 CC BY 4.0. The packages below carry a copy of it and a converter to simplified Chinese.
+travel-places.tsv adds what people travel to and GeoNames does not count as a larger city: islands,
+regions, parks and small towns. Its columns are those of cities.txt, with the name of the time zone.
 
     pip install geonamescache==3.0.2 opencc-python-reimplemented==0.1.7
     python3 cities.py
@@ -12,6 +14,7 @@ import json
 import math
 import pathlib
 import re
+import unicodedata
 
 from geonamescache import GeonamesCache
 from opencc import OpenCC
@@ -58,6 +61,11 @@ def is_suburb(city):
 rows, zones, seen = [], [], set()
 for city in cities:
     name, code, state = city["name"], city["countrycode"], city["admin1code"]
+    # The ending only says that it is a city.
+    if code == "JP":
+        name = name.removesuffix("-shi")
+    if code == "KR":
+        name = name.removesuffix("-si")
     local = chinese_names(city["alternatenames"])
     if extra := missing.get((name, code)):
         local = "/".join(filter(None, [extra, local]))
@@ -74,6 +82,32 @@ for city in cities:
     region = state if code in ("US", "CA", "AU") and state.isalpha() else ""
     position = f"{city['latitude']:.2f}\t{city['longitude']:.2f}"
     rows.append(f"{name}\t{code}\t{region}\t{position}\t{zones.index(city['timezone'])}\t{local}")
+
+def plain(name):
+    marks = unicodedata.normalize("NFD", name)
+    return "".join(c for c in marks if not unicodedata.combining(c)).lower()
+
+
+# They stand among the large cities. The largest city of their country stays in front of them,
+# because it stands in for the whole country.
+known = {}
+for line in pathlib.Path(__file__).with_name("travel-places.tsv").read_text().splitlines():
+    name, code, region, latitude, longitude, zone, local = line.split("\t")
+    if zone not in zones:
+        zones.append(zone)
+    position = f"{float(latitude):.2f}\t{float(longitude):.2f}"
+    known[plain(name), code] = f"{name}\t{code}\t{region}\t{position}\t{zones.index(zone)}\t{local}"
+large_rows = sum(1 for c in cities if c["population"] >= 300_000)
+merged, waiting, met = [], dict(known), set()
+for at, row in enumerate(rows):
+    name, code, *_ = row.split("\t")
+    if (plain(name), code) not in known:
+        merged.append(row)
+        met.add(code)
+    if at >= large_rows:
+        for key in [key for key in waiting if key[1] in met]:
+            merged.append(waiting.pop(key))
+rows = [*merged, *waiting.values()]
 
 head = {
     "zones": zones,
