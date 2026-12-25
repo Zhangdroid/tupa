@@ -447,6 +447,7 @@
     "versions": "{count}",
     "close": "Close",
     "undo": "Undo",
-    "largest": "Largest files"
+    "largest": "Largest files",
+    "narrow": "Change what it may open"
   }
 }

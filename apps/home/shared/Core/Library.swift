@@ -92,10 +92,11 @@ extension Question {
     return query.types
   }
 
-  /// `inside` looks into a trip, and `kind` lists single records.
+  /// `inside` looks into a trip, and `kind` lists single records. `reader` is the only one of `who`
+  /// whose things are asked for.
   public static func list(
     of overview: Overview, kind: Kind?, who: Who, search: String, inside: Inventory.Zone? = nil,
-    also: Query.Also? = nil
+    also: Query.Also? = nil, reader: Reach? = nil
   ) -> Question {
     let search = search.trimmingCharacters(in: .whitespacesAndNewlines)
     // Whoever looks for words also means what is inside a trip.
@@ -103,10 +104,13 @@ extension Question {
     var query = Query(view: isWhole ? .things : .entries)
     query.types = kind?.types
     if !search.isEmpty { (query.q, query.also) = (String(search.prefix(256)), also) }
+    let zones = inside.map { [$0] } ?? overview.zones
     if who == .people { query.shared = true }
     if who == .apps {
       query.within = appScopes(
-        inside.map { [$0] } ?? overview.zones, doors: overview.doors, view: query.view)
+        zones, doors: reader?.doors ?? overview.doors, view: query.view)
+    } else if who == .people, let reader {
+      query.within = reader.shared(among: zones).map { .init(zoneId: $0.id) }
     } else if let inside {
       query.within = [.init(zoneId: inside.id)]
     }

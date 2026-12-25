@@ -533,6 +533,13 @@ struct BinTests {
     guard case .things(let words) = Question.list(of: overview, kind: nil, who: .all, search: "tea")
     else { return }
     #expect(words.view == .entries && words.within == nil)
+    // Mia is in no trip here, so what only Mia can open is nothing, and not every shared trip.
+    let mia = Reach(reader: Reader(id: "mia", sort: .person, name: "Mia", can: .view), count: 0)
+    guard
+      case .things(let shared) = Question.list(
+        of: overview, kind: nil, who: .people, search: "", reader: mia)
+    else { return }
+    #expect(shared.within == [])
   }
 }
 

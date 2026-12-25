@@ -126,6 +126,7 @@ function build(language: string, own: typeof en) {
     ended: (name: string) => say('who.ended', { name }),
     endedLink: who.endedLink,
     notEnded: who.failed,
+    narrow: web.narrow,
     nobody: home.nobody,
     nobodyHint: home.nobodyBody,
     noApps: home.noApps,

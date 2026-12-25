@@ -11,6 +11,8 @@ struct Shelf: View {
   @Binding var path: [Place]
   /// While someone searches, the page holds the field and what it finds, and nothing else.
   @Binding var finds: Bool
+  /// The only one whose things are shown, chosen in the list of everyone.
+  var only: Binding<Reader?> = .constant(nil)
   @Environment(Library.self) private var library
   @Environment(\.words) private var words
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -39,7 +41,8 @@ struct Shelf: View {
     let meaning = meaning(
       of: search, kinds: found.map { ($0, words.kind($0)) }, locale: words.locale)
     let question = Question.list(
-      of: overview, kind: kind, who: who, search: search, inside: inside, also: meaning?.also)
+      of: overview, kind: kind, who: who, search: search, inside: inside, also: meaning?.also,
+      reader: one)
     VStack(alignment: .leading, spacing: 18) {
       if !finds {
         let choices = choices(of: kinds, in: inside.map { [$0] } ?? overview.zones)
@@ -57,6 +60,10 @@ struct Shelf: View {
       list(photos: kinds.first { $0.id == "photos" }?.types, question: question)
     }
     .onChange(of: found, initial: true) { windows = kinds }
+    .onChange(of: only.wrappedValue) { _, reader in
+      guard let reader else { return }
+      (who, chosen) = (reader.via == nil ? .apps : .people, nil)
+    }
     .task(id: Ask(question: question, version: library.version)) {
       let listing = listing ?? Listing(library)
       self.listing = listing
@@ -69,9 +76,32 @@ struct Shelf: View {
     }
   }
 
+  /// What the chosen one can open now. Nothing once they lost it.
+  private var one: Reach? {
+    guard let reader = only.wrappedValue else { return nil }
+    return reach(overview.zones, doors: overview.doors).first {
+      $0.reader.id == reader.id && $0.reader.sort == reader.sort
+    }
+  }
+  /// Nothing is ticked while the list belongs to one of them. Any choice takes its place.
+  private var access: Binding<Who?> {
+    Binding {
+      one == nil ? who : nil
+    } set: { next in
+      guard let next else { return }
+      (who, only.wrappedValue) = (next, nil)
+    }
+  }
+
   /// Everything, and then each kind. While someone asks who can open them, only those count.
   private func choices(of kinds: [Kind], in zones: [Inventory.Zone]) -> [KindChoice] {
-    let open = who == .all ? nil : openKinds(zones, doors: overview.doors, who: who)
+    let one = one
+    let open =
+      who == .all
+      ? nil
+      : openKinds(
+        who == .people ? one?.shared(among: zones) ?? zones : zones,
+        doors: one?.doors ?? overview.doors, who: who)
     let total = zones.reduce(0) { $0 + $1.things }
     let all = KindChoice(
       id: "", icon: .arch, name: t("nav.all"), things: total, shown: open?.total ?? total)
@@ -99,12 +129,14 @@ struct Shelf: View {
         }
       } else {
         ChipMenu(
-          t("nav.access"), chosen: who == .all ? nil : t("nav.\(who.rawValue)")
+          t("nav.access"),
+          chosen: one.map { words.reader($0.reader) }
+            ?? (who == .all ? nil : t("nav.\(who.rawValue)"))
         ) {
-          Picker(t("nav.access"), selection: $who) {
-            Text(t("nav.all")).tag(Who.all)
-            Text(t("nav.people")).tag(Who.people)
-            Text(t("nav.apps")).tag(Who.apps)
+          Picker(t("nav.access"), selection: access) {
+            Text(t("nav.all")).tag(Who?.some(.all))
+            Text(t("nav.people")).tag(Who?.some(.people))
+            Text(t("nav.apps")).tag(Who?.some(.apps))
           }
         }
         .transition(.opacity)

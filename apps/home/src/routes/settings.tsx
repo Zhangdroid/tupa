@@ -19,9 +19,10 @@ import {
   useAccount,
 } from '@tupa/account/react';
 import { AssistantSection } from '@tupa/assistant';
-import { Card, Grow, HoldButton, Icon, PageSwitch, usePrefersDark } from '@tupa/controls';
+import { Button, Card, Grow, HoldButton, Icon, PageSwitch, usePrefersDark } from '@tupa/controls';
 import { Wall } from '@tupa/scenes/wall';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useDataMessages } from '../data/messages';
 import { Footer } from '../frame';
 import { useMessages } from '../messages';
 import { RoomLine } from '../server/status';
@@ -136,6 +137,8 @@ const House = ({ user, admin }: { user: string; admin: boolean }) => {
           <AccessSection />
           <ConnectionsSection>
             <AddAssistant />
+            {/* Apps, links and people may open something too. */}
+            <WhoCanOpen />
           </ConnectionsSection>
           {admin && <PeopleSection />}
         </Card>
@@ -146,6 +149,22 @@ const House = ({ user, admin }: { user: string; admin: boolean }) => {
       </ServerSection>
       <SignOut />
       <EditAccount open={editing} onOpenChange={setEditing} />
+    </div>
+  );
+};
+
+const WhoCanOpen = () => {
+  const navigate = useNavigate();
+  const { who } = useDataMessages();
+  return (
+    <div>
+      <Button
+        onClick={() =>
+          void navigate({ to: '/data', state: (before) => ({ ...before, step: 'readers' }) })
+        }
+      >
+        {who}
+      </Button>
     </div>
   );
 };

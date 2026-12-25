@@ -447,6 +447,7 @@
     "versions": "{count} 個",
     "close": "關閉",
     "undo": "復原",
-    "largest": "最佔空間的檔案"
+    "largest": "最佔空間的檔案",
+    "narrow": "修改它能打開什麼"
   }
 }

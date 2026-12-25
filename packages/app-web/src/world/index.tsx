@@ -72,7 +72,12 @@ export function useDestinations(text: string) {
   );
   const first = own.value ?? [];
   const more = (map.value ?? []).filter((place) => !first.some((one) => near(one, place)));
-  return { items: [...first, ...more].slice(0, 7), busy: own.busy && !first.length };
+  return {
+    items: [...first, ...more].slice(0, 7),
+    busy: own.busy && !first.length,
+    /** They still answer what was typed before. */
+    stale: own.busy,
+  };
 }
 
 /** Hotels, restaurants and sights near a point. Empty when the server has no map service. */

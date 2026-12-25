@@ -11,6 +11,7 @@ import {
   TextField,
   toast,
 } from '@tupa/controls';
+import { Link } from '@tanstack/react-router';
 import type { AssistantState } from '@tupa/schemas/assistant';
 import type { CloudRecord } from '@tupa/schemas';
 import type { InventoryItem, InventoryZone } from '@tupa/schemas/inventory';
@@ -118,6 +119,22 @@ export const readerIcons = {
   token: 'key',
 } as const satisfies Record<Reader['kind'], IconName>;
 
+/** An assistant that was let in can lose a part and keep the rest. An app was given one thing. */
+export const Narrow = ({ id, reader, words }: { id: string; reader: Reader; words: Words }) =>
+  reader.kind === 'app' &&
+  reader.name !== reader.id && (
+    <div>
+      <Link
+        className="thd-place-in"
+        to="/connect"
+        search={{ change: id }}
+        aria-label={`${words.text.narrow}: ${words.reader(reader)}`}
+      >
+        {words.text.narrow}
+      </Link>
+    </div>
+  );
+
 /** What a person's end takes along, so that it is said before and not after. */
 const takesAlong = (
   { via }: Reader,
@@ -202,6 +219,7 @@ const Readers = ({
             >
               {text.holdToEnd}
             </HoldButton>
+            <Narrow id={reader.id} reader={reader} words={words} />
           </li>
         ))}
         {assistant && (

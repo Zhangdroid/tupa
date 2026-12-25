@@ -1,0 +1,31 @@
+appId: one.tupa.home
+name: Find everyone who can open something from the settings, and change what one may
+tags:
+  - web
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa
+- tapOn:
+    text: .*Settings.*
+    label: Open the settings
+- scrollUntilVisible:
+    element:
+      text: Connected assistants.*
+    label: Look for the assistants
+- tapOn:
+    text: Connected assistants.*
+    label: See who is connected
+- tapOn:
+    text: Who can open it
+    label: Look for everyone else, too
+- assertVisible:
+    text: .*Herbs.*
+    label: An app of someone else stands there as well
+- tapOn:
+    text: 'Change what it may open: ChatGPT'
+    label: Change what ChatGPT may open
+- scrollUntilVisible:
+    element:
+      text: Only Note, Book so far
+    label: Here a part can be taken away, without ending all of it

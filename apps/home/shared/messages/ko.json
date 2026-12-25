@@ -447,6 +447,7 @@
     "versions": "{count}개",
     "close": "닫기",
     "undo": "실행 취소",
-    "largest": "용량이 큰 파일"
+    "largest": "용량이 큰 파일",
+    "narrow": "볼 수 있는 것 변경"
   }
 }

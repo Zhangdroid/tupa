@@ -447,6 +447,7 @@
     "versions": "{count}",
     "close": "Fermer",
     "undo": "Annuler",
-    "largest": "Fichiers les plus lourds"
+    "largest": "Fichiers les plus lourds",
+    "narrow": "Modifier son accès"
   }
 }

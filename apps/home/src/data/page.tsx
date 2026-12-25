@@ -31,7 +31,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useAccount } from '@tupa/account/react';
 import { Wall } from '@tupa/scenes/wall';
 import { emptyBin, moveToBin, takeOut } from './bin';
-import { Detail, endAccess, readerIcons } from './detail';
+import { Detail, endAccess, Narrow, readerIcons } from './detail';
 import { fillThumbnails } from './files';
 import type { FileType } from './formats';
 import { contentsOf, describeType, keepKinds, kindsIn, thingsIn, type Kind } from './kinds';
@@ -414,6 +414,7 @@ const Summary = ({
                         {text.holdToEnd}
                       </HoldButton>
                     )}
+                    {ids.length === 1 && <Narrow id={ids[0]!} reader={reader} words={words} />}
                   </li>
                 ))}
               </ul>

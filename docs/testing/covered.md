@@ -71,51 +71,52 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 
 ## Home
 
-| Feature                                                            | Flow                      |
-| ------------------------------------------------------------------ | ------------------------- |
-| Keep photos and papers, notice what is there already               | keep-photos               |
-| Add anything, it sorts itself, give a file another kind, undo that | sort-by-itself            |
-| Hear who can open a file after it moved, or once it is back        | say-who-sees-a-moved-file |
-| Look at one kind only, also from More, and at all again            | find-by-kind              |
-| Search for a kind and a month in plain words                       | search-in-plain-words     |
-| Come back from another app to the same search and thing            | search-in-plain-words     |
-| Find the largest files                                             | make-room                 |
-| Give a file another name, undo that                                | make-room                 |
-| Find a plan inside a trip, go back with one step                   | find-inside-a-trip        |
-| See everyone who can open something                                | find-inside-a-trip        |
-| End an assistant from the list of who can open things              | end-from-the-list         |
-| See exactly what one assistant can open                            | see-what-one-can-open     |
-| Go from a name to what they share, end it there, and come back     | from-a-name               |
-| Download a copy of everything                                      | take-a-copy               |
-| Change the name, also when the sheet is just closed                | change-your-name          |
-| Take back what was just added, and only that                       | undo-adding               |
-| Choose dark once, and it stays                                     | stay-dark                 |
-| Look at one plan, at the time of its place                         | read-a-plan               |
-| See when a trip is, among all your data                            | trip-by-its-days          |
-| See what was just added first, and read the words of a text file   | see-what-came             |
-| Save what an assistant may do, and it gets nothing more            | keep-what-it-may          |
-| Take the rest away from an assistant that has only a part          | narrow-an-assistant       |
-| Search for a day the way the list writes it                        | search-in-plain-words     |
-| Hear who else can open a new photo                                 | say-who-can-open          |
-| Delete, undo, bin, erase for good                                  | delete-and-bring-back     |
-| See and copy the original record                                   | see-what-is-kept          |
-| Touch the picture of the home page, see another one                | another-picture           |
-| Set up a new server with a passkey, come back with it              | set-up-a-server           |
-| Sign in with a password, after a wrong one                         | sign-in                   |
-| Sign in with a recovery code                                       | recovery-code             |
-| Sign in a phone with its camera, without an app                    | bring-a-phone             |
-| Make recovery codes, add a passkey, change the password            | ways-to-sign-in           |
-| Show and remove the people on the server                           | people-on-the-server      |
-| See how the server is doing, as its administrator                  | see-the-server            |
-| See what broke, read the report, take it off the list              | see-what-went-wrong       |
-| Ask the assistant for a plan, save it, take it back                | ask-the-assistant         |
-| Agree to the model of the server, and turn it off                  | agree-to-the-model        |
-| End the access of an assistant                                     | connect-an-assistant      |
-| See who can open a trip, and end a link                            | end-access                |
-| End the access of a person                                         | take-access-back          |
-| Sign out a device that was lost                                    | end-a-device              |
-| Connect an assistant and choose what it may do                     | connect-an-assistant      |
-| Change what a connected assistant may do                           | connect-an-assistant      |
+| Feature                                                             | Flow                       |
+| ------------------------------------------------------------------- | -------------------------- |
+| Keep photos and papers, notice what is there already                | keep-photos                |
+| Add anything, it sorts itself, give a file another kind, undo that  | sort-by-itself             |
+| Hear who can open a file after it moved, or once it is back         | say-who-sees-a-moved-file  |
+| Look at one kind only, also from More, and at all again             | find-by-kind               |
+| Search for a kind and a month in plain words                        | search-in-plain-words      |
+| Come back from another app to the same search and thing             | search-in-plain-words      |
+| Find the largest files                                              | make-room                  |
+| Give a file another name, undo that                                 | make-room                  |
+| Find a plan inside a trip, go back with one step                    | find-inside-a-trip         |
+| See everyone who can open something                                 | find-inside-a-trip         |
+| End an assistant from the list of who can open things               | end-from-the-list          |
+| See exactly what one assistant can open                             | see-what-one-can-open      |
+| Go from a name to what they share, end it there, and come back      | from-a-name                |
+| Download a copy of everything                                       | take-a-copy                |
+| Change the name, also when the sheet is just closed                 | change-your-name           |
+| Take back what was just added, and only that                        | undo-adding                |
+| Choose dark once, and it stays                                      | stay-dark                  |
+| Look at one plan, at the time of its place                          | read-a-plan                |
+| See when a trip is, among all your data                             | trip-by-its-days           |
+| See what was just added first, and read the words of a text file    | see-what-came              |
+| Save what an assistant may do, and it gets nothing more             | keep-what-it-may           |
+| Take the rest away from an assistant that has only a part           | narrow-an-assistant        |
+| Go from the settings to everyone who can open something, change one | from-a-name-to-what-it-may |
+| Search for a day the way the list writes it                         | search-in-plain-words      |
+| Hear who else can open a new photo                                  | say-who-can-open           |
+| Delete, undo, bin, erase for good                                   | delete-and-bring-back      |
+| See and copy the original record                                    | see-what-is-kept           |
+| Touch the picture of the home page, see another one                 | another-picture            |
+| Set up a new server with a passkey, come back with it               | set-up-a-server            |
+| Sign in with a password, after a wrong one                          | sign-in                    |
+| Sign in with a recovery code                                        | recovery-code              |
+| Sign in a phone with its camera, without an app                     | bring-a-phone              |
+| Make recovery codes, add a passkey, change the password             | ways-to-sign-in            |
+| Show and remove the people on the server                            | people-on-the-server       |
+| See how the server is doing, as its administrator                   | see-the-server             |
+| See what broke, read the report, take it off the list               | see-what-went-wrong        |
+| Ask the assistant for a plan, save it, take it back                 | ask-the-assistant          |
+| Agree to the model of the server, and turn it off                   | agree-to-the-model         |
+| End the access of an assistant                                      | connect-an-assistant       |
+| See who can open a trip, and end a link                             | end-access                 |
+| End the access of a person                                          | take-access-back           |
+| Sign out a device that was lost                                     | end-a-device               |
+| Connect an assistant and choose what it may do                      | connect-an-assistant       |
+| Change what a connected assistant may do                            | connect-an-assistant       |
 
 ## What no flow can show
 

@@ -208,9 +208,16 @@ public struct Reach: Identifiable, Sendable {
   public var count: Int
   /// All that one name goes by, so that an app, an assistant or a token can end at once.
   public var ids: [String] = []
+  /// What those reach by.
+  public var doors: [Door] = []
   /// What a person or a link shares.
   public var places: [Inventory.Zone] = []
   public var id: Reader { reader }
+
+  /// Those of the zones that this person was let into.
+  public func shared(among zones: [Inventory.Zone]) -> [Inventory.Zone] {
+    zones.filter { zone in places.contains { $0.id == zone.id } }
+  }
 }
 
 /// Everyone who can open something, with how many things that is. Who can open the most comes first.
@@ -234,7 +241,7 @@ public func reach(_ zones: [Inventory.Zone], doors: [Door]) -> [Reach] {
       let own = doors.filter { isSame($0.reader, reader) }
       return Reach(
         reader: reader, count: openThings(alone, doors: own).count,
-        ids: Set(own.map(\.reader.id)).sorted())
+        ids: Set(own.map(\.reader.id)).sorted(), doors: own)
     case .person, .link:
       let shared = zones.filter { zone in
         zone.header != nil && readers(of: zone, doors: []).contains { isSame($0, reader) }

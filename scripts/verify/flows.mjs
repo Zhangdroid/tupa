@@ -231,10 +231,12 @@ const commands = {
     const found = await findStill(page, textOf(value), 2);
     // Touching the words above a field reaches the field.
     const field = found.locator('xpath=ancestor-or-self::label').locator('input, textarea').first();
+    // A button inside a field, such as the one that takes a place out again, is touched itself.
+    const isButton = await found.evaluate((node) => Boolean(node.closest('button')));
     const drawn = await found.evaluate((node) => ['checkbox', 'radio'].includes(node.type));
     const target = drawn
       ? found.locator('xpath=ancestor::label')
-      : (await field.count())
+      : !isButton && (await field.count())
         ? field
         : found;
     const touch = () => target.click({ timeout: patience });
