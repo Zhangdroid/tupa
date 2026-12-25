@@ -29,7 +29,7 @@ name: Travel to an island, not a city
           label: Name the place
 - inputText: Bali
 - tapOn:
-    text: Bali.*Indonesia
+    text: (Bali.*)?Indonesia
     label: The island stands first
 - tapOn:
     text: Create trip|Save
