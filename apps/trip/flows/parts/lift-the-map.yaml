@@ -1,9 +1,10 @@
 # The map may only peek in at the bottom, where a message or the days of the trip take the tap.
+# The iPhone moves on by itself after it has scrolled (reach in phone-flows.mjs), and twice is too far.
 appId: one.tupa.trip
 ---
 - runFlow:
     when:
-      true: ${maestro.platform != 'web'}
+      platform: Android
     commands:
       - swipe:
           start: 50%,60%

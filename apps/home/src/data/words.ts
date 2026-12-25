@@ -79,9 +79,17 @@ export function useWords(apps: readonly InstalledApp[]) {
       if (!startDay || !endDay) return undefined;
       const [from, to] = [date(startDay, 'UTC'), date(endDay, 'UTC')];
       if (from === to) return from;
-      // Chinese would become 12/24 – 12/30 in the hands of the browser.
-      if (month === 'long')
-        return `${from}–${startDay.slice(0, 7) === endDay.slice(0, 7) ? to.replace(/^.*[年月]/, '') : to}`;
+      // Chinese and Japanese would become 12/24 – 12/30 in the hands of the browser.
+      const sign = month === 'long' ? '–' : language.startsWith('ja') ? '～' : undefined;
+      if (sign) {
+        const part =
+          startDay.slice(0, 7) === endDay.slice(0, 7)
+            ? /^.*[年月]/
+            : startDay.slice(0, 4) === endDay.slice(0, 4)
+              ? /^.*年/
+              : '';
+        return from + sign + to.replace(part, '');
+      }
       const thisYear = endDay.slice(0, 4) === String(new Date().getFullYear());
       return dateFormat(region, {
         month,

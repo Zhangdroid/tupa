@@ -25,6 +25,8 @@ export default defineConfig({
   },
   test: {
     maxWorkers: 2,
+    // The machines of GitHub stand still for some seconds at times. A test that takes 0.2 s failed so.
+    testTimeout: 20_000,
     include: [
       'packages/*/src/**/*.test.ts',
       'apps/*/src/**/*.test.ts',

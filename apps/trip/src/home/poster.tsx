@@ -90,7 +90,8 @@ export function Poster({ trip, feature = false }: { trip: TripSummary; feature?:
             trip.owner && t('trip.by', { name: trip.owner }),
           ]
             .filter(Boolean)
-            .join(' · ')}
+            // The dot stays at the end of a line and never begins one.
+            .join('\u00a0· ')}
         </p>
         <h2 className={feature ? 't-title' : ''}>{trip.title}</h2>
         {feature && <Next id={trip.record.id} />}

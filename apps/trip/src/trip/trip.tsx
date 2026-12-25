@@ -197,7 +197,7 @@ export function Trip() {
   const foot = (
     <footer className="trip-foot">
       <SyncNote />
-      <UsualNote trip={trip} />
+      {plan && <UsualNote trip={trip} />}
       {onPhoto && photo && <PhotoCredit photo={photo} />}
     </footer>
   );

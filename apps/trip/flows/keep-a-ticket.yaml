@@ -39,6 +39,10 @@ name: Keep a ticket with a plan, also without a connection
       - tapOn:
           text: From Photos
           label: It is in the library
+      # The library of a slow simulator takes a while to open.
+      - extendedWaitUntil:
+          visible: Photo, ((?!Photo, ).)*
+          timeout: 90000
       - tapOn:
           text: Photo, ((?!Photo, ).)*
           index: 0

@@ -1,8 +1,14 @@
 import type { WeatherCondition, WorldLandmark, WorldPhoto, WorldPlace } from '@tupa/schemas/world';
 import english from '../../trip/shared/samples.en.json';
 import chinese from '../../trip/shared/samples.zh-Hans.json';
-import sights from '../../trip/shared/sights.en.json';
-import chineseSights from '../../trip/shared/sights.zh-Hans.json';
+import de from '../../trip/shared/sights.de.json';
+import en from '../../trip/shared/sights.en.json';
+import es from '../../trip/shared/sights.es.json';
+import fr from '../../trip/shared/sights.fr.json';
+import ja from '../../trip/shared/sights.ja.json';
+import ko from '../../trip/shared/sights.ko.json';
+import zhHans from '../../trip/shared/sights.zh-Hans.json';
+import zhHant from '../../trip/shared/sights.zh-Hant.json';
 import { SourceError, type World } from '../../../server/world/contracts';
 
 /*
@@ -15,6 +21,10 @@ let isChinese = false;
 /** The names of the sources stand on the pages, in the language of the visitor. */
 export const nameSources = (locale: string) => void (isChinese = locale.startsWith('zh'));
 const say = (english: string, chinese: string) => (isChinese ? chinese : english);
+const sights = { en, zh: zhHans, zhHant, de, es, fr, ja, ko } as Record<
+  string,
+  Record<string, WorldLandmark>
+>;
 const about = {
   get source() {
     return say('Sample weather', '示例天气');
@@ -179,9 +189,10 @@ export const sampleWorld: World = {
       return say('Sample sights', '示例景点');
     },
     async find({ name, language }) {
-      const all = { ...sights, ...chineseSights } as Record<string, WorldLandmark>;
-      const own = (language.startsWith('zh') ? chineseSights : sights) as typeof all;
-      return own[name] ?? all[name] ?? null;
+      const own = /^zh-(Hant|TW|HK|MO)/.test(language)
+        ? sights.zhHant
+        : sights[language.slice(0, 2)];
+      return own?.[name] ?? Object.values(sights).find((one) => name in one)?.[name] ?? null;
     },
   },
   rates: {
