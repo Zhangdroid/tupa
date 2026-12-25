@@ -122,7 +122,9 @@
     "nothingYet": "Nothing here yet",
     "stayingOn": "Overnight: {title}",
     "usual": "Usually",
-    "usualNote": "Days further than two weeks ahead show what the last five years brought, not a forecast."
+    "usualNote": "Days further than two weeks ahead show what the last five years brought, not a forecast.",
+    "toCalendar": "Add to your calendar",
+    "calendarFile": "Saved. Open the file to add your plans"
   },
   "ideas": {
     "empty": "Keep the maybes here",

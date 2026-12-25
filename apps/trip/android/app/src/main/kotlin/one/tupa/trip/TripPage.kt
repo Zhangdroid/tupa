@@ -58,6 +58,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -258,6 +259,12 @@ fun TripPage(
       CompositionLocalProvider(LocalTimeWidth provides timeWidth()) {
         Stream(plan, now, days, view, add, { sheet = TripSheet.EditTrip }.takeUnless { trip.readOnly }) {
           if (isNow) MapCard(plan, Modifier.arrives(8), onMap)
+        }
+      }
+      if (trip.phase != Phase.Past && plan.stops.isNotEmpty()) {
+        val context = LocalContext.current
+        QuietButton(formats.t("trip.toCalendar"), Modifier.align(Alignment.CenterHorizontally)) {
+          openInCalendar(context, plan, formats)
         }
       }
       Column(
