@@ -535,7 +535,9 @@ private struct MovingTitle: View {
   private var facts: String {
     // The faces in the toolbar say how many people there are.
     ([formats.phase(plan.phase)] + formats.facts(plan.trip, people: false))
-      .joined(separator: " · ")
+      // A line ends after a dot, never in the middle of a date. Something very long may break anywhere.
+      .map { $0.count > 32 ? $0 : $0.replacing(" ", with: "\u{a0}") }
+      .joined(separator: "\u{a0}· ")
   }
 }
 

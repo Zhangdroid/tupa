@@ -52,6 +52,19 @@ const says = (q: string): Condition => ({
   where: 'NOT EXISTS(SELECT 1 FROM json_each(?) w WHERE instr(r.search,w.value)=0)',
   params: [JSON.stringify(wordsOf(q))],
 });
+/**
+ * Whether the name has every word. The database knows the small letters of English only, so a word is
+ * also looked for with a capital at its start.
+ */
+const named = (q: string): Condition => ({
+  where: `NOT EXISTS(SELECT 1 FROM json_each(?) w WHERE
+    instr(${nameOf},json_extract(w.value,'$[0]'))=0 AND instr(${nameOf},json_extract(w.value,'$[1]'))=0)`,
+  params: [JSON.stringify(wordsOf(q).map((word) => [word, capital(word)]))],
+});
+const capital = (word: string) => word.replace(/^./u, (letter) => letter.toUpperCase());
+const nameOf = `lower(coalesce(${['title', 'name', 'subject', 'label', 'purchase.title']
+  .map((field) => `json_extract(r.doc,'$.payload.${field}')`)
+  .join(',')},''))`;
 const fits = ({ types, during, q }: NonNullable<InventoryQuery['also']>): Condition | undefined => {
   const all: Condition[] = [];
   if (types)
@@ -88,7 +101,10 @@ const liveLink = `i.expires>? AND i.joined<${peoplePerLink}`;
 export function inventoryRoutes(me: CloudApp, platform: Platform) {
   const { db } = platform;
 
-  /** One page. `time` is what it says for each, and `order` what it is sorted by. */
+  /**
+   * One page. `time` is what it says for each, `order` what it is sorted by, and `first` holds for
+   * those that come before all others.
+   */
   async function list(
     where: readonly string[],
     params: readonly Arg[],
@@ -96,6 +112,7 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
     limit: number,
     tie = 'r.id',
     order = time,
+    first?: Condition,
   ): Promise<InventoryPage> {
     // Order the narrow rows first, and read the documents of one page only.
     const rows = await db.all<{
@@ -103,17 +120,19 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
       occurred: string;
       bytes: number | null;
       thumbnail: number;
+      named?: number;
     }>(
       `WITH page AS MATERIALIZED (
-         SELECT r.rowid AS row,${time} AS at_time,${order} AS rank,${tie} AS tie,r.zone AS zone
+         SELECT r.rowid AS row,${time} AS at_time,${order} AS rank,${tie} AS tie,r.zone AS zone${first ? `,${first.where} AS named` : ''}
          FROM zones z JOIN records r ON r.zone=z.id
-         WHERE ${where.join(' AND ')} ORDER BY rank DESC,tie DESC,r.zone DESC LIMIT ?
+         WHERE ${where.join(' AND ')} ORDER BY ${first ? 'named DESC,' : ''}rank DESC,tie DESC,r.zone DESC LIMIT ?
        )
-       SELECT r.doc,page.at_time AS occurred,b.size AS bytes,
+       SELECT r.doc,page.at_time AS occurred,${first ? 'page.named,' : ''}b.size AS bytes,
          EXISTS(SELECT 1 FROM thumbnails t WHERE t.zone=b.zone AND t.hash=b.hash) AS thumbnail
        FROM page JOIN records r ON r.rowid=page.row
        LEFT JOIN blobs b ON b.zone=r.zone AND b.hash=json_extract(r.doc,'$.payload.assetId')
-       ORDER BY page.rank DESC,page.tie DESC,page.zone DESC`,
+       ORDER BY ${first ? 'page.named DESC,' : ''}page.rank DESC,page.tie DESC,page.zone DESC`,
+      ...(first?.params ?? []),
       ...params,
       limit + 1,
     );
@@ -124,6 +143,7 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
       thumbnail: thumbnail === 1,
     }));
     const last = items.at(-1);
+    const isNamed = rows[limit - 1]?.named === 1;
     return {
       items,
       next:
@@ -133,6 +153,7 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
               id: last.record.id,
               zoneId: last.record.zoneId,
               ...(order === sizeOf && { bytes: last.bytes! }),
+              ...(first && { named: isNamed }),
             }
           : null,
     };
@@ -291,13 +312,22 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
           params: [after.bytes, after.id, after.zoneId],
         });
       }
-    } else if (after)
+    } else if (after && by !== 'name')
       past.push({
         where: '(r.occurred,r.id,r.zone)<(?,?,?)',
         params: [after.occurred, after.id, after.zoneId],
       });
     const pageFor = (words: string | undefined, instead?: typeof also) => {
       const narrowed = [...past];
+      // Without the words for a kind or a time, a name has to hold only what is left.
+      const first = by === 'name' ? named(instead?.q ?? words ?? '') : undefined;
+      if (first && after) {
+        requireThat(after.named !== undefined);
+        narrowed.push({
+          where: `(${first.where},r.occurred,r.id,r.zone)<(?,?,?,?)`,
+          params: [...first.params, Number(after.named), after.occurred, after.id, after.zoneId],
+        });
+      }
       if (words) {
         const [direct, other] = [says(words), instead && fits(instead)];
         narrowed.push(
@@ -316,6 +346,7 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
         limit,
         'r.id',
         by === 'size' ? sizeOf : 'r.occurred',
+        first,
       );
     };
     let page = await pageFor(q, also);

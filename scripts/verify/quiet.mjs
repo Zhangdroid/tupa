@@ -34,6 +34,8 @@ const PAGES = [
         ...{ name: path, folder: 'dist/demo', path: `/${path}/`, allowed: STILL },
       }))
     : []),
+  // What people keep open the longest is not the first page of an app but a page inside it.
+  { name: 'trip', folder: 'dist/demo', path: '/trip/', open: 'Kyoto', allowed: STILL },
 ];
 const names = process.argv.slice(2);
 const chosen = PAGES.filter(({ name }) => !names.length || names.includes(name));
@@ -46,7 +48,7 @@ const browser = await chromium.launch({
 });
 const problems = [];
 
-async function look(origin, path, { frames, rest }, inDemo) {
+async function look(origin, { path, open, allowed: { frames, rest } }, inDemo) {
   const context = await browser.newContext({ viewport: { width: 1000, height: 640 } });
   const page = await context.newPage();
   await page.addInitScript(() => {
@@ -90,9 +92,11 @@ async function look(origin, path, { frames, rest }, inDemo) {
   await page.goto(`${origin}${path}`);
   // The demo first starts its own server. Before that, nothing is there to move.
   if (inDemo) await page.locator('.ta-demo:enabled').waitFor({ timeout: 60_000 });
+  if (open) await page.getByRole('link', { name: open }).first().click();
   await page.waitForTimeout(3000);
   await page.evaluate(() => window.quiet.restart());
   const until = Date.now() + PATIENCE;
+  const where = open ? `${path} (${open})` : path;
   let least = Infinity;
   let longest = 0;
   let last = await page.evaluate(() => window.quiet.read());
@@ -104,10 +108,12 @@ async function look(origin, path, { frames, rest }, inDemo) {
     last = now;
   }
   if (frames && least > frames)
-    problems.push(`${path}: draws ${least} frames a second while nobody touches it, not ${frames}`);
+    problems.push(
+      `${where}: draws ${least} frames a second while nobody touches it, not ${frames}`,
+    );
   if (rest && longest < rest)
     problems.push(
-      `${path}: rests for ${Math.round(longest)} ms at most while nobody touches it, not ${rest}`,
+      `${where}: rests for ${Math.round(longest)} ms at most while nobody touches it, not ${rest}`,
     );
   await context.close();
 }
@@ -117,8 +123,8 @@ try {
     if (!existsSync(folder)) throw Error(`${folder} is not built.`);
     const { origin, close } = await serveApps(folder);
     // One after the other: side by side they would share the processor and draw fewer frames.
-    for (const { path, allowed } of chosen.filter((one) => one.folder === folder))
-      await look(origin, path, allowed, folder === 'dist/demo');
+    for (const one of chosen.filter((one) => one.folder === folder))
+      await look(origin, one, folder === 'dist/demo');
     close();
   }
 } finally {

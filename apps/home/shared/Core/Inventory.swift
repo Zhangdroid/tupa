@@ -54,6 +54,8 @@ public struct Page: Codable, Hashable, Sendable {
     public var occurred: String
     public var id: String
     public var zoneId: String
+    /// Only in a list by name.
+    public var named: Bool? = nil
   }
   public var items: [Item]
   public var next: Cursor?
@@ -94,6 +96,8 @@ public struct Query: Codable, Hashable, Sendable {
   public var also: Also?
   /// Looks for the word that was meant when nothing has the typed one.
   public var similar: Bool?
+  /// `name` puts what has the words in its name before what only mentions them.
+  public var by: String?
   public var after: Page.Cursor?
   public var limit: Int?
   public init(view: View = .things) { self.view = view }

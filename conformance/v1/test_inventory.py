@@ -29,6 +29,32 @@ class Inventory(Case):
         self.assertEqual([item["occurred"] for item in page["items"]],
                          ["2026-01-20T00:00:00.000Z"])
 
+    def test_a_name_comes_before_a_mention(self):
+        user, home = self.account("by-name")
+        note = lambda title, content, month: user.in_zone(home).create("tupa.note", {
+            "title": title, "content": content, "occurredAt": "2026-0%d-01T00:00:00Z" % month,
+        })["id"]
+        named = [note("Passport", "In the drawer", 1), note("Passport photos", "Four", 2)]
+        said = [note("Packing", "Passport, tickets", 3), note("To do", "Renew the passport", 4)]
+        note("Tea", "Green", 5)
+        newest = list(reversed(said)), list(reversed(named))
+        ids = lambda page: [item["record"]["id"] for item in page["items"]]
+        self.assertEqual(ids(user.post(RECORDS, {"q": "passport"})), newest[0] + newest[1])
+        self.assertEqual(ids(user.post(RECORDS, {"q": "PASSPORT", "by": "name"})),
+                         newest[1] + newest[0])
+
+        # The pages hold the same list, also where the names end.
+        paged, after = [], None
+        while True:
+            page = user.post(RECORDS, {
+                "q": "passport", "by": "name", "limit": 1, **({"after": after} if after else {}),
+            })
+            paged += ids(page)
+            after = page["next"]
+            if not after:
+                break
+        self.assertEqual(paged, newest[1] + newest[0])
+
     def test_overview_lists_filters_and_boundaries(self):
         user, home = self.account("inventory")
         old = user.in_zone(home).create("tupa.note", {

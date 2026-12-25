@@ -35,6 +35,7 @@
 - **Chosen:** B. Without words, All still shows a trip as one thing.
 - **Plain words:** people type “photos June” and mean a kind and a time. (A) More filters, for the month and the year. (B) The search understands it, and a line above the finds says what it understood. B, because it needs no new control. The words themselves are searched too, so a wrong guess hides nothing.
 - **A typing error:** (A) “Nothing found”, and people look for the mistake themselves. (B) Offer the right word as a button. (C) Show at once what has the right word, and say so in a line above. C, because one slip has hardly ever two meanings, and there was nothing else to show. It happens only when nothing has the word as it was typed.
+- **What comes first:** (A) The newest, as in the list. Then “passport” shows last week's packing list, and the passport itself is far below. (B) What has the words in its name, then what only mentions them, each from the newest. B, because people search by the name.
 - **Ten times more:** with thousands of finds the kinds above narrow them down.
 
 ### Look at one thing and come back

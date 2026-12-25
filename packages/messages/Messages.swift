@@ -92,7 +92,11 @@ public struct Messages: Sendable {
           let count = values[name].flatMap { Double($0.description) } ?? 0
           // Half an hour between two clocks is not a whole number.
           let written = count == count.rounded() ? String(Int(count)) : String(count)
-          result += format(choose(parts[2], written), values, number: written)
+          // A large number is written the way the language does, such as 1,221.
+          let shown =
+            count == count.rounded()
+            ? Int(count).formatted(.number.locale(Locale(identifier: language))) : written
+          result += format(choose(parts[2], written), values, number: shown)
         } else if parts.count == 3, parts[1].hasPrefix("select") {
           let options = Self.options(parts[2])
           let chosen = options[values[name]?.description ?? ""] ?? options["other"] ?? ""

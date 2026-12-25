@@ -33,6 +33,7 @@ struct MessagesTests {
     #expect(en("test.days", ["days": 38]) == "In 38 days")
     #expect(en("test.of", ["day": 2, "of": 7]) == "Day 2 of 7")
     #expect(en("test.one", ["n": 1]) == "1 item")
+    #expect(en("test.one", ["n": 1221]) == "1,221 items")
     #expect(en("test.missing") == "test.missing")
     let zh = try messages("zh-Hans", ["n": "{n, plural, one {wrong} other {# 项}}"])
     #expect(zh("test.n", ["n": 1]) == "1 项")

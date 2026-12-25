@@ -140,6 +140,41 @@ it('pages through ties without losing or repeating a record', async () => {
   expect(found).toEqual(['Balcony 2', 'Balcony 1', 'Balcony 0']);
 });
 
+it('puts a name before a mention, in every alphabet and after a slip', async () => {
+  const { client } = await fixture();
+  const names = async (query: Parameters<typeof client.inventoryRecords>[0]) =>
+    (await client.inventoryRecords({ by: 'name', ...query })).items.map(
+      ({ record }) => record.payload.title,
+    );
+  let month = 1;
+  const note = (title: string, content = '') =>
+    client.create('tupa.note', { title, content, occurredAt: `2026-0${month++}-01T00:00:00Z` });
+  await note('Übernachtung in Wien');
+  await note('Passport');
+  await note('护照');
+  await note('Packing', 'passport, 护照, übernachtung');
+  expect(await names({ q: 'übernachtung' })).toEqual(['Übernachtung in Wien', 'Packing']);
+  expect(await names({ q: 'passport' })).toEqual(['Passport', 'Packing']);
+  expect(await names({ q: '护照' })).toEqual(['护照', 'Packing']);
+  expect(await names({ q: 'pasport', similar: true })).toEqual(['Passport', 'Packing']);
+  // Of "passport january" only "passport" can be in a name, the rest is a time.
+  const january = { from: '2026-01-01T00:00:00Z', to: '2026-12-01T00:00:00Z' };
+  expect(
+    await names({ q: 'passport january', also: { during: [january], q: 'passport' } }),
+  ).toEqual(['Passport', 'Packing']);
+  await expect(
+    client.inventoryRecords({
+      by: 'name',
+      q: 'passport',
+      after: {
+        occurred: '2026-01-01T00:00:00Z',
+        id: crypto.randomUUID(),
+        zoneId: crypto.randomUUID(),
+      },
+    }),
+  ).rejects.toMatchObject({ status: 400 });
+});
+
 it('lists what takes the most room first, page by page', async () => {
   const { client, pdf } = await filled();
   client.credentials.zoneId = pdf.zoneId;

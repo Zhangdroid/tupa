@@ -43,7 +43,8 @@ function build(language: string, own: typeof en) {
     /** Without files there is no size worth a word. */
     totalOnly: (count: number) => strong('home.totalOnly', { count }),
     onlyYou: (count: number) => strong('home.onlyYou', { count }),
-    openTo: (names: string, count: number) => strong('home.openTo', { names, count }),
+    openTo: (names: string, count: number) =>
+      strong('home.openTo', { names, count: count.toLocaleString(language) }),
     openToAll: (names: string, count: number) => strong('home.openToAll', { names, count }),
     andMore: (first: string, count: number) => say('home.more', { first, count }),
     lastChange: (when: string) => say('web.lastChange', { when }),

@@ -33,10 +33,49 @@ function light(color: string) {
   return picture;
 }
 
+/** Nobody has touched the page for this long, so its skies come to rest. */
+const REST_AFTER = 9000;
+/** They slow down before they stop, so nobody notices the rest. */
+const SLOWING = 3000;
+const TOUCHES = ['scroll', 'pointermove', 'pointerdown', 'wheel', 'keydown'] as const;
+/**
+ * One clock for all skies of a page, which each paint with its seconds. It stops when nobody has touched
+ * the page for a while or a sheet covers it, and goes on where it stood.
+ */
+const skies = new Set<(seconds: number) => void>();
+const clock = { seconds: 0, last: 0, restAt: 0, request: 0, pause: 0 };
+function tick(now: number) {
+  clock.request = 0;
+  const pace = Math.min(1, (clock.restAt - now) / SLOWING);
+  if (pace <= 0 || document.querySelector('dialog[open]')) return;
+  clock.seconds += (Math.min(100, now - clock.last) / 1000) * pace;
+  clock.last = now;
+  for (const paint of skies) paint(clock.seconds);
+  clock.pause = window.setTimeout(ask, FRAME - 8);
+}
+function ask() {
+  clock.pause = 0;
+  if (skies.size) clock.request = requestAnimationFrame(tick);
+}
+const touch = () => {
+  clock.restAt = performance.now() + REST_AFTER;
+  if (!clock.request && !clock.pause) ask();
+};
+function drift(paint: (seconds: number) => void) {
+  if (!skies.size)
+    for (const name of TOUCHES) addEventListener(name, touch, { capture: true, passive: true });
+  skies.add(paint);
+  touch();
+}
+function stand(paint: (seconds: number) => void) {
+  if (skies.delete(paint) && !skies.size)
+    for (const name of TOUCHES) removeEventListener(name, touch, { capture: true });
+}
+
 /**
  * The weather of a day, very faint, at the top of its card: sun light with drifting dust, banks of
  * cloud, rain or snow. Each `seed`, such as the date, gives its own sky. It only moves while it can
- * be seen, and stands still for people who prefer less motion.
+ * be seen and somebody uses the page, and stands still for people who prefer less motion.
  */
 export function DaySky({ condition, seed }: { condition: WeatherCondition; seed: string }) {
   const element = useRef<HTMLCanvasElement>(null);
@@ -166,29 +205,21 @@ export function DaySky({ condition, seed }: { condition: WeatherCondition; seed:
       }
     };
 
-    let request = 0;
-    let last = 0;
     let visible = false;
     /** A long trip has many days below the screen, which cost nothing until they are seen. */
     let measured = false;
     const show = () => {
       if (!measured) measure();
       measured = true;
-      paint(at(performance.now()));
+      draw(clock.seconds);
     };
     // Never starts at the same moment as another day.
-    const at = (now: number) => (calm.matches ? 0 : now / 1000) + vary(3) * 40;
-    const step = (now: number) => {
-      request = requestAnimationFrame(step);
-      if (now - last < FRAME - 2) return;
-      last = now;
-      paint(at(now));
-    };
+    const draw = (seconds: number) => paint((calm.matches ? 0 : seconds) + vary(3) * 40);
     const start = () => {
-      cancelAnimationFrame(request);
+      stand(draw);
       if (!visible) return;
       show();
-      if (!calm.matches) request = requestAnimationFrame(step);
+      if (!calm.matches) drift(draw);
     };
     readColors();
     const sizes = new ResizeObserver(() => {
@@ -207,7 +238,7 @@ export function DaySky({ condition, seed }: { condition: WeatherCondition; seed:
       start();
     });
     return () => {
-      cancelAnimationFrame(request);
+      stand(draw);
       sizes.disconnect();
       views.disconnect();
       calm.removeEventListener('change', start);
