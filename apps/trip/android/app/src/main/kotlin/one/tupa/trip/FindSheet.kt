@@ -1,6 +1,9 @@
 package one.tupa.trip.app
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -9,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -16,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import one.tupa.design.Field
 import one.tupa.design.Icon
+import one.tupa.design.RoundButton
 import one.tupa.design.Sheet
 import one.tupa.design.Tupa
 import one.tupa.design.TupaIcon
@@ -40,7 +45,15 @@ fun FindSheet(
   val asked = remember { FocusRequester() }
   Sheet(t("find.title"), t("common.close"), onClosed) { dismiss ->
     LaunchedEffect(Unit) { if (text.isEmpty()) asked.requestFocus() }
-    Field(words, { words = it }, t("find.label"), Modifier.focusRequester(asked))
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+      Field(words, { words = it }, t("find.label"), Modifier.weight(1f).focusRequester(asked))
+      if (words.isNotEmpty()) {
+        RoundButton(TupaIcon.Close, t("find.clear")) {
+          words = ""
+          asked.requestFocus()
+        }
+      }
+    }
     val hits = remember(plan, words) { plan.find(words) }
     Column(Modifier.padding(top = 8.dp)) {
       for (hit in hits) {

@@ -29,7 +29,7 @@ struct FindSheet: View {
       }
       .scrollDismissesKeyboard(.immediately)
       .safeAreaInset(edge: .top, spacing: 0) {
-        SearchField(t("find.label"), text: $text, isActive: $typing)
+        SearchField(t("find.label"), text: $text, isActive: $typing, clear: t("find.clear"))
           .padding(.horizontal, 20).padding(.vertical, 8)
       }
     }

@@ -23,6 +23,17 @@ name: Notice that a night already has a place to stay
 - tapOn:
     text: Booking and details
     label: Look at the rest of the form
+# A phone chooses it from a list, the web has three buttons.
+- runFlow:
+    when:
+      true: ${maestro.platform != 'web'}
+    commands:
+      - scrollUntilVisible:
+          element: Status.*
+          centerElement: true
+      - tapOn:
+          text: Status.*
+          label: Open the list
 - scrollUntilVisible:
     element: Maybe
 - tapOn:
