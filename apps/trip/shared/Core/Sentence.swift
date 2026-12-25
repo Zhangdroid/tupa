@@ -49,13 +49,15 @@ public struct SentenceContext: Sendable {
   let currency: String
   let people: [Person]
   let monthFirst: Bool
+  /// What time it is there, where no day means today. At one in the afternoon 凌晨1点 is still to come.
+  let clock: String?
   /// Someone said already that this is an expense, so a number needs no currency to be its price.
   let spends: Bool
   /// The person who uses the app comes first in `people`. The days are those of the trip, when it
   /// has any. `monthFirst` says whether 4/5 is the fifth of April.
   public init(
     today: Day, startDay: Day? = nil, endDay: Day? = nil, currency: String, people: [Person],
-    monthFirst: Bool, spends: Bool = false
+    monthFirst: Bool, spends: Bool = false, clock: String? = nil
   ) {
     self.today = today
     self.startDay = startDay
@@ -64,6 +66,7 @@ public struct SentenceContext: Sendable {
     self.people = people
     self.monthFirst = monthFirst
     self.spends = spends
+    self.clock = clock
   }
 }
 
@@ -72,7 +75,10 @@ public struct SentenceContext: Sendable {
 private func rewrite(_ text: String) -> String {
   words.rewrites.reduce(text) { line, pair in
     Pattern(pair[0]).replace(in: line) { groups in
-      pair[1].replacingOccurrences(of: "$1", with: groups.count > 1 ? groups[1] ?? "" : "")
+      // The last one first, so that no group is looked for in what another one brought.
+      groups.indices.dropFirst().reversed().reduce(pair[1]) { line, index in
+        line.replacingOccurrences(of: "$\(index)", with: groups[index] ?? "")
+      }
     }
   }
 }
@@ -125,6 +131,8 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
     let people = who.people?.count ?? context.people.count
     price = Price(minor: one.minor * people, currency: one.currency)
   }
+  let perNight = anyOf(words.perNight)
+  let nightly = price != nil && reader.drop("\(perNight)\\s*\(gap)|\(gap)\\s*\(perNight)")
   var nights: Int? = reader.take(
     "住?(\(anyOf(Array(words.numbers.keys)))|[\(han)\\d]{1,3})\\s*(?:个|個)?\(anyOf(words.nights))(?!上)"
   ) { count($0[1]!).flatMap { (1..<100).contains($0) ? $0 : nil } }
@@ -148,11 +156,16 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
     reader.drop("\(leaves)(?=\\s*(?:at\\s+)?\(gap))|(?<=\(gap)\\s{0,2})\(leaves)")
   }
   let tonight = reader.take(anyOf(words.tonight)) { _ in context.today }
-  let day = tripDay ?? readDay(reader, context) ?? tonight ?? holiday?.day
+  let isOver = if let time, let clock = context.clock { time < "05:00" && time < clock } else { false }
+  let soon = isOver ? context.today.adding(1) : nil
+  let day = tripDay ?? readDay(reader, context) ?? tonight ?? holiday?.day ?? soon
   let stayed = day.flatMap { nightsTo($0, ending?.day) ?? readNights(reader, context, $0) }
   if kind == .stay {
     nights = nights ?? stayed
     if time == nil { reader.drop(anyOf(words.evening)) }
+  }
+  if let one = price, let nights, nightly {
+    price = Price(minor: one.minor * nights, currency: one.currency)
   }
   let booked = reader.drop(anyOf(words.booked)) || code != nil
   // 去 stays, because it says where.
@@ -214,7 +227,7 @@ struct Words: Decodable {
   let morning, afternoon, evening, noon, midnight, nights: [String]
   let numbers, minutes: [String: Int]
   let kinds: [String: [String]]
-  let late, paid, maybe, booked, code, each, with, and, at, filler, loose, leading: [String]
+  let late, paid, maybe, booked, code, each, perNight, with, and, at, filler, loose, leading: [String]
   let wish, midday, around, total, nearStay, firstDay, lastDay, notHoliday: [String]
   let ordinals, spoken: [String: Int]
   let holidays: [String: [String]]
@@ -560,7 +573,9 @@ private func readDay(_ reader: Reader, _ context: SentenceContext) -> Day? {
     "(?<![\\d/])(\\d{1,2})/(\\d{1,2})(?![\\d/])",
     {
       let (a, b) = (Int($0[1]!), Int($0[2]!))
-      return context.monthFirst ? dated(a, b, context) : dated(b, a, context)
+      // There is no month 29.
+      let (usual, other) = (dated(a, b, context), dated(b, a, context))
+      return context.monthFirst ? usual ?? other : other ?? usual
     })
   {
     return day
@@ -793,11 +808,15 @@ private func readPrice(_ reader: Reader, _ context: SentenceContext, _ paid: Boo
   let amount = "(\\d[\\d.,’']*)\\s*(万|萬|千|만|천|k(?!\\p{L}))?"
   let signs = names.filter { !isLatin($0.last!) && !$0.last!.isLetter } + ["$", "¥", "￥"]
   let front = "(" + longestFirst(signs).map(escape).joined(separator: "|") + ")"
-  func read(_ number: String, _ scale: String?, _ currency: String) -> Price? {
+  func read(_ number: String, _ scale: String?, _ currency: String, _ mark: String? = nil) -> Price? {
     let text = ".,’'".contains(number.last!) ? String(number.dropLast()) : number
     let times = scale == nil ? 1 : "万萬만".contains(scale!) ? 10_000 : 1000
     if let minor = parseAmount(text, currency) {
       return Price(minor: minor * times, currency: currency)
+    }
+    // ¥58.5 is no yen.
+    if let mark, "¥￥".contains(mark), scale == nil, currency != "CNY" {
+      return read(number, scale, "CNY")
     }
     // 1.5万円 has decimals that the currency itself does not have.
     guard scale != nil, let value = Double(text.replacing(",", with: ".")), value > 0,
@@ -807,7 +826,7 @@ private func readPrice(_ reader: Reader, _ context: SentenceContext, _ paid: Boo
     return Price(minor: Int((value * Double(times) * digits).rounded()), currency: currency)
   }
   return reader.take("\(front)\\s*\(amount)") {
-    read($0[2]!, $0[3], currencyOf($0[1]!, own: context.currency))
+    read($0[2]!, $0[3], currencyOf($0[1]!, own: context.currency), $0[1]!)
   }
     ?? reader.take("(?<![\\d:])\(amount)\\s*(\(anyOf(names + ["$", "¥"])))") {
       read($0[1]!, $0[2], currencyOf($0[3]!, own: context.currency))
@@ -822,7 +841,7 @@ private func readPrice(_ reader: Reader, _ context: SentenceContext, _ paid: Boo
     // 4.50 coffee, taxi 32. "Dinner for 3" and "3/5" are something else.
     ?? (context.spends
       ? reader.take(
-        "(?<![\\d:/.,-])(?:(\\d+[.,]\\d{2})(?![\\d:/.,-])|(?<!(?:for|für|pour|para) )\(amount)\\s*$)"
+        "(?<![\\d:/.,千仟万萬百-])(?:(\\d+[.,]\\d{2})(?![\\d:/.,-])|(?<!(?:for|für|pour|para) )\(amount)\\s*$)"
       ) { read($0[1] ?? $0[2]!, $0[3], context.currency) } : nil)
 }
 
@@ -938,17 +957,22 @@ private func goal(in rest: String) -> String? {
 /// itself, and the rest waits for its own form. Words that only add to what stands before them stay.
 public func firstOf(_ text: String, _ context: SentenceContext) -> (first: String, rest: String) {
   let own = Pattern("^(?:\(anyOf(words.checkOut + words.arrive + words.depart))|[-–—~～])")
-  func stands(_ part: String) -> Bool {
+  /// A line of its own needs less to be a plan than what stands behind a comma.
+  func stands(_ part: String, _ isLine: Bool) -> Bool {
     if part.isEmpty || own.matches(part) { return false }
     switch readSentence(part, context) {
     case .stop(let stop):
-      return !stop.title.isEmpty && (stop.time != nil || stop.nights != nil || stop.number != nil)
+      return !stop.title.isEmpty
+        && (stop.time != nil || stop.nights != nil || stop.number != nil
+          || (isLine && stop.code == nil && stop.day != nil))
     case .expense(let expense): return !expense.title.isEmpty
     default: return false
     }
   }
   // A comma inside a number is no gap.
   let between = Pattern("(?<!\\d)[,，、]\\s*|[,，、](?!\\d)\\s*|[;；。\\n]\\s*")
+  // "Tickets are booked:" only leads to the lines below it.
+  let text = Pattern("^(?:[^\\d,，;；\\n]*[:：!！]\\s*[;；\\n]\\s*)+(?=\\S)").replace(in: text) { _ in "" }
   let whole = text as NSString
   for (range, _) in between.all(in: text) {
     let first = whole.substring(to: range.location).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -957,7 +981,8 @@ public func firstOf(_ text: String, _ context: SentenceContext) -> (first: Strin
     let end = between.first(in: rest)?.range.location ?? (rest as NSString).length
     let next = (rest as NSString).substring(to: end)
       .trimmingCharacters(in: .whitespacesAndNewlines)
-    if stands(next), stands(first) { return (first, rest) }
+    let isLine = whole.substring(with: range).contains { ";；\n".contains($0) }
+    if stands(next, isLine), stands(first, isLine) { return (first, rest) }
   }
   return (text, "")
 }

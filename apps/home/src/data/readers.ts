@@ -158,6 +158,20 @@ export function readersOf(
   return readers;
 }
 
+/**
+ * Who could open a record of the person if it were here, of this kind: once it is back from the bin,
+ * or once it has another kind.
+ */
+export function readersOnce(
+  zone: InventoryZone,
+  doors: readonly Door[],
+  record: { id: string; type: string },
+) {
+  const { type } = record;
+  const types = [...zone.types.filter((one) => one.type !== type), { type, count: 1 }];
+  return readersOf({ ...zone, types }, doors, record);
+}
+
 /** Who can open new things of these types among those of the person, also the first of its kind. */
 export function readersOfNew(
   zones: readonly InventoryZone[],
@@ -166,16 +180,25 @@ export function readersOfNew(
 ) {
   const home = zones.find(({ personal }) => personal);
   if (!home) return [];
-  const zone = { ...home, types: types.map((type) => ({ type, count: 1 })) };
-  return types.flatMap((type) => readersOf(zone, doors, { id: '', type }));
+  return types.flatMap((type) => readersOnce(home, doors, { id: '', type }));
 }
 
-/** How many things someone else can open, and who. */
-export function openThings(zones: readonly InventoryZone[], doors: readonly Door[]) {
+/** Whoever has not accepted an invitation yet opens nothing until then. */
+const isIn = ({ waiting }: Reader) => !waiting;
+const anyone = () => true;
+
+/** How many things someone else can open, and who. An invitation counts once someone accepts it. */
+export function openThings(
+  zones: readonly InventoryZone[],
+  doors: readonly Door[],
+  counts: (reader: Reader) => boolean = isIn,
+) {
   let count = 0;
   const readers = new Map<string, Reader>();
   for (const zone of zones) {
-    const here = readersOf(zone, doors);
+    // What lies in the bin as a whole has no first record, and nobody opens it there.
+    if (!zone.personal && !zone.header) continue;
+    const here = readersOf(zone, doors).filter(counts);
     for (const reader of here) readers.set(`${reader.kind} ${reader.name ?? reader.id}`, reader);
     if (!zone.personal) {
       if (here.length) count += thingsIn(zone);
@@ -200,26 +223,30 @@ export function openThings(zones: readonly InventoryZone[], doors: readonly Door
 
 /**
  * Everyone who can open something, with how many things that is. Who can open the most comes first.
- * `ids` are all that one name goes by, so that it can end at once, and `places` what they share.
+ * `ids` are all that one name goes by, so that it can end at once, `own` what they reach by, and
+ * `places` what someone shares with them. Whoever was invited stands here too.
  */
 export function reachOf(zones: readonly InventoryZone[], doors: readonly Door[]) {
   const alone = zones.map((zone) => ({ ...zone, people: [] }));
   // Links have no name, so all of them are one line.
   const keyOf = ({ kind, id, name }: Pick<Reader, 'kind' | 'id' | 'name'>) =>
     kind === 'link' ? kind : `${kind} ${name ?? id}`;
-  const all = new Map(openThings(zones, doors).readers.map((one) => [keyOf(one), one]));
+  const all = new Map(openThings(zones, doors, anyone).readers.map((one) => [keyOf(one), one]));
   return [...all]
     .map(([key, reader]) => {
       if (reader.kind === 'app' || reader.kind === 'token') {
         const own = doors.filter((door) => keyOf(door) === key);
         const ids = [...new Set(own.map(({ id }) => id))];
-        return { reader, count: openThings(alone, own).count, ids, places: [] };
+        return { reader, count: openThings(alone, own).count, ids, own, places: [] };
       }
-      const places = zones.filter((zone) => readersOf(zone, []).some((one) => keyOf(one) === key));
-      return { reader, count: openThings(places, []).count, ids: [], places };
+      const places = zones.filter(
+        (zone) => zone.header && readersOf(zone, []).some((one) => keyOf(one) === key),
+      );
+      return { reader, count: openThings(places, [], anyone).count, ids: [], own: [], places };
     })
     .toSorted((a, b) => b.count - a.count);
 }
+export type Reach = ReturnType<typeof reachOf>[number];
 
 /** The same for the server, to list what apps and assistants can open. */
 export function appScopes(

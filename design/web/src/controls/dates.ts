@@ -109,6 +109,17 @@ export const formatDuration = (minutes: number, locale: string) => {
 };
 
 /** Reads what people type: 9, 930, 9:30, 21.15, 9pm, 下午3:20. Returns null for anything else. */
+/** 七, 十二 or 二十 */
+function numberOf(said: string): number | undefined {
+  const digit = (one: string) =>
+    '〇一二三四五六七八九'.indexOf(one.replace(/[两兩]/, '二').replace('零', '〇'));
+  const [tens, ones, more] = said.split('十');
+  if (more !== undefined || tens === undefined || tens.length > 1) return undefined;
+  if (ones === undefined) return digit(tens);
+  if (ones.length > 1) return undefined;
+  return (tens ? digit(tens) : 1) * 10 + (ones ? digit(ones) : 0);
+}
+
 /**
  * Where a day has two halves, `half` tells which one 7:30 means. Over 6:30 PM it is the evening, and
  * an end is the first 7:30 after the start.
@@ -117,9 +128,16 @@ export const parseTime = (
   input: string,
   half?: { near?: string | undefined; after?: string | undefined },
 ): string | null => {
-  const value = input.normalize('NFKC').toLowerCase().replace(/\s/g, '');
+  const value = input
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/\s/g, '')
+    .replace(/[〇零一二两兩三四五六七八九十]+/g, (said) => String(numberOf(said) ?? said))
+    // 七点一刻 and 7点半
+    .replace(/[点點时時:]半$/, '点30')
+    .replace(/([点點时時])([13])刻$/, (_, mark: string, many: string) => mark + Number(many) * 15);
   const match =
-    /^(上午|下午|am|pm)?(\d{1,2})(?:[:.h点时]?(\d{2})分?|[:.h点时])?(a\.?m?\.?|p\.?m?\.?)?$/.exec(
+    /^(上午|下午|早上|早晨|凌晨|清晨|中午|傍晚|晚上|夜里|夜裡|午前|午後|am|pm)?(\d{1,2})(?:[:.h点點时時]?(\d{2})分?|[:.h点點时時]钟?|点钟|點鐘)?(a\.?m?\.?|p\.?m?\.?)?$/.exec(
       value,
     );
   if (!match) return null;
@@ -137,7 +155,11 @@ export const parseTime = (
     if (hour < 1 || hour > 12) {
       if (hour > 23) return null;
     } else {
-      const isAfternoon = said.startsWith('p') || said === '下午';
+      const isAfternoon =
+        /^(p|下午|傍晚|午後)/.test(said) ||
+        // 晚上12点 is midnight, and 中午11点 is before noon.
+        (/^(晚上|夜里|夜裡)$/.test(said) && hour > 4 && hour < 12) ||
+        (said === '中午' && (hour < 11 || hour === 12));
       hour = (hour % 12) + (isAfternoon ? 12 : 0);
     }
   }

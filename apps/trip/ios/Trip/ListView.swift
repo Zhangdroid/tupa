@@ -182,7 +182,7 @@ struct ListView: View {
     let title = text.trimmingCharacters(in: .whitespaces)
     if title.isEmpty { return }
     attempt {
-      try store.addTask(title, to: plan.trip)
+      for one in itemsIn(title) { try store.addTask(one, to: plan.trip) }
       text = ""
       typing = true
     }

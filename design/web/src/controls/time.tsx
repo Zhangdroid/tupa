@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
-import { useControlled, useGlass } from '../hooks';
+import { useControlled, useGlass, useLatest } from '../hooks';
 import { Icon } from '../icon';
 import { PopupFooter } from './calendar';
 import {
@@ -159,6 +159,10 @@ export interface TimeFieldProps {
   /** Shows a button that empties the field. */
   clearLabel?: string | undefined;
   error?: string | null | undefined;
+  /** What stands under words that are no time. They stay, so that they can be corrected. */
+  unreadable?: string | undefined;
+  /** Whether such words stand in the field, so that nobody saves the old time by mistake. */
+  onUnreadable?: (isSo: boolean) => void;
 }
 
 /** A time. Pick the hour and the minute, or type it: 930, 9:30 and 9pm all work. */
@@ -170,12 +174,24 @@ export const TimeField = ({
   locale,
   from,
   clearLabel,
-  error,
+  error: problem,
+  unreadable,
+  onUnreadable,
 }: TimeFieldProps) => {
   const [time, setTime] = useControlled(value, defaultValue, onValueChange);
   const [isOpen, setOpen] = useState(false);
   // What is being typed. Null while the field shows the time.
   const [draft, setDraft] = useState<string | null>(null);
+  const [isBad, setBad] = useState(false);
+  const error = isBad ? unreadable : problem;
+  const mark = (isSo: boolean) => {
+    if (isSo === isBad) return;
+    setBad(isSo);
+    onUnreadable?.(isSo);
+  };
+  const latest = useLatest(onUnreadable);
+  // A field that is gone holds nobody up.
+  useEffect(() => () => latest.current?.(false), [latest]);
   const [isTouch, setTouch] = useState(false);
   // The time before the first letter tells the half of the day.
   const near = useRef<string>(undefined);
@@ -191,11 +207,13 @@ export const TimeField = ({
 
   const change = (next: string) => {
     setDraft(null);
+    mark(false);
     setTime(next);
   };
   const commit = () => {
     if (draft === null) return;
     const next = draft.trim() ? read(draft) : '';
+    if (next === null && unreadable) return mark(true);
     if (next !== null && next !== time) setTime(next);
     setDraft(null);
   };
@@ -234,6 +252,7 @@ export const TimeField = ({
             const next = event.target.value;
             if (draft === null) near.current = time;
             setDraft(next);
+            mark(false);
             // Short input such as "1" may still become 10 or 15:30.
             const found = next.trim().length > 2 ? read(next) : null;
             if (found && found !== time) setTime(found);

@@ -320,7 +320,9 @@ const Readable = ({
   const [currency, timeZone] = [known('currency'), known('timeZone')];
   const zones = { timeZone, endTimeZone: known('endTimeZone') ?? timeZone };
   const mime = record.payload.mime;
-  const canOpen = !isPhoto && typeof mime === 'string' && opensInBrowser(mime);
+  // Someone may have put a PDF under Photos. There it is no picture to look at.
+  const isShown = isPhoto && !(typeof mime === 'string' && !mime.startsWith('image/'));
+  const canOpen = !isShown && typeof mime === 'string' && opensInBrowser(mime);
   // Chrome on Linux has no sheet to share with, and Firefox has none for files.
   const shareType = typeof mime === 'string' ? mime : isPhoto ? 'image/jpeg' : '';
   const canShare =
@@ -358,7 +360,7 @@ const Readable = ({
     <>
       {has && (
         <div className="thd-file">
-          {isPhoto && (
+          {isShown && (
             <div className="thd-photo" style={small && { aspectRatio: small.ratio }}>
               {small && <img src={small.url} alt="" />}
               {file?.url ? <img src={file.url} alt={name} /> : !small && <Icon name="photo" />}
@@ -442,6 +444,9 @@ const Readable = ({
           </ul>
           <Button onClick={onInside}>{text.showInside}</Button>
         </section>
+      )}
+      {isDeleted && readers.length > 0 && (
+        <p className="th-hint">{text.opensAgain(words.list(words.readers(readers)))}</p>
       )}
       {!isDeleted && (
         <Readers

@@ -52,6 +52,8 @@ export interface SentenceContext {
   people: readonly { id: string; name: string }[];
   /** Whether 4/5 is the fifth of April. */
   monthFirst: boolean;
+  /** What time it is there, where no day means today. At one in the afternoon 凌晨1点 is still to come. */
+  clock?: string;
   /** Someone said already that this is an expense, so a number needs no currency to be its price. */
   spends?: boolean;
 }
@@ -345,7 +347,8 @@ function readDay(reader: Reader, context: SentenceContext): string | undefined {
     ) ??
     reader.take(/(?<![\d/])(\d{1,2})\/(\d{1,2})(?![\d/])/, ([, a, b]) => {
       const [m, d] = context.monthFirst ? [a, b] : [b, a];
-      return dated(Number(m), Number(d), context);
+      // There is no month 29.
+      return dated(Number(m), Number(d), context) ?? dated(Number(d), Number(m), context);
     }) ??
     reader.take(find(words.dayAfter), () => addDays(today, 2)) ??
     reader.take(find(words.tomorrow), () => addDays(today, 1)) ??
@@ -570,18 +573,26 @@ function readPrice(reader: Reader, context: SentenceContext, paid: boolean): Pri
     .sort((a, b) => b.length - a.length)
     .map(escape)
     .join('|')})`;
-  const read = (number: string, scale: string | undefined, currency: string) => {
+  const read = (
+    number: string,
+    scale: string | undefined,
+    currency: string,
+    mark?: string,
+  ): Price | undefined => {
     const digits = 10 ** fractionDigits(currency);
     const minor = parseAmount(number.replace(/[.,’']$/, ''), currency);
     const times = !scale ? 1 : /[万萬만]/.test(scale) ? 10_000 : 1000;
     if (minor !== undefined) return { minor: minor * times, currency };
+    // ¥58.5 is no yen.
+    if (mark && /^[¥￥]$/.test(mark) && !scale && currency !== 'CNY')
+      return read(number, scale, 'CNY');
     // 1.5万円 has decimals that the currency itself does not have.
     const value = Number(number.replace(',', '.'));
     return scale && value > 0 ? { minor: Math.round(value * times * digits), currency } : undefined;
   };
   return (
     reader.take(new RegExp(`${front}\\s*${amount}`), ([, mark, number, scale]) =>
-      read(number!, scale, currencyOf(mark!, context.currency)),
+      read(number!, scale, currencyOf(mark!, context.currency), mark),
     ) ??
     reader.take(
       new RegExp(`(?<![\\d:])${amount}\\s*(${anyOf([...names, '$', '¥'])})`),
@@ -605,7 +616,7 @@ function readPrice(reader: Reader, context: SentenceContext, paid: boolean): Pri
     (context.spends
       ? reader.take(
           new RegExp(
-            `(?<![\\d:/.,-])(?:(\\d+[.,]\\d{2})(?![\\d:/.,-])|(?<!(?:for|für|pour|para) )${amount}\\s*$)`,
+            `(?<![\\d:/.,千仟万萬百-])(?:(\\d+[.,]\\d{2})(?![\\d:/.,-])|(?<!(?:for|für|pour|para) )${amount}\\s*$)`,
           ),
           ([, exact, number, scale]) => read(exact ?? number!, scale, context.currency),
         )
@@ -765,6 +776,9 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
   const who = readPeople(reader, context, Boolean(price));
   if (price && reader.take(find(words.each), () => true))
     price = { ...price, minor: price.minor * (who.people ?? context.people).length };
+  const perNight = anyOf(words.perNight);
+  const nightly =
+    price && reader.take(new RegExp(`${perNight}\\s*${GAP}|${GAP}\\s*${perNight}`), () => true);
   let nights = reader.take(
     new RegExp(
       `住?(${anyOf(Object.keys(words.numbers))}|[${han}\\d]{1,3})\\s*(?:个|個)?${anyOf(words.nights)}(?!上)`,
@@ -801,12 +815,16 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
     );
   }
   const tonight = reader.take(find(words.tonight), () => context.today);
-  const day = tripDay ?? readDay(reader, context) ?? tonight ?? holiday?.day;
+  const { clock } = context;
+  const soon =
+    time && clock && time < '05:00' && time < clock ? addDays(context.today, 1) : undefined;
+  const day = tripDay ?? readDay(reader, context) ?? tonight ?? holiday?.day ?? soon;
   const stayed = day ? (nightsTo(day, ending?.day) ?? readNights(reader, context, day)) : undefined;
   if (kind === 'stay') {
     nights ??= stayed;
     if (!time) reader.take(find(words.evening), () => true);
   }
+  if (price && nightly && nights) price = { ...price, minor: price.minor * nights };
   const booked = reader.take(find(words.booked), () => true) ?? Boolean(code);
   const unsure = () => reader.take(find(words.maybe), () => true);
   // 去 stays, because it says where.
@@ -901,18 +919,25 @@ export function firstOf(text: string, context: SentenceContext): { first: string
     `^(?:${anyOf([...words.checkOut, ...words.arrive, ...words.depart])}|[-–—~～])`,
     'iu',
   );
-  const stands = (part: string) => {
+  /** A line of its own needs less to be a plan than what stands behind a comma. */
+  const stands = (part: string, isLine: boolean) => {
     if (!part || own.test(part)) return false;
     const draft = readSentence(part, context);
     if (!draft?.title || draft.form === 'task' || draft.form === 'idea') return false;
-    return draft.form === 'expense' || Boolean(draft.time ?? draft.nights ?? draft.number);
+    if (draft.form === 'expense') return true;
+    return Boolean(
+      draft.time ?? draft.nights ?? draft.number ?? (isLine && !draft.code && draft.day),
+    );
   };
-  for (const { index, 0: gap } of text.matchAll(
+  // "Tickets are booked:" only leads to the lines below it.
+  const said = text.replace(/^(?:[^\d,，;；\n]*[:：!！]\s*[;；\n]\s*)+(?=\S)/u, '');
+  for (const { index, 0: gap } of said.matchAll(
     /(?<!\d)[,，、]\s*|[,，、](?!\d)\s*|[;；。\n]\s*/gu,
   )) {
-    const [first, rest] = [text.slice(0, index).trim(), text.slice(index + gap.length).trim()];
+    const [first, rest] = [said.slice(0, index).trim(), said.slice(index + gap.length).trim()];
     const next = rest.split(/(?<!\d)[,，、]|[,，、](?!\d)|[;；。\n]/u)[0]!.trim();
-    if (stands(next) && stands(first)) return { first, rest };
+    const isLine = /[;；\n]/.test(gap);
+    if (stands(next, isLine) && stands(first, isLine)) return { first, rest };
   }
-  return { first: text, rest: '' };
+  return { first: said, rest: '' };
 }

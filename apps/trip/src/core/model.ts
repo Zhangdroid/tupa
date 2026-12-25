@@ -90,6 +90,16 @@ export const namesIn = (text: string) =>
     .split(/[,，、;；&＆]|\s(?:and|und|et|y|和|と)\s/iu)
     .map((name) => name.trim())
     .filter(Boolean);
+/** "Passport, charger, umbrella" are three things for the list. A single comma can be a sentence. */
+export function itemsIn(text: string): string[] {
+  const split = (by: RegExp) =>
+    text
+      .split(by)
+      .map((item) => item.trim())
+      .filter(Boolean);
+  const parts = split(/[、；;\n]|[,，](?!\d)/);
+  return parts.length > 2 ? parts : split(/[、；;\n]/);
+}
 /** What a face needs to know about someone. */
 export const faceOf = ({ zoneId, face, payload: { name, emoji, assetId } }: PersonRecord) => ({
   name,

@@ -63,6 +63,8 @@ data class SentenceContext(
   val monthFirst: Boolean,
   /** Someone said already that this is an expense, so a number needs no currency to be its price. */
   val spends: Boolean = false,
+  /** What time it is there, where no day means today. At one in the afternoon 凌晨1点 is still to come. */
+  val clock: LocalTime? = null,
 ) {
   data class Named(val id: String, val name: String)
 }
@@ -106,6 +108,8 @@ fun readSentence(text: String, context: SentenceContext): Draft? {
   if (price != null && reader.drop(anyOf(words.each))) {
     price = price.copy(minor = price.minor * (who.people?.size ?: context.people.size))
   }
+  val perNight = anyOf(words.perNight)
+  val nightly = price != null && reader.drop("$perNight\\s*$GAP|$GAP\\s*$perNight")
   var nights =
     reader.take(
       "住?(${anyOf(words.numbers.keys)}|[$HAN\\d]{1,3})\\s*(?:个|個)?${anyOf(words.nights)}(?!上)"
@@ -132,12 +136,15 @@ fun readSentence(text: String, context: SentenceContext): Draft? {
     reader.drop("$leaves(?=\\s*(?:at\\s+)?$GAP)|(?<=$GAP\\s{0,2})$leaves")
   }
   val tonight = reader.take(anyOf(words.tonight)) { context.today }
-  val day = tripDay ?: readDay(reader, context) ?: tonight ?: holiday?.day
+  val isOver = time != null && context.clock != null && time.hour < 5 && time < context.clock
+  val soon = if (isOver) context.today.plusDays(1) else null
+  val day = tripDay ?: readDay(reader, context) ?: tonight ?: holiday?.day ?: soon
   val stayed = day?.let { nightsTo(it, ending?.day) ?: readNights(reader, context, it) }
   if (kind == StopKind.Stay) {
     nights = nights ?: stayed
     if (time == null) reader.drop(anyOf(words.evening))
   }
+  if (price != null && nights != null && nightly) price = price.copy(minor = price.minor * nights)
   val booked = reader.drop(anyOf(words.booked)) || code != null
   // 去 stays, because it says where.
   val wish = (reader.drop("想(?=去)") || reader.drop(anyOf(words.wish))) && day == null
@@ -221,6 +228,7 @@ internal class Words(
   val booked: List<String>,
   val code: List<String>,
   val each: List<String>,
+  val perNight: List<String>,
   val with: List<String>,
   val and: List<String>,
   val at: List<String>,
@@ -590,7 +598,9 @@ private fun readDay(reader: Reader, context: SentenceContext): LocalDate? {
   reader
     .take("(?<![\\d/])(\\d{1,2})/(\\d{1,2})(?![\\d/])") {
       val (a, b) = it[1]!!.toInt() to it[2]!!.toInt()
-      if (context.monthFirst) dated(a, b, context) else dated(b, a, context)
+      // There is no month 29.
+      val (usual, other) = dated(a, b, context) to dated(b, a, context)
+      if (context.monthFirst) usual ?: other else other ?: usual
     }
     ?.let { return it }
   for ((names, days) in
@@ -803,17 +813,19 @@ private fun readPrice(reader: Reader, context: SentenceContext, paid: Boolean): 
   val amount = "(\\d[\\d.,’']*)\\s*(万|萬|千|만|천|k(?!\\p{L}))?"
   val signs = names.filter { !isLatin(it.last()) && !it.last().isLetter() } + listOf("$", "¥", "￥")
   val front = longestFirst(signs).joinToString("|", "(", ")") { Regex.escape(it) }
-  fun read(number: String, scale: String?, currency: String): Price? {
+  fun read(number: String, scale: String?, currency: String, mark: String? = null): Price? {
     val text = if (number.last() in ".,’'") number.dropLast(1) else number
     val times = if (scale == null) 1 else if (scale in "万萬만") 10_000 else 1000
     parseAmount(text, currency)?.let { return Price(it * times, currency) }
+    // ¥58.5 is no yen.
+    if (mark != null && mark in "¥￥" && scale == null && currency != "CNY") return read(number, scale, "CNY")
     // 1.5万円 has decimals that the currency itself does not have.
     if (scale == null) return null
     val value = text.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it < 1e9 } ?: return null
     return Price((value * times * 10.0.pow(fractionDigits(currency))).roundToLong(), currency)
   }
   return reader.take("$front\\s*$amount") {
-    read(it[2]!!, it[3], currencyOf(it[1]!!, context.currency))
+    read(it[2]!!, it[3], currencyOf(it[1]!!, context.currency), it[1])
   }
     ?: reader.take("(?<![\\d:])$amount\\s*(${anyOf(names + listOf("$", "¥"))})") {
       read(it[1]!!, it[2], currencyOf(it[3]!!, context.currency))
@@ -831,7 +843,7 @@ private fun readPrice(reader: Reader, context: SentenceContext, paid: Boolean): 
     // 4.50 coffee, taxi 32. "Dinner for 3" and "3/5" are something else.
     ?: if (context.spends) {
       reader.take(
-        "(?<![\\d:/.,-])(?:(\\d+[.,]\\d{2})(?![\\d:/.,-])|(?<!(?:for|für|pour|para) )$amount\\s*$)"
+        "(?<![\\d:/.,千仟万萬百-])(?:(\\d+[.,]\\d{2})(?![\\d:/.,-])|(?<!(?:for|für|pour|para) )$amount\\s*$)"
       ) {
         read(it[1] ?: it[2]!!, it[3], context.currency)
       }
@@ -947,23 +959,31 @@ private fun goalIn(rest: String): String? {
  */
 fun firstOf(text: String, context: SentenceContext): Pair<String, String> {
   val own = pattern("^(?:${anyOf(words.checkOut + words.arrive + words.depart)}|[-–—~～])")
-  fun stands(part: String): Boolean {
+  /** A line of its own needs less to be a plan than what stands behind a comma. */
+  fun stands(part: String, isLine: Boolean): Boolean {
     if (part.isEmpty() || own.containsMatchIn(part)) return false
     return when (val draft = readSentence(part, context)) {
       is Draft.Plan ->
         draft.stop.title.isNotEmpty() &&
-          (draft.stop.time != null || draft.stop.nights != null || draft.stop.number != null)
+          (draft.stop.time != null ||
+            draft.stop.nights != null ||
+            draft.stop.number != null ||
+            (isLine && draft.stop.code == null && draft.stop.day != null))
       is Draft.Cost -> draft.expense.title.isNotEmpty()
       else -> false
     }
   }
-  for (gap in between.findAll(text)) {
-    val first = text.substring(0, gap.range.first).trim()
-    val rest = text.substring(gap.range.last + 1).trim()
-    if (stands(rest.split(between, 2).first().trim()) && stands(first)) return first to rest
+  // "Tickets are booked:" only leads to the lines below it.
+  val said = text.replace(leader, "")
+  for (gap in between.findAll(said)) {
+    val first = said.substring(0, gap.range.first).trim()
+    val rest = said.substring(gap.range.last + 1).trim()
+    val isLine = gap.value.any { it in ";；\n" }
+    if (stands(rest.split(between, 2).first().trim(), isLine) && stands(first, isLine)) return first to rest
   }
-  return text to ""
+  return said to ""
 }
 
+private val leader = Regex("^(?:[^\\d,，;；\n]*[:：!！]\\s*[;；\n]\\s*)+(?=\\S)")
 /** A comma inside a number is no gap. */
 private val between = Regex("(?<!\\d)[,，、]\\s*|[,，、](?!\\d)\\s*|[;；。\n]\\s*")

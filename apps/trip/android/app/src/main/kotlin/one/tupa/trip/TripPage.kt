@@ -880,7 +880,7 @@ private fun Formats.about(stop: Stop): List<String> {
   return listOfNotNull(
     stop.details.number,
     stop.place?.takeIf { it != stop.title },
-    duration(minutes).takeIf { minutes > 0 && !stop.anytime && stop.endDay == stop.day },
+    duration(minutes).takeIf { minutes > 0 && stop.knowsLength && !stop.anytime && stop.endDay == stop.day },
     stop.details.status?.takeIf { it != StopStatus.Planned }?.let { t("status." + it.id) },
   )
 }

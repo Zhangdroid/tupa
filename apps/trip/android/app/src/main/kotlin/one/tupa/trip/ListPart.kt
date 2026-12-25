@@ -74,6 +74,7 @@ import one.tupa.records.RecordStore
 import one.tupa.trip.TripPlan
 import one.tupa.trip.TripTask
 import one.tupa.trip.addTask
+import one.tupa.trip.itemsIn
 import one.tupa.trip.remove
 import one.tupa.trip.rename
 import one.tupa.trip.setTask
@@ -130,7 +131,7 @@ fun ListPart(plan: TripPlan, store: RecordStore) {
           }
         }
       }
-      if (!trip.readOnly) Entry { val _ = store.addTask(trip, it) }
+      if (!trip.readOnly) Entry { for (one in itemsIn(it)) store.addTask(trip, one) }
     }
   }
 }

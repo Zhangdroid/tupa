@@ -159,7 +159,10 @@ struct AddSheet: View {
       endDay: plan.details.endDay, currency: plan.details.currency ?? preferences.homeCurrency,
       people: ([me].compactMap(\.self) + plan.people.filter { $0.id != me?.id })
         .map { .init(id: $0.id, name: $0.name) },
-      monthFirst: order?.first == "M", spends: chosen == .expense)
+      monthFirst: order?.first == "M", spends: chosen == .expense,
+      // On another day of the trip a small hour belongs to that day.
+      clock: day == nil || day == Date.now.day(in: plan.timeZone)
+        ? Date.now.clock(in: plan.timeZone) : nil)
   }
 
   /// A model reads the words too, if there is one.

@@ -281,6 +281,7 @@
     "sharedBy": "Choisissez au moins une personne",
     "destination": "Indiquez un lieu où vous voulez aller",
     "timeZone": "Fuseau horaire inconnu. Essayez Tokyo",
+    "time": "Ce n’est pas une heure. Essayez 19:30",
     "budget": "Saisissez un nombre, comme 5000",
     "link": "Saisissez une adresse web"
   },

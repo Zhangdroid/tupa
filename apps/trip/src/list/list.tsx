@@ -3,7 +3,7 @@ import { useTranslations } from '@tupa/app-web/i18n';
 import { Living } from '@tupa/app-web/moment';
 import { useRecords } from '@tupa/app-web/records';
 import { useState } from 'react';
-import type { TaskRecord, TripView } from '../core/model';
+import { itemsIn, type TaskRecord, type TripView } from '../core/model';
 
 /** Things to do before leaving. The field stays ready, so several can be typed in a row. */
 export function List({ trip }: { trip: TripView }) {
@@ -16,7 +16,14 @@ export function List({ trip }: { trip: TripView }) {
     if (!title) return;
     setText('');
     try {
-      await store.write(trip.zoneId, [{ kind: 'create', type: 'tupa.task', payload: { title } }]);
+      await store.write(
+        trip.zoneId,
+        itemsIn(title).map((one) => ({
+          kind: 'create',
+          type: 'tupa.task',
+          payload: { title: one },
+        })),
+      );
     } catch {
       setText(title);
       toast(t('common.saveFailed'));

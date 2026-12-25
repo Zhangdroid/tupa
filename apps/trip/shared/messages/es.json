@@ -281,6 +281,7 @@
     "sharedBy": "Elige al menos a una persona",
     "destination": "Escribe un lugar al que quieras ir",
     "timeZone": "Zona horaria desconocida. Prueba Tokyo",
+    "time": "Eso no es una hora. Prueba 19:30",
     "budget": "Escribe un número, como 5000",
     "link": "Escribe una dirección web"
   },

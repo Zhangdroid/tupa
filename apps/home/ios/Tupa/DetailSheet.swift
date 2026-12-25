@@ -63,6 +63,14 @@ struct DetailSheet: View {
             // What is inside a trip is deleted in its app, which knows what else hangs on it.
             if !record.deleted, isWhole || zone?.personal == true { deleting(isWhole: isWhole) }
             if record.deleted {
+              // Who can open it once it is back, said before and not after.
+              if let zone, let doors = library.overview?.doors {
+                let names = words.readers(readersOnce(record, in: zone, doors: doors))
+                if !names.isEmpty {
+                  Text(t("bin.opensAgain", ["names": words.list(names)]))
+                    .foregroundStyle(.muted).card()
+                }
+              }
               Text(t(zone?.personal == false ? "bin.eraseWhole" : "bin.erase"))
                 .foregroundStyle(.muted).card()
             }
@@ -167,15 +175,13 @@ struct DetailSheet: View {
     guard type != record.fileType else { return }
     let (library, toasts, record) = (library, toasts, record)
     let kind = t("kind." + describe(type.rawValue).id)
-    let name = words.title(record)
+    let said = moved(to: type, kind: kind)
     dismiss()
     Task {
       do {
         let server = library.server
         let id = try await server.refile(record, as: type)
-        toasts.show(
-          t("item.moved", ["name": name, "kind": kind]), undoLabel: t("common.undo")
-        ) {
+        toasts.show(said, undoLabel: t("common.undo")) {
           guard let before = record.fileType else { return }
           Task {
             do {
@@ -188,6 +194,24 @@ struct DetailSheet: View {
       } catch { toasts.show(t("item.notMoved")) }
       library.changed()
     }
+  }
+
+  /// Whoever may read documents now reads this one, which nobody expects who only sorts.
+  private func moved(to type: FileType, kind: String) -> String {
+    let name = words.title(record)
+    var said = t("item.moved", ["name": name, "kind": kind])
+    guard let overview = library.overview, let zone = overview.zone(of: record) else { return said }
+    let before = words.readers(readersOnce(record, in: zone, doors: overview.doors))
+    let after = words.readers(
+      readersOnce(record, as: type.rawValue, in: zone, doors: overview.doors))
+    let opens = after.filter { !before.contains($0) }
+    let closes = before.filter { !after.contains($0) }
+    if !opens.isEmpty {
+      said = t("item.movedOpens", ["name": name, "kind": kind, "names": words.list(opens)])
+    } else if !closes.isEmpty {
+      said = t("item.movedCloses", ["name": name, "kind": kind, "names": words.list(closes)])
+    }
+    return said
   }
 
   private var restoring: some View {

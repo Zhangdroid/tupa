@@ -152,13 +152,29 @@ public func readers(of zone: Inventory.Zone, doors: [Door], record: Record? = ni
   return people + found
 }
 
-/// How many things someone else can open, and who.
-public func openThings(_ zones: [Inventory.Zone], doors: [Door]) -> (count: Int, readers: [Reader])
-{
+/// Who could open a record of the person if it were here, of this kind: once it is back from the bin,
+/// or once it has another kind.
+public func readersOnce(
+  _ record: Record, as type: String? = nil, in zone: Inventory.Zone, doors: [Door]
+) -> [Reader] {
+  var (zone, record) = (zone, record)
+  if let type { record.type = type }
+  if !zone.types.contains(where: { $0.type == record.type }) {
+    zone.types.append(Inventory.TypeCount(type: record.type, count: 1))
+  }
+  return readers(of: zone, doors: doors, record: record)
+}
+
+/// How many things someone else can open, and who. An invitation counts once someone accepts it,
+/// because until then nobody can open anything with it.
+public func openThings(
+  _ zones: [Inventory.Zone], doors: [Door], countingInvited: Bool = false
+) -> (count: Int, readers: [Reader]) {
   var count = 0
   var all: [Reader] = []
-  for zone in zones {
-    let here = readers(of: zone, doors: doors)
+  // What lies in the bin as a whole has no first record, and nobody opens it there.
+  for zone in zones where zone.personal || zone.header != nil {
+    let here = readers(of: zone, doors: doors).filter { countingInvited || !$0.isWaiting }
     for reader in here
     where !all.contains(where: {
       $0.sort == reader.sort && ($0.name ?? $0.id) == (reader.name ?? reader.id)
@@ -209,7 +225,7 @@ public func reach(_ zones: [Inventory.Zone], doors: [Door]) -> [Reach] {
     zone.people = []
     return zone
   }
-  let all = openThings(zones, doors: doors).readers.reduce(into: [Reader]()) { all, reader in
+  let all = openThings(zones, doors: doors, countingInvited: true).readers.reduce(into: [Reader]()) { all, reader in
     if !all.contains(where: { isSame($0, reader) }) { all.append(reader) }
   }
   return all.map { reader in
@@ -221,10 +237,11 @@ public func reach(_ zones: [Inventory.Zone], doors: [Door]) -> [Reach] {
         ids: Set(own.map(\.reader.id)).sorted())
     case .person, .link:
       let shared = zones.filter { zone in
-        readers(of: zone, doors: []).contains { isSame($0, reader) }
+        zone.header != nil && readers(of: zone, doors: []).contains { isSame($0, reader) }
       }
       return Reach(
-        reader: reader, count: openThings(shared, doors: []).count, places: shared)
+        reader: reader, count: openThings(shared, doors: [], countingInvited: true).count,
+        places: shared)
     }
   }.sorted { $0.count > $1.count }
 }

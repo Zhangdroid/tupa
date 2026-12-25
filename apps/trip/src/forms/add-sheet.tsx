@@ -15,6 +15,7 @@ import { type AddKind, fill } from '../core/fill';
 import { isLink } from '../core/link';
 import { type IdeaRecord, kindOf, stopKinds, type TripSummary, type TripView } from '../core/model';
 import { type Draft, firstOf, readSentence, type SentenceContext } from '../core/sentence';
+import { localClock } from '@tupa/app-web/time';
 import { today } from '../core/time';
 import { understand } from '../core/understand';
 import { showPlan } from '../plan/day-rail';
@@ -80,9 +81,15 @@ export function AddSheet({
       ({ id, payload }) => ({ id, name: payload.name }),
     ),
     monthFirst:
-      new Intl.DateTimeFormat(region).formatToParts(0).find(({ type }) => type !== 'literal')
-        ?.type === 'month',
+      // The year can stand before both.
+      new Intl.DateTimeFormat(region)
+        .formatToParts(0)
+        .find(({ type }) => type === 'month' || type === 'day')?.type === 'month',
     spends: chosen === 'expense',
+    // On another day of the trip a small hour belongs to that day.
+    ...(day && day !== today(trip.timeZone)
+      ? {}
+      : { clock: localClock(new Date().toISOString(), trip.timeZone) }),
   };
   /** What stood there before letters that are still becoming a Chinese or Japanese word. */
   const [composing, setComposing] = useState<string>();

@@ -16,6 +16,7 @@ export const Route = createFileRoute('/data')({
     return {
       kind: text(search.kind),
       who: who === 'people' || who === 'apps' ? who : undefined,
+      reader: text(search.reader),
       inside: text(search.inside),
       bin: search.bin === true || undefined,
       q: text(search.q)?.slice(0, 256),

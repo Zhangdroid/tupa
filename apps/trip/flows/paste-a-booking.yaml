@@ -1,0 +1,38 @@
+appId: one.tupa.trip
+name: Paste the message about a flight and a hotel
+tags:
+  - web
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: What would you like to add.*
+    label: Paste what a friend sent
+- inputText: '机票订好了：; 去程 MU 523 明天 09:10 上海浦东 - 13:05 东京成田 确认号 K8J2LM; 新宿格拉斯丽酒店 明天入住 两晚 每晚32000日元'
+- assertVisible:
+    text: 'Next: 新宿格拉斯丽酒店.*'
+    label: The first line only leads to the others. The hotel waits
+- tapOn:
+    text: Add
+    label: Add the flight
+- tapOn:
+    text: Add
+    label: Then the hotel
+- scrollUntilVisible:
+    element: .*上海浦东.*东京成田.*
+    label: The flight says from where to where
+- scrollUntilVisible:
+    element: .*新宿格拉斯丽酒店.*
+- tapOn:
+    text: .*新宿格拉斯丽酒店.*
+    label: Look at the hotel
+- assertVisible:
+    text: .*64,000.*
+    label: Two nights cost twice as much as one

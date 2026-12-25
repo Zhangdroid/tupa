@@ -2021,6 +2021,7 @@ html:not(.t-gl) .t-sheet-glass {
   flex: none;
 }
 .t-sheet h2 {
+  overflow-wrap: anywhere;
   outline: none;
   font-size: 23px;
   font-weight: 720;

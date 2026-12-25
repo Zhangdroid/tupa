@@ -53,6 +53,7 @@ How a reason is written: [Say why before you build](../../docs/build/reasons.md)
 - **Someone wants to** have dinner an hour later.
 - **Ways:** (A) Change only the start. What was typed is what happens, but dinner at 20:15 then ends at 20:00, a day later. (B) Say that the end no longer fits. Honest, but one more thing to do each time. (C) Move the end by the same amount.
 - **Chosen:** C, as calendars do. The end is right below and can still be changed. A stay and a flight that was looked up keep both times, because each comes from somewhere else.
+- **A time that nobody understands** used to go away without a word when someone left the field, and the plan kept the old one. The words stay now, the form says so and does not save. 7点半 and 晚上7点 are understood.
 - **Ten times more:** one change stays one change, however many plans the day has.
 
 ### Add a hotel
@@ -174,6 +175,7 @@ If the plan before ends later than one would have to leave, a time to leave woul
 - **Someone wants to** paste the plan for a day that a friend sent, with a time and a place in each part.
 - **Ways:** (A) One form for the whole line. It took one time and one of the names, and the rest was lost or wrong. (B) Save all parts at once. Fast, but a mistake is found days later in the street. (C) One form after the other. The first part fills the form, the rest stands below the line, and Add opens the next one.
 - **Chosen:** C. The next one keeps the day until a part names another. A part that only adds something, such as “arrives 15:05”, stays with what stands before it.
+- **A message from someone else** has a line on top such as “The flights:” and two places in one line for a flight. The first line is skipped, and the flight says from where to where. A price for each night becomes the price of the stay, because the budget counts the stay.
 - **Ten times more:** ten parts are ten presses. An assistant can then read the whole message.
 
 ### Name several places at once
@@ -195,3 +197,10 @@ If the plan before ends later than one would have to leave, a time to leave woul
 - **Someone wants to** go on after a reload, or after one step back too many, which leaves the page without a word.
 - **Ways:** (A) Ask before leaving. A browser shows its own warning, also to people who want to leave. (B) Keep the words in this tab and offer them once with Undo, as after a sheet that was closed by a slip.
 - **Chosen:** B. Only the words come back, and they fill the form again.
+
+### Write several things for the list
+
+- **Someone wants to** note a passport, a charger and an umbrella.
+- **Ways:** (A) One line for each, three times Enter. (B) One line that is cut at its commas. Quick, but “Call the hotel, they close at 8” is one thing.
+- **Chosen:** B, with a rule: 、 and ； and a new line always cut, a comma only when there are three parts or more. A wrong line is deleted like any other.
+- **Ten times more:** a list from a message is pasted at once.

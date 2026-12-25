@@ -1,0 +1,24 @@
+appId: one.tupa.trip
+name: Write several things for the list in one line
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: List.*
+    label: Open the list
+- tapOn:
+    text: Add a to-do
+    label: Write what to pack
+- inputText: Passport, charger, umbrella
+- pressKey: Enter
+- assertVisible:
+    text: charger
+    label: Each of them has a line to tick off
+- assertVisible:
+    text: umbrella
+    label: The last one too

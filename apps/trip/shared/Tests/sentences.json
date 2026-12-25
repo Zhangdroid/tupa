@@ -1360,6 +1360,87 @@
       }
     ],
     [
+      "4/29 晚上8点 温泉",
+      { "form": "stop", "title": "温泉", "kind": "activity", "day": "2027-04-29", "time": "20:00" }
+    ],
+    [
+      "29/4 晚上8点 温泉",
+      { "form": "stop", "title": "温泉", "kind": "activity", "day": "2027-04-29", "time": "20:00" }
+    ],
+    [
+      "4-9 晚上8点 温泉",
+      { "form": "stop", "title": "温泉", "kind": "activity", "day": "2027-04-09", "time": "20:00" }
+    ],
+    [
+      "酒店：新宿格拉斯丽酒店 4/15入住 4/18退房 3晚",
+      {
+        "form": "stop",
+        "title": "酒店：新宿格拉斯丽酒店",
+        "kind": "stay",
+        "day": "2027-04-15",
+        "nights": 3
+      }
+    ],
+    [
+      "晚饭 3千5",
+      { "form": "expense", "title": "晚饭", "price": { "minor": 3500, "currency": "JPY" } }
+    ],
+    [
+      "晚饭 1万2",
+      { "form": "expense", "title": "晚饭", "price": { "minor": 12000, "currency": "JPY" } }
+    ],
+    [
+      "晚饭 两万五",
+      { "form": "expense", "title": "晚饭", "price": { "minor": 25000, "currency": "JPY" } }
+    ],
+    [
+      "箱根 山之茶屋 4月18日到20日 两晚 每晚32000日元",
+      {
+        "form": "stop",
+        "title": "箱根 山之茶屋",
+        "kind": "stay",
+        "day": "2027-04-18",
+        "nights": 2,
+        "price": { "minor": 64000, "currency": "JPY" }
+      }
+    ],
+    [
+      "Hotel Granvia Apr 18 for 3 nights, €120 a night",
+      {
+        "form": "stop",
+        "title": "Hotel Granvia",
+        "kind": "stay",
+        "day": "2027-04-18",
+        "nights": 3,
+        "price": { "minor": 36000, "currency": "EUR" }
+      }
+    ],
+    [
+      "晚饭 8000 我和Mia平分",
+      {
+        "form": "expense",
+        "title": "晚饭",
+        "price": { "minor": 8000, "currency": "JPY" },
+        "sharedBy": ["Lin", "Mia"]
+      }
+    ],
+    [
+      "打车 ¥58.5",
+      { "form": "expense", "title": "打车", "price": { "minor": 5850, "currency": "CNY" } }
+    ],
+    [
+      "去程 MU 523 4月15日 09:10 上海浦东T1 - 13:05 东京成田T2",
+      {
+        "form": "stop",
+        "title": "上海浦东T1 → 东京成田T2",
+        "kind": "flight",
+        "day": "2027-04-15",
+        "time": "09:10",
+        "endTime": "13:05",
+        "number": "MU 523"
+      }
+    ],
+    [
       "京都民宿6月27-30日",
       {
         "form": "stop",
@@ -2038,6 +2119,17 @@
     ]
   ],
   "several": [
+    [
+      "周五见！机票订好了：; 去程 MU 523 4月15日 09:10 上海浦东T1 - 13:05 东京成田T2 确认号 K8J2LM; 酒店：新宿格拉斯丽酒店 4/15入住 4/18退房; 20号回东京住浅草，还没订",
+      "去程 MU 523 4月15日 09:10 上海浦东T1 - 13:05 东京成田T2 确认号 K8J2LM",
+      "酒店：新宿格拉斯丽酒店 4/15入住 4/18退房; 20号回东京住浅草，还没订"
+    ],
+    [
+      "酒店：新宿格拉斯丽酒店 4/15入住 4/18退房; 20号回东京住浅草，还没订",
+      "酒店：新宿格拉斯丽酒店 4/15入住 4/18退房",
+      "20号回东京住浅草，还没订"
+    ],
+
     ["27号早9点西湖，下午3点灵隐寺", "27号早9点西湖", "下午3点灵隐寺"],
     [
       "早9点西湖，然后喝茶，下午3点灵隐寺；晚7点楼外楼",

@@ -159,6 +159,16 @@ struct ReaderTests {
     let open = openThings([home, trip], doors: apps)
     #expect(open.count == 7)
     #expect(open.readers.map { $0.name ?? $0.id } == ["ChatGPT", "Mia"])
+    // Whoever was only invited opens nothing yet, and a trip in the bin belongs to nobody's list.
+    var asked = trip
+    asked.people[0].state = .invited
+    #expect(openThings([home, asked], doors: []).count == 0)
+    #expect(reach([home, asked], doors: []).map(\.reader.isWaiting) == [true])
+    let back = readersOnce(record("tupa.trip"), in: asked, doors: apps)
+    #expect(back.map(\.id) == ["mia", "gpt"])
+    (asked.header, asked.types) = (nil, [])
+    #expect(reach([home, asked], doors: []).isEmpty)
+    #expect(readersOnce(record("tupa.trip"), in: asked, doors: apps).map(\.id) == ["mia", "gpt"])
     #expect(
       appScopes([home, trip], doors: apps, view: .things) == [
         .init(zoneId: "home", ids: ["photo-1"]), .init(zoneId: "trip"),

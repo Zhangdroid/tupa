@@ -79,7 +79,7 @@ struct JourneyCard: View {
   }
   @ViewBuilder private func way(_ minutes: Int) -> some View {
     Track(kind: stop.kind, gone: gone)
-    if minutes > 0 {
+    if minutes > 0, stop.knowsLength {
       Text(formats.duration(minutes: minutes))
         .font(tupaFont(13, relativeTo: .caption)).fixedSize()
     }

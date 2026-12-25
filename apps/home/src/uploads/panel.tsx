@@ -66,7 +66,7 @@ export const UploadPanel = ({
       if (files.length) void queue?.add(files);
     });
   });
-  const { waiting, added, known, fresh, types, failures } = uploads;
+  const { waiting, added, known, knownName, fresh, types, failures } = uploads;
   const others = useRef(opens);
   others.current = opens;
   const wasBusy = useRef(false);
@@ -74,12 +74,16 @@ export const UploadPanel = ({
     if (wasBusy.current && !waiting && added + known) {
       const onUndo = () => void queue?.undo(fresh).catch(() => toast(text.notMoved));
       const names = words.readers(others.current(types));
-      const done = text.addedToast(added, known);
+      // One file says which it is, so that nobody looks for it.
+      const done =
+        known === 1 && !added && knownName
+          ? text.wasHere(knownName)
+          : text.addedToast(added, known);
       const said = names.length ? text.opensNew(done, added, words.list(names)) : done;
       toast(said, fresh.length ? { onUndo } : {});
     }
     wasBusy.current = waiting > 0;
-  }, [added, fresh, known, queue, text, types, waiting, words]);
+  }, [added, fresh, known, knownName, queue, text, types, waiting, words]);
   return (
     <div className="thd-panel">
       <Grow>
