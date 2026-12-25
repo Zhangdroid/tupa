@@ -1873,6 +1873,8 @@ div.t-option[aria-selected='true'] {
   -webkit-user-select: none;
 }
 .t-toast-action {
+  /* Beside a long message it would shrink, and its word would leave the toast. */
+  flex: none;
   height: 44px;
   padding: 0 14px;
   font-weight: 760;
