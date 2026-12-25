@@ -185,11 +185,12 @@ describe('uploads', () => {
     });
     const { store, kept } = memory();
     const uploads = open(fake.server, store);
-    await uploads.add([file('x'.repeat(1001), 'film.mov'), file('odd'), file('fine')]);
+    await uploads.add([file('x'.repeat(1001), 'film.mov'), file('odd'), file(''), file('fine')]);
     await done(uploads);
-    const { added, failures } = uploads.getSnapshot();
-    expect(added).toBe(1);
+    const { added, types, failures } = uploads.getSnapshot();
+    expect([added, types]).toEqual([1, ['tupa.file']]);
     expect(failures.map(({ name, reason }) => `${name} ${reason}`).sort()).toEqual([
+      '.pdf empty',
       'film.mov large',
       'odd.pdf refused',
     ]);

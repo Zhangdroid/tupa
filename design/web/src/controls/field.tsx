@@ -317,6 +317,11 @@ export const SearchField = ({
     });
     if (fade) fade.onfinish = () => setCleared(null);
   }, [cleared]);
+  const clear = () => {
+    setCleared(value);
+    setValue('');
+    input.current?.focus({ preventScroll: true });
+  };
   return (
     <div className="t-field t-search" id={id}>
       <span ref={box} className="t-field-box" data-glass="field">
@@ -332,17 +337,16 @@ export const SearchField = ({
           aria-label={label}
           value={value}
           onChange={(event) => setValue(event.target.value)}
-        />
-        <button
-          type="button"
-          className="t-field-clear"
-          aria-label={clearLabel}
-          onClick={() => {
-            setCleared(value);
-            setValue('');
-            input.current?.focus({ preventScroll: true });
+          onKeyDown={(event) => {
+            props.onKeyDown?.(event);
+            // The first press takes the words away, the next one closes the sheet around them.
+            if (event.key !== 'Escape' || !value || event.defaultPrevented) return;
+            event.preventDefault();
+            event.stopPropagation();
+            clear();
           }}
-        >
+        />
+        <button type="button" className="t-field-clear" aria-label={clearLabel} onClick={clear}>
           <Icon name="close" />
         </button>
         <span className="t-field-focus" />

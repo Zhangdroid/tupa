@@ -4,8 +4,9 @@ import TupaRecords
 
 /// Sends files a few at a time, and keeps each on this device until the server has it.
 @MainActor @Observable public final class Uploads {
-  /// `large` is more than the server takes, `unreadable` a file that is gone from the device.
-  public enum Reason: String, Sendable { case large, unreadable, refused }
+  /// `large` is more than the server takes, `unreadable` a file that is gone from the device, and
+  /// `empty` one without a single byte, such as a scan that went wrong.
+  public enum Reason: String, Sendable { case large, empty, unreadable, refused }
   public struct Failure: Hashable, Sendable, Identifiable {
     public var id: String
     public var name: String
@@ -37,6 +38,8 @@ import TupaRecords
   public private(set) var known = 0
   /// The records of the added ones, to take exactly those back.
   public private(set) var fresh: [String] = []
+  /// What kinds of records those are, to say who can open them.
+  public private(set) var types: Set<String> = []
   public private(set) var failures: [Failure] = []
   public private(set) var stopped: Stop?
   /// Counts everything that has changed on the server, for the lists beside it.
@@ -95,7 +98,7 @@ import TupaRecords
   /// Starts a new count, unless files of the last round still wait. Call it once for everything that
   /// was chosen together: the first file can be on the server before the second one is read.
   public func begin() {
-    if open.isEmpty { (added, known, fresh) = (0, 0, []) }
+    if open.isEmpty { (added, known, fresh, types) = (0, 0, [], []) }
   }
 
   /// Takes a file over. It is moved when it can be, so give a copy of what must stay.
@@ -163,7 +166,7 @@ import TupaRecords
     tries[item.id] = nil
     open.removeAll { $0.id == item.id }
   }
-  private func finish(_ item: Waiting, fresh record: String?) {
+  private func finish(_ item: Waiting, fresh record: String?, _ type: String) {
     erase(item)
     leave(item)
     guard let record else {
@@ -171,6 +174,7 @@ import TupaRecords
       return
     }
     fresh.append(record)
+    types.insert(type)
     (added, changes) = (added + 1, changes + 1)
   }
   private func fail(_ item: Waiting, _ reason: Reason) {
@@ -238,6 +242,7 @@ import TupaRecords
   private func send(_ item: Waiting) async throws {
     if limit == nil { limit = try await server.uploadLimit() }
     if item.size > limit! { return fail(item, .large) }
+    if item.size == 0 { return fail(item, .empty) }
     let place = file(item)
     let read = await Task.detached { () -> (data: Data, hash: String)? in
       guard let data = try? Data(contentsOf: place, options: .mappedIfSafe) else { return nil }
@@ -255,7 +260,7 @@ import TupaRecords
         try await server.create(
           ["op": .string(item.op), "id": .string(before.id), "deleted": false], zone: zone)
       }
-      return finish(item, fresh: before.deleted ? before.id : nil)
+      return finish(item, fresh: before.deleted ? before.id : nil, before.type)
     }
     guard !isClosed else { throw CancellationError() }
     try await server.upload(data, as: hash, zone: zone)
@@ -277,7 +282,7 @@ import TupaRecords
         "op": .string(item.op), "id": .string(item.id), "type": .string(type.rawValue),
         "source": .string(source), "patch": .object(payload),
       ], zone: zone)
-    finish(item, fresh: item.id)
+    finish(item, fresh: item.id, type.rawValue)
   }
 }
 

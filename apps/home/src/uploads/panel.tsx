@@ -1,5 +1,6 @@
 import { Button, Card, Grow, toast, Words as Emphasis } from '@tupa/controls';
 import { useEffect, useRef, useState } from 'react';
+import type { Reader } from '../data/readers';
 import type { Words } from '../data/words';
 import { useUploads } from '.';
 import { droppedFiles } from './pick';
@@ -48,7 +49,16 @@ function useDrop(onDrop: (data: DataTransfer) => void) {
 }
 
 /** How far the files are, and what became of those that did not make it. */
-export const UploadPanel = ({ words, onBin }: { words: Words; onBin?: () => void }) => {
+export const UploadPanel = ({
+  words,
+  onBin,
+  opens,
+}: {
+  words: Words;
+  onBin?: () => void;
+  /** Who else can open new things of these types. */
+  opens: (types: readonly string[]) => readonly Reader[];
+}) => {
   const { text } = words;
   const { queue, uploads } = useUploads();
   const isOver = useDrop((data) => {
@@ -56,15 +66,20 @@ export const UploadPanel = ({ words, onBin }: { words: Words; onBin?: () => void
       if (files.length) void queue?.add(files);
     });
   });
-  const { waiting, added, known, fresh, failures } = uploads;
+  const { waiting, added, known, fresh, types, failures } = uploads;
+  const others = useRef(opens);
+  others.current = opens;
   const wasBusy = useRef(false);
   useEffect(() => {
     if (wasBusy.current && !waiting && added + known) {
       const onUndo = () => void queue?.undo(fresh).catch(() => toast(text.notMoved));
-      toast(text.addedToast(added, known), fresh.length ? { onUndo } : {});
+      const names = words.readers(others.current(types));
+      const done = text.addedToast(added, known);
+      const said = names.length ? text.opensNew(done, added, words.list(names)) : done;
+      toast(said, fresh.length ? { onUndo } : {});
     }
     wasBusy.current = waiting > 0;
-  }, [added, fresh, known, queue, text, waiting]);
+  }, [added, fresh, known, queue, text, types, waiting, words]);
   return (
     <div className="thd-panel">
       <Grow>

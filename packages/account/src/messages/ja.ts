@@ -119,6 +119,8 @@ const messages: AccountMessages = {
     count === 1
       ? '旅行など1件をほかの人と共有しています。その人たちからも見えなくなります。'
       : `旅行など${count}件をほかの人と共有しています。その人たちからも見えなくなります。`,
+  removeLoses: (titles) => `${titles}はこの人のものなので、あなたも見られなくなります。`,
+  canOpen: (titles) => `${titles}を開けます`,
   removeStays: (titles) => `${titles}から抜けます。そこに追加した内容は残ります。`,
   quoted: (title) => `「${title}」`,
   yourThings: 'あなたが共有しているもの',

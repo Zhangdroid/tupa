@@ -19,6 +19,15 @@ public struct Overview: Hashable, Sendable {
     return HomeCore.readers(
       of: zone, doors: doors, record: zone.header?.id == record.id ? nil : record)
   }
+  /// Who can open new things of these types among those of the person, also the first of its kind.
+  public func readers(ofNew types: Set<String>) -> [Reader] {
+    guard var home = zones.first(where: \.personal) else { return [] }
+    return types.sorted().flatMap { type in
+      home.types = [Inventory.TypeCount(type: type, count: 1)]
+      // One picked record says nothing about new ones.
+      return HomeCore.readers(of: home, doors: doors.filter { $0.ids == nil })
+    }
+  }
 }
 
 /// Everything of one person, as the server last told it.

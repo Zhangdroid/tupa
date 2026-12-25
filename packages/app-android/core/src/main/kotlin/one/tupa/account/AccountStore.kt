@@ -81,6 +81,8 @@ data class ServerPerson(
   /** How many of their own zones other people are in. */
   val sharing: Int = 0,
   val zones: List<Zone> = emptyList(),
+  /** Zones of theirs that this person is in, and loses with them. */
+  val losing: List<Zone> = emptyList(),
   /** The zone whose invitation made the account. */
   val through: String? = null,
   /** A removal that was interrupted. */
@@ -91,6 +93,10 @@ data class ServerPerson(
   /** What the invitation was about. */
   val cameWith: String?
     get() = zones.find { it.id == through }?.title
+
+  /** What they can open, unless the invitation names the only one already. */
+  val opens: List<String>
+    get() = if (zones.size == 1 && cameWith != null) emptyList() else zones.mapNotNull { it.title }
 }
 
 /** The sign-in that every Tupa app on this device shares. */

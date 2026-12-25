@@ -115,6 +115,8 @@ const en = {
     count === 1
       ? 'They share one thing with others, such as a trip. It is gone for those people too.'
       : `They share ${count} things with others, such as trips. Those are gone for those people too.`,
+  removeLoses: (titles: string) => `You lose ${titles} too, because it belongs to them.`,
+  canOpen: (titles: string) => `Can open ${titles}`,
   removeStays: (titles: string) => `They leave ${titles}. What they added there stays.`,
   quoted: (title: string) => `“${title}”`,
   yourThings: 'what you share with them',

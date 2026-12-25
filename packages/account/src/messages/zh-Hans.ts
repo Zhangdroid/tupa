@@ -113,6 +113,8 @@ const messages: AccountMessages = {
   removeErases: (name, size) =>
     `这会删掉 ${name} 的账号，以及对方在这台服务器上所有 Tupa 应用里的全部内容${size ? `，包括 ${size} 的文件` : ''}。删掉后谁也找不回来。`,
   removeShared: (count) => `对方把 ${count} 样东西共享给了别人，比如旅程。那些人也会看不到。`,
+  removeLoses: (titles) => `${titles}是对方的，你也会一起失去。`,
+  canOpen: (titles) => `能打开${titles}`,
   removeStays: (titles) => `对方会离开${titles}。加在里面的内容会留下。`,
   quoted: (title) => `“${title}”`,
   yourThings: '你共享的内容',

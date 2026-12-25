@@ -34,7 +34,15 @@ import { Detail, endAccess, readerIcons } from './detail';
 import { fillThumbnails } from './files';
 import type { FileType } from './formats';
 import { contentsOf, describeType, keepKinds, kindsIn, thingsIn, type Kind } from './kinds';
-import { appScopes, openKinds, openThings, reachOf, readersOf, type Reader } from './readers';
+import {
+  appScopes,
+  openKinds,
+  openThings,
+  reachOf,
+  readersOf,
+  readersOfNew,
+  type Reader,
+} from './readers';
 import { useStep } from './step';
 import { Thumb } from './thumb';
 import { type List, type Overview, useList, useOverview, useSteady } from './use-data';
@@ -201,6 +209,9 @@ export const DataPage = ({
       </section>
       <UploadPanel
         words={words}
+        opens={(types) =>
+          overview ? readersOfNew(overview.inventory.zones, overview.doors, types) : []
+        }
         {...(filter.bin ? {} : { onBin: () => onFilter({ bin: true }) })}
       />
       {overview && filter.bin ? (
@@ -305,7 +316,6 @@ const Summary = ({
       {changed > 0 && gap + text.lastChange(words.ago(changed))}
       {reach.length > 0 && (
         <>
-          {gap}
           <button type="button" className="thd-all" onClick={() => setOpen(true)}>
             {text.who}
           </button>

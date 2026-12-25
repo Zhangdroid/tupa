@@ -88,6 +88,14 @@ internal fun PeopleFold() {
   }
 }
 
+/** “Kyoto” and “Lisbon”. */
+@Composable
+private fun quoted(titles: List<String>): String? {
+  if (titles.isEmpty()) return null
+  val speech = LocalSpeech.current
+  return ListFormatter.getInstance(speech.days.locale).format(titles.map { speech.account("“%@”", it) })
+}
+
 @Composable
 private fun PersonRow(person: ServerPerson, onRemove: () -> Unit) {
   val speech = LocalSpeech.current
@@ -108,7 +116,8 @@ private fun PersonRow(person: ServerPerson, onRemove: () -> Unit) {
     Column(modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(4.dp)) {
       Text(person.name, style = tupaText(17, 500))
       // A long address breaks after the @ rather than inside a word.
-      for (line in listOf(person.email.replace("@", "@\u200B"), arrival, space)) {
+      val opens = quoted(person.opens)?.let { words("Can open %@", it) }
+      for (line in listOfNotNull(person.email.replace("@", "@\u200B"), arrival, opens, space)) {
         Text(line, style = tupaText(14, color = Tupa.colors.muted))
       }
     }
@@ -190,11 +199,11 @@ private fun RemovePersonSheet(
         )
       )
     }
+    quoted(person.losing.mapNotNull { it.title })?.let {
+      ErasingText(words("You lose %@ too, because it belongs to them.", it))
+    }
     if (person.zones.isNotEmpty()) {
-      val titles = person.zones.mapNotNull { it.title }.map { words("“%@”", it) }
-      val shared =
-        if (titles.isEmpty()) words("what you share with them")
-        else ListFormatter.getInstance(speech.days.locale).format(titles)
+      val shared = quoted(person.zones.mapNotNull { it.title }) ?: words("what you share with them")
       ErasingText(words("They leave %@. What they added there stays.", shared))
     }
     ErasingText(

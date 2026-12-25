@@ -118,6 +118,8 @@ const messages: AccountMessages = {
     count === 1
       ? '對方把 1 樣東西分享給了別人，例如旅程。那些人也會看不到。'
       : `對方把 ${count} 樣東西分享給了別人，例如旅程。那些人也會看不到。`,
+  removeLoses: (titles) => `${titles}是對方的，你也會一起失去。`,
+  canOpen: (titles) => `能開啟${titles}`,
   removeStays: (titles) => `對方會離開${titles}。加在裡面的內容會留下。`,
   quoted: (title) => `「${title}」`,
   yourThings: '你分享的內容',

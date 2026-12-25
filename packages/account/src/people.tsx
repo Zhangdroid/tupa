@@ -25,6 +25,14 @@ export function fileSize(bytes: number, language: string) {
   }).format(size);
 }
 
+/** “Kyoto” and “Lisbon”. */
+function namesOf(zones: readonly { title: string | null }[], language: string) {
+  const { quoted } = accountMessages(language);
+  const titles = zones.flatMap(({ title }) => (title ? [quoted(title)] : []));
+  if (!titles.length) return undefined;
+  return new Intl.ListFormat(language, { type: 'conjunction' }).format(titles);
+}
+
 /** Who has an account here, for the one who runs the server. Part of `AccountDetails`. */
 export const PeopleSection = () => {
   const { account, state } = useAccount();
@@ -128,6 +136,8 @@ const Person = ({ person, children }: { person: ServerPerson; children: ReactNod
   ).format(then);
   const at = person.email.indexOf('@') + 1;
   const title = person.zones.find(({ id }) => id === person.through)?.title;
+  // The invitation names the only one already.
+  const open = title && person.zones.length === 1 ? undefined : namesOf(person.zones, language);
   return (
     <div className="ta-someone">
       <Face person={person} />
@@ -143,6 +153,7 @@ const Person = ({ person, children }: { person: ServerPerson; children: ReactNod
       {children}
       <div className="ta-facts">
         <small>{title ? text.joinedThrough(title, date) : text.joined(date)}</small>
+        {open && <small>{text.canOpen(open)}</small>}
         <small>
           {person.leaving
             ? text.removeHalf
@@ -231,14 +242,13 @@ const RemovePerson = ({
       else setProblem(explain(error, text));
     }
   };
-  const titles = person.zones.flatMap(({ title }) => (title ? [text.quoted(title)] : []));
-  const left = titles.length
-    ? new Intl.ListFormat(language, { type: 'conjunction' }).format(titles)
-    : text.yourThings;
+  const left = namesOf(person.zones, language) ?? text.yourThings;
+  const lost = namesOf(person.losing, language);
   return (
     <div className="ta-task">
       <p>{text.removeErases(person.name, person.bytes ? fileSize(person.bytes, region) : null)}</p>
       {person.sharing > 0 && <p>{text.removeShared(person.sharing)}</p>}
+      {lost && <p>{text.removeLoses(lost)}</p>}
       {person.zones.length > 0 && <p>{text.removeStays(left)}</p>}
       <p>{text.removeLinks}</p>
       <p>{text.removeFirst}</p>

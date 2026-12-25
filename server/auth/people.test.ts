@@ -59,11 +59,21 @@ it('lists everyone for the administrator, and says nothing about their other zon
     bytes: 14,
     sharing: 1,
     zones: [{ id: zone, title: 'Kyoto' }],
+    losing: [],
     through: zone,
     leaving: false,
   });
   expect(items.find(({ id }) => id === sam.id)).toMatchObject({ sharing: 0, bytes: 0 });
   expect(JSON.stringify(items)).not.toContain('Hidden');
+
+  // A trip of hers that the administrator is in goes with her, so it has a name.
+  const back = await lin.client.invite(own, { label: 'x', app: 'trip', recordId: header.id });
+  await owner.join(back.link.split('#')[1]!);
+  const herself = (await owner.people()).items.find(({ id }) => id === lin.id);
+  expect(herself).toMatchObject({
+    losing: [{ id: own, title: 'Hidden trip' }],
+    zones: [{ id: zone }],
+  });
 
   // Whoever left the trip still has an account.
   await sam.client.removeMember(zone, sam.id);

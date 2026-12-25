@@ -152,7 +152,14 @@
         if ending, let start, day >= start {
           (end, ending) = (day, false)
         } else {
-          (start, end, ending) = (day, day, true)
+          // Another first day keeps the length, as a calendar does with an event. A last day before
+          // the first one starts again.
+          let length =
+            if !ending, let start, let end {
+              calendar.dateComponents([.day], from: start, to: end).day ?? 0
+            } else { 0 }
+          (start, end) = (day, calendar.date(byAdding: .day, value: length, to: day)!)
+          ending = true
         }
       }
     }

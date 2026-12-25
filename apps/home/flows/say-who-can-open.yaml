@@ -1,0 +1,29 @@
+appId: one.tupa.home
+name: Hear who else can open a new photo
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa with examples
+- tapOn:
+    text: Your data.*
+    label: Open everything you keep
+- addMedia:
+    files:
+      - media/Train ticket.pdf
+    label: Have a ticket at hand
+- tapOn:
+    text: Add files
+    label: Add it
+- assertVisible:
+    text: 1 added
+    label: Nobody else can open the ticket
+- addMedia:
+    files:
+      - media/Morning walk.jpg
+    label: Have a photo at hand
+- tapOn:
+    text: Add files
+    label: Add it too
+- assertVisible:
+    text: 1 added\. Herbs can open it\.
+    label: An app that may see photos sees this one, and it says so

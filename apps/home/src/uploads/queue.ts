@@ -2,8 +2,11 @@ import type { CloudRecord, Mutation, Payload } from '@tupa/schemas';
 import { uuid7 } from '@tupa/sdk/uuid';
 import type { UploadStore, Waiting } from './store';
 
-/** `large` is more than the server takes, `unreadable` a file that is gone from the device. */
-export type Reason = 'large' | 'unreadable' | 'refused';
+/**
+ * `large` is more than the server takes, `unreadable` a file that is gone from the device, and
+ * `empty` one without a single byte, such as a scan that went wrong.
+ */
+export type Reason = 'large' | 'empty' | 'unreadable' | 'refused';
 export interface Failure {
   id: string;
   name: string;
@@ -16,6 +19,8 @@ export interface Uploads {
   known: number;
   /** The records of the added ones, to take exactly those back. */
   fresh: readonly string[];
+  /** What kinds of records those are, to say who can open them. */
+  types: readonly string[];
   waiting: number;
   bytes: number;
   failures: readonly Failure[];
@@ -32,6 +37,7 @@ export const noUploads: Uploads = {
   added: 0,
   known: 0,
   fresh: [],
+  types: [],
   waiting: 0,
   bytes: 0,
   failures: [],
@@ -109,9 +115,10 @@ export function createUploads({
     tries.delete(item.id);
     count(became());
   };
-  const added = (record: string) => () => ({
+  const added = (record: string, type: string) => () => ({
     added: state.added + 1,
     fresh: [...state.fresh, record],
+    types: [...new Set([...state.types, type])],
     changes: state.changes + 1,
   });
   const fail = async (item: Waiting, reason: Reason) => {
@@ -129,6 +136,7 @@ export function createUploads({
     const { id, op, name, file, folder } = item;
     if (limit === undefined) set({ limit: (limit = await server.limit()) });
     if (file.size > limit) return fail(item, 'large');
+    if (!file.size) return fail(item, 'empty');
     let digest: string;
     let record: { type: string; payload: Payload };
     try {
@@ -143,7 +151,10 @@ export function createUploads({
     const before = await server.find(source);
     if (before && before.id !== id) {
       if (before.deleted) await server.push({ id: before.id, op, deleted: false });
-      return leave(item, before.deleted ? added(before.id) : () => ({ known: state.known + 1 }));
+      return leave(
+        item,
+        before.deleted ? added(before.id, before.type) : () => ({ known: state.known + 1 }),
+      );
     }
     await server.send(file, digest);
     await prepare?.(file, digest, type).catch(() => {});
@@ -154,7 +165,7 @@ export function createUploads({
       source,
       patch: { ...payload, ...(folder ? { folder } : {}) },
     });
-    await leave(item, added(id));
+    await leave(item, added(id, type));
   }
 
   const wait = (stopped: 'offline' | 'full' | 'signed-out') => {
@@ -213,7 +224,7 @@ export function createUploads({
 
   /** A round that is over makes room for the count of the next one. */
   const begin = () => {
-    if (!open.size) set({ added: 0, known: 0, fresh: [] });
+    if (!open.size) set({ added: 0, known: 0, fresh: [], types: [] });
   };
   const enter = (items: readonly Waiting[]) => {
     for (const item of items) {
