@@ -430,7 +430,8 @@
     "title": "Buscar en este viaje",
     "label": "Nombre, lugar o reserva",
     "clear": "Borrar",
-    "none": "Nada en este viaje tiene estas palabras."
+    "none": "Nada en este viaje tiene estas palabras.",
+    "meant": "Nada con «{words}». Esto es «{meant}»."
   },
   "add": {
     "fromIdeas": "De tus ideas",

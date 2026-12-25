@@ -50,12 +50,29 @@ private func look(
   return (true, lines.first { has(plain($0), missing) })
 }
 
+private func split(_ text: String) -> [String] {
+  plain(text).split(whereSeparator: \.isWhitespace).map(String.init)
+}
+
 extension TripPlan {
+  /// The words that were meant, for when nothing has the typed ones: "koyto hotel" is "kyoto hotel".
+  public func meantWords(_ text: String) -> String? {
+    var texts: [String?] = []
+    for stop in days.flatMap(\.stops) {
+      let more = stop.details
+      texts += [stop.title, stop.place, more.address, more.carrier, more.provider, stop.notes]
+    }
+    for idea in ideas { texts += [idea.name, idea.notes, idea.address] }
+    texts += expenses.map(\.purchase.title)
+    texts += tasks.map(\.title)
+    return rightWords(texts.compactMap(\.self).map(plain), split(text))
+  }
+
   /// Looks through everything in a trip: plans in the order of their days, then ideas, expenses and
   /// the list. Every word must be somewhere in it, also in its notes or in its booking number. The
   /// same as `src/core/find.ts`.
   public func find(_ text: String) -> [Hit] {
-    let parts = plain(text).split(whereSeparator: \.isWhitespace).map(String.init)
+    let parts = split(text)
     guard !parts.isEmpty else { return [] }
     // 酒店 finds every place to stay, whatever its name is, and 确认号 whatever has a number.
     let said = parts.joined(separator: " ")

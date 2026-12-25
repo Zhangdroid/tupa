@@ -430,7 +430,8 @@
     "title": "Find in this trip",
     "label": "A name, a place, a booking number",
     "clear": "Clear",
-    "none": "Nothing in this trip has these words."
+    "none": "Nothing in this trip has these words.",
+    "meant": "Nothing has “{words}”. This is “{meant}”."
   },
   "add": {
     "fromIdeas": "From your ideas",

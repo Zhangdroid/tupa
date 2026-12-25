@@ -18,6 +18,16 @@ name: Find a booking without knowing its day
 - tapOn:
     text: Clear
     label: Look for something else
+- inputText: pontohco
+- assertVisible:
+    text: Nothing has “pontohco”. This is “pontocho”.
+    label: A typing error is understood
+- assertVisible:
+    text: .*Dinner in Pontocho.*
+    label: The dinner is there
+- tapOn:
+    text: Clear
+    label: Look for one more thing
 - inputText: k7qx
 - assertVisible:
     text: K7QX2M

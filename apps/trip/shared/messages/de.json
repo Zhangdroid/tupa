@@ -430,7 +430,8 @@
     "title": "In dieser Reise suchen",
     "label": "Name, Ort, Buchungsnummer",
     "clear": "Leeren",
-    "none": "Nichts in dieser Reise enthält diese Wörter."
+    "none": "Nichts in dieser Reise enthält diese Wörter.",
+    "meant": "Nichts mit „{words}“. Das hier ist „{meant}“."
   },
   "add": {
     "fromIdeas": "Aus deinen Ideen",
