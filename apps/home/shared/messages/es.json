@@ -25,6 +25,7 @@
     "retry": "Reintentar",
     "notFound": "No se encontró nada",
     "notFoundBody": "Prueba con otra palabra, o con menos.",
+    "meant": "Nada con «{words}». Esto es «{meant}».",
     "nobody": "No se comparte con nadie",
     "nobodyBody": "Cuando invites a alguien, aquí verás lo que puede abrir.",
     "noApps": "Ninguna IA ni app tiene acceso",

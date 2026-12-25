@@ -103,7 +103,9 @@ extension Question {
     let isWhole = kind == nil && inside == nil && search.isEmpty
     var query = Query(view: isWhole ? .things : .entries)
     query.types = kind?.types
-    if !search.isEmpty { (query.q, query.also) = (String(search.prefix(256)), also) }
+    if !search.isEmpty {
+      (query.q, query.also, query.similar) = (String(search.prefix(256)), also, true)
+    }
     let zones = inside.map { [$0] } ?? overview.zones
     if who == .people { query.shared = true }
     if who == .apps {
@@ -126,6 +128,8 @@ extension Question {
   public private(set) var question: Question?
   public private(set) var failed = false
   public private(set) var hasMore = false
+  /// The typed words and those that were found instead.
+  public private(set) var meant: (typed: String, found: String)?
   @ObservationIgnored private var next: Page.Cursor?
   @ObservationIgnored private var asked: Question?
   @ObservationIgnored private var isLoading = false
@@ -141,15 +145,22 @@ extension Question {
       query.after = after
       do { return try await server.records(query) } catch {
         // A server from before this looks for the words alone.
-        guard query.also != nil, !(error is CancellationError) else { throw error }
-        query.also = nil
+        guard query.also != nil || query.similar != nil, !(error is CancellationError) else { throw error }
+        (query.also, query.similar) = (nil, nil)
         return try await server.records(query)
       }
     }
   }
-  private func take(_ question: Question, _ items: [Item], _ next: Page.Cursor?) {
+  private func take(
+    _ question: Question, _ items: [Item], _ next: Page.Cursor?, _ found: String?
+  ) {
     (self.question, self.items, self.next, failed) = (question, items, next, false)
     hasMore = next != nil
+    if case .things(let query) = question, let typed = query.q, let found {
+      meant = (typed, found)
+    } else {
+      meant = nil
+    }
   }
 
   /// Asks again when the question is the same, for as much as was read before.
@@ -157,19 +168,20 @@ extension Question {
     asked = question
     let isSame = question == self.question
     if !isSame, let page = try? await Self.page(library.memory, question, nil), asked == question {
-      take(question, page.items, page.next)
+      take(question, page.items, page.next, page.meant)
     }
     do {
       var items: [Item] = []
       var next: Page.Cursor?
+      var found: String?
       let count = isSame ? self.items?.count ?? 0 : 0
       repeat {
         let page = try await Self.page(library.server, question, next)
         let known = Set(items.map(\.id))
         items += page.items.filter { !known.contains($0.id) }
-        next = page.next
+        (next, found) = (page.next, page.meant)
       } while next != nil && items.count < count
-      if asked == question, !Task.isCancelled { take(question, items, next) }
+      if asked == question, !Task.isCancelled { take(question, items, next, found) }
     } catch {
       if asked == question, !Task.isCancelled { failed = self.question != question }
     }
@@ -183,7 +195,8 @@ extension Question {
       self.question == question
     else { return }
     let known = Set((items ?? []).map(\.id))
-    take(question, (items ?? []) + page.items.filter { !known.contains($0.id) }, page.next)
+    take(
+      question, (items ?? []) + page.items.filter { !known.contains($0.id) }, page.next, page.meant)
   }
 }
 

@@ -55,9 +55,12 @@ These calls need a login session. Personal tokens, apps and guests get HTTP 403.
 | `thumbnail` | `false` for photos that still need a [small copy](thumbnails.md)                        |
 | `q`         | Words to find. Each of them must be somewhere in the record                             |
 | `also`      | What `q` may mean besides, as `types`, `during` and `q`. A match counts as found too    |
+| `similar`   | `true` looks for the word that was meant when nothing has a word of `q`. See below      |
 | `by`        | `size` lists only what has a file, the largest first. `time` is the default             |
 | `after`     | The `next` of the page before                                                           |
 | `limit`     | 1 to 100, 50 by default                                                                 |
+
+With `similar`, a query that finds nothing is asked again with its misspelled words put right: one letter too many, missing or wrong, or two that changed places. A word is put right only when no record of the query has it, and only by a word that one of them has in its first 300 characters, where names are. The answer then has `meant`, the words that were found. This leaves out words under four letters, numbers and scripts without letters, such as Chinese.
 
 `people` names each with an `id` and with `via`, which tells what ends it: `client.revoke(id, zoneId)` for a `guest`, `client.removeMember(zoneId, id)` for a `member` and `client.revokeInvite(zoneId, id)` for a `link`.
 

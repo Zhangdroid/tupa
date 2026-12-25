@@ -27,6 +27,9 @@ name: Take the rest away from an assistant that has a part
 - tapOn:
     text: Save
     label: Save it
+- assertVisible:
+    text: ChatGPT can no longer open Notes and reading
+    label: It says what is gone
 - tapOn:
     text: Tupa.*
     label: Go home

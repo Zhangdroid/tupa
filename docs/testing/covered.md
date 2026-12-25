@@ -49,6 +49,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Delete a trip, undo                                                   | delete-a-trip           |
 | Take a plan off its day, back to the ideas, undo                      | move-a-plan             |
 | Give an idea a day in its form, with all that it kept, undo           | plan-an-idea            |
+| See the time that an idea already has                                 | plan-an-idea            |
 | Put the price of a plan into the expenses only once                   | expense-once            |
 | Make a trip longer while the plans keep their days, undo              | make-a-trip-longer      |
 | Move a plan straight to another day                                   | none                    |
@@ -85,6 +86,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Look at one kind only, also from More, and at all again             | find-by-kind               |
 | Search for a kind and a month in plain words                        | search-in-plain-words      |
 | Come back from another app to the same search and thing             | search-in-plain-words      |
+| Find something in spite of a typing error                           | find-despite-a-slip        |
 | Find the largest files                                              | make-room                  |
 | Give a file another name, undo that                                 | make-room                  |
 | Find a plan inside a trip, go back with one step                    | find-inside-a-trip         |
@@ -101,6 +103,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | See what was just added first, and read the words of a text file    | see-what-came              |
 | Save what an assistant may do, and it gets nothing more             | keep-what-it-may           |
 | Take the rest away from an assistant that has only a part           | narrow-an-assistant        |
+| Read what an assistant lost or got after saving                     | narrow-an-assistant        |
 | Go from the settings to everyone who can open something, change one | from-a-name-to-what-it-may |
 | Search for a day the way the list writes it                         | search-in-plain-words      |
 | Hear who else can open a new photo                                  | say-who-can-open           |

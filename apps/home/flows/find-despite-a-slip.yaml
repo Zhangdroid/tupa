@@ -1,0 +1,25 @@
+appId: one.tupa.home
+name: Find something in spite of a typing error
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa
+- tapOn:
+    text: Your data.*
+    label: Look at everything you keep
+- tapOn:
+    text: Search
+    label: Search for the rental contract, with a typing error
+- inputText: rentla contract
+- assertVisible:
+    text: Nothing has “rentla contract”. This is “rental contract”.
+    label: It says what it looked for instead
+- assertVisible:
+    text: .*Rental contract.*
+    label: And finds it
+- tapOn:
+    text: Clear
+    label: Empty the search
+- assertNotVisible:
+    text: Nothing has.*
+    label: Everything is back

@@ -17,11 +17,20 @@ import {
 } from '@tupa/controls';
 import type { ConnectionPreview, ConnectionRequest } from '@tupa/schemas/connections';
 import { CloudError, type TupaClient } from '@tupa/sdk';
-import { type ReactNode, useEffect, useState } from 'react';
-import { AccessTable, AccessWall } from '../access';
-import { allowedBy, choiceOf, type Choice, isEmpty, nothing, readsTopics } from '../connect-topics';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { AccessTable, AccessWall, wordsOf } from '../access';
+import {
+  allowedBy,
+  changed,
+  choiceOf,
+  type Choice,
+  isEmpty,
+  nothing,
+  readsTopics,
+} from '../connect-topics';
 import { Footer } from '../frame';
 import { useMessages } from '../messages';
+import { useLanguage } from '../preferences';
 import { Picture } from '../picture';
 
 export const Route = createFileRoute('/connect')({ component: Connect });
@@ -371,7 +380,10 @@ const Change = ({
   const navigate = useNavigate();
   const [status, setStatus] = useState<'loading' | 'invalid' | 'unreachable'>('loading');
   const [known, setKnown] = useState<Known | null>(null);
+  const [said, setSaid] = useState<string[]>();
+  const [before, setBefore] = useState(nothing);
   const [choice, setChoice] = useState(nothing);
+  const list = new Intl.ListFormat(useLanguage(), { type: 'conjunction' });
   const [problem, setProblem] = useState('');
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -383,6 +395,7 @@ const Change = ({
         const [one] = connectionsOf({ apps: [{ appId, grants }] });
         if (!one) return setStatus('invalid');
         setKnown({ name: one.name });
+        setBefore(choiceOf(grants));
         setChoice(choiceOf(grants));
       },
       () => current && setStatus('unreachable'),
@@ -391,6 +404,17 @@ const Change = ({
       current = false;
     };
   }, [appId, attempt, client]);
+
+  const leave = useCallback(() => {
+    if (router.history.canGoBack()) router.history.back();
+    else void navigate({ to: '/settings', replace: true });
+  }, [navigate, router]);
+  useEffect(() => {
+    if (!said) return;
+    // Someone who has left by then must not be sent back once more.
+    const timer = setTimeout(leave, doneFor.local);
+    return () => clearTimeout(timer);
+  }, [leave, said]);
 
   if (!known)
     return (
@@ -404,10 +428,7 @@ const Change = ({
         }}
       />
     );
-  const leave = () =>
-    router.history.canGoBack()
-      ? router.history.back()
-      : void navigate({ to: '/settings', replace: true });
+  const name = known.name.replaceAll('*', '');
   const save = async () => {
     setProblem('');
     if (isEmpty(choice)) {
@@ -416,8 +437,18 @@ const Change = ({
     }
     try {
       await client.changeConnection(appId, allowedBy(choice));
-      // Let the button confirm first.
-      setTimeout(leave, 900);
+      const { given, taken, readOnly } = changed(before, choice);
+      const names = (of: typeof given) => list.format(of.map((part) => wordsOf(part, text).title));
+      const now = [
+        taken.length && text.connectTaken(name, names(taken)),
+        readOnly && text.connectReadOnly(name),
+        given.length && text.connectGiven(name, names(given)),
+      ].filter((line) => typeof line === 'string');
+      // Let the button confirm first, then say what is different now, long enough to read it.
+      setTimeout(() => {
+        if (!now.length) return leave();
+        setSaid(now);
+      }, 700);
     } catch (error) {
       setProblem(failureOf(error, text));
       throw error;
@@ -426,29 +457,41 @@ const Change = ({
   return (
     <Gate
       user={user}
-      title={text.connectChange(`*${known.name.replaceAll('*', '')}*`)}
+      title={text.connectChange(`*${name}*`)}
       choice={choice}
+      still={Boolean(said)}
       onChoice={(next) => {
         setChoice(next);
         setProblem('');
       }}
     >
-      <div className="ta-step">
-        <Access choice={choice} onChoice={setChoice} />
-        <p className="ta-problem" role="alert">
-          {problem}
-        </p>
-        <AsyncButton
-          variant="primary"
-          action={save}
-          busy={text.connectSaving}
-          done={text.connectSaved}
-        >
-          {text.connectSave}
-        </AsyncButton>
-        <Button variant="ghost" onClick={leave}>
-          {text.connectCancel}
-        </Button>
+      <div key={said ? 'saved' : 'choice'} className="ta-step">
+        {said ? (
+          <div className="th-connected" role="status">
+            <Icon name="check" className="t-draw" />
+            {said.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+        ) : (
+          <>
+            <Access choice={choice} onChoice={setChoice} />
+            <p className="ta-problem" role="alert">
+              {problem}
+            </p>
+            <AsyncButton
+              variant="primary"
+              action={save}
+              busy={text.connectSaving}
+              done={text.connectSaved}
+            >
+              {text.connectSave}
+            </AsyncButton>
+            <Button variant="ghost" onClick={leave}>
+              {text.connectCancel}
+            </Button>
+          </>
+        )}
       </div>
     </Gate>
   );

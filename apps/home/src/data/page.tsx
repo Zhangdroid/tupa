@@ -786,7 +786,7 @@ const Shelf = ({
     return {
       view,
       ...(kind ? { types: kind.types } : {}),
-      ...(q ? { q } : {}),
+      ...(q ? { q, similar: true as const } : {}),
       ...(meaning ? { also: meaning.also } : {}),
       ...(isBySize ? { by: 'size' as const } : {}),
       ...(who === 'people' ? { shared: true as const } : {}),
@@ -922,6 +922,11 @@ const Shelf = ({
       {meaning && (
         <p className="thd-meaning" role="status">
           {meaning.says.join(' · ')}
+        </p>
+      )}
+      {q && list?.meant && (
+        <p className="thd-meaning thd-arrive" role="status">
+          {text.meant((JSON.parse(list.key) as { q: string }).q, list.meant)}
         </p>
       )}
       <Grow>

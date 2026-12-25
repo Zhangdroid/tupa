@@ -66,6 +66,17 @@ export const hasSome = (choice: Choice, mode: 'read' | 'write', of: readonly Par
     mode === 'write' ? choice.modes[part] === 'write' : choice.modes[part] !== 'none',
   );
 
+/** What someone changed, to say it back. A part that it had a piece of counts as had. */
+export function changed(before: Choice, after: Choice) {
+  const is = (choice: Choice, part: Part) => choice.modes[part] !== 'none';
+  return {
+    given: parts.filter((part) => !is(before, part) && is(after, part)),
+    taken: parts.filter((part) => is(before, part) && !is(after, part)),
+    /** It may still read what it could edit. */
+    readOnly: parts.some((part) => before.modes[part] === 'write' && after.modes[part] === 'read'),
+  };
+}
+
 /** Gives or takes a mode. Whatever may edit may also read, so the two go together. */
 export function give(
   choice: Choice,

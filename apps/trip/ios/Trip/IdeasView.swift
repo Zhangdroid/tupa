@@ -147,8 +147,10 @@ private struct IdeaCard: View {
         .frame(width: 48, height: 48)
         VStack(alignment: .leading, spacing: 4) {
           Text(idea.name).font(tupaFont(18, .semibold))
-          if let notes = idea.notes {
-            Text(notes).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+          // The time was said before there was a day for it. It counts once there is one.
+          let said = [idea.planned?.time.map(formats.clock), idea.notes].compactMap(\.self)
+          if !said.isEmpty {
+            Text(said.joined(separator: " · ")).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
           }
         }
         .multilineTextAlignment(.leading)

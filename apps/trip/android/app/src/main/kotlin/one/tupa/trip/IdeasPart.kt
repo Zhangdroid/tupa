@@ -269,7 +269,9 @@ private fun IdeaCard(
       }
       Column(Modifier.weight(1f)) {
         Text(idea.name, style = tupaText(18, 600))
-        idea.notes?.let { Text(it, style = tupaText(15, color = Tupa.colors.muted)) }
+        // Said before there was a day for it. It counts once there is one.
+        val time = idea.planned?.time?.let(formats.days::clock)
+        listOfNotNull(time, idea.notes).joinToString(" · ").ifEmpty { null }?.let { Text(it, style = tupaText(15, color = Tupa.colors.muted)) }
       }
       Icon(TupaIcon.Down, Modifier.rotate(turn), size = 20.dp, color = Tupa.colors.muted)
     }

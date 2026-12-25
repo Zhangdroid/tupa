@@ -90,6 +90,16 @@ it('lists a trip as one thing, and everything inside it on request', async () =>
   expect(await ids({ q: 'x', also: { during: [january], q: 'umbrella' } })).toEqual([note.id]);
   // Words alone are no reason to find everything.
   expect(await ids({ q: 'elephant', also: {} })).toEqual([]);
+  // A word with one slip finds what was meant, once nothing has it as it is and only when asked.
+  expect(await ids({ q: 'umberlla packing' })).toEqual([]);
+  expect(await client.inventoryRecords({ q: 'umberlla packing', similar: true })).toMatchObject({
+    items: [{ record: { id: note.id } }],
+    meant: 'umbrella packing',
+  });
+  expect(await ids({ q: 'umberlla elephant', similar: true })).toEqual([]);
+  expect(await ids({ q: 'umberlla', similar: true, types: ['tupa.file'] })).toEqual([]);
+  const right = await client.inventoryRecords({ q: 'umbrella', similar: true });
+  expect(right).not.toHaveProperty('meant');
   expect(await ids({ shared: true })).toEqual([]);
   await client.share(trip.id, 'Mia');
   expect(await ids({ shared: true })).toEqual([header.id]);
@@ -113,6 +123,21 @@ it('pages through ties without losing or repeating a record', async () => {
     after = page.next;
   } while (after);
   expect(seen).toEqual(['4', '3', '2', '1', '0']);
+  // The same holds for words that were meant to be others.
+  for (let i = 0; i < 3; i++)
+    await client.create('tupa.note', { title: `Balcony ${i}`, content: '', occurredAt: at });
+  const found: string[] = [];
+  after = undefined;
+  do {
+    const page = await client.inventoryRecords({
+      ...{ limit: 2, q: 'balcnoy', similar: true },
+      ...(after ? { after } : {}),
+    });
+    expect(page.meant).toBe('balcony');
+    found.push(...page.items.map(({ record }) => record.payload.title as string));
+    after = page.next;
+  } while (after);
+  expect(found).toEqual(['Balcony 2', 'Balcony 1', 'Balcony 0']);
 });
 
 it('lists what takes the most room first, page by page', async () => {

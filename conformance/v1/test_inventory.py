@@ -64,6 +64,13 @@ class Inventory(Case):
         self.assertEqual(ids(view="things", q="tea", also={"during": [january]}),
                          [new["id"], old["id"]])
         self.assertEqual(ids(view="things", q="x", also={"during": [january], "q": "tea"}), [])
+        # A word with one slip finds what was meant, only when asked and only what is there.
+        self.assertEqual(ids(view="things", q="umberlla packing"), [])
+        self.assertEqual(ids(view="things", q="umberlla elephant", similar=True), [])
+        page = user.post(RECORDS, {"view": "things", "q": "umberlla packing", "similar": True})
+        self.assertEqual(page["meant"], "umbrella packing")
+        self.assertEqual([item["record"]["id"] for item in page["items"]], [old["id"]])
+        self.assertNotIn("meant", user.post(RECORDS, {"q": "umbrella", "similar": True}))
         # Only what has a file takes room worth a list.
         self.assertEqual(ids(view="entries", by="size"), [])
 
