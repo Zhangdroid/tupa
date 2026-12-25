@@ -7,11 +7,14 @@
     let label: String
     @Binding var text: String
     let isActive: FocusState<Bool>.Binding
-    /// A button that ends the search belongs beside it.
+    let clear: String?
+    /// A button that ends the search belongs beside it. Without one, `clear` names the button inside
+    /// that empties it.
     public init(
-      _ label: String, text: Binding<String>, isActive: FocusState<Bool>.Binding
+      _ label: String, text: Binding<String>, isActive: FocusState<Bool>.Binding,
+      clear: String? = nil
     ) {
-      (self.label, self.isActive) = (label, isActive)
+      (self.label, self.isActive, self.clear) = (label, isActive, clear)
       _text = text
     }
 
@@ -23,6 +26,18 @@
           .accessibilityLabel(label)
           .submitLabel(.search)
           .autocorrectionDisabled()
+        if let clear, !text.isEmpty {
+          Button {
+            text = ""
+            isActive.wrappedValue = true
+          } label: {
+            TupaIconView(.close).frame(width: 20, height: 20).foregroundStyle(.muted)
+              .frame(width: 44, height: 44).contentShape(.rect)
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel(clear)
+          .padding(.trailing, -12)
+        }
       }
       .padding(.horizontal, 16)
       .frame(minHeight: TupaTokens.Size.control)

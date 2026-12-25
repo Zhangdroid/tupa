@@ -75,6 +75,7 @@
   margin: 0;
   padding: 16px 18px;
   overflow: auto;
+  overscroll-behavior: none;
   border-radius: 18px;
   background: var(--t-recess);
   white-space: pre-wrap;
