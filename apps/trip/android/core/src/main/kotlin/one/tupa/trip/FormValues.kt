@@ -152,13 +152,15 @@ fun ExpenseValues.Companion.of(
   /** The plan that cost something. */
   about: Stop? = null,
   now: Instant = Instant.now(),
+  /** Money that came back and makes the expense smaller. */
+  refund: Long = 0,
 ): ExpenseValues {
   val known = expense?.purchase
   val price = about?.details?.price
   val people = plan.trip.people
   return ExpenseValues(
     price =
-      known?.let { amountText(it.totalMinor, it.currency) }
+      known?.let { amountText(it.totalMinor - refund, it.currency) }
         ?: price?.let { amountText(it.minor, it.currency) }.orEmpty(),
     currency = known?.currency ?: price?.currency ?: plan.currency(home),
     day = known?.day ?: about?.day ?: now.day(plan.trip.timeZone),

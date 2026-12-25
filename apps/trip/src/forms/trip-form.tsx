@@ -29,6 +29,7 @@ import { onceMore } from '../core/link';
 import { namesIn, type TripView } from '../core/model';
 import { amountText, parseAmount } from '../core/money';
 import { cityOf, findZones, guessPlace, isZone, placesIn } from '../core/places';
+import type { SaidTrip } from '../core/sentence';
 import { daysBetween, deviceZone, today } from '../core/time';
 import { defaultTitle } from '../core/title';
 
@@ -50,6 +51,7 @@ export function TripForm({
   onReopen,
   trip,
   like,
+  said,
 }: {
   open: boolean;
   onClose: () => void;
@@ -57,6 +59,8 @@ export function TripForm({
   trip?: TripView;
   /** The trip that a new one repeats. */
   like?: TripView;
+  /** What a sentence said about a new one. */
+  said?: SaidTrip;
 }) {
   const t = useTranslations();
   const region = useRegion();
@@ -68,13 +72,13 @@ export function TripForm({
   const again = like && nextTime(like.details, today(like.timeZone));
 
   const [places, setPlaces] = useState<TripDestination[]>(from?.destinations ?? []);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(said?.place ?? '');
   const [noPlace, setNoPlace] = useState(false);
   // Several places in one line are not the name of one.
   const found = useDestinations(placesIn(query, region).length > 1 ? '' : query);
   const [dates, setDates] = useState({
-    start: (again ?? before)?.startDay ?? '',
-    end: again?.endDay ?? before?.endDay ?? before?.startDay ?? '',
+    start: (said ?? again ?? before)?.startDay ?? '',
+    end: said?.endDay ?? again?.endDay ?? before?.endDay ?? before?.startDay ?? '',
   });
   // Text that is still in the field counts, because people expect the main button to include it.
   const typed: TripDestination[] = placesIn(query, region).map((name) => ({ name }));

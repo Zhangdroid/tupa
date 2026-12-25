@@ -1,6 +1,16 @@
 import { homeCurrency } from '@tupa/account/preferences';
 import { useUnderstanding } from '@tupa/assistant';
-import { Button, calm, Grow, Icon, IconChoice, Menu, TextArea, toast } from '@tupa/controls';
+import {
+  afterPress,
+  Button,
+  calm,
+  Grow,
+  Icon,
+  IconChoice,
+  Menu,
+  TextArea,
+  toast,
+} from '@tupa/controls';
 import { Choices, FormSheet } from '@tupa/app-web/form';
 import { useLocale, useRegion, useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
@@ -13,14 +23,29 @@ import { addTask, saveStop, type Undo } from '../core/actions';
 import { ideasFor } from '../core/pauses';
 import { type AddKind, fill } from '../core/fill';
 import { isLink } from '../core/link';
-import { type IdeaRecord, kindOf, stopKinds, type TripSummary, type TripView } from '../core/model';
-import { type Draft, firstOf, readSentence, type SentenceContext } from '../core/sentence';
+import {
+  type IdeaRecord,
+  kindOf,
+  type PurchaseRecord,
+  stopKinds,
+  type TripSummary,
+  type TripView,
+} from '../core/model';
+import {
+  type Draft,
+  firstOf,
+  isRefund,
+  readSentence,
+  readTrip,
+  type SentenceContext,
+} from '../core/sentence';
+import { refundable } from '../core/refund';
 import { localClock } from '@tupa/app-web/time';
 import { today } from '../core/time';
 import { understand } from '../core/understand';
 import { showPlan } from '../plan/day-rail';
 import { useChecked } from './checked';
-import { ExpenseFields, useExpense } from './expense-fields';
+import { AmountFields, ExpenseFields, useExpense } from './expense-fields';
 import type { FormRequest } from './sheets';
 import { StopFields, useStop } from './stop-fields';
 import { keepWords } from './kept-words';
@@ -103,7 +128,13 @@ export function AddSheet({
   const [better, setBetter] = useState<{ text: string; draft: Draft }>();
   const draft = quick && better?.text === first ? better.draft : quick;
   const read = fill(draft, known);
-  const kind = chosen ?? read.kind ?? known;
+  /** On the first screen the words can begin a trip of their own. */
+  const begins =
+    home && !chosen && words !== settled && words.length <= 300
+      ? readTrip(words, context)
+      : undefined;
+  const journey = begins?.isNamed ? begins : undefined;
+  const kind = journey ? undefined : (chosen ?? read.kind ?? known);
   const stop = useStop({
     trip,
     day,
@@ -135,6 +166,21 @@ export function AddSheet({
 
   /** Words whose meaning is in the fields go. */
   const name = !draft || (kind === 'task' && draft.form !== 'task') ? text.trim() : nameOf(draft);
+  /** Money that came back makes the expense smaller that it belongs to. */
+  const refund = kind === 'expense' && isRefund(name);
+  const lowered = refund
+    ? refundable(trip.purchases, name, expense.values.currency, expense.minor)
+    : [];
+  const lower = async (purchase: PurchaseRecord) => {
+    if (!expense.amount.check() || !expense.minor) return;
+    onClose();
+    if (expense.minor < purchase.payload.purchase.totalMinor)
+      return onOther({ kind: 'expense', trip, purchase, refund: expense.minor });
+    await store.write(trip.zoneId, [{ kind: 'remove', id: purchase.id }]);
+    toast(t('common.deleted'), {
+      onUndo: () => void store.write(trip.zoneId, [{ kind: 'restore', id: purchase.id }]),
+    });
+  };
   /** The words from which the name was made. */
   const whole = useRef({ name: '', text: '' });
   /** A name without anything to read in it. */
@@ -171,7 +217,7 @@ export function AddSheet({
   };
   const settle = () => {
     // Without a name the words stay, so that nobody wonders where they went.
-    if (!draft || kind === 'task' || !name) return;
+    if (!draft || kind === 'task' || !name || journey) return;
     consult(first);
     setKept(rest);
     stop.settle();
@@ -267,11 +313,17 @@ export function AddSheet({
 
   const what = useChecked<HTMLTextAreaElement>(name, (value) =>
     value
-      ? null
+      ? refund
+        ? t(lowered.length ? 'add.refund' : 'add.refundNone')
+        : null
       : t(text.trim() ? 'add.nameless' : kind === 'expense' ? 'error.expense' : 'add.missing'),
   );
   const save = async () => {
     hush();
+    if (journey) {
+      onOther({ kind: 'trip', said: journey });
+      return true;
+    }
     if (!what.check()) return false;
     let done: string;
     let on = day;
@@ -352,7 +404,7 @@ export function AddSheet({
       isBegun={Boolean(line && text)}
       title={home ? t('nav.addTo', { title: trip.title }) : t('add.title')}
       onSave={save}
-      saveLabel={t('common.add')}
+      saveLabel={t(journey ? 'nav.trip' : 'common.add')}
     >
       <div
         className="add-line"
@@ -365,7 +417,7 @@ export function AddSheet({
           label={t(kind === 'expense' ? 'form.expenseTitle' : 'say.label')}
           example={listening ? t('add.speak') : hint}
           rows={1}
-          maxLength={300}
+          maxLength={5000}
           lang={useLocale()}
           enterKeyHint="done"
           {...what.props}
@@ -390,7 +442,7 @@ export function AddSheet({
           onCompositionEnd={() => setComposing(undefined)}
           onBlur={() => {
             // Another window is not another field.
-            if (document.hasFocus() && !listening) settle();
+            if (document.hasFocus() && !listening) afterPress(() => latest.current.settle());
           }}
           onKeyDown={(event) => {
             // Enter also ends a word that is being composed, such as in Chinese.
@@ -430,7 +482,10 @@ export function AddSheet({
               <i />
             </span>
           )}
-          {status || (rest ? t('add.next', { line: rest }) : '\u00a0')}
+          {status ||
+            (journey &&
+              [journey.place, formats.range(journey.startDay, journey.endDay)].join('\u00a0· ')) ||
+            (rest ? t('add.next', { line: rest }) : '\u00a0')}
         </p>
         {listening && voice.missing && (
           <div className="add-online">
@@ -459,7 +514,17 @@ export function AddSheet({
           </div>
         )}
       </Grow>
-      {other && kind !== 'expense' && kind !== 'task' && (
+      {begins && !journey && (
+        <Button
+          onClick={() => {
+            onOther({ kind: 'trip', said: begins });
+            onClose();
+          }}
+        >
+          {[t('nav.trip'), begins.place].join('\u00a0· ')}
+        </Button>
+      )}
+      {other && !journey && kind !== 'expense' && kind !== 'task' && (
         <Button
           onClick={() => {
             onOther({ kind: 'add', trip: other, day: named, home, line: everything });
@@ -494,8 +559,27 @@ export function AddSheet({
           ]}
         />
       </div>
-      {shown && kind === 'expense' && <ExpenseFields form={expense} />}
-      {shown && kind !== 'expense' && kind !== 'task' && <StopFields form={stop} />}
+      {shown && kind === 'expense' && !refund && <ExpenseFields form={expense} />}
+      {shown && refund && (
+        <>
+          <AmountFields form={expense} />
+          {lowered.length > 0 ? (
+            <Choices label={t('add.refund')}>
+              {lowered.map((one) => (
+                <Button key={one.id} onClick={() => void lower(one)}>
+                  {[
+                    one.payload.purchase.title || t('nav.expense'),
+                    formats.money(one.payload.purchase.totalMinor, one.payload.purchase.currency),
+                  ].join('\u00a0· ')}
+                </Button>
+              ))}
+            </Choices>
+          ) : (
+            <p className="hint">{t('add.refundNone')}</p>
+          )}
+        </>
+      )}
+      {shown && !journey && kind !== 'expense' && kind !== 'task' && <StopFields form={stop} />}
       {home && !shown && (
         <Button variant="ghost" className="add-trip" onClick={() => onOther({ kind: 'trip' })}>
           {t('nav.trip')}

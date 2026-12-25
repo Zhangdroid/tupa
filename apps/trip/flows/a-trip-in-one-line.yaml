@@ -1,0 +1,29 @@
+appId: one.tupa.trip
+name: Start a trip with one line on the first screen
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: What would you like to add.*
+    label: Write where and when
+- inputText: Trip to Rome in 8 weeks for 5 days
+- assertVisible:
+    text: Rome.*–.*
+    label: It is a trip of its own, with a place and its days
+- tapOn:
+    text: New trip
+    label: Go on with it
+- assertVisible:
+    text: 4 nights.*
+    label: The days are in the form already
+- tapOn:
+    text: Create trip|Save
+    label: Create the trip
+- assertVisible:
+    text: Rome.*
+    label: The trip opens

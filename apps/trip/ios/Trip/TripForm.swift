@@ -85,7 +85,7 @@ struct TripForm: View {
   @State private var before: Left
   @State private var done = false
 
-  init(plan: TripPlan?, like: TripPlan? = nil, left: Left? = nil) {
+  init(plan: TripPlan?, like: TripPlan? = nil, said: SaidTrip? = nil, left: Left? = nil) {
     (self.plan, self.like) = (plan, like)
     let from = plan ?? like
     let known = from?.details
@@ -99,10 +99,10 @@ struct TripForm: View {
     }
     let again = like.flatMap { $0.details.nextTime(after: Date.now.day(in: $0.timeZone)) }
     let before = Left(
-      places: from?.destinations ?? [],
+      places: from?.destinations ?? [], query: said?.place ?? "",
       title: from.map { $0.title == automatic ? "" : $0.title } ?? "",
-      start: (again?.start ?? known?.startDay)?.date,
-      end: (again?.end ?? known?.endDay ?? known?.startDay)?.date,
+      start: (said?.startDay ?? again?.start ?? known?.startDay)?.date,
+      end: (said?.endDay ?? again?.end ?? known?.endDay ?? known?.startDay)?.date,
       names: like.map { like in like.people.filter { $0.id != like.me?.id }.map(\.name) } ?? [],
       budget: amount ?? "",
       // Nothing was chosen for a trip that only waits for its photo.

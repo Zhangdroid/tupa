@@ -28,6 +28,8 @@ private class Given(
   val people: List<String>,
   val cases: List<JsonArray>,
   val several: List<List<String>>,
+  val trips: List<JsonArray>,
+  val refunds: List<JsonArray>,
 )
 
 private fun day(text: String) = LocalDate.parse(text)
@@ -54,6 +56,21 @@ class SentenceTest {
     assertTrue(given.cases.size > 50)
     assertEquals("", wrong.joinToString("\n"))
     for ((text, first, rest) in given.several) assertEquals(first to rest, firstOf(text, context))
+    for ((text, wanted) in given.trips) {
+      val found =
+        readTrip(text.jsonPrimitive.content, context)?.let {
+          JsonObject(
+            mapOf(
+              "place" to JsonPrimitive(it.place),
+              "startDay" to JsonPrimitive(it.startDay.toString()),
+              "endDay" to JsonPrimitive(it.endDay.toString()),
+              "isNamed" to JsonPrimitive(it.isNamed),
+            )
+          )
+        } ?: JsonNull
+      assertEquals(wanted, found, text.toString())
+    }
+    for ((text, wanted) in given.refunds) assertEquals(wanted, JsonPrimitive(isRefund(text.jsonPrimitive.content)))
   }
 
   @Test
@@ -72,6 +89,8 @@ class SentenceTest {
     assertEquals(450, minor("4.50 coffee"))
     assertEquals(3200, minor("打车 32"))
     assertEquals(450, minor("coffee 4.50 yesterday"))
+    assertEquals(3200, minor("taxi 32 with Theo"))
+    assertEquals(3200, minor("taxi 32 yesterday"))
     for (text in listOf("dinner for 3", "museum 3/5")) assertNull(minor(text))
     assertNull(minor("coffee 4.50", spends = false))
   }

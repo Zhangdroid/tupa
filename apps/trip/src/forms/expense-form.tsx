@@ -13,6 +13,7 @@ export function ExpenseForm({
   trip,
   purchase: record,
   about,
+  refund,
 }: {
   open: boolean;
   onClose: () => void;
@@ -21,6 +22,8 @@ export function ExpenseForm({
   purchase?: PurchaseRecord;
   /** The plan that this money is for. */
   about?: Stop;
+  /** Money that came back and makes it smaller. */
+  refund?: number;
 }) {
   const t = useTranslations();
   const store = useRecords();
@@ -28,7 +31,7 @@ export function ExpenseForm({
     record?.payload.purchase.title ?? about?.record.payload.title ?? '',
     (value) => (value.trim() ? null : t('error.expense')),
   );
-  const form = useExpense({ trip, purchase: record, about });
+  const form = useExpense({ trip, purchase: record, about, refund });
 
   const save = async () => {
     const undo = title.check() && (await form.save(title.value));

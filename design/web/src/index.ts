@@ -1,6 +1,7 @@
 export { tokens } from '../../tokens/generated/tokens';
 export { type Accent, setAccent } from './engine/materials';
 export { calm, Spring, type SpringConfig } from './engine/motion';
+export { afterPress } from './engine/press';
 export type { Scene, SceneTarget } from './engine/glass';
 export { isDark } from './engine/materials';
 export { Strain } from './engine/strain';

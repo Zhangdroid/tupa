@@ -62,6 +62,8 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | See which nights have no place to stay                                | a-night-without-a-bed  |
 | Notice that a night already has a place to stay                       | two-beds-a-night       |
 | Write down a price in one line without its currency                   | say-a-price            |
+| Start a trip with its place and days in one line                      | a-trip-in-one-line     |
+| Write down a refund and choose the expense that it lowers             | money-that-came-back   |
 | Settle in one currency, type a rate                                   | settle-in-one-currency |
 | Open a copy that someone sent                                         | open-a-copy            |
 | Paste a link from an assistant                                        | paste-a-link           |

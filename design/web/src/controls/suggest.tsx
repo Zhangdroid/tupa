@@ -11,6 +11,7 @@ import {
   useState,
 } from 'react';
 import { calm } from '../engine/motion';
+import { afterPress } from '../engine/press';
 import { wake } from '../engine/stage';
 import { useBrowserLayoutEffect, useGlass, useLatest } from '../hooks';
 import { Icon, type IconName } from '../icon';
@@ -338,7 +339,7 @@ export const SuggestListField = ({
     const button = focus === undefined ? null : tokens()[focus]?.querySelector('button');
     (button ?? input.current)?.focus({ preventScroll: true });
   };
-  const latest = useLatest({ values, move });
+  const latest = useLatest({ values, move, addText });
   /**
    * Follows the pointer on the window. React puts a moved token back into the page, which would end
    * a pointer capture.
@@ -467,7 +468,7 @@ export const SuggestListField = ({
             onBlur={() => {
               suggest.setWanted(false);
               setWaiting(false);
-              addText();
+              afterPress(() => latest.current.addText());
             }}
             onKeyDown={(event) => {
               if (stale && event.key === 'Enter' && !event.nativeEvent.isComposing) {

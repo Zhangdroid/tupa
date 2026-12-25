@@ -404,3 +404,22 @@ it('erases a live empty app record and its older versions with its zone', async 
     1,
   );
 });
+
+it('puts an expense on its own day', async () => {
+  const { client } = await fixture();
+  const lin = await client.create('tupa.participant', { name: 'Lin' });
+  const spent = await client.create('tupa.purchase', {
+    purchase: {
+      day: '2026-03-02',
+      title: 'Coffee',
+      currency: 'EUR',
+      totalMinor: 450,
+      payer: lin.id,
+      shares: [{ participant: lin.id, minor: 450 }],
+    },
+  });
+  const { items } = await client.inventoryRecords({ view: 'entries' });
+  expect(items.find(({ record }) => record.id === spent.id)?.occurred).toBe(
+    '2026-03-02T00:00:00.000Z',
+  );
+});

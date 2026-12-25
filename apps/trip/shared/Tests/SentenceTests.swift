@@ -10,6 +10,7 @@ private struct Given: Decodable {
   let people: [String]
   let cases: [[JSON]]
   let several: [[String]]
+  let trips, refunds: [[JSON]]
   static let all: Given = {
     let file = URL(filePath: #filePath).deletingLastPathComponent().appending(
       path: "sentences.json")
@@ -37,6 +38,23 @@ struct SentenceTests {
     #expect([first, rest] == [item[1], item[2]])
   }
 
+  @Test(arguments: Given.all.trips) func tellsATrip(_ item: [JSON]) throws {
+    let given = Given.all
+    let context = SentenceContext(
+      today: given.today, startDay: given.startDay, endDay: given.endDay, currency: given.currency,
+      people: [], monthFirst: true)
+    let found = readTrip(try #require(item[0].string), context).map {
+      JSON.object([
+        "place": .string($0.place), "startDay": .string($0.startDay), "endDay": .string($0.endDay),
+        "isNamed": .bool($0.isNamed),
+      ])
+    }
+    #expect(found ?? .null == item[1])
+  }
+  @Test(arguments: Given.all.refunds) func tellsARefund(_ item: [JSON]) throws {
+    #expect(JSON.bool(isRefund(try #require(item[0].string))) == item[1])
+  }
+
   @Test func needsNoCurrencyOnceThisIsAnExpense() {
     func minor(_ text: String, spends: Bool = true) -> Int? {
       let context = SentenceContext(
@@ -51,6 +69,8 @@ struct SentenceTests {
     #expect(minor("4.50 coffee") == 450)
     #expect(minor("打车 32") == 3200)
     #expect(minor("coffee 4.50 yesterday") == 450)
+    #expect(minor("taxi 32 with Theo") == 3200)
+    #expect(minor("taxi 32 yesterday") == 3200)
     #expect(minor("dinner for 3") == nil)
     #expect(minor("museum 3/5") == nil)
     #expect(minor("coffee 4.50", spends: false) == nil)

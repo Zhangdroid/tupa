@@ -17,6 +17,7 @@ import {
   type StopRecord,
   type TripView,
 } from '../core/model';
+import type { SaidTrip } from '../core/sentence';
 import { SettleSheet } from '../money/settle-sheet';
 import { AddSheet } from './add-sheet';
 import { ExpenseForm } from './expense-form';
@@ -33,7 +34,7 @@ import { WhoSheet } from './who-sheet';
 
 export type FormRequest =
   | { kind: 'settings' }
-  | { kind: 'trip'; trip?: TripView; like?: TripView }
+  | { kind: 'trip'; trip?: TripView; like?: TripView; said?: SaidTrip }
   | {
       kind: 'add';
       trip: TripView;
@@ -61,6 +62,8 @@ export type FormRequest =
       trip: TripView;
       purchase?: PurchaseRecord;
       about?: Stop;
+      /** Money that came back and makes it smaller. */
+      refund?: number;
     };
 
 const Context = createContext<(request: FormRequest) => void>(() => {});

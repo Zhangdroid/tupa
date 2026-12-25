@@ -616,7 +616,7 @@ function readPrice(reader: Reader, context: SentenceContext, paid: boolean): Pri
     (context.spends
       ? reader.take(
           new RegExp(
-            `(?<![\\d:/.,千仟万萬百-])(?:(\\d+[.,]\\d{2})(?![\\d:/.,-])|(?<!(?:for|für|pour|para) )${amount}\\s*$)`,
+            `(?<![\\d:/.,千仟万萬百-])(?:(\\d+[.,]\\d{2})(?![\\d:/.,-])|(?<!(?:for|für|pour|para) )${amount}\\s*(?=$|${anyOf([...words.with, ...words.today, ...words.yesterday])}))`,
           ),
           ([, exact, number, scale]) => read(exact ?? number!, scale, context.currency),
         )
@@ -910,6 +910,48 @@ function goal(rest: string) {
   );
 }
 
+/** Money that came back. It is no expense, it makes the one it belongs to smaller. */
+export const isRefund = (line: string) => find(words.refund).test(line);
+
+export interface SaidTrip {
+  place: string;
+  startDay: string;
+  endDay: string;
+  /** The line calls it a trip. Without that it only may be one. */
+  isNamed: boolean;
+}
+/**
+ * "Trip to Rome Jan 11 to Feb 4" is a trip of its own, when its days are not those of the trip that
+ * is open.
+ */
+export function readTrip(
+  text: string,
+  { startDay, endDay = startDay, ...context }: SentenceContext,
+): SaidTrip | undefined {
+  const line = writeDates(rewrite(text.normalize('NFC').replace(/\s+/g, ' ').trim()));
+  if (readKind(line)) return undefined;
+  const reader = new Reader(line);
+  const journey = `(?:${anyOf(words.journeyOf)}\\s+)*${anyOf(words.journey)}`;
+  const isNamed = reader.take(new RegExp(journey), () => true) ?? false;
+  const first = readDay(reader, context);
+  if (!first) return undefined;
+  const many = `(${anyOf(Object.keys(words.numbers))}|[${han}\\d]{1,3})\\s*`;
+  const nights =
+    readNights(reader, context, first) ??
+    reader.take(new RegExp(`${many}(?:个|個)?${anyOf(words.nights)}(?!上)`), ([, n]) =>
+      count(n!),
+    ) ??
+    reader.take(new RegExp(`${many}${anyOf(words.days)}`), ([, n]) => (count(n!) ?? 0) - 1);
+  if (!nights || nights < 1 || nights > 365) return undefined;
+  const last = addDays(first, nights);
+  if (startDay && endDay && first <= endDay && last >= startDay) return undefined;
+  const place = clean(reader.rest);
+  return place ? { place, startDay: first, endDay: last, isNamed } : undefined;
+}
+
+/** What one form takes. A longer text goes on in the next one, so that nothing is cut off. */
+const longest = 300;
+
 /**
  * A pasted plan for a day holds several things: 早9点西湖，下午3点灵隐寺. The first one comes back by
  * itself, and the rest waits for its own form. Words that only add to what stands before them stay.
@@ -934,10 +976,15 @@ export function firstOf(text: string, context: SentenceContext): { first: string
   for (const { index, 0: gap } of said.matchAll(
     /(?<!\d)[,，、]\s*|[,，、](?!\d)\s*|[;；。\n]\s*/gu,
   )) {
+    if (index > longest) break;
     const [first, rest] = [said.slice(0, index).trim(), said.slice(index + gap.length).trim()];
     const next = rest.split(/(?<!\d)[,，、]|[,，、](?!\d)|[;；。\n]/u)[0]!.trim();
     const isLine = /[;；\n]/.test(gap);
     if (stands(next, isLine) && stands(first, isLine)) return { first, rest };
   }
-  return { first: said, rest: '' };
+  if (said.length <= longest) return { first: said, rest: '' };
+  const start = said.slice(0, longest);
+  const end = /^.*(?:[;；。\n]|[.!?！？]\s)|^.*[,，、]|^.*\s/su.exec(start)?.[0].length ?? longest;
+  const first = start.slice(0, end).replace(/[\s,，、;；]+$/u, '');
+  return { first, rest: said.slice(end).trim() };
 }

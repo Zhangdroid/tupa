@@ -98,6 +98,8 @@ function indexedValues(data: unknown): string[] {
 export function normalize(value: string) {
   return value.normalize('NFKC').toLowerCase();
 }
+/** An expense and a payment name their day inside. */
+const inside = ['purchase', 'repayment', 'reversal'];
 function occurred(r: CloudRecord, start?: string) {
   for (const field of [
     ...(start ? [start] : []),
@@ -107,8 +109,10 @@ function occurred(r: CloudRecord, start?: string) {
     'due',
     'sentAt',
     'date',
+    ...(isFinancial(r.type) ? inside : []),
   ]) {
-    const value = r.payload[field];
+    const found = r.payload[field];
+    const value = inside.includes(field) ? (found as { day?: unknown } | undefined)?.day : found;
     if (
       typeof value === 'string' &&
       /^\d{4}-\d\d-\d\d(?:T|$)/.test(value) &&
