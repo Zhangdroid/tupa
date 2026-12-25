@@ -168,33 +168,36 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
           )}
         </section>
       </main>
-      <section className="th-tools" aria-label={text.tools} data-page>
-        <Tool
-          title={phone}
-          hint={text.phoneHint}
-          action={text.showCode}
-          onOpen={() => setSheet('phone')}
-        />
-        {/* Whoever has one connected comes here for it, not to connect it again. */}
-        {assistants && letIn.length > 0 && (
+      {/* They stand below the apps, so they wait for them and are not pushed down. */}
+      {apps && (
+        <section className="th-tools" aria-label={text.tools} data-page>
           <Tool
-            title={text.assistants}
-            hint={letIn.join(', ')}
-            action={text.changeAssistants}
-            onOpen={() => void navigate({ to: '/settings', hash: 'connections' })}
+            title={phone}
+            hint={text.phoneHint}
+            action={text.showCode}
+            onOpen={() => setSheet('phone')}
           />
-        )}
-        {assistants && !letIn.length && (
-          <Tool
-            title={text.assistant}
-            hint={text.assistantHint}
-            action={text.showAddress}
-            onOpen={() => setSheet('assistant')}
-          />
-        )}
-        {isAdmin && <ServerLine status={status} problems={problems} />}
-      </section>
-      <Footer />
+          {/* Whoever has one connected comes here for it, not to connect it again. */}
+          {assistants && letIn.length > 0 && (
+            <Tool
+              title={text.assistants}
+              hint={letIn.join(', ')}
+              action={text.changeAssistants}
+              onOpen={() => void navigate({ to: '/settings', hash: 'connections' })}
+            />
+          )}
+          {assistants && !letIn.length && (
+            <Tool
+              title={text.assistant}
+              hint={text.assistantHint}
+              action={text.showAddress}
+              onOpen={() => setSheet('assistant')}
+            />
+          )}
+          {isAdmin && <ServerLine status={status} problems={problems} />}
+        </section>
+      )}
+      {apps && <Footer />}
       <DeviceSheet
         open={sheet === 'phone'}
         onOpenChange={(open) => setSheet(open ? 'phone' : null)}
