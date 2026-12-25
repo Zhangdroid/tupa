@@ -109,6 +109,7 @@ import one.tupa.trip.TripPlan
 import one.tupa.trip.addPeople
 import one.tupa.trip.createTrip
 import one.tupa.trip.destination
+import one.tupa.trip.onceMore
 import one.tupa.trip.removeTrip
 import one.tupa.trip.updateTrip
 import one.tupa.world.Cities
@@ -128,6 +129,8 @@ fun TripForm(
   onClosed: (left: TripDraft?) -> Unit,
   /** What was in it when it was closed by mistake. */
   left: TripDraft? = null,
+  /** The trip that a new one repeats. */
+  like: TripPlan? = null,
   /** A new trip opens once it is there. */
   onMade: (String) -> Unit = {},
   onRemoved: () -> Unit = {},
@@ -138,7 +141,13 @@ fun TripForm(
   val world = LocalOpen.current.world
   val scope = rememberCoroutineScope()
   val home = homeCurrency()
-  val start = remember { if (plan == null) TripDraft(home = home) else TripDraft.of(plan, home) }
+  val start = remember {
+    when {
+      like != null -> TripDraft.like(like, home, LocalDate.now(like.trip.timeZone))
+      plan != null -> TripDraft.of(plan, home)
+      else -> TripDraft(home = home)
+    }
+  }
   var draft by remember { mutableStateOf(left ?: start) }
   var done by remember { mutableStateOf(false) }
   var undo: (() -> Unit)? = null
@@ -170,7 +179,10 @@ fun TripForm(
             scope.launch { world.use(it) }
           }
           if (plan == null) {
-            onMade(store.createTrip(checked.input, listOf(t("form.me")) + draft.people).id)
+            val made = store.createTrip(checked.input, listOf(t("form.me")) + draft.people)
+            val copies = like?.onceMore(checked.input.details).orEmpty()
+            if (copies.isNotEmpty()) store.write(made.zoneId, copies)
+            onMade(made.id)
           } else {
             store.updateTrip(plan, checked.input)?.let {
               notices.show(t("form.newDates"), t("common.undo"), it)
@@ -188,6 +200,10 @@ fun TripForm(
     Looks(draft) { draft = it }
     Destinations(draft) { draft = it }
     Dates(draft) { draft = it }
+    if (like != null) {
+      val quiet = tupaText(14, color = Tupa.colors.muted)
+      Text(t("form.onceMore"), Modifier.padding(horizontal = 20.dp), style = quiet)
+    }
     Companions(draft) { draft = it }
     Details(draft) { draft = it }
     if (plan != null) {

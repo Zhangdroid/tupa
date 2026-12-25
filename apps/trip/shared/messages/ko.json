@@ -123,6 +123,7 @@
     "stayingOn": "숙소: {title}",
     "usual": "예년",
     "usualNote": "2주 이후의 날은 지난 5년 같은 시기의 날씨이며 예보가 아닙니다.",
+    "onceMore": "이 여행처럼 다시 계획하기",
     "toCalendar": "캘린더에 추가",
     "calendarFile": "저장했습니다. 파일을 열면 일정이 추가됩니다"
   },
@@ -148,6 +149,7 @@
     "edit": "‘{title}’ 편집"
   },
   "money": {
+    "aDay": "하루 약 {amount}",
     "perDay": "{count}일 동안 하루 {amount}씩",
     "spent": "총지출",
     "budget": "예산 {amount}",
@@ -231,6 +233,7 @@
     "moved": "출발일이 바뀌면 일정도 함께 옮겨져요",
     "stayed": "일정은 원래 날짜에 그대로 있어요",
     "rebook": "예약은 이전 날짜 그대로예요. 예약도 변경하세요: {titles}",
+    "onceMore": "계획, 아이디어, 목록을 가져와요. 예약 번호, 비용, 티켓은 가져오지 않아요.",
     "leftOut": "여행 기간에서 벗어나요: {titles}",
     "newDates": "날짜를 바꿨어요",
     "remove": "{name} 빼기",

@@ -1,5 +1,6 @@
 package one.tupa.trip
 
+import java.time.LocalDate
 import java.util.Base64
 import java.util.zip.Deflater
 import java.util.zip.Inflater
@@ -102,6 +103,29 @@ class LinkTest {
     val flight = copy.stops.first { it.title == "UA 837" }.details
     assertEquals("UA 837", flight.number)
     assertContentEquals(listOf(null, null, null), listOf(flight.confirmation, flight.price, flight.seat))
+  }
+
+  @Test
+  fun plansATripOnceMore() {
+    val plan = store.bring(link(KYOTO))
+    val _ = store.addTask(plan.trip, "Buy a rail pass")
+    val old = store.plan(plan.trip.id, store.content.value)!!
+    // 2027-04-02 to 04-05, seen in 2028.
+    val draft = TripDraft.like(old, "USD", LocalDate.parse("2028-05-01"))
+    assertEquals(LocalDate.parse("2029-03-30") to LocalDate.parse("2029-04-02"), draft.start to draft.end)
+    assertEquals(old.trip.people.size - 1, draft.names.size)
+    val made = store.createTrip((draft.input() as Checked.Ready).input, listOf("Me") + draft.people)
+    store.write(made.zoneId, old.onceMore(TripDetails(startDay = draft.start, endDay = draft.end!!.minusDays(1))))
+    val new = store.plan(made.id, store.content.value)!!
+    val stops = new.stops.associateBy { it.title }
+    // It still leaves the evening before, without its number and its code.
+    assertEquals("2029-03-29", stops.getValue("UA 837").day.toString())
+    assertEquals(listOf(null, null), stops.getValue("UA 837").details.let { listOf(it.number, it.confirmation) })
+    // One day less, and nobody stays longer than the trip.
+    assertEquals("2029-04-01T02:00:00.000Z", stops["Ryokan"]?.end?.written)
+    assertEquals(listOf("Buy a rail pass"), new.tasks.map { it.title })
+    assertTrue("Zoo" in new.ideas.map { it.name })
+    assertEquals(0, new.expenses.size)
   }
 
   @Test

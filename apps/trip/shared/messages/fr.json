@@ -123,6 +123,7 @@
     "stayingOn": "Hébergement : {title}",
     "usual": "En général",
     "usualNote": "Au-delà de deux semaines, les jours montrent la météo des cinq dernières années, pas une prévision.",
+    "onceMore": "Refaire un voyage comme celui-ci",
     "toCalendar": "Ajouter à votre calendrier",
     "calendarFile": "Enregistré. Ouvrez le fichier pour ajouter vos plans"
   },
@@ -148,6 +149,7 @@
     "edit": "Modifier « {title} »"
   },
   "money": {
+    "aDay": "Environ {amount} par jour",
     "perDay": "{amount} par jour pendant {count} jours",
     "spent": "Total dépensé",
     "budget": "Budget {amount}",
@@ -231,6 +233,7 @@
     "moved": "Le programme suit la date de départ",
     "stayed": "Le programme garde ses dates",
     "rebook": "Réservé pour les anciens jours, pensez à modifier aussi : {titles}",
+    "onceMore": "Les activités, les idées et la liste suivent. Pas les réservations, les frais ni les billets.",
     "leftOut": "Sera hors du voyage : {titles}",
     "newDates": "Dates modifiées",
     "remove": "Retirer {name}",

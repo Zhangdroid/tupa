@@ -1,7 +1,7 @@
 import type { TripDestination } from '@tupa/schemas/trip';
 import type { WeatherCondition, WorldWeather } from '@tupa/schemas/world';
 import { kindOf, type Stop, type TripView } from './model';
-import { localClock, today } from './time';
+import { daysBetween, localClock, today } from './time';
 
 /** One sentence. `text` is a message under `brief`, with what fills it. */
 export interface BriefLine {
@@ -80,8 +80,10 @@ export function brief(
   if (phase.kind === 'past') {
     const { startDay, endDay } = trip.details;
     const days = trip.days.filter(({ day }) => day >= startDay! && day <= (endDay ?? startDay!));
+    // Weeks later nobody is just coming back.
+    const isBack = !stops.length || daysBetween(endDay ?? startDay!, today(timeZone, now)) <= 14;
     return [
-      { text: 'after', values: { place } },
+      ...(isBack ? [{ text: 'after', values: { place } }] : []),
       ...(stops.length
         ? [{ text: 'afterCount', values: { days: days.length, plans: stops.length } }]
         : []),

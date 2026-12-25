@@ -24,11 +24,12 @@ import { useMemo, useState } from 'react';
 import { useCurrencies } from '../app/currencies';
 import { useFormats } from '../app/format';
 import { useTripPhoto } from '../app/photo';
-import { createTrip, datesNote, removeTrip, updateTrip } from '../core/actions';
+import { createTrip, datesNote, nextTime, removeTrip, updateTrip } from '../core/actions';
+import { onceMore } from '../core/link';
 import { namesIn, type TripView } from '../core/model';
 import { amountText, parseAmount } from '../core/money';
 import { guessPlace, isZone, zones } from '../core/places';
-import { daysBetween, deviceZone } from '../core/time';
+import { daysBetween, deviceZone, today } from '../core/time';
 import { defaultTitle } from '../core/title';
 
 const idOf = ({ name, detail }: Pick<Place, 'name' | 'detail'>) => `${name}/${detail ?? ''}`;
@@ -48,31 +49,36 @@ export function TripForm({
   onClose,
   onReopen,
   trip,
+  like,
 }: {
   open: boolean;
   onClose: () => void;
   onReopen?: (() => void) | undefined;
   trip?: TripView;
+  /** The trip that a new one repeats. */
+  like?: TripView;
 }) {
   const t = useTranslations();
   const region = useRegion();
   const formats = useFormats();
   const store = useRecords();
   const navigate = useNavigate();
-  const before = trip?.details;
+  const from = trip ?? like;
+  const before = from?.details;
+  const again = like && nextTime(like.details, today(like.timeZone));
 
-  const [places, setPlaces] = useState<TripDestination[]>(trip?.destinations ?? []);
+  const [places, setPlaces] = useState<TripDestination[]>(from?.destinations ?? []);
   const [query, setQuery] = useState('');
   const [noPlace, setNoPlace] = useState(false);
   const found = useDestinations(query);
   const [dates, setDates] = useState({
-    start: before?.startDay ?? '',
-    end: before?.endDay ?? before?.startDay ?? '',
+    start: (again ?? before)?.startDay ?? '',
+    end: again?.endDay ?? before?.endDay ?? before?.startDay ?? '',
   });
   // Text that is still in the field counts, because people expect the main button to include it.
   const all = query.trim() ? [...places, { name: query.trim() }] : places;
   const first = all[0];
-  const sameFirst = trip && first && first.name === trip.destinations[0]?.name;
+  const sameFirst = from && first && first.name === from.destinations[0]?.name;
 
   const [zone, setZone] = useState<string>();
   const [money, setMoney] = useState<string>();
@@ -94,23 +100,25 @@ export function TripForm({
     home;
 
   // A name that nobody typed keeps following the places and the dates.
-  const automatic = trip && defaultTitle(trip.destinations, before?.startDay, trip.timeZone);
-  const [title, setTitle] = useState(!trip || trip.title === automatic ? '' : trip.title);
+  const automatic = from && defaultTitle(from.destinations, before?.startDay, from.timeZone);
+  const [title, setTitle] = useState(!from || from.title === automatic ? '' : from.title);
   const suggested = defaultTitle(all, dates.start || undefined, timeZone);
 
-  const [people, setPeople] = useState<string[]>([]);
+  const [people, setPeople] = useState<string[]>(
+    like?.people.filter(({ id }) => id !== like.me?.id).map(({ payload }) => payload.name) ?? [],
+  );
   const [person, setPerson] = useState('');
   const [more, setMore] = useState(false);
 
   // Undefined follows the first place.
   const kept = useTripPhoto(trip?.record);
-  const [picked, setPhoto] = useState<AnyPhoto | null>();
+  const [picked, setPhoto] = useState<AnyPhoto | null | undefined>(like?.record.payload.photo);
   const chosenPhoto =
     picked !== undefined ? picked : (kept ?? (trip?.record.payload.drawn ? null : undefined));
   /** Pictures of the person's own that were chosen here. */
   const [mine, setMine] = useState<{ photo: AnyPhoto; file: Blob; cover: Cover }[]>([]);
   const [chosenScene, setScene] = useState<SceneName | undefined>(
-    trip && sceneOf(trip.record.payload.scene),
+    from && sceneOf(from.record.payload.scene),
   );
   const offered = usePhotos(places[0]);
   const photo = chosenPhoto === undefined ? (widest(offered.items) ?? null) : chosenPhoto;
@@ -182,7 +190,9 @@ export function TripForm({
         );
       return true;
     }
-    const { id } = await createTrip(store, { ...input, people: [t('form.me'), ...names] });
+    const { id, zoneId } = await createTrip(store, { ...input, people: [t('form.me'), ...names] });
+    const copies = like && onceMore(like, input.details);
+    if (copies?.length) await store.write(zoneId, copies);
     void navigate({ to: '/$tripId', params: { tripId: id }, search: { view: 'plan' } });
     return true;
   };
@@ -276,6 +286,7 @@ export function TripForm({
           {note.leftOut && <p>{t('form.leftOut', { titles: note.leftOut })}</p>}
         </div>
       )}
+      {like && <p className="hint">{t('form.onceMore')}</p>}
       <PhotoChoice
         label={t('form.photo')}
         photos={photos}

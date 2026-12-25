@@ -13,6 +13,14 @@ How a reason is written: [Say why before you build](../../docs/build/reasons.md)
 - **Bookings:** a ticket does not move with the page. So the form names what is booked for the old days, and what would lie outside a shorter trip. It could forbid the change or remove the mark “booked”, but only the person knows whether they called the hotel already.
 - **Ten times more:** a trip with a hundred plans works the same. One Undo brings all of them back.
 
+### Plan a trip like one that is over
+
+- **Someone wants to** go back to a place, or take other people where they have been. Everything is written down already, on the wrong days.
+- **Ways:** (A) Send a copy to oneself and move its dates. Works, but nobody finds it. (B) A list of templates to look after. One more thing to keep. (C) One button on a trip that is over. It opens the form of a new trip with everything filled in.
+- **Chosen:** C. The dates are the next time in the same season on the same days of the week, and another first day keeps the length. Plans, ideas and the list come along, the list with nothing ticked. Codes, seats, flight numbers, costs and tickets belong to the first time and stay there, and the form says so.
+- **A shorter trip:** what no longer fits waits among the ideas. Nothing is lost.
+- **Two weeks later** the trip no longer says "Welcome back", only what it was.
+
 ### Take the day from a plan
 
 - **Someone wants to** decide later when to go to a restaurant that is already booked.

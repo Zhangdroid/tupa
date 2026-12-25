@@ -5,7 +5,7 @@ import TupaTokens
 import TupaUI
 
 /// The one thing that is still open: days without a plan before the trip, nothing ahead while it
-/// lasts, and who owes what once it is over.
+/// lasts, and who owes what once it is over. Then the next one can begin with this one.
 struct NextCard: View {
   let plan: TripPlan
   @Environment(Router.self) private var router
@@ -17,7 +17,16 @@ struct NextCard: View {
     case .upcoming: if !open.isEmpty { card { before } }
     // The greeting names what comes next, and it stands out among the days themselves.
     case .now: if plan.next == nil { card { during } }
-    case .past: if plan.people.count > 1, !plan.expenses.isEmpty { card { after } }
+    case .past:
+      if plan.people.count > 1, !plan.expenses.isEmpty { card { after } }
+      Button { router.form = .trip(nil, like: plan) } label: {
+        HStack(spacing: 10) {
+          TupaIconView(.plus).frame(width: 22, height: 22)
+          Text(t("trip.onceMore")).font(tupaFont(16, .semibold, relativeTo: .callout))
+        }
+        .padding(.horizontal, 20).frame(minHeight: 48).contentShape(.capsule)
+      }
+      .buttonStyle(.plain).frame(maxWidth: .infinity)
     }
   }
 

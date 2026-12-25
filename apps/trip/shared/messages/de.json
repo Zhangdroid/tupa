@@ -123,6 +123,7 @@
     "stayingOn": "Unterkunft: {title}",
     "usual": "Üblich",
     "usualNote": "Tage, die mehr als zwei Wochen entfernt sind, zeigen das Wetter der letzten fünf Jahre, keine Vorhersage.",
+    "onceMore": "So eine Reise noch einmal planen",
     "toCalendar": "In den Kalender übernehmen",
     "calendarFile": "Gespeichert. Öffne die Datei, um die Pläne zu übernehmen"
   },
@@ -148,6 +149,7 @@
     "edit": "„{title}“ bearbeiten"
   },
   "money": {
+    "aDay": "Etwa {amount} am Tag",
     "perDay": "{amount} am Tag für {count} Tage",
     "spent": "Insgesamt ausgegeben",
     "budget": "Budget {amount}",
@@ -231,6 +233,7 @@
     "moved": "Dein Plan wandert mit dem Starttag mit",
     "stayed": "Dein Plan bleibt an seinen Tagen",
     "rebook": "Noch für die alten Tage gebucht, also auch umbuchen: {titles}",
+    "onceMore": "Pläne, Ideen und Liste kommen mit. Buchungen, Kosten und Tickets nicht.",
     "leftOut": "Liegt dann außerhalb der Reise: {titles}",
     "newDates": "Reisedaten geändert",
     "remove": "{name} entfernen",

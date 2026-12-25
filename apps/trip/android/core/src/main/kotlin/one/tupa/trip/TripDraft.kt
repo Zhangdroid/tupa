@@ -18,6 +18,8 @@ val City.destination
  */
 data class TripDraft(
   val plan: TripPlan? = null,
+  /** The trip that a new one repeats. */
+  val like: TripPlan? = null,
   /** The currency of a place that nobody knows. */
   val home: String,
   val here: ZoneId = ZoneId.systemDefault(),
@@ -74,7 +76,10 @@ data class TripDraft(
 
   /** Another first place brings its own time and money. */
   private val kept
-    get() = plan?.trip?.details?.takeIf { first?.name == plan.trip.destinations.firstOrNull()?.name }
+    get() = from?.details?.takeIf { first?.name == from?.destinations?.firstOrNull()?.name }
+
+  private val from
+    get() = (plan ?: like)?.trip
 
   val scene
     get() = chosenScene ?: guess?.scene ?: SceneChoice.Arch
@@ -85,7 +90,7 @@ data class TripDraft(
         ?: kept?.timeZone
         ?: first?.timeZone
         ?: guess?.timeZone
-        ?: plan?.trip?.details?.timeZone
+        ?: from?.details?.timeZone
         ?: here.id
 
   val currency: String
@@ -94,7 +99,7 @@ data class TripDraft(
         ?: kept?.currency
         ?: first?.currency
         ?: guess?.currency
-        ?: plan?.trip?.details?.currency
+        ?: from?.details?.currency
         ?: home
 
   val photo: WorldPhoto?
@@ -107,7 +112,7 @@ data class TripDraft(
 
   /** The photo of the trip and the chosen one stay, whatever a later search finds. */
   val photos: List<WorldPhoto>
-    get() = (listOfNotNull(plan?.trip?.photo, photo) + offered).distinctBy { it.id }
+    get() = (listOfNotNull(from?.photo, photo) + offered).distinctBy { it.id }
 
   /** What the trip is called while nobody named it. */
   val suggested
@@ -188,6 +193,23 @@ data class TripDraft(
     get() = names + namesIn(name)
 
   companion object {
+    /** The same trip again, the next time its days of the week come around in the same season. */
+    fun like(plan: TripPlan, home: String, today: LocalDate): TripDraft {
+      val again = of(plan, home)
+      val start = again.start
+      val weeks = start?.let { 364L * maxOf(1, (it.daysUntil(today) + 363) / 364) } ?: 0
+      return again.copy(
+        plan = null,
+        like = plan,
+        start = start?.plusDays(weeks),
+        end = again.end?.plusDays(weeks),
+        names = plan.trip.people.filter { it.id != plan.trip.me?.id }.map { it.name },
+        // The picture belongs to the trip where it was taken.
+        look = if (again.look == Look.OwnPicture) Look.Open else again.look,
+        own = null,
+      )
+    }
+
     fun of(plan: TripPlan, home: String): TripDraft {
       val trip = plan.trip
       val known = trip.details
@@ -195,7 +217,7 @@ data class TripDraft(
       val automatic = defaultTitle(trip.destinations, known.startDay, trip.timeZone)
       return TripDraft(
         plan,
-        home,
+        home = home,
         places = trip.destinations,
         title = trip.title.takeIf { it != automatic }.orEmpty(),
         start = known.startDay,

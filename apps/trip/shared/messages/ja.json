@@ -123,6 +123,7 @@
     "stayingOn": "{title}に宿泊",
     "usual": "例年",
     "usualNote": "2週間より先の日は、過去5年の同じ時期の天気です。予報ではありません。",
+    "onceMore": "この旅をもとに計画する",
     "toCalendar": "カレンダーに追加",
     "calendarFile": "保存しました。ファイルを開くと予定が追加されます"
   },
@@ -148,6 +149,7 @@
     "edit": "「{title}」を編集"
   },
   "money": {
+    "aDay": "1日あたり約{amount}",
     "perDay": "あと{count}日、1日{amount}まで",
     "spent": "支出の合計",
     "budget": "予算 {amount}",
@@ -231,6 +233,7 @@
     "moved": "出発日に合わせて予定も動きます",
     "stayed": "予定はそのままの日に残ります",
     "rebook": "予約は元の日付のままです。予約の変更もお忘れなく：{titles}",
+    "onceMore": "予定、アイデア、リストを引き継ぎます。予約番号、費用、チケットは引き継ぎません。",
     "leftOut": "旅行の期間から外れます：{titles}",
     "newDates": "日程を変更しました",
     "remove": "{name}さんを外す",

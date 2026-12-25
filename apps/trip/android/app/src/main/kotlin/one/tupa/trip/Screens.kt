@@ -213,7 +213,7 @@ fun TripScreens(
                   }
                 // Someone may delete it on another device.
                 if (plan == null) MissingTrip { open = null }
-                else TripPage(plan, store, content.sync, now, { open = null }, { part = it }) { map = true }
+                else TripPage(plan, store, content.sync, now, { open = null }, { part = it }, { open = it }) { map = true }
               }
               entry<MapKey> { (id) ->
                 val plan =

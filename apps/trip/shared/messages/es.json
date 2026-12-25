@@ -123,6 +123,7 @@
     "stayingOn": "Alojamiento: {title}",
     "usual": "Lo habitual",
     "usualNote": "A más de dos semanas, los días muestran el tiempo de los últimos cinco años, no una previsión.",
+    "onceMore": "Planear un viaje como este",
     "toCalendar": "Añadir a tu calendario",
     "calendarFile": "Guardado. Abre el archivo para añadir tus planes"
   },
@@ -148,6 +149,7 @@
     "edit": "Editar “{title}”"
   },
   "money": {
+    "aDay": "Unos {amount} al día",
     "perDay": "{amount} al día durante {count} días",
     "spent": "Total gastado",
     "budget": "Presupuesto {amount}",
@@ -231,6 +233,7 @@
     "moved": "Tus planes se mueven con la fecha de salida",
     "stayed": "Tus planes se quedan en sus días",
     "rebook": "Reservado para los días anteriores, cambia también estas reservas: {titles}",
+    "onceMore": "Los planes, las ideas y la lista vienen también. Las reservas, los gastos y las entradas no.",
     "leftOut": "Quedará fuera del viaje: {titles}",
     "newDates": "Fechas cambiadas",
     "remove": "Quitar a {name}",

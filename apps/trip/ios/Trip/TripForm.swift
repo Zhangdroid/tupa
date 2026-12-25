@@ -15,6 +15,8 @@ import TupaWorld
 /// photo. The top of the sheet already looks like the trip, and its name is typed right there.
 struct TripForm: View {
   let plan: TripPlan?
+  /// The trip that a new one repeats.
+  let like: TripPlan?
   @Environment(RecordStore.self) private var store
   @Environment(Session.self) private var session
   @Environment(Router.self) private var router
@@ -83,25 +85,29 @@ struct TripForm: View {
   @State private var before: Left
   @State private var done = false
 
-  init(plan: TripPlan?, left: Left? = nil) {
-    self.plan = plan
-    let known = plan?.details
+  init(plan: TripPlan?, like: TripPlan? = nil, left: Left? = nil) {
+    (self.plan, self.like) = (plan, like)
+    let from = plan ?? like
+    let known = from?.details
     // A name that nobody typed keeps following the places and the dates.
-    let automatic = plan.map {
+    let automatic = from.map {
       defaultTitle($0.destinations, startDay: $0.details.startDay, in: $0.timeZone)
     }
     let own = plan?.assetId == nil ? nil : plan?.trip.backdrop
     let amount = known?.budgetMinor.flatMap { minor in
       known?.currency.map { amountText(minor, $0) }
     }
+    let again = like.flatMap { $0.details.nextTime(after: Date.now.day(in: $0.timeZone)) }
     let before = Left(
-      places: plan?.destinations ?? [],
-      title: plan.map { $0.title == automatic ? "" : $0.title } ?? "",
-      start: known?.startDay?.date, end: (known?.endDay ?? known?.startDay)?.date,
+      places: from?.destinations ?? [],
+      title: from.map { $0.title == automatic ? "" : $0.title } ?? "",
+      start: (again?.start ?? known?.startDay)?.date,
+      end: (again?.end ?? known?.endDay ?? known?.startDay)?.date,
+      names: like.map { like in like.people.filter { $0.id != like.me?.id }.map(\.name) } ?? [],
       budget: amount ?? "",
       // Nothing was chosen for a trip that only waits for its photo.
-      photo: plan.flatMap { $0.photo == nil && !$0.drawn ? nil : .some($0.photo) },
-      scene: plan?.scene, own: own, usesOwn: own != nil)
+      photo: from.flatMap { $0.photo == nil && !$0.drawn ? nil : .some($0.photo) },
+      scene: from?.scene, own: own, usesOwn: own != nil)
     _before = State(initialValue: before)
     let now = left ?? before
     _places = State(initialValue: now.places)
@@ -135,23 +141,24 @@ struct TripForm: View {
   private var first: TripDestination? { all.first }
   private var guess: PlaceGuess? { first.flatMap { PlaceGuess($0.name) } }
   private var scene: SceneChoice { chosenScene ?? guess?.scene ?? .arch }
+  private var from: TripPlan? { plan ?? like }
   /// Another first place brings its own time and money.
   private var kept: TripDetails? {
-    first?.name == plan?.destinations.first?.name ? plan?.details : nil
+    first?.name == from?.destinations.first?.name ? from?.details : nil
   }
   private var zone: String {
-    chosenZone ?? kept?.timeZone ?? first?.timeZone ?? guess?.timeZone ?? plan?.details.timeZone
+    chosenZone ?? kept?.timeZone ?? first?.timeZone ?? guess?.timeZone ?? from?.details.timeZone
       ?? TimeZone.current.identifier
   }
   private var currency: String {
     chosenCurrency ?? kept?.currency ?? first?.currency ?? guess?.currency
-      ?? plan?.details.currency ?? preferences.homeCurrency
+      ?? from?.details.currency ?? preferences.homeCurrency
   }
   private var photo: WorldPhoto? { usesOwn ? nil : chosenPhoto ?? offered.widest }
   private var backdrop: Backdrop? { usesOwn ? own : photo.map(Backdrop.photo) }
   private var photos: [WorldPhoto] {
     // The own photo and the chosen one stay, whatever a later search finds.
-    let kept = [plan?.photo, photo].compactMap(\.self).filter { one in
+    let kept = [from?.photo, photo].compactMap(\.self).filter { one in
       !offered.contains { $0.id == one.id }
     }
     return (kept.first?.id == kept.last?.id ? Array(kept.prefix(1)) : kept) + offered
@@ -173,6 +180,10 @@ struct TripForm: View {
             backgrounds
             destinations
             dates
+            if like != nil {
+              Text(t("form.onceMore")).font(tupaFont(14, relativeTo: .footnote))
+                .foregroundStyle(.muted)
+            }
             people
             details
             if let plan {
@@ -848,6 +859,7 @@ struct TripForm: View {
       try store.addPeople(people, to: plan.trip)
     } else {
       let trip = try store.createTrip(input, people: [t("form.me")] + people)
+      if let like { try store.fill(trip.zoneId, from: like, on: details) }
       router.enter(trip.id)
     }
     return nil

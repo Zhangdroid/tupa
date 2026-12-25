@@ -140,6 +140,14 @@ public struct OwnLook: Sendable {
 }
 
 extension TripDetails {
+  /// The same days of the week and of the season, the next time they come.
+  public func nextTime(after today: Day) -> (start: Day, end: Day)? {
+    guard let start = startDay else { return nil }
+    // 52 weeks, so that a trip from Friday to Monday stays one.
+    let by = 364 * max(1, (start.days(until: today) + 363) / 364)
+    return (start.adding(by), (endDay ?? start).adding(by))
+  }
+
   /// By how many days new dates move the plans. A trip moves when both ends go the same way. When only
   /// one does, it gets longer or shorter, and a booking keeps its day.
   public func daysMoved(to next: TripDetails) -> Int {

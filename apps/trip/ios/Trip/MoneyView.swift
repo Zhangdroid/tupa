@@ -144,6 +144,13 @@ struct MoneyView: View {
           .font(tupaFont(15, .semibold, relativeTo: .subheadline)).padding(.top, 4)
         }
       }
+      if case .past = plan.phase, let start = plan.details.startDay {
+        let length = start.days(until: plan.details.endDay ?? start) + 1
+        if length > 1 {
+          Text(t("money.aDay", ["amount": formats.money(main.spent / length, main.currency)]))
+            .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+        }
+      }
       if converted {
         Text(t("money.converted")).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(
           .muted)

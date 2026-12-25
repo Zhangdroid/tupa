@@ -46,6 +46,7 @@ import one.tupa.design.arrives
 import one.tupa.design.pressable
 import one.tupa.design.tupaText
 import one.tupa.records.RecordStore
+import one.tupa.time.daysUntil
 import one.tupa.time.day
 import one.tupa.trip.Expense
 import one.tupa.trip.Formats
@@ -167,6 +168,10 @@ private fun Total(plan: TripPlan, settled: Settlement, found: Rates, now: Instan
           style = tupaText(15, 600, digits = true),
         )
       }
+    }
+    val length = trip.details.startDay?.let { it.daysUntil(trip.details.endDay ?: it) + 1 } ?: 0
+    if (trip.phase == Phase.Past && length > 1) {
+      Text(t("money.aDay", "amount" to formats.money(minor / length, currency)), style = muted)
     }
     if (settled.converted) Text(t("money.converted"), style = muted)
     val others = settled.spent.drop(1)

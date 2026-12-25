@@ -9,11 +9,18 @@
 import { equalShares, weightedShares } from '@tupa/schemas/finance';
 import type { TripDestination } from '@tupa/schemas/trip';
 import type { RecordStore, Write } from '@tupa/app-web/records';
-import { createTrip, newPurchase, newStop, type StopDetails, type StopInput } from './actions';
+import {
+  createTrip,
+  newPurchase,
+  newStop,
+  type Dates,
+  type StopDetails,
+  type StopInput,
+} from './actions';
 import { kindOf as kindFrom, type Stop, type StopKind, type TripView } from './model';
 import { fractionDigits } from './money';
 import { guessPlace, isCurrency, isZone } from './places';
-import { deviceZone, localClock, today, toInstant } from './time';
+import { addDays, daysBetween, deviceZone, localClock, today, toInstant } from './time';
 
 const VERSION = 3;
 const MAX_LENGTH = 200_000;
@@ -316,13 +323,10 @@ function copyStop({ record: { payload }, day }: Stop) {
   };
 }
 
-/**
- * A link that gives someone else their own copy of a trip: its plans, ideas and notes. Costs, the
- * people, seats and booking codes stay out. The whole copy stands in the link.
- */
-export async function copyLink(trip: TripView): Promise<string> {
+/** The plans, ideas and notes of a trip. Costs, the people, seats and booking codes stay out. */
+function copyOf(trip: TripView) {
   const { startDay, endDay, currency, destination } = trip.details;
-  const content = {
+  return {
     type: 'trip',
     trip: {
       title: cut(trip.title, 200) ?? 'Trip',
@@ -342,7 +346,11 @@ export async function copyLink(trip: TripView): Promise<string> {
       })),
     },
   };
-  const stream = new Blob([JSON.stringify(content)])
+}
+
+/** A link that gives someone else their own copy of a trip. The whole copy stands in the link. */
+export async function copyLink(trip: TripView): Promise<string> {
+  const stream = new Blob([JSON.stringify(copyOf(trip))])
     .stream()
     .pipeThrough(new CompressionStream('deflate-raw'));
   const packed = new Uint8Array(await new Response(stream).arrayBuffer());
@@ -437,6 +445,42 @@ export async function bringTrip(
   const writes = link.stops.map((one) => write(one, link.timeZone));
   if (writes.length) await store.write(made.zoneId, writes);
   return made;
+}
+
+/**
+ * What another trip like this one begins with: its plans on the same days of the new trip, its ideas
+ * and its list. Without dates, or after the last day, a plan waits as an idea.
+ */
+export function onceMore(trip: TripView, { startDay, endDay = startDay }: Dates): Write[] {
+  const copy = readContent(JSON.parse(JSON.stringify(copyOf(trip))));
+  const { startDay: before, endDay: last = before } = trip.details;
+  if (copy.type !== 'trip') return [];
+  const later = (day: string | undefined) => {
+    if (!day || !startDay || !before) return undefined;
+    return addDays(startDay, daysBetween(before, day));
+  };
+  return [
+    ...copy.stops.map(({ details, ...stop }) => {
+      const day = later(stop.day);
+      const wasIn = !!stop.day && stop.day <= last!;
+      const leaves = later(stop.endDay);
+      const dates =
+        day && !(wasIn && day > endDay!)
+          ? // Nobody stays longer than the trip.
+            { day, endDay: wasIn && leaves && leaves > endDay! ? endDay : leaves }
+          : { day: undefined, endDay: undefined };
+      // The next flight has a number of its own.
+      return write(
+        { ...stop, ...dates, details: { ...details, number: undefined } },
+        trip.timeZone,
+      );
+    }),
+    ...trip.tasks.map(({ payload: { title } }): Write => ({
+      kind: 'create',
+      type: 'tupa.task',
+      payload: { title },
+    })),
+  ];
 }
 
 function write(input: StopInput, timeZone: string): Write {

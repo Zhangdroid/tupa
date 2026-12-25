@@ -1,0 +1,37 @@
+appId: one.tupa.trip
+name: Plan a trip like one that is over
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- scrollUntilVisible:
+    element: Places you’ve been.*
+    label: Look for the finished trips
+# Only its upper edge may show yet, where Android takes a tap for itself.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scroll
+- tapOn:
+    text: Places you’ve been.*
+    label: Unfold them
+- tapOn:
+    text: .*Around Iceland by van.*
+    label: Open the trip from last season
+- tapOn:
+    text: Plan a trip like this
+    label: Do it again
+- assertVisible:
+    text: The plans, ideas and list come along.*
+    label: It says what comes along. The dates are the next time in the same season
+- tapOn:
+    text: Create trip|Save
+    label: Make the trip
+- assertVisible:
+    text: .*days away.*
+    label: It lies ahead
+- scrollUntilVisible:
+    element: .*Reynisfjara.*
+    label: The plans are there, on their new days
