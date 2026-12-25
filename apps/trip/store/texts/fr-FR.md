@@ -14,11 +14,12 @@ itinéraire,voyage,vol,hôtel,dépenses,partage,carte,vacances,groupe,planning,s
 
 ## What's new
 
-• Nouveau : Demander à Tupa. Posez une question sur vos voyages ou faites préparer un programme. Vous l’activez dans les réglages avec votre propre service d’IA, et rien n’est enregistré sans votre accord.
-• Quand le voyage devient plus long ou plus court, vos activités restent à leur date
-• Une activité remise dans les idées garde sa réservation et son prix
-• Les pages tiennent dans l’écran, même avec un grand texte
-• Sur iPad, les boutons de la fenêtre ne cachent plus Retour et Fermer
+• Déplacez et agrandissez vous-même la photo d’une personne du voyage
+• Écrivez plusieurs activités ou lieux sur une ligne, Trip les ajoute l’un après l’autre
+• Voyez vos idées sur la carte et l’heure de partir vers la prochaine activité
+• Trip signale les nuits sans hébergement et les activités qui se chevauchent
+• Retrouvez tout dans un voyage, même avec une faute de frappe
+• Partagez une dépense en montants différents, gardez un billet avec son activité et ajoutez tout à votre calendrier
 
 ## Description
 

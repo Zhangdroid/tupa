@@ -14,11 +14,12 @@ Reiseplan,Urlaub,Flug,Hotel,Ausgaben,teilen,Karte,Gruppe,Planer,Reisekosten,Stä
 
 ## What's new
 
-• Neu: Tupa fragen. Stell Fragen zu deinen Reisen oder lass dir einen Plan vorbereiten. Du richtest es in den Einstellungen mit deinem eigenen KI-Anbieter ein, und nichts wird gespeichert, bevor du zustimmst.
-• Wird die Reise länger oder kürzer, bleiben deine Pläne an ihrem Tag
-• Ein Plan, der zurück zu den Ideen geht, behält Buchung und Preis
-• Die Seiten passen auch mit großer Schrift auf den Bildschirm
-• Auf dem iPad verdecken die Fensterknöpfe „Zurück“ und „Schließen“ nicht mehr
+• Verschieb und vergrößere ein Foto selbst, wenn du jemandem in der Reise ein Gesicht gibst
+• Schreib mehrere Pläne oder Orte in eine Zeile, und Trip fügt sie nacheinander hinzu
+• Sieh deine Ideen auf der Karte und wann du zum nächsten Plan losgehen solltest
+• Trip sagt, für welche Nächte die Unterkunft fehlt und welche Pläne sich überschneiden
+• Finde alles in einer Reise, auch mit einem Tippfehler
+• Teile Ausgaben in verschiedene Beträge, bewahre Tickets beim Plan auf und übernimm alle Pläne in deinen Kalender
 
 ## Description
 
