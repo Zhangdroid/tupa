@@ -601,6 +601,12 @@
 .th-access td {
   color: var(--t-muted);
 }
+/* The words get what the boxes can spare. */
+@media (max-width: 379px) {
+  .th-access :is(td, th[scope='col']:not(:first-child)) {
+    width: 46px;
+  }
+}
 .th-access thead th {
   padding-bottom: 6px;
   vertical-align: bottom;

@@ -823,7 +823,8 @@ details[open] > :nth-child(n + 2) {
 /* What else is in the trip */
 .tiles {
   display: grid;
-  grid-template-columns: 1.3fr 1fr 1fr;
+  /* The whole sum counts more than room beside a small number. */
+  grid-template-columns: minmax(max-content, 1.3fr) 1fr 1fr;
   gap: 8px;
 }
 .tile.t-card {
@@ -1519,7 +1520,7 @@ summary.day-head::-webkit-details-marker {
 }
 .journey-way {
   display: grid;
-  grid-template-columns: 1fr 96px 1fr;
+  grid-template-columns: 1fr minmax(96px, auto) 1fr;
   align-items: center;
   gap: 10px;
   padding: 18px;
@@ -1540,6 +1541,9 @@ summary.day-head::-webkit-details-marker {
 .journey-way time {
   white-space: nowrap;
   font-weight: 600;
+}
+.journey-way sup {
+  margin-left: 3px;
 }
 .journey > .focus-now {
   margin: 0;
@@ -1568,7 +1572,7 @@ summary.day-head::-webkit-details-marker {
 }
 .journey-arc > .t-icon {
   position: absolute;
-  left: 0;
+  left: calc(50% - 48px);
   top: 0;
   width: 26px;
   height: 26px;
@@ -1584,7 +1588,7 @@ summary.day-head::-webkit-details-marker {
 /* A smaller path leaves room for the names of both places. */
 @media (max-width: 480px) {
   .journey-way {
-    grid-template-columns: 1fr 60px 1fr;
+    grid-template-columns: 1fr minmax(60px, auto) 1fr;
     gap: 8px;
   }
   .journey-way b {
@@ -1594,6 +1598,7 @@ summary.day-head::-webkit-details-marker {
     width: 60px;
   }
   .journey-arc > .t-icon {
+    left: calc(50% - 30px);
     width: 22px;
     height: 22px;
     offset-path: path('M2 19Q30-8 58 19');

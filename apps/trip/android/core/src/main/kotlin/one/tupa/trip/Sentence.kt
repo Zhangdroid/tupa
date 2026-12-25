@@ -246,6 +246,10 @@ internal class Words(
   val ordinals: Map<String, Int>,
   val spoken: Map<String, Int>,
   val holidays: Map<String, List<String>>,
+  val refund: List<String>,
+  val journey: List<String>,
+  val journeyOf: List<String>,
+  val days: List<String>,
   val task: List<String>,
   val errand: List<String>,
   val treat: List<String>,
@@ -843,7 +847,7 @@ private fun readPrice(reader: Reader, context: SentenceContext, paid: Boolean): 
     // 4.50 coffee, taxi 32. "Dinner for 3" and "3/5" are something else.
     ?: if (context.spends) {
       reader.take(
-        "(?<![\\d:/.,千仟万萬百-])(?:(\\d+[.,]\\d{2})(?![\\d:/.,-])|(?<!(?:for|für|pour|para) )$amount\\s*$)"
+        "(?<![\\d:/.,千仟万萬百-])(?:(\\d+[.,]\\d{2})(?![\\d:/.,-])|(?<!(?:for|für|pour|para) )$amount\\s*(?=$|${anyOf(words.with + words.today + words.yesterday)}))"
       ) {
         read(it[1] ?: it[2]!!, it[3], context.currency)
       }
@@ -976,12 +980,56 @@ fun firstOf(text: String, context: SentenceContext): Pair<String, String> {
   // "Tickets are booked:" only leads to the lines below it.
   val said = text.replace(leader, "")
   for (gap in between.findAll(said)) {
+    if (gap.range.first > LONGEST) break
     val first = said.substring(0, gap.range.first).trim()
     val rest = said.substring(gap.range.last + 1).trim()
     val isLine = gap.value.any { it in ";；\n" }
     if (stands(rest.split(between, 2).first().trim(), isLine) && stands(first, isLine)) return first to rest
   }
-  return said to ""
+  if (said.length <= LONGEST) return said to ""
+  val end = lastGap.find(said.take(LONGEST))?.value?.length ?: LONGEST
+  return said.take(end).trimEnd { it.isWhitespace() || it in ",，、;；" } to said.drop(end).trim()
+}
+
+/** What one form takes. A longer text goes on in the next one, so that nothing is cut off. */
+private const val LONGEST = 300
+private val lastGap =
+  Regex("^[\\s\\S]*(?:[;；。\n]|[.!?！？]\\s)|^[\\s\\S]*[,，、]|^[\\s\\S]*\\s")
+
+/** Money that came back. It is no expense, it makes the one it belongs to smaller. */
+fun isRefund(line: String) = pattern(anyOf(words.refund)).containsMatchIn(line)
+
+/** A sentence that begins a trip of its own. */
+data class SaidTrip(
+  val place: String,
+  val startDay: LocalDate,
+  val endDay: LocalDate,
+  /** The line calls it a trip. Without that it only may be one. */
+  val isNamed: Boolean,
+)
+
+/**
+ * "Trip to Rome Jan 11 to Feb 4" is a trip of its own, when its days are not those of the trip that
+ * is open.
+ */
+fun readTrip(text: String, context: SentenceContext): SaidTrip? {
+  val line = writeDates(rewrite(Normalizer.normalize(text, Normalizer.Form.NFC).spaced()))
+  if (readKind(line) != null) return null
+  val open = context.copy(startDay = null, endDay = null)
+  val reader = Reader(line)
+  val isNamed = reader.drop("(?:${anyOf(words.journeyOf)}\\s+)*${anyOf(words.journey)}")
+  val first = readDay(reader, open) ?: return null
+  val many = "(${anyOf(words.numbers.keys)}|[$HAN\\d]{1,3})\\s*"
+  val nights =
+    readNights(reader, open, first)
+      ?: reader.take("$many(?:个|個)?${anyOf(words.nights)}(?!上)") { count(it[1]!!) }
+      ?: reader.take("$many${anyOf(words.days)}") { count(it[1]!!)?.minus(1) }
+  if (nights == null || nights !in 1..365) return null
+  val last = first.plusDays(nights.toLong())
+  val (from, to) = context.startDay to context.endDay
+  if (from != null && to != null && first <= to && last >= from) return null
+  val place = clean(reader.rest)
+  return if (place.isEmpty()) null else SaidTrip(place, first, last, isNamed)
 }
 
 private val leader = Regex("^(?:[^\\d,，;；\n]*[:：!！]\\s*[;；\n]\\s*)+(?=\\S)")

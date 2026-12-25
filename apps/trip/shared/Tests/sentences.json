@@ -6,6 +6,43 @@
   "people": ["Lin", "Mia", "小米"],
   "cases": [
     [
+      "Taxi 3000 split with Mia",
+      {
+        "form": "expense",
+        "title": "Taxi",
+        "price": { "minor": 3000, "currency": "JPY" },
+        "sharedBy": ["Lin", "Mia"]
+      }
+    ],
+    [
+      "Taxi 45 EUR shared with Mia",
+      {
+        "form": "expense",
+        "title": "Taxi",
+        "price": { "minor": 4500, "currency": "EUR" },
+        "sharedBy": ["Lin", "Mia"]
+      }
+    ],
+    [
+      "Taxi ¥3000 split between me and Mia",
+      {
+        "form": "expense",
+        "title": "Taxi",
+        "price": { "minor": 3000, "currency": "JPY" },
+        "sharedBy": ["Lin", "Mia"]
+      }
+    ],
+    [
+      "8pm Split with Mia",
+      {
+        "form": "stop",
+        "title": "Split",
+        "kind": "activity",
+        "time": "20:00",
+        "people": ["Lin", "Mia"]
+      }
+    ],
+    [
       "Dinner with Mia at 7",
       {
         "form": "stop",
@@ -2118,7 +2155,52 @@
       }
     ]
   ],
+  "trips": [
+    [
+      "Trip to Rome May 11 to Jun 4",
+      { "place": "Rome", "startDay": "2027-05-11", "endDay": "2027-06-04", "isNamed": true }
+    ],
+    [
+      "去罗马旅行 5月11日到6月4日",
+      { "place": "罗马", "startDay": "2027-05-11", "endDay": "2027-06-04", "isNamed": true }
+    ],
+    [
+      "ローマ旅行 5月11日から6月4日",
+      { "place": "ローマ", "startDay": "2027-05-11", "endDay": "2027-06-04", "isNamed": true }
+    ],
+    [
+      "Family trip to Rome and Florence, May 3-12",
+      {
+        "place": "Rome and Florence",
+        "startDay": "2027-05-03",
+        "endDay": "2027-05-12",
+        "isNamed": true
+      }
+    ],
+    [
+      "罗马旅行 5月1日 7天",
+      { "place": "罗马", "startDay": "2027-05-01", "endDay": "2027-05-07", "isNamed": true }
+    ],
+    [
+      "Rome May 11 to May 20",
+      { "place": "Rome", "startDay": "2027-05-11", "endDay": "2027-05-20", "isNamed": false }
+    ],
+    ["Trip to Nara Apr 7 to Apr 8", null],
+    ["Trip to Nara", null],
+    ["Dinner May 11 to May 14", null],
+    ["Hotel Granvia May 11 to May 14", null]
+  ],
+  "refunds": [
+    ["Refund ¥2000 from hotel", true],
+    ["酒店退款 2000 日元", true],
+    ["Hotel 2000 yen", false]
+  ],
   "several": [
+    [
+      "We walk along the river and look at the old houses. We walk along the river and look at the old houses. We walk along the river and look at the old houses. We walk along the river and look at the old houses. We walk along the river and look at the old houses. We walk along the river and look at the old houses. We walk along the river and look at the old houses. We walk along the river and look at the old houses. ",
+      "We walk along the river and look at the old houses. We walk along the river and look at the old houses. We walk along the river and look at the old houses. We walk along the river and look at the old houses. We walk along the river and look at the old houses.",
+      "We walk along the river and look at the old houses. We walk along the river and look at the old houses. We walk along the river and look at the old houses."
+    ],
     [
       "周五见！机票订好了：; 去程 MU 523 4月15日 09:10 上海浦东T1 - 13:05 东京成田T2 确认号 K8J2LM; 酒店：新宿格拉斯丽酒店 4/15入住 4/18退房; 20号回东京住浅草，还没订",
       "去程 MU 523 4月15日 09:10 上海浦东T1 - 13:05 东京成田T2 确认号 K8J2LM",

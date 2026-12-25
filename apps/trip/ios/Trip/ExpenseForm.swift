@@ -21,12 +21,12 @@ struct ExpenseForm: View {
     let form: Layers<ExpenseValues>
   }
 
-  init(plan: TripPlan, expense: Expense?, about: Stop?, left: Left? = nil) {
+  init(plan: TripPlan, expense: Expense?, about: Stop?, refund: Int = 0, left: Left? = nil) {
     (self.plan, self.expense) = (plan, expense)
     name = expense?.purchase.title ?? about?.title ?? ""
     _title = State(initialValue: left?.title ?? name)
     _form = State(
-      initialValue: left?.form ?? Layers(ExpenseValues(plan, expense: expense, about: about)))
+      initialValue: left?.form ?? Layers(ExpenseValues(plan, expense: expense, about: about, refund: refund)))
   }
 
   var body: some View {
@@ -77,13 +77,16 @@ struct ExpenseFields: View {
   let title: Binding<String>?
   /// The amount takes the keyboard at once.
   let asks: Bool
+  /// Money that came back has nothing else to say.
+  let amountOnly: Bool
   @FocusState private var typing: Bool
 
   init(
     plan: TripPlan, form: Binding<Layers<ExpenseValues>>, title: Binding<String>? = nil,
-    asks: Bool = false
+    asks: Bool = false, amountOnly: Bool = false
   ) {
     (self.plan, _form, self.title, self.asks) = (plan, form, title, asks)
+    self.amountOnly = amountOnly
   }
 
   /// What each of them pays, or what is wrong with it.
@@ -117,15 +120,17 @@ struct ExpenseFields: View {
             .accessibilityLabel(t("form.expenseTitle"))
             .submitLabel(.done)
         }
-        DatePicker(
-          t("form.when"),
-          selection: Binding(get: { form[\.day].date }, set: { form[\.day] = Day(utc: $0) }),
-          displayedComponents: .date
-        )
-        .environment(\.timeZone, .gmt)
-        .modifier(Took(on: form.isRead(\.day)))
+        if !amountOnly {
+          DatePicker(
+            t("form.when"),
+            selection: Binding(get: { form[\.day].date }, set: { form[\.day] = Day(utc: $0) }),
+            displayedComponents: .date
+          )
+          .environment(\.timeZone, .gmt)
+          .modifier(Took(on: form.isRead(\.day)))
+        }
       }
-      if plan.people.count > 1 {
+      if plan.people.count > 1, !amountOnly {
         Section {
           ScrollView(.horizontal) {
             HStack(spacing: 8) {
@@ -231,11 +236,13 @@ struct ExpenseFields: View {
 }
 
 extension ExpenseValues {
-  @MainActor init(_ plan: TripPlan, expense: Expense? = nil, about: Stop? = nil) {
+  @MainActor init(
+    _ plan: TripPlan, expense: Expense? = nil, about: Stop? = nil, refund: Int = 0
+  ) {
     let known = expense?.purchase
     let price = about?.details.price
     self.init(
-      price: known.map { amountText($0.totalMinor, $0.currency) }
+      price: known.map { amountText($0.totalMinor - refund, $0.currency) }
         ?? price.map { amountText($0.minor, $0.currency) } ?? "",
       currency: known?.currency ?? price?.currency ?? plan.details.currency
         ?? preferences.homeCurrency,

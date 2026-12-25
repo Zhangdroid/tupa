@@ -51,6 +51,7 @@ import { Thumb } from './thumb';
 import { type List, type Overview, useList, useOverview, useSteady } from './use-data';
 import { meaningOf } from './meaning';
 import englishMessages from '../../shared/messages/en.json';
+import kindWords from '../../shared/kind-words.json';
 import { useWords, type Words } from './words';
 import { useMessages } from '../messages';
 import { useUploads } from '../uploads';
@@ -761,7 +762,12 @@ const Shelf = ({
   const meaning = useMemo(() => {
     if (!q) return undefined;
     const named = kindsIn(shown).map((kind) => ({
-      names: [nameOfKind(kind), english[kind.id as keyof typeof english] ?? ''].filter(Boolean),
+      names: [
+        nameOfKind(kind),
+        english[kind.id as keyof typeof english] ?? '',
+        // What else people call it, in every language.
+        ...(kindWords[kind.id as keyof typeof kindWords] ?? []),
+      ].filter(Boolean),
       types: kind.types,
     }));
     return meaningOf(q, named, language);

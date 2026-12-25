@@ -59,3 +59,16 @@ tags:
 - assertVisible:
     text: .*Evening in Uji.*
     label: The day alone finds the photo too
+- tapOn:
+    text: Clear
+    label: Empty the search again
+- inputText: receipts
+- assertVisible:
+    text: Documents
+    label: Another word for papers is understood
+- assertVisible:
+    text: Train ticket.*
+    label: The ticket is one of them
+- assertNotVisible:
+    text: Evening in Uji.*
+    label: The photo is not

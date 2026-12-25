@@ -49,13 +49,14 @@ struct AddSheet: View {
   @State private var example = 0
   @FocusState private var typing: Bool
 
+  private typealias Found = (
+    parts: (first: String, rest: String), draft: Draft?, begins: SaidTrip?
+  )
   /// Every field asks what the sentence says, and reading it takes a while. So it is read once.
   private final class Reading {
     private var text: String?
-    private var found: (parts: (first: String, rest: String), draft: Draft?)?
-    func of(
-      _ text: String, _ read: () -> (parts: (first: String, rest: String), draft: Draft?)
-    ) -> (parts: (first: String, rest: String), draft: Draft?) {
+    private var found: Found?
+    func of(_ text: String, _ read: () -> Found) -> Found {
       if text == self.text, let found { return found }
       let new = read()
       (self.text, found) = (text, new)
@@ -107,12 +108,23 @@ struct AddSheet: View {
     return read.draft
   }
   /// One line can hold a whole day. The form takes one plan after the other.
-  private var read: (parts: (first: String, rest: String), draft: Draft?) {
+  private var read: Found {
     reading.of(text) {
       let context = context
       let parts = chosen == .task ? (first: text, rest: "") : firstOf(text, context)
-      return (parts, readSentence(parts.first, context))
+      let begins = isHome && text.utf16.count <= 300 ? readTrip(text, context) : nil
+      return (parts, readSentence(parts.first, context), begins)
     }
+  }
+  /// The trip that the words may begin.
+  private var begins: SaidTrip? { chosen != nil || text == settled ? nil : read.begins }
+  /// The words call it a trip, so that is what it becomes.
+  private var journey: SaidTrip? { begins.flatMap { $0.isNamed ? $0 : nil } }
+  /// Money that came back makes the expense smaller that it belongs to.
+  private var isMoneyBack: Bool { kind == .expense && isRefund(name) }
+  private var returned: Int? { parseAmount(expense.values.price, expense.values.currency) }
+  private var lowered: [Expense] {
+    plan.expenses.refundable(name, currency: expense.values.currency, minor: returned ?? 0)
   }
   private var first: String { text == settled ? text : read.parts.first }
   /// What comes after this plan.
@@ -120,7 +132,7 @@ struct AddSheet: View {
     text == settled || chosen == .task ? waiting : read.parts.rest
   }
   private var filled: Filled { Filled(draft, before: known) }
-  private var kind: AddKind? { chosen ?? filled.kind ?? known }
+  private var kind: AddKind? { journey == nil ? chosen ?? filled.kind ?? known : nil }
   private var stop: Layers<StopValues> {
     var form = stopLayers
     form.read = filled.stop
@@ -198,7 +210,7 @@ struct AddSheet: View {
 
   private func settle() {
     // Without a name the words stay, so that nobody wonders where they went.
-    guard draft != nil, kind != .task, !name.isEmpty else { return }
+    guard draft != nil, kind != .task, !name.isEmpty, journey == nil else { return }
     let (first, rest) = (first, rest)
     consult(first)
     (whole, waiting) = (first, rest)
@@ -277,9 +289,11 @@ struct AddSheet: View {
       // The bar has one line. The question below says what this is for.
       isHome ? plan.title : t("add.title"),
       labels: FormLabels(
-        cancel: t("common.cancel"), save: t("common.add"), delete: t("common.delete"),
+        cancel: t("common.cancel"), save: t(journey == nil ? "common.add" : "nav.trip"), delete: t("common.delete"),
         failed: t("common.saveFailed")),
-      ready: !name.isEmpty && (kind != .expense || expense.values.isReady), save: save
+      ready: journey != nil
+        || (!name.isEmpty && !isMoneyBack && (kind != .expense || expense.values.isReady)),
+      save: save
     ) {
       Section {
         line
@@ -322,18 +336,27 @@ struct AddSheet: View {
             .frame(maxWidth: .infinity)
         }
       }
+      if let begins, !begins.isNamed {
+        Section {
+          Button("\(t("nav.trip"))\u{a0}· \(begins.place)") { begin(begins) }
+            .frame(maxWidth: .infinity)
+        }
+      }
       Section {
         KindGrid(kinds: AddKind.all, columns: 4, chosen: kind, choose: choose)
       }
       .listRowInsets(.init()).listRowBackground(Color.clear)
       if shown, kind == .expense {
-        ExpenseFields(plan: plan, form: Binding(
+        ExpenseFields(
+          plan: plan,
+          form: Binding(
             get: { expense },
             set: {
               expenseLayers = $0
               settle()
-            }))
-      } else if shown, kind != .task {
+            }), amountOnly: isMoneyBack)
+        if isMoneyBack { refunds }
+      } else if shown, kind != .task, journey == nil {
         StopFields(
           plan: plan, known: nil, form: Binding(
             get: { stop },
@@ -404,6 +427,57 @@ struct AddSheet: View {
         try? await Task.sleep(for: .seconds(3))
         if !Task.isCancelled { withAnimation(.easeInOut(duration: 0.35)) { example += 1 } }
       }
+    }
+  }
+
+  /// The expenses that the money may have come back from.
+  private var refunds: some View {
+    let lowered = lowered
+    return Section {
+      ForEach(lowered) { one in
+        Button {
+          lower(one)
+        } label: {
+          HStack(spacing: 12) {
+            Text(one.purchase.title ?? t("nav.expense"))
+              .frame(maxWidth: .infinity, alignment: .leading)
+            Text(formats.money(one.purchase.totalMinor, one.purchase.currency)).monospacedDigit()
+          }
+          .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+      }
+    } header: {
+      FormCaption(t(lowered.isEmpty ? "add.refundNone" : "add.refund"))
+    }
+  }
+  private func lower(_ one: Expense) {
+    guard let returned else { return }
+    if returned < one.purchase.totalMinor {
+      done = true
+      let (request, router) = (FormRequest.expense(plan, one, refund: returned), router)
+      Task {
+        await closeSheets()
+        router.form = request
+      }
+      return
+    }
+    do {
+      let undo = try store.remove(one.id, from: plan.trip)
+      done = true
+      tell(t("common.deleted"), undo)
+      router.form = nil
+    } catch {
+      toasts.show(t("common.saveFailed"))
+    }
+  }
+  /// The words begin a trip of their own, which has its own form.
+  private func begin(_ said: SaidTrip) {
+    done = true
+    let router = router
+    Task {
+      await closeSheets()
+      router.form = .trip(nil, said: said)
     }
   }
 
@@ -504,7 +578,12 @@ struct AddSheet: View {
 
   private var status: String? {
     switch voice.phase {
-    case .idle: rest.isEmpty ? nil : t("add.next", ["line": rest])
+    case .idle:
+      if let journey {
+        "\(journey.place)\u{a0}· \(formats.range(journey.startDay, journey.endDay))"
+      } else {
+        rest.isEmpty ? nil : t("add.next", ["line": rest])
+      }
     case .asking: t("say.asking")
     case .listening: t("say.listening")
     case .failed: t("say.unheard")
@@ -536,6 +615,11 @@ struct AddSheet: View {
   }
 
   private func save() throws -> String? {
+    if let journey {
+      begin(journey)
+      return nil
+    }
+    if isMoneyBack, !name.isEmpty { return t(lowered.isEmpty ? "add.refundNone" : "add.refund") }
     let (rest, day) = (rest, stop.values.day ?? day)
     let problem = try submit()
     done = problem == nil

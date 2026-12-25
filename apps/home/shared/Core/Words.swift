@@ -114,6 +114,14 @@ public struct Words: Sendable {
     if !item.record.deleted, let there = wall(item.record.payload["takenAt"]?.string) {
       return date(there, zone: .gmt)
     }
+    // An expense has a day and no hour, so it is the same day everywhere.
+    if !item.record.deleted {
+      for name in ["purchase", "repayment", "reversal"] {
+        if let day = item.record.payload[name]?["day"]?.string, let there = instant("\(day)T00:00:00Z") {
+          return date(there, zone: .gmt)
+        }
+      }
+    }
     return instant(item.occurred).map { date($0) } ?? ""
   }
   /// When a trip is, which its line in a list would not say, because it stands where it last changed.

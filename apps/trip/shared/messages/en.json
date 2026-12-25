@@ -439,6 +439,8 @@
     "taskExample": "Buy a travel adapter",
     "next": "Next: {line}",
     "otherTrip": "Add to “{title}” instead",
+    "refund": "Which expense was refunded?",
+    "refundNone": "A refund lowers an expense, and none here is that large",
     "toDay": "Added to {day}",
     "toIdeas": "Added to your ideas",
     "toMoney": "Added to the expenses",

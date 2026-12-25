@@ -439,6 +439,8 @@
     "taskExample": "Comprar un adaptador",
     "next": "Después: {line}",
     "otherTrip": "Añadir mejor a «{title}»",
+    "refund": "¿Qué gasto se ha devuelto?",
+    "refundNone": "Una devolución reduce un gasto, y aquí no hay ninguno tan alto",
     "toDay": "Añadido al {day}",
     "toIdeas": "Añadido a tus ideas",
     "toMoney": "Añadido a los gastos",

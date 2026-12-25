@@ -439,6 +439,8 @@
     "taskExample": "여행용 어댑터 사기",
     "next": "다음: {line}",
     "otherTrip": "“{title}”에 추가하기",
+    "refund": "어떤 지출이 환불되었나요?",
+    "refundNone": "환불은 지출에서 빠집니다. 여기에는 그만큼 큰 지출이 없습니다",
     "toDay": "{day}에 추가했어요",
     "toIdeas": "아이디어에 추가했어요",
     "toMoney": "지출에 추가했어요",

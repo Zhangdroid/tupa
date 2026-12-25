@@ -30,12 +30,15 @@ export function useExpense({
   trip,
   purchase: record,
   about,
+  refund = 0,
   read,
 }: {
   trip: TripView;
   purchase?: PurchaseRecord | undefined;
   /** The plan that this money is for. */
   about?: Stop | undefined;
+  /** Money that came back and makes it smaller. */
+  refund?: number | undefined;
   /** What a sentence says now. */
   read?: Partial<ExpenseValues> | undefined;
 }) {
@@ -48,7 +51,7 @@ export function useExpense({
   const layers = useLayers<ExpenseValues>(
     () => ({
       price: before
-        ? amountText(before.totalMinor, before.currency)
+        ? amountText(before.totalMinor - refund, before.currency)
         : plan?.price
           ? amountText(plan.price.minor, plan.price.currency)
           : '',
@@ -105,7 +108,39 @@ export function useExpense({
       record,
     );
   };
-  return { ...layers, trip, amount, split, problem, asked, shares, save };
+  return { ...layers, trip, amount, minor, split, problem, asked, shares, save };
+}
+
+/** How much, and in which money. */
+export function AmountFields({ form }: { form: ReturnType<typeof useExpense> }) {
+  const t = useTranslations();
+  const { values, set, isRead, trip, amount } = form;
+  const { currency } = values;
+  const currencies = useCurrencies([
+    currency,
+    trip.details.currency,
+    homeCurrency(),
+    ...trip.purchases.map((other) => other.payload.purchase.currency),
+  ]);
+  return (
+    <div className="amount">
+      <Took on={isRead('price')}>
+        <TextField
+          label={t('form.amount')}
+          inputMode="decimal"
+          autoComplete="off"
+          {...amount.props}
+          onChange={(event) => set({ price: event.target.value })}
+        />
+      </Took>
+      <SelectField
+        label={t('form.money')}
+        value={currency}
+        onValueChange={(currency) => set({ currency })}
+        items={currencies}
+      />
+    </div>
+  );
 }
 
 /** The fields of an expense. `children`, such as its name, stand between the amount and the day. */
@@ -119,34 +154,12 @@ export function ExpenseFields({
   const t = useTranslations();
   const region = useRegion();
   const formats = useFormats();
-  const { values, set, isRead, trip, amount, split, problem, asked, shares } = form;
+  const { values, set, isRead, trip, split, problem, asked, shares } = form;
   const { currency, day, payer, sharedBy, own } = values;
   const { people } = trip;
-  const currencies = useCurrencies([
-    currency,
-    trip.details.currency,
-    homeCurrency(),
-    ...trip.purchases.map((other) => other.payload.purchase.currency),
-  ]);
   return (
     <>
-      <div className="amount">
-        <Took on={isRead('price')}>
-          <TextField
-            label={t('form.amount')}
-            inputMode="decimal"
-            autoComplete="off"
-            {...amount.props}
-            onChange={(event) => set({ price: event.target.value })}
-          />
-        </Took>
-        <SelectField
-          label={t('form.money')}
-          value={currency}
-          onValueChange={(currency) => set({ currency })}
-          items={currencies}
-        />
-      </div>
+      <AmountFields form={form} />
       {children}
       <Took on={isRead('day')}>
         <DateField

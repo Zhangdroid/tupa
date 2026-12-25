@@ -27,6 +27,8 @@ data class AddDraft(
   private val better: Pair<String, Draft>? = null,
   /** What waited behind the words that are gone. */
   private val waiting: String = "",
+  /** It stands on the first screen, where the words can begin a trip of their own. */
+  private val isHome: Boolean = false,
 ) {
   /** A line, and what this was known to be before it. */
   data class Words(val line: String, val known: AddKind?)
@@ -46,7 +48,13 @@ data class AddDraft(
       else -> readSentence(line, reads)
     }
   private val filled = Filled.of(draft, known)
-  val kind: AddKind? = chosen ?: filled.kind ?: known
+  /** The trip that the words may begin. */
+  val begins: SaidTrip? =
+    if (isHome && chosen == null && text != settled && text.length <= 300) readTrip(text, reads) else null
+
+  /** The words call it a trip, so that is what it becomes. */
+  val journey: SaidTrip? = begins?.takeIf { it.isNamed }
+  val kind: AddKind? = if (journey != null) null else chosen ?: filled.kind ?: known
   val stop: Layers<StopValues> =
     stopLayers.reading(filled.stop).let {
       if (kind is AddKind.Plan) it.with(StopValues.Kind, kind.kind) else it
@@ -73,7 +81,12 @@ data class AddDraft(
   val name: String = 
     if (draft == null || (kind == AddKind.Task && draft !is Draft.Task)) text.trim() else draft.name
 
-  val isReady = name.isNotEmpty() && (kind != AddKind.Expense || expense.values.isReady)
+  /** Money that came back makes the expense smaller that it belongs to. */
+  val isMoneyBack = kind == AddKind.Expense && isRefund(name)
+
+  val isReady =
+    journey != null ||
+      (name.isNotEmpty() && !isMoneyBack && (kind != AddKind.Expense || expense.values.isReady))
 
   /** The same to a reader, however it got there. */
   fun says(other: AddDraft) =
@@ -85,7 +98,7 @@ data class AddDraft(
   /** Moves what the line says into the fields, and leaves its name. */
   fun settle(): AddDraft {
     // Without a name the words stay, so that nobody wonders where they went.
-    if (draft == null || kind == AddKind.Task || name.isEmpty()) return this
+    if (draft == null || kind == AddKind.Task || name.isEmpty() || journey != null) return this
     return copy(
         stopLayers = stop.settle(),
         expenseLayers = expense.settle(),

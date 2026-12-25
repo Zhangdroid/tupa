@@ -1,0 +1,35 @@
+appId: one.tupa.trip
+name: Write down a refund, and the expense gets smaller
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Money.*
+    label: Open the money of the trip
+- tapOn:
+    text: Add|Add expense
+    label: Press the plus
+- tapOn:
+    text: What was it.*|Description|What would you like to add.*
+    label: Write what came back
+- inputText: Tickets refund 2000
+- assertVisible:
+    text: Which expense was refunded\?
+    label: It is no new expense
+- tapOn:
+    text: Haruka tickets.*6,600.*
+    label: Choose the one that it belongs to
+- assertVisible:
+    text: Edit expense
+    label: Its form opens, and the refund is taken off already
+- tapOn:
+    text: Save
+    label: Save it
+- scrollUntilVisible:
+    element: .*¥4,600.*
+    label: The tickets cost less now

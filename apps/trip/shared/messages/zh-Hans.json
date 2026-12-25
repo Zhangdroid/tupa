@@ -439,6 +439,8 @@
     "taskExample": "买转换插头",
     "next": "接下来：{line}",
     "otherTrip": "改加到“{title}”",
+    "refund": "退的是哪一笔？",
+    "refundNone": "退款会从一笔花费里减掉，这里没有这么大的花费",
     "toDay": "已加到{day}",
     "toIdeas": "已放进灵感",
     "toMoney": "已记到花费里",

@@ -38,6 +38,23 @@ name: Name every city of a trip in one line
 - assertNotVisible:
     text: Remove Madrid
     label: It is gone, the other two stay
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - tapOn:
+          text: Where to
+          label: Name one more, without Enter
+      - inputText: Sintra
+      - tapOn:
+          text: Arrive
+          label: Touch the dates at once
+      - assertVisible:
+          text: Not sure yet
+          label: One touch opens the calendar
+      - pressKey:
+          text: Escape
+          label: Close it
 - tapOn:
     text: Create trip|Save
     label: Create the trip

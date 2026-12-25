@@ -42,6 +42,7 @@ import one.tupa.trip.ExpenseValues
 import one.tupa.trip.Formats
 import one.tupa.trip.Idea
 import one.tupa.trip.Layers
+import one.tupa.trip.SaidTrip
 import one.tupa.trip.Stop
 import one.tupa.trip.StopInput
 import one.tupa.trip.StopKind
@@ -102,8 +103,12 @@ sealed interface TripSheet {
 
   data class EditIdea(val idea: String) : TripSheet
 
-  /** Without an [expense] it is a new one, [about] the plan that cost it. */
-  data class Cost(val expense: String? = null, val about: String? = null) : TripSheet
+  /**
+   * Without an [expense] it is a new one, [about] the plan that cost it. A [refund] is money that came
+   * back and makes it smaller.
+   */
+  data class Cost(val expense: String? = null, val about: String? = null, val refund: Long = 0) :
+    TripSheet
 
   /** A form that was closed before it was saved, with everything that was in it. */
   data class Again(val sheet: TripSheet, val left: Any) : TripSheet
@@ -118,8 +123,8 @@ fun TripSheets(
   plan: TripPlan,
   store: RecordStore,
   sheet: TripSheet?,
-  /** Starts another trip, from where one can be started. */
-  onNewTrip: () -> Unit = {},
+  /** Starts another trip, from where one can be started, with what was said about it. */
+  onNewTrip: (SaidTrip?) -> Unit = {},
   /** Where else something can be added from the first screen. */
   others: OtherTrips? = null,
   /** Shows the list of the trip. */
@@ -206,6 +211,7 @@ fun TripSheets(
         plan.expenses.find { it.id == asked.expense },
         plan.stops.find { it.id == asked.about },
         again?.left,
+        asked.refund,
         leave,
       )
   }
@@ -372,6 +378,7 @@ private fun ExpenseForm(
   expense: Expense?,
   about: Stop?,
   left: Any?,
+  refund: Long,
   onClosed: (left: Any?) -> Unit,
 ) {
   val formats = LocalFormats.current
@@ -382,7 +389,7 @@ private fun ExpenseForm(
   val start = remember {
     Named(
       expense?.purchase?.title ?: about?.title.orEmpty(),
-      Layers(ExpenseValues.of(plan, home, expense, about)),
+      Layers(ExpenseValues.of(plan, home, expense, about, refund = refund)),
     )
   }
   @Suppress("UNCHECKED_CAST") val from = remember { left as? Named<ExpenseValues> ?: start }

@@ -198,6 +198,26 @@ If the plan before ends later than one would have to leave, a time to leave woul
 - **Ways:** (A) Ask before leaving. A browser shows its own warning, also to people who want to leave. (B) Keep the words in this tab and offer them once with Undo, as after a sheet that was closed by a slip.
 - **Chosen:** B. Only the words come back, and they fill the form again.
 
+### Begin a trip in one line
+
+- **Someone wants to** write “Trip to Rome Jan 11 to Feb 4” into the box behind the plus, because it is the box for everything.
+- **Ways:** (A) Always a plan of the trip that is on. It became an activity in Kyoto. (B) Ask each time what it is. (C) Read it. A line that says trip, with a first and a last day outside the trip that is on, is a trip of its own.
+- **Chosen:** C. The line below the box says the place and the days, and the main button says New trip, so nobody is surprised. “Rome Jan 11 to Feb 4” may be either, so a button offers the trip. Choosing a kind by hand always wins.
+- **Ten times more:** the form of the trip opens with everything in it, so each trip is still looked at once.
+
+### Money that came back
+
+- **Someone wants to** note that the hotel gave 2000 yen back.
+- **Ways:** (A) An expense like any other. The trip then costs more instead of less. (B) An expense below zero. The totals are right, but each share, each payment and each app would need a rule for it. (C) Lower the expense that it belongs to.
+- **Chosen:** C. The words for a refund are known in eight languages. The sheet then asks which expense it was, the one that the words name first, and its form opens with the smaller sum. When all of it came back, the expense goes, with Undo. A settled expense is not offered, because it can no longer change.
+- **Ten times more:** five expenses are offered, the likely ones first.
+
+### Paste more than a form can hold
+
+- **Someone wants to** paste the whole plan of a month.
+- **Ways:** (A) Stop at 300 letters. The rest was gone without a word. (B) Take everything, and cut only between two things.
+- **Chosen:** B. What does not fit stands below the line as what comes next.
+
 ### Write several things for the list
 
 - **Someone wants to** note a passport, a charger and an umbrella.

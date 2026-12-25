@@ -8,13 +8,13 @@ import TupaUI
 enum TripPage: String, CaseIterable { case plan, ideas, money, list }
 
 enum FormRequest: Identifiable {
-  /// A new trip can begin with the plans of another one.
-  case trip(TripPlan?, like: TripPlan? = nil)
+  /// A new trip can begin with the plans of another one, or with what a sentence said.
+  case trip(TripPlan?, like: TripPlan? = nil, said: SaidTrip? = nil)
   /// Without a day it is an idea. `time` is when a free stretch of the day begins, such as "14:00".
   case stop(
     TripPlan, day: Day? = nil, stop: Stop? = nil, idea: Idea? = nil, time: String? = nil)
-  /// `about` is the plan that cost something.
-  case expense(TripPlan, Expense? = nil, about: Stop? = nil)
+  /// `about` is the plan that cost something. `refund` is money that came back and makes it smaller.
+  case expense(TripPlan, Expense? = nil, about: Stop? = nil, refund: Int = 0)
   /// Anything new. The day is where a plan without one goes.
   case add(TripPlan, day: Day?, as: AddKind? = nil, isHome: Bool = false)
   /// Everything about one plan, to read.
@@ -28,9 +28,9 @@ enum FormRequest: Identifiable {
   case who(TripPlan)
   var id: String {
     switch self {
-    case .trip(let plan, let like): "trip" + (plan?.id ?? like?.id ?? "")
+    case .trip(let plan, let like, _): "trip" + (plan?.id ?? like?.id ?? "")
     case .stop(_, let day, let stop, let idea, _): "stop" + (stop?.id ?? idea?.id ?? day ?? "")
-    case .expense(_, let expense, _): "expense" + (expense?.id ?? "")
+    case .expense(_, let expense, _, _): "expense" + (expense?.id ?? "")
     case .add(let plan, _, _, _): "add" + plan.id
     case .view(_, let stop): "view" + stop.id
     case .people(let plan): "people" + plan.id

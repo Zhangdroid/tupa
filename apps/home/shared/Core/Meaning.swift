@@ -11,6 +11,14 @@ public struct Meaning: Hashable, Sendable {
 private let small = Set(
   "in of from the for im in von aus vom de en del du des d’ au à le la の 的 의 에".split(separator: " ")
     .map(String.init))
+/// What else people call a kind, in every language.
+private let kindWords: [String: [String]] = {
+  let resources = Bundle.module.resourceURL ?? Bundle.module.bundleURL
+  guard let data = try? Data(contentsOf: resources.appending(path: "kind-words.json")) else {
+    return [:]
+  }
+  return (try? JSONDecoder().decode([String: [String]].self, from: data)) ?? [:]
+}()
 /// How far back something may lie, when only the month is named, and how far ahead a trip may be.
 private let (back, ahead) = (60, 3)
 
@@ -108,8 +116,9 @@ public func meaning(
     rest.replaceSubrange(both.range, with: " ")
   }
   month = month ?? cut("(?<![0-9])(1[0-2]|0?[1-9])\\s*[月월]")
-  for one in kinds where isEastern(one.name) {
-    guard let range = rest.range(of: one.name.lowercased()) else { continue }
+  for one in kinds {
+    let said = ([one.name.lowercased()] + (kindWords[one.kind.id] ?? [])).filter(isEastern)
+    guard let range = said.lazy.compactMap({ rest.range(of: $0) }).first else { continue }
     kind = one
     rest.replaceSubrange(range, with: " ")
     break
@@ -148,6 +157,7 @@ public func meaning(
     if kind == nil,
       let found = kinds.first(where: { one in
         names(one.name.lowercased(), word) || names(one.kind.id, word)
+          || (kindWords[one.kind.id] ?? []).contains { names($0, word) }
       })
     {
       kind = found

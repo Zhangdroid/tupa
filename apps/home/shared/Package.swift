@@ -15,7 +15,7 @@ let package = Package(
       name: "HomeCore",
       dependencies: [.product(name: "TupaRecords", package: "TupaApp"), "TupaMessages"],
       path: ".", exclude: ["Tests"], sources: ["Core"],
-      resources: [.copy("messages"), .copy("formats.json")]),
+      resources: [.copy("messages"), .copy("formats.json"), .copy("kind-words.json")]),
     .testTarget(
       name: "HomeCoreTests", dependencies: ["HomeCore", "TupaMessages"], path: "Tests",
       exclude: ["files.json"]),

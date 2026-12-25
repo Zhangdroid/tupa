@@ -368,6 +368,8 @@ fun ExpenseFields(
   form: Layers<ExpenseValues>,
   onChange: (Layers<ExpenseValues>) -> Unit,
   title: Pair<String, (String) -> Unit>? = null,
+  /** Money that came back has nothing else to say. */
+  amountOnly: Boolean = false,
 ) {
   val formats = LocalFormats.current
   val t = formats.t
@@ -405,11 +407,13 @@ fun ExpenseFields(
     if (title != null) {
       TextRow(t("form.expenseTitle"), title.first, title.second, example = t("form.expenseExample"), options = sentences)
     }
-    DateRow(t("form.when"), form[ExpenseValues.Day], plan, Modifier.took(form.isRead(ExpenseValues.Day))) {
-      onChange(form.with(ExpenseValues.Day, it))
+    if (!amountOnly) {
+      DateRow(t("form.when"), form[ExpenseValues.Day], plan, Modifier.took(form.isRead(ExpenseValues.Day))) {
+        onChange(form.with(ExpenseValues.Day, it))
+      }
     }
   }
-  if (people.size < 2) return
+  if (amountOnly || people.size < 2) return
   FormGroup(title = t("form.payer")) {
     Row(
       Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),

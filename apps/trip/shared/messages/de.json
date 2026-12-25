@@ -439,6 +439,8 @@
     "taskExample": "Reiseadapter kaufen",
     "next": "Danach: {line}",
     "otherTrip": "Stattdessen zu „{title}“ hinzufügen",
+    "refund": "Welche Ausgabe wurde erstattet?",
+    "refundNone": "Eine Erstattung senkt eine Ausgabe, und hier ist keine so hoch",
     "toDay": "Hinzugefügt: {day}",
     "toIdeas": "Zu den Ideen hinzugefügt",
     "toMoney": "Zu den Ausgaben hinzugefügt",

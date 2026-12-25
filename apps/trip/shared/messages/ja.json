@@ -439,6 +439,8 @@
     "taskExample": "変換プラグを買う",
     "next": "次: {line}",
     "otherTrip": "「{title}」に追加する",
+    "refund": "どの支出の返金ですか？",
+    "refundNone": "返金は支出から差し引きます。ここにはその額の支出がありません",
     "toDay": "{day}に追加しました",
     "toIdeas": "アイデアに追加しました",
     "toMoney": "支出に追加しました",

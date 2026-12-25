@@ -697,5 +697,9 @@ struct ProblemTests {
   #expect(day?.count == 1 && day?.first?.from == "2026-06-20T07:00:00Z")
   #expect(read("照片 2026年6月20日", "照片", "zh_CN")?.also.during == day)
   #expect(read("photos June 20, 2026")?.also.during == day)
+  let money = Kind(id: "money", icon: "coin", types: ["tupa.purchase"], count: 3)
+  for text in ["expenses", "支出"] {
+    #expect(meaning(of: text, kinds: [(money, "Money")], locale: .init(identifier: "en_US"))?.says == ["Money"])
+  }
   for text in ["kyoto", "mar", "dinner with mia", "12", ""] { #expect(read(text) == nil) }
 }

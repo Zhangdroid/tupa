@@ -71,6 +71,7 @@ import one.tupa.trip.ExpenseValues
 import one.tupa.trip.Formats
 import one.tupa.trip.Layers
 import one.tupa.trip.LinkContent
+import one.tupa.trip.SaidTrip
 import one.tupa.trip.StopValues
 import one.tupa.trip.TripPlan
 import one.tupa.trip.addStop
@@ -78,6 +79,9 @@ import one.tupa.trip.addTask
 import one.tupa.trip.ideasFor
 import one.tupa.trip.input
 import one.tupa.trip.of
+import one.tupa.trip.parseAmount
+import one.tupa.trip.refundable
+import one.tupa.trip.remove
 import one.tupa.trip.saveExpense
 import one.tupa.trip.schedule
 import one.tupa.trip.sentenceContext
@@ -93,7 +97,8 @@ fun AddSheet(
   ask: TripSheet.Add,
   /** What was in it when it was closed by mistake. */
   left: AddDraft?,
-  onNewTrip: () -> Unit,
+  /** What was said about it, if anything. */
+  onNewTrip: (SaidTrip?) -> Unit,
   /** The line held more than one thing, and the next one is in this. */
   onNext: (TripSheet) -> Unit,
   /** The day belongs to another trip. */
@@ -119,6 +124,7 @@ fun AddSheet(
       Layers(StopValues.of(plan, home, ask.day, ask.time)),
       Layers(ExpenseValues.of(plan, home)),
       chosen = ask.kind,
+      isHome = ask.isHome,
     )
   }
   var draft by remember { mutableStateOf(left ?: start.write(ask.line)) }
@@ -153,9 +159,15 @@ fun AddSheet(
     delay(700)
     draft.ask(words, understanding)?.let { draft = draft.accept(it, words) }
   }
+  // Money that came back makes the expense smaller that it belongs to.
+  val spent = draft.expense.values
+  val minor = parseAmount(spent.price, spent.currency)
+  val lowered =
+    if (draft.isMoneyBack) plan.expenses.refundable(draft.name, spent.currency, minor ?: 0)
+    else emptyList()
   FormSheet(
     if (ask.isHome) plan.trip.title else t("add.title"),
-    formLabels("common.add"),
+    formLabels(if (draft.journey != null) "nav.trip" else "common.add"),
     {
       val rest = draft.rest.takeIf { saved && it.isNotEmpty() }
       if (rest == null) onClosed(draft.takeUnless { done || it.says(start) })
@@ -165,7 +177,14 @@ fun AddSheet(
       }
     },
     save = {
-      draft.save(plan, store, formats) { words, undo ->
+      val journey = draft.journey
+      if (journey != null) {
+        done = true
+        onNewTrip(journey)
+        null
+      } else if (draft.isMoneyBack && draft.name.isNotEmpty()) {
+        t(if (lowered.isEmpty()) "add.refundNone" else "add.refund")
+      } else draft.save(plan, store, formats) { words, undo ->
         done = true
         saved = true
         // From the first screen it is not in sight which trip it went to.
@@ -233,6 +252,14 @@ fun AddSheet(
         others.onAdd(other, TripSheet.Add(named, isHome = true, line = draft.whole))
       }
     }
+    val begins = draft.begins?.takeUnless { it.isNamed }
+    if (begins != null) {
+      SoftButton("${t("nav.trip")}\u00a0· ${begins.place}", Modifier.fillMaxWidth()) {
+        done = true
+        dismiss()
+        onNewTrip(begins)
+      }
+    }
     KindGrid(AddKind.all, 4, draft.kind) {
       draft = draft.choose(it)
       focus.clearFocus()
@@ -240,17 +267,49 @@ fun AddSheet(
     if (ask.isHome && !shown && draft.text.isEmpty()) {
       QuietButton(t("nav.trip"), Modifier.fillMaxWidth()) {
         dismiss()
-        onNewTrip()
+        onNewTrip(null)
       }
     }
     val kind = draft.kind
     AnimatedVisibility(
-      shown && kind != AddKind.Task,
+      shown && kind != AddKind.Task && draft.journey == null,
       enter = fadeIn() + expandVertically(TupaTokens.Motion.morph()),
       exit = fadeOut() + shrinkVertically(TupaTokens.Motion.morph()),
     ) {
       Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (kind == AddKind.Expense) {
+        if (draft.isMoneyBack) {
+          ExpenseFields(plan, draft.expense, { draft = draft.withExpense(it) }, amountOnly = true)
+          FormGroup(title = t(if (lowered.isEmpty()) "add.refundNone" else "add.refund")) {
+            for (expense in lowered) {
+              val total = expense.purchase.totalMinor
+              Row(
+                Modifier.fillMaxWidth()
+                  .clickable(role = Role.Button) {
+                    if (minor == null) return@clickable
+                    done = true
+                    if (minor < total) return@clickable onNext(TripSheet.Cost(expense.id, refund = minor))
+                    val undo = store.remove(plan.trip, expense.id)
+                    notices.show(t("common.deleted"), t("common.undo"), undo)
+                    dismiss()
+                  }
+                  .heightIn(min = 52.dp)
+                  .padding(horizontal = 20.dp),
+                Arrangement.spacedBy(12.dp),
+                Alignment.CenterVertically,
+              ) {
+                Text(
+                  expense.purchase.title ?: t("nav.expense"),
+                  Modifier.weight(1f),
+                  style = tupaText(17),
+                )
+                Text(
+                  formats.money(total, expense.purchase.currency),
+                  style = tupaText(17, 600, digits = true),
+                )
+              }
+            }
+          }
+        } else if (kind == AddKind.Expense) {
           ExpenseFields(plan, draft.expense, { draft = draft.withExpense(it) })
         } else {
           StopFields(
@@ -322,6 +381,7 @@ private fun Line(
   onSpeak: () -> Unit,
 ) {
   val t = LocalFormats.current.t
+  val days = LocalFormats.current.days
   val colors = Tupa.colors
   val label = t(if (draft.kind == AddKind.Expense) "form.expenseTitle" else "say.label")
   val examples = t("say.examples").split('|')
@@ -343,7 +403,8 @@ private fun Line(
   val status =
     when (voice.phase) {
       Dictation.Phase.Idle ->
-        draft.rest.takeIf { it.isNotEmpty() }?.let { t("add.next", "line" to it) }
+        draft.journey?.let { "${it.place}\u00a0· ${days.range(it.startDay, it.endDay)}" }
+          ?: draft.rest.takeIf { it.isNotEmpty() }?.let { t("add.next", "line" to it) }
       Dictation.Phase.Asking -> t("say.asking")
       Dictation.Phase.Listening -> t("say.listening")
       Dictation.Phase.Failed -> t("say.unheard")

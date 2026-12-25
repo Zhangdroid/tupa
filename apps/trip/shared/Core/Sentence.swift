@@ -232,6 +232,7 @@ struct Words: Decodable {
   let ordinals, spoken: [String: Int]
   let holidays: [String: [String]]
   let currencies: [String: [String]]
+  let refund, journey, journeyOf, days: [String]
   let task, errand, treat, mine, paidBy, me, checkIn, checkOut, depart, arrive: [String]
   /// With # for the number of days.
   let soon, soonWeeks: [String]
@@ -841,7 +842,7 @@ private func readPrice(_ reader: Reader, _ context: SentenceContext, _ paid: Boo
     // 4.50 coffee, taxi 32. "Dinner for 3" and "3/5" are something else.
     ?? (context.spends
       ? reader.take(
-        "(?<![\\d:/.,千仟万萬百-])(?:(\\d+[.,]\\d{2})(?![\\d:/.,-])|(?<!(?:for|für|pour|para) )\(amount)\\s*$)"
+        "(?<![\\d:/.,千仟万萬百-])(?:(\\d+[.,]\\d{2})(?![\\d:/.,-])|(?<!(?:for|für|pour|para) )\(amount)\\s*(?=$|\(anyOf(words.with + words.today + words.yesterday))))"
       ) { read($0[1] ?? $0[2]!, $0[3], context.currency) } : nil)
 }
 
@@ -975,6 +976,7 @@ public func firstOf(_ text: String, _ context: SentenceContext) -> (first: Strin
   let text = Pattern("^(?:[^\\d,，;；\\n]*[:：!！]\\s*[;；\\n]\\s*)+(?=\\S)").replace(in: text) { _ in "" }
   let whole = text as NSString
   for (range, _) in between.all(in: text) {
+    if range.location > longest { break }
     let first = whole.substring(to: range.location).trimmingCharacters(in: .whitespacesAndNewlines)
     let rest = whole.substring(from: range.location + range.length)
       .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -984,5 +986,53 @@ public func firstOf(_ text: String, _ context: SentenceContext) -> (first: Strin
     let isLine = whole.substring(with: range).contains { ";；\n".contains($0) }
     if stands(next, isLine), stands(first, isLine) { return (first, rest) }
   }
-  return (text, "")
+  if whole.length <= longest { return (text, "") }
+  let start = whole.substring(to: longest)
+  let found = Pattern(
+    "^[\\s\\S]*(?:[;；。\\n]|[.!?！？]\\s)|^[\\s\\S]*[,，、]|^[\\s\\S]*\\s"
+  ).first(in: start)
+  let end = found?.range.length ?? longest
+  let first = Pattern("[\\s,，、;；]+$").replace(in: whole.substring(to: end)) { _ in "" }
+  return (first, whole.substring(from: end).trimmingCharacters(in: .whitespacesAndNewlines))
+}
+
+/// What one form takes. A longer text goes on in the next one, so that nothing is cut off.
+private let longest = 300
+
+/// Money that came back. It is no expense, it makes the one it belongs to smaller.
+public func isRefund(_ line: String) -> Bool { Pattern(anyOf(words.refund)).matches(line) }
+
+/// A sentence that begins a trip of its own.
+public struct SaidTrip: Hashable, Sendable {
+  public let place: String
+  public let startDay: Day
+  public let endDay: Day
+  /// The line calls it a trip. Without that it only may be one.
+  public let isNamed: Bool
+}
+
+/// "Trip to Rome Jan 11 to Feb 4" is a trip of its own, when its days are not those of the trip that
+/// is open.
+public func readTrip(_ text: String, _ context: SentenceContext) -> SaidTrip? {
+  let spaced = text.precomposedStringWithCanonicalMapping
+    .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+  let line = writeDates(rewrite(spaced))
+  if readKind(line) != nil { return nil }
+  let open = SentenceContext(
+    today: context.today, currency: context.currency, people: context.people,
+    monthFirst: context.monthFirst)
+  let reader = Reader(line)
+  let isNamed = reader.drop("(?:\(anyOf(words.journeyOf))\\s+)*\(anyOf(words.journey))")
+  guard let first = readDay(reader, open) else { return nil }
+  let many = "(\(anyOf(Array(words.numbers.keys)))|[\(han)\\d]{1,3})\\s*"
+  let nights =
+    readNights(reader, open, first)
+    ?? reader.take("\(many)(?:个|個)?\(anyOf(words.nights))(?!上)") { count($0[1]!) }
+    ?? reader.take("\(many)\(anyOf(words.days))") { count($0[1]!).map { $0 - 1 } }
+  guard let nights, (1...365).contains(nights) else { return nil }
+  let last = first.adding(nights)
+  if let from = context.startDay, let to = context.endDay, first <= to, last >= from { return nil }
+  let place = clean(reader.rest)
+  return place.isEmpty
+    ? nil : SaidTrip(place: place, startDay: first, endDay: last, isNamed: isNamed)
 }

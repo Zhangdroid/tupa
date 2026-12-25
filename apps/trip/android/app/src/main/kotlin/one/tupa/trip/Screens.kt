@@ -144,6 +144,7 @@ fun TripScreens(
   var begun by remember { mutableStateOf<TripDraft?>(null) }
   var pasted by remember { mutableStateOf<String?>(null) }
   var settings by rememberSaveable { mutableStateOf(false) }
+  val home = homeCurrency()
   val calm = Tupa.reduceMotion
   val length = if (calm) 120 else GROW
   val change = fadeIn(tween(length * 2 / 3, easing = Smooth)) togetherWith fadeOut(tween(length, easing = Smooth))
@@ -181,7 +182,13 @@ fun TripScreens(
                     plan ?: return@let,
                     store,
                     again ?: TripSheet.Add(plan.openingDay(now), isHome = true),
-                    onNewTrip = { starting = true },
+                    onNewTrip = { said ->
+                      begun =
+                        said?.let {
+                          TripDraft(home = home, query = it.place, start = it.startDay, end = it.endDay)
+                        }
+                      starting = true
+                    },
                     others =
                       OtherTrips(trips) { trip, sheet ->
                         again = sheet
