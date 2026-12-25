@@ -281,6 +281,7 @@
     "sharedBy": "Choose at least one person",
     "destination": "Name a place you want to go",
     "timeZone": "Unknown time zone. Try Tokyo",
+    "time": "That is no time. Try 19:30",
     "budget": "Enter a number, such as 5000",
     "link": "Enter a web address"
   },

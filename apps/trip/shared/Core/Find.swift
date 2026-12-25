@@ -22,6 +22,15 @@ public struct Hit: Hashable, Sendable, Identifiable {
 }
 
 /// "cafe" finds "Café", and small letters find large ones.
+/// "TU219" finds "TU 219", and "HG40291" finds "HG-40291". Words without a digit stay as they are.
+private func has(_ all: String, _ word: String) -> Bool {
+  if all.contains(word) { return true }
+  guard word.contains(where: \.isNumber) else { return false }
+  let tight = word.filter { $0 != "-" }
+  return all.split(separator: "\n").contains { line in
+    line.filter { !$0.isWhitespace && $0 != "-" }.contains(tight)
+  }
+}
 private func plain(_ text: String) -> String {
   text.folding(
     options: [.diacriticInsensitive, .caseInsensitive, .widthInsensitive], locale: nil)
@@ -35,10 +44,10 @@ private func look(
   let lines = others.compactMap(\.self).flatMap { $0.components(separatedBy: .newlines) }
     .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
   let all = plain(([title] + lines).joined(separator: "\n"))
-  guard words.allSatisfy({ all.contains($0) }) else { return (false, nil) }
+  guard words.allSatisfy({ has(all, $0) }) else { return (false, nil) }
   let head = plain(title)
-  guard let missing = words.first(where: { !head.contains($0) }) else { return (true, nil) }
-  return (true, lines.first { plain($0).contains(missing) })
+  guard let missing = words.first(where: { !has(head, $0) }) else { return (true, nil) }
+  return (true, lines.first { has(plain($0), missing) })
 }
 
 extension TripPlan {

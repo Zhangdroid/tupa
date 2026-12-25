@@ -10,6 +10,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | --------------------------------------------------------------------- | ---------------------- |
 | Start a trip with a place only                                        | new-trip               |
 | Name every city of a trip in one line                                 | several-places         |
+| Paste the message about a flight and a hotel                          | paste-a-booking        |
 | Choose the local time of a trip by the name of a city                 | another-clock          |
 | Add a plan, add an expense and split it                               | plan-and-split         |
 | Give one of them another amount, the others share the rest            | split-unevenly         |
@@ -31,10 +32,12 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Rename a plan, copy a booking, delete                                 | change-a-plan          |
 | Close a form by mistake and get the changes back                      | keep-an-edit           |
 | Start a plan at another time, it lasts as long as before, undo        | change-a-time          |
+| Type a time the way people say it, 晚上七点半                         | type-a-time            |
 | Name the number of a booking in the line                              | say-a-booking-number   |
 | See the weather of each day, also of far and past days                | weather                |
 | See the trip on a map by day, also plans and trips without a position | map                    |
 | Put an idea on a day, use the list, undo                              | ideas-and-list         |
+| Write several things for the list in one line                         | pack-several-things    |
 | Pay back what is owed                                                 | settle-up              |
 | Take back a payment that was recorded by mistake                      | take-back-a-payment    |
 | Give a trip a photo of your own                                       | own-photo              |

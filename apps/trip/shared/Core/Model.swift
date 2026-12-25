@@ -244,6 +244,8 @@ public struct Stop: Hashable, Sendable, Identifiable {
   public let end: Date?
   public let timeZone: TimeZone
   public let endTimeZone: TimeZone
+  /// Someone who typed a flight by hand did not say where its last clock stands.
+  public let knowsLength: Bool
   public let place: String?
   public let notes: String?
   public let details: StopDetails
@@ -264,6 +266,7 @@ public struct Stop: Hashable, Sendable, Identifiable {
     end = record.payload["end"]?.string.flatMap(Date.init(instant:))
     timeZone = zone
     endTimeZone = details["endTimeZone"]?.string.flatMap(TimeZone.init(identifier:)) ?? zone
+    knowsLength = kind != .flight || details["endTimeZone"] != nil
     place = details["place"]?.string
     notes = details["notes"]?.string
     self.details = StopDetails(details)
@@ -276,7 +279,7 @@ public struct Stop: Hashable, Sendable, Identifiable {
   public init(_ idea: Idea, at latitude: Double, _ longitude: Double) {
     (record, title, kind, notes) = (idea.record, idea.name, idea.kind, idea.notes)
     (start, end, anytime, endDay) = (Date(timeIntervalSince1970: 0), nil, true, nil)
-    (timeZone, endTimeZone) = (.gmt, .gmt)
+    (timeZone, endTimeZone, knowsLength) = (.gmt, .gmt, false)
     place = idea.planned?.place
     var details = StopDetails()
     (details.address, details.latitude, details.longitude) = (idea.address, latitude, longitude)
@@ -671,4 +674,13 @@ extension TripPlan {
 public func namesIn(_ text: String) -> [String] {
   Pattern("[,，、;；&＆]|\\s(?:and|und|et|y|和|と)\\s").replace(in: text) { _ in "\n" }
     .split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+}
+/// "Passport, charger, umbrella" are three things for the list. A single comma can be a sentence.
+public func itemsIn(_ text: String) -> [String] {
+  func split(_ by: String) -> [String] {
+    Pattern(by).replace(in: text) { _ in "\n" }
+      .split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+  }
+  let parts = split("[、；;\\n]|[,，](?!\\d)")
+  return parts.count > 2 ? parts : split("[、；;\\n]")
 }

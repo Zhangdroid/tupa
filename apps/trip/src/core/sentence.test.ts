@@ -50,3 +50,13 @@ it.each(given.several as [string, string, string][])('takes “%s” apart', (te
   };
   expect(firstOf(text, context)).toEqual({ first, rest });
 });
+
+it('takes a small hour that is over for the night to come', () => {
+  const context = { today, currency, people: [], monthFirst: true };
+  const day = (clock: string) => {
+    const draft = readSentence('半夜一点去酒吧', { ...context, clock });
+    return draft && 'day' in draft ? draft.day : undefined;
+  };
+  expect(day('15:50')).toBe('2027-04-07');
+  expect(day('00:20')).toBeUndefined();
+});

@@ -62,6 +62,7 @@ import one.tupa.design.TupaTokens
 import one.tupa.design.formFill
 import one.tupa.design.tupaText
 import one.tupa.records.RecordStore
+import one.tupa.time.clock
 import one.tupa.time.day
 import one.tupa.trip.AddDraft
 import one.tupa.trip.AddKind
@@ -108,7 +109,13 @@ fun AddSheet(
   val start = remember {
     val today = Instant.now().day(plan.trip.timeZone)
     AddDraft(
-      plan.sentenceContext(home, monthFirst(), today),
+      plan.sentenceContext(
+        home,
+        monthFirst(),
+        today,
+        // On another day of the trip a small hour belongs to that day.
+        Instant.now().clock(plan.trip.timeZone).takeIf { ask.day == null || ask.day == today },
+      ),
       Layers(StopValues.of(plan, home, ask.day, ask.time)),
       Layers(ExpenseValues.of(plan, home)),
       chosen = ask.kind,

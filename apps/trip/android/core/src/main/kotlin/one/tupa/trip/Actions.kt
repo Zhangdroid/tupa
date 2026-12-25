@@ -229,6 +229,12 @@ fun RecordStore.settle(trip: Trip, currency: String?, rates: Map<String, Double>
 fun namesIn(text: String): List<String> =
   text.split(Regex("[,，、;；&＆]|\\s(?i:and|und|et|y|和|と)\\s")).map(String::trim).filter(String::isNotEmpty)
 
+/** "Passport, charger, umbrella" are three things for the list. A single comma can be a sentence. */
+fun itemsIn(text: String): List<String> {
+  fun split(by: String) = text.split(Regex(by)).map(String::trim).filter(String::isNotEmpty)
+  return split("[、；;\n]|[,，](?!\\d)").takeIf { it.size > 2 } ?: split("[、；;\n]")
+}
+
 fun RecordStore.addPeople(trip: Trip, names: List<String>) {
   val people = names.mapNotNull(::filled)
   if (people.isEmpty()) return

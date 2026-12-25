@@ -1,6 +1,7 @@
 package one.tupa.trip
 
 import java.time.LocalDate
+import java.time.LocalTime
 import one.tupa.understanding.Understanding
 
 /**
@@ -199,7 +200,12 @@ private fun isSentence(line: String) =
   Regex("\\S\\s+\\S|[\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}]{4}").containsMatchIn(line)
 
 /** What a sentence about this trip can refer to. The person who uses the app comes first. */
-fun TripPlan.sentenceContext(home: String, monthFirst: Boolean, today: LocalDate): SentenceContext {
+fun TripPlan.sentenceContext(
+  home: String,
+  monthFirst: Boolean,
+  today: LocalDate,
+  clock: LocalTime? = null,
+): SentenceContext {
   val me = trip.me ?: trip.people.firstOrNull()
   return SentenceContext(
     today = today,
@@ -211,5 +217,6 @@ fun TripPlan.sentenceContext(home: String, monthFirst: Boolean, today: LocalDate
         SentenceContext.Named(it.id, it.name)
       },
     monthFirst = monthFirst,
+    clock = clock,
   )
 }

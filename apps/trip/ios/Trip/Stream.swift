@@ -543,7 +543,7 @@ private struct StopRow: View {
     let minutes = stop.end.map { Int($0.timeIntervalSince(stop.start) / 60) } ?? 0
     let facts = [
       stop.place == stop.title ? nil : stop.place,
-      minutes > 0 && !stop.anytime && stop.endDay == stop.day
+      minutes > 0 && stop.knowsLength && !stop.anytime && stop.endDay == stop.day
         ? formats.duration(minutes: minutes) : nil,
       plan.papers(of: stop.id).isEmpty ? nil : t("paper.title"),
     ].compactMap(\.self)

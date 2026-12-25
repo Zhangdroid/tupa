@@ -1,0 +1,47 @@
+# Phones choose a time with a wheel of the system, so nothing is typed there.
+appId: one.tupa.trip
+name: Type a time the way people say it
+tags:
+  - web
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- runFlow: parts/see-dinner.yaml
+- tapOn:
+    text: .*Dinner in Pontocho.*
+    label: Open the dinner of tonight
+- tapOn:
+    text: Edit
+    label: Change it
+- tapOn:
+    text: Time
+    label: Say when it begins
+- eraseText
+- inputText: around dusk
+- pressKey: Enter
+- assertVisible:
+    text: That is no time.*
+    label: The words stay, and the form says what is wrong
+- tapOn:
+    text: Time
+    label: Correct it
+- eraseText
+- inputText: 晚上七点半
+- pressKey: Enter
+- assertNotVisible:
+    text: That is no time.*
+    label: This is understood
+- tapOn:
+    text: Save
+    label: Save it
+- runFlow: parts/see-dinner.yaml
+- tapOn:
+    text: .*Dinner in Pontocho.*
+    label: Look at it
+- assertVisible:
+    text: .*7:30.*9:00.*
+    label: It begins at half past seven

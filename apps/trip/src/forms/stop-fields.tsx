@@ -14,7 +14,7 @@ import { useRecords } from '@tupa/app-web/records';
 import { type Place, useFlights, usePlaces } from '@tupa/app-web/world';
 import type { ItineraryDetails } from '@tupa/schemas/trip';
 import type { WorldFlight } from '@tupa/schemas/world';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { useCurrencies } from '../app/currencies';
 import { useFormats } from '../app/format';
 import { saveStop } from '../core/actions';
@@ -149,7 +149,11 @@ export function useStop({
   const [more, setMore] = useState(filled);
   if (filled && !more) setMore(true);
 
+  /** The times that hold words which are no time. */
+  const bad = useRef({ start: false, end: false });
+
   const save = async (title: string) => {
+    if (bad.current.start || bad.current.end) return false;
     // Both are checked, so that both say what is wrong.
     if ([link.check(), price.check()].includes(false)) {
       setMore(true);
@@ -210,6 +214,7 @@ export function useStop({
     own: stop?.id,
     link,
     price,
+    bad,
     filled,
     more,
     setMore,
@@ -223,7 +228,7 @@ export function StopFields({ form }: { form: ReturnType<typeof useStop> }) {
   const t = useTranslations();
   const region = useRegion();
   const formats = useFormats();
-  const { values, set, isRead, trip, known, link, price, more, setMore, onName } = form;
+  const { values, set, isRead, trip, known, link, price, bad, more, setMore, onName } = form;
   const { kind, day, time, endTime, nights, spot, notes, status, confirmation } = values;
   const { number, carrier, provider, room, seat, currency, people, flown } = values;
   // Without a day it only shows what is known, so that nothing is kept without a word.
@@ -365,6 +370,8 @@ export function StopFields({ form }: { form: ReturnType<typeof useStop> }) {
               }
               locale={region}
               clearLabel={t('trip.anytime')}
+              unreadable={t('error.time')}
+              onUnreadable={(isSo) => (bad.current.start = isSo)}
             />
           </Took>
           <Took on={isRead('endTime')}>
@@ -375,6 +382,8 @@ export function StopFields({ form }: { form: ReturnType<typeof useStop> }) {
               locale={region}
               from={stay || elsewhere ? undefined : time || undefined}
               clearLabel={t('form.noEnd')}
+              unreadable={t('error.time')}
+              onUnreadable={(isSo) => (bad.current.end = isSo)}
             />
           </Took>
         </FieldPair>

@@ -18,6 +18,12 @@ sealed interface Hit {
 private val marks = Regex("""\p{M}""")
 
 /** "cafe" finds "Café", and small letters find large ones. */
+/** "TU219" finds "TU 219", and "HG40291" finds "HG-40291". Words without a digit stay as they are. */
+private fun has(all: String, word: String) =
+  word in all ||
+    (word.any(Char::isDigit) &&
+      all.lines().any { word.replace("-", "") in it.replace(Regex("[\\s-]"), "") })
+
 private fun plain(text: String) =
   Normalizer.normalize(text, Normalizer.Form.NFKD).replace(marks, "").lowercase()
 
@@ -33,9 +39,9 @@ fun TripPlan.find(text: String): List<Hit> {
   fun look(title: String, vararg others: String?): Pair<Boolean, String?> {
     val lines = others.flatMap { it?.lines().orEmpty() }.filter { it.isNotBlank() }
     val all = plain((listOf(title) + lines).joinToString("\n"))
-    if (!parts.all { it in all }) return false to null
-    val missing = parts.find { it !in plain(title) } ?: return true to null
-    return true to lines.find { missing in plain(it) }?.trim()
+    if (!parts.all { has(all, it) }) return false to null
+    val missing = parts.find { !has(plain(title), it) } ?: return true to null
+    return true to lines.find { has(plain(it), missing) }?.trim()
   }
   // 酒店 finds every place to stay, whatever its name is, and 确认号 whatever has a number.
   val said = plain(text).trim()

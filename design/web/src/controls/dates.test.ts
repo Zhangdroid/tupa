@@ -48,6 +48,14 @@ test('a time can be typed in many ways', () => {
     下午3点20分: '15:20',
     上午9点: '09:00',
     '0:05': '00:05',
+    '7点半': '07:30',
+    晚上7点: '19:00',
+    下午六点一刻: '18:15',
+    晚上12点: '00:00',
+    中午12点: '12:00',
+    中午1点: '13:00',
+    凌晨一点: '01:00',
+    十二点二十: '12:20',
   };
   for (const [input, time] of Object.entries(cases)) expect(parseTime(input), input).toBe(time);
   for (const input of ['', '24', '9:75', 'noon', '9:3', '12345'])

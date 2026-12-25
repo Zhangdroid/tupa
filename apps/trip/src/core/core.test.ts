@@ -15,6 +15,7 @@ import {
   updateTrip,
 } from './actions';
 import {
+  itemsIn,
   expenseOf,
   faceOf,
   openingDay,
@@ -117,6 +118,8 @@ describe('find', () => {
     const found = (text: string) => find(read(), text).map(({ kind, why }) => [kind, why]);
     expect(found('cafe')).toEqual([['plan', undefined]]);
     expect(found('kx-22')).toEqual([['plan', 'KX-2201']]);
+    // Nobody at a counter thinks of the hyphen.
+    expect(found('kx2201')).toEqual([['plan', 'KX-2201']]);
     expect(found('Garden')).toEqual([
       ['plan', 'Ask for the garden'],
       ['idea', undefined],
@@ -798,4 +801,11 @@ it('tells yen from yuan, and dollars from dollars', () => {
   expect(formatMoney(6000, 'CNY', 'en')).toBe('CN¥60');
   expect(formatMoney(6000, 'USD', 'zh-Hans')).toBe('$60');
   expect(formatMoney(6000, 'USD', 'zh-Hant')).toBe('US$60');
+});
+
+it('takes several things for the list from one line', () => {
+  expect(itemsIn('护照、充电器、雨伞')).toEqual(['护照', '充电器', '雨伞']);
+  expect(itemsIn('Passport, charger, umbrella')).toEqual(['Passport', 'charger', 'umbrella']);
+  expect(itemsIn('Call the hotel, they close at 8')).toEqual(['Call the hotel, they close at 8']);
+  expect(itemsIn('Change 1,000 yen')).toEqual(['Change 1,000 yen']);
 });

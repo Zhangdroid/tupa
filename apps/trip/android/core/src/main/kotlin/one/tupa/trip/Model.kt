@@ -299,6 +299,10 @@ data class Stop(
   val day: LocalDate = start.day(timeZone)
   val endDay: LocalDate? = end?.day(endTimeZone)
 
+  /** Someone who typed a flight by hand did not say where its last clock stands. */
+  val knowsLength
+    get() = kind != StopKind.Flight || record.payload["itineraryV1"].fields?.get("endTimeZone") != null
+
   /** Both ends of a journey, which the title or the place names: "Kyoto to Nara", "PVG → HND". */
   val ends: Pair<String, String?>
     get() {

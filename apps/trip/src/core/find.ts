@@ -20,6 +20,12 @@ export type Hit = { why?: string } & (
 /** "cafe" finds "Café", and small letters find large ones. */
 const plain = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 
+/** "TU219" finds "TU 219", and "HG40291" finds "HG-40291". Words without a digit stay as they are. */
+const has = (all: string, word: string) =>
+  all.includes(word) ||
+  (/\d/.test(word) &&
+    all.split('\n').some((line) => line.replace(/[\s-]/g, '').includes(word.replaceAll('-', ''))));
+
 /** 酒店 finds every place to stay, whatever its name is, and 确认号 whatever has a number. */
 function asked(text: string) {
   const said = plain(text).trim();
@@ -38,9 +44,9 @@ export function find(trip: TripView, text: string): Hit[] {
   const look = (title: string, ...others: (string | undefined)[]) => {
     const lines = others.flatMap((other) => other?.split('\n') ?? []).filter((line) => line.trim());
     const all = plain([title, ...lines].join('\n'));
-    if (!parts.every((word) => all.includes(word))) return undefined;
-    const missing = parts.find((word) => !plain(title).includes(word));
-    const why = missing && lines.find((line) => plain(line).includes(missing));
+    if (!parts.every((word) => has(all, word))) return undefined;
+    const missing = parts.find((word) => !has(plain(title), word));
+    const why = missing && lines.find((line) => has(plain(line), missing));
     return why ? { why: why.trim() } : {};
   };
   const about = asked(text);
