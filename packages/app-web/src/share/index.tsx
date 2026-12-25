@@ -29,15 +29,19 @@ export function useMembers(zoneId: string) {
   const client = useServer();
   const { me } = useSharing();
   const [members, setMembers] = useState<readonly ZoneMember[]>([]);
+  const [isKnown, setIsKnown] = useState(false);
   const load = useCallback(async () => {
     if (!client) return;
     // An older server has no members, and without a connection the people of the trip still show.
     const { items } = await client.members(zoneId).catch(() => ({ items: [] }));
     setMembers(items.length > 1 ? items : []);
+    setIsKnown(items.length > 0);
   }, [client, zoneId]);
   useEffect(() => void load(), [load]);
   return {
     members,
+    /** Whether the server has told who is in it. */
+    isKnown,
     own: members.find(({ id }) => id === me),
     async setRole(id: string, role: MemberRole) {
       await client!.setRole(zoneId, id, role);

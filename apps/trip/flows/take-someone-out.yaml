@@ -56,6 +56,9 @@ tags:
 - assertVisible:
     text: .*Kyoto.*
     label: The trip is there
+- tapOn:
+    text: I’m not in the list
+    label: Ken says who they are
 - launchApp:
     clearState: true
     label: Dana takes another phone
@@ -66,8 +69,11 @@ tags:
     text: People|\d+ people
     label: Look who is on it
 - assertVisible:
-    text: Ken Mori
+    text: Ken Mori.*
     label: Ken has joined
+- tapOn:
+    text: Ken Mori.*
+    label: Open the line of Ken
 - tapOn:
     text: What Ken Mori may do
     label: Decide what Ken may do
@@ -77,6 +83,9 @@ tags:
 - assertVisible:
     text: Ken Mori can no longer open this trip
     label: Ken is out
+- assertVisible:
+    text: .*Can no longer open it.*
+    label: The list says so too
 - clearState:
     label: Ken comes back on another phone
 - launchApp:

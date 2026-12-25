@@ -130,11 +130,15 @@ fun PeopleSheet(
   var opened by remember { mutableStateOf<String?>(null) }
   /** Everyone with access. Nobody while only the owner has it, or without a connection. */
   var members by remember { mutableStateOf(emptyList<ZoneMember>()) }
+  /** Without a connection nobody knows who is still in it. */
+  var isKnown by remember { mutableStateOf(false) }
   var round by remember { mutableIntStateOf(0) }
   LaunchedEffect(round, trip.zoneId) {
     if (isDemo || me == null) return@LaunchedEffect
     try {
-      members = account.members(trip.zoneId).takeIf { it.size > 1 }.orEmpty()
+      val all = account.members(trip.zoneId)
+      members = all.takeIf { it.size > 1 }.orEmpty()
+      isKnown = all.isNotEmpty()
     } catch (_: AccountProblem) {
       // Without a connection the people of the trip still show.
     }
@@ -188,6 +192,7 @@ fun PeopleSheet(
               person,
               index,
               members.find { it.id == person.member },
+              isKnown,
               opened == person.id,
               { member -> access(member) },
             ) {
@@ -271,6 +276,7 @@ private fun PersonRow(
   person: Person,
   index: Int,
   member: ZoneMember?,
+  isKnown: Boolean,
   open: Boolean,
   access: (ZoneMember) -> (@Composable () -> Unit)?,
   onOpen: () -> Unit,
@@ -282,6 +288,8 @@ private fun PersonRow(
   val standing =
     when {
       isMe -> if (trip.owner == null) "people.owner" else "people.you"
+      // They joined once, and were taken out or left.
+      member == null && isKnown && person.member != null -> "people.tookOut"
       member == null -> "people.notJoined"
       member.access == Access.Edit -> "people.joined"
       member.access == Access.View -> "people.joinedView"

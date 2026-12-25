@@ -20,6 +20,8 @@ struct PeopleSheet: View {
   @Environment(Router.self) private var router
   /// Everyone with access. Nobody while only the owner has it, or without a connection.
   @State private var members: [ZoneMember] = []
+  /// Without a connection nobody knows who is still in it.
+  @State private var isKnown = false
   @State private var inviting = false
 
   private var motion: Animation? { reduceMotion ? nil : .smooth(duration: 0.38) }
@@ -160,6 +162,7 @@ struct PeopleSheet: View {
     // Without a connection the people of the trip still show.
     guard let all = try? await account.members(of: plan.zoneId) else { return }
     members = all.count > 1 ? all : []
+    isKnown = !all.isEmpty
   }
   private func leave(as me: ZoneMember) {
     Task {
@@ -252,7 +255,10 @@ struct PeopleSheet: View {
 
   private func standing(_ person: Person, _ member: ZoneMember?) -> String {
     if person.id == plan.me?.id { return t(plan.owner == nil ? "people.owner" : "people.you") }
-    guard let member else { return t("people.notJoined") }
+    // They joined once, and were taken out or left.
+    guard let member else {
+      return t(isKnown && person.member != nil ? "people.tookOut" : "people.notJoined")
+    }
     return switch member.access {
     case .edit: t("people.joined")
     case .view: t("people.joinedView")
