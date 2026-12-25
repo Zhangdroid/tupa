@@ -176,7 +176,8 @@ export function useWords(apps: readonly InstalledApp[]) {
         }
         if ((name === 'kind' || name === 'status') && common[value]) return common[value];
         if (/^currency$/i.test(name) || /timeZone$/i.test(name)) return named(name, value);
-        if (name === 'mime') return value.split('/').at(-1)!.toUpperCase();
+        if (name === 'mime')
+          return value === 'text/plain' ? 'TXT' : value.split('/').at(-1)!.toUpperCase();
         const there = name === 'takenAt' && wallClock(value);
         if (there) return moment(there, 'UTC');
         if (/^\d{4}-\d\d-\d\d$/.test(value)) return plainDay(value);

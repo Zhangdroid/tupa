@@ -1,0 +1,39 @@
+appId: one.tupa.home
+name: Save what an assistant may do, without giving it more
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa
+- tapOn:
+    text: .*Settings.*
+    label: Open the settings
+- scrollUntilVisible:
+    element:
+      text: Connected assistants.*
+    label: Look for the assistants
+- tapOn:
+    text: Connected assistants.*
+    label: See who is connected
+- tapOn:
+    text: 'Change: ChatGPT'
+    label: Change what ChatGPT may do
+- scrollUntilVisible:
+    element:
+      text: Only Note, Book so far
+    label: It says that this is only a part
+- tapOn:
+    text: Save
+    label: Save it as it is
+- tapOn:
+    text: Tupa.*
+    label: Go home
+- tapOn:
+    text: Your data.*
+    label: Look at everything you keep
+- tapOn:
+    text: Search
+    label: Search for the rental contract
+- inputText: Rental contract
+- assertVisible:
+    text: .*Rental contract.*Only you.*
+    label: ChatGPT still cannot open it

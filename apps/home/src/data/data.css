@@ -62,6 +62,25 @@
   font-size: 14px;
 }
 
+/* What was just added stands above the list, until the next files or the next visit. */
+.thd-fresh {
+  padding-bottom: 26px;
+}
+.thd-fresh > h2 {
+  margin-bottom: 8px;
+}
+/* The first words of a text, as they were written. */
+.thd-start {
+  max-height: 260px;
+  margin: 0;
+  padding: 16px 18px;
+  overflow: auto;
+  border-radius: 18px;
+  background: var(--t-recess);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- the wall of kinds ---------- */
 .thd-top {
   position: relative;

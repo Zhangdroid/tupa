@@ -150,6 +150,7 @@ const en = {
   connectTripDetail: 'Trips, plans, bookings, costs',
   connectOnlyTrip: 'So far, only Trip can be edited.',
   connectModes: shared.connect.modes,
+  connectPart: (names: string) => `Only ${names} so far`,
   connectTripHint:
     'The assistant is told to show you a list and ask before it saves. You can undo all of it at once.',
   connectChoose: 'Choose at least one thing that it may read or edit.',

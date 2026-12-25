@@ -676,5 +676,9 @@ struct ProblemTests {
   #expect(lastYear.from == "2025-01-01T08:00:00Z")
   #expect(read("去年的照片", "照片", "zh_CN")?.also.during?.first == lastYear)
   #expect(read("这周的照片", "照片", "zh_CN")?.also.during?.count == 1)
+  let day = read("photos 2026-06-20")?.also.during
+  #expect(day?.count == 1 && day?.first?.from == "2026-06-20T07:00:00Z")
+  #expect(read("照片 2026年6月20日", "照片", "zh_CN")?.also.during == day)
+  #expect(read("photos June 20, 2026")?.also.during == day)
   for text in ["kyoto", "mar", "dinner with mia", "12", ""] { #expect(read(text) == nil) }
 }

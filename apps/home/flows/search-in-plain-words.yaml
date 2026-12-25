@@ -52,3 +52,10 @@ tags:
 - assertVisible:
     text: Photos · October 2026
     label: And the search still stands
+- tapOn:
+    text: Clear
+    label: Empty the search
+- inputText: '2026-10-04'
+- assertVisible:
+    text: .*Evening in Uji.*
+    label: The day alone finds the photo too

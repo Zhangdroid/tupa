@@ -149,6 +149,7 @@ const messages: Messages = {
   connectTripDetail: '旅行、予定、予約、費用',
   connectOnlyTrip: '今のところ、編集できるのはTripだけです。',
   connectModes: shared.connect.modes,
+  connectPart: (names: string) => `今のところ${names}だけ`,
   connectTripHint:
     'アシスタントには、保存する前に一覧を見せて確認するよう伝えてあります。まとめて取り消すこともできます。',
   connectChoose: '閲覧または編集できるものを一つ以上選んでください。',

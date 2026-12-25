@@ -150,6 +150,7 @@ const messages: Messages = {
   connectTripDetail: 'Viajes, planes, reservas, gastos',
   connectOnlyTrip: 'Por ahora solo se puede editar Trip.',
   connectModes: shared.connect.modes,
+  connectPart: (names: string) => `Por ahora solo ${names}`,
   connectTripHint:
     'El asistente tiene la indicación de mostrarte una lista y preguntar antes de guardar. Puedes deshacerlo todo de una vez.',
   connectChoose: 'Elige al menos una cosa que pueda leer o editar.',

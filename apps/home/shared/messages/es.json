@@ -133,6 +133,7 @@
     "notErased": "No se pudo borrar. Inténtalo de nuevo."
   },
   "upload": {
+    "fresh": "Recién añadido",
     "adding": "Añadiendo <b>{at}</b> de {all}",
     "left": "Faltan {size}. Puedes salir. Sigue cuando vuelvas.",
     "offline": "{count, plural, one {<b>#</b> espera una conexión} other {<b>#</b> esperan una conexión}}",

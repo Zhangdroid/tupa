@@ -80,7 +80,11 @@ export const Tiles = (): ReactNode => {
       <button
         type="button"
         className="ta-tile ta-week"
-        onClick={() => preferences.set('weekStart', next)}
+        onClick={({ target }) => {
+          // Whoever aims at a day means it. A press anywhere else goes to the next one.
+          const aimed = (target as HTMLElement).dataset['day'];
+          preferences.set('weekStart', starts.find((day) => String(dayOf[day]) === aimed) ?? next);
+        }}
       >
         <small>{text.weekStart}</small>
         <Roll>{text[starts[start] ?? 'monday']}</Roll>
@@ -90,6 +94,7 @@ export const Tiles = (): ReactNode => {
             return (
               <i
                 key={at + place}
+                data-day={day}
                 data-first={place === 0 ? '' : undefined}
                 data-away={place < 0 || place > 6 ? '' : undefined}
                 style={{ left: `${(place * 100) / 7}%` }}

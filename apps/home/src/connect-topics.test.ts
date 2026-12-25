@@ -1,7 +1,7 @@
 import type { NamedGrant } from '@tupa/schemas/authorizations';
 import { connectionChange } from '@tupa/schemas/connections';
 import { expect, test } from 'vite-plus/test';
-import { allowedBy, choiceOf, give, hasAll, isEmpty, nothing } from './connect-topics';
+import { allowedBy, choiceOf, give, hasAll, hasSome, isEmpty, nothing } from './connect-topics';
 
 test('the server accepts everything that can be chosen, and records only for reading', () => {
   const all = allowedBy(give(nothing, 'write', true));
@@ -49,4 +49,30 @@ test('a connection shows what it may do now', () => {
   expect(choiceOf([grant(allowedBy(notes)), grant(allowedBy(trip))])).toEqual(
     give(notes, 'write', true, ['trip']),
   );
+});
+
+test('saving without a change opens nothing more than before', () => {
+  const access = [
+    { type: 'tupa.note', mode: 'read' },
+    { type: 'tupa.book', fields: ['title'] },
+    ...['photo', 'video', 'audio'].map((name) => ({ type: `tupa.${name}`, mode: 'read' })),
+  ];
+  const grant = {
+    ...{ kind: 'app', id: 'one', expiresAt: 1, zoneId: 'zone', types: [], allowMcp: true },
+    ...{ connection: { clientName: 'ChatGPT', redirectHost: 'chatgpt.com' } },
+    ...{ access, apps: [{ app: 'trip', mode: 'write' }], allowMemory: false },
+  } as unknown as NamedGrant;
+  const choice = choiceOf([grant]);
+  expect(allowedBy(choice).access).toEqual(access);
+  // Another line does not touch it either.
+  expect(allowedBy(give(choice, 'write', false, ['trip'])).access).toEqual(access);
+  expect([hasAll(choice, 'read', ['notes']), hasSome(choice, 'read', ['notes'])]).toEqual([
+    false,
+    true,
+  ]);
+  expect(hasSome(choice, 'read', ['media'])).toBe(false);
+  // A press gives the whole topic, which then has a tick.
+  const whole = give(choice, 'read', true, ['notes']);
+  expect(hasAll(whole, 'read', ['notes'])).toBe(true);
+  expect(allowedBy(whole).access).toHaveLength(7);
 });

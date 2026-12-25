@@ -647,6 +647,24 @@ html:not(.t-gl) .t-droplet {
     opacity 0.1s ease-out,
     scale 0.41s var(--t-ease-pop);
 }
+/* A part of it: a bar where the tick would be. */
+.t-checkbox .t-box::after {
+  content: '';
+  position: absolute;
+  width: 11px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity 0.14s ease-out;
+}
+.t-checkbox input:indeterminate + .t-box::before {
+  opacity: 1;
+  scale: 1;
+}
+.t-checkbox input:indeterminate + .t-box::after {
+  opacity: 1;
+}
 .t-choice .t-box svg {
   position: relative;
   width: 18px;

@@ -93,6 +93,7 @@ function build(language: string, own: typeof en) {
       refused: () => upload.refused,
     },
     skip: upload.skip,
+    justAdded: upload.fresh,
 
     toBin: bin.move,
     binHint: (isWhole: boolean, names: string) =>

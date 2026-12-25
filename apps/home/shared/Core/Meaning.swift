@@ -73,6 +73,7 @@ public func meaning(
   var rest = text.precomposedStringWithCompatibilityMapping.lowercased()
   var year: Int?
   var month: Int?
+  var date: Int?
   var kind: (kind: Kind, name: String)?
 
   var calendar = Calendar(identifier: .gregorian)
@@ -91,8 +92,22 @@ public func meaning(
     rest.replaceSubrange(range, with: " ")
     return number
   }
-  year = cut("[0-9]{4}\\s*[年년]")
-  month = cut("(?<![0-9])(1[0-2]|0?[1-9])\\s*[月월]")
+  if let whole = rest.firstMatch(
+    of: /(?:^|[^0-9])((?:19|20)[0-9]{2})[-\/.](1[0-2]|0?[1-9])[-\/.](3[01]|[12][0-9]|0?[1-9])(?![0-9])/)
+  {
+    (year, month, date) = (Int(whole.output.1), Int(whole.output.2), Int(whole.output.3))
+    rest.replaceSubrange(whole.range, with: " ")
+  }
+  year = year ?? cut("[0-9]{4}\\s*[年년]")
+  // Only behind a month is it the day of one: 12月24日.
+  if month == nil,
+    let both = rest.firstMatch(
+      of: /(1[0-2]|0?[1-9])\s*[月월]\s*(3[01]|[12][0-9]|0?[1-9])\s*[日号號일]/)
+  {
+    (month, date) = (Int(both.output.1), Int(both.output.2))
+    rest.replaceSubrange(both.range, with: " ")
+  }
+  month = month ?? cut("(?<![0-9])(1[0-2]|0?[1-9])\\s*[月월]")
   for one in kinds where isEastern(one.name) {
     guard let range = rest.range(of: one.name.lowercased()) else { continue }
     kind = one
@@ -106,7 +121,19 @@ public func meaning(
   // Three letters alone are more often the start of a longer word.
   let short = words.count > 1 ? locales.map { monthNames($0, isWide: false) } : []
   var left: [String] = []
-  for word in words {
+  func isMonth(_ at: Int) -> Bool {
+    guard words.indices.contains(at) else { return false }
+    let bare = words[at].trimmingCharacters(in: ["."])
+    return (wide + short).contains { $0.contains(bare) }
+  }
+  for (at, word) in words.enumerated() {
+    // Dec 24, and 24 December.
+    if date == nil, let number = Int(word.trimmingCharacters(in: ["."])),
+      (1...31).contains(number), isMonth(at - 1) || isMonth(at + 1)
+    {
+      date = number
+      continue
+    }
     if year == nil, word.count == 4, word.hasPrefix("19") || word.hasPrefix("20"),
       let number = Int(word)
     {
@@ -140,7 +167,16 @@ public func meaning(
     during = [then.span]
   } else if let month {
     let years = year.map { [$0] } ?? Array((thisYear - back)...(thisYear + ahead))
-    during = years.map { Query.Span(from: day($0, month), to: day($0, month + 1)) }
+    during = years.compactMap { year in
+      guard let date else { return Query.Span(from: day(year, month), to: day(year, month + 1)) }
+      // Not every year has a 29 February.
+      let first = day(year, month)
+      guard let from = calendar.date(byAdding: .day, value: date - 1, to: first),
+        calendar.component(.month, from: from) == month,
+        let to = calendar.date(byAdding: .day, value: 1, to: from)
+      else { return nil }
+      return Query.Span(from: from, to: to)
+    }
   } else if let year {
     during = [Query.Span(from: day(year, 1), to: day(year + 1, 1))]
   }
@@ -151,10 +187,13 @@ public func meaning(
   } else if !during.isEmpty {
     var style = Date.FormatStyle.dateTime
     if month != nil { style = style.month(.wide) }
+    if date != nil { style = style.day() }
     if year != nil { style = style.year() }
     style = style.locale(locale)
     style.timeZone = zone
-    says.append(day(year ?? thisYear, month ?? 1).formatted(style))
+    let first = day(year ?? thisYear, month ?? 1)
+    let named = calendar.date(byAdding: .day, value: (date ?? 1) - 1, to: first) ?? first
+    says.append(named.formatted(style))
   }
   let q = left.filter { !small.contains($0) }.joined(separator: " ")
   return Meaning(

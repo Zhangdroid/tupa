@@ -133,6 +133,7 @@
     "notErased": "Could not erase it. Try again."
   },
   "upload": {
+    "fresh": "Just added",
     "adding": "Adding <b>{at}</b> of {all}",
     "left": "{size} to go. You may leave. It goes on when you come back.",
     "offline": "{count, plural, one {<b>#</b> waits for a connection} other {<b>#</b> wait for a connection}}",
