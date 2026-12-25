@@ -42,6 +42,8 @@
     private static let animals = ["🦊", "🐳", "🐨", "🐥", "🐼", "🦉", "🐢", "🐰"]
     /// What an app writes for the person who uses it. The name stays when the language changes.
     private static let own: Set = ["Me", "我", "自分", "나", "Moi", "Ich", "Yo"]
+    /// Whether a name only means the person who uses the app. To anybody else it says nothing.
+    public static func isOwnWord(_ name: String) -> Bool { own.contains(name) }
 
     public var body: some View {
       if let look, let hash = look.assetId {

@@ -76,10 +76,10 @@ export function standIns() {
     },
     true,
   );
-  // Every phone can share, and the choices there include a copy of the link.
-  navigator.share = async ({ url }) => {
+  // Every phone can share, and the choices there include a copy of what is sent.
+  navigator.share = async ({ url, text }) => {
     note('share');
-    if (url) await navigator.clipboard.writeText(url);
+    if (url ?? text) await navigator.clipboard.writeText(url ?? text);
   };
   navigator.canShare = () => true;
 

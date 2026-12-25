@@ -1,5 +1,6 @@
 import SwiftUI
 import TripCore
+import TupaAccount
 import TupaAppUI
 import TupaRecords
 import TupaTokens
@@ -12,6 +13,7 @@ struct MoneyView: View {
   @Environment(Router.self) private var router
   @Environment(Toasts.self) private var toasts
   @Environment(Session.self) private var session
+  @Environment(AccountStore.self) private var account
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.colorScheme) private var scheme
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -222,25 +224,52 @@ struct MoneyView: View {
         Text(t("money.needRate", ["currencies": settled.unknown.joined(separator: ", ")]))
           .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
       }
+      if plan.people.count > 1, !transfers.isEmpty {
+        ShareLink(item: debts(settled.owed)) { more(.share, t("money.sendDebts")) }
+          .buttonStyle(RowButton())
+      }
       if !plan.readOnly {
         Button {
           router.form = .settle(plan)
         } label: {
-          HStack(spacing: 12) {
-            TupaIconView(.coin).frame(width: 22, height: 22)
-            Text(
-              plan.details.settleCurrency.map { t("money.settleIn", ["currency": $0]) }
-                ?? t(settled.spent.count > 1 ? "money.settleOne" : "money.converter")
-            )
-            .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
-            TupaIconView(.right).frame(width: 18, height: 18).foregroundStyle(.muted)
-          }
-          .font(tupaFont(15, .semibold, relativeTo: .subheadline))
-          .frame(minHeight: TupaTokens.Size.touch).contentShape(.rect)
+          more(
+            .coin,
+            plan.details.settleCurrency.map { t("money.settleIn", ["currency": $0]) }
+              ?? t(settled.spent.count > 1 ? "money.settleOne" : "money.converter"))
         }
         .buttonStyle(RowButton())
       }
     }
+  }
+
+  private func more(_ icon: TupaIcon, _ words: String) -> some View {
+    HStack(spacing: 12) {
+      TupaIconView(icon).frame(width: 22, height: 22)
+      Text(words)
+        .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+      TupaIconView(.right).frame(width: 18, height: 18).foregroundStyle(.muted)
+    }
+    .font(tupaFont(15, .semibold, relativeTo: .subheadline))
+    .frame(minHeight: TupaTokens.Size.touch).contentShape(.rect)
+  }
+
+  /// Who owes whom, for those who do not use Tupa. They would not know who “you” or “Me” is.
+  private func debts(_ owed: [Transfer]) -> String {
+    let name = { (id: String) -> String in
+      let known = plan.trip.name(of: id)
+      guard id == plan.me?.id, Face.isOwnWord(known), let own = account.user?.name, !own.isEmpty
+      else { return known }
+      return own
+    }
+    let lines = owed.map {
+      t(
+        "money.debt",
+        [
+          "from": name($0.from), "to": name($0.to),
+          "amount": formats.money($0.minor, $0.currency),
+        ])
+    }
+    return ([plan.trip.title] + lines).joined(separator: "\n")
   }
 
   /// Where the button goes, from a wide card to large words on a narrow one. An amount and a button

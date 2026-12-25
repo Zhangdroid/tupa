@@ -1,0 +1,37 @@
+appId: one.tupa.trip
+name: Send who owes whom to friends without Tupa
+# A phone hands the text to its own share sheet, so the player cannot read it.
+tags: [web]
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- scrollUntilVisible:
+    element: Money.*
+- tapOn:
+    text: Money.*
+    label: Open the money of the trip
+- scrollUntilVisible:
+    element: Send who owes whom
+- tapOn:
+    text: Send who owes whom
+    label: Send it to the others
+- tapOn:
+    text: Back to the plan
+    label: Back to the trip
+- tapOn:
+    text: List.*
+    label: Open the list
+- tapOn:
+    text: Add a to-do
+    label: Put it there, to read what the others get
+- pasteText:
+    label: Paste it
+- pressKey: Enter
+- assertVisible:
+    text: .*Theo owes Mia ¥56,080.*
+    label: Everybody is named, and every sum
