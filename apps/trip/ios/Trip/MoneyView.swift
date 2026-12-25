@@ -147,7 +147,7 @@ struct MoneyView: View {
       if case .past = plan.phase, let start = plan.details.startDay {
         let length = start.days(until: plan.details.endDay ?? start) + 1
         if length > 1 {
-          Text(t("money.aDay", ["amount": formats.money(main.spent / length, main.currency)]))
+          Text(t("money.aDay", ["amount": formats.money(main.minor / length, main.currency)]))
             .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
         }
       }
