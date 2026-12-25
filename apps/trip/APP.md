@@ -225,6 +225,13 @@ If the plan before ends later than one would have to leave, a time to leave woul
 - **Ways:** (A) A line of its own for each currency everywhere. True, but five lines for three people. (B) Change everything into one currency at once. Short, but the rate is a guess that nobody agreed to. (C) Keep the currencies, in one line for each direction, and offer the one currency.
 - **Chosen:** C. The other currencies stand right below the total, “You get back” names all sums in one line, and the button says what it does: settle in one currency.
 
+### Tell the others what they owe
+
+- **Someone wants to** let three friends know what each of them owes. Two of them do not use Tupa.
+- **Ways:** (A) Invite them, so that they see it themselves. Right for the next trip, too much for the last evening. (B) A picture of the page. It says “You owe”, which is wrong for everyone else. (C) A short text with one line for each debt, sent with whatever they already talk in.
+- **Chosen:** C. The button stands right below the debts. The text names everybody, so “Me” becomes the name of the account. When nobody owes anything, the button is gone.
+- **Ten times more:** twelve people are at most eleven lines in each currency.
+
 ### Which city a day is in
 
 - **Someone wants to** see at a glance when they are in Kyoto, in Nara and in Osaka, and pack for the weather there.

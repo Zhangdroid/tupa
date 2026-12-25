@@ -200,6 +200,9 @@ private val animals = listOf("🦊", "🐳", "🐨", "🐥", "🐼", "🦉", "�
 /** What an app writes for the person who uses it. The name stays when the language changes. */
 private val own = setOf("Me", "我", "自分", "나", "Moi", "Ich", "Yo")
 
+/** Whether a name only means the person who uses the app. To anybody else it says nothing. */
+fun isOwnWord(name: String) = name in own
+
 /** A picture that lies in a record. Null until it is here. */
 @Composable
 fun recordPicture(store: RecordStore?, hash: String?, zone: String): ImageBitmap? {
