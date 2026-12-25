@@ -43,6 +43,8 @@ class TimeTest {
     assertEquals("4月6日–5月7日", zh.range(day, month, day))
     assertEquals("4月6日–7日", zh.range(day, day.plusDays(1), day))
     assertEquals("2027年4月6日–7日", zh.range(day, day.plusDays(1), day.minusYears(1)))
+    val ja = Days(Messages("ja"), ComputerPatterns, halfDays = false)
+    assertEquals("4月6日～7日", ja.range(day, day.plusDays(1), day))
     assertEquals("Tomorrow", en.relative(day.plusDays(1), day))
     assertEquals("15:05", zh.clock(LocalTime.of(15, 5)))
     assertEquals("3:05 PM", en.clock(LocalTime.of(15, 5)).replace('\u202F', ' '))

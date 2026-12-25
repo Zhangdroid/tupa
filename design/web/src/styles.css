@@ -58,6 +58,8 @@ html {
   --t-font: 'Tupa Rounded Latin', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
 }
 :lang(ja) {
+  /* A line ends between two phrases and not inside a word, where the browser knows them. */
+  word-break: auto-phrase;
   --t-font:
     'Tupa Rounded Latin', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI',
     'Noto Sans JP', sans-serif;
@@ -2569,10 +2571,6 @@ html:not(:has(dialog[open])) :is([data-stays='face'], [data-stands-for='face']) 
     --x: 9em;
     --near: 0;
   }
-}
-/* Where the browser can, a short Japanese title breaks between phrases. */
-:lang(ja) :is(.t-display, .t-title) {
-  word-break: auto-phrase;
 }
 :is(:lang(zh), :lang(ja), :lang(ko)) :is(.t-display, .t-title) {
   line-height: 1.2;

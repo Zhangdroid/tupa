@@ -48,10 +48,13 @@ public struct Formats: Sendable {
     let year = now.day(in: .current).prefix(4)
     let first = from.prefix(4) == year && to.prefix(4) == year ? short : short.year()
     if from == to { return text(from, first) }
-    if isChinese {
+    // Both would come out as 04/05–04/07.
+    if isChinese || t.language == "ja" {
       // Within one month, naming the month once is enough.
-      let ending: Date.FormatStyle = from.prefix(7) == to.prefix(7) ? .dateTime.day() : short
-      return text(from, first) + "–" + text(to, ending)
+      let ending: Date.FormatStyle =
+        from.prefix(7) == to.prefix(7)
+        ? .dateTime.day() : from.prefix(4) == to.prefix(4) ? short : first
+      return text(from, first) + (isChinese ? "–" : "～") + text(to, ending)
     }
     var style = Date.IntervalFormatStyle.interval.month(.abbreviated).day().locale(locale)
     if first != short { style = style.year() }

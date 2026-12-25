@@ -80,11 +80,12 @@ class Days(
     val year = from.year != today.year || to.year != today.year
     val first = style((if (year) "y" else "") + month + "d")
     if (from == to) return first.format(from)
-    if (isChinese) {
+    // Both would come out as 04/06–04/07.
+    if (isChinese || t.language == "ja") {
       // Within one month, naming the month once is enough.
       val same = from.year == to.year && from.month == to.month
       val end = style(if (same) "d" else (if (from.year == to.year) "" else "y") + month + "d")
-      return first.format(from) + "–" + end.format(to)
+      return first.format(from) + (if (isChinese) "–" else "～") + end.format(to)
     }
     return patterns.range(from, to, (if (year) "y" else "") + month + "d", locale)
   }
