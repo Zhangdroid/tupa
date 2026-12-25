@@ -122,7 +122,9 @@
     "nothingYet": "Rien pour l’instant",
     "stayingOn": "Hébergement : {title}",
     "usual": "En général",
-    "usualNote": "Au-delà de deux semaines, les jours montrent la météo des cinq dernières années, pas une prévision."
+    "usualNote": "Au-delà de deux semaines, les jours montrent la météo des cinq dernières années, pas une prévision.",
+    "toCalendar": "Ajouter à votre calendrier",
+    "calendarFile": "Enregistré. Ouvrez le fichier pour ajouter vos plans"
   },
   "ideas": {
     "empty": "Gardez vos envies ici",

@@ -122,7 +122,9 @@
     "nothingYet": "Noch nichts hier",
     "stayingOn": "Unterkunft: {title}",
     "usual": "Üblich",
-    "usualNote": "Tage, die mehr als zwei Wochen entfernt sind, zeigen das Wetter der letzten fünf Jahre, keine Vorhersage."
+    "usualNote": "Tage, die mehr als zwei Wochen entfernt sind, zeigen das Wetter der letzten fünf Jahre, keine Vorhersage.",
+    "toCalendar": "In den Kalender übernehmen",
+    "calendarFile": "Gespeichert. Öffne die Datei, um die Pläne zu übernehmen"
   },
   "ideas": {
     "empty": "Hier ist Platz für Vielleichts",

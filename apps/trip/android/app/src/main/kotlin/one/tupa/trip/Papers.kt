@@ -40,7 +40,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 import java.nio.ByteBuffer
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -136,11 +138,22 @@ private fun read(context: Context, address: Uri): PickedPaper? = runCatching {
       files.query(address, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
         if (it.moveToFirst()) it.getString(0) else null
       }
-    // One more than fits says that it is too large, without reading all of it.
-    val bytes = files.openInputStream(address)?.use { it.readNBytes(Paper.BYTES + 1) }
-    if (bytes == null || bytes.size > Paper.BYTES) null else PickedPaper(name.orEmpty(), mime, bytes)
+    val bytes = files.openInputStream(address)?.use(::upToTheLargest)
+    if (bytes == null) null else PickedPaper(name.orEmpty(), mime, bytes)
   }
   .getOrNull()
+
+/** Stops at the first byte too many, so that a film of an hour is not read to its end. */
+private fun upToTheLargest(file: InputStream): ByteArray? {
+  val read = ByteArrayOutputStream()
+  val part = ByteArray(64 * 1024)
+  while (true) {
+    val count = file.read(part)
+    if (count < 0) return read.toByteArray()
+    read.write(part, 0, count)
+    if (read.size() > Paper.BYTES) return null
+  }
+}
 
 @Composable
 private fun Face(paper: Paper, plan: TripPlan, store: RecordStore) {

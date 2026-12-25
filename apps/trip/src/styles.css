@@ -762,6 +762,10 @@ details[open] > :nth-child(n + 2) {
 .trip[data-inner] .trip-body {
   margin-top: 24px;
 }
+.to-calendar {
+  justify-self: center;
+  margin: 14px auto 0;
+}
 .trip-foot {
   display: grid;
   gap: 4px;

@@ -122,7 +122,9 @@
     "nothingYet": "Nada por aquí todavía",
     "stayingOn": "Alojamiento: {title}",
     "usual": "Lo habitual",
-    "usualNote": "A más de dos semanas, los días muestran el tiempo de los últimos cinco años, no una previsión."
+    "usualNote": "A más de dos semanas, los días muestran el tiempo de los últimos cinco años, no una previsión.",
+    "toCalendar": "Añadir a tu calendario",
+    "calendarFile": "Guardado. Abre el archivo para añadir tus planes"
   },
   "ideas": {
     "empty": "Guarda aquí los quizás",

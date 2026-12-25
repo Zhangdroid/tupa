@@ -124,6 +124,9 @@ struct TripScreen: View {
           // comes first, and the map follows it.
           if !plan.isNow { map.revealed(entrance.cards, 2) }
           Stream(plan: plan, reading: reading, shown: entrance.cards, map: plan.isNow ? map : nil)
+          if plan.phase != .past, !plan.days.flatMap(\.stops).isEmpty {
+            ToCalendar(plan: plan).revealed(entrance.cards, 6)
+          }
           foot.revealed(entrance.cards, 6)
         }
         .padding(.horizontal, 16).padding(.bottom, plan.days.count > 1 ? 88 : 72)

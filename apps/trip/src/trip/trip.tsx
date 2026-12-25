@@ -23,6 +23,7 @@ import { useForms } from '../forms/sheets';
 import { Ideas } from '../ideas/ideas';
 import { List } from '../list/list';
 import { Money } from '../money/money';
+import { toCalendar } from '../core/calendar';
 import { useKeptPapers } from '../forms/papers';
 import { MapPage, TripMap } from '../plan/map';
 import { Destinations } from '../plan/sight';
@@ -181,6 +182,22 @@ export function Trip() {
     if (!stepBack(router, (href) => new URL(href, location.origin).pathname === '/'))
       void navigate({ to: '/' });
   };
+  /** A phone and a Mac open the file in the calendar itself. */
+  const toOwnCalendar = () => {
+    const words = {
+      number: t('form.number'),
+      confirmation: t('form.confirmation'),
+      seat: t('form.seat'),
+      room: t('form.room'),
+    };
+    const file = new Blob([toCalendar(trip, words)], { type: 'text/calendar;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = `${trip.title.replace(/[\\/:*?"<>|]/g, '-')}.ics`;
+    link.click();
+    toast(t('trip.calendarFile'));
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  };
   const people = trip.people.map(faceOf);
   /** Whom to thank, at the very end. */
   const foot = (
@@ -289,6 +306,12 @@ export function Trip() {
             <Stream trip={trip} asked={day}>
               {trip.phase.kind === 'now' && <TripMap trip={trip} />}
             </Stream>
+            {trip.phase.kind !== 'past' && trip.days.some(({ stops }) => stops.length) && (
+              <Button variant="ghost" className="to-calendar" onClick={toOwnCalendar}>
+                <Icon name="calendar" />
+                {t('trip.toCalendar')}
+              </Button>
+            )}
             {foot}
           </div>
         </Activity>
