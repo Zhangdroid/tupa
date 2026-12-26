@@ -25,8 +25,8 @@ export async function prepareDemo({ output, build }) {
         [locale, {}],
         [locale, { isEmpty: true }],
       ]),
-      // The checks also run the template of a new app.
-      ...['en', 'zh-Hans'].map((locale) => [locale, { app: '/sample/' }]),
+      // The checks also look at the template of a new app, in every language.
+      ...languages.map((locale) => [locale, { app: '/sample/' }]),
     ];
     for (const [locale, options] of kinds) {
       const file = join(output, preparedAddress(build, libraryName(locale, options)));
