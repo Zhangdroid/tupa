@@ -35,15 +35,27 @@ fun ComposeTestRule.brokenWords(written: String = ""): List<String> =
   onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
     .fetchSemanticsNodes(atLeastOneRootRequired = false)
     .filterNot { hasSetTextAction().matches(it) }
-    .flatMap { problems(it, written) }
+    .mapNotNull { node -> node.layout()?.let { node to it } }
+    .let { all ->
+      // The bar repeats the name of a page, and may end it early while the page says it in full.
+      val whole = all.filterNot { (_, layout) -> isCut(layout) }.map { (_, layout) -> layout.layoutInput.text.text }.toSet()
+      all.flatMap { (node, layout) -> problems(node, layout, written, whole) }
+    }
     .distinct()
 
-private fun problems(node: SemanticsNode, written: String): List<String> {
+private fun SemanticsNode.layout(): TextLayoutResult? {
   val results = mutableListOf<TextLayoutResult>()
-  node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
-  val layout = results.firstOrNull() ?: return emptyList()
+  config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+  return results.firstOrNull()?.takeIf { it.layoutInput.text.text.isNotBlank() }
+}
+
+/** `hasVisualOverflow` is also true for words that miss a part of a pixel. */
+private fun isCut(layout: TextLayoutResult) =
+  (0..<layout.lineCount).any(layout::isLineEllipsized) ||
+    layout.getLineEnd(layout.lineCount - 1) < layout.layoutInput.text.text.trimEnd().length
+
+private fun problems(node: SemanticsNode, layout: TextLayoutResult, written: String, whole: Set<String>): List<String> {
   val text = layout.layoutInput.text.text
-  if (text.isBlank()) return emptyList()
   val isLarge = layout.layoutInput.density.fontScale > 1.3f
   val lines = List(layout.lineCount) { layout.getLineStart(it) to layout.getLineEnd(it) }
   val parents = generateSequence(node) { it.parent }.toList()
@@ -58,9 +70,7 @@ private fun problems(node: SemanticsNode, written: String): List<String> {
       }
     if (!isLarge && apart) add("A word comes apart: “$text”")
     // A long text opens in full with a tap, and a map has room for few words.
-    // `hasVisualOverflow` is also true for words that miss a part of a pixel.
-    val isCut = (0..<layout.lineCount).any(layout::isLineEllipsized) || lines.last().second < text.trimEnd().length
-    if (isCut && text.length <= 80) add("Cut off: “$text”")
+    if (isCut(layout) && text !in whole && text.length <= 80) add("Cut off: “$text”")
   }
 }
 
