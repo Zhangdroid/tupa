@@ -78,7 +78,12 @@
     "number": "Foto {number}",
     "drawing": "Dibujo",
     "own": "Mi foto",
-    "unreadable": "No se puede abrir esta imagen. Prueba con un JPEG o PNG."
+    "unreadable": "No se puede abrir esta imagen. Prueba con un JPEG o PNG.",
+    "adjust": "Ajustar",
+    "middle": "Toca lo que debe quedar a la vista",
+    "wide": "Ordenador",
+    "tall": "Teléfono",
+    "point": "Centro de la foto"
   },
   "world": {
     "credit": "Ciudades de <places>GeoNames</places> y tiempo de <weather>Open-Meteo</weather>, ambos con licencia <license>CC BY 4.0</license>."
@@ -154,5 +159,34 @@
     "browser": "Abrir en el navegador",
     "retry": "Intentar de nuevo",
     "welcome": "Ya estás en “{label}”"
+  },
+  "voice": {
+    "listen": "Hablar",
+    "stop": "Dejar de escuchar",
+    "speak": "Adelante, habla",
+    "switch": "Cambiar a {language}",
+    "switchNote": "Tu navegador lo descarga una sola vez.",
+    "language": "Idioma que hablas",
+    "online": "Hablar a través de {maker}",
+    "onlineNote": "Tu voz sale entonces de este dispositivo.",
+    "state": {
+      "listening": "Escuchando. El audio no sale de este dispositivo.",
+      "listeningOnline": "Escuchando. {maker} convierte tu voz en texto.",
+      "fetching": "Tu navegador se está preparando para escuchar. Solo pasa una vez.",
+      "ready": "Listo. Pulsa el micrófono y habla.",
+      "unheard": "No se oyó nada. Inténtalo de nuevo o escríbelo.",
+      "refused": "El micrófono está bloqueado. Permítelo para esta página y, en los ajustes del dispositivo, para el navegador.",
+      "noMicrophone": "No se encontró ningún micrófono. Conecta uno o escríbelo.",
+      "missing": "Este navegador no puede escuchar en este dispositivo.",
+      "offline": "Sin conexión con {maker}. Inténtalo más tarde o escríbelo.",
+      "finishing": "Un momento.",
+      "asking": "Permite el micrófono cuando el navegador lo pida.",
+      "slow": "La descarga va lenta. Escribe mientras tanto o habla a través de {maker}.",
+      "waiting": "Aún falta el micrófono. Busca una pregunta junto a la barra de direcciones o permítelo al navegador en los ajustes del dispositivo."
+    },
+    "phone": {
+      "asking": "Permite el micrófono y el reconocimiento de voz para hablar aquí.",
+      "refused": "Para hablar aquí, permite el micrófono y el reconocimiento de voz en Ajustes."
+    }
   }
 }

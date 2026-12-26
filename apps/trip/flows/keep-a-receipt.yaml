@@ -1,0 +1,62 @@
+appId: one.tupa.trip
+name: Keep the receipt with an expense
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- addMedia:
+    files:
+      - ../../home/flows/media/Morning walk.jpg
+    label: Have a photo of the receipt at hand
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Money.*
+    label: Look at the money
+- scrollUntilVisible:
+    element: .*Haruka tickets.*
+    centerElement: true
+- tapOn:
+    text: .*Haruka tickets.*
+    label: Open an expense
+- scrollUntilVisible:
+    element: Add the receipt
+- tapOn:
+    text: Add the receipt
+    label: Add the receipt
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: Morning walk.*
+          label: Choose it among the newest files
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: From Photos
+          label: It is in the library
+      # The library of a slow simulator takes a while to open.
+      - extendedWaitUntil:
+          visible: Photo, ((?!Photo, ).)*
+          timeout: 90000
+      - tapOn:
+          text: Photo, ((?!Photo, ).)*
+          index: 0
+          label: Take the newest one
+      - tapOn:
+          text: Add
+          label: That is all
+- assertVisible:
+    text: Remove .*
+    label: The receipt stands with the expense
+- tapOn:
+    text: Save
+    label: Back to the money
+- assertVisible:
+    text: .*With a receipt.*
+    label: The list says which one has a receipt

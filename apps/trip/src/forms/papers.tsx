@@ -60,8 +60,16 @@ export function useKeptPapers(trip: TripView | undefined) {
   }, [store, zone, wanted]);
 }
 
-/** The way to add a ticket to a plan. */
-export function AddPaper({ trip, plan }: { trip: TripView; plan: string }) {
+/** The way to add a ticket to a plan, or a receipt to an expense. */
+export function AddPaper({
+  trip,
+  plan,
+  receipt = false,
+}: {
+  trip: TripView;
+  plan: string;
+  receipt?: boolean;
+}) {
   const t = useTranslations('paper');
   const store = useRecords();
   const input = useRef<HTMLInputElement>(null);
@@ -86,9 +94,13 @@ export function AddPaper({ trip, plan }: { trip: TripView; plan: string }) {
   };
   return (
     <>
-      <button type="button" onClick={() => input.current?.click()}>
-        <Icon name="ticket" />
-        {t('add')}
+      <button
+        type="button"
+        className={receipt ? 'add-receipt' : undefined}
+        onClick={() => input.current?.click()}
+      >
+        <Icon name={receipt ? 'receipt' : 'ticket'} />
+        {t(receipt ? 'addReceipt' : 'add')}
       </button>
       <input
         ref={input}

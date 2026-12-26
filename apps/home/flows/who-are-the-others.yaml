@@ -28,5 +28,5 @@ tags:
     text: 'Change what it may open: Claude Code'
     label: Change what one of them may open
 - assertVisible:
-    text: Trip
+    text: What it may do
     label: Its rights are there, app by app

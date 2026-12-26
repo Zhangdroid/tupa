@@ -1124,7 +1124,7 @@ fun StopSheet(
           }
         }
       }
-      Papers(plan, stop.id, store, onClosed)
+      Papers(plan, stop.id, store, onRemoved = onClosed)
       OnFoot(plan, stop, Instant.now())
       SightOf(plan, stop)
       if (stop.hasPlace) {

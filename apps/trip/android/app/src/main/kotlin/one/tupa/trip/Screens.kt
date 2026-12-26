@@ -90,6 +90,7 @@ fun TripScreens(
   val viewer = remember(signIn, content.joined) { Viewer(signIn?.user?.id, content.joined) }
   val trips = remember(content.records, viewer, now) { Trip.all(content.records, now, viewer) }
   Dress(trips, store)
+  FollowLook(trips, store)
   // Only the names of the open pages are kept while the system stops the app.
   var open by rememberSaveable { mutableStateOf<String?>(null) }
   var part by rememberSaveable { mutableStateOf<TripPart?>(null) }

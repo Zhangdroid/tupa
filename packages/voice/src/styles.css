@@ -1,0 +1,89 @@
+/* The microphone, and what it has to say. Where the button stands is up to its field. */
+.v-mic {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--t-recess);
+  transition:
+    background 0.25s ease-out,
+    color 0.25s ease-out;
+}
+.v-mic > * {
+  grid-area: 1/1;
+  transition:
+    scale 0.35s var(--t-ease-out),
+    opacity 0.2s ease-out;
+}
+.v-mic svg {
+  width: 24px;
+}
+/* The square that stops it. */
+.v-mic i {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: currentColor;
+  scale: 0.3;
+  opacity: 0;
+}
+.v-mic[data-on] {
+  background: var(--t-ink);
+  color: var(--t-on-ink);
+}
+.v-mic[data-on] svg {
+  scale: 0.3;
+  opacity: 0;
+}
+.v-mic[data-on] i {
+  scale: 1;
+  opacity: 1;
+}
+.v-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+  margin-right: 8px;
+  vertical-align: -2px;
+}
+.v-wave i {
+  width: 2.5px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  animation: v-wave 1.1s ease-in-out infinite;
+}
+.v-wave i:nth-child(2) {
+  animation-delay: -0.75s;
+}
+.v-wave i:nth-child(3) {
+  animation-delay: -0.4s;
+}
+.v-wave i:nth-child(4) {
+  animation-delay: -0.95s;
+}
+@keyframes v-wave {
+  0%,
+  100% {
+    scale: 1 0.3;
+  }
+  50% {
+    scale: 1 1;
+  }
+}
+.v-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 0 0 14px;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-wave i {
+    animation: none;
+  }
+}

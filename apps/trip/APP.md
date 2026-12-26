@@ -163,6 +163,20 @@ If the plan before ends later than one would have to leave, a time to leave woul
 - **Chosen:** B. The card of what comes next has a button that shows the ticket at once. The files of a trip that is not over come to the device by themselves. PDFs and photos only, because every phone can open them, and people who hold a ticket hold one of these. Each is an ordinary file, so the main app shows it too. A photo opens on white, because a scanner reads a code best there.
 - **Ten times more:** ten tickets of a family stand in a list with their names, and the button opens that list.
 
+### Choose what stays in view of a photo
+
+- **Someone wants to** see the two people on their own photo, and a phone shows the sky between them.
+- **Ways:** (A) Cut out a frame, as with a face. One frame has one shape, and the same photo stands upright on a phone and lies on a computer. (B) Keep a point beside the photo and move it on every screen. Older apps do not know it. (C) Touch what matters. The largest part of the photo with that point in its middle is kept, and every screen cuts around the middle anyway.
+- **Chosen:** C, offered beside the photo and not asked for, because most photos are right as they are. Both shapes show at once what will be seen.
+- **What it costs:** what was cut away is gone after saving. The photo is still in the library.
+
+### Keep a receipt with its expense
+
+- **Someone wants to** show the others what a dinner came to, or needs the paper at home.
+- **Ways:** (A) A field for a photo in every new expense. One more thing in a form that should take five seconds. (B) Add it to an expense that is there, in the way a ticket is added to a plan.
+- **Chosen:** B. The list shows which ones have a receipt. It can be added and opened after an expense was paid back too, because the paper changes no amount.
+- **Ten times more:** several photos of a long bill stand below each other.
+
 ### What a number on a tile says
 
 - **Someone wants to** see whether something waits for them.
@@ -237,6 +251,13 @@ If the plan before ends later than one would have to leave, a time to leave woul
 - **Ways:** (A) Invite them, so that they see it themselves. Right for the next trip, too much for the last evening. (B) A picture of the page. It says “You owe”, which is wrong for everyone else. (C) A short text with one line for each debt, sent with whatever they already talk in.
 - **Chosen:** C. The button stands right below the debts. The text names everybody, so “Me” becomes the name of the account. When nobody owes anything, the button is gone.
 - **Ten times more:** twelve people are at most eleven lines in each currency.
+
+### Look the same in every trip
+
+- **Someone wants to** change their photo once, and have their friends see the new one in the trip they share.
+- **Ways:** (A) Keep the look from the day they joined. Nothing changes by surprise, but two pictures of one person look like a fault. (B) Always show the look of the account. Simple, but a face given to someone in one trip would not last. (C) The later change counts.
+- **Chosen:** C. Their own device brings a new look of the account into every trip they may edit. A face given in a trip stays until they change that of their account. Each device remembers for itself what it brought, because an older server refuses fields it does not know. So a second device may bring the look of the account once more.
+- **Ten times more:** it goes through the trips one after the other, and goes on the next time the app is open with a connection.
 
 ### Which city a day is in
 

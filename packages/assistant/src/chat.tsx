@@ -1,5 +1,5 @@
 import { preferences, regional } from '@tupa/account/preferences';
-import { Button, IconButton, Sheet, TextArea } from '@tupa/controls';
+import { Button, Grow, IconButton, Sheet, TextArea } from '@tupa/controls';
 import type { AssistantConversationSummary, AssistantPart } from '@tupa/schemas/assistant';
 import {
   type KeyboardEvent,
@@ -18,6 +18,14 @@ import { canAnswer, offerOf, useAssistantContext } from './context';
 import { Face } from './face';
 import { RichText } from './rich-text';
 import { SetUp } from './settings';
+import {
+  MicButton,
+  useDictation,
+  VoiceChoices,
+  voiceIs,
+  type VoiceState,
+  VoiceWave,
+} from '@tupa/voice';
 
 type View = 'chat' | 'earlier' | 'settings' | 'agree';
 
@@ -33,7 +41,8 @@ export const Chat = ({
   question: string | undefined;
   onAsked: () => void;
 }) => {
-  const { client, text, app, conversation, state, setState, openRecord } = useAssistantContext();
+  const { client, text, language, app, conversation, state, setState, openRecord } =
+    useAssistantContext();
   const { messages, loading, refusal } = useSyncExternalStore(
     conversation.subscribe,
     () => conversation.state,
@@ -73,12 +82,40 @@ export const Chat = ({
     void asking.current(question);
   }, [isOpen, loading, onAsked, question, ready]);
 
+  /* Speaking */
+  const typed = useRef('');
+  const voice = useDictation({
+    language: regional(language, preferences.values),
+    // What is said follows what stood there.
+    onText: (heard) => setDraft([typed.current, heard].filter(Boolean).join(' ')),
+  });
+  const { listening, busy } = voiceIs(voice);
+  /** Whoever sends while they speak wants all of it sent, also the last word. */
+  const sends = useRef(false);
+  const latest = useRef(draft);
+  latest.current = draft;
+  const send = () => {
+    if (!busy) return void ask(draft);
+    sends.current = true;
+    voice.stop();
+  };
+  useEffect(() => {
+    if (busy || !sends.current) return;
+    sends.current = false;
+    void asking.current(latest.current);
+  }, [busy]);
+  const { cancel } = voice;
+  const isWriting = isOpen && shown === 'chat';
+  useEffect(() => {
+    if (!isWriting) cancel();
+  }, [cancel, isWriting]);
+
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     // Enter also accepts a word while writing Chinese or Japanese.
     if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
     if (matchMedia('(pointer: coarse)').matches) return;
     event.preventDefault();
-    void ask(draft);
+    send();
   };
 
   return (
@@ -98,24 +135,62 @@ export const Chat = ({
             className="ts-ask"
             onSubmit={(event) => {
               event.preventDefault();
-              void ask(draft);
+              send();
             }}
           >
             <p className="ts-refusal" role="alert">
               {refusal && refusal !== 'off' && refused(refusal, text)}
             </p>
+            <Grow>
+              {voice.state !== 'idle' && (
+                <>
+                  <p
+                    className="ts-voice"
+                    role="status"
+                    data-problem={failed.has(voice.state) ? '' : undefined}
+                  >
+                    {listening && <VoiceWave />}
+                    {text.voiceIs(voice.state, voice.maker)}
+                  </p>
+                  <VoiceChoices voice={voice} t={text.voice} />
+                </>
+              )}
+            </Grow>
             <div className="ts-write">
-              <TextArea
-                label={text.ask}
-                rows={1}
-                maxLength={20_000}
-                enterKeyHint="enter"
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                onKeyDown={onKeyDown}
-              />
+              <div className="ts-field" data-voice={voice.able || undefined}>
+                <TextArea
+                  label={text.ask}
+                  rows={1}
+                  maxLength={20_000}
+                  enterKeyHint="enter"
+                  value={draft}
+                  readOnly={listening}
+                  onChange={(event) => {
+                    // Whoever types no longer needs to know why nothing was heard.
+                    if (!busy) cancel();
+                    setDraft(event.target.value);
+                  }}
+                  onKeyDown={onKeyDown}
+                />
+                {voice.able && (
+                  <MicButton
+                    voice={voice}
+                    t={text.voice}
+                    onSpeak={() => {
+                      typed.current = draft.trim();
+                    }}
+                  />
+                )}
+              </div>
               {running ? (
-                <Button onClick={() => conversation.stop()}>{text.stop}</Button>
+                // As wide as the arrow, so that nothing beside it moves.
+                <Button
+                  className="t-icon-only ts-stop"
+                  aria-label={text.stop}
+                  onClick={() => conversation.stop()}
+                >
+                  <i aria-hidden="true" />
+                </Button>
               ) : (
                 <IconButton
                   icon="arrow-up"
@@ -196,6 +271,9 @@ export const Chat = ({
     </Sheet>
   );
 };
+
+/** What the voice says when it gave up. */
+const failed = new Set<VoiceState>(['unheard', 'refused', 'noMicrophone', 'missing', 'offline']);
 
 const refused = (refusal: Exclude<Refusal, 'off'>, text: AssistantMessages) =>
   ({

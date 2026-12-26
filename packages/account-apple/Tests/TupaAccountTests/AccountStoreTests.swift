@@ -26,6 +26,8 @@ private actor FakeServer {
 
   func pair(_ person: String, _ code: String) { codes[code] = person }
   func disconnect() { connected = false }
+  private var face: String?
+  func choose(_ face: String) { self.face = face }
   func rename(_ person: String, _ name: String) { names[person] = name }
   func requirePasskey() { twoStep = true }
   func expireTokens() { tokens = [:] }
@@ -88,6 +90,9 @@ private actor FakeServer {
       var me = ["id": person, "email": person, "name": names[person] ?? person, "zoneId": "zone-" + person]
       me["photo"] = photos[person].map { "photo\($0.count)" }
       return try reply(me)
+    case "/v1/me/settings":
+      let settings = face.map { ["face": $0] } ?? [:]
+      return (try JSONEncoder().encode(["settings": settings]), 200)
     case "/v1/me/photo":
       switch request.httpMethod {
       case "PUT":
@@ -313,6 +318,28 @@ private actor FakeServer {
     #expect(photos.photo == picture)
     await server.disconnect()
     #expect(app("photos").photo == picture)
+  }
+
+  @Test func knowsTheLookThatChangedOnAnotherDevice() async throws {
+    let trip = app()
+    try await trip.signIn(server: address, email: "one", password: "correct")
+    let name = UUID().uuidString
+    defer { UserDefaults.standard.removePersistentDomain(forName: name) }
+    let preferences = Preferences(defaults: try #require(UserDefaults(suiteName: name)))
+    let first = try #require(try await trip.latestLook(preferences))
+    #expect(first.id == first.face && !first.isChosen && first.photo == nil)
+    let other = app("other")
+    try await other.signIn(server: address, email: "one", password: "correct")
+    let picture = Data("a picture".utf8)
+    try await other.setPhoto(picture)
+    let pictured = try #require(try await trip.latestLook(preferences))
+    #expect(pictured.id == trip.user?.photo && pictured.isChosen && pictured.photo == picture)
+    // A face comes before the photo.
+    await server.choose("🦊")
+    let fox = try #require(try await trip.latestLook(preferences))
+    #expect(fox.id == "🦊" && fox.face == "🦊" && fox.isChosen && fox.photo == nil)
+    await server.disconnect()
+    await #expect(throws: AccountError.unreachable) { try await trip.latestLook(preferences) }
   }
 
   @Test func aNewNameOrPhotoDoesNotEndTheSession() async throws {

@@ -13,25 +13,25 @@ import {
 } from '@tupa/controls';
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { explain, Unfinished, useAccount, useAccountContext, useLastSignedIn } from './context';
-import { faces, firstFace, type PersonFace, tintOf } from './faces';
+import { faces, type PersonFace } from './faces';
 import type { AccountUser } from './index';
 import { accountMessages } from './messages';
+import { lookOf } from './look';
 import { CropPhoto, usePicture } from './photo';
 import { preferences } from './preferences';
 import { usePreferences } from './use-preferences';
 
-/** What stands for the person: the face they chose, else their photo, else a face of their own. */
 const useLook = (user: AccountUser | undefined) => {
   const chosen = usePreferences().face;
-  const photo = chosen ? undefined : user?.photo?.url;
-  const face = chosen ?? firstFace(user?.id);
-  return { photo, face, tint: tintOf(face) };
+  const { face, tint } = lookOf(user?.id, chosen);
+  return { photo: chosen ? undefined : user?.photo?.url, face, tint };
 };
 
 /** The same for a list of people that the signed-in person is part of. */
 export const useOwnLook = () => {
   const user = useLastSignedIn(useAccount().state)?.user;
-  return { name: user?.name, ...useLook(user) };
+  const { id, isChosen } = lookOf(user?.id, usePreferences().face, user?.photo?.id);
+  return { id, isChosen, name: user?.name, ...useLook(user) };
 };
 
 /** The face looks in once for each visit, not on every page. */

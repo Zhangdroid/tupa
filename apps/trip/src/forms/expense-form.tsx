@@ -3,7 +3,10 @@ import { FormSheet } from '@tupa/app-web/form';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
 import type { PurchaseRecord, Stop, TripView } from '../core/model';
+import { papersOf } from '../core/papers';
 import { ExpenseFields, useExpense } from './expense-fields';
+import { AddPaper, Papers } from './papers';
+import type { FormRequest } from './sheets';
 
 /** Changes an expense, or adds what a plan has cost. Other new ones come from `AddSheet`. */
 export function ExpenseForm({
@@ -14,6 +17,7 @@ export function ExpenseForm({
   purchase: record,
   about,
   refund,
+  onShow,
 }: {
   open: boolean;
   onClose: () => void;
@@ -24,6 +28,8 @@ export function ExpenseForm({
   about?: Stop;
   /** Money that came back and makes it smaller. */
   refund?: number;
+  /** Opens another sheet on top. */
+  onShow: (request: FormRequest) => void;
 }) {
   const t = useTranslations();
   const store = useRecords();
@@ -41,9 +47,18 @@ export function ExpenseForm({
   };
   const remove = async (id: string) => {
     onClose();
-    await store.write(trip.zoneId, [{ kind: 'remove', id }]);
+    // Its receipts go and come back with it.
+    const ids = [id, ...papersOf(trip, id).map((paper) => paper.id)];
+    await store.write(
+      trip.zoneId,
+      ids.map((id) => ({ kind: 'remove', id })),
+    );
     toast(t('common.deleted'), {
-      onUndo: () => void store.write(trip.zoneId, [{ kind: 'restore', id }]),
+      onUndo: () =>
+        void store.write(
+          trip.zoneId,
+          ids.map((id) => ({ kind: 'restore', id })),
+        ),
     });
   };
 
@@ -58,6 +73,14 @@ export function ExpenseForm({
       }
       onSave={save}
       {...(record ? { onDelete: () => void remove(record.id) } : {})}
+      below={
+        record && (
+          <>
+            <Papers trip={trip} plan={record.id} show={onShow} />
+            {!trip.readOnly && <AddPaper trip={trip} plan={record.id} receipt />}
+          </>
+        )
+      }
     >
       <ExpenseFields form={form}>
         <TextField

@@ -186,7 +186,9 @@
     "repaidToYou": "{from} 님이 나에게",
     "repaidByYou": "내가 {to} 님에게",
     "takeBack": "{amount} 갚음 표시 취소",
-    "converter": "통화와 환율"
+    "converter": "통화와 환율",
+    "ofTotal": "전체 {amount}",
+    "hasReceipt": "영수증 있음"
   },
   "form": {
     "newTrip": "새 여행",
@@ -382,7 +384,8 @@
     "full": "원본 크기",
     "show": "티켓 보기",
     "fromPhotos": "사진에서 선택",
-    "fromFiles": "파일에서 선택"
+    "fromFiles": "파일에서 선택",
+    "addReceipt": "영수증 추가"
   },
   "example": {
     "activity": "새벽의 후시미 이나리",

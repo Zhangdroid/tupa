@@ -18,6 +18,7 @@ import {
   type TripView,
 } from '../core/model';
 import type { SaidTrip } from '../core/sentence';
+import { type Between, DebtSheet } from '../money/debt-sheet';
 import { SettleSheet } from '../money/settle-sheet';
 import { AddSheet } from './add-sheet';
 import { ExpenseForm } from './expense-form';
@@ -46,6 +47,7 @@ export type FormRequest =
       line?: string;
     }
   | { kind: 'people' | 'settle' | 'invite' | 'who' | 'find'; tripId: string }
+  | { kind: 'debt'; tripId: string; debt: Between }
   | {
       kind: 'stop';
       trip: TripView;
@@ -151,7 +153,7 @@ function Form({
     case 'paper':
       return <PaperSheet {...sheet} paper={request.paper} />;
     case 'expense':
-      return <ExpenseForm {...sheet} {...request} />;
+      return <ExpenseForm {...sheet} {...request} onShow={show} />;
   }
   if (!followed) return null;
   const props = { ...sheet, trip: followed };
@@ -171,6 +173,14 @@ function Form({
       return <WhoSheet {...props} />;
     case 'settle':
       return <SettleSheet {...props} />;
+    case 'debt':
+      return (
+        <DebtSheet
+          {...props}
+          debt={request.debt}
+          onOpen={(purchase) => show({ kind: 'expense', trip: followed, purchase })}
+        />
+      );
   }
 }
 

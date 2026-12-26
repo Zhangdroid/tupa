@@ -79,9 +79,12 @@ fun KeepPapers(plan: TripPlan, store: RecordStore) {
   }
 }
 
-/** The tickets of a plan or an idea, and the way to add one. [onRemoved] closes what lies above. */
+/**
+ * The tickets of a plan or an idea, or the receipts of an expense, and the way to add one.
+ * [onRemoved] closes what lies above.
+ */
 @Composable
-fun Papers(plan: TripPlan, of: String, store: RecordStore, onRemoved: () -> Unit) {
+fun Papers(plan: TripPlan, of: String, store: RecordStore, receipt: Boolean = false, onRemoved: () -> Unit) {
   val t = LocalFormats.current.t
   val notices = LocalNotices.current
   val papers = plan.papersOf(of)
@@ -106,13 +109,13 @@ fun Papers(plan: TripPlan, of: String, store: RecordStore, onRemoved: () -> Unit
         }
       }
     }
-    if (!plan.trip.readOnly) AddPaper(plan, of, store)
+    if (!plan.trip.readOnly) AddPaper(plan, of, store, receipt)
   }
   shown?.let { PaperSheet(it, plan, store) { shown = null } }
 }
 
 @Composable
-private fun AddPaper(plan: TripPlan, of: String, store: RecordStore) {
+private fun AddPaper(plan: TripPlan, of: String, store: RecordStore, receipt: Boolean) {
   val t = LocalFormats.current.t
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
@@ -126,7 +129,7 @@ private fun AddPaper(plan: TripPlan, of: String, store: RecordStore) {
             .fold({ if (files.size < chosen.size) t("paper.refused") else null }) { t("paper.failed") }
       }
     }
-  QuietButton(t("paper.add"), Modifier.fillMaxWidth()) { picker.launch(Paper.types.toTypedArray()) }
+  QuietButton(t(if (receipt) "paper.addReceipt" else "paper.add"), Modifier.fillMaxWidth()) { picker.launch(Paper.types.toTypedArray()) }
   problem?.let { Text(it, Modifier.padding(horizontal = 8.dp), style = tupaText(15)) }
 }
 

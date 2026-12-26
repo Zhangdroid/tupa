@@ -54,6 +54,9 @@
     /// Until someone scrolls away from the end to read something else.
     @State private var follows = true
     @FocusState private var writes: Bool
+    @State private var voice = Dictation(locale: .current)
+    /// What stood there before someone spoke.
+    @State private var typed = ""
     @Environment(\.dismiss) private var dismiss
 
     init(_ messages: Messages, onSaved: @escaping @MainActor () -> Void) {
@@ -108,6 +111,13 @@
         }
       }
       .task { await assistant?.update() }
+      .onChange(of: voice.text) {
+        guard !voice.text.isEmpty else { return }
+        draft = [typed, voice.text].filter { !$0.isEmpty }.joined(separator: " ")
+      }
+      // Typing ends what was said, so late words don't replace it.
+      .onChange(of: draft) { if writes { voice.cancel() } }
+      .onDisappear { voice.cancel() }
       .sheet(isPresented: $showsEarlier) { EarlierConversations(t: t) }
       .sheet(isPresented: $showsSettings) { AssistantSetUp(t: t) }
       .onChange(of: assistant?.refusal) { _, refusal in
@@ -148,6 +158,7 @@
           Button {
             // Nobody writes now, so the answer gets the whole page.
             writes = false
+            voice.cancel()
             ask(idea)
           } label: {
             // Large text takes two lines, which keep away from the edge.
@@ -193,7 +204,15 @@
             .onGlass(.regular, in: .rect(cornerRadius: 20))
             .transition(.opacity)
         }
-        HStack(alignment: .bottom, spacing: 8) {
+        if let heard {
+          Text(heard).font(tupaFont(15, relativeTo: .subheadline))
+            .foregroundStyle(voice.phase == .listening || voice.phase == .asking ? .muted : .danger)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 18).padding(.vertical, 10)
+            .onGlass(.regular, in: .rect(cornerRadius: 20))
+            .transition(.opacity)
+        }
+        HStack(alignment: .bottom, spacing: 4) {
           ZStack(alignment: .topLeading) {
             // The prompt of a field never takes a second line, which large text needs.
             Text(t("assistant.ask")).foregroundStyle(.muted)
@@ -203,12 +222,14 @@
             TextField(t("assistant.ask"), text: $draft, prompt: Text(verbatim: ""), axis: .vertical)
               .lineLimit(1...6)
               .focused($writes)
+              .disabled(listening)
               .accessibilityLabel(t("assistant.ask"))
           }
           .padding(.vertical, 13).padding(.leading, 20)
           // The field itself is only as high as what is in it.
           .contentShape(.rect)
           .onTapGesture { writes = true }
+          if voice.able { microphone }
           Group {
             if assistant.isRunning {
               Button {
@@ -241,7 +262,45 @@
       .frame(maxWidth: 640).frame(maxWidth: .infinity)
       .padding(.horizontal, 14).padding(.bottom, 2)
       .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: assistant.refusal)
+      .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: voice.phase)
       .sensoryFeedback(.selection, trigger: asked)
+    }
+
+    private var listening: Bool { voice.phase == .asking || voice.phase == .listening }
+
+    /// The same button as beside the line that adds something to an app.
+    private var microphone: some View {
+      Button {
+        if listening { return voice.stop() }
+        writes = false
+        typed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        Task { await voice.start() }
+      } label: {
+        ZStack {
+          TupaIconView(.mic).frame(width: 24, height: 24)
+            .scaleEffect(listening ? 0.3 : 1).opacity(listening ? 0 : 1)
+          RoundedRectangle(cornerRadius: 4).frame(width: 14, height: 14)
+            .scaleEffect(listening ? 1 : 0.3).opacity(listening ? 1 : 0)
+        }
+        .foregroundStyle(listening ? .onInk : .ink)
+        .frame(width: 40, height: 40)
+        .background(listening ? AnyShapeStyle(.ink) : AnyShapeStyle(.clear), in: .circle)
+        .frame(width: 44, height: 48).contentShape(.rect)
+        .animation(reduceMotion ? nil : TupaTokens.Motion.lift, value: listening)
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(t(listening ? "voice.stop" : "voice.listen"))
+    }
+
+    /// What the voice has to say.
+    private var heard: String? {
+      switch voice.phase {
+      case .idle: nil
+      case .asking: t("voice.phone.asking")
+      case .listening: t("voice.state.listening")
+      case .failed: t("voice.state.unheard")
+      case .refused: t("voice.phone.refused")
+      }
     }
 
     /// The other conversations, a new one, and the model of an own key, as on the web.
@@ -297,6 +356,8 @@
       guard let assistant, !wanted.isEmpty, !assistant.isRunning else { return }
       asked += 1
       follows = true
+      // What stands there is what is sent, and later words would begin the next question.
+      voice.cancel()
       draft = ""
       Task {
         // Whoever leaves the app for a moment still gets the answer.

@@ -78,7 +78,12 @@
     "number": "Photo {number}",
     "drawing": "Drawing",
     "own": "My photo",
-    "unreadable": "This picture can’t be opened. Try a JPEG or PNG."
+    "unreadable": "This picture can’t be opened. Try a JPEG or PNG.",
+    "adjust": "Adjust",
+    "middle": "Tap what should stay in view",
+    "wide": "Computer",
+    "tall": "Phone",
+    "point": "Middle of the photo"
   },
   "world": {
     "credit": "Cities from <places>GeoNames</places> and weather from <weather>Open-Meteo</weather>, both under <license>CC BY 4.0</license>."
@@ -154,5 +159,34 @@
     "browser": "Open in the browser",
     "retry": "Try again",
     "welcome": "You’re in “{label}”"
+  },
+  "voice": {
+    "listen": "Speak",
+    "stop": "Stop listening",
+    "speak": "Go ahead",
+    "switch": "Switch to {language}",
+    "switchNote": "Your browser downloads it once.",
+    "language": "Language you speak",
+    "online": "Speak through {maker}",
+    "onlineNote": "Your voice then leaves this device.",
+    "state": {
+      "listening": "Listening. It stays on this device.",
+      "listeningOnline": "Listening. {maker} turns your voice into text.",
+      "fetching": "Getting this browser ready to listen. This happens once.",
+      "ready": "Ready. Press the microphone and speak.",
+      "unheard": "Nothing was heard. Please try again, or type it.",
+      "refused": "The microphone is blocked. Allow it for this page, and for the browser in the settings of your device.",
+      "noMicrophone": "No microphone was found. Connect one, or type it.",
+      "missing": "This browser can’t listen on this device.",
+      "offline": "No connection to {maker}. Try again later, or type it.",
+      "finishing": "One moment.",
+      "asking": "Allow the microphone when your browser asks.",
+      "slow": "The download is slow. Type meanwhile, or speak through {maker}.",
+      "waiting": "Still waiting for the microphone. Look for a question near the address bar, or allow the browser in the settings of your device."
+    },
+    "phone": {
+      "asking": "Allow the microphone and speech recognition to speak here.",
+      "refused": "Allow the microphone and speech recognition in Settings to speak here."
+    }
   }
 }

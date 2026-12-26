@@ -1,3 +1,4 @@
 CFBundleDisplayName = "Tupa";
 NSCameraUsageDescription = "컴퓨터에 표시된 코드를 스캔해서 로그인해요.";
+NSMicrophoneUsageDescription = "입력하지 않고 말로 Tupa에게 물어봐요.";
 NSSpeechRecognitionUsageDescription = "음성은 이 iPhone에서 글자로 바뀌고, 소리는 어디에도 보내지 않아요.";

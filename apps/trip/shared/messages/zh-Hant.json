@@ -186,7 +186,9 @@
     "repaidToYou": "{from}付給你",
     "repaidByYou": "你付給{to}",
     "takeBack": "撤銷付款：{amount}",
-    "converter": "貨幣與匯率"
+    "converter": "貨幣與匯率",
+    "ofTotal": "總共 {amount}",
+    "hasReceipt": "有收據"
   },
   "form": {
     "newTrip": "建立新旅程",
@@ -382,7 +384,8 @@
     "full": "查看原圖",
     "show": "出示票券",
     "fromPhotos": "從照片中選",
-    "fromFiles": "從檔案中選"
+    "fromFiles": "從檔案中選",
+    "addReceipt": "加入收據"
   },
   "example": {
     "activity": "清晨去伏見稻荷",

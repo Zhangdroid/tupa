@@ -612,6 +612,36 @@ class TripTest {
     assertEquals(null to 64, dressed.emoji to dressed.assetId?.length)
   }
 
+  /** The same cases as in `apps/trip/src/core/core.test.ts`. */
+  @Test
+  fun showsPeopleAsTheirAccountLooksSinceItsLastChange() {
+    val id = store.createTrip(TripInput("T"), listOf("Lin", "Mia")).id
+    fun trip() = store.read(id).trip
+    fun mia() = trip().people[1]
+    fun look(face: String, isChosen: Boolean, photo: ByteArray? = null, id: String = face) =
+      OwnLook("mia", "Mia", face, photo, id, isChosen)
+    val first = look("🌸", false)
+    val fox = look("🦊", true)
+    val file = "a photo".toByteArray()
+    val photo = look("🌸", true, file, one.tupa.records.sha256(file).take(32))
+    fun behind(seen: String?) = listOf(first, fox, photo).map { mia().isBehind(it, seen) }
+    // Nobody knows where this face is from. One that she chose for all apps replaces it.
+    store.dress(trip(), mia(), emoji = "🐸")
+    store.claim(trip(), mia(), first)
+    assertEquals("🐸" to "mia", mia().emoji to mia().member)
+    assertEquals(listOf(false, true, true), behind(null))
+    store.claim(trip(), mia(), photo)
+    assertEquals(null, mia().emoji)
+    assertEquals(listOf(false, false, true), listOf(first, fox, photo).map { mia().wears(it) })
+    assertEquals(listOf(true, true, false), behind(photo.id))
+    store.claim(trip(), mia(), fox)
+    assertEquals("🦊" to null, mia().emoji to mia().assetId)
+    assertTrue(mia().wears(fox))
+    // Someone gives her another face in this trip. It stays until she changes that of her account.
+    store.dress(trip(), mia(), emoji = "🐻")
+    assertEquals(listOf(true, false, true), behind(fox.id))
+  }
+
   @Test
   fun keepsOneLook() {
     fun look(input: TripInput) = store.updateTrip(plan, input).let { trip }

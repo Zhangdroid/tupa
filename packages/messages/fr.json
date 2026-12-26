@@ -78,7 +78,12 @@
     "number": "Photo {number}",
     "drawing": "Dessin",
     "own": "Ma photo",
-    "unreadable": "Impossible d’ouvrir cette image. Essayez un JPEG ou un PNG."
+    "unreadable": "Impossible d’ouvrir cette image. Essayez un JPEG ou un PNG.",
+    "adjust": "Ajuster",
+    "middle": "Touchez ce qui doit rester visible",
+    "wide": "Ordinateur",
+    "tall": "Téléphone",
+    "point": "Centre de la photo"
   },
   "world": {
     "credit": "Villes : <places>GeoNames</places>. Météo : <weather>Open-Meteo</weather>. Les deux sous <license>CC BY 4.0</license>."
@@ -154,5 +159,34 @@
     "browser": "Ouvrir dans le navigateur",
     "retry": "Réessayer",
     "welcome": "Vous participez à « {label} »"
+  },
+  "voice": {
+    "listen": "Parler",
+    "stop": "Arrêter l’écoute",
+    "speak": "Je vous écoute",
+    "switch": "Passer en {language}",
+    "switchNote": "Votre navigateur le télécharge une seule fois.",
+    "language": "Langue parlée",
+    "online": "Parler via {maker}",
+    "onlineNote": "Votre voix quitte alors cet appareil.",
+    "state": {
+      "listening": "J’écoute. Le son reste sur cet appareil.",
+      "listeningOnline": "J’écoute. {maker} transforme votre voix en texte.",
+      "fetching": "Votre navigateur se prépare à écouter. Cela n’arrive qu’une fois.",
+      "ready": "C’est prêt. Touchez le micro et parlez.",
+      "unheard": "Je n’ai rien entendu. Réessayez ou écrivez-le.",
+      "refused": "Le micro est bloqué. Autorisez-le pour cette page, et pour le navigateur dans les réglages de l’appareil.",
+      "noMicrophone": "Aucun micro trouvé. Branchez-en un ou écrivez-le.",
+      "missing": "Ce navigateur ne peut pas écouter sur cet appareil.",
+      "offline": "Pas de connexion à {maker}. Réessayez plus tard ou écrivez-le.",
+      "finishing": "Un instant.",
+      "asking": "Autorisez le micro quand votre navigateur le demande.",
+      "slow": "Le téléchargement est lent. Écrivez en attendant, ou parlez via {maker}.",
+      "waiting": "Le micro n’est pas encore là. Cherchez une question près de la barre d’adresse, ou autorisez le navigateur dans les réglages de l’appareil."
+    },
+    "phone": {
+      "asking": "Autorisez le micro et la reconnaissance vocale pour parler ici.",
+      "refused": "Pour parler ici, autorisez le micro et la reconnaissance vocale dans Réglages."
+    }
   }
 }

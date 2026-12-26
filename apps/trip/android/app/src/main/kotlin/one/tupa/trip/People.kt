@@ -51,10 +51,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import one.tupa.account.AccountLook
 import one.tupa.account.AccountProblem
+import one.tupa.account.AccountUser
 import one.tupa.account.PersonFace
 import one.tupa.account.Preferences
 import one.tupa.account.ZoneMember
+import one.tupa.account.lookOf
 import one.tupa.app.AccountAvatar
 import one.tupa.app.CropSheet
 import one.tupa.app.Face
@@ -96,18 +99,16 @@ import one.tupa.trip.rename
 
 /** What a trip should know about the person who uses the app. Null in the samples. */
 @Composable
-private fun ownLook(): OwnLook? {
+internal fun ownLook(): OwnLook? {
   val account = LocalSession.current.account
   val user = account.signIn.collectAsStateWithLifecycle().value?.user ?: return null
   val photo by account.photo.collectAsStateWithLifecycle()
   val chosen = LocalSpeech.current.choices[Preferences.Key.Face]
-  return OwnLook(
-    user.id,
-    user.name,
-    chosen ?: PersonFace.first(user.id),
-    photo.takeIf { chosen == null },
-  )
+  return remember(user, chosen, photo) { lookOf(user, chosen, photo).of(user) }
 }
+
+internal fun AccountLook.of(user: AccountUser) =
+  OwnLook(user.id, user.name, face, photo, id, isChosen)
 
 private val names =
   KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done)

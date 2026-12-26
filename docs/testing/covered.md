@@ -44,6 +44,8 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Send who owes whom to friends without Tupa                            | send-who-owes           |
 | Take back a payment that was recorded by mistake                      | take-back-a-payment     |
 | Give a trip a photo of your own                                       | own-photo               |
+| Choose what stays in view of that photo                               | move-the-photo          |
+| Keep the receipt with an expense                                      | keep-a-receipt          |
 | Give someone a photo, and cut out their face                          | photo-of-a-person       |
 | Invite someone, who joins with an account of their own                | invite                  |
 | Send a copy                                                           | send-a-copy             |
@@ -78,6 +80,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Open a copy that someone sent                                         | open-a-copy             |
 | Paste a link from an assistant                                        | paste-a-link            |
 | Look but not edit, leave a trip                                       | look-only               |
+| Change your face, and look like that in the trips you share           | change-your-face        |
 | Take someone out of a trip                                            | take-someone-out        |
 | Look up a flight, search a photo                                      | none, needs keys        |
 
@@ -127,6 +130,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | See how the server is doing, as its administrator                   | see-the-server             |
 | See what broke, read the report, take it off the list               | see-what-went-wrong        |
 | Ask the assistant for a plan, save it, take it back                 | ask-the-assistant          |
+| Speak to the assistant, and send without stopping first             | speak-to-the-assistant     |
 | Agree to the model of the server, and turn it off                   | agree-to-the-model         |
 | End the access of an assistant                                      | connect-an-assistant       |
 | See who can open a trip, and end a link                             | end-access                 |

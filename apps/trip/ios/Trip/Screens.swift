@@ -48,6 +48,7 @@ struct Screens: View {
       }
     }
     .modifier(Dress(trips: trips.filter { !$0.readOnly }))
+    .modifier(FollowLook(trips: trips.filter { !$0.readOnly }))
     .modifier(Company(plan: plan))
     .animation(reduceMotion ? nil : TupaTokens.Motion.lift, value: typing)
     .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification))
@@ -121,6 +122,7 @@ struct Forms: ViewModifier {
         case .people(let plan): PeopleSheet(plan: store.plan(plan.id) ?? plan)
         case .find(let plan): FindSheet(plan: store.plan(plan.id) ?? plan)
         case .settle(let plan): SettleSheet(plan: store.plan(plan.id) ?? plan)
+        case .debt(let plan, let debt): DebtSheet(plan: store.plan(plan.id) ?? plan, debt: debt)
         case .who(let plan): WhoSheet(trip: (store.plan(plan.id) ?? plan).trip)
         }
       }

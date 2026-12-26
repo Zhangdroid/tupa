@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.Instant
@@ -62,6 +63,7 @@ import one.tupa.trip.Settlement
 import one.tupa.trip.Transfer
 import one.tupa.trip.TripPlan
 import one.tupa.trip.convert
+import one.tupa.trip.papersOf
 import one.tupa.trip.repaid
 import one.tupa.trip.settle
 import one.tupa.trip.standing
@@ -89,7 +91,7 @@ fun MoneyPart(plan: TripPlan, store: RecordStore, now: Instant, onSheet: (TripSh
   val settled = remember(plan, known) { plan.settlement(found) }
   Card(Modifier.arrives(1)) { Total(plan, settled, found, now) }
   if (trip.people.size > 1 || settled.spent.size > 1 || target != null) {
-    Card(Modifier.arrives(2)) { Owed(plan, settled, store, now) { onSheet(TripSheet.Settle) } }
+    Card(Modifier.arrives(2)) { Owed(plan, settled, store, now, onSheet) }
   }
   plan.expenses.groupBy { it.purchase.day }.entries.forEachIndexed { index, (day, expenses) ->
     Card(Modifier.arrives(minOf(3 + index, 8))) {
@@ -122,8 +124,8 @@ fun MoneyPart(plan: TripPlan, store: RecordStore, now: Instant, onSheet: (TripSh
   }
 }
 
-private fun Formats.dayOf(plan: TripPlan, day: LocalDate, now: Instant) =
-  days.relative(day, now.day(plan.trip.timeZone)) ?: days.long(day)
+internal fun Formats.dayOf(plan: TripPlan, day: LocalDate, now: Instant, short: Boolean = false) =
+  days.relative(day, now.day(plan.trip.timeZone)) ?: if (short) days.short(day) else days.long(day)
 
 /** What a day cost, when all of it was paid in one currency. */
 private fun sum(expenses: List<Expense>): Pair<Long, String>? {
@@ -203,7 +205,7 @@ private fun Owed(
   settled: Settlement,
   store: RecordStore,
   now: Instant,
-  onSettle: () -> Unit,
+  onSheet: (TripSheet) -> Unit,
 ) {
   val formats = LocalFormats.current
   val t = formats.t
@@ -235,13 +237,22 @@ private fun Owed(
         Arrangement.spacedBy(6.dp),
         Alignment.CenterVertically,
       ) {
-        Pair(plan, transfer.from, transfer.to)
-        Column(Modifier.weight(1f).widthIn(min = 116.dp)) {
-          Text(
-            formats.between(plan, transfer.from, transfer.to, "money.owes", "money.youOwe", "money.owesYou"),
-            style = tupaText(14, color = Tupa.colors.muted),
-          )
-          Text(formats.money(transfer.minor, transfer.currency), style = tupaText(20, 700, digits = true))
+        // The amount leads to the expenses that it comes from.
+        Row(
+          Modifier.weight(1f)
+            .widthIn(min = 180.dp)
+            .clickable(role = Role.Button) { onSheet(TripSheet.Debt(transfer)) },
+          Arrangement.spacedBy(10.dp),
+          Alignment.CenterVertically,
+        ) {
+          Pair(plan, transfer.from, transfer.to)
+          Column {
+            Text(formats.owing(plan, transfer), style = tupaText(14, color = Tupa.colors.muted))
+            Text(
+              formats.money(transfer.minor, transfer.currency),
+              style = tupaText(20, 700, digits = true).copy(textDecoration = TextDecoration.Underline),
+            )
+          }
         }
         if (!trip.readOnly) {
           SoftButton(t("money.settle")) {
@@ -273,7 +284,7 @@ private fun Owed(
       val words =
         trip.details.settleCurrency?.let { t("money.settleIn", "currency" to it) }
           ?: t(if (settled.spent.size > 1) "money.settleOne" else "money.converter")
-      More(TupaIcon.Coin, words, onSettle)
+      More(TupaIcon.Coin, words) { onSheet(TripSheet.Settle) }
     }
   }
 }
@@ -311,7 +322,11 @@ private fun Formats.debts(plan: TripPlan, owed: List<Transfer>, own: String?): S
   return (listOf(plan.trip.title) + lines).joinToString("\n")
 }
 
-/** A sentence about two people, which speaks to the person who reads it. */
+/** Who owes whom, which speaks to the person who reads it. */
+internal fun Formats.owing(plan: TripPlan, debt: Transfer) =
+  between(plan, debt.from, debt.to, "money.owes", "money.youOwe", "money.owesYou")
+
+/** A sentence about two people: about others, about what one gives, and about what one gets. */
 private fun Formats.between(
   plan: TripPlan,
   from: String,
@@ -386,6 +401,9 @@ private fun ExpenseRow(plan: TripPlan, expense: Expense, onOpen: () -> Unit) {
           listOfNotNull(payer, formats.part(plan, purchase)).joinToString(" · "),
           style = tupaText(14, color = Tupa.colors.muted, digits = true),
         )
+      }
+      if (plan.papersOf(expense.id).isNotEmpty()) {
+        Icon(TupaIcon.Receipt, size = 18.dp, label = t("money.hasReceipt"), color = Tupa.colors.muted)
       }
       if (Tupa.largeText) amount()
     }

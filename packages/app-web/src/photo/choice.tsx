@@ -1,8 +1,9 @@
-import { Icon, toast } from '@tupa/controls';
+import { Button, Icon, toast } from '@tupa/controls';
 import { useTranslations } from '../i18n';
 import { photoAddress, PhotoCredit } from './credit';
-import { draftPhoto, isOwn, preparePicture, type AnyPhoto, type Cover } from './own';
-import { useRef } from 'react';
+import { draftPhoto, isOwn, preparePicture, type AnyPhoto, type Cover, type OwnPhoto } from './own';
+import { MiddleSheet } from './middle-sheet';
+import { useRef, useState } from 'react';
 
 /** Photos to choose from in one row, and the drawing for no photo. Put it in a form. */
 export function PhotoChoice({
@@ -19,8 +20,11 @@ export function PhotoChoice({
   onValueChange: (photo: AnyPhoto | null) => void;
   /** Offers the drawing in the same row. Leave it out when the app has a row of drawings. */
   drawing?: boolean;
-  /** Offers a picture of the person's own. It is ready to keep. */
-  onOwn?: (photo: AnyPhoto, picture: { file: Blob; cover: Cover }) => void;
+  /**
+   * Offers a picture of the person's own. It is ready to keep. `before` is the picture that it is
+   * another part of.
+   */
+  onOwn?: (photo: AnyPhoto, picture: { file: Blob; cover: Cover }, before?: string) => void;
 }) {
   const t = useTranslations('photo');
   const files = useRef<HTMLInputElement>(null);
@@ -31,6 +35,26 @@ export function PhotoChoice({
     try {
       const picture = await preparePicture(file);
       onOwn?.(draftPhoto(picture), picture);
+    } catch {
+      toast(t('unreadable'));
+    }
+  };
+  /** A picture that was moved, and the whole one that it comes from, so it can move back. */
+  const wholes = useRef(new Map<string, { file: Blob; width: number; height: number }>());
+  const [moving, setMoving] = useState<{
+    id: string;
+    open: boolean;
+    url: string;
+    file: Blob;
+    width: number;
+    height: number;
+  }>();
+  const adjust = async (photo: OwnPhoto) => {
+    try {
+      const known = wholes.current.get(photo.id);
+      const { width, height } = known ?? photo;
+      const file = known?.file ?? (await (await fetch(await photo.read())).blob());
+      setMoving({ id: photo.id, open: true, url: URL.createObjectURL(file), file, width, height });
     } catch {
       toast(t('unreadable'));
     }
@@ -83,6 +107,29 @@ export function PhotoChoice({
         )}
       </div>
       {value && <PhotoCredit photo={value} />}
+      {onOwn && value && isOwn(value) && (
+        <Button variant="ghost" className="a-photo-adjust" onClick={() => void adjust(value)}>
+          {t('adjust')}
+        </Button>
+      )}
+      {moving && (
+        <MiddleSheet
+          key={moving.url}
+          open={moving.open}
+          picture={moving}
+          onSave={async (part) => {
+            const { file, width, height } = moving;
+            const picture = await preparePicture(file, part);
+            const draft = draftPhoto(picture);
+            wholes.current.set(draft.id, { file, width, height });
+            onOwn?.(draft, picture, moving.id);
+          }}
+          onClose={() => {
+            setMoving({ ...moving, open: false });
+            setTimeout(() => URL.revokeObjectURL(moving.url), 1000);
+          }}
+        />
+      )}
     </fieldset>
   );
 }

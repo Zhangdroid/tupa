@@ -49,6 +49,7 @@ import one.tupa.trip.StopKind
 import one.tupa.trip.StopValues
 import one.tupa.trip.Trip
 import one.tupa.trip.TripDraft
+import one.tupa.trip.Transfer
 import one.tupa.trip.TripPlan
 import one.tupa.trip.change
 import one.tupa.trip.expenseOf
@@ -57,7 +58,7 @@ import one.tupa.trip.isReady
 import one.tupa.trip.move
 import one.tupa.trip.of
 import one.tupa.trip.papersOf
-import one.tupa.trip.remove
+import one.tupa.trip.removeWithPapers
 import one.tupa.trip.saveExpense
 import one.tupa.trip.schedule
 import one.tupa.trip.shelve
@@ -98,6 +99,9 @@ sealed interface TripSheet {
 
   /** How the money is settled, and what it is worth. */
   data object Settle : TripSheet
+
+  /** Which expenses one line of who owes whom comes from. */
+  data class Debt(val debt: Transfer) : TripSheet
 
   data class EditStop(val stop: String) : TripSheet
 
@@ -200,6 +204,7 @@ fun TripSheets(
     TripSheet.Invite -> InviteSheet(plan, store) { onChange(TripSheet.People) }
     TripSheet.Who -> WhoSheet(plan, store, close)
     TripSheet.Settle -> SettleSheet(plan, store, close)
+    is TripSheet.Debt -> DebtSheet(plan, asked.debt, { onChange(TripSheet.Cost(it)) }, close)
     is TripSheet.EditStop ->
       plan.stops.find { it.id == asked.stop }?.let { StopForm(plan, store, it, null, again?.left, leave) }
         ?: close()
@@ -355,7 +360,7 @@ private fun StopForm(
     delete = {
       (stop?.id ?: idea?.id)?.let { id ->
         done = true
-        val undo = store.remove(plan.trip, id)
+        val undo = store.removeWithPapers(plan, id)
         notices.show(t("common.deleted"), t("common.undo"), undo)
       }
     },
@@ -419,12 +424,13 @@ private fun ExpenseForm(
       expense?.let {
         {
           done = true
-          val undo = store.remove(plan.trip, it.id)
+          val undo = store.removeWithPapers(plan, it.id)
           notices.show(t("common.deleted"), t("common.undo"), undo)
         }
       },
   ) {
     ExpenseFields(plan, form, { if (!locked) form = it }, title to { if (!locked) title = it })
+    if (expense != null) Papers(plan, expense.id, store, receipt = true) {}
   }
 }
 

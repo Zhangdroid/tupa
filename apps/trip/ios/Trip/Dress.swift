@@ -1,5 +1,6 @@
 import SwiftUI
 import TripCore
+import TupaAccount
 import TupaAppUI
 import TupaRecords
 import TupaWorld
@@ -31,6 +32,55 @@ struct Dress: ViewModifier {
       }
       session.world.use(photo)
     }
+  }
+}
+
+/// Someone who changes the face or photo of their account looks like that in every trip too, one trip
+/// after the other. Only their own devices write it, so nobody else has to look their account up.
+struct FollowLook: ViewModifier {
+  let trips: [Trip]
+  @Environment(Session.self) private var session
+  @Environment(RecordStore.self) private var store
+  @Environment(AccountStore.self) private var account
+
+  /// Which look each person of a trip last took over from their account, by the ID of their record.
+  private static let place = "tupa.trip.looks"
+  private var seen: [String: String] {
+    UserDefaults.standard.dictionary(forKey: Self.place) as? [String: String] ?? [:]
+  }
+
+  private struct Worn: Equatable {
+    let people: [Person]
+    let look: String?
+  }
+  private struct Behind: Equatable {
+    let person: String?
+    let look: String?
+  }
+
+  func body(content: Content) -> some View {
+    let own = session.isDemo ? nil : account.own
+    let mine = trips.filter { $0.me?.member != nil && $0.me?.member == own?.member }
+    let seen = seen
+    let behind = own.flatMap { own in
+      mine.first { trip in trip.me.map { $0.isBehind(own, seen: seen[$0.id]) } ?? false }
+    }
+    content
+      .onChange(of: Worn(people: mine.compactMap(\.me), look: own?.id), initial: true) {
+        guard let own else { return }
+        var next = self.seen
+        for me in mine.compactMap(\.me) where me.wears(own) { next[me.id] = own.id }
+        if next != self.seen { UserDefaults.standard.set(next, forKey: Self.place) }
+      }
+      // Without a connection it waits for the next one.
+      .task(id: Behind(person: store.state == .synced ? behind?.me?.id : nil, look: own?.id)) {
+        guard store.state == .synced, let behind, let me = behind.me,
+          let look = try? await account.latestLook(preferences), !Task.isCancelled,
+          let latest = account.own(look), me.isBehind(latest, seen: self.seen[me.id])
+        else { return }
+        try? store.dress(
+          me, emoji: latest.photo == nil ? latest.face : nil, file: latest.photo, in: behind)
+      }
   }
 }
 

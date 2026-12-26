@@ -508,6 +508,38 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(dressed.emoji == nil && dressed.assetId?.count == 64)
   }
 
+  /// The same cases as in `apps/trip/src/core/core.test.ts`.
+  @Test func showsPeopleAsTheirAccountLooksSinceItsLastChange() throws {
+    let store = RecordStore()
+    let (_, id) = try store.createTrip(
+      TripInput(title: "T", details: TripDetails(), scene: .arch), people: ["Lin", "Mia"])
+    var trip: Trip { TripPlan(id, in: store.records)!.trip }
+    var mia: Person { trip.people[1] }
+    let first = OwnLook(member: "mia", name: "Mia", face: "🌸")
+    let fox = OwnLook(member: "mia", name: "Mia", face: "🦊", isChosen: true)
+    // Nobody knows where this face is from. One that she chose for all apps replaces it.
+    try store.dress(mia, emoji: "🐸", in: trip)
+    try store.claim(mia, as: first, in: trip)
+    #expect(mia.emoji == "🐸" && mia.member == "mia")
+    let file = Data("a photo".utf8)
+    var photo = OwnLook(member: "mia", name: "Mia", face: "🌸", photo: file, isChosen: true)
+    photo.id = "not known yet"
+    func behind(_ seen: String? = nil) -> [Bool] {
+      [first, fox, photo].map { mia.isBehind($0, seen: seen) }
+    }
+    #expect(behind() == [false, true, true])
+    try store.claim(mia, as: photo, in: trip)
+    #expect(mia.emoji == nil)
+    photo.id = String(try #require(mia.assetId).prefix(32))
+    #expect([first, fox, photo].map(mia.wears) == [false, false, true])
+    #expect(behind(photo.id) == [true, true, false])
+    try store.claim(mia, as: fox, in: trip)
+    #expect(mia.emoji == "🦊" && mia.assetId == nil && mia.wears(fox))
+    // Someone gives her another face in this trip. It stays until she changes that of her account.
+    try store.dress(mia, emoji: "🐻", in: trip)
+    #expect(behind(fox.id) == [true, false, true])
+  }
+
   @Test func keepsOneLook() throws {
     let store = RecordStore()
     var input = TripInput(title: "T", details: TripDetails(), scene: .arch, drawn: true)

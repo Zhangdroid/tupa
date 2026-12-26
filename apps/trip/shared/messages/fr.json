@@ -186,7 +186,9 @@
     "repaidToYou": "{from} à vous",
     "repaidByYou": "Vous à {to}",
     "takeBack": "Annuler le paiement de {amount}",
-    "converter": "Devises et taux"
+    "converter": "Devises et taux",
+    "ofTotal": "sur {amount}",
+    "hasReceipt": "Avec un reçu"
   },
   "form": {
     "newTrip": "Nouveau voyage",
@@ -382,7 +384,8 @@
     "full": "Taille réelle",
     "show": "Montrer le billet",
     "fromPhotos": "Depuis Photos",
-    "fromFiles": "Depuis Fichiers"
+    "fromFiles": "Depuis Fichiers",
+    "addReceipt": "Ajouter le reçu"
   },
   "example": {
     "activity": "Fushimi Inari à l’aube",

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vite-plus/test';
 import { equalShares, type Purchase } from '@tupa/schemas/finance';
 import { memoryStore } from '@tupa/app-web/records';
 import { uuid7 } from '@tupa/sdk/uuid';
+import type { Payload } from '@tupa/schemas';
+import { digest } from '../../../../server/core/platform';
 import type { WorldPhoto } from '@tupa/schemas/world';
 import {
   addTask,
@@ -13,11 +15,13 @@ import {
   settle,
   stopInput,
   updateTrip,
+  wear,
 } from './actions';
 import {
   itemsIn,
   expenseOf,
   faceOf,
+  isBehind,
   openingDay,
   plannedOf,
   readTrip,
@@ -25,6 +29,7 @@ import {
   type Stop,
   openNights,
   otherStay,
+  wears,
   usualNights,
 } from './model';
 import { find } from './find';
@@ -792,6 +797,38 @@ describe('a trip of someone else', () => {
       { kind: 'update', id: people[1]!.id, patch: { member: 'account-mia' } },
     ]);
     expect(asMia().me?.payload.name).toBe('Mia');
+  });
+
+  it('shows people as their account looks since its last change', async () => {
+    const { store, read } = await kyoto();
+    const { zoneId, people } = read();
+    const mia = () => read().people[1]!;
+    const save = (write: { patch: Payload; unset?: string[]; file?: Blob }) =>
+      store.write(zoneId, [{ kind: 'update', id: people[1]!.id, ...write }]);
+    const file = new Blob(['a photo']);
+    const first = { id: '🌸', isChosen: false, face: '🌸' };
+    const fox = { id: '🦊', isChosen: true, face: '🦊' };
+    const photo = {
+      id: (await digest(await file.arrayBuffer())).slice(0, 32),
+      isChosen: true,
+      face: '🌸',
+    };
+    const behind = (seen?: string) =>
+      [first, fox, photo].map((look) => isBehind(mia(), look, seen));
+    // Nobody knows where this face is from. One that she chose for all apps replaces it.
+    await save({ patch: { member: 'account-mia', emoji: '🐸' } });
+    expect(behind()).toEqual([false, true, true]);
+    await save(wear(mia(), { ...photo, photo: file }));
+    expect(mia().payload.emoji).toBeUndefined();
+    expect([first, fox, photo].map((look) => wears(mia(), look))).toEqual([false, false, true]);
+    expect(behind(photo.id)).toEqual([true, true, false]);
+    await save(wear(mia(), fox));
+    expect(mia().payload).toMatchObject({ emoji: '🦊' });
+    expect(mia().payload.assetId).toBeUndefined();
+    expect(wears(mia(), fox)).toBe(true);
+    // Someone gives her another face in this trip. It stays until she changes that of her account.
+    await save({ patch: { emoji: '🐻' } });
+    expect(behind(fox.id)).toEqual([true, false, true]);
   });
 });
 

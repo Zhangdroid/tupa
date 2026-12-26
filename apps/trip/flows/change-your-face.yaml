@@ -1,0 +1,97 @@
+appId: one.tupa.trip
+name: Change your face, and look like that in the trips you share
+tags:
+  - server
+---
+- launchApp:
+    label: Dana opens Trip on their own server
+- tapOn:
+    text: New trip
+    label: Start a trip
+- tapOn:
+    text: Where to
+    label: Name a place
+- inputText: Kyoto
+- tapOn:
+    text: Create trip
+    label: Create the trip
+- tapOn:
+    text: People|\d+ people
+    label: Open the people of the trip
+- tapOn:
+    text: Invite with a link
+    label: Invite with a link
+- assertVisible:
+    text: Works until .*
+    label: The link is ready
+- tapOn:
+    text: Copy link
+    label: Copy the link to send it
+- clearState:
+    label: Ken has a phone of their own and no account
+- openLink:
+    link: ${maestro.copiedText}
+    label: Ken opens the link
+- tapOn:
+    text: Your name
+    label: Ken fills in a name
+- inputText: Ken Mori
+- tapOn:
+    text: Email
+    label: And an address
+- inputText: ken@example.test
+- tapOn:
+    text: Use a password instead
+    label: Choose a password instead of a passkey
+- tapOn:
+    text: Password \(.*
+    label: Think of a password
+- inputText: another horse 7
+- tapOn:
+    text: Create account.*|Join.*
+    label: Join
+- tapOn:
+    text: I’m not in the list
+    label: Ken says who they are, and brings the face of their account
+- tapOn:
+    text: All trips
+    label: Go back to all trips
+- tapOn:
+    text: Settings
+    label: Open the settings
+- tapOn:
+    text: About you
+    label: Open your face and name
+- tapOn:
+    text: 🦋
+    label: Choose another face for every app
+- pressKey:
+    text: Escape
+    label: Close it
+- assertVisible:
+    text: Your preferences
+    label: The settings are back
+- pressKey:
+    text: Escape
+    label: Close them too
+- tapOn:
+    text: .*Kyoto.*
+    label: Open the trip again
+- tapOn:
+    text: People|\d+ people
+    label: Look at the people
+- assertVisible:
+    text: 🦋
+    label: Ken has the new face here too
+- launchApp:
+    clearState: true
+    label: Dana takes another phone
+- tapOn:
+    text: .*Kyoto.*
+    label: Open the trip
+- tapOn:
+    text: People|\d+ people
+    label: Look who is on it
+- assertVisible:
+    text: 🦋
+    label: And sees the new face of Ken

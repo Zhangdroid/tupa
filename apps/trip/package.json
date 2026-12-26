@@ -20,6 +20,7 @@
     "@tupa/scenes": "workspace:*",
     "@tupa/schemas": "workspace:*",
     "@tupa/sdk": "workspace:*",
+    "@tupa/voice": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

@@ -134,8 +134,16 @@ public struct OwnLook: Sendable {
   public var face: String
   /// It comes before the face.
   public var photo: Data?
-  public init(member: String, name: String, face: String, photo: Data? = nil) {
+  /// The face, or the beginning of the hash of the photo.
+  public var id: String
+  /// False while they show the face that everyone starts with.
+  public var isChosen: Bool
+  public init(
+    member: String, name: String, face: String, photo: Data? = nil, id: String? = nil,
+    isChosen: Bool = false
+  ) {
     (self.member, self.name, self.face, self.photo) = (member, name, face, photo)
+    (self.id, self.isChosen) = (id ?? face, isChosen)
   }
 }
 
@@ -522,28 +530,29 @@ extension RecordStore {
     patch["emoji"] = emoji.map(JSON.string)
     try write(
       trip.zoneId,
-      [
-        .update(
-          id: person.id, patch,
-          unset: file == nil
-            ? (person.assetId == nil ? [] : ["assetId"]) : (person.emoji == nil ? [] : ["emoji"]),
-          file: file)
-      ])
+      [.update(id: person.id, patch, unset: Self.undressed(person, for: file), file: file)])
+  }
+  /// What a new look takes away. Someone has a face or a picture, never both.
+  private static func undressed(_ person: Person, for file: Data?) -> [String] {
+    file == nil
+      ? (person.assetId == nil ? [] : ["assetId"]) : (person.emoji == nil ? [] : ["emoji"])
   }
 
   /// Says that `person` is the one who uses the app, or adds them when nobody in the list is.
-  /// The name that the others know them by stays, except where it only says "Me".
+  /// The name that the others know them by stays, except where it only says "Me". A look that they
+  /// have in the trip gives way only to one that they chose themselves.
   public func claim(_ person: Person?, as own: OwnLook, naming: Bool = false, in trip: Trip) throws
   {
-    let dressed = person?.emoji != nil || person?.assetId != nil
+    let dresses = own.isChosen || (person?.emoji == nil && person?.assetId == nil)
     var payload: Payload = ["member": .string(own.member)]
     if person == nil || naming, let name = filled(own.name) { payload["name"] = name }
-    let file = dressed ? nil : own.photo
-    if !dressed && file == nil { payload["emoji"] = .string(own.face) }
+    let file = dresses ? own.photo : nil
+    if dresses && file == nil { payload["emoji"] = .string(own.face) }
+    let unset = person.flatMap { dresses ? Self.undressed($0, for: file) : nil } ?? []
     try write(
       trip.zoneId,
       [
-        person.map { .update(id: $0.id, payload, file: file) }
+        person.map { .update(id: $0.id, payload, unset: unset, file: file) }
           ?? .create(type: "tupa.participant", payload, file: file)
       ])
   }

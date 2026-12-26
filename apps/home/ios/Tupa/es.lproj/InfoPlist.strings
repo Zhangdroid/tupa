@@ -1,3 +1,4 @@
 CFBundleDisplayName = "Tupa";
 NSCameraUsageDescription = "Escanea el código de tu ordenador para iniciar sesión.";
+NSMicrophoneUsageDescription = "Pregunta a Tupa con la voz en lugar de escribir.";
 NSSpeechRecognitionUsageDescription = "Tu voz se convierte en texto en este iPhone. El sonido no se envía a ningún sitio.";
