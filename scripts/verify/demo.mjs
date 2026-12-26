@@ -164,7 +164,12 @@ if (!only.length || only.includes('home')) {
         continue;
       }
       const words = await open(`/${path}/`);
-      if (situation === 'empty' && words === full.get(`/${path}/`))
+      if (situation !== 'empty' || words !== full.get(`/${path}/`)) continue;
+      // On a busy computer the examples may have come after that first look, so look once more.
+      await ask({ do: 'change', situation: 'everyday' });
+      const again = await open(`/${path}/`);
+      await ask({ do: 'change', situation });
+      if (words === again)
         problems.add(
           `/${path}/ looks the same with and without examples. Give the app addSamples.`,
         );
