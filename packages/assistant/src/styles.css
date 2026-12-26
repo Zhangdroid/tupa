@@ -334,6 +334,13 @@
 .t-sheet-footer .ts-write .t-icon-only {
   width: 50px;
 }
+.ts-stop i {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: currentColor;
+}
 .ts-more {
   display: flex;
   margin: 0 -14px -14px;

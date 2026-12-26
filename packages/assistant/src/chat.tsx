@@ -183,7 +183,14 @@ export const Chat = ({
                 )}
               </div>
               {running ? (
-                <Button onClick={() => conversation.stop()}>{text.stop}</Button>
+                // As wide as the arrow, so that nothing beside it moves.
+                <Button
+                  className="t-icon-only ts-stop"
+                  aria-label={text.stop}
+                  onClick={() => conversation.stop()}
+                >
+                  <i aria-hidden="true" />
+                </Button>
               ) : (
                 <IconButton
                   icon="arrow-up"
