@@ -10,7 +10,7 @@ tags:
     text: Your data.*
     label: Open everything you keep
 - tapOn:
-    text: Who can open it
+    text: .*ChatGPT and .* more.*
     label: Ask who else can open something
 - tapOn:
     text: 'ChatGPT: .* things'

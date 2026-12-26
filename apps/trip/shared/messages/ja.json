@@ -502,7 +502,6 @@
     "into": "追加先の旅",
     "idea": "日程未定",
     "noDates": "日程未定",
-    "more": "ほか{count}件",
     "nowhere": "先に旅を作ってから、もう一度リンクを開いてください。",
     "made": "「{title}」を追加しました",
     "added": "{count, plural, one {追加しました} other {#件を追加しました}}",

@@ -502,7 +502,6 @@
     "into": "여행",
     "idea": "날짜 미정",
     "noDates": "날짜 미정",
-    "more": "그 외 {count}개",
     "nowhere": "먼저 여행을 만든 다음 링크를 다시 여세요.",
     "made": "‘{title}’ 여행을 추가했어요",
     "added": "{count, plural, one {추가했어요} other {#개를 추가했어요}}",
