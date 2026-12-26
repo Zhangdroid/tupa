@@ -43,6 +43,9 @@ struct TripForm: View {
   /// Pictures of the person's own come before the photo.
   @State private var own: Backdrop?
   @State private var usesOwn: Bool
+  /// The own picture as it came. A part of it can be chosen again and again.
+  @State private var whole: OwnPicture?
+  @State private var adjusts = false
   @State private var chosenZone: String?
   @State private var chosenCurrency: String?
   /// The place that the name of the trip spoke of. It follows the name until someone chooses one.
@@ -394,7 +397,7 @@ struct TripForm: View {
       strip {
         OwnPhotoButton { picture in
           guard let picture else { return toasts.show(t("photo.unreadable")) }
-          (own, usesOwn) = (.new(picture), true)
+          (own, usesOwn, whole) = (.new(picture), true, picture)
         } label: {
           VStack(spacing: 6) {
             TupaIconView(.camera).frame(width: 24, height: 24)
@@ -434,9 +437,26 @@ struct TripForm: View {
         }
       }
       if let photo { PhotoCredit(photo, t).transition(.opacity) }
+      if usesOwn {
+        Button(t("photo.adjust")) { Task { await adjust() } }
+          .font(tupaFont(15, .semibold, relativeTo: .subheadline))
+          .buttonStyle(.plain).frame(minHeight: 44).contentShape(.rect)
+      }
+    }
+    .sheet(isPresented: $adjusts) {
+      if let whole {
+        MiddleSheet(whole, labels: formLabels, t) { part in own = .new(part) }
+      }
     }
     .sensoryFeedback(.selection, trigger: backdrop?.id)
     .sensoryFeedback(.selection, trigger: chosenScene)
+  }
+  /// The picture that the trip has already comes from its file.
+  private func adjust() async {
+    if whole == nil, case .file(let hash, let zone) = own {
+      whole = await store.file(hash, in: zone).flatMap { OwnPicture($0) }
+    }
+    if whole == nil { toasts.show(t("photo.unreadable")) } else { adjusts = true }
   }
   private func strip(@ViewBuilder _ content: () -> some View) -> some View {
     ScrollView(.horizontal) { HStack(spacing: 10) { content() }.padding(.vertical, 4) }

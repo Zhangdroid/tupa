@@ -62,6 +62,7 @@ import one.tupa.trip.Settlement
 import one.tupa.trip.Transfer
 import one.tupa.trip.TripPlan
 import one.tupa.trip.convert
+import one.tupa.trip.papersOf
 import one.tupa.trip.repaid
 import one.tupa.trip.settle
 import one.tupa.trip.standing
@@ -386,6 +387,9 @@ private fun ExpenseRow(plan: TripPlan, expense: Expense, onOpen: () -> Unit) {
           listOfNotNull(payer, formats.part(plan, purchase)).joinToString(" · "),
           style = tupaText(14, color = Tupa.colors.muted, digits = true),
         )
+      }
+      if (plan.papersOf(expense.id).isNotEmpty()) {
+        Icon(TupaIcon.Receipt, size = 18.dp, label = t("money.hasReceipt"), color = Tupa.colors.muted)
       }
       if (Tupa.largeText) amount()
     }

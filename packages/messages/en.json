@@ -78,7 +78,12 @@
     "number": "Photo {number}",
     "drawing": "Drawing",
     "own": "My photo",
-    "unreadable": "This picture can’t be opened. Try a JPEG or PNG."
+    "unreadable": "This picture can’t be opened. Try a JPEG or PNG.",
+    "adjust": "Adjust",
+    "middle": "Tap what should stay in view",
+    "wide": "Computer",
+    "tall": "Phone",
+    "point": "Middle of the photo"
   },
   "world": {
     "credit": "Cities from <places>GeoNames</places> and weather from <weather>Open-Meteo</weather>, both under <license>CC BY 4.0</license>."

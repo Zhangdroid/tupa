@@ -2576,6 +2576,19 @@ input.task-words {
 .papers b {
   overflow-wrap: anywhere;
 }
+.add-receipt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin-top: 10px;
+  padding: 0 4px;
+  font-weight: 600;
+}
+.add-receipt svg {
+  width: 24px;
+  height: 24px;
+}
 .papers-face {
   flex: none;
   display: grid;

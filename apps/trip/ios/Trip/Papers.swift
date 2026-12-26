@@ -8,11 +8,12 @@ import TupaTokens
 import TupaUI
 import UniformTypeIdentifiers
 
-/// The tickets of a plan or an idea, and the way to add one.
+/// The tickets of a plan or an idea, or the receipts of an expense, and the way to add one.
 struct Papers: View {
   /// They change while the sheet is open.
   let before: TripPlan
   let of: String
+  let receipt: Bool
   @State private var showsPhotos = false
   @State private var showsFiles = false
   @State private var picked: [PhotosPickerItem] = []
@@ -20,7 +21,9 @@ struct Papers: View {
   @Environment(RecordStore.self) private var store
   @Environment(Toasts.self) private var toasts
 
-  init(plan: TripPlan, of: String) { (before, self.of) = (plan, of) }
+  init(plan: TripPlan, of: String, receipt: Bool = false) {
+    (before, self.of, self.receipt) = (plan, of, receipt)
+  }
   private var plan: TripPlan { store.plan(before.id) ?? before }
 
   var body: some View {
@@ -90,8 +93,8 @@ struct Papers: View {
       Button(t("paper.fromFiles")) { showsFiles = true }
     } label: {
       HStack(spacing: 14) {
-        TupaIconView(.ticket).frame(width: 24).frame(width: 40)
-        Text(t("paper.add")).fontWeight(.semibold)
+        TupaIconView(receipt ? .receipt : .ticket).frame(width: 24).frame(width: 40)
+        Text(t(receipt ? "paper.addReceipt" : "paper.add")).fontWeight(.semibold)
         Spacer(minLength: 0)
         if busy { ProgressView() }
       }

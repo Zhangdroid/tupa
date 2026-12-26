@@ -100,7 +100,7 @@ struct StopForm: View {
 
   private func remove(_ id: String) {
     do {
-      let undo = try store.remove(id, from: plan.trip)
+      let undo = try store.remove(id, withPapersIn: plan)
       done = true
       toasts.show(t("common.deleted"), undoLabel: t("common.undo")) { try? undo() }
     } catch {

@@ -165,6 +165,78 @@
 .a-photos .a-credit {
   margin-top: 8px;
 }
+/* A photo of one's own, and what each screen shows of it */
+.a-photos .a-photo-adjust {
+  height: auto;
+  min-height: 44px;
+  margin: 2px 0 0 -20px;
+  border-radius: 999px;
+  background: none;
+}
+.a-middle {
+  display: grid;
+  gap: 20px;
+  justify-items: center;
+}
+.a-middle-photo {
+  position: relative;
+  width: min(100%, min(44vh, 420px) * var(--ratio));
+  aspect-ratio: var(--ratio);
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--t-recess);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.a-middle-photo > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.a-middle-photo:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+/* White with a dark edge, since it lies on any photo. */
+.a-middle-photo > i {
+  position: absolute;
+  width: 44px;
+  aspect-ratio: 1;
+  --edge: rgb(0 0 0 / 0.35); /* design: lies on any photo */
+  border: 3px solid #fff; /* design: lies on any photo */
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px var(--edge),
+    inset 0 0 0 1px var(--edge);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.a-middle-windows {
+  display: flex;
+  align-items: end;
+  gap: 20px;
+}
+.a-middle-windows figure {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  justify-items: center;
+}
+.a-middle-windows figure > div {
+  position: relative;
+  height: 120px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.a-middle-windows img {
+  position: absolute;
+  max-width: none;
+}
+.a-middle-windows figcaption {
+  font-size: 14px;
+  color: var(--t-muted);
+}
 .a-form-actions > p {
   display: grid;
   grid-template-rows: 0fr;

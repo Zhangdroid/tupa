@@ -314,8 +314,8 @@ export function TripForm({
         value={photo}
         onValueChange={setPhoto}
         drawing={false}
-        onOwn={(own, picture) => {
-          setMine([{ photo: own, ...picture }, ...mine]);
+        onOwn={(own, picture, before) => {
+          setMine([{ photo: own, ...picture }, ...mine.filter(({ photo }) => photo.id !== before)]);
           setPhoto(own);
         }}
       />

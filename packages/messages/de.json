@@ -78,7 +78,12 @@
     "number": "Foto {number}",
     "drawing": "Zeichnung",
     "own": "Mein Foto",
-    "unreadable": "Dieses Bild lässt sich nicht öffnen. Versuch ein JPEG oder PNG."
+    "unreadable": "Dieses Bild lässt sich nicht öffnen. Versuch ein JPEG oder PNG.",
+    "adjust": "Anpassen",
+    "middle": "Tippe auf das, was im Bild bleiben soll",
+    "wide": "Computer",
+    "tall": "Handy",
+    "point": "Mitte des Fotos"
   },
   "world": {
     "credit": "Städte von <places>GeoNames</places>, Wetter von <weather>Open-Meteo</weather>, beide unter <license>CC BY 4.0</license>."

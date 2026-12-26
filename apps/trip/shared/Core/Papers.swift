@@ -58,6 +58,15 @@ extension RecordStore {
     return { try self.write(trip.zoneId, added.map { .remove(id: $0) }) }
   }
 
+  /// Takes out a plan, an idea or an expense. Its papers go and come back with it.
+  public func remove(_ id: String, withPapersIn plan: TripPlan) throws
+    -> @MainActor () throws -> Void
+  {
+    let (zone, ids) = (plan.zoneId, [id] + plan.papers(of: id).map(\.id))
+    try write(zone, ids.map { .remove(id: $0) })
+    return { try self.write(zone, ids.map { .restore(id: $0) }) }
+  }
+
   /// A plan that becomes an idea, or the other way round, is another record. Its papers go along.
   func handOver(from before: String, to after: String, in trip: Trip) throws {
     let papers = records.filter { $0.zoneId == trip.zoneId }.compactMap(Paper.init)

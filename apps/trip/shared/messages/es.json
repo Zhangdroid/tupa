@@ -186,7 +186,8 @@
     "repaidToYou": "{from} a ti",
     "repaidByYou": "Tú a {to}",
     "takeBack": "Anular el pago de {amount}",
-    "converter": "Monedas y cambio"
+    "converter": "Monedas y cambio",
+    "hasReceipt": "Con recibo"
   },
   "form": {
     "newTrip": "Nuevo viaje",
@@ -382,7 +383,8 @@
     "full": "Tamaño completo",
     "show": "Mostrar billete",
     "fromPhotos": "Desde Fotos",
-    "fromFiles": "Desde Archivos"
+    "fromFiles": "Desde Archivos",
+    "addReceipt": "Añadir el recibo"
   },
   "example": {
     "activity": "Alba en Fushimi Inari",
