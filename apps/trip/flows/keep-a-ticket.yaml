@@ -67,8 +67,9 @@ name: Keep a ticket with a plan, also without a connection
 - tapOn:
     text: (Morning walk|IMG_.*)
     label: The connection is gone. Open the ticket
+# The viewer of the iPhone may hide its buttons and show the picture alone.
 - assertVisible:
-    text: Full size|Close|Done
+    text: Full size|Close|Done|Image canvas
     label: It opens all the same
 - runFlow:
     when:
