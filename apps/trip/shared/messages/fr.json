@@ -502,7 +502,6 @@
     "into": "Voyage",
     "idea": "Pas encore de jour",
     "noDates": "Sans dates",
-    "more": "Et {count} de plus",
     "nowhere": "Créez d’abord un voyage, puis rouvrez le lien.",
     "made": "« {title} » est là",
     "added": "{count, plural, one {Ajouté} other {# éléments ajoutés}}",

@@ -8,7 +8,7 @@ name: Go from a name to what they share, end it there, and come back
     text: Your data.*
     label: Open everything you keep
 - tapOn:
-    text: Who can open it
+    text: .*ChatGPT and .* more.*
     label: Ask who else can open it
 - assertVisible:
     text: Mia.*

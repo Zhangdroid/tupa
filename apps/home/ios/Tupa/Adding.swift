@@ -196,6 +196,7 @@ struct UploadCard: View {
   @Environment(Toasts.self) private var toasts
   @Environment(\.words) private var words
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var showsAllFailures = false
 
   private var isBusy: Bool { uploads.waiting > 0 || preparing }
 
@@ -285,15 +286,22 @@ struct UploadCard: View {
   @ViewBuilder private var failures: some View {
     Sentence(t.pieces("upload.failed", ["count": uploads.failures.count])) { _ in EmptyView() }
       .font(tupaFont(19, .medium, relativeTo: .title3))
-    ForEach(uploads.failures.prefix(5)) { failure in
+    ForEach(uploads.failures.prefix(showsAllFailures ? .max : 5)) { failure in
       VStack(alignment: .leading, spacing: 4) {
         Text(failure.name).lineLimit(1).truncationMode(.middle)
         Text(t("upload.\(failure.reason.rawValue)", ["size": words.bytes(uploads.limit ?? 0)]))
           .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
       }
     }
-    if uploads.failures.count > 5 {
-      Text("+\(uploads.failures.count - 5)").foregroundStyle(.muted)
+    if uploads.failures.count > 5, !showsAllFailures {
+      Button {
+        showsAllFailures = true
+      } label: {
+        Text("+\(uploads.failures.count - 5)").underline().foregroundStyle(.muted)
+          .frame(minWidth: 44, minHeight: 44, alignment: .leading).contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel("\(t("nav.more")): \(uploads.failures.count - 5)")
     }
     HStack(spacing: 10) {
       if uploads.failures.contains(where: { $0.reason == .refused }) {

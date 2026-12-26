@@ -1,0 +1,32 @@
+appId: one.tupa.home
+name: See who the "4 more" are that can open your things
+tags:
+  - web
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa with examples
+- tapOn:
+    text: Your data.*
+    label: Open everything you keep
+- tapOn:
+    text: .*ChatGPT and 4 more.*
+    label: Touch the names in the sentence at the top
+- assertVisible:
+    text: Who can open it
+    label: The whole list opens
+- assertVisible:
+    text: .*Claude Code.*
+    label: Claude Code is one of the others
+- assertVisible:
+    text: .*Mia.*
+    label: So is Mia
+- assertVisible:
+    text: .*Herbs.*
+    label: And an app of someone else
+- tapOn:
+    text: 'Change what it may open: Claude Code'
+    label: Change what one of them may open
+- assertVisible:
+    text: What it may do
+    label: Its rights are there, app by app

@@ -195,11 +195,10 @@
 }
 /* Stands in the sentence that says how much others can open. */
 /* On a line of its own, or it would jump whenever a word before it gets longer. */
+/* A name in the sentence, which stands in its line like a word and is large enough for a finger. */
 .thd-all {
-  display: block;
-  width: fit-content;
-  margin: -8px -6px -12px;
-  padding: 12px 6px;
+  margin: -10px -4px;
+  padding: 10px 4px;
   border: 0;
   background: none;
   color: var(--t-ink);
@@ -207,7 +206,16 @@
   text-decoration: underline;
   text-decoration-color: var(--t-muted);
   text-underline-offset: 4px;
+  text-align: start;
+  font-weight: 700;
   cursor: pointer;
+}
+.thd-all[data-alone] {
+  display: block;
+  width: fit-content;
+  margin: -8px -6px -12px;
+  padding: 12px 6px;
+  font-weight: inherit;
 }
 .thd-place {
   display: flex;

@@ -40,7 +40,7 @@ tags:
     text: Your data.*
     label: Look at everything you keep
 - tapOn:
-    text: Who can open it
+    text: .*Example Assistant.*
     label: Ask who else can open it
 - longPressOn:
     text: 'Hold to end: Example Assistant'

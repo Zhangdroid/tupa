@@ -18,6 +18,7 @@ import {
 } from '@tupa/controls';
 import type { InventoryItem, InventoryQuery, InventoryZone } from '@tupa/schemas/inventory';
 import {
+  Fragment,
   type CSSProperties,
   useCallback,
   useDeferredValue,
@@ -346,27 +347,48 @@ const Summary = ({
   const reach = useMemo(() => reachOf(zones, overview.doors), [zones, overview.doors]);
   if (!things) return '\u00a0';
   const who = names.length > 2 ? text.andMore(names[0]!, names.length - 1) : words.list(names);
+  const opens = count < things ? text.openTo(who, count) : text.openToAll(who, things);
   return (
     <>
       <Emphasis of={bytes ? text.total(things, words.bytes(bytes)) : text.totalOnly(things)} />
       {gap}
-      <Emphasis
-        of={
-          !count
-            ? text.onlyYou(things)
-            : count < things
-              ? text.openTo(who, count)
-              : text.openToAll(who, things)
-        }
-      />
+      {count ? (
+        // The names lead to all of them, because "4 more" alone makes people ask who they are.
+        opens.split('*').map((part, index) =>
+          index % 2 && part === who ? (
+            <button
+              key={index}
+              type="button"
+              className="thd-all"
+              aria-haspopup="dialog"
+              onClick={() => setOpen(true)}
+            >
+              {who}
+            </button>
+          ) : (
+            <Fragment key={index}>{index % 2 ? <strong>{part}</strong> : part}</Fragment>
+          ),
+        )
+      ) : (
+        <Emphasis of={text.onlyYou(things)} />
+      )}
       {keptAt
         ? gap + text.noConnection(words.ago(keptAt))
         : changed > 0 && gap + text.lastChange(words.ago(changed))}
       {reach.length > 0 && (
         <>
-          <button type="button" className="thd-all" onClick={() => setOpen(true)}>
-            {text.who}
-          </button>
+          {/* Someone was invited, but nobody can open anything yet. */}
+          {!count && (
+            <button
+              type="button"
+              className="thd-all"
+              data-alone
+              aria-haspopup="dialog"
+              onClick={() => setOpen(true)}
+            >
+              {text.who}
+            </button>
+          )}
           <Sheet open={isOpen} onOpenChange={setOpen} title={text.who}>
             <div className="thd-detail">
               <ul className="thd-readers">

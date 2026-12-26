@@ -98,6 +98,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Give a file another name, undo that                                 | make-room                  |
 | Find a plan inside a trip, go back with one step                    | find-inside-a-trip         |
 | See everyone who can open something                                 | find-inside-a-trip         |
+| Touch "and 4 more" to see who they are, change what one may open    | who-are-the-others         |
 | End an assistant from the list of who can open things               | end-from-the-list          |
 | See exactly what one assistant can open                             | see-what-one-can-open      |
 | Go from a name to what they share, end it there, and come back      | from-a-name                |
