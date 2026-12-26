@@ -661,10 +661,10 @@ private struct FocusCard: View {
     .padding(.horizontal, 6).frame(minHeight: 32)
     if papers.count == 1, let paper = papers.first {
       OpenPaper(paper: paper, zone: plan.zoneId) { label }
-        .buttonStyle(.glass).buttonBorderShape(.capsule)
+        .glassCapsule()
     } else if !papers.isEmpty {
       // Several are listed with the plan.
-      Button(action: open) { label }.buttonStyle(.glass).buttonBorderShape(.capsule)
+      Button(action: open) { label }.glassCapsule()
     }
   }
 

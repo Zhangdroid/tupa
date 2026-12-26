@@ -54,6 +54,8 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties # or set ANDROID_HOME
 
 `pnpm verify` runs the same when a change touches Android.
 
+`WordsFit` in [testing](../../packages/app-android/testing) looks at each page that a test opens, and the test fails when a short button takes two lines, a word comes apart or is cut off.
+
 The tests open every page with samples, light and dark, in three languages and two sizes, without an emulator. They leave the pictures in `app/build/screens`: look at them before you show the work.
 
 ## Film a feature

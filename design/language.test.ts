@@ -62,6 +62,23 @@ test('what scrolls stops at its edge without a bounce', () => {
   expect(page).toMatch(/\nhtml \{[^}]*overscroll-behavior-y: none/);
 });
 
+test('the words of a button stay on one line', () => {
+  const swift = [...read('apps/*/ios/**/*.swift'), ...read('packages/*/Sources/**/*.swift')];
+  expect(
+    find(
+      [...swift, ...read('design/apple/Sources/**/*.swift')],
+      /buttonBorderShape\(\.capsule\)/,
+    ).filter((one) => !one.includes('/ButtonWords.swift:')),
+    'Use glassCapsule(), which never breaks its words',
+  ).toEqual([]);
+  const wraps = styles.flatMap(({ file, lines }) =>
+    [...lines.join('\n').matchAll(/([^{}]*\.t-button[^{}]*)\{([^{}]*)\}/g)]
+      .filter(([, , rule]) => /white-space: (normal|pre-wrap)/.test(rule!))
+      .map(([, selector]) => `${file} ${selector!.trim()}`),
+  );
+  expect(wraps, 'Shorten the words, see design/language.md').toEqual([]);
+});
+
 test('icons come from the Tupa set', () => {
   const library =
     /"(@phosphor-icons|lucide|@heroicons|@tabler\/icons|react-icons|@fortawesome|@radix-ui\/react-icons|@mui\/icons)/;

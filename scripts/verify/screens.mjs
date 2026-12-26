@@ -5,7 +5,7 @@
 //   pnpm check:screens trip       one of them
 //   pnpm check:screens home       the pages of the server itself, with more apps than there are yet
 //   pnpm check:screens trip --pictures /tmp/trip
-//   pnpm check:screens trip --language de --language ja
+//   pnpm check:screens trip --language de --language ja    only these, in every size and color
 //   pnpm check:screens trip --pictures /tmp/trip --photo bridge.webp   only pictures, with this photo
 //   pnpm check:screens sample     the template of a new app, once it is built
 //
@@ -40,6 +40,8 @@ const sizes = [
   { name: 'very large screen', width: 2560, height: 1300 },
 ];
 // Reading every color takes a picture, so a phone and a laptop stand for the others.
+// The other languages show whether their words fit where there is little room for them.
+const narrow = new Set(['small phone', 'phone']);
 const colorSizes = new Set(['phone', 'MacBook Air']);
 
 const root = resolve(values.root);
@@ -99,7 +101,7 @@ const manyApps = [
   ['Money', 'Where it goes, month by month.'],
 ].map(([name, about]) => ({ path: 'trip', name, about: about && { en: about } }));
 
-async function look({ app, locale, photos, colors }) {
+async function look({ app, locale, photos, colors, onlyNarrow }) {
   const browser = await launch();
   const context = await browser.newContext({ locale, viewport: sizes[1], reducedMotion: 'reduce' });
   // Nothing depends on the network: each photo is pale, or missing as it is without a connection.
@@ -174,6 +176,7 @@ async function look({ app, locale, photos, colors }) {
 
   const checkWords = async (where) => {
     for (const size of sizes) {
+      if (onlyNarrow && !narrow.has(size.name)) continue;
       await page.setViewportSize(size);
       await settle();
       const problems = await lasting(() => page.evaluate(findProblems));
@@ -268,7 +271,7 @@ async function look({ app, locale, photos, colors }) {
       if (app === 'home' && installed.includes(next.pathname.split('/')[1])) continue;
       if (next.origin !== origin || !next.pathname.startsWith(start)) continue;
       const way = `${kind} to ${kindOf(next)}`;
-      if (!colors && !moved.has(way) && kind !== kindOf(next)) {
+      if (!colors && !onlyNarrow && !moved.has(way) && kind !== kindOf(next)) {
         moved.add(way);
         const before = await page.evaluate(() => document.body.innerText);
         const clicked = await page.evaluate((href) => {
@@ -449,15 +452,18 @@ async function readColors(page) {
 }
 
 const began = performance.now();
-// The second round is the one that nobody looks at by hand.
+// These two are looked at in every size and color. The second one is the one that nobody looks at by hand.
+const everywhere = values.language ?? ['en-US', 'zh-CN'];
+const others = values.language ? [] : ['de', 'fr', 'es', 'ja', 'ko', 'zh-TW'];
 const rounds = apps.flatMap((app) =>
   (values.photo ? [true] : [true, false]).flatMap((colors) => [
-    ...(values.language ?? ['en-US', 'zh-CN']).map((locale, index) => ({
+    ...everywhere.map((locale, index) => ({
       app,
       locale,
       photos: index === 0,
       colors,
     })),
+    ...(colors ? [] : others.map((locale) => ({ app, locale, onlyNarrow: true }))),
   ]),
 );
 await Promise.all(

@@ -143,7 +143,7 @@ Then, with real sign-in on a disposable server:
 
 If an earlier version of the app exists, record both and put the frames next to each other. The new one may be different, never worse, and every line under “What must not get lost” in `APP.md` is still there.
 
-The app speaks every language of [languages.ts](../../packages/account/src/languages.ts), so write each text in all of them. A test names what is missing. `pnpm check:screens <path> --language de --language ja` looks for words that do not fit.
+The app speaks every language of [languages.ts](../../packages/account/src/languages.ts), so write each text in all of them. A test names what is missing. `pnpm check:screens` looks for words that do not fit: English and Chinese in every size, the others on phones. With `--language de` it looks at German in every size. The tests of the Android app do the same with `WordsFit`. Nothing measures the iPhone app, so there build buttons from the shared styles, which keep their words on one line.
 
 On iPhone look at every screen on the smallest and the largest phone, in light and dark, in the longest languages (German, French), and with the text size XXL of accessibility. Say in `APP.md` and in your report what you looked at and what nobody has seen yet.
 

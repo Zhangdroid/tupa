@@ -9,6 +9,7 @@
     let action: () -> Void
     @State private var holding = false
     @State private var done = 0
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let seconds = 0.9
 
     /// `small` is for the end of a row.
@@ -34,6 +35,8 @@
             .accessibilityHidden(true)
         }
         .font(tupaFont(16, .semibold, relativeTo: .callout))
+        // Beside words it is a small button. Across the card it may say in two lines what to do.
+        .lineLimit(small && !typeSize.isAccessibilitySize ? 1 : nil).minimumScaleFactor(0.7)
         .multilineTextAlignment(.center)
         .background(.field, in: .capsule)
         .clipShape(.capsule)

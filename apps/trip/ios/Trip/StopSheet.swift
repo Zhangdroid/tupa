@@ -122,7 +122,7 @@ struct StopSheet: View {
             HStack(spacing: 10) {
               Text(code).monospacedDigit()
               Text(t("stop.copyShort")).font(tupaFont(14, .semibold, relativeTo: .footnote))
-                .foregroundStyle(.muted)
+                .foregroundStyle(.muted).buttonWords().layoutPriority(1)
             }
             .frame(minHeight: 28).contentShape(.rect)
           }

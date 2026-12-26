@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -23,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -229,20 +231,14 @@ private fun Owed(
     }
     // What the person who reads has to do or to get comes first.
     for (transfer in settled.owed.sortedByDescending { trip.me?.id in listOf(it.from, it.to) }) {
-      // Where the button leaves too little room for the amount, it stands below.
-      FlowRow(
-        Modifier.fillMaxWidth(),
-        Arrangement.spacedBy(10.dp),
-        Arrangement.spacedBy(6.dp),
-        Alignment.CenterVertically,
-      ) {
+      val row: @Composable RowScope.() -> Unit = {
         Pair(plan, transfer.from, transfer.to)
-        Column(Modifier.weight(1f).widthIn(min = 116.dp)) {
+        Column(Modifier.weight(1f)) {
           Text(
             formats.between(plan, transfer.from, transfer.to, "money.owes", "money.youOwe", "money.owesYou"),
             style = tupaText(14, color = Tupa.colors.muted),
           )
-          Text(formats.money(transfer.minor, transfer.currency), style = tupaText(20, 700, digits = true))
+          FittingText(formats.money(transfer.minor, transfer.currency), tupaText(20, 700, digits = true))
         }
         if (!trip.readOnly) {
           SoftButton(t("money.settle")) {
@@ -252,6 +248,12 @@ private fun Owed(
           }
         }
       }
+      val space = Arrangement.spacedBy(10.dp)
+      // The button stays beside the words: they wrap, and a long amount gets smaller. Only very large text
+      // sends it below.
+      if (Tupa.largeText)
+        FlowRow(Modifier.fillMaxWidth(), space, Arrangement.spacedBy(6.dp), Alignment.CenterVertically, content = row)
+      else Row(Modifier.fillMaxWidth(), space, Alignment.CenterVertically, content = row)
     }
     if (settled.unknown.isNotEmpty()) {
       Text(
@@ -344,6 +346,8 @@ private fun Pair(plan: TripPlan, from: String, to: String) {
 private fun RepaidRow(plan: TripPlan, repaid: Repaid, now: Instant, onTakeBack: () -> Unit) {
   val formats = LocalFormats.current
   val amount = formats.money(repaid.minor, repaid.currency)
+  // Beside two faces and the way back, a narrow phone has no room for the names and the amount.
+  val below = Tupa.largeText || LocalConfiguration.current.screenWidthDp < 400
   TapRow(null) {
     Pair(plan, repaid.from, repaid.to)
     Column(Modifier.weight(1f)) {
@@ -352,9 +356,9 @@ private fun RepaidRow(plan: TripPlan, repaid: Repaid, now: Instant, onTakeBack: 
         style = tupaText(17, 600),
       )
       Text(formats.dayOf(plan, repaid.day, now), style = tupaText(14, color = Tupa.colors.muted))
-      if (Tupa.largeText) Text(amount, style = tupaText(17, 600, digits = true))
+      if (below) Text(amount, style = tupaText(17, 600, digits = true))
     }
-    if (!Tupa.largeText) Text(amount, style = tupaText(17, 600, digits = true))
+    if (!below) Text(amount, style = tupaText(17, 600, digits = true))
     if (!plan.trip.readOnly) {
       Box(Modifier.pressable(depth = 0.9f, onClick = onTakeBack).size(TupaTokens.Size.Touch), Alignment.Center) {
         val label = formats.t("money.takeBack", "amount" to amount)

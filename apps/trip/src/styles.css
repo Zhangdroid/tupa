@@ -1314,6 +1314,8 @@ summary.day-head::-webkit-details-marker {
   margin-left: -12px;
   padding: 0 12px;
   border-radius: 16px;
+  /* On a small phone the plus may use the edge of the card. */
+  white-space: nowrap;
   transition:
     background 0.2s,
     color 0.2s;

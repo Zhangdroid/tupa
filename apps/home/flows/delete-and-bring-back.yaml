@@ -58,7 +58,7 @@ tags:
     text: The bin is empty
     label: The bin is empty again
 - tapOn:
-    text: Show everything again
+    text: Show all
     label: Go back to everything
 - tapOn:
     text: Train ticket.*

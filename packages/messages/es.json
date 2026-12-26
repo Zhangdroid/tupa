@@ -26,14 +26,14 @@
     "add": "Añadir"
   },
   "sync": {
-    "synced": "Sincronizado",
+    "synced": "Al día",
     "syncing": "Sincronizando",
     "offline": "Sin conexión. Los cambios se guardan en este dispositivo",
     "blocked": "Algunos cambios no se pudieron sincronizar. Siguen en este dispositivo",
     "signed-out": "Inicia sesión otra vez para sincronizar. Los cambios siguen en este dispositivo",
     "demo": "Datos de ejemplo. Los cambios no se guardan",
     "pending": "{count, plural, one {# cambio} other {# cambios}} por sincronizar",
-    "now": "Sincronizar"
+    "now": "Actualizar"
   },
   "settings": {
     "title": "Ajustes",

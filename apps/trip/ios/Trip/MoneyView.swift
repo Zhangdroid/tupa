@@ -314,11 +314,10 @@ struct MoneyView: View {
       Button {
         settle(transfer)
       } label: {
-        Text(t("money.settle")).lineLimit(1).minimumScaleFactor(0.6)
-          .fixedSize(horizontal: !shrinks, vertical: true)
+        Text(t("money.settle")).fixedSize(horizontal: !shrinks, vertical: true)
       }
       .font(tupaFont(15, .semibold, relativeTo: .subheadline))
-      .buttonStyle(.glass).buttonBorderShape(.capsule)
+      .glassCapsule()
     }
   }
 
@@ -348,7 +347,8 @@ struct MoneyView: View {
           Text(formats.relativeDay(repaid.day, in: plan.timeZone) ?? formats.day(repaid.day))
             .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // On a narrow phone the amount gets smaller before a word of these comes apart.
+        .frame(minWidth: 96, maxWidth: .infinity, alignment: .leading)
         Text(amount).fontWeight(.semibold).monospacedDigit()
           .lineLimit(1).minimumScaleFactor(0.6).layoutPriority(1)
       }

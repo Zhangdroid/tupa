@@ -100,7 +100,7 @@ private struct IdeaCard: View {
                 } label: {
                   action(.edit, t("common.edit"))
                 }
-                .buttonStyle(.glass).buttonBorderShape(.capsule)
+                .glassCapsule()
               }
             }
           }
@@ -236,7 +236,7 @@ private struct IdeaCard: View {
     } label: {
       action(.pin, t("ideas.map"))
     }
-    .buttonStyle(.glass).buttonBorderShape(.capsule)
+    .glassCapsule()
   }
 
   private func place(_ day: Day) {
