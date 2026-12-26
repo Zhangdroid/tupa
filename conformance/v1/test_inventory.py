@@ -110,6 +110,22 @@ class Inventory(Case):
         # Only what has a file takes room worth a list.
         self.assertEqual(ids(view="entries", by="size"), [])
 
+        # What was changed last comes first, wherever it stands and whenever it happened.
+        user.in_zone(home).call(
+            "PATCH", "records/" + old["id"], {"patch": {"title": "A longer packing list"}})
+        changed = user.post(RECORDS, {"view": "entries", "by": "changed", "limit": 1})
+        self.assertEqual([item["record"]["id"] for item in changed["items"]], [old["id"]])
+        self.assertNotEqual(changed["items"][0]["occurred"], "2026-01-01T00:00:00.000Z")
+        rest, after = [], changed["next"]
+        while after:
+            page = user.post(RECORDS, {
+                "view": "entries", "by": "changed", "limit": 1, "after": after,
+            })
+            rest += [item["record"]["id"] for item in page["items"]]
+            after = page["next"]
+        self.assertEqual(len(rest), 3)
+        self.assertEqual(set(rest), {new["id"], header["id"], event["id"]})
+
         # One at a time, the pages hold the same list without gaps or repeats.
         paged, after = [], None
         while True:

@@ -72,8 +72,8 @@ export interface Filter {
   bin?: true | undefined;
   /** The words in the search. */
   q?: string | undefined;
-  /** Show the files that take the most room, the largest first. */
-  by?: 'size' | undefined;
+  /** Show the files that take the most room, or what changed last. */
+  by?: 'size' | 'changed' | undefined;
 }
 
 const accessOf = ({ who, reader }: Filter) => `${who} ${reader}`;
@@ -182,7 +182,7 @@ export const DataPage = ({
   if (!isMoreOpen && row !== next) setRow(next);
   const more = { isOpen: isMoreOpen, onOpen: setMoreOpen };
   // Who comes to throw things away needs the list, not the wall.
-  const isPlain = filter.bin || filter.by === 'size' || undefined;
+  const isPlain = filter.bin || Boolean(filter.by) || undefined;
   return (
     <div className="thd" data-page>
       <section className="thd-top" data-plain={isPlain}>
@@ -372,9 +372,28 @@ const Summary = ({
       ) : (
         <Emphasis of={text.onlyYou(things)} />
       )}
-      {keptAt
-        ? gap + text.noConnection(words.ago(keptAt))
-        : changed > 0 && gap + text.lastChange(words.ago(changed))}
+      {keptAt ? gap + text.noConnection(words.ago(keptAt)) : changed > 0 && gap}
+      {!keptAt &&
+        changed > 0 &&
+        // Whoever reads that something changed wants to see what.
+        text
+          .lastChange(words.ago(changed))
+          .split('*')
+          .map((part, index) =>
+            index % 2 ? (
+              <button
+                key={index}
+                type="button"
+                className="thd-all"
+                data-quiet
+                onClick={() => onFilter({ by: 'changed' })}
+              >
+                {part}
+              </button>
+            ) : (
+              part
+            ),
+          )}
       {reach.length > 0 && (
         <>
           {/* Someone was invited, but nobody can open anything yet. */}
@@ -784,7 +803,7 @@ const Shelf = ({
   const { account } = useAccount();
   const [search, setSearch] = useSearch(filter, onFilter);
   const q = useDeferredValue(search.trim());
-  const isBySize = filter.by === 'size';
+  const { by } = filter;
   const { kind: nameOfKind, language } = words;
   const meaning = useMemo(() => {
     if (!q) return undefined;
@@ -802,7 +821,7 @@ const Shelf = ({
   const zones = useMemo(() => new Map(inventory.zones.map((zone) => [zone.id, zone])), [inventory]);
   const who = filter.who ?? 'all';
   // Whoever looks for words also means what is inside a trip.
-  const view = kind || place || q || isBySize ? 'entries' : 'things';
+  const view = kind || place || q || by ? 'entries' : 'things';
   const query = useMemo((): InventoryQuery => {
     const within =
       who === 'apps'
@@ -815,7 +834,7 @@ const Shelf = ({
       ...(kind ? { types: kind.types } : {}),
       ...(q ? { q, similar: true as const, by: 'name' as const } : {}),
       ...(meaning ? { also: meaning.also } : {}),
-      ...(isBySize ? { by: 'size' as const } : {}),
+      ...(by ? { by } : {}),
       ...(who === 'people' ? { shared: true as const } : {}),
       ...(within
         ? { within: place && !within[0]?.zoneId && within.length ? [{ zoneId: place.id }] : within }
@@ -823,10 +842,10 @@ const Shelf = ({
           ? { within: [{ zoneId: place.id }] }
           : {}),
     };
-  }, [doors, isBySize, kind, meaning, place, q, reader, shown, view, who]);
+  }, [by, doors, kind, meaning, place, q, reader, shown, view, who]);
   const { list, failed, more, retry } = useList(query, version);
   const justAdded = useFresh(version);
-  const isWhole = !q && !place && !isBySize && !kind && who === 'all';
+  const isWhole = !q && !place && !by && !kind && who === 'all';
   const isFresh = ({ record: { id } }: InventoryItem) =>
     isWhole && justAdded.some(({ record }) => record.id === id);
   // The list knows more about them, such as how large they are.
@@ -919,9 +938,9 @@ const Shelf = ({
 
   return (
     <>
-      {isBySize && (
+      {by && (
         <div className="thd-place">
-          <h2 className="t-heading">{text.largest}</h2>
+          <h2 className="t-heading">{by === 'size' ? text.largest : text.latest}</h2>
           <Button onClick={() => onFilter({ who: filter.who, reader: filter.reader })}>
             {text.leave}
           </Button>
@@ -988,7 +1007,8 @@ const Shelf = ({
                 items={list.items.filter(
                   (item) => item.record.id !== place?.header?.id && !isFresh(item),
                 )}
-                asWall={isWall(list)}
+                asWall={by !== 'changed' && isWall(list)}
+                byChange={by === 'changed'}
                 zones={zones}
                 inside={place?.id}
                 readersFor={readersFor}
@@ -1301,6 +1321,7 @@ const Items = ({
   inside,
   readersFor,
   onOpen,
+  byChange = false,
   words,
 }: {
   items: readonly InventoryItem[];
@@ -1311,21 +1332,25 @@ const Items = ({
   /** Missing in the bin, where nobody opens anything. */
   readersFor: ((item: InventoryItem) => Reader[]) | undefined;
   onOpen: (item: InventoryItem) => void;
+  /** Says how long ago each was changed instead of its day. */
+  byChange?: boolean;
   words: Words;
 }) => {
   const { text } = words;
+  const whenOf = (item: InventoryItem) =>
+    byChange ? words.ago(Date.parse(item.occurred)).replaceAll(' ', '\u00a0') : words.dayOf(item);
   if (asWall)
     return (
       <ul className="thd-photos">
         {items.map((item) => {
           const readers = readersFor?.(item) ?? [];
-          const name = `${words.title(item.record)}, ${words.dayOf(item)}`;
+          const name = `${words.title(item.record)}, ${whenOf(item)}`;
           return (
             <li key={item.record.zoneId + item.record.id}>
               <button type="button" aria-label={name} onClick={() => onOpen(item)}>
                 <Thumb item={item} icon="photo" />
                 <small>
-                  {words.dayOf(item)}
+                  {whenOf(item)}
                   {readers.length > 0 && <Icon name="arch" />}
                 </small>
               </button>
@@ -1356,7 +1381,7 @@ const Items = ({
         return (
           <li key={record.zoneId + record.id}>
             <button type="button" onClick={() => onOpen(item)}>
-              <time dateTime={occurred}>{words.dayOf(item)}</time>
+              <time dateTime={occurred}>{whenOf(item)}</time>
               <Thumb item={item} icon={describeType(record.type).icon} />
               <span className="thd-name">
                 <strong>{title}</strong>
@@ -1365,7 +1390,7 @@ const Items = ({
                   {!days && (
                     <span className="thd-when">
                       {about.length > 0 && ' · '}
-                      {words.dayOf(item)}
+                      {whenOf(item)}
                     </span>
                   )}
                 </small>

@@ -42,6 +42,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Write several things for the list in one line                         | pack-several-things     |
 | Pay back what is owed                                                 | settle-up               |
 | Send who owes whom to friends without Tupa                            | send-who-owes           |
+| See which expenses a debt comes from                                  | why-it-is-owed          |
 | Take back a payment that was recorded by mistake                      | take-back-a-payment     |
 | Give a trip a photo of your own                                       | own-photo               |
 | Choose what stays in view of that photo                               | move-the-photo          |
@@ -102,6 +103,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Find a plan inside a trip, go back with one step                    | find-inside-a-trip         |
 | See everyone who can open something                                 | find-inside-a-trip         |
 | Touch "and 4 more" to see who they are, change what one may open    | who-are-the-others         |
+| See what changed last                                               | what-changed-last          |
 | End an assistant from the list of who can open things               | end-from-the-list          |
 | See exactly what one assistant can open                             | see-what-one-can-open      |
 | Go from a name to what they share, end it there, and come back      | from-a-name                |

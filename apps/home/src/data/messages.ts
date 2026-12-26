@@ -47,7 +47,8 @@ function build(language: string, own: typeof en) {
       strong('home.openTo', { names, count: count.toLocaleString(language) }),
     openToAll: (names: string, count: number) => strong('home.openToAll', { names, count }),
     andMore: (first: string, count: number) => say('home.more', { first, count }),
-    lastChange: (when: string) => say('web.lastChange', { when }),
+    /** The time stands between asterisks, because it leads to what changed. */
+    lastChange: (when: string) => say('web.lastChange', { when: `*${when}*` }),
     noConnection: (when: string) => say('web.noConnection', { when }),
     justNow: common.justNow,
     kinds: nav.kinds,
@@ -167,6 +168,7 @@ function build(language: string, own: typeof en) {
     notRenamed: item.notRenamed,
     share: item.share,
     largest: web.largest,
+    latest: web.latest,
     state: item.state,
     where: item.where,
     added: item.added,

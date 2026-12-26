@@ -210,6 +210,9 @@
   font-weight: 700;
   cursor: pointer;
 }
+.thd-all[data-quiet] {
+  font-weight: inherit;
+}
 .thd-all[data-alone] {
   display: block;
   width: fit-content;

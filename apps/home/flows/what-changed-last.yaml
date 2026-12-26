@@ -1,0 +1,23 @@
+appId: one.tupa.home
+name: See what changed last
+tags:
+  - web
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa with examples
+- tapOn:
+    text: Your data.*
+    label: Open everything you keep
+- tapOn:
+    text: .* ago
+    label: Something changed a while ago. Touch the time
+- assertVisible:
+    text: Latest changes
+    label: The latest changes stand in a list
+- assertVisible:
+    text: .* ago
+    label: Each says how long ago it was
+- tapOn:
+    text: Show everything again
+    label: Go back to everything

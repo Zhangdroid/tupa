@@ -86,9 +86,10 @@ export const inventoryQuery = z.strictObject({
   similar: z.literal(true).optional(),
   /**
    * `size` lists only what has a file, the largest first. `name` puts what has the words of `q` in its
-   * name before what only mentions them.
+   * name before what only mentions them. `changed` puts what was changed last first, and `occurred`
+   * says when that was.
    */
-  by: z.enum(['time', 'size', 'name']).default('time'),
+  by: z.enum(['time', 'size', 'name', 'changed']).default('time'),
   after: cursor.optional(),
   limit: z.int().min(1).max(100).default(50),
 });
@@ -100,7 +101,7 @@ export const inventoryItem = z.strictObject({
   bytes: z.int().nonnegative().nullable(),
   /** Whether the server has a small copy of its picture. */
   thumbnail: z.boolean(),
-  /** The time that it is sorted by: when it happened, or else when it was added. */
+  /** The time that it is sorted by: when it happened, or else when it was added or changed. */
   occurred: z.iso.datetime(),
 });
 export type InventoryItem = z.infer<typeof inventoryItem>;
