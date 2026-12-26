@@ -202,6 +202,33 @@ function patient(step) {
   );
 }
 
+/**
+ * The photo library of a new iPhone takes minutes to open on a slow computer, longer than Maestro
+ * waits. So the photo comes before the first flow, and the library gets ready while others play.
+ * With more than one the flows bring their own, since each looks for the newest.
+ */
+const library = new Set();
+const inLibrary = (from, file, media) =>
+  Boolean(media?.files.every((one) => library.has(resolve(from, dirname(file), one))));
+function fillLibrary(device, chosen) {
+  const wanted = new Set(
+    chosen.flatMap(({ path }) =>
+      parseAllDocuments(readFileSync(path, 'utf8'))[1]
+        .toJS()
+        .flatMap(({ addMedia }) => addMedia?.files ?? [])
+        .map((one) => resolve(dirname(path), one)),
+    ),
+  );
+  if (wanted.size !== 1) return;
+  const [photo] = wanted;
+  const { status, error } = spawnSync('xcrun', ['simctl', 'addmedia', device, photo], {
+    stdio: 'inherit',
+    timeout: 10 * 60_000,
+  });
+  if (status === 0) library.add(photo);
+  else console.log(`The library did not take the photo: ${error?.message ?? status}`);
+}
+
 /** The flows of an app as the phone gets them. They name each other, so all of them move. */
 function prepared(path) {
   const from = dirname(path);
@@ -213,6 +240,9 @@ function prepared(path) {
     // A button that takes something back would be gone before it is found. Android has a setting for it.
     for (const { launchApp } of kind === 'ios' ? moved : [])
       if (launchApp) launchApp.arguments = { TupaNoticeSeconds: 600 };
+    // The iPhone has them already.
+    for (const step of moved.filter(({ addMedia }) => inLibrary(from, file, addMedia)))
+      moved.splice(moved.indexOf(step), 1);
     // Files at hand stay where they are.
     for (const { addMedia } of moved)
       if (addMedia)
@@ -346,6 +376,7 @@ if (kind === 'films') {
     process.exit();
   }
   const until = Date.now() + Number(values.minutes) * 60_000;
+  if (kind === 'ios') fillLibrary(device, chosen);
   const inTime = () => Date.now() < until;
   const failed = [];
   for (const flow of chosen) {
