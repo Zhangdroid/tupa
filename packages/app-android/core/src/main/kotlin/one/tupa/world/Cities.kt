@@ -21,7 +21,8 @@ data class City(
   val longitude: Double,
 )
 
-private val marks = Regex("""\p{M}""")
+/** Accents. The marks in Japanese count, because パリ is Paris and バリ is Bali. */
+private val marks = Regex("""(?![\u3099\u309A])\p{M}""")
 private val commas = Regex("[,，、]")
 private val han = Regex("""\p{IsHan}""")
 
@@ -40,6 +41,8 @@ class Cities internal constructor(text: String) {
   private class Row(
     val name: String,
     val chinese: List<String>,
+    /** In the order of [LANGUAGES], empty where the file has none. */
+    val names: List<String>,
     val country: String,
     val region: String,
     val latitude: Double,
@@ -48,6 +51,14 @@ class Cities internal constructor(text: String) {
   ) {
     /** What is compared with typed text. */
     val keys = (listOf(name) + chinese).map(::fold)
+    /** The same in other languages. Colonia is Köln, but there are towns of that name too. */
+    val others = names.filter(String::isNotEmpty).map(::fold)
+
+    fun nameIn(locale: Locale): String {
+      val language = if (locale.language == "zh") "zh-Hant" else locale.language
+      val own = if (locale.isSimplified) chinese.firstOrNull() else names.getOrNull(LANGUAGES.indexOf(language))
+      return own?.ifEmpty { null } ?: name
+    }
   }
 
   private val head: Head
@@ -65,6 +76,7 @@ class Cities internal constructor(text: String) {
           Row(
             part[0],
             part.getOrElse(6) { "" }.split('/').filter(String::isNotEmpty),
+            part.getOrElse(7) { "" }.split('/'),
             part[1],
             part[2],
             part[3].toDouble(),
@@ -77,7 +89,7 @@ class Cities internal constructor(text: String) {
 
   private fun Row.place(locale: Locale) =
     City(
-      name = chinese.firstOrNull()?.takeIf { locale.isSimplified } ?: name,
+      name = nameIn(locale),
       detail = listOf(region, countryName(country, locale)).filter { it.isNotEmpty() }.joinToString(", "),
       country = country,
       timeZone = timeZone,
@@ -110,7 +122,9 @@ class Cities internal constructor(text: String) {
       val list =
         when {
           city.keys.any { it == first } -> exact
-          city.keys.any { it.startsWith(first) } -> begins
+          // What the city is called in the language of the reader is as good as its own name.
+          first in city.others && fold(city.nameIn(locale)) == first -> exact
+          city.keys.any { it.startsWith(first) } || city.others.any { it.startsWith(first) } -> begins
           city.keys.any { " $first" in it || "-$first" in it } -> contains
           else -> continue
         }
@@ -137,7 +151,7 @@ class Cities internal constructor(text: String) {
   fun named(text: String, locale: Locale): City? {
     val name = fold(text)
     return search(text, locale, 3).find { fold(it.name) == name }
-      ?: rows.find { name in it.keys }?.place(locale)
+      ?: (rows.find { name in it.keys } ?: rows.find { name in it.others })?.place(locale)
   }
 
   /**
@@ -146,13 +160,12 @@ class Cities internal constructor(text: String) {
    */
   fun locate(name: String, country: String?, timeZone: String?): City? {
     val first = fold(name.split(commas).first())
-    return rows
-      .find {
-        first in it.keys &&
-          (country == null || it.country == country) &&
-          (timeZone == null || it.timeZone == timeZone)
-      }
-      ?.place(Locale.ENGLISH)
+    val fits = { row: Row ->
+      (country == null || row.country == country) && (timeZone == null || row.timeZone == timeZone)
+    }
+    val row =
+      rows.find { first in it.keys && fits(it) } ?: rows.find { first in it.others && fits(it) }
+    return row?.place(Locale.ENGLISH)
   }
 
   /** People also travel to a whole country. Its largest city stands in for its time and position. */
@@ -189,6 +202,9 @@ class Cities internal constructor(text: String) {
   companion object {
     /** So many rows from the top are large cities and places that people travel to. */
     private const val WELL_KNOWN = 2500
+
+    /** The languages in the last column of the file. */
+    private val LANGUAGES = listOf("de", "fr", "es", "ja", "ko", "zh-Hant")
 
     /** Reading takes a moment, so it waits until someone needs it. Not for the main thread. */
     val all: Cities by lazy {

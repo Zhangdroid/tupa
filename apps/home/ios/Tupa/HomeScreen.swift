@@ -66,23 +66,37 @@ struct HomeScreen: View {
       Headline(t("home.headline"), size: 38)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
       if let overview = library.overview, overview.things > 0 {
-        Sentence(summary(overview), leading: 0) { _ in EmptyView() }
+        let sentence = Sentence(summary(overview), leading: 0) { _ in EmptyView() }
           .font(tupaFont(18, relativeTo: .title3)).foregroundStyle(.muted)
-        if !reach(overview.zones, doors: overview.doors).isEmpty {
-          Button {
-            showsReaders = true
-          } label: {
-            Text(t("who.title")).underline().frame(minHeight: 44).contentShape(.rect)
-          }
-          .buttonStyle(.plain)
-          .sheet(isPresented: $showsReaders) {
-            ReadersSheet {
-              showsReaders = false
-              path.append(.inside($0))
-            } onReader: {
-              showsReaders = false
-              only = $0
+        Group {
+          if openThings(overview.zones, doors: overview.doors).count > 0 {
+            // The names lead to all of them, because "4 more" alone makes people ask who they are.
+            Button {
+              showsReaders = true
+            } label: {
+              sentence.frame(minHeight: 44).contentShape(.rect)
             }
+            .buttonStyle(.plain).accessibilityHint(t("who.title"))
+          } else {
+            sentence
+            // Someone was invited, but nobody can open anything yet.
+            if !reach(overview.zones, doors: overview.doors).isEmpty {
+              Button {
+                showsReaders = true
+              } label: {
+                Text(t("who.title")).underline().frame(minHeight: 44).contentShape(.rect)
+              }
+              .buttonStyle(.plain)
+            }
+          }
+        }
+        .sheet(isPresented: $showsReaders) {
+          ReadersSheet {
+            showsReaders = false
+            path.append(.inside($0))
+          } onReader: {
+            showsReaders = false
+            only = $0
           }
         }
       }
@@ -114,7 +128,8 @@ struct HomeScreen: View {
         .replacing(#/(\d) /#) { $0.1 + "\u{a0}" } : words.list(names)
     let opens = t.pieces(
       count < things ? "home.openTo" : "home.openToAll", ["names": who, "count": words.count(count)])
-    return total + [gap] + words.apart(opens)
+    return total + [gap]
+      + words.apart(opens).map { $0 == .tag("b", who) ? .tag("go", who) : $0 }
   }
 
   @ViewBuilder private func empty(picture: CGFloat) -> some View {

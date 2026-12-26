@@ -46,7 +46,7 @@ tags:
     text: Your data.*
     label: Look at everything you keep
 - tapOn:
-    text: Who can open it
+    text: .*Anyone with the link.*
     label: Ask who else can open something
 - assertVisible:
     text: Anyone with the link.*

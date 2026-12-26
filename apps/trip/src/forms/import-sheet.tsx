@@ -19,9 +19,6 @@ import {
   suggestTrip,
 } from '../core/link';
 
-/** The first plans or expenses are enough to recognize what is in a link. */
-const ROWS = 6;
-
 /** What an assistant or a friend put into a link. Nothing is saved before the person says so. */
 export function ImportSheet({
   open,
@@ -149,7 +146,7 @@ function Contents({
         />
       )}
       <ul className="import">
-        {rows.slice(0, ROWS).map((row, index) => (
+        {rows.map((row, index) => (
           <li key={index}>
             <Icon name={row.icon} />
             <span>
@@ -159,9 +156,6 @@ function Contents({
           </li>
         ))}
       </ul>
-      {rows.length > ROWS && (
-        <p className="a-form-note">{t('import.more', { count: rows.length - ROWS })}</p>
-      )}
     </FormSheet>
   );
 }

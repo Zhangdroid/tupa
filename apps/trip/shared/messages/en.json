@@ -502,7 +502,6 @@
     "into": "Trip",
     "idea": "No day yet",
     "noDates": "No dates yet",
-    "more": "And {count} more",
     "nowhere": "Make a trip first. Then open the link again.",
     "made": "“{title}” is here",
     "added": "{count, plural, one {Added} other {Added # things}}",

@@ -1,0 +1,43 @@
+appId: one.tupa.trip
+name: Name a city in one's own language
+# The iPhone asks its own map, and Android keeps the language in its settings.
+tags: [web]
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Settings
+    label: Open the settings
+- scrollUntilVisible:
+    element: Language.*
+- tapOn:
+    text: Language.*
+    label: Change the language
+- tapOn:
+    text: Deutsch
+    label: Choose German
+- assertVisible:
+    text: Einstellungen
+    label: Everything is in German now
+- pressKey: Escape
+- tapOn:
+    text: Hinzufügen
+    label: Press the plus
+- tapOn:
+    text: Neue Reise
+    label: Choose a new trip
+- tapOn:
+    text: Wohin
+    label: Name the place
+- inputText: Münch
+- tapOn:
+    text: München.*Deutschland
+    label: Munich has the name that people in Germany give it
+- tapOn:
+    text: Reise anlegen
+    label: Create the trip
+- assertVisible:
+    text: München.*
+    label: The trip is called München
