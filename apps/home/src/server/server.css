@@ -122,7 +122,8 @@
 }
 .ths-services li {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto;
+  /* A long name keeps its room, and what stands beside it wraps. */
+  grid-template-columns: 32px minmax(min-content, 1fr) auto;
   align-items: center;
   align-content: center;
   gap: 0 14px;

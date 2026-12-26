@@ -219,14 +219,17 @@
 }
 .thd-place {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px 20px;
   margin: 26px 0 12px;
 }
 .thd-place h2 {
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+.thd-place .t-button {
+  flex: none;
 }
 .thd-meaning {
   margin: 0 0 6px;
