@@ -65,7 +65,7 @@ name: Keep a ticket with a plan, also without a connection
     commands:
       - setAirplaneMode: enabled
 - tapOn:
-    text: (Morning walk|IMG_.*)
+    text: (Morning walk.*|IMG_.*)
     label: The connection is gone. Open the ticket
 # The viewer of the iPhone may hide its buttons and show the picture alone.
 - assertVisible:
