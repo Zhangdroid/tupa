@@ -20,6 +20,10 @@
   padding: 24px;
 }
 @media (max-width: 480px) {
+  /* A short word and its button stay on one line, also on a small phone. */
+  .a-setting .ta-row > .t-button {
+    padding: 0 14px;
+  }
   /* An explanation needs the whole width, so the button goes below it. */
   .a-setting .ta-row:has(small):not(:has(> .t-icon)) {
     display: grid;

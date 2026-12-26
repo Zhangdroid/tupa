@@ -25,7 +25,7 @@ struct Directions: View {
           }
           .foregroundStyle(.onInk).padding(.horizontal, 6).frame(minHeight: 32)
         }
-        .buttonStyle(.glassProminent).buttonBorderShape(.capsule).tint(.ink)
+        .glassCapsule(prominent: true).tint(.ink)
         .accessibilityLabel(t("stop.directions", ["title": stop.title]))
       } else {
         Button(action: leave) {

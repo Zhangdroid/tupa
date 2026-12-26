@@ -36,6 +36,7 @@ import one.tupa.account.ServerRequest
 import one.tupa.app.AppSession
 import one.tupa.messages.AccountTexts
 import one.tupa.messages.Messages
+import one.tupa.testing.WordsFit
 import one.tupa.trip.TripDetails
 import one.tupa.trip.TripInput
 import one.tupa.trip.TripPlan
@@ -153,6 +154,7 @@ class SettingsTest(private val name: String, device: String) {
   }
 
   @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+  @get:Rule val words = WordsFit(rule)
 
   private val app
     get() = rule.activity.application as SettingsApp
@@ -166,6 +168,7 @@ class SettingsTest(private val name: String, device: String) {
     }
 
   private fun keep(page: String) {
+    words.look(page)
     val file = File(System.getProperty("screens")!!, "$name-settings-$page.png")
     file.parentFile!!.mkdirs()
     file.outputStream().use { rule.screen().compress(Bitmap.CompressFormat.PNG, 90, it) }

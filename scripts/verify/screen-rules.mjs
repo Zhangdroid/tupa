@@ -117,7 +117,8 @@ export function findProblems({ end = false } = {}) {
       (pinned(up) && titles.some((title) => title.includes(node.data.trim())));
     for (const parent of up) {
       const { overflowX, overflowY, textOverflow, webkitLineClamp } = style(parent);
-      if (overflowX === 'visible' && overflowY === 'visible') continue;
+      if (overflowX === 'visible' && overflowY === 'visible' && parent.tagName !== 'DIALOG')
+        continue;
       const box = parent.getBoundingClientRect();
       const scrollsX = /auto|scroll/.test(overflowX);
       const scrollsY = /auto|scroll/.test(overflowY);
@@ -133,7 +134,8 @@ export function findProblems({ end = false } = {}) {
         add('Cut off', element);
         break;
       }
-      if (scrollsX || scrollsY) break;
+      // An open sheet lies above the page, so nothing around it cuts it.
+      if (scrollsX || scrollsY || parent.tagName === 'DIALOG') break;
     }
   }
 
@@ -227,18 +229,41 @@ export function findProblems({ end = false } = {}) {
   // The name of a field, a button or a choice stays on one line while it is short. What people wrote
   // themselves stands in <b> or a heading and may wrap, and so may facts in a row, such as
   // “TU 219 · Seat 21A”.
+  const lengthOf = (text) =>
+    // Signs of Chinese, Japanese and Korean are twice as wide.
+    [...text].length +
+    (text.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu) ?? [])
+      .length;
   for (const one of scope.querySelectorAll('button, legend, label, summary, dt, .t-field-label')) {
     const own = words.filter(({ element }) => one.contains(element));
     for (const { node, element, boxes } of own) {
       const isShort =
-        [...node.data.trim()].length <= 20 &&
+        lengthOf(node.data.trim()) < 20 &&
         !/@| · /.test(node.data) &&
         !element.closest('b, h1, h2, h3, h4') &&
+        // An amount below a name is a fact too.
+        !(element.closest('small') && /\d/.test(node.data)) &&
         // Below a window there is room for a few lines, but no word may come apart.
         !(element.closest('.t-band') && node.data.trim().includes(' '));
       if (isShort && boxes.some((word) => word.top > boxes[0].bottom - 4))
         add('A short label on two lines', element);
     }
+  }
+
+  // The one button of a row stays beside its words. They wrap before it goes to a line of its own.
+  for (const button of scope.querySelectorAll('.t-button')) {
+    const row = button.parentElement;
+    const others = [...row.children].filter((one) => one !== button && one.checkVisibility());
+    const { display, flexDirection, flexWrap } = style(row);
+    if (!/flex/.test(display) || !/^row/.test(flexDirection) || flexWrap === 'nowrap') continue;
+    // Several buttons share the room as they can.
+    if (!others.length || others.some((one) => one.matches('button, a, .t-button'))) continue;
+    // Below a whole sentence is a good place.
+    if (!button.checkVisibility() || others.map((one) => one.innerText).join('').length > 40)
+      continue;
+    const { top } = button.getBoundingClientRect();
+    if (others.every((one) => one.getBoundingClientRect().bottom <= top + 1))
+      add('A button below its words', button);
   }
 
   // Cards that lead somewhere are equals: one height for all of a list, and their titles on one line.

@@ -40,6 +40,8 @@ android {
       it.outputs.dir(layout.buildDirectory.dir("screens"))
     }
   }
+  // The checks that every app shares.
+  sourceSets["test"].kotlin.srcDir("../../../../packages/app-android/testing")
   // A list of libraries that only Google can read.
   dependenciesInfo { includeInApk = false }
   packaging { resources.excludes += "META-INF/{AL2.0,LGPL2.1,versions/**}" }

@@ -26,14 +26,14 @@
     "add": "Hinzufügen"
   },
   "sync": {
-    "synced": "Synchronisiert",
+    "synced": "Aktuell",
     "syncing": "Wird synchronisiert",
     "offline": "Offline. Änderungen sind auf diesem Gerät gesichert",
     "blocked": "Einige Änderungen ließen sich nicht synchronisieren. Sie bleiben auf diesem Gerät",
     "signed-out": "Melde dich zum Synchronisieren neu an. Änderungen bleiben auf diesem Gerät",
     "demo": "Beispieldaten. Änderungen werden nicht behalten",
     "pending": "{count, plural, one {# Änderung wartet} other {# Änderungen warten}}",
-    "now": "Aktualisieren"
+    "now": "Abgleichen"
   },
   "settings": {
     "title": "Einstellungen",

@@ -23,6 +23,7 @@ struct NextCard: View {
         HStack(spacing: 10) {
           TupaIconView(.plus).frame(width: 22, height: 22)
           Text(t("trip.onceMore")).font(tupaFont(16, .semibold, relativeTo: .callout))
+            .buttonWords()
         }
         .padding(.horizontal, 20).frame(minHeight: 48).contentShape(.capsule)
       }
@@ -54,7 +55,7 @@ struct NextCard: View {
         if !plan.readOnly {
           Button(t("trip.addStay")) { router.form = .add(plan, day: night, as: .stop(.stay)) }
             .font(tupaFont(15, .semibold, relativeTo: .subheadline))
-            .buttonStyle(.glass).buttonBorderShape(.capsule).layoutPriority(1)
+            .glassCapsule()
         }
       }
     }
@@ -73,7 +74,7 @@ struct NextCard: View {
     if !plan.readOnly {
       Button(t("trip.addPlan")) { router.form = .stop(plan, day: day) }
         .font(tupaFont(15, .semibold, relativeTo: .subheadline))
-        .buttonStyle(.glass).buttonBorderShape(.capsule).layoutPriority(1)
+        .glassCapsule()
     }
   }
 
@@ -94,7 +95,7 @@ struct NextCard: View {
     if !owed.isEmpty {
       Button(t("trip.seeMoney")) { router.tripPage = .money }
         .font(tupaFont(15, .semibold, relativeTo: .subheadline))
-        .buttonStyle(.glass).buttonBorderShape(.capsule)
+        .glassCapsule()
     }
   }
 }

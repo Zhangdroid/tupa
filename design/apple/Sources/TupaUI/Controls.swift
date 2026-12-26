@@ -14,8 +14,7 @@
       configuration.label
         .font(tupaFont(17, .semibold))
         .foregroundStyle(enabled ? .onInk : .muted)
-        .minimumScaleFactor(0.7)
-        .multilineTextAlignment(.center)
+        .buttonWords()
         .padding(.horizontal, 26).padding(.vertical, 8)
         .frame(maxWidth: .infinity, minHeight: TupaTokens.Size.control + 4)
         // Its words can be read before it can be used.
@@ -31,6 +30,7 @@
     public func makeBody(configuration: Configuration) -> some View {
       configuration.label
         .font(tupaFont(16, .semibold, relativeTo: .callout))
+        .buttonWords()
         .foregroundStyle(.ink)
         .frame(minHeight: TupaTokens.Size.touch)
         .contentShape(.rect)
@@ -86,7 +86,7 @@
         }
         if let action {
           Button(action, action: perform)
-            .buttonStyle(.glass).buttonBorderShape(.capsule).controlSize(.large)
+            .glassCapsule().controlSize(.large)
             .font(tupaFont(16, .semibold, relativeTo: .callout))
             .padding(.top, 12)
         }

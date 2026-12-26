@@ -497,13 +497,15 @@
 }
 .thd-facts {
   display: grid;
-  gap: 10px;
+  /* The longest name sets the column, so that short ones never wrap. */
+  grid-template-columns: fit-content(46%) minmax(0, 1fr);
+  gap: 10px 14px;
   margin: 0;
 }
 .thd-facts > div {
   display: grid;
-  grid-template-columns: minmax(100px, 30%) minmax(0, 1fr);
-  gap: 14px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
 }
 .thd-facts dt {
   color: var(--t-muted);
