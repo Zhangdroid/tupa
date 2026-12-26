@@ -58,10 +58,6 @@
   }
 
   extension AccountStore {
-    /// How others should see the signed-in person: as in the corner of the app.
-    public func look(_ preferences: Preferences) -> (face: String, photo: Data?) {
-      look(face: preferences[.face])
-    }
     /// The signed-in person for a window of a `Wall`.
     public func figure(_ preferences: Preferences?) -> WallView? {
       let look = look(face: preferences?[.face])

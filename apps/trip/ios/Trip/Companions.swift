@@ -17,9 +17,13 @@ extension Trip {
 extension AccountStore {
   /// What a trip should know about the person who uses the app. Nil in the examples.
   var own: OwnLook? {
+    look(preferences).flatMap(own)
+  }
+  func own(_ look: AccountLook) -> OwnLook? {
     guard let user else { return nil }
-    let (face, photo) = look(preferences)
-    return OwnLook(member: user.id, name: user.name, face: face, photo: photo)
+    return OwnLook(
+      member: user.id, name: user.name, face: look.face, photo: look.photo, id: look.id,
+      isChosen: look.isChosen)
   }
 }
 

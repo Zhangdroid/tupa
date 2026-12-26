@@ -84,6 +84,22 @@ export function apart(people: readonly PersonRecord[]): PersonRecord[] {
     return face ? { ...person, face } : person;
   });
 }
+/** How someone looks in every app. The ID of a photo is the beginning of the hash of its file. */
+export interface AccountLook {
+  id: string;
+  isChosen: boolean;
+  face: string;
+}
+/** Whether someone looks in the trip as their account does. */
+export const wears = ({ payload: { emoji, assetId } }: PersonRecord, { id, face }: AccountLook) =>
+  id === face ? emoji === face && !assetId : !!assetId?.startsWith(id);
+/**
+ * Whether the account of someone looks different since the trip last took it over, which is `seen`.
+ * The later change counts, so a face given to them in the trip stays until they change that of their
+ * account. When nobody knows what the trip took, only a look that they chose replaces the one here.
+ */
+export const isBehind = (person: PersonRecord, look: AccountLook, seen: string | undefined) =>
+  seen !== look.id && (look.isChosen || seen !== undefined) && !wears(person, look);
 /** "Mia, Theo and Ana" are three people. */
 export const namesIn = (text: string) =>
   text

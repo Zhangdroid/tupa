@@ -48,6 +48,7 @@ struct Screens: View {
       }
     }
     .modifier(Dress(trips: trips.filter { !$0.readOnly }))
+    .modifier(FollowLook(trips: trips.filter { !$0.readOnly }))
     .modifier(Company(plan: plan))
     .animation(reduceMotion ? nil : TupaTokens.Motion.lift, value: typing)
     .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification))

@@ -78,6 +78,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Open a copy that someone sent                                         | open-a-copy             |
 | Paste a link from an assistant                                        | paste-a-link            |
 | Look but not edit, leave a trip                                       | look-only               |
+| Change your face, and look like that in the trips you share           | change-your-face        |
 | Take someone out of a trip                                            | take-someone-out        |
 | Look up a flight, search a photo                                      | none, needs keys        |
 

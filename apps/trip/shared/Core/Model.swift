@@ -39,6 +39,20 @@ public struct Person: Hashable, Sendable, Identifiable {
   public internal(set) var face: String?
 }
 
+extension Person {
+  /// Whether they look in the trip as their account does.
+  public func wears(_ look: OwnLook) -> Bool {
+    look.id == look.face
+      ? emoji == look.face && assetId == nil : assetId?.hasPrefix(look.id) ?? false
+  }
+  /// Whether their account looks different since the trip last took it over, which is `seen`. The
+  /// later change counts, so a face given to them in the trip stays until they change that of their
+  /// account. When nobody knows what the trip took, only a look that they chose replaces this one.
+  public func isBehind(_ look: OwnLook, seen: String?) -> Bool {
+    seen != look.id && (look.isChosen || seen != nil) && !wears(look)
+  }
+}
+
 /// Everyone brings the face of their own account, so two people can come with the same one. The first
 /// keeps it and the other gets an animal that nobody has, the same one on every device. The animals
 /// are those of `Face` backwards, because those without a face show one of the first.

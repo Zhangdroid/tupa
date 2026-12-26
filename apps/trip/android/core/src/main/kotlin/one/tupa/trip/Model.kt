@@ -84,7 +84,20 @@ data class Person(
   val assetId: String?,
   /** Their account, once they joined through an invitation. */
   val member: String?,
-)
+) {
+  /** Whether they look in the trip as their account does. */
+  fun wears(look: OwnLook): Boolean =
+    if (look.id == look.face) emoji == look.face && assetId == null
+    else assetId?.startsWith(look.id) ?: false
+
+  /**
+   * Whether their account looks different since the trip last took it over, which is [seen]. The
+   * later change counts, so a face given to them in the trip stays until they change that of their
+   * account. When nobody knows what the trip took, only a look that they chose replaces this one.
+   */
+  fun isBehind(look: OwnLook, seen: String?): Boolean =
+    seen != look.id && (look.isChosen || seen != null) && !wears(look)
+}
 
 /** Who reads, and which zones belong to someone else. */
 data class Viewer(val me: String? = null, val joined: Map<String, JoinedZone> = emptyMap())

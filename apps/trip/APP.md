@@ -238,6 +238,13 @@ If the plan before ends later than one would have to leave, a time to leave woul
 - **Chosen:** C. The button stands right below the debts. The text names everybody, so “Me” becomes the name of the account. When nobody owes anything, the button is gone.
 - **Ten times more:** twelve people are at most eleven lines in each currency.
 
+### Look the same in every trip
+
+- **Someone wants to** change their photo once, and have their friends see the new one in the trip they share.
+- **Ways:** (A) Keep the look from the day they joined. Nothing changes by surprise, but two pictures of one person look like a fault. (B) Always show the look of the account. Simple, but a face given to someone in one trip would not last. (C) The later change counts.
+- **Chosen:** C. Their own device brings a new look of the account into every trip they may edit. A face given in a trip stays until they change that of their account. Each device remembers for itself what it brought, because an older server refuses fields it does not know. So a second device may bring the look of the account once more.
+- **Ten times more:** it goes through the trips one after the other, and goes on the next time the app is open with a connection.
+
 ### Which city a day is in
 
 - **Someone wants to** see at a glance when they are in Kyoto, in Nara and in Osaka, and pack for the weather there.

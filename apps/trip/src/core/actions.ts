@@ -6,6 +6,7 @@ import {
   ideaNotes,
   plannedOf,
   type IdeaRecord,
+  type PersonRecord,
   type Planned,
   type PurchaseRecord,
   type Stop,
@@ -524,6 +525,19 @@ export async function addTask(store: RecordStore, zoneId: string, title: string)
     { kind: 'create', type: 'tupa.task', payload: { title } },
   ]);
   return takeOut(store, zoneId, added);
+}
+
+/** How someone takes over the look of their account: its photo, or else its face. */
+export function wear(
+  known: PersonRecord | undefined,
+  { face, photo }: { face: string; photo?: Blob | undefined },
+) {
+  const gone = photo ? 'emoji' : 'assetId';
+  return {
+    patch: photo ? {} : { emoji: face },
+    ...(known?.payload[gone] ? { unset: [gone] } : {}),
+    ...(photo ? { file: photo } : {}),
+  };
 }
 
 /** Record a transfer that has already happened. */

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { app } from '../core/app';
 import { FormsProvider } from '../forms/sheets';
 import { AppDock } from './dock';
-import { Dress } from './dress';
+import { Dress, FollowLook } from './dress';
 
 const messages = appMessages({
   en: () => import('../../shared/messages/en.json'),
@@ -26,7 +26,12 @@ export function App({ children }: { children: ReactNode }) {
       welcome={<Intro />}
       dock={<AppDock />}
       wrap={(screens) => <FormsProvider>{screens}</FormsProvider>}
-      background={<Dress />}
+      background={
+        <>
+          <Dress />
+          <FollowLook />
+        </>
+      }
     >
       {children}
     </AppFrame>

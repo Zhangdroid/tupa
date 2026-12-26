@@ -2,6 +2,7 @@ import { useOwnLook } from '@tupa/account/react';
 import { useSnapshot } from '@tupa/app-web/records';
 import { useSharing } from '@tupa/app-web/share';
 import { useMemo } from 'react';
+import { wear } from '../core/actions';
 import { type PersonRecord, readTrip, readTrips } from '../core/model';
 
 /** Every trip of the person, their own and those they were invited to. */
@@ -30,23 +31,20 @@ export function useTrip(id: string | undefined) {
 }
 
 /**
- * What a trip should say about the person who uses the app: their name, and their face or photo
- * unless `known` has one already.
+ * What a trip should say about the person who uses the app: their name, and their face or photo.
+ * A look that `known` has already gives way only to one that they chose themselves.
  */
 export function useSelf() {
   const { me } = useSharing();
-  const { name, face, photo } = useOwnLook();
+  const { name, photo, face, isChosen } = useOwnLook();
   return async (known?: PersonRecord) => {
     const dressed = known?.payload.emoji || known?.payload.assetId;
     const read = async () => (await fetch(photo!)).blob();
-    const file = !dressed && photo ? await read().catch(() => undefined) : undefined;
-    return {
-      patch: {
-        ...(name ? { name } : {}),
-        ...(me ? { member: me } : {}),
-        ...(file || dressed ? {} : { emoji: face }),
-      },
-      ...(file ? { file } : {}),
-    };
+    const own = { ...(name ? { name } : {}), ...(me ? { member: me } : {}) };
+    const file = photo ? await read().catch(() => undefined) : undefined;
+    // A photo that could not be read follows when the app is open again.
+    if ((dressed && !isChosen) || (photo && !file)) return { patch: own };
+    const { patch, ...rest } = wear(known, { face, photo: file });
+    return { patch: { ...own, ...patch }, ...rest };
   };
 }

@@ -101,6 +101,10 @@ class OwnLook(
   val face: String,
   /** It comes before the face. */
   val photo: ByteArray? = null,
+  /** The face, or the beginning of the hash of the photo. */
+  val id: String = face,
+  /** False while they show the face that everyone starts with. */
+  val isChosen: Boolean = false,
 )
 
 /** Takes back a change. */
@@ -438,31 +442,37 @@ fun RecordStore.move(trip: Trip, stop: Stop, to: LocalDate): Undo {
 
 /** How someone looks: a face, or a picture of their own. */
 fun RecordStore.dress(trip: Trip, person: Person, emoji: String? = null, file: ByteArray? = null) {
-  val unset =
-    listOfNotNull(
-      if (file == null) "assetId".takeIf { person.assetId != null }
-      else "emoji".takeIf { person.emoji != null }
-    )
   val patch = payload("emoji" to emoji?.let(::JsonPrimitive))
-  write(trip.zoneId, listOf(Write.Update(person.id, patch, unset, file)))
+  write(trip.zoneId, listOf(Write.Update(person.id, patch, undressed(person, file), file)))
 }
+
+/** What a new look takes away. Someone has a face or a picture, never both. */
+private fun undressed(person: Person, file: ByteArray?) =
+  listOfNotNull(
+    if (file == null) "assetId".takeIf { person.assetId != null }
+    else "emoji".takeIf { person.emoji != null }
+  )
 
 /**
  * Says that [person] is the one who uses the app, or adds them when nobody in the list is. The name
- * that the others know them by stays, except where it only says "Me", which is [naming].
+ * that the others know them by stays, except where it only says "Me", which is [naming]. A look that
+ * they have in the trip gives way only to one that they chose themselves.
  */
 fun RecordStore.claim(trip: Trip, person: Person?, own: OwnLook, naming: Boolean = false) {
-  val dressed = person?.emoji != null || person?.assetId != null
-  val file = own.photo.takeUnless { dressed }
+  val dresses = own.isChosen || (person?.emoji == null && person?.assetId == null)
+  val file = own.photo.takeIf { dresses }
   val patch =
     payload(
       "member" to JsonPrimitive(own.member),
       "name" to filled(own.name).takeIf { person == null || naming },
-      "emoji" to JsonPrimitive(own.face).takeIf { !dressed && file == null },
+      "emoji" to JsonPrimitive(own.face).takeIf { dresses && file == null },
     )
   val write =
     if (person == null) Write.Create("tupa.participant", patch, file = file)
-    else Write.Update(person.id, patch, file = file)
+    else {
+      val unset = if (dresses) undressed(person, file) else emptyList()
+      Write.Update(person.id, patch, unset, file)
+    }
   write(trip.zoneId, listOf(write))
 }
 
