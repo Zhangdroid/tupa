@@ -924,16 +924,19 @@ const Shelf = ({
         onSearch={setSearch}
         words={words}
       />
-      {meaning && (
-        <p className="thd-meaning" role="status">
-          {meaning.says.join(' · ')}
-        </p>
-      )}
-      {q && list?.meant && (
-        <p className="thd-meaning thd-arrive" role="status">
-          {text.meant((JSON.parse(list.key) as { q: string }).q, list.meant)}
-        </p>
-      )}
+      {/* The list stays until the next answer is here, so it must not jump when this line goes. */}
+      <Grow>
+        {meaning && (
+          <p className="thd-meaning" role="status">
+            {meaning.says.join(' · ')}
+          </p>
+        )}
+        {q && list?.meant && (
+          <p className="thd-meaning thd-arrive" role="status">
+            {text.meant((JSON.parse(list.key) as { q: string }).q, list.meant)}
+          </p>
+        )}
+      </Grow>
       <Grow>
         {isWhole && fresh.length > 0 && (
           <section className="thd-fresh thd-arrive" aria-label={text.justAdded}>
