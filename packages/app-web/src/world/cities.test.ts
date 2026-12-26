@@ -15,6 +15,9 @@ it.each([
   [{ name: '圣地亚哥', country: 'US', timeZone: LA }, 32.72],
   [{ name: '圣地亚哥', country: 'US', timeZone: 'America/New_York' }, undefined],
   [{ name: '京都', timeZone: 'Asia/Tokyo' }, 35.02],
+  // As older trips and other languages have it.
+  [{ name: 'Köln', country: 'DE' }, 50.93],
+  [{ name: 'パリ' }, 48.85],
   [{ name: 'Nowhere at all' }, undefined],
 ])('finds the position of %o', (place, latitude) => {
   const found = cities.locate(place)?.latitude;
@@ -25,7 +28,21 @@ it.each([
 it.each([
   ['Bali', 'en', 'Bali', 'ID'],
   ['巴厘岛', 'zh-Hans', '巴厘岛', 'ID'],
-  ['バリ島', 'ja', 'Bali', 'ID'],
+  ['バリ島', 'ja', 'バリ島', 'ID'],
+  ['パリ', 'ja', 'パリ', 'FR'],
+  ['京都', 'ja', '京都', 'JP'],
+  ['교토', 'ko', '교토', 'JP'],
+  ['紐約', 'zh-Hant', '紐約', 'US'],
+  ['横滨', 'zh-Hans', '横滨', 'JP'],
+  ['科隆', 'zh-Hans', '科隆', 'DE'],
+  ['München', 'de', 'München', 'DE'],
+  ['Londres', 'fr', 'Londres', 'GB'],
+  ['Nueva York', 'es', 'Nueva York', 'US'],
+  // Whoever reads another language finds it too, in the words of that one.
+  ['München', 'en', 'Munich', 'DE'],
+  ['Köln', 'en', 'Cologne', 'DE'],
+  // A town of that name stands before a city that is only called so elsewhere.
+  ['Valence', 'en', 'Valence', 'FR'],
   ['Hawaii', 'en', 'Hawaii', 'US'],
   ['santor', 'en', 'Santorini', 'GR'],
   ['Queenstown', 'en', 'Queenstown', 'NZ'],

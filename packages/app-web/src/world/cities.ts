@@ -20,12 +20,27 @@ interface City {
   latitude: number;
   longitude: number;
   timeZone: string;
+  /** In the order of `languages`, empty where the file has none. */
+  names: string[];
   /** What is compared with typed text. */
   keys: string[];
+  /** The same in other languages. Colonia is Köln, but there are towns of that name too. */
+  others: string[];
 }
 
+/** The languages in the last column of the file. */
+const languages = ['de', 'fr', 'es', 'ja', 'ko', 'zh-Hant'];
+const nameIn = (city: City, locale: string) =>
+  (locale === 'zh-Hans' ? city.chinese[0] : city.names[languages.indexOf(locale)]) || city.name;
+
+/** Without accents. The marks in Japanese stay, because パリ is Paris and バリ is Bali. */
 const fold = (text: string) =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[’']/g, '').toLowerCase().trim();
+  text
+    .normalize('NFD')
+    .replace(/(?![\u3099\u309a])\p{M}/gu, '')
+    .replace(/[’']/g, '')
+    .toLowerCase()
+    .trim();
 
 /** So many rows from the top are large cities and places that people travel to. */
 const WELL_KNOWN = 2500;
@@ -43,7 +58,7 @@ export class Cities {
     };
     this.currencies = currencies;
     this.cities = rows.map((row) => {
-      const [name, country, region, latitude, longitude, zone, local] = row.split('\t') as [
+      const [name, country, region, latitude, longitude, zone, local, other] = row.split('\t') as [
         string,
         string,
         string,
@@ -51,17 +66,21 @@ export class Cities {
         string,
         string,
         string,
+        string?,
       ];
       const chinese = local ? local.split('/') : [];
+      const names = other?.split('/') ?? [];
       return {
         name,
         chinese,
+        names,
         country,
         region,
         latitude: Number(latitude),
         longitude: Number(longitude),
         timeZone: zones[Number(zone)]!,
         keys: [name, ...chinese].map(fold),
+        others: names.filter(Boolean).map(fold),
       };
     });
   }
@@ -69,7 +88,7 @@ export class Cities {
   private place(city: City, locale: string): Place {
     const country = countryName(city.country, locale);
     return {
-      name: (locale === 'zh-Hans' && city.chinese[0]) || city.name,
+      name: nameIn(city, locale),
       detail: [city.region, country].filter(Boolean).join(', '),
       country: city.country,
       timeZone: city.timeZone,
@@ -85,12 +104,11 @@ export class Cities {
    */
   locate({ name, country, timeZone }: Place): Place | undefined {
     const [first = ''] = name.split(/[,，、]/).map(fold);
-    const city = this.cities.find(
-      (one) =>
-        one.keys.includes(first) &&
-        (!country || one.country === country) &&
-        (!timeZone || one.timeZone === timeZone),
-    );
+    const fits = (one: City) =>
+      (!country || one.country === country) && (!timeZone || one.timeZone === timeZone);
+    const city =
+      this.cities.find((one) => one.keys.includes(first) && fits(one)) ??
+      this.cities.find((one) => one.others.includes(first) && fits(one));
     return city && this.place(city, 'en');
   }
 
@@ -112,6 +130,9 @@ export class Cities {
     const begins: City[] = [];
     const contains: City[] = [];
     for (const city of this.cities) {
+      const near = city.others.some((key) => key.startsWith(first));
+      // What the city is called in the language of the reader is as good as its own name.
+      const isOwn = near && fold(nameIn(city, locale)) === first;
       const fit = city.keys.reduce(
         (best, key) =>
           key === first
@@ -121,7 +142,7 @@ export class Cities {
               : key.includes(` ${first}`) || key.includes(`-${first}`)
                 ? Math.max(best, 1)
                 : best,
-        0,
+        isOwn ? 3 : near ? 2 : 0,
       );
       if (!fit || !inside(city)) continue;
       (fit === 3 ? exact : fit === 2 ? begins : contains).push(city);

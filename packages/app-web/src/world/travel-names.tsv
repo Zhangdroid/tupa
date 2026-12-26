@@ -1,0 +1,407 @@
+New York City	US	New York	New York	Nueva York	ニューヨーク	뉴욕
+Los Angeles	US		Los Angeles	Los Ángeles		로스앤젤레스
+Philadelphia	US		Philadelphie	Filadelfia
+New Orleans	US		La Nouvelle-Orléans	Nueva Orleans			紐奧良
+Hawaii	US		Hawaï	Hawái	ハワイ	하와이	夏威夷
+Mexico City	MX	Mexiko-Stadt	Mexico	Ciudad de México	メキシコシティ	멕시코시티
+Havana	CU	Havanna	La Havane	La Habana
+Montréal	CA	Montreal	Montréal	Montreal			蒙特婁
+Québec	CA	Québec	Québec	Quebec
+London	GB		Londres	Londres
+Edinburgh	GB		Édimbourg	Edimburgo
+Dublin	IE		Dublin	Dublín
+Paris	FR			París
+Marseille	FR			Marsella
+Nice	FR	Nizza		Niza
+Strasbourg	FR	Straßburg		Estrasburgo			史特拉斯堡
+Bordeaux	FR			Burdeos
+Avignon	FR			Aviñón
+Corsica	FR	Korsika	Corse	Córcega	コルシカ島	코르시카
+Provence	FR			Provenza	プロヴァンス	프로방스
+Berlin	DE			Berlín
+Munich	DE	München	Munich	Múnich
+Cologne	DE	Köln	Cologne	Colonia
+Hamburg	DE		Hambourg	Hamburgo
+Frankfurt am Main	DE	Frankfurt am Main	Francfort	Fráncfort
+Dresden	DE		Dresde	Dresde
+Nuremberg	DE	Nürnberg	Nuremberg	Núremberg
+Freiburg	DE	Freiburg	Fribourg-en-Brisgau	Friburgo
+Vienna	AT	Wien	Vienne	Viena	ウィーン	빈
+Salzburg	AT		Salzbourg	Salzburgo			薩爾斯堡
+Zürich	CH	Zürich	Zurich	Zúrich			蘇黎世
+Geneva	CH	Genf	Genève	Ginebra
+Bern	CH		Berne	Berna			伯恩
+Basel	CH		Bâle	Basilea
+Lucerne	CH	Luzern	Lucerne	Lucerna			琉森
+Rome	IT	Rom	Rome	Roma
+Milan	IT	Mailand	Milan	Milán			米蘭
+Florence	IT	Florenz	Florence	Florencia	フィレンツェ	피렌체	佛羅倫斯
+Venice	IT	Venedig	Venise	Venecia			威尼斯
+Naples	IT	Neapel	Naples	Nápoles			拿坡里
+Turin	IT	Turin	Turin	Turín	トリノ	토리노	杜林
+Genoa	IT	Genua	Gênes	Génova
+Bologna	IT		Bologne	Bolonia
+Verona	IT		Vérone
+Pisa	IT		Pise
+Siena	IT		Sienne
+Sicily	IT	Sizilien	Sicile	Sicilia	シチリア島	시칠리아
+Sardinia	IT	Sardinien	Sardaigne	Cerdeña	サルデーニャ島	사르데냐
+Tuscany	IT	Toskana	Toscane	Toscana	トスカーナ	토스카나
+Amalfi Coast	IT	Amalfiküste	Côte amalfitaine	Costa Amalfitana	アマルフィ海岸	아말피 해안
+Palermo	IT		Palerme
+Barcelona	ES		Barcelone		バルセロナ	바르셀로나	巴塞隆納
+Seville	ES	Sevilla	Séville	Sevilla	セビリア	세비야	塞維亞
+Valencia	ES		Valence
+Granada	ES		Grenade		グラナダ	그라나다
+Córdoba	ES		Cordoue	Córdoba			哥多華
+Mallorca	ES	Mallorca	Majorque	Mallorca	マヨルカ島	마요르카
+Menorca	ES	Menorca	Minorque	Menorca	メノルカ島	메노르카
+Tenerife	ES	Teneriffa			テネリフェ島	테네리페
+Lisbon	PT	Lissabon	Lisbonne	Lisboa
+Porto	PT			Oporto
+Madeira	PT		Madère		マデイラ諸島	마데이라
+Azores	PT	Azoren	Açores	Azores	アゾレス諸島	아조레스 제도
+Amsterdam	NL			Ámsterdam
+Rotterdam	NL			Róterdam
+The Hague	NL	Den Haag	La Haye	La Haya
+Brussels	BE	Brüssel	Bruxelles	Bruselas
+Antwerp	BE	Antwerpen	Anvers	Amberes	アントワープ	안트베르펜
+Bruges	BE	Brügge	Bruges	Brujas	ブルージュ	브뤼허	布魯日
+Gent	BE	Gent	Gand	Gante
+Luxembourg	LU	Luxemburg		Luxemburgo
+Copenhagen	DK	Kopenhagen	Copenhague	Copenhague			哥本哈根
+Stockholm	SE			Estocolmo
+Gothenburg	SE	Göteborg	Göteborg	Gotemburgo
+Reykjavík	IS	Reykjavík	Reykjavik	Reikiavik			雷克雅維克
+Prague	CZ	Prag		Praga
+Warsaw	PL	Warschau	Varsovie	Varsovia
+Kraków	PL	Krakau	Cracovie	Cracovia			克拉科夫
+Gdańsk	PL	Danzig	Gdansk	Gdansk
+Wrocław	PL	Breslau	Wroclaw	Breslavia
+Athens	GR	Athen	Athènes	Atenas			雅典
+Thessaloníki	GR	Thessaloniki	Thessalonique	Tesalónica
+Santorini	GR		Santorin		サントリーニ島	산토리니	聖托里尼
+Crete	GR	Kreta	Crète	Creta	クレタ島	크레타
+Rhodes	GR	Rhodos		Rodas	ロドス島	로도스	羅德島
+Corfu	GR	Korfu	Corfou	Corfú	コルフ島	코르푸
+Mykonos	GR			Miconos	ミコノス島	미코노스
+Istanbul	TR			Estambul	イスタンブール	이스탄불	伊斯坦堡
+Cappadocia	TR	Kappadokien	Cappadoce	Capadocia	カッパドキア	카파도키아
+Dubrovnik	HR						杜布羅夫尼克
+Belgrade	RS	Belgrad		Belgrado
+Bucharest	RO	Bukarest	Bucarest	Bucarest
+Sofia	BG			Sofía
+Moscow	RU	Moskau	Moscou	Moscú			莫斯科
+Saint Petersburg	RU	Sankt Petersburg	Saint-Pétersbourg	San Petersburgo		상트페테르부르크
+Kyiv	UA	Kiew	Kiev	Kiev
+Tallinn	EE			Tallin
+Vilnius	LT			Vilna
+Cairo	EG	Kairo	Le Caire	El Cairo
+Luxor	EG		Louxor
+Alexandria	EG	Alexandria	Alexandrie	Alejandría
+Marrakesh	MA	Marrakesch	Marrakech	Marrakech			馬拉喀什
+Fes	MA	Fès	Fès	Fez
+Cape Town	ZA	Kapstadt	Le Cap	Ciudad del Cabo			開普敦
+Nairobi	KE						奈洛比
+Zanzibar	TZ	Sansibar		Zanzíbar	ザンジバル	잔지바르
+Jerusalem	IL		Jérusalem	Jerusalén
+Dubai	AE		Dubaï	Dubái			杜拜
+Abu Dhabi	AE		Abou Dabi	Abu Dabi			阿布達比
+Petra	JO		Pétra		ペトラ	페트라
+Tokyo	JP	Tokio		Tokio		도쿄
+Kyoto	JP	Kyoto	Kyoto	Kioto		교토
+Seoul	KR		Séoul	Seúl	ソウル	서울
+Beijing	CN	Peking	Pékin	Pekín
+Shanghai	CN			Shanghái
+Guangzhou	CN		Canton	Cantón
+Hong Kong	HK	Hongkong
+Macau	MO		Macao	Macao
+Taipei	TW	Taipeh		Taipéi		타이베이	台北
+Hanoi	VN		Hanoï	Hanói			河內
+Ho Chi Minh City	VN	Ho-Chi-Minh-Stadt	Hô-Chi-Minh-Ville	Ciudad Ho Chi Minh	ホーチミン	호찌민
+Ha Long Bay	VN	Halong-Bucht	Baie d’Along	Bahía de Ha-Long	ハロン湾	하롱베이
+Singapore	SG	Singapur	Singapour	Singapur	シンガポール	싱가포르
+Manila	PH		Manille
+Kathmandu	NP	Kathmandu	Katmandou	Katmandú
+Sydney	AU			Sídney			雪梨
+Rio de Janeiro	BR	Rio de Janeiro	Rio de Janeiro	Río de Janeiro
+Phi Phi Islands	TH	Phi-Phi-Inseln	Îles Phi Phi	Islas Phi Phi	ピピ島	피피섬
+Gili Islands	ID	Gili-Inseln	Îles Gili	Islas Gili
+Dolomites	IT	Dolomiten	Dolomites	Dolomitas	ドロミーティ	돌로미티
+Lake Como	IT	Comer See	Lac de Côme	Lago de Como	コモ湖	코모호
+Lake Garda	IT	Gardasee	Lac de Garde	Lago de Garda	ガルダ湖	가르다호
+Pompeii	IT	Pompeji	Pompéi	Pompeya	ポンペイ	폼페이
+Elba	IT	Elba	Île d’Elbe	Elba	エルバ島	엘바섬
+Cinque Terre	IT				チンクエ・テッレ	친퀘테레
+Normandy	FR	Normandie	Normandie	Normandía	ノルマンディー	노르망디
+Brittany	FR	Bretagne	Bretagne	Bretaña	ブルターニュ	브르타뉴
+French Riviera	FR	Côte d’Azur	Côte d’Azur	Costa Azul	コート・ダジュール	코트다쥐르
+Loire Valley	FR	Loiretal	Vallée de la Loire	Valle del Loira	ロワール渓谷	루아르 계곡
+Mont-Saint-Michel	FR				モン・サン・ミシェル	몽생미셸
+Versailles	FR			Versalles	ヴェルサイユ	베르사유
+Majorca	ES	Mallorca	Majorque	Mallorca	マヨルカ島	마요르카
+Gran Canaria	ES				グラン・カナリア島	그란카나리아
+Canary Islands	ES	Kanarische Inseln	Îles Canaries	Islas Canarias	カナリア諸島	카나리아 제도
+Andalusia	ES	Andalusien	Andalousie	Andalucía	アンダルシア	안달루시아
+Camino de Santiago	ES	Jakobsweg	Chemin de Compostelle	Camino de Santiago	サンティアゴ巡礼路	산티아고 순례길
+Tyrol	AT	Tirol	Tyrol	Tirol	チロル	티롤
+Hallstatt	AT				ハルシュタット	할슈타트
+Bavaria	DE	Bayern	Bavière	Baviera	バイエルン	바이에른
+Black Forest	DE	Schwarzwald	Forêt-Noire	Selva Negra	シュヴァルツヴァルト	슈바르츠발트
+Neuschwanstein	DE				ノイシュヴァンシュタイン城	노이슈반슈타인
+Jungfrau	CH				ユングフラウ	융프라우
+Grindelwald	CH				グリンデルヴァルト	그린델발트
+Scotland	GB	Schottland	Écosse	Escocia	スコットランド	스코틀랜드
+Wales	GB	Wales	Pays de Galles	Gales	ウェールズ	웨일스
+Cornwall	GB	Cornwall	Cornouailles	Cornualles	コーンウォール	콘월
+Cotswolds	GB				コッツウォルズ	코츠월드
+Lake District	GB				湖水地方	레이크 디스트릭트
+Isle of Skye	GB		Île de Skye	Isla de Skye	スカイ島	스카이섬
+Scottish Highlands	GB	Schottische Highlands	Highlands écossais	Tierras Altas de Escocia
+Stonehenge	GB				ストーンヘンジ	스톤헨지
+Lofoten	NO		Îles Lofoten	Islas Lofoten	ロフォーテン諸島	로포텐 제도
+Norwegian Fjords	NO	Norwegische Fjorde	Fjords norvégiens	Fiordos noruegos
+Svalbard	SJ	Spitzbergen			スヴァールバル諸島	스발바르
+Lapland	FI	Lappland	Laponie	Laponia	ラップランド	라플란드
+Meteora	GR	Meteora	Météores	Meteora	メテオラ	메테오라
+Plitvice Lakes	HR	Plitvicer Seen	Lacs de Plitvice	Lagos de Plitvice	プリトヴィツェ湖群	플리트비체
+Transylvania	RO	Siebenbürgen	Transylvanie	Transilvania	トランシルヴァニア	트란실바니아
+Pamukkale	TR				パムッカレ	파묵칼레
+Dead Sea	JO	Totes Meer	Mer Morte	Mar Muerto	死海	사해
+Kilimanjaro	TZ	Kilimandscharo	Kilimandjaro	Kilimanjaro	キリマンジャロ	킬리만자로
+Serengeti	TZ				セレンゲティ	세렝게티
+Victoria Falls	ZW	Victoriafälle	Chutes Victoria	Cataratas Victoria	ヴィクトリアの滝	빅토리아 폭포
+Maui	US				マウイ島	마우이
+Oahu	US				オアフ島	오아후
+Kauai	US				カウアイ島	카우아이
+Big Island	US				ハワイ島	빅아일랜드
+Yellowstone	US				イエローストーン	옐로스톤
+Yosemite	US				ヨセミテ	요세미티
+Grand Canyon	US				グランドキャニオン	그랜드캐니언
+Death Valley	US				デスヴァレー	데스밸리
+Lake Tahoe	US		Lac Tahoe	Lago Tahoe	タホ湖	타호호
+Niagara Falls	CA	Niagarafälle	Chutes du Niagara	Cataratas del Niágara	ナイアガラの滝	나이아가라 폭포
+Vancouver Island	CA		Île de Vancouver	Isla de Vancouver	バンクーバー島	밴쿠버섬
+Lake Louise	CA				レイクルイーズ	레이크 루이스
+Machu Picchu	PE				マチュピチュ	마추픽추
+Galápagos Islands	EC	Galápagos-Inseln	Îles Galápagos	Islas Galápagos	ガラパゴス諸島	갈라파고스 제도
+Patagonia	AR	Patagonien	Patagonie	Patagonia	パタゴニア	파타고니아
+Easter Island	CL	Osterinsel	Île de Pâques	Isla de Pascua	イースター島	이스터섬
+Salar de Uyuni	BO				ウユニ塩湖	우유니 소금사막
+Iguazu Falls	AR	Iguazú-Wasserfälle	Chutes d’Iguazú	Cataratas del Iguazú	イグアスの滝	이구아수 폭포
+Bora Bora	PF				ボラボラ島	보라보라
+Tahiti	PF				タヒチ島	타히티
+Queenstown	NZ				クイーンズタウン	퀸스타운
+Great Barrier Reef	AU		Grande Barrière de corail	Gran Barrera de Coral	グレート・バリア・リーフ	그레이트배리어리프
+Great Ocean Road	AU				グレート・オーシャン・ロード	그레이트 오션 로드
+Uluru	AU				ウルル	울루루
+Tasmania	AU	Tasmanien	Tasmanie	Tasmania	タスマニア島	태즈메이니아
+Bali	ID				バリ島	발리	峇里島
+Lombok	ID				ロンボク島	롬복
+Komodo	ID				コモド島	코모도섬
+Phuket	TH				プーケット	푸껫	普吉島
+Koh Samui	TH				サムイ島	코사무이	蘇美島
+Koh Tao	TH				タオ島	꼬따오
+Phu Quoc	VN				フーコック島	푸꾸옥
+Boracay	PH				ボラカイ島	보라카이	長灘島
+Palawan	PH				パラワン島	팔라완
+Bohol	PH				ボホール島	보홀
+Langkawi	MY				ランカウイ島	랑카위
+Penang	MY				ペナン島	페낭
+Hokkaido	JP					홋카이도
+Okinawa	JP					오키나와
+Miyakojima	JP					미야코지마
+Ishigaki	JP					이시가키
+Mount Fuji	JP	Fuji	Mont Fuji	Monte Fuji		후지산
+Yufuin	JP				由布院	유후인
+Niseko	JP				ニセコ	니세코
+Karuizawa	JP					가루이자와
+Lake Kawaguchi	JP					가와구치호
+Kyushu	JP					규슈
+Shikoku	JP					시코쿠
+Miyajima	JP				宮島	미야지마
+Naoshima	JP					나오시마
+Yakushima	JP					야쿠시마
+Shirakawa-go	JP				白川郷	시라카와고
+Koyasan	JP				高野山	고야산
+Tsukuba	JP				つくば	쓰쿠바
+Saitama	JP				さいたま	사이타마
+Iwaki	JP				いわき	이와키
+Jeju	KR				済州島	제주
+Jiufen	TW				九份	지우펀
+Tibet	CN	Tibet	Tibet	Tíbet	チベット	티베트
+Hainan	CN				海南島	하이난
+Sun Moon Lake	TW				日月潭	르웨탄
+Goa	IN				ゴア	고아
+Kashmir	IN	Kaschmir	Cachemire	Cachemira	カシミール	카슈미르
+Everest Base Camp	NP	Everest-Basislager	Camp de base de l’Everest	Campamento base del Everest	エベレスト・ベースキャンプ	에베레스트 베이스캠프
+Annapurna	NP				アンナプルナ	안나푸르나
+Tulum	MX				トゥルム	툴룸
+Osaka	JP					오사카
+Jakarta	ID				ジャカルタ	자카르타
+San Diego	US					샌디에이고	聖地牙哥
+Las Vegas	US					라스베이거스
+San Francisco	US					샌프란시스코	舊金山
+Atlanta	US					애틀랜타
+Nha Trang	VN					나트랑
+Kota Kinabalu	MY					코타키나발루	亞庇
+Cancún	MX					칸쿤
+Busan	KR				釜山	부산
+Victoria	CA				ビクトリア	빅토리아
+Dallas	US					댈러스
+Innsbruck	AT						因斯布魯克
+Interlaken	CH
+Zermatt	CH
+Lausanne	CH
+Lugano	CH
+Montreux	CH
+Sorrento	IT
+Ravenna	IT
+Rimini	IT
+Trieste	IT
+Lecce	IT
+Matera	IT
+Bergamo	IT
+Como	IT
+Assisi	IT		Assise	Asís	アッシジ	아시시
+Perugia	IT
+Lucca	IT
+Annecy	FR
+Chamonix	FR				シャモニー	샤모니	夏慕尼
+Colmar	FR
+Cannes	FR						坎城
+Antibes	FR
+Reims	FR
+Rouen	FR
+Dijon	FR
+Tours	FR
+Biarritz	FR
+Carcassonne	FR
+Arles	FR
+Heidelberg	DE
+Potsdam	DE
+Rothenburg ob der Tauber	DE
+Füssen	DE
+Bamberg	DE
+Weimar	DE
+Trier	DE
+Toledo	ES
+Segovia	ES
+Salamanca	ES
+San Sebastián	ES						聖塞巴斯提安
+Marbella	ES
+Girona	ES
+Sintra	PT
+Coimbra	PT
+Évora	PT
+Braga	PT
+Cascais	PT
+Delft	NL
+Leiden	NL
+Haarlem	NL
+Bergen	NO
+Tromsø	NO
+Stavanger	NO
+Uppsala	SE
+Kiruna	SE
+Rovaniemi	FI
+Turku	FI
+Akureyri	IS
+Oxford	GB
+Cambridge	GB
+Bath	GB
+York	GB
+Inverness	GB
+Galway	IE
+Cork	IE
+Killarney	IE				キラーニー	킬라니
+Český Krumlov	CZ
+Karlovy Vary	CZ
+Zakopane	PL
+Split	HR
+Zadar	HR
+Bled	SI
+Budva	ME
+Mostar	BA
+Chaniá	GR	Chania	La Canée	La Canea	ハニア	하니아
+Nafplio	GR	Nafplio	Nauplie	Nauplia	ナフプリオ	나플리오
+Delphi	GR		Delphes	Delfos	デルフィ	델포이
+Bodrum	TR
+Göreme	TR
+Fethiye	TR
+Aswān	EG	Assuan	Assouan	Asuán	アスワン	아스완
+Hurghada	EG
+Chefchaouen	MA
+Essaouira	MA
+Nikkō	JP	Nikko	Nikko	Nikko	日光	닛코
+Kamakura	JP
+Hakone	JP
+Atami	JP
+Takayama	JP
+Otaru	JP
+Hakodate	JP
+Furano	JP
+Biei	JP
+Beppu	JP
+Matsumoto	JP
+Ise	JP
+Uji	JP
+Himeji	JP
+Onomichi	JP
+Kusatsu	JP
+Izumo	JP
+Gyeongju	KR
+Sokcho	KR
+Gangneung	KR
+Yeosu	KR
+Hualien City	TW
+Taitung	TW
+Hoi An	VN
+Sa Pa	VN				サパ	사파	沙壩
+Ðà Lạt	VN
+Luang Prabang	LA						龍坡邦
+Vang Vieng	LA				バンビエン	방비엥
+Siem Reap	KH
+Pai	TH				パーイ	빠이
+Ubud	ID
+George Town	MY
+Malacca	MY
+Banff	CA
+Whistler	CA
+Sedona	US
+Key West	US
+Santa Fe	US						聖塔菲
+Santa Barbara	US
+Aspen	US
+Savannah	US
+Charleston	US
+Oaxaca	MX
+Playa del Carmen	MX
+San Miguel de Allende	MX
+Cusco	PE
+Cartagena	CO
+Valparaíso	CL
+San Pedro de Atacama	CL
+San Carlos de Bariloche	AR				バリローチェ	바릴로체
+Ushuaia	AR
+Rotorua	NZ
+Wanaka	NZ
+Cairns	AU
+Byron Bay	AU
+Alice Springs	AU
+Ibiza	ES				イビサ島	이비사	伊維薩島
+Brisbane	AU						布里斯本
+Adelaide	AU						阿得雷德
+Johannesburg	ZA						約翰尼斯堡
+Houston	US						休士頓
+Cleveland	US						克里夫蘭
+Canberra	AU						坎培拉
+Sarajevo	BA						塞拉耶佛
+Vientiane	LA						永珍
+Düsseldorf	DE						杜塞道夫
+Calgary	CA						卡加利
+Colombo	LK						可倫坡
+Mumbai	IN						孟買
+Zagreb	HR						札格瑞布
+Nashville	US						納許維爾
+Minneapolis	US						明尼亞波利斯

@@ -37,6 +37,28 @@ class CitiesTest {
   }
 
   @Test
+  fun knowsCitiesInTheLanguageOfTheReader() {
+    for ((text, language, country) in
+      listOf(
+        Triple("パリ", "ja", "FR"),
+        Triple("バリ島", "ja", "ID"),
+        Triple("교토", "ko", "JP"),
+        Triple("紐約", "zh-Hant", "US"),
+        Triple("横滨", "zh-Hans", "JP"),
+        Triple("München", "de", "DE"),
+        Triple("Londres", "fr", "GB"),
+      )) {
+      val found = first(text, Locale.forLanguageTag(language))
+      assertEquals(text to country, found.name to found.country)
+    }
+    // Whoever reads another language finds it too, in the words of that one.
+    assertEquals("Munich", first("München").name)
+    // A town of that name stands before a city that is only called so elsewhere.
+    assertEquals("FR", first("Valence").country)
+    assertEquals("DE", cities.named("Köln", Locale.US)?.country)
+  }
+
+  @Test
   fun aCountryIsAPlaceToo() {
     val japan = first("Japan")
     assertEquals("Japan" to null, japan.name to japan.detail)

@@ -185,6 +185,12 @@ If the plan before ends later than one would have to leave, a time to leave woul
 - **Chosen:** C. Each place stands by itself before the trip is made, so a wrong guess is seen and removed. “Portland, Oregon” stays one.
 - **Ten times more:** ten places are ten names that can be removed or moved.
 
+### Write a city as people say it at home
+
+- **Someone wants to** go to München, パリ or 紐約 and types just that.
+- **Ways:** (A) Offer the English names. Whoever types München then finds nothing. (B) Ask a service. It knows every spelling, but it learns where people go, and offline there is nothing. (C) Keep the names of the places that people travel to in the list, in the eight languages.
+- **Chosen:** C. The list shows the name in the language of the reader, and any of the eight finds it. Of a small town it only knows the English and Chinese name, because the names of all towns would make the list half as large again.
+
 ### Know the money and the clock of a place without a connection
 
 - **Someone wants to** begin a trip to 東京, München or 마드리드 and not choose the time zone and the money.

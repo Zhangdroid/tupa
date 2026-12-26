@@ -150,7 +150,8 @@ class ScreensTest(private val name: String, private val device: String) {
     pass(1800)
     keep("2c-new-trip")
     rule.onNode(hasContentDescription(t("form.destination"))).performTextInput(if (t.language.startsWith("zh")) "里斯" else "Lis")
-    val lisbon = rule.onAllNodes(hasText(if (t.language.startsWith("zh")) "里斯本" else "Lisbon"))
+    val name = mapOf("zh" to "里斯本", "de" to "Lissabon")[t.language.take(2)] ?: "Lisbon"
+    val lisbon = rule.onAllNodes(hasText(name))
     // Reading the list of cities takes real time, more on a busy computer.
     for (turn in 1..20) if (lisbon.fetchSemanticsNodes().isEmpty()) pass(600)
     pass(900)
