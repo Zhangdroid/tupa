@@ -492,6 +492,36 @@ class ScreensTest(private val name: String, private val device: String) {
     assertTrue("The name ends at $end, and the button begins at $begin", end <= begin)
   }
 
+  /** The name in the picture of the form never slides under the close button. */
+  @Test
+  fun nameInTheForm() {
+    val (t) = openSamples()
+    rule.onNode(hasContentDescription(t("trip.edit"))).performClick()
+    pass(1800)
+    val form = rule.onAllNodes(hasScrollAction()).onLast()
+    for (step in 1..2) {
+      // It stops where the finger does.
+      form.performTouchInput {
+        down(Offset(centerX, 1000f))
+        repeat(10) { moveBy(Offset(0f, -16f)) }
+        advanceEventTime(300)
+        up()
+      }
+      pass(900)
+      keep("46-name-in-the-form-$step")
+    }
+  }
+
+  /** Nobody pays in pesetas any more. */
+  @Test
+  fun moneyInUse() {
+    assumeFalse("Only every page", onlyWords)
+    val codes = allCurrencies(java.util.Locale.US).map { it.first }
+    assertTrue(codes.containsAll(listOf("USD", "EUR", "JPY", "CNY", "TWD", "CHF", "MAD", "ISK")))
+    assertEquals(emptyList<String>(), codes.filter { it in listOf("ADP", "AFA", "ALK", "DEM", "ESP", "TRL") })
+    assertTrue("${codes.size}", codes.size in 140..175)
+  }
+
   /** A pale sky under the name of a finished trip. */
   @Test
   fun paleSky() {

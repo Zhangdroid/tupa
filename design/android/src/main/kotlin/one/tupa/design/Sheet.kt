@@ -128,8 +128,8 @@ fun Sheet(
 }
 
 /**
- * A sheet that begins with a picture as wide as itself. Its buttons lie over the picture. Once the
- * picture has gone by, they stand on the page and carry the [title].
+ * A sheet that begins with a picture as wide as itself. Its buttons lie over the picture. Before the
+ * words at the foot of the picture slide under them, they stand on the page and carry the [title].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -162,7 +162,8 @@ fun CoverSheet(
     OnGlass {
       ReachesTheEnd()
       var height by remember { mutableIntStateOf(0) }
-      val bar = with(LocalDensity.current) { 72.dp.roundToPx() }
+      // The buttons, and the words in the picture below them.
+      val bar = with(LocalDensity.current) { (72 + 110).dp.roundToPx() }
       val gone by remember { derivedStateOf { height > 0 && scroll.value > height - bar } }
       val page by animateFloatAsState(if (gone) 1f else 0f, tween(200), label = "gone")
       Box(Modifier.imePadding()) {

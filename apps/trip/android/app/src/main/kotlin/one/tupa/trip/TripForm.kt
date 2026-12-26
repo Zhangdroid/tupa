@@ -1,6 +1,7 @@
 package one.tupa.trip.app
 
 import android.graphics.BitmapFactory
+import android.icu.util.Currency as IcuCurrency
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
@@ -66,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Currency
+import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -779,8 +781,9 @@ private fun Details(draft: TripDraft, onChange: (TripDraft) -> Unit) {
 private fun zoneText(zone: String) = zone.replace('_', ' ')
 
 /** Every currency in use, with its name. */
-fun allCurrencies(locale: Locale): List<Pair<String, String>> =
+fun allCurrencies(locale: Locale, now: Date = Date()): List<Pair<String, String>> =
   Currency.getAvailableCurrencies()
-    .filter { it.numericCode in 1..998 }
+    // Java also lists money of the past, such as the peseta.
+    .filter { it.numericCode in 1..998 && IcuCurrency.isAvailable(it.currencyCode, now, now) }
     .sortedBy { it.currencyCode }
     .map { it.currencyCode to it.currencyCode + "   " + it.getDisplayName(locale) }
