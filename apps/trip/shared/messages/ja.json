@@ -187,6 +187,7 @@
     "repaidByYou": "あなたから{to}さんへ",
     "takeBack": "{amount}の支払いを取り消す",
     "converter": "通貨とレート",
+    "ofTotal": "全体 {amount}",
     "hasReceipt": "レシートあり"
   },
   "form": {

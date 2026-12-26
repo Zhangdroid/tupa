@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -383,6 +384,19 @@ class ScreensTest(private val name: String, private val device: String) {
   }
 
   /** The page goes to a new plan, on a day further down and on one further up. */
+  @Test
+  fun aDebtShowsItsExpenses() {
+    val (t, plan) = openSamples()
+    showsPart(t("trip.money"))
+    val from = plan().owed.first { it.to == plan().trip.me?.id }.from
+    rule.onAllNodes(hasText(t("money.owesYou", "from" to plan().trip.name(from)), substring = true)).onFirst().performScrollTo().performClick()
+    pass(2400)
+    keep("34-debt")
+    rule.onAllNodes(hasText("Haruka", substring = true)).onLast().performClick()
+    pass(2400)
+    rule.onNode(hasText(t("form.editExpense"))).assertIsDisplayed()
+  }
+
   @Test
   fun aNewPlanIsInSight() {
     val (t, _) = openSamples()

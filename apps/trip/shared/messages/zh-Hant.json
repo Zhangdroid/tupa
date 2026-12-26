@@ -187,6 +187,7 @@
     "repaidByYou": "你付給{to}",
     "takeBack": "撤銷付款：{amount}",
     "converter": "貨幣與匯率",
+    "ofTotal": "總共 {amount}",
     "hasReceipt": "有收據"
   },
   "form": {

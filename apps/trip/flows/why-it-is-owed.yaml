@@ -1,0 +1,28 @@
+appId: one.tupa.trip
+name: See which expenses a debt comes from
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Money.*
+    label: Look at the money
+- tapOn:
+    text: .*Theo owes you.*
+    label: Theo owes something. Ask what for
+- assertVisible:
+    text: .*Flights to Osaka.*
+    label: The flights are the largest part
+- assertVisible:
+    text: .*Haruka tickets.*
+    label: The train tickets are in it too
+- tapOn:
+    text: .*Haruka tickets.*
+    label: Look at that expense
+- assertVisible:
+    text: Edit expense
+    label: It opens, with how it was split

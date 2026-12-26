@@ -1936,15 +1936,39 @@ summary.day-head::-webkit-details-marker {
   justify-content: space-between;
   gap: 12px;
 }
-.owed-row > span:nth-child(2) {
-  display: grid;
+.owed-row > button:first-child {
+  display: flex;
   /* Long words take a second line, so that the buttons of all rows stay below each other. */
   flex: 1 1 0;
+  align-items: center;
+  gap: inherit;
   min-width: min-content;
+  min-height: 44px;
   font-size: 15px;
+  text-align: start;
 }
+.owed-row > button:first-child > span:nth-child(2) {
+  display: grid;
+}
+/* The amount leads to the expenses that it comes from. */
 .owed-row b {
   white-space: nowrap;
+  text-decoration: underline 1px;
+  text-decoration-color: var(--t-muted);
+  text-underline-offset: 4px;
+}
+.debt {
+  display: grid;
+  gap: 12px;
+}
+.debt > p {
+  display: grid;
+  gap: 4px;
+  color: var(--t-muted);
+}
+.debt strong {
+  font-size: 32px;
+  color: var(--t-ink);
 }
 .owed-row .a-face,
 .line .a-face {
@@ -1964,7 +1988,7 @@ summary.day-head::-webkit-details-marker {
   .owed-row {
     column-gap: 9px;
   }
-  .owed-row > span:nth-child(2) {
+  .owed-row > button:first-child {
     font-size: 14px;
   }
   .owed-row > .t-button {

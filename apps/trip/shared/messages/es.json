@@ -187,6 +187,7 @@
     "repaidByYou": "Tú a {to}",
     "takeBack": "Anular el pago de {amount}",
     "converter": "Monedas y cambio",
+    "ofTotal": "de {amount}",
     "hasReceipt": "Con recibo"
   },
   "form": {
