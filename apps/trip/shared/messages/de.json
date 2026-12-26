@@ -186,7 +186,8 @@
     "repaidToYou": "{from} an dich",
     "repaidByYou": "Du an {to}",
     "takeBack": "Doch nicht bezahlt: {amount}",
-    "converter": "Währungen und Kurse"
+    "converter": "Währungen und Kurse",
+    "hasReceipt": "Mit Beleg"
   },
   "form": {
     "newTrip": "Neue Reise",
@@ -382,7 +383,8 @@
     "full": "Volle Größe",
     "show": "Ticket zeigen",
     "fromPhotos": "Aus Fotos",
-    "fromFiles": "Aus Dateien"
+    "fromFiles": "Aus Dateien",
+    "addReceipt": "Beleg hinzufügen"
   },
   "example": {
     "activity": "Morgens Fushimi Inari",

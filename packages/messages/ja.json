@@ -78,7 +78,12 @@
     "number": "写真{number}",
     "drawing": "イラスト",
     "own": "自分の写真",
-    "unreadable": "この画像は開けません。JPEGかPNGをお試しください。"
+    "unreadable": "この画像は開けません。JPEGかPNGをお試しください。",
+    "adjust": "位置を調整",
+    "middle": "残したいところをタップ",
+    "wide": "パソコン",
+    "tall": "スマホ",
+    "point": "写真の中心"
   },
   "world": {
     "credit": "都市は<places>GeoNames</places>、天気は<weather>Open-Meteo</weather>のデータです（どちらも<license>CC BY 4.0</license>）。"

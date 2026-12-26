@@ -186,7 +186,8 @@
     "repaidToYou": "{from}付给你",
     "repaidByYou": "你付给{to}",
     "takeBack": "撤销付款：{amount}",
-    "converter": "货币与汇率"
+    "converter": "货币与汇率",
+    "hasReceipt": "有小票"
   },
   "form": {
     "newTrip": "新建旅程",
@@ -382,7 +383,8 @@
     "full": "查看原图",
     "show": "出示票据",
     "fromPhotos": "从照片中选",
-    "fromFiles": "从文件中选"
+    "fromFiles": "从文件中选",
+    "addReceipt": "添加小票"
   },
   "example": {
     "activity": "清晨去伏见稻荷",

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useRecords, type RecordStore } from '../records';
 import type { WorldPhoto } from '@tupa/schemas/world';
+import type { Part } from './middle';
 import { readPicture } from './readable';
 
 /** What a record keeps about its own picture. The file itself is named in its `assetId`. */
@@ -24,19 +25,28 @@ export const isOwn = (photo: AnyPhoto): photo is OwnPhoto => 'read' in photo;
 const longest = 2400;
 
 /** Makes a picture fit to keep. Drawing it again also drops where and when it was taken. */
-export const preparePicture = async (file: Blob) => draw(await readPicture(file), longest);
+export const preparePicture = async (file: Blob, part = whole) =>
+  draw(await readPicture(file), longest, part);
 
-async function draw(picture: ImageBitmap, longest: number): Promise<{ file: Blob; cover: Cover }> {
-  const scale = Math.min(1, longest / Math.max(picture.width, picture.height));
+const whole: Part = { x: 0, y: 0, width: 1, height: 1 };
+
+async function draw(
+  picture: ImageBitmap,
+  longest: number,
+  part: Part,
+): Promise<{ file: Blob; cover: Cover }> {
+  const [wide, high] = [picture.width * part.width, picture.height * part.height];
+  const scale = Math.min(1, longest / Math.max(wide, high));
   const canvas = document.createElement('canvas');
-  const width = (canvas.width = Math.max(1, Math.round(picture.width * scale)));
-  const height = (canvas.height = Math.max(1, Math.round(picture.height * scale)));
+  const width = (canvas.width = Math.max(1, Math.round(wide * scale)));
+  const height = (canvas.height = Math.max(1, Math.round(high * scale)));
   const context = canvas.getContext('2d')!;
   // JPEG has no transparency and would show black.
   context.fillStyle = '#fff'; // design: the paper under a transparent picture
   context.fillRect(0, 0, width, height);
   context.imageSmoothingQuality = 'high';
-  context.drawImage(picture, 0, 0, width, height);
+  const [left, top] = [picture.width * part.x, picture.height * part.y];
+  context.drawImage(picture, left, top, wide, high, 0, 0, width, height);
   picture.close();
   const dot = document.createElement('canvas');
   dot.width = dot.height = 1;

@@ -40,6 +40,10 @@ struct ExpenseForm: View {
       delete: (expense?.id).map { id in { remove(id) } }
     ) {
       ExpenseFields(plan: plan, form: $form, title: $title, asks: expense == nil)
+    } below: {
+      if let expense, !plan.readOnly || !plan.papers(of: expense.id).isEmpty {
+        Section { Papers(plan: plan, of: expense.id, receipt: true) }
+      }
     }
     .modifier(
       SaysUnsaved(
@@ -61,7 +65,7 @@ struct ExpenseForm: View {
 
   private func remove(_ id: String) {
     do {
-      let undo = try store.remove(id, from: plan.trip)
+      let undo = try store.remove(id, withPapersIn: plan)
       done = true
       toasts.show(t("common.deleted"), undoLabel: t("common.undo")) { try? undo() }
     } catch {

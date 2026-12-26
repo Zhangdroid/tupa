@@ -1,0 +1,64 @@
+appId: one.tupa.trip
+name: Choose what stays in view of a photo of your own
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- addMedia:
+    files:
+      - ../../home/flows/media/Morning walk.jpg
+    label: Have a photo at hand
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Edit trip
+    label: Edit the trip
+- scrollUntilVisible:
+    element: My photo
+- tapOn:
+    text: My photo
+    label: Choose a photo of your own
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: Photo taken on .*
+          label: Take the newest one
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # The library of a slow simulator takes a while to open.
+      - extendedWaitUntil:
+          visible: Photo, ((?!Photo, ).)*
+          timeout: 90000
+      - tapOn:
+          text: Photo, ((?!Photo, ).)*
+          index: 0
+          label: Take the newest one
+- scrollUntilVisible:
+    element: Adjust
+- tapOn:
+    text: Adjust
+    label: Move it
+- assertVisible:
+    text: Computer
+    label: The sheet shows what a computer and a phone show of it
+- tapOn:
+    text: Middle of the photo
+    label: Touch what matters in the photo
+- tapOn:
+    text: Save
+    label: Keep this part
+    # A slow browser needs a while to cut it.
+    retryTapIfNoChange: false
+- assertNotVisible: Computer
+- tapOn:
+    text: Save
+    label: Save the trip
+- assertVisible:
+    text: Seven days in Kyoto
+    label: The trip shows that part of the photo

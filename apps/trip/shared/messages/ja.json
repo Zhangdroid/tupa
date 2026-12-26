@@ -186,7 +186,8 @@
     "repaidToYou": "{from}さんからあなたへ",
     "repaidByYou": "あなたから{to}さんへ",
     "takeBack": "{amount}の支払いを取り消す",
-    "converter": "通貨とレート"
+    "converter": "通貨とレート",
+    "hasReceipt": "レシートあり"
   },
   "form": {
     "newTrip": "新しい旅",
@@ -382,7 +383,8 @@
     "full": "原寸で見る",
     "show": "チケットを見せる",
     "fromPhotos": "写真から選ぶ",
-    "fromFiles": "ファイルから選ぶ"
+    "fromFiles": "ファイルから選ぶ",
+    "addReceipt": "レシートを追加"
   },
   "example": {
     "activity": "夜明けの伏見稲荷",

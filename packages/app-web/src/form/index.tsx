@@ -81,6 +81,7 @@ export function FormSheet({
   isBegun = false,
   title,
   children,
+  below,
   locked,
   ...actions
 }: {
@@ -91,6 +92,8 @@ export function FormSheet({
   isBegun?: boolean;
   title: SheetProps['title'];
   children: ReactNode;
+  /** What stays in use while the fields are locked, such as a file to open. */
+  below?: ReactNode;
   locked?: string | undefined;
   onSave: Save;
   saveLabel?: string;
@@ -157,6 +160,7 @@ export function FormSheet({
       >
         {children}
       </fieldset>
+      {below}
     </Sheet>
   );
 }

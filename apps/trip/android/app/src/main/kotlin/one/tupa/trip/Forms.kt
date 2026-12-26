@@ -57,7 +57,7 @@ import one.tupa.trip.isReady
 import one.tupa.trip.move
 import one.tupa.trip.of
 import one.tupa.trip.papersOf
-import one.tupa.trip.remove
+import one.tupa.trip.removeWithPapers
 import one.tupa.trip.saveExpense
 import one.tupa.trip.schedule
 import one.tupa.trip.shelve
@@ -355,7 +355,7 @@ private fun StopForm(
     delete = {
       (stop?.id ?: idea?.id)?.let { id ->
         done = true
-        val undo = store.remove(plan.trip, id)
+        val undo = store.removeWithPapers(plan, id)
         notices.show(t("common.deleted"), t("common.undo"), undo)
       }
     },
@@ -419,12 +419,13 @@ private fun ExpenseForm(
       expense?.let {
         {
           done = true
-          val undo = store.remove(plan.trip, it.id)
+          val undo = store.removeWithPapers(plan, it.id)
           notices.show(t("common.deleted"), t("common.undo"), undo)
         }
       },
   ) {
     ExpenseFields(plan, form, { if (!locked) form = it }, title to { if (!locked) title = it })
+    if (expense != null) Papers(plan, expense.id, store, receipt = true) {}
   }
 }
 

@@ -186,7 +186,8 @@
     "repaidToYou": "{from} to you",
     "repaidByYou": "You to {to}",
     "takeBack": "Not paid after all: {amount}",
-    "converter": "Currencies and rates"
+    "converter": "Currencies and rates",
+    "hasReceipt": "With a receipt"
   },
   "form": {
     "newTrip": "New trip",
@@ -382,7 +383,8 @@
     "full": "Full size",
     "show": "Show ticket",
     "fromPhotos": "From Photos",
-    "fromFiles": "From Files"
+    "fromFiles": "From Files",
+    "addReceipt": "Add the receipt"
   },
   "example": {
     "activity": "Fushimi Inari at dawn",

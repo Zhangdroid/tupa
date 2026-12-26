@@ -19,6 +19,7 @@ import {
   transfersIn,
   type Transfer,
 } from '../core/money';
+import { papersOf } from '../core/papers';
 import { daysBetween, today } from '../core/time';
 import { useTripRates } from './rates';
 
@@ -334,6 +335,12 @@ export function Money({
                       </span>
                     )}{' '}
                     {shared && <span>{part(purchase)}</span>}
+                    {papersOf(trip, record.id).length > 0 && (
+                      <span>
+                        <Icon name="receipt" />
+                        <span className="unseen">{all('money.hasReceipt')}</span>
+                      </span>
+                    )}
                   </small>
                 </span>
                 <span className="t-num">

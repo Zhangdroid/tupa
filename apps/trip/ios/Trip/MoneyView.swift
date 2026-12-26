@@ -429,6 +429,10 @@ struct MoneyView: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
             .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+            if !plan.papers(of: expense.id).isEmpty {
+              TupaIconView(.receipt).frame(width: 18, height: 18).foregroundStyle(.muted)
+                .accessibilityLabel(t("money.hasReceipt"))
+            }
           }
           .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
           Text(formats.money(purchase.totalMinor, purchase.currency))

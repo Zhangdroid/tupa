@@ -44,6 +44,8 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Send who owes whom to friends without Tupa                            | send-who-owes           |
 | Take back a payment that was recorded by mistake                      | take-back-a-payment     |
 | Give a trip a photo of your own                                       | own-photo               |
+| Choose what stays in view of that photo                               | move-the-photo          |
+| Keep the receipt with an expense                                      | keep-a-receipt          |
 | Give someone a photo, and cut out their face                          | photo-of-a-person       |
 | Invite someone, who joins with an account of their own                | invite                  |
 | Send a copy                                                           | send-a-copy             |

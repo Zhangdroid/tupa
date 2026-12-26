@@ -78,7 +78,12 @@
     "number": "第 {number} 张照片",
     "drawing": "插画",
     "own": "我的照片",
-    "unreadable": "这张图片打不开，换一张 JPEG 或 PNG 试试。"
+    "unreadable": "这张图片打不开，换一张 JPEG 或 PNG 试试。",
+    "adjust": "调整位置",
+    "middle": "点一下要留在画面里的地方",
+    "wide": "电脑",
+    "tall": "手机",
+    "point": "照片的中心"
   },
   "world": {
     "credit": "城市数据来自 <places>GeoNames</places>，天气来自 <weather>Open-Meteo</weather>，均采用 <license>CC BY 4.0</license> 许可。"

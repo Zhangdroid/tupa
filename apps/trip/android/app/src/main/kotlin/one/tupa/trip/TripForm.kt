@@ -71,6 +71,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.platform.LocalContext
+import one.tupa.app.MiddleWords
+import one.tupa.app.MiddleSheet
+import one.tupa.app.OwnPicture
 import one.tupa.app.Face
 import one.tupa.app.LocalNotices
 import one.tupa.app.LocalOpen
@@ -313,12 +317,36 @@ private fun Looks(draft: TripDraft, onChange: (TripDraft) -> Unit) {
   var searching by remember { mutableStateOf(false) }
   var words by remember { mutableStateOf("") }
   var none by remember { mutableStateOf(false) }
+  val context = LocalContext.current
+  val store = LocalOpen.current.store
+  // The own picture as it came. A part of it can be chosen again and again.
+  var whole by remember { mutableStateOf<OwnPicture?>(null) }
+  var adjusts by remember { mutableStateOf(false) }
+  val take = { picture: OwnPicture ->
+    val cover = TripCover(picture.width, picture.height, picture.color)
+    val own = TripDraft.Own.New(TripInput.OwnPicture(picture.file, cover))
+    onChange(now.copy(own = own, look = TripDraft.Look.OwnPicture))
+  }
   val pick = rememberPicturePicker { picture ->
     if (picture == null) notices.show(t("photo.unreadable"))
     else {
-      val cover = TripCover(picture.width, picture.height, picture.color)
-      val own = TripDraft.Own.New(TripInput.OwnPicture(picture.file, cover))
-      onChange(now.copy(own = own, look = TripDraft.Look.OwnPicture))
+      whole = picture
+      take(picture)
+    }
+  }
+  // The picture that the trip has already comes from its file.
+  val adjust = {
+    scope.launch {
+      if (whole == null) {
+        val new = (now.own as? TripDraft.Own.New)?.picture
+        val trip = now.plan?.trip
+        val file = new?.file ?: trip?.assetId?.let { store?.file(it, trip.zoneId) }
+        val cover = new?.cover ?: trip?.cover
+        if (file != null && cover != null) {
+          whole = OwnPicture(file, cover.width, cover.height, cover.color)
+        }
+      }
+      if (whole == null) notices.show(t("photo.unreadable")) else adjusts = true
     }
   }
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -410,6 +438,20 @@ private fun Looks(draft: TripDraft, onChange: (TripDraft) -> Unit) {
       }
     }
     draft.photo?.let { PhotoCredit(it, Modifier.fillMaxWidth()) }
+    if (draft.look == TripDraft.Look.OwnPicture) QuietButton(t("photo.adjust")) { adjust() }
+  }
+  whole?.takeIf { adjusts }?.let { picture ->
+    val words =
+      MiddleWords(
+        t("photo.adjust"),
+        t("photo.middle"),
+        t("photo.point"),
+        t("photo.wide"),
+        t("photo.tall"),
+        t("common.cancel"),
+        t("common.save"),
+      )
+    MiddleSheet(picture, words, { adjusts = false }, take)
   }
 }
 

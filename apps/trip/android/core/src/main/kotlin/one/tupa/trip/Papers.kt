@@ -61,6 +61,13 @@ fun RecordStore.addPapers(trip: Trip, plan: String, files: List<PickedPaper>) {
   write(trip.zoneId, writes)
 }
 
+/** Takes out a plan, an idea or an expense. Its papers go and come back with it. */
+fun RecordStore.removeWithPapers(plan: TripPlan, id: String): Undo {
+  val ids = listOf(id) + plan.papersOf(id).map { it.id }
+  write(plan.trip.zoneId, ids.map { Write.Remove(it) })
+  return { write(plan.trip.zoneId, ids.map { Write.Restore(it) }) }
+}
+
 /** A plan that becomes an idea, or the other way round, is another record. Its papers go along. */
 internal fun RecordStore.handOver(trip: Trip, from: String, to: String) {
   val papers =

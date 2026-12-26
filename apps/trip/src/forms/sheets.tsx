@@ -151,7 +151,7 @@ function Form({
     case 'paper':
       return <PaperSheet {...sheet} paper={request.paper} />;
     case 'expense':
-      return <ExpenseForm {...sheet} {...request} />;
+      return <ExpenseForm {...sheet} {...request} onShow={show} />;
   }
   if (!followed) return null;
   const props = { ...sheet, trip: followed };

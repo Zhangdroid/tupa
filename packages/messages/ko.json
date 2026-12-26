@@ -78,7 +78,12 @@
     "number": "사진 {number}",
     "drawing": "그림",
     "own": "내 사진",
-    "unreadable": "이 사진을 열 수 없어요. JPEG나 PNG로 해 보세요."
+    "unreadable": "이 사진을 열 수 없어요. JPEG나 PNG로 해 보세요.",
+    "adjust": "위치 조정",
+    "middle": "화면에 남길 곳을 탭하세요",
+    "wide": "컴퓨터",
+    "tall": "휴대폰",
+    "point": "사진의 중심"
   },
   "world": {
     "credit": "도시는 <places>GeoNames</places>, 날씨는 <weather>Open-Meteo</weather>의 데이터이며 모두 <license>CC BY 4.0</license>을 따릅니다."

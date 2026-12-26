@@ -54,7 +54,7 @@
 
   /// A form in a sheet, with the same buttons in every app. `save` returns nil once everything is
   /// stored, or what is wrong. A form that failed stays open with everything in it.
-  public struct FormSheet<Content: View>: View {
+  public struct FormSheet<Content: View, Below: View>: View {
     let title: String
     let labels: FormLabels
     /// Why nothing can be changed, or nil if it can.
@@ -67,6 +67,8 @@
     let save: () throws -> String?
     let delete: (() -> Void)?
     let content: Content
+    /// What stays in use while the fields are locked, such as a file to open.
+    let below: Below
     @Environment(\.dismiss) private var dismiss
     @State private var problem: String?
     /// Counts the problems shown, so each one stays for its own time.
@@ -75,7 +77,8 @@
     public init(
       _ title: String, labels: FormLabels, locked: String? = nil, ready: Bool = true,
       keyboard: UIKeyboardType? = nil, save: @escaping () throws -> String?,
-      delete: (() -> Void)? = nil, @ViewBuilder content: () -> Content
+      delete: (() -> Void)? = nil, @ViewBuilder content: () -> Content,
+      @ViewBuilder below: () -> Below = { EmptyView() }
     ) {
       self.title = title
       self.labels = labels
@@ -84,6 +87,7 @@
       self.save = save
       self.delete = delete
       self.content = content()
+      self.below = below()
     }
 
     public var body: some View {
@@ -93,6 +97,7 @@
             Section { Text(locked).foregroundStyle(.muted) }.listRowBackground(Color.clear)
           }
           Group { content }.disabled(locked != nil).listRowBackground(Rectangle().fill(.formField))
+          below.listRowBackground(Rectangle().fill(.formField))
           if let delete, locked == nil {
             Section {
               Button(labels.delete, role: .destructive) {

@@ -19,8 +19,9 @@ public struct OwnPicture: Hashable, Sendable {
   }
 
   /// Draws a picture again so that its longer side is at most `longest`. The default is wide enough
-  /// for a large screen, and small enough to send over a phone network. Nil if it can't be read.
-  public init?(_ data: Data, longest: Int = 2400) {
+  /// for a large screen, and small enough to send over a phone network. `part` keeps only that
+  /// much of it. Nil if it can't be read.
+  public init?(_ data: Data, longest: Int = 2400, part: PicturePart? = nil) {
     #if canImport(ImageIO)
       let options: [CFString: Any] = [
         kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -28,7 +29,15 @@ public struct OwnPicture: Hashable, Sendable {
         kCGImageSourceThumbnailMaxPixelSize: longest,
       ]
       guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-        let picture = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+        let whole = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+        let picture = part.map({ part in
+          let (wide, high) = (Double(whole.width), Double(whole.height))
+          return whole.cropping(
+            to: CGRect(
+              x: part.rect.minX * wide, y: part.rect.minY * high,
+              width: part.rect.width * wide, height: part.rect.height * high
+            ).integral)
+        }) ?? .some(whole)
       else { return nil }
       let scale = min(1, Double(longest) / Double(max(picture.width, picture.height)))
       let width = max(1, Int((Double(picture.width) * scale).rounded()))
