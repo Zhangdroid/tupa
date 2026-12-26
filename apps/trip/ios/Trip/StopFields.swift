@@ -123,6 +123,8 @@ struct StopFields: View {
           t("form.notes"), text: $form[\.notes], prompt: hint("form.notes"), axis: .vertical
         )
         .lineLimit(2...8)
+        // With several lines, words in the field take the place of its name.
+        .accessibilityLabel(t("form.notes"))
       }
       // Without a day it only shows what is known, so that nothing is kept without a word.
       if filled || (day != nil && opened) {
