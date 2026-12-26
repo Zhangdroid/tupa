@@ -30,18 +30,19 @@ const firstPage = 30;
 
 const useVersions = ({ record: { zoneId, id, updatedAt } }: InventoryItem) => {
   const { account } = useAccount();
-  const [count, setCount] = useState<number>();
+  // Without a connection nobody can count them.
+  const [count, setCount] = useState<number | null>();
   useEffect(() => {
     let current = true;
     account?.client.zoneHistory(zoneId, id).then(
       ({ items }) => current && setCount(items.length),
-      () => {},
+      () => current && setCount(null),
     );
     return () => {
       current = false;
     };
   }, [account, id, updatedAt, zoneId]);
-  return count === undefined ? undefined : `${count}${count < firstPage ? '' : '+'}`;
+  return typeof count !== 'number' ? count : `${count}${count < firstPage ? '' : '+'}`;
 };
 
 type Loaded = { data: ArrayBuffer; type?: string; url?: string };
@@ -488,7 +489,9 @@ const Readable = ({
           <Line label={isDeleted ? text.deletedOn : text.changed}>
             {words.moment(Number(record.updatedAt.slice(0, 13)))}
           </Line>
-          <Line label={text.versions}>{versions ? text.versionCount(versions) : '\u00a0'}</Line>
+          {versions !== null && (
+            <Line label={text.versions}>{versions ? text.versionCount(versions) : '\u00a0'}</Line>
+          )}
           {item.bytes !== null && <Line label={text.size}>{words.bytes(item.bytes)}</Line>}
         </dl>
       </section>

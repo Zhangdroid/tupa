@@ -805,6 +805,9 @@ details[open] > :nth-child(n + 2) {
   height: 40px;
   font-size: 22px;
 }
+.trip-people .a-face[data-more] {
+  font-size: 15px;
+}
 .trip-people .a-face + .a-face {
   margin-left: -13px;
 }

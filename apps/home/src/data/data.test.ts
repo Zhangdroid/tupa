@@ -294,6 +294,17 @@ describe('reading any record', () => {
     });
     expect(facts).toEqual([{ path: ['destinations'], value: 'Kyoto, Nara' }]);
   });
+  it('names the only place of a trip once, and every place of a longer one', () => {
+    const known = { name: 'Kyoto', country: 'JP', timeZone: 'Asia/Tokyo' };
+    const only = [{ path: ['destination'], value: 'Kyoto, Japan' }];
+    expect(factsOf({ destination: 'Kyoto, Japan', destinations: [known] })).toEqual(only);
+    expect(factsOf({ destination: 'Kyoto, Japan', destinations: [{ name: 'Kyoto' }] })).toEqual(
+      only,
+    );
+    expect(
+      factsOf({ destination: 'Kyoto', destinations: [known, { ...known, name: 'Nara' }] }),
+    ).toHaveLength(2);
+  });
   it('says that text is UTF-8 only when it is', () => {
     const text = new TextEncoder().encode('周末买菜');
     expect(withCharset('text/plain', text)).toBe('text/plain;charset=utf-8');

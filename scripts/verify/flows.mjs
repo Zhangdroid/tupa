@@ -165,6 +165,24 @@ async function findStill(page, text, times) {
   return await find(page, text);
 }
 
+/**
+ * Finds something and scrolls to it. The page may be drawn again in between, or the button that
+ * said “Saved” may leave with its sheet, so it is then looked for once more.
+ */
+async function bring(page, text, options, wordsFirst = false) {
+  const end = Date.now() + patience;
+  for (;;) {
+    const found = await find(page, text, patience, wordsFirst);
+    try {
+      return await found.evaluate((node, how) => node.scrollIntoView(how), options, {
+        timeout: 1000,
+      });
+    } catch (error) {
+      if (Date.now() > end) throw error;
+    }
+  }
+}
+
 /** A touch that changes nothing looks broken, however well everything behind it works. */
 async function mustChange({ page }, value, touch) {
   const before = await notice(page);
@@ -306,8 +324,7 @@ const commands = {
     await page.keyboard.press(value.key ?? textOf(value));
   },
   async assertVisible({ page }, value) {
-    const found = await find(page, textOf(value), patience, true);
-    await found.evaluate((node) => node.scrollIntoView({ block: 'nearest' }));
+    await bring(page, textOf(value), { block: 'nearest' }, true);
   },
   /** Until something is in sight, which is what the flows need of it. */
   async repeat(stage, { while: { notVisible }, commands: steps }) {
@@ -334,17 +351,7 @@ const commands = {
     if (await isThere()) throw Error(`“${textOf(value)}” is still on the screen.`);
   },
   async scrollUntilVisible({ page }, { element }) {
-    const scroll = (node) => node.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    const end = Date.now() + patience;
-    for (;;) {
-      const found = await find(page, textOf(element));
-      try {
-        return await found.evaluate(scroll, undefined, { timeout: 1000 });
-      } catch (error) {
-        // The page was drawn again in between, so it is looked for once more.
-        if (Date.now() > end) throw error;
-      }
-    }
+    await bring(page, textOf(element), { behavior: 'smooth', block: 'center' });
   },
 };
 

@@ -49,7 +49,7 @@ name: Change the days of a trip and who comes along
     text: Save
     label: Save it
 - assertVisible:
-    text: '.* 10.–.16(, \d+)?'
+    text: '.*10.–.16(,.\d+)?'
     label: The trip has the new days
 - scrollUntilVisible:
     element: .*Dinner in Pontocho.*

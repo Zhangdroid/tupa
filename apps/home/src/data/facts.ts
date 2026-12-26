@@ -39,9 +39,15 @@ const isEmpty = (value: Json) => value === null || value === '';
 
 /** A trip has the time zone of its own and that of its place. Entries of one list may be alike. */
 const says = (one: Fact, other: Fact) =>
-  one.value === other.value &&
-  one.path.at(-1) === other.path.at(-1) &&
-  one.path.join() !== other.path.join();
+  (one.value === other.value &&
+    one.path.at(-1) === other.path.at(-1) &&
+    one.path.join() !== other.path.join()) ||
+  isOnly(one, other);
+
+/** With one place, the `destinations` of a trip only repeat its `destination`. */
+const isOnly = (one: Fact, list: Fact) =>
+  `${one.path.join()}s` === list.path.filter((name) => name !== 'name').join() &&
+  (one.value === list.value || String(one.value).startsWith(`${list.value}, `));
 
 /** Reads any payload, also one of an app that this page has never heard of. */
 export function factsOf(payload: CloudRecord['payload'], comma = ', '): Fact[] {

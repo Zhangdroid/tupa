@@ -60,58 +60,61 @@ export function PhotoChoice({
     }
   };
   return (
-    <fieldset className="a-choices a-photos">
-      <legend>{label}</legend>
-      <div>
-        {onOwn && (
-          <button type="button" className="a-photo-own" onClick={() => files.current?.click()}>
-            <Icon name="photo" />
-            {t('own')}
-            <input
-              ref={files}
-              type="file"
-              accept="image/*"
-              hidden
-              onChange={(event) => {
-                void take(event.target.files?.[0]);
-                event.target.value = '';
-              }}
-            />
-          </button>
+    <>
+      <fieldset className="a-choices a-photos">
+        <legend>{label}</legend>
+        <div>
+          {onOwn && (
+            <button type="button" className="a-photo-own" onClick={() => files.current?.click()}>
+              <Icon name="photo" />
+              {t('own')}
+              <input
+                ref={files}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(event) => {
+                  void take(event.target.files?.[0]);
+                  event.target.value = '';
+                }}
+              />
+            </button>
+          )}
+          {photos.map((photo, index) => (
+            <button
+              key={photo.id}
+              type="button"
+              data-new={(isOwn(photo) && !atFirst.current.has(photo.id)) || undefined}
+              aria-pressed={photo.id === value?.id}
+              aria-label={('alt' in photo && photo.alt) || t('number', { number: index + 1 })}
+              style={{ background: photo.color }}
+              onClick={() => onValueChange(photo)}
+            >
+              {/* Without a connection its color stands in, not the browser's mark for a missing picture. */}
+              <img
+                src={photoAddress(photo, 300)}
+                alt=""
+                loading="lazy"
+                onError={(event) => (event.currentTarget.hidden = true)}
+              />
+              <Icon name="check" />
+            </button>
+          ))}
+          {drawing && (
+            <button type="button" aria-pressed={!value} onClick={() => onValueChange(null)}>
+              {t('drawing')}
+              <Icon name="check" />
+            </button>
+          )}
+        </div>
+        {value && <PhotoCredit photo={value} />}
+        {onOwn && value && isOwn(value) && (
+          <Button variant="ghost" className="a-photo-adjust" onClick={() => void adjust(value)}>
+            {t('adjust')}
+          </Button>
         )}
-        {photos.map((photo, index) => (
-          <button
-            key={photo.id}
-            type="button"
-            data-new={(isOwn(photo) && !atFirst.current.has(photo.id)) || undefined}
-            aria-pressed={photo.id === value?.id}
-            aria-label={('alt' in photo && photo.alt) || t('number', { number: index + 1 })}
-            style={{ background: photo.color }}
-            onClick={() => onValueChange(photo)}
-          >
-            {/* Without a connection its color stands in, not the browser's mark for a missing picture. */}
-            <img
-              src={photoAddress(photo, 300)}
-              alt=""
-              loading="lazy"
-              onError={(event) => (event.currentTarget.hidden = true)}
-            />
-            <Icon name="check" />
-          </button>
-        ))}
-        {drawing && (
-          <button type="button" aria-pressed={!value} onClick={() => onValueChange(null)}>
-            {t('drawing')}
-            <Icon name="check" />
-          </button>
-        )}
-      </div>
-      {value && <PhotoCredit photo={value} />}
-      {onOwn && value && isOwn(value) && (
-        <Button variant="ghost" className="a-photo-adjust" onClick={() => void adjust(value)}>
-          {t('adjust')}
-        </Button>
-      )}
+      </fieldset>
+      {/* Not among the photos, whose size its button would take. */}
       {moving && (
         <MiddleSheet
           key={moving.url}
@@ -130,6 +133,6 @@ export function PhotoChoice({
           }}
         />
       )}
-    </fieldset>
+    </>
   );
 }

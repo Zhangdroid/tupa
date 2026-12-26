@@ -239,7 +239,8 @@ export function Trip() {
             onClick={() => open({ kind: 'people', tripId: trip.record.id })}
           >
             {people.length > 1 ? (
-              <Faces people={people} label={t('trip.people', { count: people.length })} />
+              // The name of the trip needs room beside them.
+              <Faces people={people} label={t('trip.people', { count: people.length })} most={3} />
             ) : (
               <span className="round">
                 <Icon name="person-add" />

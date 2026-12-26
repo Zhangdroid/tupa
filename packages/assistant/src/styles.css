@@ -2,6 +2,7 @@
 
 .ts-open {
   flex: none;
+  border-radius: 14px;
   transition: scale 0.3s var(--t-ease-out);
   animation: ts-arrive 0.5s var(--t-ease-out);
 }

@@ -137,8 +137,17 @@ export function Face({
 }
 
 /** The people of something, overlapping in one row. The label says it to a screen reader. */
-export function Faces({ people, label }: { people: readonly Someone[]; label: string }) {
-  const shown = people.length > 4 ? people.slice(0, 3) : people;
+export function Faces({
+  people,
+  label,
+  most = 4,
+}: {
+  people: readonly Someone[];
+  label: string;
+  /** How many fit. The last one then counts the rest. */
+  most?: number;
+}) {
+  const shown = people.length > most ? people.slice(0, most - 1) : people;
   const [atFirst] = useState(shown.length);
   return (
     <span className="a-faces" role="img" aria-label={label}>

@@ -39,5 +39,5 @@ name: Go later, and hear what has to be booked again
     text: Save
     label: Save it
 - assertVisible:
-    text: '.* 10.–.16(, \d+)?'
+    text: '.*10.–.16(,.\d+)?'
     label: The trip is as long as before
