@@ -49,7 +49,7 @@ name: Keep the receipt with an expense
           index: 0
           label: Take the newest one
       - tapOn:
-          text: Add
+          text: Add|Done
           label: That is all
 - assertVisible:
     text: Remove .*

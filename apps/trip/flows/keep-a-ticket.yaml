@@ -48,7 +48,7 @@ name: Keep a ticket with a plan, also without a connection
           index: 0
           label: Take the newest one
       - tapOn:
-          text: Add
+          text: Add|Done
           label: That is all
 - assertVisible:
     text: Remove .*
