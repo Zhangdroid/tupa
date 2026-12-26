@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.Instant
@@ -92,7 +92,7 @@ fun MoneyPart(plan: TripPlan, store: RecordStore, now: Instant, onSheet: (TripSh
   val settled = remember(plan, known) { plan.settlement(found) }
   Card(Modifier.arrives(1)) { Total(plan, settled, found, now) }
   if (trip.people.size > 1 || settled.spent.size > 1 || target != null) {
-    Card(Modifier.arrives(2)) { Owed(plan, settled, store, now) { onSheet(TripSheet.Settle) } }
+    Card(Modifier.arrives(2)) { Owed(plan, settled, store, now, onSheet) }
   }
   plan.expenses.groupBy { it.purchase.day }.entries.forEachIndexed { index, (day, expenses) ->
     Card(Modifier.arrives(minOf(3 + index, 8))) {
@@ -125,8 +125,8 @@ fun MoneyPart(plan: TripPlan, store: RecordStore, now: Instant, onSheet: (TripSh
   }
 }
 
-private fun Formats.dayOf(plan: TripPlan, day: LocalDate, now: Instant) =
-  days.relative(day, now.day(plan.trip.timeZone)) ?: days.long(day)
+internal fun Formats.dayOf(plan: TripPlan, day: LocalDate, now: Instant, short: Boolean = false) =
+  days.relative(day, now.day(plan.trip.timeZone)) ?: if (short) days.short(day) else days.long(day)
 
 /** What a day cost, when all of it was paid in one currency. */
 private fun sum(expenses: List<Expense>): Pair<Long, String>? {
@@ -206,7 +206,7 @@ private fun Owed(
   settled: Settlement,
   store: RecordStore,
   now: Instant,
-  onSettle: () -> Unit,
+  onSheet: (TripSheet) -> Unit,
 ) {
   val formats = LocalFormats.current
   val t = formats.t
@@ -232,13 +232,20 @@ private fun Owed(
     // What the person who reads has to do or to get comes first.
     for (transfer in settled.owed.sortedByDescending { trip.me?.id in listOf(it.from, it.to) }) {
       val row: @Composable RowScope.() -> Unit = {
-        Pair(plan, transfer.from, transfer.to)
-        Column(Modifier.weight(1f)) {
-          Text(
-            formats.between(plan, transfer.from, transfer.to, "money.owes", "money.youOwe", "money.owesYou"),
-            style = tupaText(14, color = Tupa.colors.muted),
-          )
-          FittingText(formats.money(transfer.minor, transfer.currency), tupaText(20, 700, digits = true))
+        // The amount leads to the expenses that it comes from.
+        Row(
+          Modifier.weight(1f).clickable { onSheet(TripSheet.Debt(transfer)) },
+          Arrangement.spacedBy(10.dp),
+          Alignment.CenterVertically,
+        ) {
+          Pair(plan, transfer.from, transfer.to)
+          Column {
+            Text(formats.owing(plan, transfer), style = tupaText(14, color = Tupa.colors.muted))
+            FittingText(
+              formats.money(transfer.minor, transfer.currency),
+              tupaText(20, 700, digits = true).copy(textDecoration = TextDecoration.Underline),
+            )
+          }
         }
         if (!trip.readOnly) {
           SoftButton(t("money.settle")) {
@@ -276,7 +283,7 @@ private fun Owed(
       val words =
         trip.details.settleCurrency?.let { t("money.settleIn", "currency" to it) }
           ?: t(if (settled.spent.size > 1) "money.settleOne" else "money.converter")
-      More(TupaIcon.Coin, words, onSettle)
+      More(TupaIcon.Coin, words) { onSheet(TripSheet.Settle) }
     }
   }
 }
@@ -314,7 +321,11 @@ private fun Formats.debts(plan: TripPlan, owed: List<Transfer>, own: String?): S
   return (listOf(plan.trip.title) + lines).joinToString("\n")
 }
 
-/** A sentence about two people, which speaks to the person who reads it. */
+/** Who owes whom, which speaks to the person who reads it. */
+internal fun Formats.owing(plan: TripPlan, debt: Transfer) =
+  between(plan, debt.from, debt.to, "money.owes", "money.youOwe", "money.owesYou")
+
+/** A sentence about two people: about others, about what one gives, and about what one gets. */
 private fun Formats.between(
   plan: TripPlan,
   from: String,

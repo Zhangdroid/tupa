@@ -49,6 +49,7 @@ import one.tupa.trip.StopKind
 import one.tupa.trip.StopValues
 import one.tupa.trip.Trip
 import one.tupa.trip.TripDraft
+import one.tupa.trip.Transfer
 import one.tupa.trip.TripPlan
 import one.tupa.trip.change
 import one.tupa.trip.expenseOf
@@ -98,6 +99,9 @@ sealed interface TripSheet {
 
   /** How the money is settled, and what it is worth. */
   data object Settle : TripSheet
+
+  /** Which expenses one line of who owes whom comes from. */
+  data class Debt(val debt: Transfer) : TripSheet
 
   data class EditStop(val stop: String) : TripSheet
 
@@ -200,6 +204,7 @@ fun TripSheets(
     TripSheet.Invite -> InviteSheet(plan, store) { onChange(TripSheet.People) }
     TripSheet.Who -> WhoSheet(plan, store, close)
     TripSheet.Settle -> SettleSheet(plan, store, close)
+    is TripSheet.Debt -> DebtSheet(plan, asked.debt, { onChange(TripSheet.Cost(it)) }, close)
     is TripSheet.EditStop ->
       plan.stops.find { it.id == asked.stop }?.let { StopForm(plan, store, it, null, again?.left, leave) }
         ?: close()

@@ -187,6 +187,7 @@
     "repaidByYou": "Vous à {to}",
     "takeBack": "Annuler le paiement de {amount}",
     "converter": "Devises et taux",
+    "ofTotal": "sur {amount}",
     "hasReceipt": "Avec un reçu"
   },
   "form": {

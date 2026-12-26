@@ -187,6 +187,7 @@
     "repaidByYou": "You to {to}",
     "takeBack": "Not paid after all: {amount}",
     "converter": "Currencies and rates",
+    "ofTotal": "of {amount}",
     "hasReceipt": "With a receipt"
   },
   "form": {

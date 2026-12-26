@@ -278,10 +278,12 @@ struct MoneyView: View {
 
   private func debt(_ transfer: Transfer, _ place: SettleButton) -> some View {
     let names = Text(
-      between(transfer.from, transfer.to, ["money.owes", "money.youOwe", "money.owesYou"])
+      plan.between(
+        transfer.from, transfer.to, ["money.owes", "money.youOwe", "money.owesYou"])
     )
     .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
-    let amount = Text(formats.money(transfer.minor, transfer.currency))
+    // It leads to the expenses that it comes from.
+    let amount = Text(formats.money(transfer.minor, transfer.currency)).underline(color: .muted)
       .font(tupaFont(20, .bold, relativeTo: .title3)).monospacedDigit()
       .lineLimit(1).minimumScaleFactor(0.6)
     return HStack(spacing: 14) {
@@ -289,6 +291,7 @@ struct MoneyView: View {
         face(transfer.from)
         face(transfer.to)
       }
+      .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 4) {
         names
         if place == .besideAmount {
@@ -307,6 +310,9 @@ struct MoneyView: View {
         settleButton(transfer)
       }
     }
+    .contentShape(.rect)
+    .onTapGesture { router.form = .debt(plan, transfer) }
+    .accessibilityAction { router.form = .debt(plan, transfer) }
   }
   /// On a line of its own it gets smaller before it is wider than the page.
   @ViewBuilder private func settleButton(_ transfer: Transfer, shrinks: Bool = false) -> some View {
@@ -321,15 +327,6 @@ struct MoneyView: View {
     }
   }
 
-  /// A sentence about two people, which speaks to the person who reads it: about others, about what
-  /// they give, and about what they get.
-  private func between(_ from: String, _ to: String, _ texts: [String]) -> String {
-    let me = plan.me?.id
-    return t(
-      from == me ? texts[1] : to == me ? texts[2] : texts[0],
-      ["from": plan.trip.name(of: from), "to": plan.trip.name(of: to)])
-  }
-
   private func line(_ repaid: Repaid) -> some View {
     let amount = formats.money(repaid.minor, repaid.currency)
     return HStack(spacing: 14) {
@@ -340,7 +337,7 @@ struct MoneyView: View {
       withAmount {
         VStack(alignment: .leading, spacing: 4) {
           Text(
-            between(
+            plan.between(
               repaid.from, repaid.to, ["money.repaidTo", "money.repaidByYou", "money.repaidToYou"])
           )
           .font(tupaFont(17, .semibold))

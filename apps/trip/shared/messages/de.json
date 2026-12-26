@@ -187,6 +187,7 @@
     "repaidByYou": "Du an {to}",
     "takeBack": "Doch nicht bezahlt: {amount}",
     "converter": "Währungen und Kurse",
+    "ofTotal": "von {amount}",
     "hasReceipt": "Mit Beleg"
   },
   "form": {

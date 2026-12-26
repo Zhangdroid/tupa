@@ -252,6 +252,13 @@ If the plan before ends later than one would have to leave, a time to leave woul
 - **Chosen:** C. The button stands right below the debts. The text names everybody, so “Me” becomes the name of the account. When nobody owes anything, the button is gone.
 - **Ten times more:** twelve people are at most eleven lines in each currency.
 
+### See what a debt is for
+
+- **Someone wants to** know why Theo owes them ¥44,925, or why they owe Mia anything.
+- **Ways:** (A) Add up their share of every expense below. That is arithmetic, with payers in both directions. (B) Write the expenses below each line. The card grows with every coffee. (C) The line leads to its expenses.
+- **Chosen:** C. The sheet lists the part of each expense, with the whole price beside it. What goes the other way has a minus, so the parts add up to the sum. Each leads to the expense, where a wrong split can be put right.
+- **Ten times more:** the newest expense stands first, and the list scrolls.
+
 ### Look the same in every trip
 
 - **Someone wants to** change their photo once, and have their friends see the new one in the trip they share.
