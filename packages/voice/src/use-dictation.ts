@@ -3,9 +3,6 @@ import { spoken, type Spoken } from '@tupa/spoken-language';
 import { Dictation, recognizer, spokenOf, type VoiceState } from './dictation';
 import { openMicrophone } from './microphone';
 
-export type { Spoken, VoiceState };
-export { spoken };
-
 const key = 'tupa.spoken';
 /** What someone spoke last here is the best guess for the next time. */
 const last = () => {
@@ -21,6 +18,8 @@ export const languageName = (language: Spoken) => {
   const name = new Intl.DisplayNames([language], { type: 'language' }).of(language) ?? language;
   return name[0]!.toLocaleUpperCase(language) + name.slice(1);
 };
+
+export type Voice = ReturnType<typeof useDictation>;
 
 /**
  * Speech to text. It finds out by itself which language someone speaks.
@@ -80,6 +79,7 @@ export function useDictation({
   const start = useCallback(() => void dictation.current?.start(), []);
   const startOnline = useCallback(() => void dictation.current?.startOnline(), []);
   const stop = useCallback(() => dictation.current?.stop(), []);
+  const cancel = useCallback(() => dictation.current?.cancel(), []);
   const choose = useCallback((next: Spoken) => dictation.current?.choose(next), []);
   return {
     able: Boolean(found),
@@ -94,6 +94,8 @@ export function useDictation({
     start,
     startOnline,
     stop,
+    /** Stops, and what was still being read is lost. */
+    cancel,
     choose,
   };
 }

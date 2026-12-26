@@ -405,6 +405,9 @@ importers:
       '@tupa/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
+      '@tupa/voice':
+        specifier: workspace:*
+        version: link:../../packages/voice
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -547,9 +550,6 @@ importers:
       '@tupa/sdk':
         specifier: workspace:*
         version: link:../sdk
-      '@tupa/spoken-language':
-        specifier: workspace:*
-        version: link:../spoken-language
       exifr:
         specifier: 7.1.3
         version: 7.1.3
@@ -596,6 +596,9 @@ importers:
       '@tupa/sdk':
         specifier: workspace:*
         version: link:../sdk
+      '@tupa/voice':
+        specifier: workspace:*
+        version: link:../voice
     devDependencies:
       '@types/react':
         specifier: ^19.3.4
@@ -627,6 +630,25 @@ importers:
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.5
+
+  packages/voice:
+    dependencies:
+      '@tupa/controls':
+        specifier: workspace:*
+        version: link:../../design/web
+      '@tupa/spoken-language':
+        specifier: workspace:*
+        version: link:../spoken-language
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.5
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
 
   server:
     dependencies:

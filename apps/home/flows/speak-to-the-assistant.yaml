@@ -1,0 +1,31 @@
+appId: one.tupa.home
+name: Speak to the assistant instead of typing
+tags:
+  - web
+---
+- launchApp:
+    permissions:
+      microphone: allow
+    arguments:
+      hear: Plan a trip with me
+    label: Open Tupa
+- tapOn:
+    text: Ask Tupa
+    label: The assistant is at the top, next to the person
+- tapOn:
+    text: Speak
+    label: Touch the microphone in its field
+- assertVisible:
+    text: Listening.*
+    label: It listens, and the voice stays on this device
+- assertVisible:
+    text: Plan a trip with me
+    label: The words appear while someone speaks
+- tapOn:
+    text: Send
+    label: Send it without stopping first. All that was said goes along
+- scrollUntilVisible:
+    timeout: 30000
+    element:
+      text: Save all
+    label: It answers as if the question had been typed

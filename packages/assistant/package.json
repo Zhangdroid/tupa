@@ -17,7 +17,8 @@
     "@tupa/controls": "workspace:*",
     "@tupa/messages": "workspace:*",
     "@tupa/schemas": "workspace:*",
-    "@tupa/sdk": "workspace:*"
+    "@tupa/sdk": "workspace:*",
+    "@tupa/voice": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",

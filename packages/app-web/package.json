@@ -28,7 +28,6 @@
     "./share": "./src/share/index.tsx",
     "./styles.css": "./src/styles.css",
     "./time": "./src/time/index.ts",
-    "./voice": "./src/voice/index.tsx",
     "./world": "./src/world/index.tsx"
   },
   "dependencies": {
@@ -40,7 +39,6 @@
     "@tupa/scenes": "workspace:*",
     "@tupa/schemas": "workspace:*",
     "@tupa/sdk": "workspace:*",
-    "@tupa/spoken-language": "workspace:*",
     "exifr": "7.1.3",
     "libheif-js": "1.23.7",
     "maplibre-gl": "^6.23.1",
