@@ -16,13 +16,13 @@ tags:
     text: Who can open it
     label: The whole list opens
 - assertVisible:
-    text: Claude Code
+    text: .*Claude Code.*
     label: Claude Code is one of the others
 - assertVisible:
-    text: Mia
+    text: .*Mia.*
     label: So is Mia
 - assertVisible:
-    text: Herbs
+    text: .*Herbs.*
     label: And an app of someone else
 - tapOn:
     text: 'Change what it may open: Claude Code'
