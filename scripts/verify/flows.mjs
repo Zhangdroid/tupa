@@ -41,6 +41,16 @@ const { values, positionals } = parseArgs({
 });
 // Reading a photo in one flow can hold up the other for seconds, on a computer without a graphics card.
 const patience = 20_000;
+/** Waits until the page has drawn itself this often, for ten seconds at most. */
+const framesDrawn = (page, count) =>
+  Promise.race([
+    page
+      .evaluate(async (count) => {
+        for (let at = 0; at < count; at++) await new Promise(requestAnimationFrame);
+      }, count)
+      .catch(() => {}),
+    wait(10_000),
+  ]);
 /** The rules of screen-rules.mjs that count in the middle of a flow. */
 const wordRules = new Set(['A short label on two lines', 'A button below its words', 'Cut off']);
 
@@ -572,9 +582,10 @@ async function play(flow, alone = false) {
         .map(({ rule, text }) => `${rule}: “${text}”`);
     };
     let found = await find();
-    // What is still growing has no room yet.
+    // What is still growing has no room yet. It grows with each picture that is drawn, and a busy
+    // computer draws only a few in a second, so time alone does not say when it is done.
     for (let turn = 0; found.length && turn < 3; turn++) {
-      await wait(500);
+      await Promise.all([wait(500), framesDrawn(stage.page, 30)]);
       const later = await find();
       found = found.filter((one) => later.includes(one));
     }
