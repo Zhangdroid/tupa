@@ -210,6 +210,9 @@
   font-weight: 700;
   cursor: pointer;
 }
+.thd-all[data-quiet] {
+  font-weight: inherit;
+}
 .thd-all[data-alone] {
   display: block;
   width: fit-content;
@@ -219,14 +222,17 @@
 }
 .thd-place {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px 20px;
   margin: 26px 0 12px;
 }
 .thd-place h2 {
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+.thd-place .t-button {
+  flex: none;
 }
 .thd-meaning {
   margin: 0 0 6px;
@@ -497,13 +503,15 @@
 }
 .thd-facts {
   display: grid;
-  gap: 10px;
+  /* The longest name sets the column, so that short ones never wrap. */
+  grid-template-columns: fit-content(46%) minmax(0, 1fr);
+  gap: 10px 14px;
   margin: 0;
 }
 .thd-facts > div {
   display: grid;
-  grid-template-columns: minmax(100px, 30%) minmax(0, 1fr);
-  gap: 14px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
 }
 .thd-facts dt {
   color: var(--t-muted);

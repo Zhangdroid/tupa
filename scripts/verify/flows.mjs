@@ -26,6 +26,7 @@ import { serverModel } from './server-model.mjs';
 import { abilities, harmless, notice, setClock, standIns, withoutDrawing } from './abilities.mjs';
 import { findBrowser } from './browser.mjs';
 import { watchMotion } from './motion-rules.mjs';
+import { findProblems } from './screen-rules.mjs';
 import { serveApps, startServer } from './serve.mjs';
 
 const { values, positionals } = parseArgs({
@@ -40,6 +41,8 @@ const { values, positionals } = parseArgs({
 });
 // Reading a photo in one flow can hold up the other for seconds, on a computer without a graphics card.
 const patience = 20_000;
+/** The rules of screen-rules.mjs that count in the middle of a flow. */
+const wordRules = new Set(['A short label on two lines', 'A button below its words', 'Cut off']);
 
 const clock = Date.parse(values.clock ?? '');
 if (values.clock && !clock) throw Error('--clock needs a time such as 2026-12-23T16:00Z.');
@@ -560,7 +563,25 @@ async function play(flow, alone = false) {
   /** What jumped since the last touch. A page that has been left in between says nothing. */
   let touched;
   let jumped = 0;
+  /** Words that break. The flows open what no link leads to, so screens.mjs never sees it. */
+  const readWords = async () => {
+    const find = async () => {
+      const found = await stage.page.evaluate(findProblems).catch(() => []);
+      return found
+        .filter(({ rule }) => wordRules.has(rule))
+        .map(({ rule, text }) => `${rule}: “${text}”`);
+    };
+    let found = await find();
+    // What is still growing has no room yet.
+    for (let turn = 0; found.length && turn < 3; turn++) {
+      await wait(500);
+      const later = await find();
+      found = found.filter((one) => later.includes(one));
+    }
+    for (const one of found) if (!problems.includes(one)) problems.push(one);
+  };
   const readJumps = async () => {
+    if (watches) await readWords();
     if (!touched) return;
     // What has just moved is a jump only if it stays there.
     await wait(120);

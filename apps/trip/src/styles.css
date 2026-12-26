@@ -1314,6 +1314,8 @@ summary.day-head::-webkit-details-marker {
   margin-left: -12px;
   padding: 0 12px;
   border-radius: 16px;
+  /* On a small phone the plus may use the edge of the card. */
+  white-space: nowrap;
   transition:
     background 0.2s,
     color 0.2s;
@@ -1936,7 +1938,8 @@ summary.day-head::-webkit-details-marker {
   justify-content: space-between;
   gap: 12px;
 }
-.owed-row > button:first-child {
+.owed-row > div {
+  position: relative;
   display: flex;
   /* Long words take a second line, so that the buttons of all rows stay below each other. */
   flex: 1 1 0;
@@ -1947,15 +1950,22 @@ summary.day-head::-webkit-details-marker {
   font-size: 15px;
   text-align: start;
 }
-.owed-row > button:first-child > span:nth-child(2) {
+.owed-row > div > span:nth-child(2) {
   display: grid;
 }
 /* The amount leads to the expenses that it comes from. */
-.owed-row b {
+.owed-row > div button {
   white-space: nowrap;
   text-decoration: underline 1px;
   text-decoration-color: var(--t-muted);
   text-underline-offset: 4px;
+  justify-self: start;
+  font-weight: 700;
+}
+.owed-row > div button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 .debt {
   display: grid;
@@ -1981,14 +1991,14 @@ summary.day-head::-webkit-details-marker {
   flex-wrap: wrap;
   column-gap: 10px;
 }
-.owed-row b {
+.owed-row > div button {
   font-size: 20px;
 }
 @media (max-width: 420px) {
   .owed-row {
     column-gap: 9px;
   }
-  .owed-row > button:first-child {
+  .owed-row > div {
     font-size: 14px;
   }
   .owed-row > .t-button {
@@ -2000,7 +2010,7 @@ summary.day-head::-webkit-details-marker {
     height: 34px;
     font-size: 15px;
   }
-  .owed-row b {
+  .owed-row > div button {
     font-size: 18px;
   }
 }

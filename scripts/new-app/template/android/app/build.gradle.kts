@@ -27,6 +27,8 @@ android {
       matchingFallbacks += "release"
     }
   }
+  // The checks that every app shares.
+  sourceSets["test"].kotlin.srcDir("../../../../../packages/app-android/testing")
   testOptions.unitTests {
     isIncludeAndroidResources = true
     all {

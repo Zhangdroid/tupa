@@ -47,8 +47,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.DayOfWeek
 import java.time.ZoneId
@@ -259,16 +264,15 @@ private fun Tile(
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(1.dp)) {
       FittingText(label, tupaText(14, color = Tupa.colors.muted))
       Turning(value) { FittingText(it, tupaText(24, 700, digits = true)) }
-      Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+      val (ink, muted) = Tupa.colors.ink to Tupa.colors.muted
+      val both = buildAnnotatedString {
         ways.forEachIndexed { index, way ->
+          if (index > 0) append("\u2002")
           val on = index == chosen
-          Text(
-            way,
-            maxLines = 1,
-            style = tupaText(14, if (on) 700 else 500, if (on) Tupa.colors.ink else Tupa.colors.muted),
-          )
+          withStyle(SpanStyle(if (on) ink else muted, fontWeight = FontWeight(if (on) 700 else 500))) { append(way) }
         }
       }
+      FittingText(both, tupaText(14), least = 10.sp)
     }
   }
 }

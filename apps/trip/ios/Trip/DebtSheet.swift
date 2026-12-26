@@ -89,7 +89,7 @@ extension TripPlan {
   /// they give, and about what they get.
   @MainActor func between(_ from: String, _ to: String, _ texts: [String]) -> String {
     t(
-      from == me?.id ? texts[1] : to == me?.id ? texts[2] : texts[0],
+      from == trip.me?.id ? texts[1] : to == trip.me?.id ? texts[2] : texts[0],
       ["from": trip.name(of: from), "to": trip.name(of: to)])
   }
 }

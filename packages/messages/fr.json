@@ -26,14 +26,14 @@
     "add": "Ajouter"
   },
   "sync": {
-    "synced": "Synchronisé",
+    "synced": "À jour",
     "syncing": "Synchronisation",
     "offline": "Hors ligne. Les modifications sont enregistrées sur cet appareil",
     "blocked": "Certaines modifications n’ont pas pu être synchronisées. Elles sont gardées sur cet appareil",
     "signed-out": "Reconnectez-vous pour synchroniser. Les modifications sont gardées sur cet appareil",
     "demo": "Exemples. Les modifications ne sont pas gardées",
     "pending": "{count, plural, one {# modification} other {# modifications}} en attente",
-    "now": "Synchroniser"
+    "now": "Actualiser"
   },
   "settings": {
     "title": "Réglages",

@@ -175,7 +175,7 @@ export function SightText({ sight }: { sight: WorldLandmark }) {
     };
   return (
     <>
-      {summary && <p>{summary.text}</p>}
+      {summary && <p data-may-cut>{summary.text}</p>}
       <small>
         {photo &&
           t.rich('photoCredit', {

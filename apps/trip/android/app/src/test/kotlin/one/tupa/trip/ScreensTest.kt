@@ -31,6 +31,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import one.tupa.messages.AccountTexts
 import one.tupa.messages.Messages
+import one.tupa.testing.WordsFit
 import one.tupa.trip.Checked
 import one.tupa.trip.Phase
 import one.tupa.trip.Price
@@ -48,6 +49,7 @@ import one.tupa.trip.shelve
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,10 +75,18 @@ class ScreensTest(private val name: String, private val device: String) {
         arrayOf("en-light", "en-rUS-$PHONE"),
         arrayOf("zh-dark", "b+zh+Hans+CN-w411dp-h891dp-night-xhdpi"),
         arrayOf("de-small", "de-rDE-w360dp-h640dp-xhdpi"),
+        // Only every page, to see that the words fit.
+        arrayOf("en-words", "en-rUS-w360dp-h800dp-xhdpi"),
+        arrayOf("fr-words", "fr-rFR-w360dp-h800dp-xhdpi"),
+        arrayOf("es-words", "es-rES-w360dp-h800dp-xhdpi"),
+        arrayOf("ja-words", "ja-rJP-w360dp-h800dp-xhdpi"),
+        arrayOf("ko-words", "ko-rKR-w360dp-h800dp-xhdpi"),
+        arrayOf("zh-Hant-words", "b+zh+Hant+TW-w360dp-h800dp-xhdpi"),
       )
   }
 
   @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+  @get:Rule val words = WordsFit(rule)
 
   init {
     warmUpGraphics()
@@ -85,17 +95,23 @@ class ScreensTest(private val name: String, private val device: String) {
     phone.setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, true)
   }
 
+  private val onlyWords = name.endsWith("-words")
+
   private fun pass(milliseconds: Long) {
     // Photos come from another thread, and time stands still for them.
     repeat(6) {
       deliverChanges()
       rule.mainClock.advanceTimeBy(milliseconds / 6)
       org.robolectric.shadows.ShadowLooper.idleMainLooper()
-      Thread.sleep(120)
+      Thread.sleep(if (onlyWords) 20 else 120)
     }
   }
 
   private fun keep(page: String) {
+    val session = (rule.activity.application as TripApp).session
+    val written = session.open.value.store?.content?.value?.records.toString()
+    words.look(page, written)
+    if (onlyWords) return
     val picture = rule.screen()
     val file = File(System.getProperty("screens")!!, "$name-$page.png")
     file.parentFile!!.mkdirs()
@@ -150,8 +166,12 @@ class ScreensTest(private val name: String, private val device: String) {
     rule.onNode(hasText(t("nav.trip"))).performClick()
     pass(1800)
     keep("2c-new-trip")
-    rule.onNode(hasContentDescription(t("form.destination"))).performTextInput(if (t.language.startsWith("zh")) "里斯" else "Lis")
-    val name = mapOf("zh" to "里斯本", "de" to "Lissabon")[t.language.take(2)] ?: "Lisbon"
+    val name =
+      mapOf(
+        "de" to "Lissabon", "es" to "Lisboa", "fr" to "Lisbonne", "ja" to "リスボン", "ko" to "리스본",
+        "zh" to "里斯本",
+      )[t.language.take(2)] ?: "Lisbon"
+    rule.onNode(hasContentDescription(t("form.destination"))).performTextInput(name.take(if (name[0] < 'z') 3 else 2))
     val lisbon = rule.onAllNodes(hasText(name))
     // Reading the list of cities takes real time, more on a busy computer.
     for (turn in 1..20) if (lisbon.fetchSemanticsNodes().isEmpty()) pass(600)
@@ -300,6 +320,9 @@ class ScreensTest(private val name: String, private val device: String) {
     rule.onAllNodes(hasText(t("trip.money"))).onFirst().performClick()
     pass(2400)
     keep("12-money")
+    val paid = rule.onAllNodes(hasText(t("money.settle"))).onFirst().fetchSemanticsNode().boundsInRoot
+    val owed = rule.onAllNodes(hasText("44", substring = true)).fetchSemanticsNodes().map { it.boundsInRoot }
+    assertTrue("The button stands beside the amount", owed.any { paid.top < it.bottom && paid.bottom > it.top })
     rule.onAllNodes(hasText(t("money.settle"))).onFirst().performClick()
     pass(900)
     keep("13-settled")
@@ -327,6 +350,7 @@ class ScreensTest(private val name: String, private val device: String) {
   }
   /** Opens the trip of the examples that is under way. */
   private fun openSamples(): Pair<Messages, () -> TripPlan> {
+    assumeFalse("Only every page", onlyWords)
     rule.mainClock.autoAdvance = false
     pass(2400)
     val session = (rule.activity.application as TripApp).session

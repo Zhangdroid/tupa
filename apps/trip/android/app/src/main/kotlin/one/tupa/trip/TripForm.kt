@@ -84,6 +84,7 @@ import one.tupa.app.PhotoCredit
 import one.tupa.app.PhotoPicture
 import one.tupa.app.calendarWords
 import one.tupa.app.rememberPicturePicker
+import one.tupa.design.FittingText
 import one.tupa.design.FormGroup
 import one.tupa.design.FormSheet
 import one.tupa.design.HoldButton
@@ -667,7 +668,7 @@ private fun DayTile(label: String, day: LocalDate?, chosen: Boolean, modifier: M
       Icon(TupaIcon.Calendar, size = 16.dp, color = Tupa.colors.muted)
       Text(label, style = tupaText(14, 600, Tupa.colors.muted))
     }
-    if (day == null) Text(formats.t("form.noDates"), style = tupaText(17, 600))
+    if (day == null) FittingText(formats.t("form.noDates"), tupaText(17, 600))
     else {
       Text(formats.days.short(day), style = tupaText(24, 700, tight = true))
       Text(formats.days.weekdayLong(day), style = tupaText(14, color = Tupa.colors.muted))

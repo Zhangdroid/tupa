@@ -467,6 +467,7 @@
     public func makeBody(configuration: Configuration) -> some View {
       configuration.label
         .font(tupaFont(16, .semibold, relativeTo: .callout))
+        .buttonWords()
         .foregroundStyle(.ink)
         .padding(.horizontal, 16)
         .frame(minHeight: TupaTokens.Size.touch)

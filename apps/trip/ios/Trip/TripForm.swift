@@ -377,7 +377,7 @@ struct TripForm: View {
               HStack(spacing: 6) {
                 TupaIconView(searchesPhotos ? .close : .search).frame(width: 18, height: 18)
                 Text(t(searchesPhotos ? "common.close" : "form.searchPhotos"))
-                  .font(tupaFont(14, .semibold, relativeTo: .footnote))
+                  .font(tupaFont(14, .semibold, relativeTo: .footnote)).buttonWords()
               }
               .frame(minHeight: 44).contentShape(.rect).padding(.vertical, -8)
             }

@@ -65,6 +65,13 @@
 - **To take one part away** and keep the rest, a line below the name of an assistant leads to what it may do. Ending everything was the only offer before. The list of assistants in the settings leads here, because apps, links and people open things too.
 - **Ten times more:** the list grows, whoever opens the most stands first.
 
+### See what changed last
+
+- **Someone wants to** know what it was, when the page says “The last change was 5 hours ago”.
+- **Ways:** (A) Say the name in the sentence. Often one of many changes, and too long. (B) Another way to sort, beside the search. One more control on a full line. (C) The time in the sentence leads to a list of what changed last.
+- **Chosen:** C. The list also has what is inside a trip, because that is what assistants and friends change, and each line says how long ago it was. What was deleted is in the bin.
+- **Ten times more:** the last change stays first.
+
 ### Make room
 
 - **Someone wants to** know which files fill the server.

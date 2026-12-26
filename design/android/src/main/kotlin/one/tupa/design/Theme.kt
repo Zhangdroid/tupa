@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -143,6 +144,7 @@ fun TupaTheme(language: String, dark: Boolean? = null, content: @Composable () -
   val colors = remember(darkness) { TupaColors(darkness) }
   CompositionLocalProvider(
     LocalFont provides font,
+    LocalWholeWords provides (language == "ko"),
     LocalCalm provides calm,
     LocalPageColors provides colors,
   ) {
@@ -191,6 +193,9 @@ fun OffPhoto(content: @Composable () -> Unit) {
   }
 }
 
+private val LocalWholeWords = staticCompositionLocalOf { false }
+private val wholeWords = LineBreak(LineBreak.Strategy.HighQuality, LineBreak.Strictness.Normal, LineBreak.WordBreak.Phrase)
+
 /** The style of words of this size. [tight] is for large titles. */
 @Composable
 @ReadOnlyComposable
@@ -213,4 +218,6 @@ fun tupaText(
     platformStyle = PlatformTextStyle(includeFontPadding = false),
     lineHeightStyle =
       LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+    // Android breaks Korean between any two syllables, unless it goes by words.
+    lineBreak = if (LocalWholeWords.current) wholeWords else LineBreak.Unspecified,
   )

@@ -35,8 +35,8 @@ const keptFiles = `blobs b WHERE b.zone=z.id AND NOT ${binned}
       AND json_extract(r.doc,'$.payload.assetId')=b.hash)
     OR EXISTS(SELECT 1 FROM records r WHERE r.zone=b.zone AND r.deleted=0
       AND json_extract(r.doc,'$.payload.assetId')=b.hash))`;
-/** When it was deleted. Nothing changes a record in the bin after that. */
-const deletedAt = `strftime('%Y-%m-%dT%H:%M:%fZ',CAST(substr(r.stamp,1,13) AS INTEGER)/1000.0,'unixepoch')`;
+/** When it was last changed. For what is in the bin, that is when it was deleted. */
+const changedAt = `strftime('%Y-%m-%dT%H:%M:%fZ',CAST(substr(r.stamp,1,13) AS INTEGER)/1000.0,'unixepoch')`;
 
 // Millisecond clocks can tie across devices and zones. The change log assigns
 // one server-wide sequence per write, indexed by (zone, op).
@@ -312,7 +312,12 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
           params: [after.bytes, after.id, after.zoneId],
         });
       }
-    } else if (after && by !== 'name')
+    } else if (after && by === 'changed')
+      past.push({
+        where: `(${changedAt},r.id,r.zone)<(?,?,?)`,
+        params: [after.occurred, after.id, after.zoneId],
+      });
+    else if (after && by !== 'name')
       past.push({
         where: '(r.occurred,r.id,r.zone)<(?,?,?)',
         params: [after.occurred, after.id, after.zoneId],
@@ -342,10 +347,10 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
       return list(
         [...where, ...narrowed.map((one) => one.where)],
         [...params, ...narrowed.flatMap((one) => one.params)],
-        'r.occurred',
+        by === 'changed' ? changedAt : 'r.occurred',
         limit,
         'r.id',
-        by === 'size' ? sizeOf : 'r.occurred',
+        by === 'size' ? sizeOf : by === 'changed' ? changedAt : 'r.occurred',
         first,
       );
     };
@@ -397,7 +402,7 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
       // Keep the public cursor stable. Resolve its deletion in the owner's
       // history even after a restore. Erasure removes history, so replay the
       // tied millisecond in that case rather than skipping unread entries.
-      where.push(`(${deletedAt},${deletionOrder}) < (?,coalesce((
+      where.push(`(${changedAt},${deletionOrder}) < (?,coalesce((
         SELECT h.seq FROM changes h JOIN zones owner ON owner.id=h.zone
         WHERE owner.space=? AND h.zone=? AND h.id=? AND json_extract(h.doc,'$.deleted')=1
           AND substr(json_extract(h.doc,'$.updatedAt'),1,13)=?
@@ -411,7 +416,7 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
         String(Date.parse(after.occurred)).padStart(13, '0'),
       );
     }
-    const page = await list(where, params, deletedAt, limit, deletionOrder);
+    const page = await list(where, params, changedAt, limit, deletionOrder);
     await recheckPrincipal(platform, p);
     return c.json(page);
   });

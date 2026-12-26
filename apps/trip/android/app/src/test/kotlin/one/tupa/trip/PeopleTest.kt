@@ -32,6 +32,7 @@ import one.tupa.messages.Messages
 import one.tupa.records.Record
 import one.tupa.records.RecordStore
 import one.tupa.records.tupaJson
+import one.tupa.testing.WordsFit
 import one.tupa.trip.Trip
 import one.tupa.trip.addSamples
 import org.junit.Assert.assertEquals
@@ -178,6 +179,7 @@ class PeopleTest(private val name: String, device: String) {
   }
 
   @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+  @get:Rule val words = WordsFit(rule)
 
   private val app
     get() = rule.activity.application as PeopleApp
@@ -196,6 +198,7 @@ class PeopleTest(private val name: String, device: String) {
     }
 
   private fun keep(page: String) {
+    words.look(page)
     val file = File(System.getProperty("screens")!!, "$name-people-$page.png")
     file.parentFile!!.mkdirs()
     file.outputStream().use { rule.screen().compress(Bitmap.CompressFormat.PNG, 90, it) }

@@ -46,19 +46,19 @@ These calls need a login session. Personal tokens, apps and guests get HTTP 403.
 
 `POST /v1/me/data/records`, or `client.inventoryRecords(query)`, lists records over all zones, newest first. What is newest goes by the day of a thing: when a photo was taken, when money was spent, the first day of a trip. Without one, it is the day when it was added.
 
-| Field       | Meaning                                                                                                                                                       |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `view`      | `things` counts a trip as one and leaves out its entries. `entries` lists every record                                                                        |
-| `types`     | Only these record types                                                                                                                                       |
-| `within`    | Only records that match one of these, each with an optional `zoneId`, `types` and `ids`                                                                       |
-| `shared`    | `true` for records in zones that someone else can open                                                                                                        |
-| `thumbnail` | `false` for photos that still need a [small copy](thumbnails.md)                                                                                              |
-| `q`         | Words to find. Each of them must be somewhere in the record                                                                                                   |
-| `also`      | What `q` may mean besides, as `types`, `during` and `q`. A match counts as found too                                                                          |
-| `similar`   | `true` looks for the word that was meant when nothing has a word of `q`. See below                                                                            |
-| `by`        | `time` is the default. `size` lists only what has a file, the largest first. `name` puts what has the words of `q` in its name before what only mentions them |
-| `after`     | The `next` of the page before                                                                                                                                 |
-| `limit`     | 1 to 100, 50 by default                                                                                                                                       |
+| Field       | Meaning                                                                                                                                                                                                                             |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `view`      | `things` counts a trip as one and leaves out its entries. `entries` lists every record                                                                                                                                              |
+| `types`     | Only these record types                                                                                                                                                                                                             |
+| `within`    | Only records that match one of these, each with an optional `zoneId`, `types` and `ids`                                                                                                                                             |
+| `shared`    | `true` for records in zones that someone else can open                                                                                                                                                                              |
+| `thumbnail` | `false` for photos that still need a [small copy](thumbnails.md)                                                                                                                                                                    |
+| `q`         | Words to find. Each of them must be somewhere in the record                                                                                                                                                                         |
+| `also`      | What `q` may mean besides, as `types`, `during` and `q`. A match counts as found too                                                                                                                                                |
+| `similar`   | `true` looks for the word that was meant when nothing has a word of `q`. See below                                                                                                                                                  |
+| `by`        | `time` is the default. `size` lists only what has a file, the largest first. `name` puts what has the words of `q` in its name before what only mentions them. `changed` puts what was changed last first, and `occurred` says when |
+| `after`     | The `next` of the page before                                                                                                                                                                                                       |
+| `limit`     | 1 to 100, 50 by default                                                                                                                                                                                                             |
 
 With `similar`, a query that finds nothing is asked again with its misspelled words put right: one letter too many, missing or wrong, or two that changed places. A word is put right only when no record of the query has it, and only by a word that one of them has in its first 300 characters, where names are. The answer then has `meant`, the words that were found. This leaves out words under four letters, numbers and scripts without letters, such as Chinese.
 

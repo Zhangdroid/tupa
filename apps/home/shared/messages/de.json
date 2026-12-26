@@ -431,7 +431,7 @@
     "lastChange": "Letzte Änderung: {when}.",
     "noConnection": "Keine Verbindung. Letzter Stand: {when}.",
     "insideOf": "In {name}",
-    "leave": "Wieder alles zeigen",
+    "leave": "Alles zeigen",
     "you": "Nur du",
     "add": "Dateien hinzufügen",
     "letGo": "Loslassen, um sie hier abzulegen",
@@ -450,6 +450,7 @@
     "close": "Schließen",
     "undo": "Rückgängig",
     "largest": "Größte Dateien",
+    "latest": "Letzte Änderungen",
     "narrow": "Zugriff ändern"
   }
 }

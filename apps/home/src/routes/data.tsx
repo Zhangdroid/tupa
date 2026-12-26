@@ -20,7 +20,7 @@ export const Route = createFileRoute('/data')({
       inside: text(search.inside),
       bin: search.bin === true || undefined,
       q: text(search.q)?.slice(0, 256),
-      by: search.by === 'size' ? 'size' : undefined,
+      by: search.by === 'size' || search.by === 'changed' ? search.by : undefined,
     };
   },
   component: Data,

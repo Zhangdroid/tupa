@@ -223,16 +223,25 @@ export function Money({
             .toSorted((a, b) => Number(isMine(b)) - Number(isMine(a)))
             .map((transfer) => (
               <div key={`${transfer.from}${transfer.to}${transfer.currency}`} className="owed-row">
-                <button type="button" aria-haspopup="dialog" onClick={() => onDebt(transfer)}>
+                <div>
                   <span className="a-faces">
                     {face(transfer.from)}
                     {face(transfer.to)}
                   </span>
                   <span>
                     {between(transfer.from, transfer.to, ['owes', 'youOwe', 'owesYou'])}
-                    <b className="t-num">{formats.money(transfer.minor, transfer.currency)}</b>
+                    {/* It covers the faces and the words too. */}
+                    <button
+                      type="button"
+                      className="t-num"
+                      aria-haspopup="dialog"
+                      aria-label={`${between(transfer.from, transfer.to, ['owes', 'youOwe', 'owesYou'])} ${formats.money(transfer.minor, transfer.currency)}`}
+                      onClick={() => onDebt(transfer)}
+                    >
+                      {formats.money(transfer.minor, transfer.currency)}
+                    </button>
                   </span>
-                </button>
+                </div>
                 {!trip.readOnly && <Button onClick={() => pay(transfer)}>{t('settle')}</Button>}
               </div>
             ))}

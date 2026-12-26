@@ -169,6 +169,7 @@ struct ExpenseFields: View {
                 form[\.own] = form[\.own] == nil ? [:] : nil
               }
               .buttonStyle(PressButton()).font(tupaFont(15, .semibold)).foregroundStyle(.ink)
+              .buttonWords().layoutPriority(1)
             }
           }
           .padding(.top, 4)

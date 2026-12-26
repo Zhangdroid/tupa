@@ -18,6 +18,7 @@ import one.tupa.messages.Messages
 import one.tupa.sample.Item
 import one.tupa.sample.messages
 import one.tupa.sample.removeItem
+import one.tupa.testing.WordsFit
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -43,6 +44,11 @@ class ScreensTest(private val name: String, device: String) {
         arrayOf("en-light", "en-rUS-w411dp-h891dp-xhdpi"),
         arrayOf("zh-dark", "b+zh+Hans+CN-w411dp-h891dp-night-xhdpi"),
         arrayOf("de-small", "de-rDE-w360dp-h640dp-xhdpi"),
+        arrayOf("fr-small", "fr-rFR-w360dp-h640dp-xhdpi"),
+        arrayOf("es-small", "es-rES-w360dp-h640dp-xhdpi"),
+        arrayOf("ja-small", "ja-rJP-w360dp-h640dp-xhdpi"),
+        arrayOf("ko-small", "ko-rKR-w360dp-h640dp-xhdpi"),
+        arrayOf("zh-Hant-small", "b+zh+Hant+TW-w360dp-h640dp-xhdpi"),
       )
   }
 
@@ -51,6 +57,7 @@ class ScreensTest(private val name: String, device: String) {
   }
 
   @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+  @get:Rule val words = WordsFit(rule)
 
   private fun pass(milliseconds: Long) =
     repeat(6) {
@@ -60,6 +67,8 @@ class ScreensTest(private val name: String, device: String) {
     }
 
   private fun keep(page: String) {
+    val session = (rule.activity.application as SampleApp).session
+    words.look(page, session.open.value.store?.content?.value?.records.toString())
     val root = rule.onAllNodes(isRoot()).onFirst().captureToImage().asAndroidBitmap()
     val picture = root.copy(Bitmap.Config.ARGB_8888, true)
     // A sheet is a window of its own.

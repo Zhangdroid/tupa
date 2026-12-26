@@ -74,9 +74,11 @@ import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -106,19 +108,18 @@ fun PrimaryButton(
     contentAlignment = Alignment.Center,
   ) {
     // Its words can be read before it can be used.
-    Text(
-      text,
-      Modifier.alpha(if (busy) 0f else 1f),
-      style = tupaText(17, 600, words),
-      textAlign = TextAlign.Center,
-    )
+    ButtonWords(text, tupaText(17, 600, words), Modifier.alpha(if (busy) 0f else 1f))
     if (busy) CircularProgressIndicator(Modifier.size(24.dp), colors.onInk, strokeWidth = 2.5.dp)
   }
 }
 
 /** One line that gets smaller, down to [least], before any of it would be cut off. */
 @Composable
-fun FittingText(text: String, style: TextStyle, modifier: Modifier = Modifier, least: TextUnit = 12.sp) {
+fun FittingText(text: String, style: TextStyle, modifier: Modifier = Modifier, least: TextUnit = 12.sp) =
+  FittingText(AnnotatedString(text), style, modifier, least)
+
+@Composable
+fun FittingText(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier, least: TextUnit = 12.sp) {
   BasicText(
     text,
     modifier,
@@ -127,6 +128,17 @@ fun FittingText(text: String, style: TextStyle, modifier: Modifier = Modifier, l
     softWrap = false,
     autoSize = TextAutoSize.StepBased(minFontSize = least, maxFontSize = style.fontSize, stepSize = 0.5.sp),
   )
+}
+
+/**
+ * The words of a button: one line that gets a little smaller before it is cut. Only with the large text sizes
+ * of accessibility may they take a second line.
+ */
+@Composable
+fun ButtonWords(text: String, style: TextStyle, modifier: Modifier = Modifier) {
+  if (Tupa.largeText)
+    Text(text, modifier, style = style, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+  else FittingText(text, style.merge(textAlign = TextAlign.Center), modifier, style.fontSize * 0.7f)
 }
 
 /** A small action that belongs to the words beside it. */
@@ -149,7 +161,7 @@ fun SoftButton(
     contentAlignment = Alignment.Center,
   ) {
     val color = if (removes) Tupa.colors.danger else Tupa.colors.ink
-    Text(text, style = tupaText(16, 600, color), textAlign = TextAlign.Center)
+    ButtonWords(text, tupaText(16, 600, color))
   }
 }
 
@@ -171,7 +183,7 @@ fun QuietButton(
     contentAlignment = Alignment.Center,
   ) {
     val color = if (weight >= 600) Tupa.colors.ink else Tupa.colors.muted
-    Text(text, style = tupaText(16, weight, color), textAlign = TextAlign.Center)
+    ButtonWords(text, tupaText(16, weight, color))
   }
 }
 
@@ -400,7 +412,7 @@ fun <T> Segments(
           contentAlignment = Alignment.Center,
         ) {
           val color = if (on) colors.ink else colors.muted
-          Text(name, style = tupaText(15, 600, color), textAlign = TextAlign.Center)
+          ButtonWords(name, tupaText(15, 600, color), Modifier.padding(horizontal = 6.dp))
         }
       }
     }
@@ -458,7 +470,10 @@ fun HoldButton(
     contentAlignment = Alignment.Center,
   ) {
     val words = @Composable { color: androidx.compose.ui.graphics.Color ->
-      Text(text, Modifier.padding(16.dp, 8.dp), style = tupaText(if (small) 15 else 16, 600, color))
+      val space = Modifier.padding(16.dp, 8.dp)
+      // Across the card it may say in two lines what to do.
+      if (small) ButtonWords(text, tupaText(15, 600, color), space)
+      else Text(text, space, style = tupaText(16, 600, color), textAlign = TextAlign.Center)
     }
     words(colors.danger)
     Box(

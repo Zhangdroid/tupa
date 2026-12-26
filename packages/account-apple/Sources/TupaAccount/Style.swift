@@ -4,6 +4,7 @@ import TupaTokens
 struct PrimaryButtonStyle: ButtonStyle {
   let busy: Bool
   @Environment(\.isEnabled) private var enabled
+  @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   func makeBody(configuration: Configuration) -> some View {
@@ -12,6 +13,8 @@ struct PrimaryButtonStyle: ButtonStyle {
       if busy { ProgressView().tint(Color(TupaTokens.ColorValue.onInk)) }
     }
     .font(tupaFont(17, .medium, relativeTo: .body))
+    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.7)
+    .multilineTextAlignment(.center)
     .foregroundStyle(
       Color(enabled || busy ? TupaTokens.ColorValue.onInk : TupaTokens.ColorValue.muted))
     .frame(maxWidth: .infinity, minHeight: TupaTokens.Size.control + 4)

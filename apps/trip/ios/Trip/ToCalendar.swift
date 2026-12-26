@@ -16,6 +16,7 @@ struct ToCalendar: View {
       HStack(spacing: 10) {
         TupaIconView(.calendar).frame(width: 22, height: 22)
         Text(t("trip.toCalendar")).font(tupaFont(16, .semibold, relativeTo: .callout))
+          .buttonWords()
       }
       .padding(.horizontal, 20).frame(minHeight: 48).contentShape(.capsule)
     }
