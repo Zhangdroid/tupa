@@ -1938,15 +1938,47 @@ summary.day-head::-webkit-details-marker {
   justify-content: space-between;
   gap: 12px;
 }
-.owed-row > span:nth-child(2) {
-  display: grid;
+.owed-row > div {
+  position: relative;
+  display: flex;
   /* Long words take a second line, so that the buttons of all rows stay below each other. */
   flex: 1 1 0;
+  align-items: center;
+  gap: inherit;
   min-width: min-content;
+  min-height: 44px;
   font-size: 15px;
+  text-align: start;
 }
-.owed-row b {
+.owed-row > div > span:nth-child(2) {
+  display: grid;
+}
+/* The amount leads to the expenses that it comes from. */
+.owed-row > div button {
   white-space: nowrap;
+  text-decoration: underline 1px;
+  text-decoration-color: var(--t-muted);
+  text-underline-offset: 4px;
+  justify-self: start;
+  font-weight: 700;
+}
+.owed-row > div button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.debt {
+  display: grid;
+  gap: 12px;
+}
+.debt > p {
+  display: grid;
+  gap: 4px;
+  color: var(--t-muted);
+}
+.debt strong {
+  font-size: 32px;
+  color: var(--t-ink);
 }
 .owed-row .a-face,
 .line .a-face {
@@ -1959,14 +1991,14 @@ summary.day-head::-webkit-details-marker {
   flex-wrap: wrap;
   column-gap: 10px;
 }
-.owed-row b {
+.owed-row > div button {
   font-size: 20px;
 }
 @media (max-width: 420px) {
   .owed-row {
     column-gap: 9px;
   }
-  .owed-row > span:nth-child(2) {
+  .owed-row > div {
     font-size: 14px;
   }
   .owed-row > .t-button {
@@ -1978,7 +2010,7 @@ summary.day-head::-webkit-details-marker {
     height: 34px;
     font-size: 15px;
   }
-  .owed-row b {
+  .owed-row > div button {
     font-size: 18px;
   }
 }

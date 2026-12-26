@@ -1,38 +1,31 @@
 import { useOwnLook } from '@tupa/account/react';
-import { type CSSProperties, useMemo, useRef } from 'react';
+import { type CSSProperties, useRef } from 'react';
 import { Button, Card, Icon, hideToast, toast } from '@tupa/controls';
-import { settlementPreview } from '@tupa/schemas/settlement';
-import type { CloudRecord } from '@tupa/schemas';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
 import { Empty, Face, isOwnWord } from '@tupa/app-web/parts';
 import { useFormats } from '../app/format';
 import { settle, takeBack } from '../core/actions';
 import { faceOf, type PurchaseRecord, type TripView } from '../core/model';
-import {
-  convert,
-  repaid,
-  shareIn,
-  standing,
-  totalIn,
-  transfers,
-  transfersIn,
-  type Transfer,
-} from '../core/money';
+import { convert, repaid, shareIn, standing, type Transfer } from '../core/money';
 import { papersOf } from '../core/papers';
 import { daysBetween, today } from '../core/time';
-import { useTripRates } from './rates';
+import type { Between } from './debt-sheet';
+import { useBetween, useSettled } from './settled';
 
 export function Money({
   trip,
   onOpen,
   onAdd,
   onSettleIn,
+  onDebt,
 }: {
   trip: TripView;
   onOpen: (purchase: PurchaseRecord) => void;
   onAdd: () => void;
   onSettleIn: () => void;
+  /** Shows which expenses one line of who owes whom comes from. */
+  onDebt: (debt: Between) => void;
 }) {
   const t = useTranslations('money');
   const all = useTranslations();
@@ -41,7 +34,8 @@ export function Money({
   const look = useOwnLook();
   const { currency, budgetMinor, settleCurrency } = trip.details;
   const paid = useRef(0);
-  const { rateOf, needs, busy } = useTripRates(trip, settleCurrency);
+  const { main, others, owed, unknown, rateOf, needs, busy } = useSettled(trip);
+  const between = useBetween(trip);
   const nameOf = (id: string) =>
     trip.people.find((person) => person.id === id)?.payload.name ?? '?';
 
@@ -50,43 +44,6 @@ export function Money({
     const person = trip.people[index];
     return <Face {...(person ? faceOf(person) : { name: '?' })} index={index} />;
   };
-
-  const { main, others, owed, unknown } = useMemo(() => {
-    const active = trip.repayments.filter((repayment) => !repayment.reversed);
-    const bills = trip.purchases.map((record) => ({
-      id: record.id,
-      purchase: record.payload.purchase,
-    }));
-    const each = transfers(
-      bills,
-      active.map((record) => record.payload.repayment),
-    );
-    if (settleCurrency) {
-      const spent = totalIn(
-        bills.map(({ purchase }) => purchase),
-        settleCurrency,
-        rateOf,
-      );
-      const together = transfersIn(each, bills, settleCurrency, rateOf);
-      if (bills.length && spent !== undefined && together)
-        return {
-          main: { currency: settleCurrency, spent },
-          others: [],
-          owed: together,
-          unknown: [],
-        };
-    }
-    const totals = settlementPreview([...trip.purchases, ...active] as unknown as CloudRecord[]);
-    const first = currency && totals.has(currency) ? currency : totals.keys().next().value;
-    return {
-      main: first
-        ? { currency: first, spent: Number(totals.get(first)!.spendingMinor) }
-        : undefined,
-      others: [...totals].filter(([code]) => code !== first),
-      owed: each,
-      unknown: needs.filter(({ from, end }) => settleCurrency && !rateOf(from, end)),
-    };
-  }, [trip, currency, settleCurrency, rateOf, needs]);
 
   if (!main)
     return (
@@ -137,7 +94,7 @@ export function Money({
       // Its button is gone. Whoever uses the keyboard goes on with the next one.
       requestAnimationFrame(() => {
         if (document.activeElement === document.body)
-          document.querySelector<HTMLElement>('.owed button')?.focus({ preventScroll: true });
+          document.querySelector<HTMLElement>('.owed .t-button')?.focus({ preventScroll: true });
       });
       toast(t('settledNow'), {
         onUndo: () => void takeBack(store, trip.zoneId, payments, now),
@@ -160,16 +117,6 @@ export function Money({
   const mine = me ? standing(owed, me) : [];
   const isMine = ({ from, to }: Transfer) => from === me || to === me;
   const paidBack = repaid(trip.repayments.filter(({ reversed }) => !reversed));
-  /** A sentence about two people, which speaks to the person who reads it. */
-  const between = (
-    from: string,
-    to: string,
-    [others, fromMe, toMe]: [
-      'owes' | 'repaidTo',
-      'youOwe' | 'repaidByYou',
-      'owesYou' | 'repaidToYou',
-    ],
-  ) => t(from === me ? fromMe : to === me ? toMe : others, { from: nameOf(from), to: nameOf(to) });
   /** Who owes whom, for those who do not use Tupa. They would not know who “you” or “Me” is. */
   const nameForAll = (id: string) => {
     const name = nameOf(id);
@@ -276,14 +223,25 @@ export function Money({
             .toSorted((a, b) => Number(isMine(b)) - Number(isMine(a)))
             .map((transfer) => (
               <div key={`${transfer.from}${transfer.to}${transfer.currency}`} className="owed-row">
-                <span className="a-faces">
-                  {face(transfer.from)}
-                  {face(transfer.to)}
-                </span>
-                <span>
-                  {between(transfer.from, transfer.to, ['owes', 'youOwe', 'owesYou'])}
-                  <b className="t-num">{formats.money(transfer.minor, transfer.currency)}</b>
-                </span>
+                <div>
+                  <span className="a-faces">
+                    {face(transfer.from)}
+                    {face(transfer.to)}
+                  </span>
+                  <span>
+                    {between(transfer.from, transfer.to, ['owes', 'youOwe', 'owesYou'])}
+                    {/* It covers the faces and the words too. */}
+                    <button
+                      type="button"
+                      className="t-num"
+                      aria-haspopup="dialog"
+                      aria-label={`${between(transfer.from, transfer.to, ['owes', 'youOwe', 'owesYou'])} ${formats.money(transfer.minor, transfer.currency)}`}
+                      onClick={() => onDebt(transfer)}
+                    >
+                      {formats.money(transfer.minor, transfer.currency)}
+                    </button>
+                  </span>
+                </div>
                 {!trip.readOnly && <Button onClick={() => pay(transfer)}>{t('settle')}</Button>}
               </div>
             ))}

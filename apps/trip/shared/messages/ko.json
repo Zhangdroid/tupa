@@ -187,6 +187,7 @@
     "repaidByYou": "내가 {to} 님에게",
     "takeBack": "{amount} 갚음 표시 취소",
     "converter": "통화와 환율",
+    "ofTotal": "전체 {amount}",
     "hasReceipt": "영수증 있음"
   },
   "form": {

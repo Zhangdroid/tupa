@@ -24,6 +24,8 @@ enum FormRequest: Identifiable {
   case find(TripPlan)
   /// The currency that a trip is settled in.
   case settle(TripPlan)
+  /// Which expenses one line of who owes whom comes from.
+  case debt(TripPlan, Transfer)
   /// Someone who has just joined says which of the people they are.
   case who(TripPlan)
   var id: String {
@@ -36,6 +38,7 @@ enum FormRequest: Identifiable {
     case .people(let plan): "people" + plan.id
     case .find(let plan): "find" + plan.id
     case .settle(let plan): "settle" + plan.id
+    case .debt(_, let debt): "debt" + debt.id
     case .who(let plan): "who" + plan.id
     }
   }

@@ -343,6 +343,7 @@ export function Trip() {
                 onOpen={(purchase) => open({ kind: 'expense', trip, purchase })}
                 onAdd={() => open({ kind: 'expense', trip })}
                 onSettleIn={() => open({ kind: 'settle', tripId })}
+                onDebt={(debt) => open({ kind: 'debt', tripId, debt })}
               />
             )}
             {view === 'list' && (
