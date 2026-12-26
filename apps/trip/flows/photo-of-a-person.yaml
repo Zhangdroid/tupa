@@ -54,16 +54,22 @@ name: Give someone a photo, and cut out their face
 - runFlow:
     when:
       platform: Android
-    commands: &drag
+    commands:
+      # The sheet is lower here. A touch above it would close it.
       - swipe:
-          start: 60%,30%
-          end: 40%,30%
+          start: 60%,60%
+          end: 40%,60%
           duration: 600
           label: Move the photo
 - runFlow:
     when:
       platform: iOS
-    commands: *drag
+    commands:
+      - swipe:
+          start: 60%,30%
+          end: 40%,30%
+          duration: 600
+          label: Move the photo
 - tapOn:
     text: Save
     label: Keep this part of it
