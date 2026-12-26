@@ -1,3 +1,5 @@
+@import '@tupa/voice/styles.css';
+
 .ts-open {
   flex: none;
   transition: scale 0.3s var(--t-ease-out);
@@ -291,8 +293,36 @@
   align-items: end;
   gap: 10px;
 }
-.ts-write .t-field {
+.ts-field {
+  position: relative;
   flex: 1;
+  min-width: 0;
+}
+/* It stays at the last line, where the words arrive. */
+.ts-field .v-mic {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+}
+.ts-field[data-voice] textarea {
+  padding-right: 58px;
+}
+.ts-voice {
+  margin: 0;
+  padding: 0 4px 6px;
+  color: var(--t-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.ts-voice[data-problem] {
+  color: var(--t-danger);
+}
+.ts-ask .v-more {
+  padding: 0 4px 12px;
+}
+.t-sheet-footer .ts-ask .v-more .t-button {
+  flex: none;
+  width: auto;
 }
 .ts-write textarea {
   max-height: 30svh;

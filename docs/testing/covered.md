@@ -126,6 +126,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | See how the server is doing, as its administrator                   | see-the-server             |
 | See what broke, read the report, take it off the list               | see-what-went-wrong        |
 | Ask the assistant for a plan, save it, take it back                 | ask-the-assistant          |
+| Speak to the assistant, and send without stopping first             | speak-to-the-assistant     |
 | Agree to the model of the server, and turn it off                   | agree-to-the-model         |
 | End the access of an assistant                                      | connect-an-assistant       |
 | See who can open a trip, and end a link                             | end-access                 |

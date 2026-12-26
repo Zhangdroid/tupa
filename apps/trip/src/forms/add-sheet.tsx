@@ -14,7 +14,7 @@ import {
 import { Choices, FormSheet } from '@tupa/app-web/form';
 import { useLocale, useRegion, useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
-import { languageName, spoken, useDictation } from '@tupa/app-web/voice';
+import { languageName, spoken, useDictation } from '@tupa/voice';
 import { useEffect, useRef, useState } from 'react';
 import { useFormats } from '../app/format';
 import { kindIcons } from '../app/kinds';

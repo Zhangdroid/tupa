@@ -154,5 +154,34 @@
     "browser": "Im Browser öffnen",
     "retry": "Noch mal versuchen",
     "welcome": "Du bist bei „{label}“ dabei"
+  },
+  "voice": {
+    "listen": "Sprechen",
+    "stop": "Zuhören beenden",
+    "speak": "Sprich jetzt",
+    "switch": "Zu {language} wechseln",
+    "switchNote": "Dein Browser lädt es einmal herunter.",
+    "language": "Gesprochene Sprache",
+    "online": "Über {maker} sprechen",
+    "onlineNote": "Deine Stimme verlässt dann dieses Gerät.",
+    "state": {
+      "listening": "Ich höre zu. Der Ton bleibt auf diesem Gerät.",
+      "listeningOnline": "Ich höre zu. {maker} macht aus deiner Stimme Text.",
+      "fetching": "Dein Browser macht sich zum Zuhören bereit. Das passiert nur einmal.",
+      "ready": "Fertig. Drück auf das Mikrofon und sprich.",
+      "unheard": "Ich habe nichts gehört. Versuch es noch mal oder tippe es ein.",
+      "refused": "Das Mikrofon ist gesperrt. Erlaube es für diese Seite und in den Einstellungen des Geräts für den Browser.",
+      "noMicrophone": "Kein Mikrofon gefunden. Schließ eines an oder tippe es ein.",
+      "missing": "Dieser Browser kann auf diesem Gerät nicht zuhören.",
+      "offline": "Keine Verbindung zu {maker}. Versuch es später noch mal oder tippe es ein.",
+      "finishing": "Einen Moment.",
+      "asking": "Erlaube das Mikrofon, wenn dein Browser fragt.",
+      "slow": "Der Download dauert. Tipp solange oder sprich über {maker}.",
+      "waiting": "Das Mikrofon fehlt noch. Sieh nach einer Frage neben der Adressleiste oder erlaube es dem Browser in den Einstellungen des Geräts."
+    },
+    "phone": {
+      "asking": "Erlaube Mikrofon und Spracherkennung, um hier zu sprechen.",
+      "refused": "Um hier zu sprechen, erlaube Mikrofon und Spracherkennung in den Einstellungen."
+    }
   }
 }
