@@ -229,6 +229,14 @@ private struct PastRow: View {
   }
 }
 
+/// Lines this close leave no room below the last one, and a “y” there would lose its tail.
+private struct WholeLetters: TextRenderer {
+  var displayPadding: EdgeInsets { EdgeInsets(top: 8, leading: 4, bottom: 16, trailing: 4) }
+  func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+    for line in layout { context.draw(line) }
+  }
+}
+
 private struct Poster: View {
   let trip: Trip
   let space: Namespace.ID
@@ -263,6 +271,7 @@ private struct Poster: View {
           Text(trip.title)
             .font(tupaFont(feature ? 40 : 30, .bold, relativeTo: .largeTitle)).tracking(-0.8)
             .lineHeight(.multiple(factor: 1.05))
+            .textRenderer(WholeLetters())
         }
         // They begin where the words of the label above and of the plan below begin.
         .padding(.horizontal, 14)

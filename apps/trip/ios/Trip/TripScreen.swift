@@ -494,11 +494,15 @@ private struct MovingTitle: View {
     // Pulled down, the name goes along with the page.
     let pulled = compact ? 0 : -min(0, place.top)
     ZStack(alignment: .topLeading) {
-      Text(facts).font(tupaFont(14, .semibold, relativeTo: .footnote))
-        .lineLimit(1).minimumScaleFactor(0.8)
-        .frame(width: max(1, width - 64), height: 18, alignment: .leading)
-        .opacity(1 - min(1, along * 1.6))
-        .offset(x: 32, y: 12 - 30 * along)
+      // Dates across two years are long. The days name the places again, so the dates stay.
+      ViewThatFits(in: .horizontal) {
+        Text(facts())
+        Text(facts(places: false)).minimumScaleFactor(0.8)
+      }
+      .font(tupaFont(14, .semibold, relativeTo: .footnote)).lineLimit(1)
+      .frame(width: max(1, width - 64), height: 18, alignment: .leading)
+      .opacity(1 - min(1, along * 1.6))
+      .offset(x: 32, y: 12 - 30 * along)
       Text(plan.title).font(tupaFont(30, .bold, relativeTo: .title)).tracking(-0.5)
         .lineLimit(1).minimumScaleFactor(0.6)
         .frame(width: max(1, room / scale), height: 40, alignment: .leading)
@@ -532,9 +536,10 @@ private struct MovingTitle: View {
     .dynamicTypeSize(...DynamicTypeSize.xxLarge)
   }
 
-  private var facts: String {
+  private func facts(places: Bool = true) -> String {
     // The faces in the toolbar say how many people there are.
-    ([formats.phase(plan.phase)] + formats.facts(plan.trip, people: false))
+    let facts = formats.facts(plan.trip, people: false)
+    return ([formats.phase(plan.phase)] + (places ? facts : Array(facts.suffix(1))))
       // A line ends after a dot, never in the middle of a date. Something very long may break anywhere.
       .map { $0.count > 32 ? $0 : $0.replacing(" ", with: "\u{a0}") }
       .joined(separator: "\u{a0}· ")
