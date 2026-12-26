@@ -371,6 +371,9 @@ if (kind === 'films') {
   );
   if (!asked.length) throw Error('No such flow.');
   const chosen = asked.filter((_, index) => index % of === number - 1);
+  // When the time may not be enough for all, each day begins further on, or the last would never play.
+  if (chosen.length && values.minutes !== 'Infinity')
+    chosen.push(...chosen.splice(0, (Math.floor(Date.now() / 86_400_000) * 5) % chosen.length));
   if (!chosen.length) {
     console.log('The other phones play them all.');
     process.exit();
