@@ -2823,7 +2823,8 @@ input.task-words {
 }
 .add-status {
   min-height: 1.45em;
-  margin: -4px 0 -6px;
+  /* The words keep away from their field, as below every other one. */
+  margin: 5px 0 -7px;
   padding: 0 18px;
   line-height: 1.45;
   font-size: 14px;
