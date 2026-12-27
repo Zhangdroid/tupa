@@ -22,8 +22,8 @@ const MOST = {
     p50: 8.3,
     /** One of a hundred takes longer. A screen with 60 frames a second leaves 16.7. */
     p99: 16,
-    /** The longest frame, in milliseconds, in the three seconds after the page has come to rest. */
-    rest: 50,
+    /** The longest frame, in milliseconds, in the three seconds after the page has come to rest. One late frame is 33. */
+    rest: 35,
   },
   // The same with a finger on the page. The computers of GitHub are faster than most phones, so less is
   // allowed: Trip takes 0.7 and 1.8 there.
@@ -94,16 +94,17 @@ async function onIphone() {
     run('xcrun', 'simctl', 'install', phone, built);
     // What a new phone does after its start is not the app.
     if (!device) await wait(60_000);
-    // Any other program makes it slower, so the better of two counts.
+    // Any other program makes it slower, so the better of two counts. A stall at rest does not come
+    // every time, so there it is the worse one.
     const [first, second] = [await saidBy(phone, id), await saidBy(phone, id)];
     return first.map((page, at) => {
-      const better = Object.keys(MOST.ios).map((key) => [
+      const both = Object.keys(MOST.ios).map((key) => [
         key,
-        Math.min(page[key], second[at][key]),
+        (key === 'rest' ? Math.max : Math.min)(page[key], second[at][key]),
       ]);
       return page.missing || second[at].missing
         ? { page: page.page, missing: true }
-        : { ...page, ...Object.fromEntries(better) };
+        : { ...page, ...Object.fromEntries(both) };
     });
   } finally {
     if (!device) run('xcrun', 'simctl', 'delete', phone);
