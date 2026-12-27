@@ -507,6 +507,9 @@ importers:
       '@tupa/controls':
         specifier: workspace:*
         version: link:../../design/web
+      '@tupa/schemas':
+        specifier: workspace:*
+        version: link:../schemas
       '@tupa/sdk':
         specifier: workspace:*
         version: link:../sdk

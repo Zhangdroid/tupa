@@ -9,7 +9,7 @@ import { uuid } from '@tupa/schemas';
 import type { Context } from 'hono';
 import { json, session } from '../api/request';
 import type { CloudApp } from '../api/types';
-import { photoResponse } from '../auth/profile';
+import { photoResponse } from '../assets/pictures';
 import { audit, findPrincipal, rateLimit, recheckPrincipal } from '../auth/credentials';
 import {
   day,

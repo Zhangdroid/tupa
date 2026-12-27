@@ -3,7 +3,7 @@ import type { CloudApp } from '../api/types';
 import { Failure, requireThat, type Platform } from '../core/platform';
 import { confirmOwner, eraseFiles } from './ownership';
 import { audit, recheckPrincipal } from './credentials';
-import { photoResponse } from './profile';
+import { photoResponse } from '../assets/pictures';
 import { confirmation, input } from './validation';
 
 /** The accounts on this server, for its administrator. It never shows what someone keeps here. */

@@ -1,10 +1,19 @@
-import { day, digest, id, random, requireThat, type Platform } from '../core/platform';
+import {
+  day,
+  digest,
+  id,
+  random,
+  requireThat,
+  type DB,
+  type Platform,
+  type Statement,
+} from '../core/platform';
 import { z } from 'zod';
 import type { CloudApp } from '../api/types';
 import { thumbnailLimit } from '@tupa/schemas/thumbnails';
 import { appAttachment } from '../apps/attachments';
 import { recheckPrincipal } from '../auth/credentials';
-import { encode, photoResponse, photoType } from '../auth/profile';
+import { encode, photoResponse, photoType } from './pictures';
 import { sharedGuard, recheckShared } from '../sharing/members';
 import { quotaOfZone } from './quota';
 import { maxBytes, streamLimit, partSize } from './limits';
@@ -163,21 +172,132 @@ export async function removeAsset(
   return true;
 }
 
+type Files = Pick<Platform, 'db' | 'storage'>;
+
+async function findAsset(db: DB, zone: string, hash: string) {
+  const [asset] = await db.all<Asset>(
+    'SELECT hash, size, storage_key FROM blobs WHERE zone = ? AND hash = ?',
+    zone,
+    hash,
+  );
+  return asset;
+}
+
+async function cleanup(files: Files, zone: string) {
+  const { db } = files;
+  const now = Date.now();
+  await db.run('DELETE FROM asset_uploads WHERE zone = ? AND expires <= ?', zone, now);
+  const unused = await db.all<{ key: string }>(
+    `SELECT key FROM asset_objects WHERE zone = ? AND expires <= ? AND ${unreferencedObject}
+     ORDER BY expires LIMIT 16`,
+    zone,
+    now,
+  );
+  for (const { key } of unused) await removeUnused(files, key);
+}
+
+async function withObject(
+  files: Files,
+  zone: string,
+  hash: string,
+  write: (key: string) => Promise<void>,
+  commit: (key: string) => Promise<void>,
+) {
+  const { db } = files;
+  const key = `assets/${zone}/${hash}/${random()}`;
+  const reserved = await db.run(
+    `INSERT INTO asset_objects(key, zone, expires, pending) SELECT ?, zones.id, ?, 1 ${owner}`,
+    key,
+    Date.now() + writeLease,
+    zone,
+  );
+  requireThat(reserved, 409, 'asset_write_unavailable');
+  try {
+    await write(key);
+    await commit(key);
+  } finally {
+    await db.run(
+      'UPDATE asset_objects SET pending = 0, expires = ? WHERE key = ?',
+      Date.now(),
+      key,
+    );
+    await removeUnused(files, key);
+  }
+}
+
+/** Keeps a small file whole, within the quota of whoever owns the zone. The hash must be its own. */
+async function storeAsset(
+  platform: Platform,
+  zone: string,
+  hash: string,
+  body: ArrayBuffer,
+  { guard, check }: { guard: Statement; check?: () => Promise<void> },
+) {
+  const { db, storage } = platform;
+  const quota = await quotaOfZone(platform, zone);
+  const [available] = await db.all<{ id: string }>(
+    `SELECT zones.id ${owner} ${withinQuota}`,
+    zone,
+    body.byteLength,
+    Date.now(),
+    hash,
+    quota,
+  );
+  requireThat(available, 413, 'quota_exceeded');
+  await withObject(
+    platform,
+    zone,
+    hash,
+    (key) => storage.put(key, body),
+    async (key) => {
+      const now = Date.now();
+      const [condition, ...args] = guard;
+      await db.run(
+        `INSERT INTO blobs(zone, hash, size, created, storage_key)
+         SELECT zones.id, ?, ?, ?, ? ${owner} ${withinQuota}
+           AND EXISTS (SELECT 1 FROM asset_objects WHERE key = ? AND expires > ?)
+           AND ${condition}
+         ON CONFLICT(zone, hash) DO NOTHING`,
+        hash,
+        body.byteLength,
+        now,
+        key,
+        zone,
+        body.byteLength,
+        now,
+        hash,
+        quota,
+        key,
+        now,
+        ...args,
+      );
+      await check?.();
+      requireThat(await findAsset(db, zone, hash), 413, 'quota_exceeded');
+    },
+  );
+}
+
+/** Puts a file that the server has itself into a zone, unless it is there. */
+export async function giveAsset(platform: Platform, zone: string, hash: string, body: ArrayBuffer) {
+  if (await findAsset(platform.db, zone, hash)) return;
+  await storeAsset(platform, zone, hash, body, { guard: ['1'] });
+}
+
+/** Reads a file that the server needs itself, or nothing when it is larger than `limit`. */
+export async function takeAsset(platform: Platform, zone: string, hash: string, limit: number) {
+  const asset = await findAsset(platform.db, zone, hash);
+  if (!asset || asset.size > limit) return;
+  const body = await platform.storage.get(asset.storage_key ?? legacyKey(zone, hash));
+  requireThat(body && (await digest(body)) === hash, 500, 'asset_corrupt');
+  return body;
+}
+
 function partCount(size: number) {
   return Math.ceil(size / partSize);
 }
 
 export function assetRoutes(app: CloudApp, platform: Platform) {
   const { db, storage } = platform;
-  async function findAsset(zone: string, hash: string) {
-    const [asset] = await db.all<Asset>(
-      'SELECT hash, size, storage_key FROM blobs WHERE zone = ? AND hash = ?',
-      zone,
-      hash,
-    );
-    return asset;
-  }
-
   const multipartMaxBytes = storage.streams ? streamLimit : maxBytes;
   app.get('/v1/assets/capabilities', (c) =>
     c.json({
@@ -202,7 +322,7 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
   }
 
   async function readAsset(zone: string, hash: string, request: Request, known?: Asset) {
-    const asset = known ?? (await findAsset(zone, hash));
+    const asset = known ?? (await findAsset(db, zone, hash));
     requireThat(asset, 404, 'asset_not_found');
     const { size } = asset;
     const etag = '"sha256-' + hash + '"';
@@ -232,12 +352,12 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
     if (size > maxBytes || raw !== null) {
       requireThat(storage.streams && size <= streamLimit, 501, 'asset_streaming_unsupported');
       const stream = await storage.streams.openVerified(key, asset, start, end, request.signal);
-      if (!stream) requireThat(await findAsset(zone, hash), 404, 'asset_not_found');
+      if (!stream) requireThat(await findAsset(db, zone, hash), 404, 'asset_not_found');
       requireThat(stream, 500, 'asset_corrupt');
       return new Response(stream, init);
     }
     const body = await storage.get(key);
-    if (body === null) requireThat(await findAsset(zone, hash), 404, 'asset_not_found');
+    if (body === null) requireThat(await findAsset(db, zone, hash), 404, 'asset_not_found');
     requireThat(
       body !== null && body.byteLength === size && (await digest(body)) === hash,
       500,
@@ -262,47 +382,6 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
       'SELECT part, hash, storage_key FROM asset_parts WHERE upload = ? ORDER BY part',
       uploadId,
     );
-  }
-
-  const removeObject = (key: string) => removeUnused({ db, storage }, key);
-
-  async function cleanup(zone: string) {
-    const now = Date.now();
-    await db.run('DELETE FROM asset_uploads WHERE zone = ? AND expires <= ?', zone, now);
-    const unused = await db.all<{ key: string }>(
-      `SELECT key FROM asset_objects WHERE zone = ? AND expires <= ? AND ${unreferencedObject}
-       ORDER BY expires LIMIT 16`,
-      zone,
-      now,
-    );
-    for (const { key } of unused) await removeObject(key);
-  }
-
-  async function withObject(
-    zone: string,
-    hash: string,
-    write: (key: string) => Promise<void>,
-    commit: (key: string) => Promise<void>,
-  ) {
-    const key = `assets/${zone}/${hash}/${random()}`;
-    const reserved = await db.run(
-      `INSERT INTO asset_objects(key, zone, expires, pending) SELECT ?, zones.id, ?, 1 ${owner}`,
-      key,
-      Date.now() + writeLease,
-      zone,
-    );
-    requireThat(reserved, 409, 'asset_write_unavailable');
-    try {
-      await write(key);
-      await commit(key);
-    } finally {
-      await db.run(
-        'UPDATE asset_objects SET pending = 0, expires = ? WHERE key = ?',
-        Date.now(),
-        key,
-      );
-      await removeObject(key);
-    }
   }
 
   async function describeUpload(upload: Upload) {
@@ -341,7 +420,7 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
     requireThat(input.success, 400, 'invalid_upload');
     const { hash, size } = input.data;
     requireThat(size <= multipartMaxBytes, 413, 'asset_too_large');
-    await cleanup(zone);
+    await cleanup(platform, zone);
     const quota = await quotaOfZone(platform, zone);
     const now = Date.now();
     await db.run(
@@ -366,7 +445,7 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
       hash,
       now,
     );
-    const asset = await findAsset(zone, hash);
+    const asset = await findAsset(db, zone, hash);
     if (asset) {
       requireThat(asset.size === size, 409, 'upload_size_conflict');
       return c.json({ hash: asset.hash, size: asset.size, complete: true });
@@ -396,6 +475,7 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
     if (declaredHash !== undefined)
       requireThat(parseHash(declaredHash) === hash, 422, 'part_hash_mismatch');
     await withObject(
+      platform,
       zone,
       hash,
       (key) => storage.put(key, body),
@@ -468,7 +548,7 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
         await storage.put(key, bytes.buffer);
       }
     }
-    await withObject(zone, upload.hash, assemble, async (key) => {
+    await withObject(platform, zone, upload.hash, assemble, async (key) => {
       const now = Date.now();
       await db.run(
         `INSERT INTO blobs(zone, hash, size, created, storage_key)
@@ -484,11 +564,12 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
         key,
         now,
       );
-      requireThat(await findAsset(zone, upload.hash), 404, 'upload_not_found');
+      requireThat(await findAsset(db, zone, upload.hash), 404, 'upload_not_found');
       await db.run('DELETE FROM asset_uploads WHERE zone = ? AND id = ?', zone, upload.id);
     });
-    if (upload.size > maxBytes) for (const part of parts) await removeObject(part.storage_key);
-    await cleanup(zone);
+    if (upload.size > maxBytes)
+      for (const part of parts) await removeUnused(platform, part.storage_key);
+    await cleanup(platform, zone);
     return c.json({ hash: upload.hash, size: upload.size });
   });
 
@@ -504,8 +585,8 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
         )
       : [];
     await db.run('DELETE FROM asset_uploads WHERE zone = ? AND id = ?', zone, uploadId);
-    for (const part of parts) await removeObject(part.storage_key);
-    await cleanup(zone);
+    for (const part of parts) await removeUnused(platform, part.storage_key);
+    await cleanup(platform, zone);
     return c.body(null, 204);
   });
 
@@ -530,56 +611,25 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
     await receipt?.check();
     const body = await readBytes(c.req.raw, maxBytes);
     requireThat((await digest(body)) === hash, 422, 'hash_mismatch');
-    if (!receipt) await cleanup(zone);
-    const asset = await findAsset(zone, hash);
+    if (!receipt) await cleanup(platform, zone);
+    const asset = await findAsset(db, zone, hash);
     if (asset) {
       if (member) await recheckShared(platform, p, true);
       await receipt?.remember();
       return c.json({ hash, size: asset.size }, receipt ? 201 : 200);
     }
-    const quota = await quotaOfZone(platform, zone);
-    const [available] = await db.all<{ id: string }>(
-      `SELECT zones.id ${owner} ${withinQuota}`,
-      zone,
-      body.byteLength,
-      Date.now(),
-      hash,
-      quota,
-    );
-    requireThat(available, 413, 'quota_exceeded');
-    await withObject(
-      zone,
-      hash,
-      (key) => storage.put(key, body),
-      async (key) => {
-        const now = Date.now();
-        await db.run(
-          `INSERT INTO blobs(zone, hash, size, created, storage_key)
-         SELECT zones.id, ?, ?, ?, ? ${owner} ${withinQuota}
-           AND EXISTS (SELECT 1 FROM asset_objects WHERE key = ? AND expires > ?)
-           AND ${member?.[0] ?? receipt?.guard ?? '1'}
-         ON CONFLICT(zone, hash) DO NOTHING`,
-          hash,
-          body.byteLength,
-          now,
-          key,
-          zone,
-          body.byteLength,
-          now,
-          hash,
-          quota,
-          key,
-          now,
-          ...(member?.slice(1) ?? receipt?.args ?? []),
-        );
+    await storeAsset(platform, zone, hash, body, {
+      guard: member || (receipt && [receipt.guard, ...receipt.args]) || ['1'],
+      async check() {
         if (member) await recheckShared(platform, p, true);
         await receipt?.check();
-        requireThat(await findAsset(zone, hash), 413, 'quota_exceeded');
-        if (receipt) await receipt.remember();
-        else await db.run('DELETE FROM asset_uploads WHERE zone = ? AND hash = ?', zone, hash);
       },
-    );
-    if (!receipt) await cleanup(zone);
+    });
+    if (receipt) await receipt.remember();
+    else {
+      await db.run('DELETE FROM asset_uploads WHERE zone = ? AND hash = ?', zone, hash);
+      await cleanup(platform, zone);
+    }
     return c.json({ hash, size: body.byteLength }, 201);
   });
 
@@ -612,7 +662,7 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
     const data = new Uint8Array(await readBytes(c.req.raw, thumbnailLimit));
     const type = photoType(data);
     requireThat(type, 415, 'unsupported_photo');
-    const asset = await findAsset(zone, hash);
+    const asset = await findAsset(db, zone, hash);
     requireThat(asset, 404, 'asset_not_found');
     // It takes no quota, so it must not hold more than the original that does.
     requireThat(data.length < asset.size, 422, 'thumbnail_too_large');

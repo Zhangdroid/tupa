@@ -1,4 +1,4 @@
-import { CropSheet, faces } from '@tupa/account/react';
+import { CropSheet, faces, type PersonFace, useSetLook } from '@tupa/account/react';
 import {
   Button,
   HoldButton,
@@ -212,6 +212,8 @@ function Person({
       onUndo: () => void store.write(trip.zoneId, [{ kind: 'restore', id: person.id }]),
     });
   };
+  const mine = person.id === trip.me?.id;
+  const setOwnLook = useSetLook();
   const save = (write: { patch: Payload; unset?: string[]; file?: Blob }) =>
     store.write(trip.zoneId, [{ kind: 'update', id: person.id, ...write }]);
   const look = async (write: { patch: Payload; unset?: string[] }) => {
@@ -227,7 +229,6 @@ function Person({
     const picture = await preparePicture(file).catch(() => toast(t('photo.unreadable')));
     if (picture) setPhoto(picture.file);
   };
-  const mine = person.id === trip.me?.id;
   const standing = mine
     ? t(trip.owner ? 'people.you' : 'people.owner')
     : member
@@ -275,13 +276,14 @@ function Person({
                 event.currentTarget.blur();
             }}
           />
-          <IconChoice<string>
+          <IconChoice
             aria-label={t('people.face', { name })}
             items={faces.map((value) => ({ value, emoji: value, label: value }))}
-            value={emoji ?? ''}
-            onValueChange={(value) =>
-              void look({ patch: { emoji: value }, ...(assetId ? { unset: ['assetId'] } : {}) })
-            }
+            value={(emoji ?? '') as PersonFace}
+            onValueChange={(face) => {
+              void look({ patch: { emoji: face }, ...(assetId ? { unset: ['assetId'] } : {}) });
+              if (mine) void setOwnLook({ face });
+            }}
           />
           {member && member.role !== 'owner' && onAccess && (
             <Access member={member} onChange={onAccess} />
@@ -310,7 +312,11 @@ function Person({
           <CropSheet
             title={person.payload.name}
             photo={photo}
-            onSave={(file) => save({ patch: {}, file, ...(emoji ? { unset: ['emoji'] } : {}) })}
+            onSave={async (file) => {
+              await save({ patch: {}, file, ...(emoji ? { unset: ['emoji'] } : {}) });
+              // Without a connection the server brings it to the account later.
+              if (mine) setOwnLook({ photo: file }).catch(() => {});
+            }}
             onAnother={() => files.current?.click()}
             onClose={() => setPhoto(undefined)}
           />

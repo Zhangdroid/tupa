@@ -1,0 +1,47 @@
+appId: one.tupa.trip
+name: Change your face in a trip, and look like that everywhere
+tags:
+  - server
+---
+- launchApp:
+    label: Dana opens Trip on their own server
+- tapOn:
+    text: New trip
+    label: Start a trip
+- tapOn:
+    text: Where to
+    label: Name a place
+- inputText: Kyoto
+- tapOn:
+    text: Create trip
+    label: Create the trip
+- tapOn:
+    text: People|\d+ people
+    label: Open the people of the trip
+- tapOn:
+    text: Me.*
+    label: Open yourself
+- tapOn:
+    text: 🦋
+    label: Choose another face
+- pressKey:
+    text: Escape
+    label: Close the people
+- tapOn:
+    text: All trips
+    label: Go back to all trips
+- tapOn:
+    text: Settings
+    label: Open the settings
+- assertVisible:
+    text: 🦋
+    label: The face is the same here
+- launchApp:
+    clearState: true
+    label: Dana takes another phone
+- tapOn:
+    text: Settings
+    label: Open the settings there
+- assertVisible:
+    text: 🦋
+    label: And it is the same there

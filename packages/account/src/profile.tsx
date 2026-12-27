@@ -30,8 +30,32 @@ const useLook = (user: AccountUser | undefined) => {
 /** The same for a list of people that the signed-in person is part of. */
 export const useOwnLook = () => {
   const user = useLastSignedIn(useAccount().state)?.user;
-  const { id, isChosen } = lookOf(user?.id, usePreferences().face, user?.photo?.id);
-  return { id, isChosen, name: user?.name, ...useLook(user) };
+  const { isChosen } = lookOf(user?.id, usePreferences().face, user?.photo?.id);
+  return { isChosen, name: user?.name, ...useLook(user) };
+};
+
+/** Gives the signed-in person another face or photo, here and in every app. */
+export const useSetLook = () => {
+  const { account } = useAccount();
+  return async (look: { face: PersonFace } | { photo: Blob }) => {
+    if ('photo' in look) await account?.setPhoto(look.photo);
+    preferences.set('face', 'face' in look ? look.face : undefined);
+  };
+};
+
+/** Calls `then` when the server has another look of the signed-in person than before. */
+export const useLookSaved = (then: () => void) => {
+  const { account } = useAccount();
+  const { photo, face } = useOwnLook();
+  const look = photo ?? face;
+  const last = useRef<string>(undefined);
+  useEffect(() => {
+    const isNew = last.current !== undefined && last.current !== look;
+    last.current = look;
+    if (!isNew || account?.state.status !== 'signed-in') return;
+    // This waits for the choice that is on its way. Without a connection both follow later.
+    preferences.sync(account.client, account.state.user.id).then(then, () => {});
+  }, [account, look]);
 };
 
 /** The face looks in once for each visit, not on every page. */

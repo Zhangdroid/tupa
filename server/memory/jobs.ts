@@ -1,3 +1,4 @@
+import { bringLooks } from '../sharing/looks';
 import { captureOne } from './personal';
 import { scheduleIndexBatch } from '../jobs/reindex';
 import { maxBytes } from '../assets/limits';
@@ -287,13 +288,15 @@ export function startIndexer(platform: Platform) {
   function schedule(delay: number) {
     if (stopped) return;
     timer = setTimeout(() => {
-      pending = processJobs(platform, 4).then(
-        (r) => schedule(r.processed ? 50 : 3000),
-        (error: unknown) => {
-          void keepServerProblem(platform, error, 'scheduled');
-          schedule(15000);
-        },
-      );
+      pending = bringLooks(platform, 8)
+        .then(() => processJobs(platform, 4))
+        .then(
+          (r) => schedule(r.processed ? 50 : 3000),
+          (error: unknown) => {
+            void keepServerProblem(platform, error, 'scheduled');
+            schedule(15000);
+          },
+        );
     }, delay);
   }
   schedule(250);

@@ -10,9 +10,16 @@ export { DemoOnlyHere } from './demo/only-here';
 export { loadAccountMessages } from './messages';
 export { BrokenPage } from './broken';
 export { RecoveryCodes } from './recovery-codes';
-export { AccountAvatar, AccountSection, AccountWindow, EditAccount, useOwnLook } from './profile';
-export { faces } from './faces';
-export { latestLook, type Look } from './look';
+export {
+  AccountAvatar,
+  AccountSection,
+  AccountWindow,
+  EditAccount,
+  useLookSaved,
+  useOwnLook,
+  useSetLook,
+} from './profile';
+export { faces, type PersonFace } from './faces';
 export { CropSheet } from './photo';
 export { AccountDetails, SignOut } from './details';
 export { AccessSection } from './access';

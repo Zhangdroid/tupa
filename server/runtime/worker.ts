@@ -4,6 +4,7 @@ import { services, type Extensions } from '../core/extensions';
 import { createApp } from '../api/app';
 import { webApps, workerFiles } from '../web/apps';
 import { processJobs } from '../memory/jobs';
+import { bringLooks } from '../sharing/looks';
 import { keepServerProblem } from '../core/problems';
 import type { ModelEnv } from '../ai/config';
 import { workersAI, type WorkersAI } from '../ai/workers-ai';
@@ -58,7 +59,9 @@ export function createWorker(configure?: (env: Env) => Extensions) {
       // Once a minute. A free account allows 50 database calls in one run, and a record needs three.
       const parts = platform(env);
       try {
-        await processJobs(parts, 8);
+        // Bringing a look to one trip takes about ten.
+        const looks = await bringLooks(parts, 2);
+        await processJobs(parts, looks ? 4 : 8);
       } catch (error) {
         await keepServerProblem(parts, error, 'scheduled');
         throw error;

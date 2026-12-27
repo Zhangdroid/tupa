@@ -261,10 +261,10 @@ If the plan before ends later than one would have to leave, a time to leave woul
 
 ### Look the same in every trip
 
-- **Someone wants to** change their photo once, and have their friends see the new one in the trip they share.
-- **Ways:** (A) Keep the look from the day they joined. Nothing changes by surprise, but two pictures of one person look like a fault. (B) Always show the look of the account. Simple, but a face given to someone in one trip would not last. (C) The later change counts.
-- **Chosen:** C. Their own device brings a new look of the account into every trip they may edit. A face given in a trip stays until they change that of their account. Each device remembers for itself what it brought, because an older server refuses fields it does not know. So a second device may bring the look of the account once more.
-- **Ten times more:** it goes through the trips one after the other, and goes on the next time the app is open with a connection.
+- **Someone wants to** change their photo once, wherever they happen to be, and look like that everywhere, also on the phones of their friends.
+- **Ways:** (A) Keep the look from the day they joined. Two pictures of one person look like a fault. (B) The app of the person brings a new look into their trips. Friends with an older app, or who do not open it, keep the old one. (C) The server does it, in both directions, and the latest choice counts.
+- **Chosen:** C. Someone has one look. Changing it in the settings changes it in every trip they may edit, and changing it in a trip changes the settings and the other trips. It works with every version of the apps and asks nothing of anyone. A face that a friend gives someone stays in that trip until they choose one themselves, and never reaches their account.
+- **Ten times more:** the server goes through the trips a few at a time, and is done within minutes.
 
 ### Which city a day is in
 

@@ -90,7 +90,7 @@ All account management endpoints require a session bearer.
 
 `quota` is the fixed quota of the account. An administrator [may keep more](../build/extensions.md#installation-policy), which `GET /v1/storage` tells.
 
-`photo` is `null` or an ID that changes with every new photo, so a client knows when to load it again. Send photos cropped to a square. They take no storage quota. People in a [shared zone](zone-members.md#show-joined-zones) see each other's.
+`photo` is `null` or an ID that changes with every new photo, so a client knows when to load it again. Send photos cropped to a square. They take no storage quota. People in a [shared zone](zone-members.md#show-joined-zones) see each other's. The setting `face`, one of the emoji in `packages/schemas/src/faces.ts`, stands in front of the photo. The server keeps the look of a person the same everywhere. A change of either goes into the `tupa.participant` with their account ID as `member`, in every zone they may edit. A face or photo that they choose there themselves goes into the account. The latest choice counts.
 
 Settings are texts that all apps and devices of a person share. A missing key follows the device, and `null` removes one. The shared keys are `language`, `colors` (`light`, `dark`), `temperature` (`celsius`, `fahrenheit`), `clock` (`12`, `24`), `weekStart` (`monday`, `saturday`, `sunday`), `currency` (such as `USD`) and `sights` (`hidden` stops looking up sights). An app puts its name in front of its own, such as `trip.map`. Apps must ignore a value that they do not know. The change that reaches the server last wins.
 

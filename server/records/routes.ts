@@ -12,7 +12,9 @@ import { json, session } from '../api/request';
 import { digest, id, Failure, requireThat, type Principal } from '../core/platform';
 import { Records } from './records';
 import { list, page } from './query';
-import { kind, recordEnvelope } from '@tupa/schemas';
+import { kind, recordEnvelope, type CloudRecord } from '@tupa/schemas';
+import type { Context } from 'hono';
+import { followLook } from '../sharing/looks';
 import { parseImport } from '@tupa/schemas/import';
 import type { CloudApp } from '../api/types';
 import type { Platform } from '../core/platform';
@@ -45,6 +47,12 @@ export function recordRoutes(app: CloudApp, platform: Platform) {
   });
   const object = z.record(z.string(), z.unknown());
   const records = (p: Principal) => new Records(db, p, platform.catalog);
+  /** Someone in a trip may look different from their account now. */
+  const seen = async (c: Context, record: CloudRecord) => {
+    if (record.type === 'tupa.participant')
+      await followLook(platform, (c.get('principal') as Principal).user);
+    return record;
+  };
   const catalog = platform.catalog ?? defaultCatalog;
   app.get('/v1/schemas', (c) => c.json({ types: catalog.types, schemaVersion: 1 }));
   app.get('/v1/schemas/:type', (c) => {
@@ -118,19 +126,20 @@ export function recordRoutes(app: CloudApp, platform: Platform) {
   );
   app.post('/v1/records', async (c) => {
     const { payload, ...input } = object.parse(await json(c));
-    return c.json(
-      await records(c.get('principal')).mutate(
-        { id: id(), op: id(), ...input, patch: payload },
-        'create',
-      ),
-      201,
+    const made = await records(c.get('principal')).mutate(
+      { id: id(), op: id(), ...input, patch: payload },
+      'create',
     );
+    return c.json(await seen(c, made), 201);
   });
   app.patch('/v1/records/:id', async (c) =>
     c.json(
-      await records(c.get('principal')).mutate(
-        { op: id(), ...object.parse(await json(c)), id: c.req.param('id') },
-        'edit',
+      await seen(
+        c,
+        await records(c.get('principal')).mutate(
+          { op: id(), ...object.parse(await json(c)), id: c.req.param('id') },
+          'edit',
+        ),
       ),
     ),
   );

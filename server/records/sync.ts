@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { mutation } from '@tupa/schemas';
 import { json } from '../api/request';
 import { Failure, requireThat, type Principal } from '../core/platform';
+import { followLook } from '../sharing/looks';
 import { Records } from './records';
 import { count, page } from './query';
 import type { CloudApp } from '../api/types';
@@ -85,6 +86,8 @@ export function syncRoutes(app: CloudApp, platform: Platform) {
         throw error;
       }
     }
+    if (items.some(({ type }) => type === 'tupa.participant'))
+      await followLook(platform, r.who.user);
     return c.json({ items });
   });
 }

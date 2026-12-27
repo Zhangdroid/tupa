@@ -8,10 +8,13 @@ import { sqliteDatabase } from './local';
 it('puts the trips and expenses that are already there on their own days, and changes nothing else', async () => {
   const migrations = fileURLToPath(new URL('./migrations', import.meta.url));
   const root = mkdtempSync(join(tmpdir(), 'tupa-days-'));
-  const old = join(root, 'legacy');
-  mkdirSync(old);
-  for (const name of readdirSync(migrations).filter((n) => n.endsWith('.sql') && n < '0041'))
-    copyFileSync(join(migrations, name), join(old, name));
+  const until = (next: string) => {
+    const some = join(root, next);
+    mkdirSync(some);
+    for (const name of readdirSync(migrations).filter((n) => n.endsWith('.sql') && n < next))
+      copyFileSync(join(migrations, name), join(some, name));
+    return some;
+  };
 
   const written = '2026-12-01T08:00:00.000Z';
   const record = (id: string, type: string, payload: object): [string, ...string[]] => [
@@ -19,7 +22,7 @@ it('puts the trips and expenses that are already there on their own days, and ch
      VALUES('trip',?,?,?,?,'stamp',?,0,'words')`,
     ...[id, type, JSON.stringify({ id, type, payload }), `op-${id}`, written],
   ];
-  let store = sqliteDatabase(root, old);
+  let store = sqliteDatabase(root, until('0041'));
   const { db } = store;
   const kept = () =>
     Promise.all(
@@ -45,7 +48,7 @@ it('puts the trips and expenses that are already there on their own days, and ch
     ]);
     const before = await kept();
     store.close?.();
-    store = sqliteDatabase(root, migrations);
+    store = sqliteDatabase(root, until('0043'));
     expect(await kept()).toEqual(before);
     expect(await store.db.all('SELECT id,occurred FROM records ORDER BY id')).toEqual([
       { id: 'a-trip', occurred: '2026-12-24T00:00:00.000Z' },

@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@tupa/controls": "workspace:*",
+    "@tupa/schemas": "workspace:*",
     "@tupa/sdk": "workspace:*"
   },
   "devDependencies": {
