@@ -20,8 +20,6 @@ struct TripScreen: View {
   /// How tall the greeting, the next plan and the tiles are together.
   @State private var opening: CGFloat = 0
   @State private var edges = Edges()
-  /// A card is under the plus, on the page with the days.
-  @State private var covered = false
   /// The words are here. They wait until the card has given its own away, and they leave before the
   /// page shrinks back into it, so that no name ever stands there twice.
   @State private var present = false
@@ -92,7 +90,7 @@ struct TripScreen: View {
     .environment(\.colorScheme, .dark).environment(\.standsOnPhoto, true)
     .environment(\.destinations, plan.destinations)
     .task { await entrance.begin(sentences: plan.brief().count, reduceMotion: reduceMotion) }
-    .onChange(of: reading.day) { router.day = reading.day }
+    .background { TellsDay(reading: reading) }
   }
 
   /// Where the greeting begins. Above it the place itself can be seen. A long greeting begins higher,
@@ -142,11 +140,15 @@ struct TripScreen: View {
         Tilt.shared.scroll(now[0] - before[0])
         place.top = now[0]
         // From here on the first card comes near the name.
-        if router.tripPage == .plan { edges.scrolled = now[0] > words(area.size.height) - 24 }
+        if router.tripPage == .plan {
+          let scrolled = now[0] > words(area.size.height) - 24
+          if scrolled != edges.scrolled { edges.scrolled = scrolled }
+        }
         reading.read(plan.days.map(\.day), height: area.size.height, rest: now[1])
         // At rest the tiles may end just above the plus. Then nothing has to fade yet.
         let below = area.size.height - words(area.size.height) - opening
-        covered = now[1] > 24 && (now[0] > 8 || below > 110)
+        let covered = now[1] > 24 && (now[0] > 8 || below > 110)
+        if covered != edges.covered { edges.covered = covered }
       }
       .onScrollPhaseChange { _, phase in
         guard phase == .interacting else { return }
@@ -159,25 +161,16 @@ struct TripScreen: View {
           (around.top + words) / max(1, around.top + area.size.height + around.bottom) + 0.02
       }
       .overlay(alignment: .bottom) {
-        EdgeBand(edge: .bottom).frame(height: 144)
-          .frame(maxHeight: .infinity, alignment: .bottom).ignoresSafeArea(edges: .bottom)
-          .opacity(covered || (plan.days.count > 1 && reading.shown) ? 1 : 0)
-          .animation(.easeInOut(duration: reduceMotion ? 0.15 : 0.24), value: covered)
-          .allowsHitTesting(false)
+        DaysBand(edges: edges, reading: reading, hasRail: plan.days.count > 1)
       }
       .overlay(alignment: .bottomLeading) {
         if plan.days.count > 1 {
-          DayRail(plan: plan, day: reading.day ?? plan.openingDay()) { day in
+          FollowingRail(plan: plan, reading: reading) { day in
             withAnimation(reduceMotion ? nil : .smooth(duration: 0.5)) {
               reading.choose(day)
               reader.scrollTo(day, anchor: .top)
             }
           }
-          // Beside the plus.
-          .padding(.leading, 16).padding(.trailing, 84).padding(.bottom, 4)
-          .opacity(reading.shown ? 1 : 0).offset(y: reading.shown || reduceMotion ? 0 : 20)
-          .allowsHitTesting(reading.shown).accessibilityHidden(!reading.shown)
-          .animation(TupaTokens.Motion.morph, value: reading.shown)
         }
       }
       .onChange(of: router.asked, initial: true) {
@@ -358,6 +351,52 @@ private struct SwipesRows: ViewModifier {
   var scrolled = false
   /// The pages with more below. Each speaks for itself, because a new one tells before the old has left.
   var longer: Set<TripPage> = []
+  /// A card is under the plus, on the page with the days.
+  var covered = false
+}
+
+// Each of these reads which day is on the screen. If the screen read it, every card would be built
+// again whenever the next day comes, in the middle of a scroll.
+
+/// Tells the plus where a new plan goes.
+private struct TellsDay: View {
+  let reading: Reading
+  @Environment(Router.self) private var router
+  var body: some View {
+    Color.clear.onChange(of: reading.day) { router.day = reading.day }
+      .allowsHitTesting(false).accessibilityHidden(true)
+  }
+}
+
+/// The row of days, beside the plus. It comes with the first day.
+private struct FollowingRail: View {
+  let plan: TripPlan
+  let reading: Reading
+  let choose: (Day) -> Void
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  var body: some View {
+    let shown = reading.shown
+    DayRail(plan: plan, day: reading.day ?? plan.openingDay(), choose: choose)
+      .padding(.leading, 16).padding(.trailing, 84).padding(.bottom, 4)
+      .opacity(shown ? 1 : 0).offset(y: shown || reduceMotion ? 0 : 20)
+      .allowsHitTesting(shown).accessibilityHidden(!shown)
+      .animation(TupaTokens.Motion.morph, value: shown)
+  }
+}
+
+/// What lies under the row of days and the plus.
+private struct DaysBand: View {
+  let edges: Edges
+  let reading: Reading
+  let hasRail: Bool
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  var body: some View {
+    EdgeBand(edge: .bottom).frame(height: 144)
+      .frame(maxHeight: .infinity, alignment: .bottom).ignoresSafeArea(edges: .bottom)
+      .opacity(edges.covered || (hasRail && reading.shown) ? 1 : 0)
+      .animation(.easeInOut(duration: reduceMotion ? 0.15 : 0.24), value: edges.covered)
+      .allowsHitTesting(false)
+  }
 }
 
 private struct TopBand: View {
@@ -480,7 +519,7 @@ private struct MovingTitle: View {
 
   var body: some View {
     // Until the name has arrived the page has no place yet.
-    let along = compact ? 1 : entrance.named ? min(1, max(0, place.top / 72)) : 0
+    let along = compact ? 1 : entrance.named ? place.risen : 0
     let mix: (CGFloat, CGFloat) -> CGFloat = { a, b in a + (b - a) * along }
     let scale = mix(1, 18.0 / 30)
     let faces: CGFloat = plan.people.count > 2 ? 102 : plan.people.count > 1 ? 72 : 44
@@ -492,7 +531,7 @@ private struct MovingTitle: View {
     let room = fits ? mix(width - 64, between) : width - 64
     let start = entrance.named || reduceMotion ? 0 : from
     // Pulled down, the name goes along with the page.
-    let pulled = compact ? 0 : -min(0, place.top)
+    let pulled = compact ? 0 : place.pulled
     ZStack(alignment: .topLeading) {
       // Dates across two years are long. The days name the places again, so the dates stay.
       ViewThatFits(in: .horizontal) {

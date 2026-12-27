@@ -213,14 +213,11 @@ struct Greeting: View {
   @ScaledMetric(relativeTo: .title3) private var size: CGFloat = 23
 
   var body: some View {
-    let gone = min(1, max(0, place.top) / 220)
     lines
       .font(tupaFont(23, .semibold, relativeTo: .title3)).foregroundStyle(.muted)
       .shadow(color: .shade.opacity(0.3), radius: 4, y: 1)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .scaleEffect(reduceMotion ? 1 : 1 - gone * 0.04, anchor: .top)
-      .opacity(1 - gone)
-      .offset(y: reduceMotion ? 0 : max(0, place.top) * 0.5)
+      .modifier(StaysBehind(place: place))
   }
 
   private var lines: some View {
@@ -266,6 +263,20 @@ struct Greeting: View {
     } else {
       words
     }
+  }
+}
+
+/// Only this follows the scroll. The sentences themselves are not worked out again with every frame.
+private struct StaysBehind: ViewModifier {
+  let place: PagePlace
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  func body(content: Content) -> some View {
+    let top = max(0, place.top)
+    let gone = min(1, top / 220)
+    content
+      .scaleEffect(reduceMotion ? 1 : 1 - gone * 0.04, anchor: .top)
+      .opacity(1 - gone)
+      .offset(y: reduceMotion ? 0 : top * 0.5)
   }
 }
 

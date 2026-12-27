@@ -71,11 +71,13 @@
 
   /// Plays when it appears, whenever it is touched, and again after a pause for as long as someone can
   /// see it. It draws nothing in between.
-  private struct Now<Content: View>: View {
+  /// What moves is built once and stays outside the clock. Built with every frame, words would be
+  /// measured again, and with them the whole card they stand in.
+  private struct Now<Moving: ViewModifier>: ViewModifier {
     let length: Double
     /// Changes when something else, such as turning the phone, plays it again.
     var again = 0
-    @ViewBuilder let content: (_ seconds: Double) -> Content
+    let moving: (_ seconds: Double) -> Moving
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
     @State private var start: Date?
@@ -86,9 +88,9 @@
       let again, touched: Int
       let plays: Bool
     }
-    var body: some View {
+    func body(content: Content) -> some View {
       TimelineView(.animation(paused: start == nil)) { clock in
-        content(start.map { max(0, clock.date.timeIntervalSince($0)) } ?? 0)
+        content.modifier(moving(start.map { max(0, clock.date.timeIntervalSince($0)) } ?? 0))
       }
       .onTapGesture { touched += 1 }
       .onScrollVisibilityChange(threshold: 0.4) { seen = $0 }
@@ -123,26 +125,88 @@
     private var tilt: Tilt? { move == .wave && !reduceMotion ? .shared : nil }
 
     public var body: some View {
-      Now(length: move.length, again: tilt?.turns ?? 0) { seconds in
-        let pose = move.pose(at: seconds)
-        Text(emoji)
-          // As a picture it can stand between two pixels. Text would step from one to the next.
-          .padding(3).drawingGroup().padding(-3)
-          .brightness(pose.light)
-          .rotationEffect(.degrees(pose.angle), anchor: move.anchor)
-          // An offset lands on whole pixels, and a slow move would tick along them.
-          .transformEffect(.init(translationX: pose.x * size, y: pose.y * size))
-          .overlay {
-            if move == .rain || move == .snow {
-              Specks(count: 3, seconds: seconds, size: size, color: .cool, tall: move == .rain)
-                .offset(y: size * 0.55)
-            }
+      Still(emoji: emoji)
+        .modifier(
+          Now(length: move.length, again: tilt?.turns ?? 0) {
+            Posed(move: move, seconds: $0, size: size)
           }
+        )
+        .rotationEffect(.degrees(tilt?.angle ?? 0), anchor: move.anchor)
+        .animation(.spring(duration: 0.38, bounce: 0.4), value: tilt?.angle)
+        .listensToTilt(move == .wave)
+        .accessibilityHidden(true)
+    }
+  }
+
+  /// An emoji as a picture, which can stand between two pixels. Text would step from one to the next.
+  /// A `drawingGroup` looks the same, but the screen stood still for a moment when many of them came
+  /// back into view.
+  private struct Still: View {
+    let emoji: String
+    @Environment(\.font) private var font
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.displayScale) private var scale
+    @State private var drawn: (look: Look, image: UIImage)?
+    /// So that no part of it is cut off.
+    private static let room: CGFloat = 3
+    private static var known: [Look: UIImage] = [:]
+
+    private struct Look: Hashable {
+      let emoji: String
+      let font: Font?
+      let typeSize: DynamicTypeSize
+      let scale: CGFloat
+    }
+    var body: some View {
+      let look = Look(emoji: emoji, font: font, typeSize: typeSize, scale: scale)
+      let image = Self.known[look] ?? (drawn?.look == look ? drawn?.image : nil)
+      // The text keeps the place and the line that the picture stands on.
+      Text(emoji).opacity(image == nil ? 1 : 0)
+        .overlay {
+          if let image { Image(uiImage: image).fixedSize().padding(-Self.room) }
+        }
+        .task(id: look) {
+          guard Self.known[look] == nil else { return }
+          let page = ImageRenderer(
+            content: Text(emoji).font(font).padding(Self.room).dynamicTypeSize(typeSize))
+          page.scale = scale
+          guard let image = page.uiImage else { return }
+          Self.known[look] = image
+          drawn = (look, image)
+        }
+    }
+  }
+
+  private struct Posed: ViewModifier {
+    let move: Move
+    let seconds: Double
+    let size: CGFloat
+    func body(content: Content) -> some View {
+      let pose = move.pose(at: seconds)
+      content
+        .brightness(pose.light)
+        .rotationEffect(.degrees(pose.angle), anchor: move.anchor)
+        // An offset lands on whole pixels, and a slow move would tick along them.
+        .transformEffect(.init(translationX: pose.x * size, y: pose.y * size))
+        .overlay {
+          if move == .rain || move == .snow {
+            Specks(count: 3, seconds: seconds, size: size, color: .cool, tall: move == .rain)
+              .offset(y: size * 0.55)
+          }
+        }
+    }
+  }
+
+  private struct Feels: ViewModifier {
+    let seconds: Double
+    let size: CGFloat
+    let color: Color
+    let hot: Bool
+    func body(content: Content) -> some View {
+      content.overlay {
+        Specks(count: 4, seconds: seconds, size: size, color: color, tall: hot, rises: hot)
+          .offset(y: size * (hot ? -0.4 : 0.4))
       }
-      .rotationEffect(.degrees(tilt?.angle ?? 0), anchor: move.anchor)
-      .animation(.spring(duration: 0.38, bounce: 0.4), value: tilt?.angle)
-      .listensToTilt(move == .wave)
-      .accessibilityHidden(true)
     }
   }
 
@@ -180,20 +244,16 @@
       let feel = warmth(celsius)
       let color: Color = feel < 0 ? .cool : .warm
       let extreme = celsius <= 4 || celsius >= 30
-      Now(length: 4) { seconds in
-        Text(degreesText(celsius, fahrenheit: preferences.usesFahrenheit)).fontWeight(.bold)
-          .monospacedDigit()
-          .foregroundStyle(Color.ink.mix(with: color, by: abs(feel), in: .perceptual))
-          .overlay {
-            if extreme {
-              Specks(
-                count: 4, seconds: seconds, size: size, color: color, tall: feel > 0,
-                rises: feel > 0
-              )
-              .offset(y: size * (feel > 0 ? -0.4 : 0.4))
-            }
+      Text(degreesText(celsius, fahrenheit: preferences.usesFahrenheit)).fontWeight(.bold)
+        .monospacedDigit()
+        .foregroundStyle(Color.ink.mix(with: color, by: abs(feel), in: .perceptual))
+        .overlay {
+          // In mild weather nothing moves, so nothing needs a clock.
+          if extreme {
+            Color.clear.modifier(
+              Now(length: 4) { Feels(seconds: $0, size: size, color: color, hot: feel > 0) })
           }
-      }
+        }
     }
   }
 

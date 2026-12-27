@@ -119,9 +119,20 @@
     }
   }
 
-  /// How far a page is scrolled. Only the views that read it are drawn again.
+  /// How far a page is scrolled. It changes with every frame, so read it only in a modifier or in a view
+  /// that holds nothing else. Whatever reads it is built again each time.
   @MainActor @Observable public final class PagePlace {
-    public var top: CGFloat = 0
+    public var top: CGFloat = 0 {
+      didSet {
+        let (risen, pulled) = (min(1, max(0, top / 72)), -min(0, top))
+        if risen != self.risen { self.risen = risen }
+        if pulled != self.pulled { self.pulled = pulled }
+      }
+    }
+    /// How far a name has come on its way into the toolbar, from 0 to 1. It rests after that.
+    public private(set) var risen: CGFloat = 0
+    /// How far the page is pulled down at its top.
+    public private(set) var pulled: CGFloat = 0
     /// Where the words of the page begin, as a part of the height of the screen.
     public var words: CGFloat = 0.53
     public init() {}
@@ -139,7 +150,8 @@
       (self.photo, self.place, self.cover) = (photo, place, cover())
     }
     public var body: some View {
-      Lagging(place: place) { PhotoLayers(photo: photo) { cover } }
+      LeaningPlane(under: place) { PhotoLayers(photo: photo) { cover } }
+        .modifier(LagsBehind(place: place))
         .overlay { Shade(strength: photo == nil ? 0.68 : host.known(photo)?.strength ?? 0.5, place: place) }
         .background(.page)
         .ignoresSafeArea()
@@ -149,13 +161,12 @@
   }
 
   /// The picture grows a little and stays behind while the page moves over it.
-  private struct Lagging<Picture: View>: View {
+  private struct LagsBehind: ViewModifier {
     let place: PagePlace
-    @ViewBuilder let picture: () -> Picture
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    var body: some View {
+    func body(content: Content) -> some View {
       let top = reduceMotion ? 0 : place.top
-      LeaningPlane(scrolled: top, picture: picture)
+      content
         .scaleEffect(1 + min(0.08, abs(top) / 3500), anchor: .top)
         .offset(y: -min(28, max(0, top) * 0.04))
     }
@@ -175,8 +186,16 @@
             .init(color: .page.opacity(min(0.92, strength * 1.16)), location: max(0.24, place.words)),
             .init(color: .page.opacity(strength * 0.8), location: 1),
           ], startPoint: .top, endPoint: .bottom)
-        Color.page.opacity(strength * 0.5 * min(1, max(0, place.top / 360)))
+        Dusk(strength: strength, place: place)
       }
+    }
+  }
+  /// The page gets darker on the way down.
+  private struct Dusk: View {
+    let strength: Double
+    let place: PagePlace
+    var body: some View {
+      Color.page.opacity(strength * 0.5 * min(1, max(0, place.top / 360)))
     }
   }
 
@@ -193,7 +212,10 @@
       let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
       let card = content.frame(maxWidth: .infinity, alignment: .leading)
       if onPhoto {
-        card.onGlass(.overPhoto, in: shape)
+        // The glass lies behind the words, not around them. Around them, SwiftUI measures and draws all
+        // of the card again through the glass whenever anything in it changes, such as an emoji.
+        card.environment(\.onGlass, true)
+          .background { Color.clear.glassEffect(.overPhoto, in: shape) }
       } else {
         card.background {
           shape.fill(.surface).shadow(color: .shade.opacity(0.06), radius: 16, y: 8)

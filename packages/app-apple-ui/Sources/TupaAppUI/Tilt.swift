@@ -142,8 +142,8 @@
   /// A picture with a little to spare on every side. It leans with the phone and lags behind the
   /// scroll, so it seems to lie further back than what stands on it.
   struct LeaningPlane<Picture: View>: View {
-    /// How far a page over it is scrolled. Nil for a card in a list, which follows its own place.
-    var scrolled: CGFloat?
+    /// The page that scrolls over it. Nil for a card in a list, which follows its own place.
+    var under: PagePlace?
     @ViewBuilder let picture: () -> Picture
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -156,8 +156,8 @@
         picture().frame(width: width, height: height)
           .scaleEffect(rests ? 1 : 1.078)
           .modifier(Leans(by: rests ? .zero : lean))
-          .offset(y: rests ? 0 : -slack * min(1, max(-1, (scrolled ?? 0) / 480)))
-          .visualEffect { [inList = scrolled == nil && !rests] view, place in
+          .modifier(Sinks(by: rests ? 0 : slack, under: under))
+          .visualEffect { [inList = under == nil && !rests] view, place in
             let page = place.bounds(of: .scrollView)?.height ?? 0
             let middle = place.frame(in: .scrollView).midY
             let part = page > 0 ? max(-1, min(1, (page / 2 - middle) / page * 2)) : 0
@@ -166,6 +166,15 @@
           .listensToTilt(!rests)
       }
       .clipped()
+    }
+  }
+  /// Only this follows the page, so that the picture is not built again with every frame of a scroll.
+  private struct Sinks: ViewModifier {
+    let by: CGFloat
+    let under: PagePlace?
+    func body(content: Content) -> some View {
+      let top = by == 0 ? 0 : under?.top ?? 0
+      content.offset(y: -by * min(1, max(-1, top / 480)))
     }
   }
   /// Only this follows the sensor, sixty times in a second.

@@ -171,17 +171,15 @@ private struct Land: View {
 }
 
 /// The way as a dotted line. The plane or train moves along it while the page scrolls. Under way, it
-/// is where it really is.
+/// is where it really is. Moving must never change the layout: the whole card around it would be
+/// measured again with every frame.
 private struct Track: View {
   let kind: StopKind
   let gone: Double?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var along: CGFloat = 0
   var body: some View {
-    // The same curve as `Arc`, near its middle.
-    let part = gone.map { min(0.96, max(0.04, $0)) } ?? 0.5 + (reduceMotion ? 0 : along) * 0.23
-    let x = 92 * part
-    let y = 34 - 2 * part * (1 - part) * 34 * 1.4
+    let still = gone.map { min(0.96, max(0.04, $0)) } ?? (reduceMotion ? 0.5 : nil)
+    let turn: Double = kind == .flight ? 70 : 30
     Arc()
       .stroke(.onPhoto.opacity(0.7), style: StrokeStyle(lineWidth: 1.4, lineCap: .round, dash: [1, 4]))
       .frame(width: 92, height: 34)
@@ -190,20 +188,27 @@ private struct Track: View {
       .overlay(alignment: .topLeading) {
         TupaIconView(kind.icon).frame(width: 19, height: 19)
           // It leans into its way.
-          .rotationEffect(.degrees(kind == .flight ? (part - 0.5) * 70 : (part - 0.5) * 30))
+          .visualEffect { view, place in
+            view.rotationEffect(.degrees(((still ?? along(place)) - 0.5) * turn))
+          }
           .frame(width: 34, height: 34)
           .onGlass(.overPhoto, in: .circle)
-          .position(x: x, y: y)
-      }
-      .onGeometryChange(for: CGFloat.self) { place in
-        let page = place.bounds(of: .scrollView)?.height ?? 780
-        let middle = place.frame(in: .scrollView).midY
-        return min(1, max(-1, (page / 2 - middle) / max(1, page * 0.42)))
-      } action: {
-        if !reduceMotion { along = $0 }
+          .visualEffect { view, place in
+            // The same curve as `Arc`, near its middle.
+            let part = still ?? along(place)
+            return view.offset(
+              x: 92 * part - 17, y: 17 - 2 * part * (1 - part) * 34 * 1.4)
+          }
       }
   }
   private var dot: some View { Circle().fill(.onPhoto).frame(width: 5, height: 5) }
+}
+
+/// How far the plane has come, from where its card is on the page.
+private nonisolated func along(_ place: GeometryProxy) -> Double {
+  let page = place.bounds(of: .scrollView)?.height ?? 780
+  let middle = place.frame(in: .scrollView).midY
+  return 0.5 + 0.23 * min(1, max(-1, (page / 2 - middle) / max(1, page * 0.42)))
 }
 
 /// A long name gets smaller before one of its words would break in two.
