@@ -127,20 +127,26 @@
           ToolbarItem(placement: .cancellationAction) {
             Button(action: { dismiss() }) { IconLabel(labels.cancel, .close, size: 26) }
           }
+          // The bar keeps the color a button came with. So a new button comes once the form is ready,
+          // or its dark sign would lie on the dim ground of the one that waited.
           if locked == nil {
-            ToolbarItem(placement: .confirmationAction) {
-              Button(action: submit) {
-                IconLabel(labels.save, .check, size: 26).foregroundStyle(ready ? .onInk : .muted)
-              }
-              .buttonStyle(.glassProminent)
-              .waits(!ready)
-            }
+            if ready { saving } else { saving }
           }
         }
       }
       .tint(.ink)
       .background { if let keyboard { KeyboardFirst(type: keyboard).frame(width: 0, height: 0) } }
       .glassSheet(calm: true)
+    }
+
+    private var saving: some ToolbarContent {
+      ToolbarItem(placement: .confirmationAction) {
+        Button(action: submit) {
+          IconLabel(labels.save, .check, size: 26).foregroundStyle(ready ? .onInk : .muted)
+        }
+        .buttonStyle(.glassProminent)
+        .waits(!ready)
+      }
     }
 
     private func submit() {
