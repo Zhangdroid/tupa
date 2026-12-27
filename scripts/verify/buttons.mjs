@@ -9,7 +9,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import { harmless, notice, standIns, withoutDrawing } from './abilities.mjs';
+import { harmless, notice, setClock, standIns, withoutDrawing } from './abilities.mjs';
 import { findBrowser } from './browser.mjs';
 import { watchMotion } from './motion-rules.mjs';
 import { serveApps } from './serve.mjs';
@@ -34,6 +34,12 @@ const pressed = new Set();
 /** Each entry is a page and the buttons that lead to what is tried next. */
 const waiting = apps.map((app) => ({ app, address: `/${app}/`, way: [] }));
 const seen = new Set(waiting.map(({ address }) => address));
+
+/**
+ * Every page begins at this moment. Otherwise a plan of the example could begin between two of them,
+ * and a button that the first one had would be gone in the next.
+ */
+const began = Date.now();
 
 /** Runs in the page. Hidden ones do not count, because a page may build more of them at any time. */
 function setUp() {
@@ -125,6 +131,7 @@ async function open({ app, address, way }) {
   });
   // Keeps the file dialog closed.
   page.on('filechooser', () => {});
+  await page.addInitScript(setClock, began);
   await page.addInitScript(standIns);
   await page.addInitScript(withoutDrawing);
   await page.addInitScript(setUp);
