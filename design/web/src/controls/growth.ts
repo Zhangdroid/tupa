@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
 import { calm } from '../engine/motion';
+import { animationsIn } from '../engine/moving';
 import { hasStage, onFrame, wake } from '../engine/stage';
 import { useBrowserLayoutEffect } from '../hooks';
 
@@ -105,7 +106,7 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
         if (old === undefined) {
           // A word in a sentence belongs to the words beside it.
           if (getComputedStyle(element).display === 'inline') return false;
-          const isMoving = element.getAnimations({ subtree: true }).length > 0;
+          const isMoving = animationsIn(element).length > 0;
           if (element.offsetHeight >= 20 && !isMoving) moves.push([element, null]);
           return false;
         }
@@ -163,8 +164,7 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
       width = nextWidth;
       content = nextContent;
       const before = places;
-      const isStill =
-        isNew || calm() || box.getAnimations({ subtree: true }).some(hasOwnMotion(box));
+      const isStill = isNew || calm() || animationsIn(box).some(hasOwnMotion(box));
       box.toggleAttribute('data-grows', !isStill);
       remember();
       if (isStill) return;

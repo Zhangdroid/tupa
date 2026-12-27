@@ -1,4 +1,5 @@
 import { usesFahrenheit } from '@tupa/account/preferences';
+import { animationsIn } from '@tupa/controls';
 import type { WeatherCondition } from '@tupa/schemas/world';
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { useRegion, withRegion } from '../i18n';
@@ -12,7 +13,7 @@ export type { Move };
 function useReplay<T extends HTMLElement>() {
   const element = useRef<T>(null);
   const replay = () => {
-    for (const animation of element.current?.getAnimations({ subtree: true }) ?? []) {
+    for (const animation of element.current ? animationsIn(element.current) : []) {
       if (animation instanceof CSSTransition || animation.playState === 'running') continue;
       animation.cancel();
       animation.play();

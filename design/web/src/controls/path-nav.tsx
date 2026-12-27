@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import { calm } from '../engine/motion';
+import { animationsIn } from '../engine/moving';
 import { Icon, type IconName } from '../icon';
 import { Niche } from './decoration';
 
@@ -158,7 +159,7 @@ export const PathNav = ({
     // While the last group folds, the line is not in its place yet, and a slow computer takes longer.
     let gone = false;
     const unfolded = setTimeout(async () => {
-      const moves = nav.current!.getAnimations({ subtree: true });
+      const moves = animationsIn(nav.current!);
       await Promise.allSettled(
         moves
           .filter(({ effect }) => Number.isFinite(effect?.getComputedTiming().endTime))

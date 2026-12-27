@@ -13,6 +13,7 @@ import {
   type Shape,
 } from './materials';
 import { clamp, onSpringStart, Spring, stepSprings } from './motion';
+import { followMotion, isAnyMoving } from './moving';
 import { pageChanged, placePages } from './pages';
 
 /*
@@ -414,7 +415,7 @@ function frame(timestamp: number) {
   for (const callback of frameCallbacks) callback(dt);
   // A new resolution empties the canvases, so change it before drawing and never after.
   if (moving || live) watchSpeed(elapsed);
-  const animating = document.getAnimations().some(movesGlass);
+  const animating = isAnyMoving(movesGlass);
   live = false;
   busy = moving || lighting || animating;
   if (Glass.ok) {
@@ -632,6 +633,9 @@ export const startStage = (root: HTMLElement, canvases: Canvases): Remove => {
   const controller = new AbortController();
   light = pointer.x = innerWidth * 0.3;
   listen(root, controller.signal);
+  followMotion(controller.signal, (element) => {
+    if (element.getAnimations().some(movesGlass)) wake();
+  });
   // The page is there before its glass: compiling that can take a new phone a second or more.
   const drawn = () => {
     html.classList.add('t-gl');
