@@ -20,7 +20,8 @@ export function watchMotion() {
       if (one.closest('.a-map-signs')) continue;
       const { top, bottom, left, right, height, width } = one.getBoundingClientRect();
       const isSeen = bottom > 0 && top < innerHeight && right > 0 && left < innerWidth;
-      if (width) places.set(one, { top, left, height, isSeen });
+      const isCut = bottom >= innerHeight;
+      if (width) places.set(one, { top, left, height, isSeen, isCut });
     }
     return {
       at: performance.now(),
@@ -67,6 +68,8 @@ export function watchMotion() {
           for (const side of [...(one.matches(surfaces) ? ['height'] : []), 'top', 'left']) {
             const step = after[side] - before[side];
             if (Math.abs(step) < FAR) continue;
+            // Its lower edge is below the window all the time. What moves inside it counts by itself.
+            if (side === 'height' && before.isCut && after.isCut) continue;
             // A part that jumps stands still before and after. One that glides is on its way.
             const rests = (value, first, way) => {
               let i = first;

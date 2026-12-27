@@ -50,6 +50,8 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
     let content = 0;
     let growing: Animation | undefined;
     let places = new Map<Element, number>();
+    /** How far below the top of all, and how tall. */
+    let bounds = new Map<Element, { top: number; tall: number }>();
     const glides = new Map<Element, Animation>();
 
     /**
@@ -86,16 +88,53 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
       walk(box, 0);
     };
     const remember = () => {
-      const next = new Map<Element, number>();
+      places = new Map();
+      bounds = new Map();
+      const start = box.getBoundingClientRect().top;
       eachBlock((element, parent) => {
-        next.set(element, offsetIn(parent, element));
+        places.set(element, offsetIn(parent, element));
+        bounds.set(element, {
+          top: element.getBoundingClientRect().top - start,
+          tall: element.offsetHeight,
+        });
         return true;
       });
-      places = next;
     };
     const stop = () => {
       for (const glide of glides.values()) glide.cancel();
       glides.clear();
+    };
+
+    /**
+     * Whether a person sees anything of a change. A long list that gets more at its end, far below the
+     * screen, would otherwise lay itself out again in every frame while someone scrolls through it.
+     */
+    const isInSight = (from: number, to: number) => {
+      const start = box.getBoundingClientRect().top;
+      if (start + Math.min(from, to) < innerHeight) return true;
+      // What has gone was perhaps on the screen.
+      for (const [element, { top, tall }] of bounds)
+        if (!box.contains(element) && start + top < innerHeight && start + top + tall > 0)
+          return true;
+      const isSeen = (parent: Element): boolean => {
+        let isElsewhere = false;
+        for (const element of parent.children) {
+          if (!isBlock(element)) continue;
+          const old = places.get(element);
+          const by = old === undefined ? 0 : old - offsetIn(parent, element);
+          const taller = element.offsetHeight - (bounds.get(element)?.tall ?? 0);
+          const isMoved = old === undefined || Math.abs(by) >= 1;
+          if (!isMoved && Math.abs(taller) < 1) continue;
+          isElsewhere = true;
+          const { top, bottom } = element.getBoundingClientRect();
+          const isOnScreen =
+            Math.min(top, top + by) < innerHeight && Math.max(bottom, bottom + by) > 0;
+          // One that grows by itself has answered this already.
+          if (isOnScreen && (isMoved || (!growers.has(element) && isSeen(element)))) return true;
+        }
+        return !isElsewhere;
+      };
+      return isSeen(box);
     };
 
     /** Compares every element with where it was and lets it move on from there. */
@@ -164,7 +203,8 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
       width = nextWidth;
       content = nextContent;
       const before = places;
-      const isStill = isNew || calm() || animationsIn(box).some(hasOwnMotion(box));
+      const isStill =
+        isNew || calm() || animationsIn(box).some(hasOwnMotion(box)) || !isInSight(from, to);
       box.toggleAttribute('data-grows', !isStill);
       remember();
       if (isStill) return;

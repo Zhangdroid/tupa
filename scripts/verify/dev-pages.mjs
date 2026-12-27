@@ -187,6 +187,8 @@ const heights = (press, box) =>
   page.evaluate(
     async ([press, box]) => {
       const seen = [];
+      // Whoever presses it sees it. Below the screen nothing would move.
+      document.querySelector(press).scrollIntoView({ block: 'center', behavior: 'instant' });
       const height = () => Math.round(document.querySelector(box).getBoundingClientRect().height);
       seen.push(height());
       document.querySelector(press).click();
