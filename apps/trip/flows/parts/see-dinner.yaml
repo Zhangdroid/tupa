@@ -2,6 +2,17 @@
 # holds the dinner too, and earlier it lies below the line.
 appId: one.tupa.trip
 ---
+# A slow iPhone still opens the trip when the first look finds nothing, and the look below would
+# then be left out although the line is about to appear.
+- runFlow:
+    when:
+      platform: iOS
+      notVisible: .*Dinner in Pontocho.*|\d+ done
+    commands:
+      - extendedWaitUntil:
+          visible: \d+, Today.*
+          timeout: 90000
+          optional: true
 # The folded line may be in view from the start, but down where the days of the iPhone take the tap.
 # What only comes into view by scrolling is moved on already, and twice would be under the bar.
 - runFlow:
