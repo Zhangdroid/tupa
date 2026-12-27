@@ -176,12 +176,13 @@ function awake(device) {
  * a page at its very top closes that page, so on the way up the page first leaves its top.
  */
 function reach(step) {
-  const { element, direction } = step.scrollUntilVisible;
+  const { element, direction, centerElement } = step.scrollUntilVisible;
   const swipe = (from, to) => ({
     swipe: { start: `50%,${from}%`, end: `50%,${to}%`, duration: 1000 },
   });
   const onward = direction === 'UP' ? [swipe(50, 40), swipe(40, 68)] : [swipe(68, 50)];
-  const commands = [step, ...onward];
+  // What Maestro has put in the middle already would go under the bar at the top, and so would its tap.
+  const commands = centerElement ? [step] : [step, ...onward];
   return { runFlow: { when: { notVisible: element }, commands } };
 }
 
