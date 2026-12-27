@@ -14,12 +14,11 @@ itinerario,viaje,vuelo,hotel,gastos,dividir,mapa,vacaciones,grupo,planificador,r
 
 ## What's new
 
-• Mueve y amplía tú la foto cuando le pones cara a alguien del viaje
-• Escribe varios planes o lugares en una línea y Trip los añade uno tras otro
-• Mira tus ideas en el mapa y a qué hora salir hacia el próximo plan
-• Trip avisa de las noches sin alojamiento y de los planes que se solapan
-• Encuentra cualquier cosa del viaje, aunque la escribas con una errata
-• Reparte un gasto en importes distintos, guarda el billete con su plan y lleva todos los planes a tu calendario
+• Habla con el asistente en vez de escribir
+• La cara o foto nueva de alguien aparece ahora en todos los viajes que compartís
+• Elige qué parte de tu propia foto del viaje se ve
+• Guarda los recibos con los gastos y mira de qué gastos viene una deuda
+• Envía quién debe cuánto a quién a amigos que no usan Tupa
 
 ## Description
 

@@ -14,12 +14,11 @@ itinéraire,voyage,vol,hôtel,dépenses,partage,carte,vacances,groupe,planning,s
 
 ## What's new
 
-• Déplacez et agrandissez vous-même la photo d’une personne du voyage
-• Écrivez plusieurs activités ou lieux sur une ligne, Trip les ajoute l’un après l’autre
-• Voyez vos idées sur la carte et l’heure de partir vers la prochaine activité
-• Trip signale les nuits sans hébergement et les activités qui se chevauchent
-• Retrouvez tout dans un voyage, même avec une faute de frappe
-• Partagez une dépense en montants différents, gardez un billet avec son activité et ajoutez tout à votre calendrier
+• Parlez à l’assistant au lieu d’écrire
+• Le nouveau visage ou la nouvelle photo d’une personne apparaît dans tous vos voyages communs
+• Choisissez la partie visible de votre propre photo de voyage
+• Gardez les reçus avec les dépenses et voyez de quelles dépenses vient une dette
+• Envoyez qui doit combien à qui, même aux amis sans Tupa
 
 ## Description
 

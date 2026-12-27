@@ -14,12 +14,11 @@ Reiseplan,Urlaub,Flug,Hotel,Ausgaben,teilen,Karte,Gruppe,Planer,Reisekosten,Stä
 
 ## What's new
 
-• Verschieb und vergrößere ein Foto selbst, wenn du jemandem in der Reise ein Gesicht gibst
-• Schreib mehrere Pläne oder Orte in eine Zeile, und Trip fügt sie nacheinander hinzu
-• Sieh deine Ideen auf der Karte und wann du zum nächsten Plan losgehen solltest
-• Trip sagt, für welche Nächte die Unterkunft fehlt und welche Pläne sich überschneiden
-• Finde alles in einer Reise, auch mit einem Tippfehler
-• Teile Ausgaben in verschiedene Beträge, bewahre Tickets beim Plan auf und übernimm alle Pläne in deinen Kalender
+• Sprich mit dem Assistenten, statt zu tippen
+• Ein neues Gesicht oder Foto von jemandem erscheint jetzt in allen gemeinsamen Reisen
+• Wähle, welcher Teil deines eigenen Reisefotos zu sehen ist
+• Bewahre Belege bei den Ausgaben auf und sieh, aus welchen Ausgaben eine Schuld entsteht
+• Schick Freunden ohne Tupa, wer wem wie viel schuldet
 
 ## Description
 

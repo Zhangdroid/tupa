@@ -14,12 +14,11 @@ itinerary,planner,travel,flight,hotel,expense,split,packing,journey,map,vacation
 
 ## What's new
 
-• Move and size a photo yourself when you give someone in your trip a face
-• Write several plans or places in one line, and Trip adds them one after the other
-• See your ideas on the map, and when to leave for your next plan
-• Trip says which nights have no place to stay, and which plans overlap
-• Find anything in a trip, even with a typing error
-• Split an expense in different amounts, keep a ticket with its plan, and add all plans to your calendar
+• Speak to the assistant instead of typing
+• A new face or photo of someone now shows up in every trip you share
+• Choose which part of your own trip photo stays in view
+• Keep receipts with your expenses, and see which expenses a debt comes from
+• Send who owes whom to friends who don't use Tupa
 
 ## Description
 

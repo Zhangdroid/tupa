@@ -1,6 +1,6 @@
-WHAT CHANGED IN 2.0.2
-- The photo of someone in a trip can be moved and sized before it is saved.
-- Several plans in one line, ideas on the map, hints about nights without a place to stay and overlapping plans, a search inside a trip, uneven shares of an expense.
+WHAT CHANGED IN 2.0.3
+- The assistant can be asked by voice. Speech becomes text on the iPhone, and nothing is asked before the person sends it.
+- A new photo of a person reaches every trip they share. Receipts stay with expenses, and a debt shows the expenses behind it.
 - No new account, permission, purchase or kind of data.
 
 THE ASSISTANT (optional, off until someone turns it on)
@@ -28,7 +28,7 @@ THINGS TO TRY
 - Delete the account: tap the picture at the top right, then "Copy or delete", then "Delete account". Please try this last, because it removes the test account.
 
 PERMISSIONS
-Camera: only to scan a sign-in code shown on a computer. Microphone and speech: only for adding by voice.
+Camera: only to scan a sign-in code shown on a computer. Microphone and speech: only for speaking instead of typing.
 
 EARLIER TRIPS
 People who update from 1.0 keep their trips on the iPhone. After they sign in, the app offers to bring them over.
