@@ -51,13 +51,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
-import one.tupa.account.AccountLook
 import one.tupa.account.AccountProblem
-import one.tupa.account.AccountUser
 import one.tupa.account.PersonFace
 import one.tupa.account.Preferences
 import one.tupa.account.ZoneMember
 import one.tupa.account.lookOf
+import one.tupa.account.setLook
 import one.tupa.app.AccountAvatar
 import one.tupa.app.CropSheet
 import one.tupa.app.Face
@@ -104,11 +103,10 @@ internal fun ownLook(): OwnLook? {
   val user = account.signIn.collectAsStateWithLifecycle().value?.user ?: return null
   val photo by account.photo.collectAsStateWithLifecycle()
   val chosen = LocalSpeech.current.choices[Preferences.Key.Face]
-  return remember(user, chosen, photo) { lookOf(user, chosen, photo).of(user) }
+  return remember(user, chosen, photo) {
+    lookOf(user, chosen, photo).run { OwnLook(user.id, user.name, face, this.photo, isChosen) }
+  }
 }
-
-internal fun AccountLook.of(user: AccountUser) =
-  OwnLook(user.id, user.name, face, photo, id, isChosen)
 
 private val names =
   KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done)
@@ -353,8 +351,23 @@ private fun PersonFaces(plan: TripPlan, store: RecordStore, person: Person) {
     if (own == null) notices.show(t("photo.unreadable"))
     else photo = own
   }
+  val session = LocalSession.current
+  val scope = rememberCoroutineScope()
+  // Someone looks the same in their trips and in the settings, so one changes the other.
+  val signIn by session.account.signIn.collectAsStateWithLifecycle()
+  val isMe = signIn != null && person.id == plan.trip.me?.id
   photo?.let { own ->
-    CropSheet(person.name, own, { photo = null }) { store.dress(plan.trip, person, file = it) }
+    CropSheet(person.name, own, { photo = null }) {
+      store.dress(plan.trip, person, file = it)
+      if (isMe)
+        scope.launch {
+          try {
+            session.account.setLook(it, session.preferences)
+          } catch (_: AccountProblem) {
+            // Without a connection the server brings it to the account later.
+          }
+        }
+    }
   }
   val ink = Tupa.colors.ink
   Row(
@@ -376,6 +389,7 @@ private fun PersonFaces(plan: TripPlan, store: RecordStore, person: Person) {
       Box(
         Modifier.selectable(on, interactionSource = null, indication = null, role = Role.RadioButton) {
             store.dress(plan.trip, person, emoji = face)
+            if (isMe) session.preferences.setLook(face)
           }
           .size(48.dp)
           .background(ink.copy(alpha = if (on) 0.14f else 0f), CircleShape),

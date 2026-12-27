@@ -134,16 +134,13 @@ public struct OwnLook: Sendable {
   public var face: String
   /// It comes before the face.
   public var photo: Data?
-  /// The face, or the beginning of the hash of the photo.
-  public var id: String
   /// False while they show the face that everyone starts with.
   public var isChosen: Bool
   public init(
-    member: String, name: String, face: String, photo: Data? = nil, id: String? = nil,
-    isChosen: Bool = false
+    member: String, name: String, face: String, photo: Data? = nil, isChosen: Bool = false
   ) {
     (self.member, self.name, self.face, self.photo) = (member, name, face, photo)
-    (self.id, self.isChosen) = (id ?? face, isChosen)
+    self.isChosen = isChosen
   }
 }
 

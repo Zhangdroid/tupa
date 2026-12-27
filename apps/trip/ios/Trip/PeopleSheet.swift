@@ -73,7 +73,12 @@ struct PeopleSheet: View {
     }
     .sheet(item: $cropping) { chosen in
       CropSheet(chosen.person.name, photo: chosen.photo) { file in
-        attempt { try store.dress(chosen.person, file: file, in: plan.trip) }
+        attempt {
+          try store.dress(chosen.person, file: file, in: plan.trip)
+          guard isMe(chosen.person) else { return }
+          // Without a connection the server brings it to the account later.
+          Task { try? await account.setLook(photo: file, preferences) }
+        }
       }
       .preferredColorScheme(router.open == nil ? nil : .dark)
     }
@@ -279,6 +284,9 @@ struct PeopleSheet: View {
     }
   }
 
+  /// Someone looks the same in their trips and in the settings, so one changes the other.
+  private func isMe(_ person: Person) -> Bool { account.user != nil && person.id == plan.me?.id }
+
   /// The faces that people choose from everywhere in Tupa.
   private func faces(_ person: Person) -> some View {
     ScrollView(.horizontal) {
@@ -295,7 +303,10 @@ struct PeopleSheet: View {
         ForEach(PersonFace.all, id: \.self) { face in
           let on = person.emoji == face
           Button {
-            attempt { try store.dress(person, emoji: face, in: plan.trip) }
+            attempt {
+              try store.dress(person, emoji: face, in: plan.trip)
+              if isMe(person) { account.setLook(face: face, preferences) }
+            }
           } label: {
             Text(verbatim: face).font(.system(size: 26)).frame(width: 46, height: 46)
               .background(.ink.opacity(on ? 0.14 : 0), in: .circle)

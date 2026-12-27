@@ -101,8 +101,6 @@ class OwnLook(
   val face: String,
   /** It comes before the face. */
   val photo: ByteArray? = null,
-  /** The face, or the beginning of the hash of the photo. */
-  val id: String = face,
   /** False while they show the face that everyone starts with. */
   val isChosen: Boolean = false,
 )
