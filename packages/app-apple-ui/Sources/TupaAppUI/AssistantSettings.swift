@@ -91,6 +91,8 @@
     @State private var told = 0
     @State private var checking = false
     @State private var saved = 0
+    private enum Field { case address, key }
+    @FocusState private var field: Field?
 
     private var settings: AssistantSettings? { assistant?.state?.settings }
     private var isSaved: Bool { settings?.provider == provider }
@@ -110,10 +112,11 @@
                 t("assistant.address"), text: $address,
                 prompt: Text(verbatim: "http://127.0.0.1:11434").foregroundStyle(Color.muted)
               )
-              .keyboardType(.URL).accessibilityLabel(t("assistant.address"))
+              .keyboardType(.URL).focused($field, equals: .address)
+              .accessibilityLabel(t("assistant.address"))
             }
             SecureField(keyLabel, text: $key, prompt: Text(keyLabel).foregroundStyle(Color.muted))
-              .accessibilityLabel(keyLabel)
+              .focused($field, equals: .key).accessibilityLabel(keyLabel)
           } header: {
             Text(
               t(
@@ -197,6 +200,8 @@
             provider, key: clean(key).isEmpty ? nil : clean(key),
             endpoint: isOwn ? clean(address) : nil)
           key = ""
+          // The keyboard would cover the models that appear now.
+          field = nil
           saved += 1
         } catch { tell(error) }
         checking = false

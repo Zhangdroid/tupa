@@ -16,11 +16,15 @@ struct DetailSheet: View {
   private enum Page { case details, original }
   @State private var page = Page.details
   @State private var busy = false
+  /// The record with the name that it got on this page. What happens next must carry that name too.
+  @State private var renamed: Record?
+  /// The last new name on its way, and the record as the server has it then.
+  @State private var renaming: Task<Record, Never>?
   @Environment(Library.self) private var library
   @Environment(Toasts.self) private var toasts
   @Environment(\.words) private var words
   @Environment(\.dismiss) private var dismiss
-  private var record: Record { item.record }
+  private var record: Record { renamed ?? item.record }
 
   var body: some View {
     // What the server says now, so someone who lost their access is gone from here too.
@@ -130,10 +134,11 @@ struct DetailSheet: View {
 
   /// The page below shows at once that it is gone, and offers the way back.
   private func delete(isWhole: Bool) {
-    let (library, toasts, record) = (library, toasts, record)
-    let name = words.title(record)
+    let (library, toasts, shown, renaming) = (library, toasts, record, renaming)
+    let name = words.title(shown)
     dismiss()
     Task {
+      let record = await renaming?.value ?? shown
       do {
         try await library.server.delete(record, isWhole: isWhole)
         toasts.show(t("bin.moved", ["name": name]), undoLabel: t("common.undo")) {
@@ -152,32 +157,55 @@ struct DetailSheet: View {
   private func rename(to title: String) {
     let (library, toasts, record) = (library, toasts, record)
     let old = words.title(record)
-    Task {
+    named(title)
+    renaming = Task {
+      var now = record
       do {
         try await library.server.rename(record, to: title)
+        now = await reread(record, title)
         toasts.show(
           t("item.renamed", ["old": old, "name": title]), undoLabel: t("common.undo")
         ) {
-          Task {
-            do { try await library.server.rename(record, to: old) } catch {
-              toasts.show(t("item.notRenamed"))
-            }
+          renaming = Task {
+            var back = now
+            do {
+              try await library.server.rename(record, to: old)
+              named(old)
+              back = await reread(now, old)
+            } catch { toasts.show(t("item.notRenamed")) }
             library.changed()
+            return back
           }
         }
-      } catch { toasts.show(t("item.notRenamed")) }
+      } catch {
+        named(old)
+        toasts.show(t("item.notRenamed"))
+      }
       library.changed()
+      return now
     }
+  }
+  private func named(_ title: String) {
+    var next = record
+    next.payload["title"] = .string(title)
+    renamed = next
+  }
+  /// The server refuses to delete a record that changed since it was read, and a new name is a change.
+  private func reread(_ record: Record, _ title: String) async -> Record {
+    var next = record
+    next.payload["title"] = .string(title)
+    return (try? await library.server.record(record.id, zone: record.zoneId)) ?? next
   }
 
   /// The windows of the page below show where it went.
   private func refile(as type: FileType) {
     guard type != record.fileType else { return }
-    let (library, toasts, record) = (library, toasts, record)
+    let (library, toasts, shown, renaming) = (library, toasts, record, renaming)
     let kind = t("kind." + describe(type.rawValue).id)
     let said = moved(to: type, kind: kind)
     dismiss()
     Task {
+      let record = await renaming?.value ?? shown
       do {
         let server = library.server
         let id = try await server.refile(record, as: type)
@@ -271,6 +299,8 @@ private struct NameCard: View {
     .onTapGesture { isTyping = true }
     .card(padding: 14)
     .onChange(of: isTyping) { _, isOn in if !isOn { save() } }
+    // An undo or a failure brings the earlier name back.
+    .onChange(of: name) { (text, kept) = (name, name) }
     // Closing the sheet leaves the field too.
     .onDisappear(perform: save)
   }
