@@ -14,11 +14,7 @@ itinéraire,voyage,vol,hôtel,dépenses,partage,carte,vacances,groupe,planning,s
 
 ## What's new
 
-• Parlez à l’assistant au lieu d’écrire
-• Le nouveau visage ou la nouvelle photo d’une personne apparaît dans tous vos voyages communs
-• Choisissez la partie visible de votre propre photo de voyage
-• Gardez les reçus avec les dépenses et voyez de quelles dépenses vient une dette
-• Envoyez qui doit combien à qui, même aux amis sans Tupa
+• Un voyage défile maintenant de façon plus fluide, même s’il est long
 
 ## Description
 

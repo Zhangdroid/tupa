@@ -14,11 +14,7 @@ Reiseplan,Urlaub,Flug,Hotel,Ausgaben,teilen,Karte,Gruppe,Planer,Reisekosten,Stä
 
 ## What's new
 
-• Sprich mit dem Assistenten, statt zu tippen
-• Ein neues Gesicht oder Foto von jemandem erscheint jetzt in allen gemeinsamen Reisen
-• Wähle, welcher Teil deines eigenen Reisefotos zu sehen ist
-• Bewahre Belege bei den Ausgaben auf und sieh, aus welchen Ausgaben eine Schuld entsteht
-• Schick Freunden ohne Tupa, wer wem wie viel schuldet
+• Eine Reise scrollt jetzt flüssiger, auch wenn sie lang ist
 
 ## Description
 

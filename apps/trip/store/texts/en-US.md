@@ -14,11 +14,7 @@ itinerary,planner,travel,flight,hotel,expense,split,packing,journey,map,vacation
 
 ## What's new
 
-• Speak to the assistant instead of typing
-• A new face or photo of someone now shows up in every trip you share
-• Choose which part of your own trip photo stays in view
-• Keep receipts with your expenses, and see which expenses a debt comes from
-• Send who owes whom to friends who don't use Tupa
+• A trip now scrolls more smoothly, however long it is
 
 ## Description
 

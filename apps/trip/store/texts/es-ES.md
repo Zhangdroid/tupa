@@ -14,11 +14,7 @@ itinerario,viaje,vuelo,hotel,gastos,dividir,mapa,vacaciones,grupo,planificador,r
 
 ## What's new
 
-• Habla con el asistente en vez de escribir
-• La cara o foto nueva de alguien aparece ahora en todos los viajes que compartís
-• Elige qué parte de tu propia foto del viaje se ve
-• Guarda los recibos con los gastos y mira de qué gastos viene una deuda
-• Envía quién debe cuánto a quién a amigos que no usan Tupa
+• Un viaje se desplaza ahora con más fluidez, por largo que sea
 
 ## Description
 
