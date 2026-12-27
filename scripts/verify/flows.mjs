@@ -622,6 +622,12 @@ async function play(flow, alone = false) {
     } catch (error) {
       step.error = error.message.split('\n')[0];
       problems.push(`${label ?? command}: ${step.error}`);
+      // Playwright tries again and again, and only the last tries say what was in the way.
+      const tries = error.message
+        .split('\n')
+        .slice(1)
+        .filter((line) => line.trim());
+      problems.push(...tries.slice(-6).map((line) => line.trim().slice(0, 200)));
       const picture = join(pictures, `${id.replace('/', '-')}.png`);
       await stage.page.screenshot({ path: picture }).catch(() => {});
       problems.push(`The screen at that moment: ${picture}`);
