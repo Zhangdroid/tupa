@@ -12,6 +12,15 @@ Sieh an einem Ort, was deine Tupa-Apps aufheben, füge Fotos und Dateien hinzu u
 
 selbst gehostet,Daten,Fotos,Dateien,Backup,Speicher,Notizen,Open Source,Server,teilen
 
+## What's new
+
+• Frag Tupa nach dem, was du aufhebst, schriftlich oder mit deiner Stimme. Jede Änderung siehst du, bevor sie gespeichert wird
+• Such mit einfachen Worten wie „Fotos Juni 2026“, auch mit einem Tippfehler
+• Finde, was in einer Reise steckt
+• Füg mit dem Plus jede Datei hinzu. Tupa sortiert sie von selbst, und du kannst es rückgängig machen
+• Tippe auf einen Namen und sieh alles, was diese Person, App oder dieser Assistent öffnen kann, und beende es dort
+• Gib einer Datei einen anderen Namen
+
 ## Description
 
 Tupa zeigt alles, was du aufhebst, an einem Ort: Fotos, Dateien, Reisen und Notizen aus jeder Tupa-App, auf einem Server, der dir gehört.
@@ -29,6 +38,11 @@ ALLES AN EINEM ORT
 FOTOS UND DATEIEN HINZUFÜGEN
 • Schicke die Originale vom iPhone auf deinen eigenen Server
 • Ohne Verbindung warten sie auf dem iPhone und laden später weiter
+
+FRAG TUPA
+• Frag nach dem, was du aufhebst, oder lass einen Plan vorbereiten, schriftlich oder mit deiner Stimme
+• Aus, bis du zustimmst und wählst, wer antwortet
+• Nichts ändert sich ohne dein Ja
 
 WER ES ÖFFNEN KANN
 • Sieh, welche Personen, Apps und KI-Assistenten etwas öffnen können

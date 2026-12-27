@@ -12,6 +12,15 @@ See everything your Tupa apps keep in one place, add photos and files, and decid
 
 self hosted,own server,photos,files,backup,storage,notes,open source,personal,sharing,archive,AI
 
+## What's new
+
+• Ask Tupa about what you keep, by writing or by speaking. It shows you every change before it saves it
+• Search in plain words, such as “photos June 2026”, even with a typing error
+• Find what is inside a trip
+• Add any file with the plus. Tupa sorts it by itself, and you can undo it
+• Tap a name to see everything that person, app or assistant can open, and end it there
+• Give a file another name
+
 ## Description
 
 Tupa shows everything you keep in one place: photos, files, trips and notes from every Tupa app, on a server that belongs to you.
@@ -29,6 +38,11 @@ EVERYTHING IN ONE PLACE
 ADD PHOTOS AND FILES
 • Send the originals from your iPhone to your own server
 • Without a connection they wait on the iPhone and go on later
+
+ASK TUPA
+• Ask about what you keep, or let it prepare a plan. You can write or speak
+• It is off until you agree and choose who answers
+• Nothing changes before you say yes
 
 WHO CAN OPEN IT
 • See which people, apps and AI assistants can open a thing

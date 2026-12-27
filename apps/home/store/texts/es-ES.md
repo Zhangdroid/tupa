@@ -12,6 +12,15 @@ Ve en un solo lugar todo lo que guardan tus apps de Tupa, añade fotos y archivo
 
 autoalojado,datos,fotos,archivos,copia,almacenamiento,notas,código abierto,servidor,compartir
 
+## What's new
+
+• Pregunta a Tupa por lo que guardas, por escrito o de viva voz. Te enseña cada cambio antes de guardarlo
+• Busca con palabras normales, como «fotos junio 2026», aunque haya una errata
+• Encuentra lo que hay dentro de un viaje
+• Añade cualquier archivo con el signo más. Tupa lo ordena solo y puedes deshacerlo
+• Toca un nombre para ver todo lo que esa persona, app o asistente puede abrir, y termínalo ahí mismo
+• Cambia el nombre de un archivo
+
 ## Description
 
 Tupa muestra en un solo lugar todo lo que guardas: fotos, archivos, viajes y notas de cada app de Tupa, en un servidor que es tuyo.
@@ -29,6 +38,11 @@ TODO EN UN SOLO LUGAR
 AÑADE FOTOS Y ARCHIVOS
 • Envía los originales del iPhone a tu propio servidor
 • Sin conexión esperan en el iPhone y siguen más tarde
+
+PREGUNTA A TUPA
+• Pregunta por lo que guardas o pide que prepare un plan, por escrito o de viva voz
+• Está apagado hasta que aceptas y eliges quién responde
+• Nada cambia sin tu sí
 
 QUIÉN PUEDE ABRIRLO
 • Mira qué personas, apps y asistentes de IA pueden abrir algo
