@@ -414,6 +414,10 @@ async function phones(locale) {
     const path = `/${file.replaceAll('\\', '/').replace(/(index)?\.html$/, '')}`;
     await page.goto(origin + path);
     await page.waitForSelector('[data-arrived]', { state: 'attached' });
+    // The home page is covered until its first picture is drawn, which takes a slow computer a while.
+    await page.waitForFunction(
+      () => !document.querySelector('.wait')?.checkVisibility({ visibilityProperty: true }),
+    );
     for (const width of [390, 360, 320]) {
       await page.setViewportSize({ width, height: 700 });
       await page.evaluate(async () => {
