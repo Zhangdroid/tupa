@@ -1,0 +1,10 @@
+# Opens the page that holds the most. scripts/verify/speed-phone.mjs scrolls it on Android.
+appId: one.tupa.trip
+---
+- launchApp:
+    clearState: true
+- runFlow: samples.yaml
+- tapOn: .*Seven days in Kyoto.*
+- extendedWaitUntil:
+    visible: Money.*
+    timeout: 60000

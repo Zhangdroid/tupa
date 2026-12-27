@@ -323,6 +323,11 @@ node scripts/verify/demo.mjs ${demo.join(' ')} --in-app`,
     run: `node scripts/verify/quiet.mjs ${[...web, site && 'site', dev && 'dev'].filter(Boolean).join(' ')}`,
   },
   {
+    name: 'Every page keeps up with the screen',
+    when: demo.length > 0,
+    run: `node scripts/verify/speed.mjs ${web.join(' ')}`,
+  },
+  {
     name: 'Everything scrolls together',
     when: demo.length > 0,
     run: `node scripts/verify/scroll.mjs ${web.join(' ')}`,

@@ -872,6 +872,11 @@ export const CHECKS: Record<string, Record<Lang, string> & { on?: Platform }> = 
     en: 'A page that nobody touches leaves the computer alone.',
     zh: '没人动的页面不再占用电脑。',
   },
+  'Every page keeps up with the screen': {
+    on: 'Web',
+    en: 'No page of an app has too much to do in a frame while it scrolls, and nothing stops while it opens.',
+    zh: '每个页面滚动时，每一帧都算得过来，打开时也不会卡住。',
+  },
   'Everything scrolls together': {
     en: 'Words stay on their cards in a fast scroll, also while the computer is busy.',
     zh: '快速滚动时文字不会离开卡片，电脑忙的时候也一样。',

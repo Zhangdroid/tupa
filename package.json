@@ -25,6 +25,7 @@
     "check:demo": "node scripts/verify/demo.mjs",
     "check:flows": "node scripts/verify/flows.mjs",
     "check:screens": "node scripts/verify/screens.mjs",
+    "check:speed": "node scripts/verify/speed.mjs",
     "report": "node scripts/verify/report.mjs",
     "new-app": "node scripts/new-app/create.mjs",
     "design:tokens": "node design/tokens/build.ts",

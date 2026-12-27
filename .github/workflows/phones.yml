@@ -86,6 +86,13 @@ jobs:
           path: iphone-apps
       - id: done
         run: echo "app=built" >> "$GITHUB_OUTPUT"
+      # The build that measures itself, see docs/testing/speed.md. It only has to compile here.
+      - name: Build Trip as speed-phone.mjs does
+        run: |
+          xcodebuild build -quiet -project apps/trip/ios/Trip.xcodeproj -scheme Trip -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            'SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG TUPA_MEASURE'
       # Nothing plays it yet. This is the only place that says whether it still compiles.
       - name: Build the main app
         run: |
@@ -212,7 +219,8 @@ jobs:
           key: ${{ needs.android-build.outputs.key }}
           path: android-apps
           fail-on-cache-miss: true
-      - name: Start an Android phone
+      - &phone
+        name: Start an Android phone
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules
@@ -269,6 +277,38 @@ jobs:
           sudo dmesg | grep -i 'oom\|killed\|segfault' | tail || true
           tail -60 "$RUNNER_TEMP/emulator.log"
       - *keep
+
+  # Alone on its computer, because playing and filming take the time that is measured here.
+  android-speed:
+    name: Android keeps up with the screen
+    needs: android-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - *tools
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - *maestro
+      - uses: actions/cache/restore@v5
+        with:
+          key: ${{ needs.android-build.outputs.key }}
+          path: android-apps
+          fail-on-cache-miss: true
+      - *phone
+      - name: Scroll the heaviest page
+        run: |
+          # Any other program makes it slower, so the best of three counts.
+          for _ in 1 2 3; do
+            node scripts/verify/speed-phone.mjs android trip emulator-5554 && exit
+          done
+          exit 1
+        env:
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 180000
 
   films:
     name: Make the films

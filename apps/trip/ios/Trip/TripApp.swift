@@ -39,6 +39,17 @@ import TupaUI
         .onChange(of: session.account.user, initial: true) { session.follow() }
         // Who reads a sentence depends on what the person chose and agreed to.
         .onChange(of: session.assistant?.state) { session.learnReader(alone: true) }
+        #if TUPA_MEASURE
+          .measured([
+            MeasuredPage("list") { session.openSamples() },
+            MeasuredPage("trip") {
+              if let trip = session.store?.trips.first { router.enter(trip.id) }
+            },
+            MeasuredPage("another trip") {
+              if let trip = session.store?.trips.dropFirst().first { router.enter(trip.id) }
+            },
+          ])
+        #endif
     }
   }
 }

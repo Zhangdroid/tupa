@@ -23,6 +23,10 @@ import TupaMessages
           ],
           home: .tower, messages: t, samples: session.openSamples)
       }
+      #if TUPA_MEASURE
+        // Add the page that holds the most.
+        .measured([MeasuredPage("home") { session.openSamples() }])
+      #endif
     }
   }
 }
