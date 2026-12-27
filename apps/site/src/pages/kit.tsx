@@ -24,7 +24,7 @@ export const Mail = () => <a href={`mailto:${MAIL}`}>{MAIL}</a>;
 
 /** Which service is asked, and exactly what it gets. */
 export const Asks = ({ of }: { of: [service: ReactNode, gets: ReactNode][] }) => (
-  <dl className="asks">
+  <dl className="services">
     {of.map(([service, gets], i) => (
       <div key={i}>
         <dt>{service}</dt>

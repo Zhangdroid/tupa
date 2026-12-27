@@ -51,6 +51,7 @@ The rest of the rules:
 - `public/arrive.js` also keeps the page before on the screen until the new one is drawn, for 1.4 seconds at most, and starts a part of the home page, such as `/#start`, in the light of the day.
 - From page to page of the docs only the words change. The logo, the navigation and the list of pages stay where they are.
 - `node scripts/verify/website.mjs` goes from page to page and fails when one flashes in another color or the navigation cannot be read. `pnpm verify` runs it.
+- The same check opens every page in both languages on a phone, 390, 360 and 320 pixels wide. It fails when words lie on each other, stand outside the screen, or a command has to be pushed aside to be read.
 
 ## The list of apps
 
@@ -70,7 +71,7 @@ https://tupa.one/docs explains Tupa to the people who use it. The [guides in thi
 
 - Each page is a file in `src/docs/en` and one with the same name and the same parts in `src/docs/zh`. `src/docs/names.ts` sets their order. The build makes `/docs/<name>` of each.
 - A page starts with its name, title, lead and description. In the title, `|` starts a new line and `*stars*` mark the main words. Mark at most two phrases in a lead.
-- `## Title {#id}` starts a part. Give the id of a part a second thought: people link to it. `>` is something to say to an assistant, and a code block gets a copy button.
+- `## Title {#id}` starts a part. Give the id of a part a second thought: people link to it. `>` is something to say to an assistant, and a code block gets a copy button. On a phone a long command goes on in the next line, a little to the right, and breaks only between its words. The other way was to push it aside, but nobody sees that there is more.
 - Links: `docs:install#nas` leads to a page, `#nas` to a part of the same page, `page:privacy` and `home:start` to the rest of the website, and `repo:docs/README.md` to a file of this repository. `src/docs/docs.test.ts` checks them all.
 - `thing: nas` at the start of a page puts a model of the website beside the title.
 - The docs begin with a house that has a room for each group of pages (`src/docs/House.tsx`, drawn by `src/scene/house.ts`). The list beside it says the same in words, because a picture alone hides the choice from people who do not try it. In each room stands what the icon of its row shows, so both can be matched without pointing. A room and its row light up together, and a press on either opens the group. After a change of the house run `node models/render.mjs home` and turn the two pictures into `home.webp` and, at half the size, `home-dark.webp`.

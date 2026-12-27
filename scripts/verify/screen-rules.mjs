@@ -127,8 +127,10 @@ export function findProblems({ end = false } = {}) {
         (webkitLineClamp !== 'none' && parent.scrollHeight > parent.clientHeight + 2);
       const isCut = boxes.some(
         (word) =>
-          (!scrollsX && (word.right > box.right + 1.5 || word.left < box.left - 1.5)) ||
-          (!scrollsY && word.bottom > box.bottom + word.height * 0.3),
+          (!scrollsX &&
+            overflowX !== 'visible' &&
+            (word.right > box.right + 1.5 || word.left < box.left - 1.5)) ||
+          (!scrollsY && overflowY !== 'visible' && word.bottom > box.bottom + word.height * 0.3),
       );
       if ((isShort || isCut) && !mayCut) {
         add('Cut off', element);
@@ -137,6 +139,15 @@ export function findProblems({ end = false } = {}) {
       // An open sheet lies above the page, so nothing around it cuts it.
       if (scrollsX || scrollsY || parent.tagName === 'DIALOG') break;
     }
+  }
+
+  // Beyond the left edge nobody can scroll, and the page is not even wider for it. What scrolls by
+  // itself may hold more than fits, but has to stand on the screen as a whole.
+  for (const { element, boxes, up } of words) {
+    const frame = up.findLast((one) => one !== document.body && style(one).overflowX !== 'visible');
+    const seen = frame ? [frame.getBoundingClientRect()] : boxes;
+    const over = Math.max(...seen.map((box) => Math.max(-box.left, box.right - width)));
+    if (over > 1) add('Outside the screen', element, `${Math.round(over)} pixels`);
   }
 
   // 3 PM is one thing, so its two parts stand on one line.

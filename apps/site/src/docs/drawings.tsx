@@ -352,7 +352,7 @@ const GROUND: [IconName, Said][] = [
   ['server', said('AWS', 'AWS')],
 ];
 const Whole = ({ lang }: { lang: Lang }) => (
-  <div className="whole">
+  <div className="tupa-whole">
     <div className="side">
       <b>{said('Your apps', '你的应用')[lang]}</b>
       <ul>

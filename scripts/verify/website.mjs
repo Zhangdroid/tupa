@@ -1,14 +1,16 @@
 // Goes from page to page on the built website and films it. The page may only fade from the color
 // before to the color after, or show the light of the door between them, and the words of the navigation have to be readable where it ends. From
-// page to page of the docs, the logo and the list of pages may not fade or move.
+// page to page of the docs, the logo and the list of pages may not fade or move. It also opens every
+// page on a phone, where all words are in sight and none lie on each other.
 //
 //   pnpm --filter @tupa/site build && node scripts/verify/website.mjs
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 import { findBrowser } from './browser.mjs';
+import { findProblems } from './screen-rules.mjs';
 
 const { values } = parseArgs({ options: { root: { type: 'string', default: 'apps/site/dist' } } });
 const root = resolve(values.root);
@@ -398,7 +400,43 @@ async function rooms() {
   }
 }
 
+/** On a phone every word of every page is on the screen, and nothing has to be pushed aside to be read. */
+async function phones(locale) {
+  const context = await browser.newContext({
+    locale,
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
+  const page = await context.newPage();
+  for (const file of globSync('**/*.html', { cwd: root }).toSorted()) {
+    const path = `/${file.replaceAll('\\', '/').replace(/(index)?\.html$/, '')}`;
+    await page.goto(origin + path);
+    await page.waitForSelector('[data-arrived]', { state: 'attached' });
+    for (const width of [390, 360, 320]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.evaluate(async () => {
+        scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+        for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(done));
+      });
+      const found = await page.evaluate(findProblems, { end: true });
+      const hidden = await page.evaluate(() =>
+        [...document.querySelectorAll('pre')]
+          .filter((one) => one.scrollWidth > one.clientWidth + 1)
+          .map((one) => ({ rule: 'A command that ends out of sight', text: one.innerText })),
+      );
+      for (const { rule, text, detail = '' } of [...found, ...hidden])
+        // The website scrolls like any other, and only the apps hold still at their edges.
+        if (!rule.startsWith('Bounces'))
+          problems.push(`${path}, ${locale}, ${width} wide: ${rule}: ${text} ${detail}`);
+    }
+  }
+  await context.close();
+}
+
 try {
+  await Promise.all([phones('en-US'), phones('zh-CN')]);
   await story();
   await what();
   await bare();
@@ -421,4 +459,6 @@ if (problems.length) {
   console.error(problems.join('\n'));
   process.exit(1);
 }
-console.log('Every page of the website comes in its own colors, and its navigation can be read.');
+console.log(
+  'Every page of the website fits a phone and comes in its own colors, and its navigation can be read.',
+);

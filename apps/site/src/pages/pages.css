@@ -126,35 +126,25 @@ html[data-page] :is(.t-dock, .logo) {
   left: 2px;
   font-weight: 700;
 }
-/* Something a person would say. */
-.parts .says {
-  justify-items: start;
-  gap: 12px;
-}
-.parts .says li {
-  max-width: 92%;
-  padding: 10px 18px;
-  border-radius: 20px 20px 20px 6px;
-  background: var(--t-surface-soft);
-}
-.parts .says li::before {
-  content: none;
-}
-.asks {
+.services {
   display: grid;
 }
-.asks > div {
+.services > div {
   display: grid;
   grid-template-columns: 178px minmax(0, 1fr);
   gap: 4px 24px;
   padding: 14px 0;
 }
-.asks > div + div {
+.services > div + div {
   border-top: 1px solid var(--t-line);
 }
-.asks dt {
+.services dt {
   font-weight: 640;
   overflow-wrap: anywhere;
+}
+/* An option such as --link stays in one piece. */
+.text code span {
+  white-space: nowrap;
 }
 .parts a {
   overflow-wrap: anywhere;
@@ -586,6 +576,11 @@ html[data-page] :is(.t-dock, .logo) {
     Consolas,
     monospace;
 }
+.copyable .line {
+  display: block;
+  min-height: 1lh;
+  white-space: inherit;
+}
 /* What someone would say. */
 .prose blockquote {
   justify-self: start;
@@ -720,7 +715,7 @@ html[data-page] :is(.t-dock, .logo) {
   gap: 18px;
 }
 /* Steps stand side by side, each with its picture and one sentence. */
-.parts .steps {
+.parts .shown {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -728,27 +723,27 @@ html[data-page] :is(.t-dock, .logo) {
   margin-top: 6px;
 }
 /* The sentences stand on one line, also when one picture is lower. */
-.parts .steps > li {
+.parts .shown > li {
   display: grid;
   grid-template: subgrid / minmax(0, 1fr);
   grid-row: span 2;
   row-gap: 18px;
   padding: 0;
 }
-.parts .steps .shot {
+.parts .shown .shot {
   align-self: center;
 }
-.parts .steps > li::before {
+.parts .shown > li::before {
   content: none;
 }
-.parts ol.steps > li .prose {
+.parts ol.shown > li .prose {
   position: relative;
   padding-left: 40px;
 }
-.parts ol.steps > li {
+.parts ol.shown > li {
   counter-increment: step;
 }
-.parts ol.steps > li .prose::before {
+.parts ol.shown > li .prose::before {
   content: counter(step);
   position: absolute;
   left: 0;
@@ -763,12 +758,14 @@ html[data-page] :is(.t-dock, .logo) {
   font-size: 15px;
   font-weight: 700;
 }
-.parts .steps + .prose {
+.parts .shown + .prose {
   margin-top: 14px;
 }
-.steps .prose {
+.shown .prose {
+  padding-top: 5px;
   font-size: 16px;
   line-height: 1.5;
+  color: var(--t-muted);
 }
 
 /* Drawings, made of the things that stand on the home page. */
@@ -842,9 +839,6 @@ html[data-page] :is(.t-dock, .logo) {
   color: var(--t-muted);
   background: radial-gradient(circle, var(--t-outline) 1.3px, #0000 1.7px) 50% 100% / 10px 4px
     repeat-x;
-}
-.copyable code span {
-  white-space: pre;
 }
 .parts th code {
   white-space: nowrap;
@@ -974,7 +968,7 @@ html[data-page] :is(.t-dock, .logo) {
   height: 30px;
 }
 /* All of Tupa in one picture: apps, the server as a house, and assistants. */
-.whole {
+.tupa-whole {
   display: grid;
   grid-template-columns: minmax(0, 132px) minmax(28px, 1fr) minmax(0, 360px) minmax(
       28px,
@@ -983,45 +977,45 @@ html[data-page] :is(.t-dock, .logo) {
   align-items: center;
   margin-block: 10px 34px;
 }
-.parts .whole ul {
+.parts .tupa-whole ul {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.parts .whole li {
+.parts .tupa-whole li {
   margin: 0;
   padding: 0;
 }
-.parts .whole li::before {
+.parts .tupa-whole li::before {
   content: none;
 }
-.whole b {
+.tupa-whole b {
   font-weight: 680;
 }
-.whole .side {
+.tupa-whole .side {
   display: grid;
   gap: 14px;
   text-align: center;
   font-size: 15px;
   line-height: 1.35;
 }
-.whole .side > b {
+.tupa-whole .side > b {
   font-size: 19px;
 }
-.parts .whole .side ul {
+.parts .tupa-whole .side ul {
   gap: 16px;
 }
-.whole .side li {
+.tupa-whole .side li {
   display: grid;
   justify-items: center;
   gap: 6px;
 }
-.whole .side .t-icon {
+.tupa-whole .side .t-icon {
   width: 38px;
   height: 38px;
 }
-.whole .going {
+.tupa-whole .going {
   max-width: none;
   height: auto;
   margin: 0;
@@ -1068,7 +1062,7 @@ html[data-page] :is(.t-dock, .logo) {
   margin-bottom: 4px;
 }
 .walls small,
-.whole .stands {
+.tupa-whole .stands {
   font-size: 14px;
   line-height: 1.35;
   opacity: 0.74;
@@ -1095,15 +1089,15 @@ html[data-page] :is(.t-dock, .logo) {
   display: block;
   margin: 0;
 }
-.whole .stands {
+.tupa-whole .stands {
   margin: 16px 0 12px;
   text-align: center;
 }
-.parts .whole .ground {
+.parts .tupa-whole .ground {
   grid-template-columns: repeat(4, auto);
   justify-content: space-between;
 }
-.whole .ground li {
+.tupa-whole .ground li {
   display: grid;
   justify-items: center;
   gap: 5px;
@@ -1111,32 +1105,36 @@ html[data-page] :is(.t-dock, .logo) {
   line-height: 1.3;
   text-align: center;
 }
-.whole .ground .t-icon {
+.tupa-whole .ground .t-icon {
   width: 26px;
   height: 26px;
 }
 @media (max-width: 700px) {
-  .whole {
+  .tupa-whole {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
   }
-  .parts .whole .side ul {
+  .parts .tupa-whole .side ul {
     grid-auto-flow: column;
     gap: 28px;
   }
-  .whole .going {
+  .tupa-whole .going {
     display: grid;
     align-items: center;
-    width: auto;
+    /* The dots go down the middle, from the apps to the house and on to the AI. */
+    justify-content: start;
+    width: 100%;
     height: 64px;
-    padding: 0 0 0 18px;
-    background: radial-gradient(circle, var(--t-outline) 1.3px, #0000 1.7px) 0 0 / 4px 10px repeat-y;
+    padding: 0 0 0 calc(50% + 18px);
+    text-align: left;
+    background: radial-gradient(circle, var(--t-outline) 1.3px, #0000 1.7px) 50% 0 / 4px 10px
+      repeat-y;
   }
   .server {
     width: min(100%, 360px);
   }
 }
-.guide[data-start] .steps .prose {
+.guide[data-start] .shown .prose {
   grid-column: auto;
 }
 .guide .board a {
@@ -1145,25 +1143,27 @@ html[data-page] :is(.t-dock, .logo) {
 .board .t-icon {
   width: 24px;
   height: 24px;
+  /* In the middle of the first line. */
+  margin-top: calc((1lh - 24px) / 2 + 1px);
 }
 @media (max-width: 700px) {
   .parts section[data-beside] {
     grid-template-columns: minmax(0, 1fr);
   }
-  .parts .steps {
+  .parts .shown {
     grid-auto-flow: row;
     gap: 44px;
   }
   /* Without an order the words stand beside the pictures. */
-  .parts ul.steps {
+  .parts ul.shown {
     gap: 28px;
   }
-  .parts ul.steps > li {
+  .parts ul.shown > li {
     grid-template-columns: 138px minmax(0, 1fr);
     align-items: center;
     gap: 20px;
   }
-  .parts ul.steps .shot {
+  .parts ul.shown .shot {
     width: 138px;
   }
   .stop .model,
@@ -1435,26 +1435,54 @@ html[data-page] :is(.t-dock, .logo) {
   .guide[data-start] .prose {
     grid-column: 1;
   }
+  /* The door is close to the edge of a phone, so its light ends there and is not cut off. */
+  .onward .t-ground i {
+    width: 114px;
+    clip-path: polygon(21% 0, 79% 0, 100% 100%, 0 100%);
+  }
 }
 @media (max-width: 600px) {
   .guide .board a {
     grid-template-columns: 26px minmax(0, 1fr);
+    column-gap: 14px;
   }
   .board a span {
     grid-column: 2;
   }
-  .asks > div {
+  .services > div {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* A command never breaks, or nobody could type it. The button takes the row above it. */
-  .copyable {
-    flex-direction: column-reverse;
-    align-items: stretch;
-    gap: 6px;
-    padding: 8px 10px 18px 20px;
+  /* All of a command is in sight: it goes on in the next line, a little to the right, and only between
+   * its words. The button stands beside a short one and above a long one. */
+  .copyable,
+  .copyable[data-lines] {
+    flex-wrap: wrap-reverse;
+    align-items: center;
+    gap: 0 12px;
+    padding: 8px 10px 8px 20px;
+  }
+  .copyable > div {
+    padding-block: 8px;
   }
   .copyable .t-button {
-    align-self: end;
+    margin-left: auto;
+  }
+  .copyable pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .copyable code {
+    font-size: 14px;
+  }
+  .copyable .line {
+    padding-left: 2ch;
+    text-indent: -2ch;
+  }
+  .copyable .line span {
+    display: inline-block;
+    max-width: 100%;
+    text-indent: 0;
+    white-space: inherit;
   }
   /* A row with sentences becomes a block, and each cell says what it is. */
   .prose [data-stacks] :is(thead) {

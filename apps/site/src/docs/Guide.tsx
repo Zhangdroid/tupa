@@ -78,7 +78,7 @@ const linked = (html: string) =>
       (_, kind: string, to: string) => `href="${target(kind, to)}"`,
     );
 
-/** Something to paste somewhere else. A word such as --plan is broken only if it is very long. */
+/** Something to paste somewhere else. Each line and word is an element, so that a phone can wrap between them. */
 const Copyable = ({ of, label, lang }: { of: string; label?: string; lang: Lang }) => {
   const { copy, copied } = COPY[lang].start;
   const code = useRef<HTMLElement>(null);
@@ -88,9 +88,13 @@ const Copyable = ({ of, label, lang }: { of: string; label?: string; lang: Lang 
         {label && <p className="t-small">{label}</p>}
         <pre tabIndex={0}>
           <code ref={code}>
-            {of
-              .split(/(\s+)/)
-              .map((word, i) => (/^\S{1,31}$/.test(word) ? <span key={i}>{word}</span> : word))}
+            {of.split('\n').map((line, i) => (
+              <span className="line" key={i}>
+                {line
+                  .split(/(\s+)/)
+                  .map((word, at) => (word.trim() ? <span key={at}>{word}</span> : word))}
+              </span>
+            ))}
           </code>
         </pre>
       </div>
@@ -120,7 +124,7 @@ const Piece = ({ of, lang }: { of: DocPiece; lang: Lang }) => {
   if ('html' in of) return <Html of={of.html} />;
   const List = of.ordered ? 'ol' : 'ul';
   return (
-    <List className="steps">
+    <List className="shown">
       {of.steps.map(({ html, ...picture }) => (
         <li key={picture.name}>
           <Shot {...picture} lang={lang} />

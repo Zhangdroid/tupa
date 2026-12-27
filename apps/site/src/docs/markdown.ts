@@ -82,6 +82,16 @@ const stepsOf = ({ items, ordered }: Tokens.List): DocPiece | undefined => {
   return steps.length && steps.length === items.length ? { steps, ordered } : undefined;
 };
 
+/** A phone may break a command between its words, but not after the hyphen of a word that fits on a line. */
+marked.use({
+  renderer: {
+    codespan: ({ text }) =>
+      `<code>${escape(text).replace(/\S+/g, (word) =>
+        word.includes('-') && word.length <= 24 ? `<span>${word}</span>` : word,
+      )}</code>`,
+  },
+});
+
 /** Reads a page: a few lines between `---`, then one part for each `## Title {#id}`. */
 export const read = (source: string, file: string): Doc => {
   const [, head, text] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(source) ?? [];

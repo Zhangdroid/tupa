@@ -267,7 +267,7 @@ html:not([data-ready]) .all-apps td:nth-child(n + 3) {
   }
   .all-apps td {
     display: grid;
-    grid-template-columns: 74px minmax(0, 1fr);
+    grid-template-columns: 84px minmax(0, 1fr);
     padding: 7px 0 7px 26px;
   }
   .all-apps td::before {
