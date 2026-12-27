@@ -25,9 +25,22 @@ name: Move a plan to another day in two taps
 - tapOn:
     text: Move to another day
     label: Move it
-- tapOn:
-    text: .*other plans? that day|.*still open
-    label: Take the next day
+- runFlow:
+    when:
+      true: ${maestro.platform != 'ios'}
+    commands:
+      - tapOn:
+          text: .*other plans? that day|.*still open
+          label: Take the next day
+# The menu of an iPhone shows how full a day is too, but gives it no name there. Yesterday comes first.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: \w+day, \w+ \d+
+          index: 1
+          label: Take the next day
 - assertVisible:
     text: Moved to .*
     label: It says where the dinner is now
