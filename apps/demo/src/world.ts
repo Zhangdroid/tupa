@@ -72,9 +72,12 @@ function weatherOf(latitude: number, longitude: number, on: string) {
 }
 
 const trips = [...english, ...chinese];
-/** A trip in words that name one of these gets its photo. Any other one keeps the drawn picture. */
-const photos = trips.flatMap(({ photo, title, destination, place }) =>
-  photo ? [{ photo: photo as WorldPhoto, words: `${title} ${destination} ${place.name}` }] : [],
+/** Without capitals and accents, so that Reykjavik finds Reykjavík. */
+const bare = (words: string) =>
+  words.normalize('NFD').replace(/\p{M}/gu, '').normalize('NFC').toLowerCase().trim();
+/** The place of an example gets its photo. Any other place keeps the drawn picture. */
+const photos = trips.flatMap(({ photo, destination, place }) =>
+  photo ? [{ photo: photo as WorldPhoto, names: [place.name, destination].map(bare) }] : [],
 );
 const known: WorldPlace[] = trips.flatMap(({ plans = [] }) =>
   (plans as { title: string; place?: string; latitude?: number; longitude?: number }[]).flatMap(
@@ -117,14 +120,10 @@ export const sampleWorld: World = {
       return say('Sample photos', '示例照片');
     },
     async search(query) {
-      const words = query.toLowerCase();
+      // The apps ask for "Kyoto" or "Kyoto Japan". A country alone names no place in it.
+      const words = `${bare(query)} `;
       return photos
-        .filter(({ words: own }) =>
-          own
-            .toLowerCase()
-            .split(/[\s,]+/)
-            .some((word) => word.length > 1 && words.includes(word)),
-        )
+        .filter(({ names }) => names.some((name) => words.startsWith(`${name} `)))
         .map(({ photo }) => photo);
     },
   },

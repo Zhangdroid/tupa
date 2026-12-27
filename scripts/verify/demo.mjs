@@ -111,7 +111,36 @@ const ask = (request) =>
       (await fetch('/v1/demo', { method: 'POST', body: JSON.stringify(request) })).json(),
     request,
   );
+const demoPerson = { email: 'alex@example.com', password: 'example-password' };
 const { demoSituations, demoVisits } = await import('../../packages/account/src/demo/lists.ts');
+
+/** Asks the server as a program that is signed in too. `zone` is its id or which answer made it. */
+const signedIn = (requests) =>
+  page.evaluate(
+    async ([person, requests]) => {
+      const send = async (path, body, headers = {}) => {
+        const response = await fetch(path, {
+          method: body ? 'POST' : 'GET',
+          credentials: 'omit',
+          headers: { 'Content-Type': 'application/json', ...headers },
+          ...(body && { body: JSON.stringify(body) }),
+        });
+        if (!response.ok) throw Error(`${path} answered ${response.status}.`);
+        return response.json();
+      };
+      const { accessToken } = await send('/v1/auth/login', person);
+      const answers = [];
+      for (const { path, body, zone } of requests)
+        answers.push(
+          await send(path, body, {
+            Authorization: `Bearer ${accessToken}`,
+            ...(zone !== undefined && { 'X-Zone-Id': answers[zone]?.id ?? zone }),
+          }),
+        );
+      return answers;
+    },
+    [demoPerson, requests],
+  );
 
 const chosen = apps.filter(({ path }) => !only.length || only.includes(path || 'home'));
 const full = new Map();
@@ -139,15 +168,57 @@ for (const { path } of chosen) {
   ];
   for (const address of waiting) if (!reached.has(address)) await open(address);
 }
+// A trip that an assistant wrote comes without a photo and gets the one of its place, never the one
+// that was found for the trip before it.
+if (chosen.some(({ path }) => path === 'trip')) {
+  await open('/trip/');
+  const soon = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  const places = [
+    ['Kyoto', 'JP', 35.01, 135.77, 'Asia/Tokyo'],
+    ['Berlin', 'DE', 52.52, 13.4, 'Europe/Berlin'],
+  ];
+  const trips = await signedIn(
+    places.flatMap(([name, country, latitude, longitude, timeZone], index) => [
+      { path: '/v1/zones', body: { name: `Days in ${name}` } },
+      {
+        path: '/v1/records',
+        zone: index * 2,
+        body: {
+          type: 'tupa.trip',
+          payload: {
+            title: `Days in ${name}`,
+            tripV1: {
+              destination: name,
+              destinations: [{ name, country, latitude, longitude, timeZone }],
+              startDay: soon(20 + index),
+              endDay: soon(21 + index),
+              timeZone,
+            },
+          },
+        },
+      },
+    ]),
+  );
+  await open('/trip/');
+  // Each search waits a moment and then asks twice.
+  await page.waitForTimeout(4000);
+  const [kyoto, berlin] = await signedIn(
+    [1, 3].map((at) => ({ path: `/v1/records/${trips[at].id}`, zone: trips[at - 1].id })),
+  );
+  if (!kyoto.payload.photo) problems.add('A trip to Kyoto without a photo did not get one.');
+  if (berlin.payload.photo) problems.add('A trip to Berlin got the photo of another trip.');
+}
 // What somebody else begins: an invitation, a new phone and an assistant that asks.
 if (!only.length || only.includes('home')) {
   for (const what of demoVisits) {
     await open('/');
     // A new phone is not signed in yet.
     expected = (status) => what === 'phone' && status === 401;
+    // A visitor may try it more than once.
+    await ask({ do: 'visit', what });
     const { next } = await ask({ do: 'visit', what });
     // It brings a secret after the #, which the page takes out of the address.
-    await open(next);
+    await open(next ?? '/');
     expected = () => false;
   }
   for (const situation of demoSituations) {

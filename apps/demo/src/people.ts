@@ -98,7 +98,8 @@ export async function visit(
     own = await join(engine, origin, theo, { join: link.split('#')[1]! });
   }
   const title = t('Sailing in the archipelago', '在群岛间航行');
-  const { id: zoneId } = await own.client.createZone('Trip');
+  // Theo may have trips from earlier visits, and no two zones of a person have the same name.
+  const { id: zoneId } = await own.client.createZone(`Trip ${crypto.randomUUID()}`);
   const { id: recordId } = await own.inZone(zoneId).create('tupa.trip', {
     title,
     scene: 'coast',

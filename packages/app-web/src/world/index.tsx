@@ -1,6 +1,6 @@
 import type { TupaClient } from '@tupa/sdk';
 import type { WorldLandmark, WorldPhoto } from '@tupa/schemas/world';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocale } from '../i18n';
 import { countryName, loadCities, type Place } from './cities';
 import { capabilities, useClient } from './client';
@@ -12,7 +12,10 @@ export { useDayWeather, usePoint, useWeather, type DayWeather, type Point } from
 export { distance, useSpots, type Unplaced } from './spots';
 export { Cities, countryName, loadCities, type Place } from './cities';
 
-/** Runs a lookup after a pause in typing and drops the answers that come too late. */
+/**
+ * Runs a lookup after a pause in typing and drops the answers that come too late. While it is busy,
+ * `value` still answers the question before, which only a list of suggestions may show.
+ */
 function useLookup<T>(key: string | undefined, look: () => Promise<T>, empty: T, wait = 0) {
   const [answer, setAnswer] = useState<{ key: string; value: T }>();
   useEffect(() => {
@@ -133,7 +136,8 @@ export function usePhotos(place: Place | undefined) {
     200,
   );
   return {
-    items: found.value ?? [],
+    // Those of another place would end up in this trip.
+    items: useMemo(() => (found.busy ? [] : (found.value ?? [])), [found.busy, found.value]),
     busy: found.busy,
     /** Tells the source of the photo that someone kept it. */
     use: (photo: WorldPhoto) => void client?.usePhoto(photo.id).catch(() => {}),
@@ -176,7 +180,7 @@ export function useLandmark(
     },
     null,
   );
-  return found.value ?? undefined;
+  return found.busy ? undefined : (found.value ?? undefined);
 }
 
 /** Looks up a flight by its number, once someone asks for it. Missing when the server cannot. */
