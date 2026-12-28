@@ -110,8 +110,11 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
+      # GitHub gives five Macs at once. With only five parts, half of the flows never had their turn and
+      # every run was red for it. Each of these has time for all of its flows, also for a second try.
+      max-parallel: 5
       matrix:
-        shard: [1/5, 2/5, 3/5, 4/5, 5/5]
+        shard: [1/10, 2/10, 3/10, 4/10, 5/10, 6/10, 7/10, 8/10, 9/10, 10/10]
     steps:
       - uses: actions/checkout@v7
         with:
