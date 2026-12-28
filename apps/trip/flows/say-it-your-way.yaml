@@ -40,6 +40,7 @@ name: Write a stay, a to-do and who paid the way one would say it
     element: List.*
     direction: UP
     label: Go back to the top of the trip
+- runFlow: parts/below-the-bar.yaml
 - tapOn:
     text: List.*
     label: Open the list

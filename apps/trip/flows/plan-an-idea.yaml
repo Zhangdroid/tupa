@@ -27,6 +27,7 @@ name: Give an idea a day in its form, with all that it kept
 - scrollUntilVisible:
     element: Ideas.*
     direction: UP
+- runFlow: parts/below-the-bar.yaml
 - tapOn:
     text: Ideas.*
     label: Look at the ideas

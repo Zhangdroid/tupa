@@ -52,6 +52,7 @@ name: Take a plan off its day, back to the ideas
 - scrollUntilVisible:
     element: Ideas.*
     direction: UP
+- runFlow: parts/below-the-bar.yaml
 - tapOn:
     text: Ideas.*
     label: Look at the ideas

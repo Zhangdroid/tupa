@@ -35,6 +35,7 @@ name: Put an idea on a day and tick off a task
     direction: UP
     element: List.*
     label: Go up to the list
+- runFlow: parts/below-the-bar.yaml
 - tapOn:
     text: List.*
     label: Open the list

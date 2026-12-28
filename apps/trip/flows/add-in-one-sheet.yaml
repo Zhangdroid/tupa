@@ -89,6 +89,7 @@ name: Add things by writing, by speaking or by hand, in one sheet
     element: Money.*
     direction: UP
     label: Go back to the top of the trip
+- runFlow: parts/below-the-bar.yaml
 - tapOn:
     text: Money.*
     label: Open the money of the trip

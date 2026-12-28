@@ -1,0 +1,12 @@
+# What was looked for on the way up may still lie under the bar at the top, which takes the tap.
+# The iPhone moves on by itself after it has scrolled (reach in phone-flows.mjs), the web before a tap.
+appId: one.tupa.trip
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - swipe:
+          start: 50%,40%
+          end: 50%,65%
+          duration: 1000
