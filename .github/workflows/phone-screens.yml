@@ -162,7 +162,10 @@ jobs:
   report:
     name: Make the report
     needs: [ios, android]
-    if: ${{ !cancelled() && (needs.ios.result == 'success' || needs.android.result == 'success') }}
+    # One of the two is enough, so that nobody waits for a Mac. Another try shows only what is new.
+    if: >-
+      !cancelled() &&
+      (needs.ios.result == 'success' || (needs.android.result == 'success' && github.run_attempt == 1))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
