@@ -299,7 +299,11 @@ async function play({ id, path, name }, device, output, minutes = 26) {
     said += `\nIt took more than ${minutes} minutes.`;
     console.log(`Where the time went:\n${heard.slice(-60).join('')}`);
     if (kind === 'android') noteState(device, folder);
-    process.kill(-maestro.pid, 'SIGKILL');
+    try {
+      process.kill(-maestro.pid, 'SIGKILL');
+    } catch {
+      // It is ending by itself just now. A Mac refuses to stop what has already ended.
+    }
     // Its helper on the phone has to go as well, or the next flow finds it busy. Maestro brings a new one.
     if (kind === 'android')
       for (const helper of ['dev.mobile.maestro.test', 'dev.mobile.maestro'])
