@@ -42,9 +42,27 @@ name: See the trip on a map, also when nobody knows where it is
 - assertVisible:
     text: All days
     label: The whole map can show each day
+# On an iPhone the row stands at today, and "All days" lies half under the cross beside it.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: 50%, 11%
+          end: 90%, 11%
+          duration: 600
+          label: Go back to the beginning of the row
 - tapOn:
     text: All days
     label: Look at the whole trip
+# A day has only its own places. The first plan of the trip shows that every day is there now.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          text: Taipei.*
+          label: The first day is there too
 - runFlow:
     when:
       true: ${maestro.platform != 'web'}
