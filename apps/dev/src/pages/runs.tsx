@@ -1,8 +1,8 @@
 import { repository } from '../built';
 import { ago, lasted, useCopy, useLang } from '../content';
 import { fileOf, useRun, useRuns } from '../data';
-import { PLATFORMS } from '../report';
-import { Checks, Mark, markOf, Page, SOURCE, Waiting } from './kit';
+import { PLATFORMS, picturesOf } from '../report';
+import { Checks, Gallery, Mark, markOf, Page, SOURCE, Waiting } from './kit';
 
 export const Runs = () => {
   const lang = useLang();
@@ -27,6 +27,11 @@ export const Runs = () => {
                     ...PLATFORMS.map((platform) => {
                       const films = run.flows.filter((flow) => flow.platform === platform);
                       return films.length > 0 && words.films(films.length, platform);
+                    }),
+                    // A whole run has them all. Only one that is about them says so.
+                    ...(run.platforms ?? []).map((platform) => {
+                      const count = picturesOf(run, platform);
+                      return count > 0 && words.pictures(count, platform);
                     }),
                   ]
                     .filter(Boolean)
@@ -122,6 +127,17 @@ export const RunPage = ({ id }: { id: string }) => {
                   </li>
                 ))}
               </ul>
+            </section>
+          )
+        );
+      })}
+      {run.platforms?.map((platform) => {
+        const screens = run.screens.filter((screen) => screen.platform === platform);
+        return (
+          screens.length > 0 && (
+            <section key={platform} className="part">
+              <h2 className="t-heading">{words.screens(platform)}</h2>
+              <Gallery screens={screens} run={run.id} />
             </section>
           )
         );

@@ -1,0 +1,129 @@
+# Goes to every kind of screen of the app on a phone and takes a picture of it, once in light and once
+# in dark colors. dev.tupa.one shows them (docs/testing/flows.md). The names are those that the
+# pictures of the web have. A page is given time first: photos and the weather arrive after it.
+appId: one.tupa.trip
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Continue
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: The first page
+- runFlow: samples.yaml
+- extendedWaitUntil:
+    visible: .*Seven days in Kyoto.*
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: Trips
+- runFlow:
+    file: go.yaml
+    env:
+      TAP: Settings
+      SEE: Your preferences
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: Settings
+- runFlow:
+    file: leave.yaml
+    env:
+      TAP: Close
+- runFlow:
+    file: go.yaml
+    env:
+      TAP: .*Seven days in Kyoto.*
+      SEE: Edit trip
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: Seven days in Kyoto
+- runFlow:
+    file: go.yaml
+    env:
+      TAP: People|[0-9]+ people
+      SEE: Add someone
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: People
+- runFlow:
+    file: leave.yaml
+    env:
+      TAP: Close
+- runFlow:
+    file: go.yaml
+    env:
+      TAP: Add
+      SEE: What would you like to add.*
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: The form of the plus
+- runFlow:
+    file: leave.yaml
+    env:
+      TAP: Close
+- scrollUntilVisible:
+    element: Money.*
+- runFlow:
+    file: go.yaml
+    env:
+      TAP: Money.*
+      SEE: Back to the plan
+- extendedWaitUntil:
+    visible: Total spent
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: Money
+- runFlow:
+    file: leave.yaml
+    env:
+      TAP: Back to the plan
+- scrollUntilVisible:
+    element: Ideas.*
+- runFlow:
+    file: go.yaml
+    env:
+      TAP: Ideas.*
+      SEE: Back to the plan
+- extendedWaitUntil:
+    visible: .*Tea at Ippodo.*
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: Ideas
+- runFlow:
+    file: leave.yaml
+    env:
+      TAP: Back to the plan
+- scrollUntilVisible:
+    element: List.*
+- runFlow:
+    file: go.yaml
+    env:
+      TAP: List.*
+      SEE: Back to the plan
+- extendedWaitUntil:
+    visible: Add a to-do
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: List
+- runFlow:
+    file: leave.yaml
+    env:
+      TAP: Back to the plan
+- scrollUntilVisible:
+    element: Map of the trip
+- runFlow: lift-the-map.yaml
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    file: go.yaml
+    env:
+      TAP: Map of the trip
+      SEE: All days
+# The map itself comes from the internet.
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: Map

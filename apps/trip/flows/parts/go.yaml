@@ -1,0 +1,17 @@
+# Taps TAP until SEE is there. A simulated phone that is busy may lose a tap.
+appId: one.tupa.trip
+---
+- repeat:
+    times: 4
+    while:
+      notVisible: ${SEE}
+    commands:
+      - tapOn:
+          text: ${TAP}
+          optional: true
+          waitToSettleTimeoutMs: 500
+      - extendedWaitUntil:
+          visible: ${SEE}
+          timeout: 40000
+          optional: true
+- assertVisible: ${SEE}

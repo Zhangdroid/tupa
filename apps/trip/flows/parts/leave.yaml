@@ -1,0 +1,17 @@
+# Taps TAP, a button that leads away, until it is gone. A simulated phone that is busy may lose a tap.
+appId: one.tupa.trip
+---
+- repeat:
+    times: 4
+    while:
+      visible: ${TAP}
+    commands:
+      - tapOn:
+          text: ${TAP}
+          optional: true
+          waitToSettleTimeoutMs: 500
+      - extendedWaitUntil:
+          notVisible: ${TAP}
+          timeout: 40000
+          optional: true
+- assertNotVisible: ${TAP}

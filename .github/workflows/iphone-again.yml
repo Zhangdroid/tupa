@@ -5,7 +5,7 @@ name: iPhone again
 
 on:
   workflow_run:
-    workflows: [iPhone, Phones]
+    workflows: [iPhone, Phones, Phone screens]
     types: [completed]
 
 permissions:

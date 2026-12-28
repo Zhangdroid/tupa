@@ -336,7 +336,10 @@ export const en = {
   },
   screens: {
     title: 'Every screen, *light and dark*',
-    lead: 'Taken with made-up data in the last run. Words that are cut off, overlap or are *hard to read* fail the check.',
+    lead: (platform: string) =>
+      platform === 'Web'
+        ? 'Taken with made-up data in the last run. Words that are cut off, overlap or are *hard to read* fail the check.'
+        : `Taken with made-up data on ${platform === 'iOS' ? 'a simulated iPhone' : 'a simulated Android phone'}. A computer goes to every kind of screen, *once in each color*.`,
     size: 'Size',
     phone: 'Phone',
     laptop: 'Laptop',
@@ -371,10 +374,13 @@ export const en = {
     failed: 'Failed',
     films: (n: number, platform: string) =>
       n === 1 ? `1 film on ${platform}` : `${n} films on ${platform}`,
+    pictures: (n: number, platform: string) =>
+      n === 1 ? `1 screen on ${platform}` : `${n} screens on ${platform}`,
   },
   run: {
     checks: 'Checks',
     films: (platform: string) => `Films on ${platform}`,
+    screens: (platform: string) => `Screens on ${platform}`,
     commit: 'Commit',
     where: 'Ran on',
     took: 'Took',
@@ -700,7 +706,10 @@ export const zh: Copy = {
   },
   screens: {
     title: '每个屏幕，*浅色和深色*',
-    lead: '最近一次运行时用示例数据截的图。文字被截断、重叠或者*看不清*，检查就不通过。',
+    lead: (platform) =>
+      platform === 'Web'
+        ? '最近一次运行时用示例数据截的图。文字被截断、重叠或者*看不清*，检查就不通过。'
+        : `在模拟的 ${platform === 'iOS' ? 'iPhone' : 'Android 手机'}上用示例数据截的图。电脑会走到每种屏幕，*浅色和深色各一次*。`,
     size: '尺寸',
     phone: '手机',
     laptop: '电脑',
@@ -728,10 +737,12 @@ export const zh: Copy = {
     passed: '通过',
     failed: '没通过',
     films: (n, platform) => `${n} 段 ${platform} 录像`,
+    pictures: (n, platform) => `${n} 张 ${platform} 屏幕截图`,
   },
   run: {
     checks: '检查',
     films: (platform) => `${platform} 录像`,
+    screens: (platform) => `${platform} 屏幕`,
     commit: '提交',
     where: '在哪里跑',
     took: '用时',

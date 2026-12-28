@@ -1,10 +1,10 @@
 import { Segmented, usePrefersDark } from '@tupa/controls';
 import { useState } from 'react';
 import { useCopy } from '../content';
-import { fileOf, useRun, useRuns } from '../data';
+import { useRun, useRuns } from '../data';
 import { usePlatform } from '../platform';
 import { newest, picturesOf } from '../report';
-import { Page, Platforms, Waiting } from './kit';
+import { Gallery, Page, Platforms, Waiting } from './kit';
 
 export const Screens = () => {
   const { screens: words, quality } = useCopy();
@@ -25,7 +25,7 @@ export const Screens = () => {
     ) ?? [];
   const apps = [...new Set(shown.map(({ app }) => app))];
   return (
-    <Page title={words.title} lead={words.lead} tab={quality.screens}>
+    <Page title={words.title} lead={words.lead(platform)} tab={quality.screens}>
       <div className="choices">
         <Platforms />
         {last && platform === 'Web' && (
@@ -55,24 +55,7 @@ export const Screens = () => {
       {apps.map((app) => (
         <section key={app} className="part">
           <h2 className="t-heading">{app[0]!.toUpperCase() + app.slice(1)}</h2>
-          <ul className="gallery" data-size={size === 'phone' ? 'phone' : 'laptop'}>
-            {shown
-              .filter((one) => one.app === app)
-              .map(({ name, picture, run: from = run!.id }) => (
-                <li key={from + picture}>
-                  <a href={fileOf(from, picture)} target="_blank" rel="noreferrer">
-                    <img
-                      src={fileOf(from, picture)}
-                      alt=""
-                      loading="lazy"
-                      width={size === 'phone' ? 390 : 1440}
-                      height={size === 'phone' ? 844 : 789}
-                    />
-                    <span>{name}</span>
-                  </a>
-                </li>
-              ))}
-          </ul>
+          <Gallery screens={shown.filter((one) => one.app === app)} run={run!.id} />
         </section>
       ))}
     </Page>

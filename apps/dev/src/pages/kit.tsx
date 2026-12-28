@@ -2,8 +2,9 @@ import { enterPart, Headline, Segmented, Words } from '@tupa/controls';
 import { Foot } from '@tupa/controls/site';
 import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 import { CHECKS, COPY, lasted, useCopy, useLang } from '../content';
+import { fileOf } from '../data';
 import { choosePlatform, usePlatform } from '../platform';
-import { type Check, hasFailed, PLATFORMS, type Summary } from '../report';
+import { type Check, hasFailed, PLATFORMS, type Screen, type Summary } from '../report';
 
 export const SOURCE = 'https://github.com/Zhangdroid/tupa';
 
@@ -206,5 +207,28 @@ export const Footer = () => {
       note={foot.note}
       top={foot.top}
     />
+  );
+};
+
+/** Pictures of screens of one size, in a frame like that of a phone if they are from one. */
+export const Gallery = ({ screens, run }: { screens: Screen[]; run: string }) => {
+  const isPhone = screens[0]?.size === 'phone';
+  return (
+    <ul className="gallery" data-size={isPhone ? 'phone' : 'laptop'}>
+      {screens.map(({ name, picture, run: from = run }) => (
+        <li key={from + picture}>
+          <a href={fileOf(from, picture)} target="_blank" rel="noreferrer">
+            <img
+              src={fileOf(from, picture)}
+              alt=""
+              loading="lazy"
+              width={isPhone ? 390 : 1440}
+              height={isPhone ? 844 : 789}
+            />
+            <span>{name}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 };

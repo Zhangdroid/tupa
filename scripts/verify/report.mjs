@@ -4,6 +4,7 @@
 //   pnpm report                    everything, into dist/report/<id>
 //   pnpm report --frontend         one side
 //   pnpm report --films /tmp/films only films that are there already, such as those of an iPhone
+//   pnpm report --screens /tmp/a --screens /tmp/b   only pictures that phone-flows.mjs screens took
 //
 // Filming takes the longest, so several computers can share the work and join it at the end:
 //
@@ -45,11 +46,14 @@ const { values, positionals } = parseArgs({
     backend: { type: 'boolean' },
     frontend: { type: 'boolean' },
     films: { type: 'string' },
+    screens: { type: 'string', multiple: true },
     part: { type: 'string' },
     join: { type: 'boolean' },
     since: { type: 'string' },
   },
 });
+/** Made elsewhere, so nothing runs here. */
+const given = Boolean(values.films || values.screens);
 const began = Date.now();
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const succeeds = (name, ...args) => spawnSync(name, args, { stdio: 'ignore' }).status === 0;
@@ -61,7 +65,7 @@ const readJson = (path, otherwise) =>
 const commit = git('rev-parse', 'HEAD');
 const clean = !git('status', '--porcelain');
 const at = new Date(began).toISOString();
-const id = `${at.slice(0, 16).replaceAll(/[-:]/g, '').replace('T', '-')}-${commit.slice(0, 7)}${values.part ? `-${values.part.replaceAll(/\W/g, '-')}` : ''}`;
+const id = `${at.slice(0, 16).replaceAll(/[-:]/g, '').replace('T', '-')}-${commit.slice(0, 7)}${values.part ? `-${values.part.replaceAll(/\W/g, '-')}` : ''}${values.screens ? '-screens' : ''}`;
 const output = resolve('dist/report', id);
 rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
@@ -74,7 +78,7 @@ const parts = affected(values.since && changedSince(values.since));
 const which = values.since ? ['--since', values.since] : ['--all'];
 if (part && !['code', 'pages', 'films'].includes(part))
   throw Error('--part is code, pages:1/2 or films:1/4.');
-if (!values.films && !values.join && part !== 'films') {
+if (!given && !values.join && part !== 'films') {
   const side = ['backend', 'frontend'].filter((name) => values[name]).map((name) => `--${name}`);
   node(
     ...['scripts/verify/changes.mjs', ...(side.length ? side : which), '--report', raw],
@@ -100,7 +104,7 @@ if (!values.films && !values.join && part !== 'films') {
  * be gone before the next step. What fails for that reason is filmed again without them. Whether a
  * flow passes is known from the check, which draws nothing.
  */
-if (!values.films && !values.join && !values.backend && (!part || part === 'films')) {
+if (!given && !values.join && !values.backend && (!part || part === 'films')) {
   const [number, of] = shard.split('/').map(Number);
   const all = flowsOf(parts.web).filter((_, i) => i % of === number - 1);
   const results = join(raw, 'filmed.json');
@@ -166,15 +170,30 @@ await each(folders, async (folder) => {
 });
 
 const screens = [];
-await each(readJson(join(raw, 'screens/pictures.json'), []).entries(), async ([index, shown]) => {
-  const { file, screen, size, scheme } = shown;
+const pictures = (values.screens ?? [join(raw, 'screens')]).flatMap((folder) =>
+  readJson(join(folder, 'pictures.json'), []).map((shown) => ({
+    ...shown,
+    file: resolve(folder, shown.file),
+  })),
+);
+if (values.screens && !pictures.length) throw Error('No pictures were found.');
+await each(pictures.entries(), async ([index, shown]) => {
+  const { file, screen, size, scheme, platform } = shown;
   const to = `screen-${shard.replace('/', '-')}-${index}.webp`;
-  await picture(join(raw, 'screens', file), join(output, to), 1440);
+  await picture(file, join(output, to), platform ? 900 : 1440);
   // Such as "trip: Kyoto 2027 (en-US)".
   const [, app, name] = /^(\w+): (.*) \(.*\)$/.exec(screen) ?? [null, 'home', screen];
   const words = name.replace(/ \?view=\w+$/, '');
   const title = words[0].toUpperCase() + words.slice(1);
-  screens.push({ index, app, name: title, size, scheme, picture: to });
+  screens.push({
+    index,
+    ...(platform && { platform }),
+    app,
+    name: title,
+    size,
+    scheme,
+    picture: to,
+  });
 });
 
 /** The parts of the code, as people think of them: an area of the server, a package or an app. */
@@ -291,9 +310,9 @@ let report = {
   ...(GITHUB_ACTIONS && {
     url: `https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}`,
   }),
-  // Films from elsewhere say nothing about the rest.
-  ...(values.films && {
-    platforms: [...new Set(flows.map(({ platform }) => platform))].toSorted(),
+  // Films and pictures from elsewhere say nothing about the rest.
+  ...(given && {
+    platforms: [...new Set([...flows, ...screens].map(({ platform }) => platform))].toSorted(),
   }),
   checks: readJson(join(raw, 'checks.json'), []),
   results: Object.fromEntries(

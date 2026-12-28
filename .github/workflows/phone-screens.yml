@@ -1,0 +1,222 @@
+# Takes a picture of every screen of the iPhone and Android apps, light and dark, for the page "Screens"
+# of https://dev.tupa.one. Phones starts it when its flows have ended: the apps are built then, and it
+# takes no Mac away from them. The guide is docs/testing/flows.md.
+name: Phone screens
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The commit whose apps Phones has built
+        type: string
+  pull_request:
+    paths: [.github/workflows/phone-screens.yml, 'apps/*/flows/parts/screens.yaml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-screens-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  COMMIT: ${{ inputs.commit || github.sha }}
+  MAESTRO_VERSION: 2.14.0
+
+jobs:
+  ios:
+    name: iPhone
+    if: github.repository == 'Zhangdroid/tupa'
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - &code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - &tools
+        uses: voidzero-dev/setup-vp@5ef9acc4995a418c8dec961f84c08261e79c1012 # v1.23.1
+        with:
+          node-version-file: .nvmrc
+          cache: true
+      - &maestro
+        name: Install Maestro
+        run: |
+          curl -sSfL --retry 4 -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      # The same names as in phones.yml.
+      - id: key
+        run: |
+          made=$(git ls-files -s apps/*/ios apps/*/shared packages/*apple* packages/messages packages/spoken-language design .nvmrc | shasum -a 256 | cut -c1-20)
+          echo "key=iphone-apps-$made" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v5
+        with:
+          key: ${{ steps.key.outputs.key }}
+          path: iphone-apps
+          fail-on-cache-miss: true
+      - name: Start an iPhone
+        run: |
+          # Just after its start the Mac may not know its simulators yet.
+          for _ in $(seq 10); do
+            udid=$(xcrun simctl create tupa 'iPhone 17' 'iOS26.5') && break
+            sleep 15
+          done
+          echo "PHONE=$udid" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$udid" -b
+          # A new iPhone explains its keyboard first, on top of it.
+          xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+          xcrun simctl install "$udid" iphone-apps/Trip.app
+      - name: Take the pictures
+        timeout-minutes: 100
+        run: node scripts/verify/phone-flows.mjs screens ios "$PHONE" "$RUNNER_TEMP/screens"
+        env:
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
+      - &keep
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screens-${{ github.job }}
+          path: |
+            ${{ runner.temp }}/screens
+            !${{ runner.temp }}/screens/**/raw.mp4
+            !${{ runner.temp }}/screens/**/device-simulator.log
+          retention-days: 1
+          if-no-files-found: ignore
+
+  android:
+    name: Android
+    if: github.repository == 'Zhangdroid/tupa'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - *code
+      - *tools
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - *maestro
+      - id: key
+        run: |
+          made=$(git ls-files -s apps/*/android apps/*/shared packages design .nvmrc | sha256sum | cut -c1-20)
+          echo "key=android-apps-$made" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v5
+        with:
+          key: ${{ steps.key.outputs.key }}
+          path: android-apps
+          fail-on-cache-miss: true
+      - name: Start an Android phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image='system-images;android-36;google_apis;x86_64'
+          # Both tools have to look for the phone in the same folder.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          yes | "$tools/sdkmanager" --install emulator platform-tools "$image" > /dev/null
+          echo no | "$tools/avdmanager" create avd --name tupa --package "$image" --device pixel_7
+          # As wide as most phones, 411 units, but with fewer pixels to draw.
+          sed -i -E '/^hw.lcd.(density|width|height)=/d' "$ANDROID_AVD_HOME/tupa.avd/config.ini"
+          printf 'hw.lcd.density=280\nhw.lcd.width=720\nhw.lcd.height=1600\n' >> "$ANDROID_AVD_HOME/tupa.avd/config.ini"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          # The phone may fall over in the middle of a flow, so the player can start it again.
+          cat > "$RUNNER_TEMP/start-phone.sh" <<'END'
+          set -e
+          PATH="$ANDROID_HOME/platform-tools:$PATH"
+          tail -15 "$RUNNER_TEMP/emulator.log" || true
+          # With "swiftshader" the emulator fell over every other minute.
+          nohup "$ANDROID_HOME/emulator/emulator" -avd tupa -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swangle -skin 720x1600 -memory 4096 -cores 3 -partition-size 6144 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator=$!
+          for _ in $(seq 150); do
+            [ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
+            kill -0 "$emulator" || break
+            sleep 3
+          done
+          tail -40 "$RUNNER_TEMP/emulator.log"
+          [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]
+          adb shell wm density
+          adb shell settings put global window_animation_scale 1
+          adb shell settings put secure show_ime_with_hard_keyboard 1
+          # "Pixel Launcher isn't responding" would lie over the app until the flow gives up.
+          adb shell settings put global hide_error_dialogs 1
+          # Like somebody who needs more time: Maestro is slow, and "Undo" goes away after a while.
+          adb shell settings put secure accessibility_interactive_ui_timeout_ms 600000
+          adb shell settings put secure accessibility_non_interactive_ui_timeout_ms 120000
+          adb install -r android-apps/trip.apk
+          END
+          bash "$RUNNER_TEMP/start-phone.sh"
+      - name: Take the pictures
+        run: node scripts/verify/phone-flows.mjs screens android emulator-5554 "$RUNNER_TEMP/screens"
+        env:
+          START_PHONE: ${{ runner.temp }}/start-phone.sh
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 180000
+      - *keep
+
+  # One phone without pictures does not keep back those of the other.
+  report:
+    name: Make the report
+    needs: [ios, android]
+    if: ${{ !cancelled() && (needs.ios.result == 'success' || needs.android.result == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
+          fetch-depth: 0
+          persist-credentials: false
+      - *tools
+      - name: Install the picture tool
+        timeout-minutes: 10
+        run: |
+          for try in 1 2 3; do
+            sudo timeout 170 sh -c 'apt-get update -qq && apt-get install -y ffmpeg' && exit
+          done
+          exit 1
+      # Beside the repository, so that the report calls the commit clean. One by one, because a pattern
+      # that finds a single artifact unpacks it without its folder.
+      - uses: actions/download-artifact@v8
+        if: needs.ios.result == 'success'
+        with:
+          name: screens-ios
+          path: ${{ runner.temp }}/taken/screens-ios
+      - uses: actions/download-artifact@v8
+        if: needs.android.result == 'success'
+        with:
+          name: screens-android
+          path: ${{ runner.temp }}/taken/screens-android
+      - run: pnpm report --screens "$RUNNER_TEMP/taken/screens-ios" --screens "$RUNNER_TEMP/taken/screens-android"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: report
+          path: dist/report
+          retention-days: 1
+
+  # Apart from the others, because only this one may say to dev.tupa.one who it is.
+  publish:
+    name: Publish on dev.tupa.one
+    needs: report
+    if: ${{ !cancelled() && needs.report.result == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v8
+        with:
+          name: report
+          path: dist/report
+      - run: node scripts/dev-site.mjs publish dist/report/*

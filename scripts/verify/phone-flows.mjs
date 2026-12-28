@@ -3,6 +3,7 @@
 //
 //   node scripts/verify/phone-flows.mjs ios <udid> /tmp/phone [trip | trip/new-trip …] [--shard 1/2] [--minutes 75]
 //   node scripts/verify/phone-flows.mjs android emulator-5554 /tmp/phone
+//   node scripts/verify/phone-flows.mjs screens ios <udid> /tmp/screens
 //   node scripts/verify/phone-flows.mjs films /tmp/phone /tmp/films
 //
 // It leaves the recording and the steps of each flow. The last line turns them into what film.mjs and
@@ -10,6 +11,7 @@
 // played once more, because these computers are slow and share their processor.
 // Flows with the tag `server` or `web` are for the browser, `no-ios` and `no-android` name an app that
 // cannot do it yet: docs/testing/flows.md.
+// `screens` takes a picture of every screen, in light and dark, for report.mjs --screens.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import {
   cpSync,
@@ -25,7 +27,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { parseAllDocuments, stringify } from 'yaml';
@@ -38,7 +40,8 @@ const { values, positionals } = parseArgs({
     minutes: { type: 'string', default: 'Infinity' },
   },
 });
-const [kind, ...rest] = positionals;
+const pictures = positionals[0] === 'screens';
+const [kind, ...rest] = pictures ? positionals.slice(1) : positionals;
 const names = { ios: 'iOS', android: 'Android' };
 
 /** Its first document says what the flow is called and who can play it. */
@@ -265,7 +268,7 @@ function prepared(path) {
   return join(to, basename(path));
 }
 
-async function play({ id, path, name }, device, output) {
+async function play({ id, path, name }, device, output, minutes = 26) {
   awake(device);
   const folder = join(output, id.replace('/', '-'));
   rmSync(folder, { recursive: true, force: true });
@@ -276,6 +279,8 @@ async function play({ id, path, name }, device, output) {
     process.env.MAESTRO ?? 'maestro',
     ['--device', device, 'test', '--test-output-dir', debug, prepared(path)],
     {
+      // Where it leaves the pictures that a flow asks for.
+      cwd: folder,
       env: { ...process.env, MAESTRO_CLI_NO_ANALYTICS: '1' },
       stdio: ['ignore', 'pipe', 'pipe'],
       // The command only starts Java. As a group, both can be stopped.
@@ -291,7 +296,7 @@ async function play({ id, path, name }, device, output) {
       heard.push(`${Math.round((Date.now() - began) / 1000)} s ${text}`);
     });
   const limit = setTimeout(() => {
-    said += '\nIt took more than 26 minutes.';
+    said += `\nIt took more than ${minutes} minutes.`;
     console.log(`Where the time went:\n${heard.slice(-60).join('')}`);
     if (kind === 'android') noteState(device, folder);
     process.kill(-maestro.pid, 'SIGKILL');
@@ -299,7 +304,7 @@ async function play({ id, path, name }, device, output) {
     if (kind === 'android')
       for (const helper of ['dev.mobile.maestro.test', 'dev.mobile.maestro'])
         spawnSync('adb', ['-s', device, 'uninstall', helper], { timeout: 30_000 });
-  }, 26 * 60_000);
+  }, minutes * 60_000);
   const code = await end(maestro);
   clearTimeout(limit);
   await wait(800);
@@ -365,7 +370,70 @@ function film(from, to) {
   );
 }
 
-if (kind === 'films') {
+/** The colors of the phone, and a clock and a battery that are the same in every picture. */
+function dress(device, scheme) {
+  const dark = scheme === 'dark';
+  if (kind === 'ios') {
+    const simctl = (...args) => execFileSync('xcrun', ['simctl', ...args], { stdio: 'inherit' });
+    simctl('ui', device, 'appearance', scheme);
+    // Clouds that drift would not show in a picture, and make every step take most of a minute.
+    const still = ['com.apple.Accessibility', 'ReduceMotionEnabled', '-bool', 'true'];
+    simctl('spawn', device, 'defaults', 'write', ...still);
+    simctl(
+      ...['status_bar', device, 'override', '--time', '9:41', '--dataNetwork', 'wifi'],
+      ...['--wifiBars', '3', '--batteryState', 'charged', '--batteryLevel', '100'],
+    );
+    return;
+  }
+  const shell = (...args) =>
+    execFileSync('adb', ['-s', device, 'shell', ...args], { stdio: 'inherit' });
+  shell('cmd', 'uimode', 'night', dark ? 'yes' : 'no');
+  shell('settings', 'put', 'global', 'sysui_demo_allowed', '1');
+  const show = (...extras) =>
+    shell('am', 'broadcast', '-a', 'com.android.systemui.demo', '-e', 'command', ...extras);
+  show('enter');
+  show('clock', '-e', 'hhmm', '0941');
+  show('battery', '-e', 'level', '100', '-e', 'plugged', 'false');
+  show('network', '-e', 'wifi', 'show', '-e', 'level', '4', '-e', 'fully', 'true');
+  show('notifications', '-e', 'visible', 'false');
+}
+
+/** Goes through an app once in each color. Pictures of half an app would replace those of all of it. */
+async function takePictures(device, to) {
+  const taken = [];
+  for (const path of globSync('apps/*/flows/parts/screens.yaml').toSorted()) {
+    const app = path.split(/[/\\]/)[1];
+    const screens = parseAllDocuments(readFileSync(path, 'utf8'))[1]
+      .toJS()
+      .flatMap(({ takeScreenshot }) => takeScreenshot ?? []);
+    for (const scheme of ['light', 'dark']) {
+      const flow = { id: `${app}/screens-${scheme}`, path, name: `Every screen, ${scheme}` };
+      const folder = join(to, flow.id.replace('/', '-'));
+      const tour = async () => {
+        awake(device);
+        dress(device, scheme);
+        return play(flow, device, to, 40);
+      };
+      if (!(await tour()) && !(await tour())) return false;
+      for (const screen of screens) {
+        const [file] = globSync(`${folder}/**/${screen}.png`);
+        if (!file) throw Error(`There is no picture of “${screen}”.`);
+        const shown = { file: relative(to, file), screen: `${app}: ${screen} (en-US)` };
+        taken.push({ ...shown, size: 'phone', scheme, platform: names[kind] });
+      }
+    }
+  }
+  writeFileSync(join(to, 'pictures.json'), JSON.stringify(taken));
+  console.log(`${taken.length} pictures.`);
+  return true;
+}
+
+if (pictures) {
+  const [device, to] = rest;
+  if (!(kind in names) || !to) throw Error('Say screens, ios or android, the phone and a folder.');
+  mkdirSync(to, { recursive: true });
+  if (!(await takePictures(device, resolve(to)))) process.exitCode = 1;
+} else if (kind === 'films') {
   const [from, to] = rest.map((path) => resolve(path));
   for (const folder of readdirSync(from))
     if (existsSync(join(from, folder, 'flow.json')) && existsSync(join(from, folder, 'raw.mp4')))
