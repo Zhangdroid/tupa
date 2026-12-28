@@ -183,6 +183,23 @@ async function bring(page, text, options, wordsFirst = false) {
   }
 }
 
+/**
+ * The very thing on the page, not a way to find it. “The second Time” is nothing any more once a sheet
+ * that closes takes the first one along.
+ */
+async function whatToTouch(found) {
+  const node = await found.elementHandle({ timeout: 1000 });
+  const target = await node.evaluateHandle((node) => {
+    // Only the words beside such a field are drawn.
+    if (['checkbox', 'radio'].includes(node.type)) return node.closest('label') ?? node;
+    // A button inside a field, such as the one that takes a place out again, is touched itself.
+    if (node.closest('button')) return node;
+    // Touching the words above a field reaches the field.
+    return node.closest('label')?.querySelector('input, textarea') ?? node;
+  });
+  return target.asElement();
+}
+
 /** A touch that changes nothing looks broken, however well everything behind it works. */
 async function mustChange({ page }, value, touch) {
   const before = await notice(page);
@@ -259,26 +276,26 @@ const commands = {
   },
   async tapOn(stage, value) {
     const { page } = stage;
-    const found = await findStill(page, textOf(value), 2);
-    // Touching the words above a field reaches the field.
-    const field = found.locator('xpath=ancestor-or-self::label').locator('input, textarea').first();
-    // A button inside a field, such as the one that takes a place out again, is touched itself.
-    const isButton = await found.evaluate((node) => Boolean(node.closest('button')));
-    const drawn = await found.evaluate((node) => ['checkbox', 'radio'].includes(node.type));
-    const target = drawn
-      ? found.locator('xpath=ancestor::label')
-      : !isButton && (await field.count())
-        ? field
-        : found;
-    const touch = () => target.click({ timeout: patience });
-    // A form may have put the cursor into its first field already.
-    if (await target.evaluate((node) => node === document.activeElement)) await touch();
-    else await mustChange(stage, value, touch);
+    const end = Date.now() + patience;
+    for (;;) {
+      const target = await whatToTouch(await findStill(page, textOf(value), 2)).catch(() => null);
+      const touch = () => target.click({ timeout: patience });
+      try {
+        if (!target) throw Error(`“${textOf(value)}” is not attached for long enough to touch it.`);
+        // A form may have put the cursor into its first field already.
+        if (await target.evaluate((node) => node === document.activeElement)) await touch();
+        else await mustChange(stage, value, touch);
+        break;
+      } catch (error) {
+        // Drawn again, or gone with its sheet, before it was touched. A person looks for it again.
+        if (Date.now() > end || !error.message.includes('not attached')) throw error;
+      }
+    }
     await stage.media;
   },
   /** Long enough for a button that has to be held. */
   async longPressOn(stage, value) {
-    const found = await findStill(stage.page, textOf(value), 6);
+    const found = await (await findStill(stage.page, textOf(value), 6)).elementHandle();
     await mustChange(stage, value, () => found.click({ delay: 2000, timeout: patience }));
   },
   /** On a phone these land in the photo library. Here the next choice of files takes them. */
