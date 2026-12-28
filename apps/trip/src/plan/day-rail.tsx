@@ -33,6 +33,10 @@ export function showPlan(id: string, frames = 30) {
     plan.scrollIntoView({ behavior: calm() ? 'instant' : 'smooth', block: 'center' });
 }
 
+/** Whether a finished day shows only its line. Nobody reads its plans then. */
+const isFolded = (section: HTMLElement) =>
+  !!section.closest('details:not([open])') || section.querySelector('details')?.open === false;
+
 /** The day that is being read. A new plan goes there. */
 let reading: string | undefined;
 export const dayInView = (trip: TripView) =>
@@ -63,7 +67,9 @@ export function DayRail({ trip }: { trip: TripView }) {
         const rest = document.documentElement.scrollHeight - scrollY - innerHeight;
         const line = Math.max(innerHeight * 0.36, innerHeight - 120 - rest);
         const tops = list.map((item) => sectionOf(item)?.getBoundingClientRect().top ?? Infinity);
-        const at = tops.findLastIndex((top) => top <= line);
+        const at = tops.findLastIndex(
+          (top, i) => top <= line && !(list[i]! < now && isFolded(sectionOf(list[i]!)!)),
+        );
         // A chosen day stays marked until the person scrolls. Before the days begin, today is.
         reading = chosen.current ?? list[at];
         setDay(reading);
@@ -88,7 +94,7 @@ export function DayRail({ trip }: { trip: TripView }) {
       removeEventListener('scroll', read);
       removeEventListener('resize', read);
     };
-  }, [key]);
+  }, [key, now]);
 
   // Keep the marked day in sight and slide the marker under it.
   const marked = day ?? openingDay(trip);

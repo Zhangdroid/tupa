@@ -15,6 +15,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Add a plan, add an expense and split it                               | plan-and-split             |
 | Give one of them another amount, the others share the rest            | split-unevenly             |
 | Put a saved idea into free time, and see plans that overlap           | fill-free-time             |
+| Add something during a trip, and it lands on today                    | add-for-today              |
 | See when to leave for the next place, and how long the walk takes     | walk-there                 |
 | Add a plan or an expense in one line, by hand or both                 | add-in-one-sheet           |
 | Write a stay from day to day, or a to-do, and it finds its place      | say-it-your-way            |

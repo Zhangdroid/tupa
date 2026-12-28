@@ -19,7 +19,7 @@ import TupaWorld
   /// A chosen day stays marked until the person scrolls.
   @ObservationIgnored var chosen: Day?
   @ObservationIgnored private var tops: [Day: CGFloat] = [:]
-  @ObservationIgnored private var page: (days: [Day], height: CGFloat, rest: CGFloat)?
+  @ObservationIgnored private var page: (days: [Day], opening: Day?, height: CGFloat, rest: CGFloat)?
 
   /// The days that are over share one line until someone opens it.
   private(set) var behind = false
@@ -38,8 +38,9 @@ import TupaWorld
     for day in over { tops[day] = nil }
     follow()
   }
-  func read(_ days: [Day], height: CGFloat, rest: CGFloat) {
-    page = (days, height, rest)
+  /// `opening` is today during the trip.
+  func read(_ days: [Day], opening: Day?, height: CGFloat, rest: CGFloat) {
+    page = (days, opening, height, rest)
     follow()
   }
   /// A card may tell its place after the page has told how far it scrolled, so both are read.
@@ -54,15 +55,18 @@ import TupaWorld
   }
   private func follow() {
     // Folded days have no place.
-    guard let (days, height, rest) = page, let first = days.lazy.compactMap({ self.tops[$0] }).first
+    guard let (days, opening, height, rest) = page, let first = days.lazy.compactMap({ self.tops[$0] }).first
     else { return }
     // Towards the end of the page the line moves down, so that the last days get their turn.
     let line = max(height * 0.36, height - 120 - max(0, rest))
     let near = first < height - 130
-    // Before the first day reaches the line, it is still the one that shows.
+    // Nobody reads a finished day that shows only its line. Until another reaches the line, it is today.
+    let isFolded = { (day: Day) in
+      !self.behind && !self.unfolded.contains(day) && day < (opening ?? day)
+    }
     let at =
-      chosen ?? days.last { (tops[$0] ?? .infinity) <= line }
-      ?? (near ? days.first { tops[$0] != nil } : nil)
+      chosen ?? days.last { (tops[$0] ?? .infinity) <= line && !isFolded($0) }
+      ?? (near ? opening : nil)
     if at != day { day = at }
     if near != shown { shown = near }
   }

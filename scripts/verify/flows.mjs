@@ -353,6 +353,16 @@ const commands = {
   async scrollUntilVisible({ page }, { element }) {
     await bring(page, textOf(element), { behavior: 'smooth', block: 'center' });
   },
+  /** Up or down only. A page of the web goes that far without a finger. */
+  async swipe({ page }, { start, end }) {
+    const { width, height } = page.viewportSize();
+    const [from, to] = [start, end].map(
+      (place) => (parseFloat(place.split(',')[1]) / 100) * height,
+    );
+    await page.mouse.move(width / 2, from);
+    await page.mouse.wheel(0, from - to);
+    await wait(300);
+  },
 };
 
 /** Commands of other platforms fall away, groups and files become a plain list. */

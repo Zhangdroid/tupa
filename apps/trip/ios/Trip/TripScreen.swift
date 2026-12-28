@@ -102,7 +102,9 @@ struct TripScreen: View {
   }
 
   private func itinerary(_ area: GeometryProxy) -> some View {
-    ScrollViewReader { reader in
+    // Read here once, because the action below runs in every frame of a scroll.
+    let start = plan.openingDay()
+    return ScrollViewReader { reader in
       ScrollView {
         VStack(alignment: .leading, spacing: 16) {
           VStack(alignment: .leading, spacing: 16) {
@@ -144,7 +146,8 @@ struct TripScreen: View {
           let scrolled = now[0] > words(area.size.height) - 24
           if scrolled != edges.scrolled { edges.scrolled = scrolled }
         }
-        reading.read(plan.days.map(\.day), height: area.size.height, rest: now[1])
+        reading.read(
+          plan.days.map(\.day), opening: start, height: area.size.height, rest: now[1])
         // At rest the tiles may end just above the plus. Then nothing has to fade yet.
         let below = area.size.height - words(area.size.height) - opening
         let covered = now[1] > 24 && (now[0] > 8 || below > 110)
