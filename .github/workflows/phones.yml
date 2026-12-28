@@ -107,7 +107,8 @@ jobs:
     needs: [ios-app, ios-build]
     if: ${{ !cancelled() && (needs.ios-app.outputs.built == 'true' || needs.ios-build.outputs.app == 'built') }}
     runs-on: macos-26
-    timeout-minutes: 120
+    # A slow Mac takes 17 minutes for one flow. Whoever is cut off waits for the next Mac all over again.
+    timeout-minutes: 200
     strategy:
       fail-fast: false
       # GitHub gives five Macs at once. With only five parts, half of the flows never had their turn and
@@ -145,8 +146,8 @@ jobs:
           xcrun simctl install "$udid" iphone-apps/Trip.app
       - name: Play the flows
         # What was filmed until then still has to be sent.
-        timeout-minutes: 105
-        run: node scripts/verify/phone-flows.mjs ios "$PHONE" "$RUNNER_TEMP/phone" $FLOWS --shard ${{ matrix.shard }} --minutes 75
+        timeout-minutes: 180
+        run: node scripts/verify/phone-flows.mjs ios "$PHONE" "$RUNNER_TEMP/phone" $FLOWS --shard ${{ matrix.shard }} --minutes 150
         env:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
       - &keep
