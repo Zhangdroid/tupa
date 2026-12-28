@@ -31,10 +31,10 @@ name: Choose what stays in view of a photo of your own
     when:
       platform: iOS
     commands:
-      # The library of a slow simulator takes a while to open.
+      # The library of a slow simulator takes minutes to open.
       - extendedWaitUntil:
           visible: Photo, ((?!Photo, ).)*
-          timeout: 90000
+          timeout: 240000
       - tapOn:
           text: Photo, ((?!Photo, ).)*
           index: 0

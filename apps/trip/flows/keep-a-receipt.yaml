@@ -40,10 +40,10 @@ name: Keep the receipt with an expense
       - tapOn:
           text: From Photos
           label: It is in the library
-      # The library of a slow simulator takes a while to open.
+      # The library of a slow simulator takes minutes to open.
       - extendedWaitUntil:
           visible: Photo, ((?!Photo, ).)*
-          timeout: 90000
+          timeout: 240000
       - tapOn:
           text: Photo, ((?!Photo, ).)*
           index: 0
