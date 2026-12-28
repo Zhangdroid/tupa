@@ -30,6 +30,9 @@ export const judge = (runs) => {
   return { newest: ended[0], sound: ended.find(({ conclusion }) => conclusion === 'success') };
 };
 
+/** The newest run when it was stopped, such as by its time limit. It must not pass for a sound one. */
+export const cutOff = ([newest]) => (newest?.conclusion === 'cancelled' ? newest : undefined);
+
 /** When the run of everything was last due: 11:17 UTC, as in `report.yml`. */
 const lastNight = (now) => {
   const due = new Date(now);
@@ -71,7 +74,16 @@ export const status = async () => {
   const { newest, sound } = judge(runs);
   if (!newest) return { sound: true, text: 'No run of main has ended yet.' };
   const at = `${newest.head_sha.slice(0, 8)}, ${newest.updated_at}`;
-  if (newest === sound) return { sound: true, text: `main is sound (${at}).` };
+  const cut = cutOff(runs);
+  const unknown = cut
+    ? [
+        '',
+        `The checks of ${cut.head_sha.slice(0, 8)} were stopped before they ended, so nothing is known`,
+        `about it. Start them again if no newer ones run: ${cut.html_url}`,
+      ]
+    : [];
+  if (newest === sound)
+    return { sound: true, text: [`main is sound (${at}).`, ...unknown].join('\n') };
 
   const { jobs } = await read(`/actions/runs/${newest.id}/jobs?per_page=50`);
   const failed = [];
@@ -97,7 +109,7 @@ export const status = async () => {
       `Since everything passed at ${sound.head_sha.slice(0, 8)}:`,
       ...commits.toReversed().map((commit) => `  ${describe(commit)}`),
     );
-  return { sound: false, text: lines.join('\n') };
+  return { sound: false, text: [...lines, ...unknown].join('\n') };
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

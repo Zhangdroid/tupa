@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { baseOf, describe, judge } from './main-status.mjs';
+import { baseOf, cutOff, describe, judge } from './main-status.mjs';
 
 void test('A stopped run neither breaks main nor mends it', () => {
   const [stopped, broken, sound] = ['cancelled', 'failure', 'success'].map((conclusion) => ({
@@ -9,6 +9,13 @@ void test('A stopped run neither breaks main nor mends it', () => {
   assert.deepEqual(judge([stopped, broken, stopped, sound]), { newest: broken, sound });
   assert.deepEqual(judge([stopped, sound, broken]), { newest: sound, sound });
   assert.deepEqual(judge([stopped]), { newest: undefined, sound: undefined });
+});
+
+void test('A stopped run is told as long as no newer one has ended', () => {
+  const [stopped, sound] = ['cancelled', 'success'].map((conclusion) => ({ conclusion }));
+  assert.equal(cutOff([stopped, sound]), stopped);
+  assert.equal(cutOff([sound, stopped]), undefined);
+  assert.equal(cutOff([]), undefined);
 });
 
 void test('A push is compared with the last commit that passed', () => {
