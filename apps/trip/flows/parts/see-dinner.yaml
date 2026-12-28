@@ -13,13 +13,13 @@ appId: one.tupa.trip
           visible: \d+, Today.*
           timeout: 90000
           optional: true
-# The folded line may be in view from the start, but down where the days of the iPhone take the tap.
-# What only comes into view by scrolling is moved on already, and twice would be under the bar.
+# The dinner or the folded line may be in view from the start, but down where the days of the iPhone take
+# the tap. While the page stands at its top, it moves on a little, whatever the hour. What only comes
+# into view by scrolling is moved on already.
 - runFlow:
     when:
       platform: iOS
-      visible: \d+ done
-      notVisible: .*Dinner in Pontocho.*
+      visible: Money.*
     commands:
       - swipe:
           start: 50%,60%
