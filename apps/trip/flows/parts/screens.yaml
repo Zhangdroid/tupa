@@ -61,7 +61,7 @@ appId: one.tupa.trip
 - runFlow:
     file: leave.yaml
     env:
-      TAP: Close
+      TAP: Cancel|Close
 - scrollUntilVisible:
     element: Money.*
 - runFlow:

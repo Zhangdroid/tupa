@@ -1,6 +1,7 @@
 # Taps TAP, a button that leads away, until it is gone. A simulated phone that is busy may lose a tap.
 appId: one.tupa.trip
 ---
+- assertVisible: ${TAP}
 - repeat:
     times: 4
     while:
