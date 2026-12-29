@@ -34,7 +34,7 @@ jobs:
     name: Plan
     if: github.repository == 'Zhangdroid/tupa'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
       actions: read
@@ -43,10 +43,19 @@ jobs:
       checks: ${{ steps.plan.outputs.checks }}
       films: ${{ steps.plan.outputs.films }}
     steps:
-      - uses: actions/checkout@v7
-        with:
+      # Such a download can also stand still without git noticing. It takes seconds, so ask once more.
+      - &code
+        id: code
+        uses: actions/checkout@v7
+        timeout-minutes: 3
+        continue-on-error: true
+        with: &whole
           fetch-depth: 0
           persist-credentials: false
+      - &code-again
+        if: steps.code.outcome != 'success'
+        uses: actions/checkout@v7
+        with: *whole
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -67,10 +76,8 @@ jobs:
       matrix:
         part: ${{ fromJSON(needs.plan.outputs.checks) }}
     steps: &steps
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
+      - *code
+      - *code-again
       - uses: voidzero-dev/setup-vp@5ef9acc4995a418c8dec961f84c08261e79c1012 # v1.23.1
         with:
           node-version-file: .nvmrc
@@ -186,10 +193,8 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
+      - *code
+      - *code-again
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
