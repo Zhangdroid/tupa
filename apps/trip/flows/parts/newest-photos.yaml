@@ -1,0 +1,36 @@
+appId: one.tupa.trip
+name: Choose the newest photo of the iPhone
+---
+# The library of a slow simulator takes minutes to open.
+- extendedWaitUntil:
+    visible: Photo, ((?!Photo, ).)*
+    timeout: 240000
+- tapOn:
+    text: Photo, ((?!Photo, ).)*
+    index: 0
+    label: Take the newest one
+# A library that is still opening loses the tap, and then nothing can be confirmed.
+- extendedWaitUntil:
+    visible:
+      text: Add|Done
+      enabled: true
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        text: Add|Done
+        enabled: true
+    commands:
+      - tapOn:
+          text: Photo, ((?!Photo, ).)*
+          index: 0
+- extendedWaitUntil:
+    visible:
+      text: Add|Done
+      enabled: true
+    timeout: 60000
+- tapOn:
+    text: Add|Done
+    enabled: true
+    label: That is all
