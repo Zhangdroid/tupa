@@ -362,11 +362,25 @@ function film(from, to) {
     ...['-v', 'error', '-y', '-i', join(from, 'raw.mp4')],
     ...['-vf', `fps=${fps},scale=758:-2`, '-q:v', '3', join(pictures, '%05d.jpg')],
   ]);
-  const frames = readdirSync(pictures)
+  const all = readdirSync(pictures)
     .toSorted()
     .map((file, index) => ({ file: `frames/${file}`, at: start + (index / fps) * 1000 }))
     // What the phone showed before belongs to the flow before.
     .filter(({ at }) => at >= steps[0].from + 1000);
+  // The film shows no step for more than 3.2 seconds, but a slow Mac takes minutes for one. All of
+  // those pictures would fill the disk.
+  const most = 96;
+  const frames = steps.flatMap(({ from: began }, at) => {
+    const until = steps[at + 1]?.from ?? Infinity;
+    const inside = all.filter((frame) => frame.at < until && (!at || frame.at >= began));
+    const gap = inside.length / most;
+    if (gap <= 1) return inside;
+    // The last one is what the step led to.
+    return Array.from({ length: most }, (_, i) => inside[Math.ceil((i + 1) * gap) - 1]);
+  });
+  const kept = new Set(frames.map(({ file }) => file));
+  for (const file of readdirSync(pictures))
+    if (!kept.has(`frames/${file}`)) rmSync(join(pictures, file));
   const problems = passed ? [] : [steps.find(({ error }) => error)?.error ?? 'It did not end.'];
   writeFileSync(
     join(to, 'report.json'),

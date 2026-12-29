@@ -320,7 +320,8 @@ jobs:
     # Another try that got no iPhone again has nothing new to show.
     if: ${{ !cancelled() && github.repository == 'Zhangdroid/tupa' && (github.run_attempt == '1' || needs.ios.result != 'skipped') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # More than a hundred flows, and a slow Mac records a quarter of an hour for one.
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
         with:
