@@ -764,13 +764,20 @@ void main(){
     const hit = (r: DOMRect) =>
       r.width > 0 &&
       boxes.some((b) => r.left < b[2] && r.right > b[0] && r.top < b[3] && r.bottom > b[1]);
+    // A row without a size of its own says nothing about what is in it.
+    const away = (r: DOMRect) => r.width > 0 && r.height > 0 && !hit(r);
     const skipped = (e: Element) =>
       e.tagName === 'SCRIPT' ||
       // What is only hidden, such as by `Activity`, can be large, and none of it can be seen.
       (e instanceof HTMLElement && e.style.display === 'none') ||
       // What is folded away has a place all the same as soon as someone asks for it.
       (e.parentElement?.tagName === 'DETAILS' && !e.checkVisibility()) ||
-      (root === mainRoot && (e.tagName === 'DIALOG' || e.hasAttribute('data-notext')));
+      (root === mainRoot && (e.tagName === 'DIALOG' || e.hasAttribute('data-notext'))) ||
+      // An icon is painted as a whole.
+      e.parentElement?.classList.contains('t-icon') ||
+      // A long list has hundreds of rows, and only those near the glass matter. The boxes reach far
+      // enough beyond it for what stands out of its row.
+      (e.tagName === 'LI' && away(e.getBoundingClientRect()));
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
       acceptNode: (node) => {
         const empty = node instanceof Element ? skipped(node) : !(node as Text).data.trim();
