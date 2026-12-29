@@ -345,6 +345,8 @@ jobs:
           films="$RUNNER_TEMP/films"
           for phone in "$films"/phones/*; do
             node scripts/verify/phone-flows.mjs films "$phone" "$films/made/$(basename "$phone")"
+            # The recordings of slow Macs would fill the disk.
+            rm -r "$phone"
           done
           mkdir "$films/all"
           for flow in "$films"/made/*/*; do mv "$flow" "$films/all/$(basename "$flow")-$(basename "$(dirname "$flow")" | cut -d- -f2)"; done
