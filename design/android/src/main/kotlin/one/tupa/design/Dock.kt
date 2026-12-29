@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -126,15 +127,16 @@ fun BoxScope.NoticeBar(notices: Notices) {
   ) { notice ->
     if (notice != null) {
       Row(
-        Modifier.shadow(12.dp, CircleShape)
-          .background(Tupa.colors.floating, CircleShape)
+        // As round as one line of it is high.
+        Modifier.shadow(12.dp, RoundedCornerShape(26.dp))
+          .background(Tupa.colors.floating, RoundedCornerShape(26.dp))
           .heightIn(min = 52.dp)
           .padding(start = 20.dp, end = if (notice.undoLabel == null) 20.dp else 6.dp)
           .semantics { liveRegion = LiveRegionMode.Polite },
         Arrangement.spacedBy(4.dp),
         Alignment.CenterVertically,
       ) {
-        Text(notice.text, Modifier.weight(1f, fill = false), style = tupaText(15, 600))
+        Text(notice.text, Modifier.weight(1f, fill = false).padding(vertical = 10.dp), style = tupaText(15, 600))
         notice.undoLabel?.let {
           QuietButton(it) {
             notices.now = null

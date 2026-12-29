@@ -283,7 +283,8 @@
       ZStack {
         if let toast = toasts.current {
           HStack(spacing: 18) {
-            Text(toast.text)
+            // A long message takes a second line, clear of the round corners.
+            Text(toast.text).padding(.vertical, 10)
             if let undo = toast.undo {
               Button(toast.undoLabel) {
                 toasts.current = nil
@@ -299,8 +300,9 @@
           .onGlass(
             // It lies over other words, so little of them may show.
             .regular.tint(onPhoto ? .shade.opacity(0.72) : .page.opacity(0.8)).interactive(),
-            in: .capsule
+            in: .rect(cornerRadius: 24)
           )
+          .padding(.horizontal, 16)
           .transition(.move(edge: .bottom).combined(with: .opacity))
           .task(id: toast.id) {
             try? await Task.sleep(for: .seconds(Self.stay(toast)))
