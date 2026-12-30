@@ -1077,6 +1077,12 @@ summary.day-head::-webkit-details-marker {
   translate: 0;
   scale: 1;
 }
+/* On a phone the days take the corner where the demo says that it is one. */
+@media (max-width: 959px) {
+  :root:has(.day-rail[data-shown]) .ta-demo {
+    visibility: hidden;
+  }
+}
 .day-rail > div {
   position: relative;
   display: flex;

@@ -168,6 +168,22 @@ for (const { path } of chosen) {
   ];
   for (const address of waiting) if (!reached.has(address)) await open(address);
 }
+// On a phone the days of a trip float where the demo says that it is one. Only one of them shows.
+if (chosen.some(({ path }) => path === 'trip')) {
+  const { width, height } = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open('/trip/');
+  await page
+    .getByRole('link', { name: /Seven days in Kyoto/ })
+    .first()
+    .click();
+  await page.locator('.day-rail').waitFor({ state: 'attached' });
+  await page.evaluate(() => scrollTo(0, innerHeight * 1.5));
+  await page.locator('.day-rail[data-shown]').waitFor();
+  if (await page.locator('.ta-demo').isVisible())
+    problems.add('The note of the demo peeks out behind the days of a trip.');
+  await page.setViewportSize({ width, height });
+}
 // A trip that an assistant wrote comes without a photo and gets the one of its place, never the one
 // that was found for the trip before it.
 if (chosen.some(({ path }) => path === 'trip')) {
