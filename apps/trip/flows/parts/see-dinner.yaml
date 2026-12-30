@@ -13,18 +13,7 @@ appId: one.tupa.trip
           visible: \d+, Today.*
           timeout: 90000
           optional: true
-# The dinner or the folded line may be in view from the start, but down where the days of the iPhone take
-# the tap. While the page stands at its top, it moves on a little, whatever the hour. What only comes
-# into view by scrolling is moved on already.
-- runFlow:
-    when:
-      platform: iOS
-      visible: Money.*
-    commands:
-      - swipe:
-          start: 50%,60%
-          end: 50%,40%
-          duration: 1000
+- runFlow: above-the-days.yaml
 - scrollUntilVisible:
     element: .*Dinner in Pontocho.*|\d+ done
 - repeat:
@@ -34,5 +23,6 @@ appId: one.tupa.trip
       - tapOn:
           text: \d+ done
           label: Unfold what is over today
+      - runFlow: above-the-days.yaml
       - scrollUntilVisible:
           element: .*Dinner in Pontocho.*

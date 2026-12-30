@@ -190,6 +190,8 @@ function reach(step) {
   const down = [
     { repeat: { times: 60, while: { notVisible: element }, commands: [swipe(50, 15)] } },
     swipe(50, 22),
+    // What only appeared late may have been near the top already, and has now left it.
+    { runFlow: { when: { notVisible: element }, commands: [swipe(22, 50)] } },
     { scrollUntilVisible: rest },
   ];
   const up = [step, swipe(50, 40), swipe(40, 68)];
@@ -295,6 +297,15 @@ async function play({ id, path, name }, device, output, minutes = 26) {
       said += text;
       heard.push(`${Math.round((Date.now() - began) / 1000)} s ${text}`);
     });
+  // The film of a flow that takes too long is too large to keep, so these say what it stood before.
+  let looks = 0;
+  const look = () => {
+    if (kind !== 'ios' || Date.now() - began < 10 * 60_000) return;
+    const to = join(folder, `slow-${String(++looks).padStart(2, '0')}.jpg`);
+    const shot = ['simctl', 'io', device, 'screenshot', '--type=jpeg', to];
+    spawn('xcrun', shot, { stdio: 'ignore', timeout: 55_000 }).on('error', () => {});
+  };
+  const looking = setInterval(look, 60_000);
   const limit = setTimeout(() => {
     said += `\nIt took more than ${minutes} minutes.`;
     console.log(`Where the time went:\n${heard.slice(-60).join('')}`);
@@ -311,6 +322,7 @@ async function play({ id, path, name }, device, output, minutes = 26) {
   }, minutes * 60_000);
   const code = await end(maestro);
   clearTimeout(limit);
+  clearInterval(looking);
   await wait(800);
   await stop();
   const passed = code === 0;

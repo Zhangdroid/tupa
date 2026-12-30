@@ -1,5 +1,7 @@
 # What was looked for on the way up may still lie under the bar at the top, which takes the tap.
-# The iPhone moves on by itself after it has scrolled (reach in phone-flows.mjs), the web before a tap.
+# The iPhone moves on by itself after it has scrolled (reach in phone-flows.mjs), but not when half of it
+# was in view from the start. A finger that pulls down a page at its very top closes that page, so the
+# page first leaves its top. The web scrolls before a tap.
 appId: one.tupa.trip
 ---
 - runFlow:
@@ -9,4 +11,16 @@ appId: one.tupa.trip
       - swipe:
           start: 50%,40%
           end: 50%,65%
+          duration: 1000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: 50%,50%
+          end: 50%,40%
+          duration: 1000
+      - swipe:
+          start: 50%,40%
+          end: 50%,68%
           duration: 1000

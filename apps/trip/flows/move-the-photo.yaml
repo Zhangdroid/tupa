@@ -39,6 +39,10 @@ name: Choose what stays in view of a photo of your own
           text: Photo, ((?!Photo, ).)*
           index: 0
           label: Take the newest one
+      # A slow one needs a while to hand the photo over. Until then a scroll would go past the place.
+      - extendedWaitUntil:
+          visible: Adjust
+          timeout: 120000
 - scrollUntilVisible:
     element: Adjust
 - tapOn:

@@ -1,0 +1,18 @@
+# What is in view at the bottom of an iPhone may still lie under the row of days, which then takes the tap
+# and goes to another day. The map follows today, so once it is in view, the last lines of today
+# are above that row.
+appId: one.tupa.trip
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          times: 10
+          while:
+            notVisible: Map of the trip
+          commands:
+            - swipe:
+                start: 50%,60%
+                end: 50%,40%
+                duration: 1000
