@@ -139,7 +139,7 @@ async function open({ app, address, way }) {
   await page.goto(origin + address);
   await page.locator('h1').first().waitFor();
   // The first visitor of the demo waits for its server.
-  await page.locator('.ta-demo:enabled').waitFor({ timeout: 60_000 });
+  await page.locator('.ta-demo:enabled').waitFor({ state: 'attached', timeout: 60_000 });
   await settled(page);
   if (!examples.has(app)) examples.set(app, await context.storageState({ indexedDB: true }));
   for (const step of way) {

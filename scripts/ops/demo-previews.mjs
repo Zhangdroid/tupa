@@ -25,7 +25,7 @@ const page = await browser.newPage({
 const apps = JSON.parse(readFileSync('dist/demo/apps.json', 'utf8'));
 for (const path of ['', ...apps.map(({ path }) => path)]) {
   await page.goto(`${origin}/${path && `${path}/`}`);
-  await page.locator('.ta-demo:enabled').waitFor({ timeout: 60_000 });
+  await page.locator('.ta-demo:enabled').waitFor({ state: 'attached', timeout: 60_000 });
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(6000);
   // What floats over the page would cover its words here. The title of the card says it is a demo.

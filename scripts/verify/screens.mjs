@@ -245,7 +245,7 @@ async function look({ app, locale, photos, colors, onlyNarrow }) {
       await page.goto(origin + address);
       await page.waitForSelector('[data-page], main, h1', { state: 'attached' });
       // The first page of a visitor starts the server of the demo, which fills itself.
-      await page.locator('.ta-demo:enabled').waitFor({ timeout: 60_000 });
+      await page.locator('.ta-demo:enabled').waitFor({ state: 'attached', timeout: 60_000 });
       await page.waitForTimeout(300);
       await settle();
     };

@@ -91,7 +91,8 @@ async function look(origin, { path, open, allowed: { frames, rest } }, inDemo) {
   });
   await page.goto(`${origin}${path}`);
   // The demo first starts its own server. Before that, nothing is there to move.
-  if (inDemo) await page.locator('.ta-demo:enabled').waitFor({ timeout: 60_000 });
+  if (inDemo)
+    await page.locator('.ta-demo:enabled').waitFor({ state: 'attached', timeout: 60_000 });
   if (open) await page.getByRole('link', { name: open }).first().click();
   await page.waitForTimeout(3000);
   await page.evaluate(() => window.quiet.restart());

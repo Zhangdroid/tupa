@@ -71,7 +71,7 @@ async function look({ path, follows, opens, dark, width = 390, height = 640 }, b
   );
   const page = await context.newPage();
   await page.goto(`${origin}${path}`);
-  await page.locator('.ta-demo:enabled').waitFor({ timeout: 60_000 });
+  await page.locator('.ta-demo:enabled').waitFor({ state: 'attached', timeout: 60_000 });
   if (follows) await page.locator(follows).first().click();
   // The days of a trip come in once its scripts see the scroll, so they are late on purpose.
   await page.addStyleTag({ content: '.day-rail { visibility: hidden !important }' });

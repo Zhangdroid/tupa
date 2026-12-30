@@ -262,7 +262,7 @@ const commands = {
     await page.locator('h1').first().waitFor({ timeout: 20_000 });
     // Without a server of its own a flow plays in the demo, which first has to make its examples.
     if (!stage.person && origin === demo.origin)
-      await page.locator('.ta-demo:enabled').waitFor({ timeout: 60_000 });
+      await page.locator('.ta-demo:enabled').waitFor({ state: 'attached', timeout: 60_000 });
   },
   /** Someone else with a phone of their own, who has never seen the app. What was copied stays. */
   async clearState(stage) {

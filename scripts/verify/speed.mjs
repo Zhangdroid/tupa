@@ -198,7 +198,7 @@ async function visit(address, size, look) {
   const page = await context.newPage();
   try {
     await page.goto(origin + address);
-    await page.locator('.ta-demo:enabled').waitFor({ timeout: 60_000 });
+    await page.locator('.ta-demo:enabled').waitFor({ state: 'attached', timeout: 60_000 });
     // Entrances play once, and a picture gets its programs ready.
     await page.waitForTimeout(3000);
     await page.evaluate(() => (window.speed.counting = true));
