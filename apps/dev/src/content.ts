@@ -868,6 +868,11 @@ export const CHECKS: Record<string, Record<Lang, string> & { on?: Platform }> = 
     en: 'Each feature works from beginning to end. The films show it.',
     zh: '每个功能都能从头用到尾，录像里能看到。',
   },
+  'Changed flows half a day later': {
+    on: 'Web',
+    en: 'A feature works by day and in the evening, when a trip shows something else.',
+    zh: '白天和晚上旅行页显示的内容不同，功能在两个时段都能用。',
+  },
   'Every button once': {
     on: 'Web',
     en: 'No button does nothing.',

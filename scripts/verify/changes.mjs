@@ -85,6 +85,7 @@ if (!process.env.CI && !values.list && existsSync('.git')) {
 
 const { all, backend, frontend, since } = values;
 let parts;
+let flowsChanged = false;
 // Every check that looks at the website, whatever changed: the workflow Website releases it after these.
 if (values.site) parts = affected(['apps/site/index.html']);
 else if (all || backend || frontend) {
@@ -101,6 +102,9 @@ else if (all || backend || frontend) {
     process.exit(1);
   }
   parts = affected(files);
+  flowsChanged = files.some((file) =>
+    /^apps\/[^/]+\/flows\/|^scripts\/verify\/flows\.mjs$/.test(file),
+  );
   if (!values.list)
     console.log(
       `${files.length} changed files compared with ${since?.slice(0, 8) ?? 'origin/main'}.`,
@@ -310,6 +314,12 @@ node scripts/verify/demo.mjs ${demo.join(' ')} --in-app`,
     name: 'Every flow in a browser',
     when: web.length > 0,
     run: `node scripts/verify/flows.mjs ${web.join(' ')}${reports ? ` --results '${reports}/flows.json'` : ''}`,
+  },
+  {
+    // By day the plans of today lie open, in the evening they are folded: other steps, other files.
+    name: 'Changed flows half a day later',
+    when: flowsChanged && web.some((app) => app !== 'home'),
+    run: `node scripts/verify/flows.mjs ${web.filter((app) => app !== 'home').join(' ')} --plain --clock ${new Date(Date.now() + 43_200_000).toISOString()}`,
   },
   {
     name: 'Every button once',

@@ -352,8 +352,7 @@ const commands = {
       );
     for (let turn = 0; !(await isThere()); turn++) {
       if (turn === 5) throw Error(`“${notVisible}” did not come into sight.`);
-      for (const { command, value } of flatten(steps, stage.folder))
-        await commands[command](stage, fill(value, stage));
+      for (const { command, value } of steps) await commands[command](stage, fill(value, stage));
     }
   },
   async assertNotVisible({ page }, value) {
@@ -387,6 +386,9 @@ const flatten = (steps, folder) =>
   steps.flatMap((step) => {
     if (typeof step === 'string') return [{ command: step, value: {} }];
     const [[command, value]] = Object.entries(step);
+    // The files that it names lie beside the file that it stands in.
+    if (command === 'repeat')
+      return [{ command, value: { ...value, commands: flatten(value.commands, folder) } }];
     if (command !== 'runFlow') return [{ command, value, label: value?.label }];
     const { platform } = value.when ?? {};
     if (platform && platform.toLowerCase() !== 'web') return [];
