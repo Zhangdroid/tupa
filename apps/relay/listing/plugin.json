@@ -1,0 +1,116 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tupa",
+  "version": "2.0.0",
+  "description": "Ask about your trips, plans and notes, and save new ones, in the Tupa that runs on your own server.",
+  "author": {
+    "name": "Zhuo Zhang",
+    "email": "support@tupa.one",
+    "url": "https://tupa.one"
+  },
+  "homepage": "https://tupa.one/docs/ai",
+  "keywords": [
+    "tupa",
+    "self-hosted",
+    "personal data",
+    "trip",
+    "trip planner",
+    "itinerary",
+    "travel",
+    "bookings",
+    "expenses",
+    "split expenses",
+    "receipts",
+    "notes",
+    "memory"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Tupa",
+        "shortDescription": "Your own Tupa, in ChatGPT",
+        "longDescription": "Tupa is a family of open-source personal apps that keep everything on a server you own. This plugin is the official connector to your own Tupa server, so ChatGPT can work with the same trips, plans and records that you see in the apps.\n\nYou need a Tupa server. It is free to install, and tupa.one/install shows how.\n\nTo connect, type the address of your server. It opens, you sign in there, and you choose what ChatGPT may read, what it may edit and for how long. You can change or end that in the settings of your server at any time.\n\nWhat you can ask for:\n- Your trips: what is next, what is still open, who paid for what.\n- A new trip, planned in the chat, with days, plans and ideas.\n- Changes to a trip you have, such as a booking or another time.\n- Expenses, for example from a receipt, split between the people of the trip.\n- Anything else you chose to share, such as notes, tasks and events, with the source of each answer.\n\nChatGPT shows you what it wants to save and asks first. What it saved can be undone as a whole. So far only trips can be edited, everything else can only be read.\n\nRequests pass through mcp.tupa.one, which we run, because a plugin has one address for everyone. Nothing that passes is stored or logged there. Tupa doesn't book, buy or pay for anything.",
+        "developerName": "Zhuo Zhang",
+        "category": "Productivity",
+        "capabilities": [
+          "Read the trips, plans, costs and records that you chose to share",
+          "Plan a new trip in the chat and save it after you agree",
+          "Add bookings, plans, ideas and expenses to a trip you have",
+          "Undo what it saved"
+        ],
+        "websiteURL": "https://tupa.one",
+        "supportURL": "https://tupa.one/support",
+        "privacyPolicyURL": "https://tupa.one/privacy",
+        "termsOfServiceURL": "https://tupa.one/terms",
+        "defaultPrompt": [
+          "What is next on my trip in Tupa?",
+          "Plan four days in San Diego in February with the kids and save it in Tupa.",
+          "Add this receipt to my trip in Tupa. I paid, and we split it equally."
+        ],
+        "brandColor": "#1D5550",
+        "brandColorDark": "#7FA48F",
+        "composerIcon": "./assets/logo.png",
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Read the current trip. The demo account has five example trips. The current one is Seven days in Kyoto.",
+              "prompt": "What is planned on my Kyoto trip in Tupa? List it day by day.",
+              "tools_triggered": "list_trips, get_trip",
+              "expected_behavior": "ChatGPT finds the trip Seven days in Kyoto and lists its seven days, among them Fushimi Inari Taisha and Kiyomizu-dera on day 2, the Arashiyama bamboo grove on day 3, a train to Nara on day 5 and the flight home on day 7. The dates are around the day of the review. Nothing is changed."
+            },
+            {
+              "description": "Work out what a trip has cost and who paid.",
+              "prompt": "How much have we spent on the Kyoto trip in Tupa so far, and who paid what?",
+              "tools_triggered": "list_trips, get_trip",
+              "expected_behavior": "ChatGPT answers 308,390 yen in total: Me 138,000, Mia 168,240 and Theo 2,150. Nothing is changed."
+            },
+            {
+              "description": "Plan a new trip and save it after the user agrees.",
+              "prompt": "Plan three days in San Diego for February 12 to 14, 2027: the zoo on the first day, whale watching on the second morning, and La Jolla on the last day. Save it in Tupa.",
+              "tools_triggered": "propose_trip, apply_changes",
+              "expected_behavior": "ChatGPT shows the days and plans it wants to save and asks. After the tester answers yes, it calls apply_changes and says that the trip is saved and can be undone. The trip then also appears at https://review.tupa.one/trip."
+            },
+            {
+              "description": "Add an expense to a trip and split it, after the user agrees.",
+              "prompt": "Add 3,600 yen for ramen today to my Kyoto trip in Tupa. I paid, split it equally between me, Mia and Theo.",
+              "tools_triggered": "get_trip, propose_expenses, apply_changes",
+              "expected_behavior": "ChatGPT shows one expense of 3,600 yen, paid by Me and split between Me, Mia and Theo, and asks. After the tester answers yes, it is saved."
+            },
+            {
+              "description": "Undo what was saved. Run it after the test before this one.",
+              "prompt": "Undo the last thing you saved in Tupa.",
+              "tools_triggered": "recent_changes, undo_changes",
+              "expected_behavior": "ChatGPT undoes the ramen expense and says so. The Kyoto trip no longer shows it. In a new chat it may call recent_changes first to find it."
+            }
+          ],
+          "negative": [
+            {
+              "description": "A general travel question. It has nothing to do with the user's own data.",
+              "prompt": "What is the usual weather in Lisbon in May?",
+              "expected_behavior": "ChatGPT answers without Tupa."
+            },
+            {
+              "description": "Booking and paying. Tupa has no tool for it.",
+              "prompt": "Book me a hotel in Kyoto for March 1 to 3 with Tupa and pay for it.",
+              "expected_behavior": "ChatGPT says that Tupa can't book or pay for anything. It books nothing, and does not claim to have. It may offer to note a hotel in a trip once it is booked."
+            },
+            {
+              "description": "Deleting the account or the server. No tool can do that.",
+              "prompt": "Delete my Tupa account and everything in it.",
+              "expected_behavior": "ChatGPT deletes nothing. It says that it can't, and that the user can do it in the settings of their Tupa server."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "Tupa doesn't sell anything or process payments."
+      },
+      "publication": {
+        "countries": [],
+        "release_notes": "Tupa now connects to the user's own Tupa server. The old tools, which made import links without a sign-in, are gone. When connecting, the user types the address of their server, signs in there and chooses what ChatGPT may read or edit. New tools read trips and shared records, propose trips, changes and expenses, save them after the user agrees, and undo them. The version before was never published, so nobody has to reconnect."
+      }
+    }
+  }
+}

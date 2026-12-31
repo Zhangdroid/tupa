@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "tupa": {
+      "type": "streamable-http",
+      "url": "https://mcp.tupa.one/my/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://mcp.tupa.one/my/authorize",
+            "tokenUrl": "https://mcp.tupa.one/my/token",
+            "authorizationServerBase": "https://mcp.tupa.one/my",
+            "resource": "https://mcp.tupa.one/my/mcp",
+            "defaultScopes": ["mcp"],
+            "client": {
+              "mode": "provided",
+              "clientId": "chatgpt",
+              "tokenEndpointAuthMethod": "none"
+            }
+          }
+        }
+      }
+    }
+  }
+}

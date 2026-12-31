@@ -32,6 +32,10 @@ Ending it on the server under Connected assistants works at once. It stands ther
 - **Pass on anything but Tupa.** [tools.ts](src/tools.ts) lists the tools. A test fails when the server has one more. A new tool also needs a scan of the plugin at OpenAI.
 - **Break the Trip connector.** `mcp.tupa.one/mcp` is an older Worker, `tupa-mcp`, without a sign-in. The relay only has the paths below `/my` and the two descriptions under `/.well-known` that belong to them.
 
+## The page in the directory
+
+[listing](listing) holds the name, the texts and the tests for OpenAI. `node scripts/ops/chatgpt-plugin.mjs` checks and packs it. A new version goes into the same plugin at `platform.openai.com/plugins` and is reviewed before anyone gets it. The reviewer signs in at `review.tupa.one`, whose example trips have to be [renewed first](../../docs/operate/release.md). Their password is typed there and never stands in this repository.
+
 ## Release
 
 It [goes out by itself](../../docs/operate/release.md). The first release makes the key that seals everything, `RELAY_KEY`, and keeps it at Cloudflare only. A new key ends every connection.
