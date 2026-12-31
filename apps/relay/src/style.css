@@ -1,0 +1,26 @@
+.tr-scene {
+  position: absolute;
+  inset: 0;
+}
+.tr-problem {
+  padding: 6px 16px 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.ta-form .tr-note {
+  margin-top: 14px;
+  color: var(--t-muted);
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.tr-note a {
+  color: inherit;
+}
+.tr-ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 20px;
+  margin-top: 6px;
+}

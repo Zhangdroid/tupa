@@ -13,6 +13,10 @@ TUPA_CONNECT_PAGE=https://tupa.example.com/connect
 
 `TUPA_CONNECT_PAGE` must be an HTTPS address without a query, or an HTTP address on `localhost`. `TUPA_ORIGIN` must be the public address. ChatGPT and Claude connect from their own servers, so they cannot reach a server that is only on a home network. In the app, add a custom connector with the address `https://tupa.example.com/mcp`.
 
+## Through the ChatGPT directory
+
+A plugin in the directory of ChatGPT has one fixed address for everyone. For it there is a [relay](../../apps/relay/README.md) at `mcp.tupa.one/my`: it asks for the address of the person's server and leads to the same approval page. The server needs nothing for it. There, `redirectHost` is `mcp.tupa.one` and the ID is `ai-client.one.tupa.mcp`. A server that is added directly never uses the relay.
+
 ## Build another approval page
 
 The source of `/connect` is `apps/home/src/routes/connect.tsx`. You can replace it with your own page. The app opens the page with the OAuth request in its query. The page needs the owner's login session.

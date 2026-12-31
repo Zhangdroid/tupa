@@ -25,7 +25,7 @@ scripts/        Commands to set up, run, back up and verify an installation. `ne
 conformance/    Black-box tests that any implementation of the protocol must pass
 examples/       Small samples: a custom record type and an AI SDK client
 design/         Shared design tokens and basic controls, with a web preview, and grain illustrations
-apps/           One folder for each app. Trip is the example to copy for a new one. `site` is tupa.one, `dev` is dev.tupa.one
+apps/           One folder for each app. Trip is the example to copy for a new one. `site` is tupa.one, `dev` is dev.tupa.one, `relay` leads the ChatGPT plugin to everyone's own server
 docs/           Guides, grouped by topic
 ```
 

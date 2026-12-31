@@ -96,7 +96,7 @@ const RULES = [
   [/^(Dockerfile|\.dockerignore|\.env\.example|compose[\w.]*\.yaml)$/, { backend: true }],
   [/^scripts\/site\.mjs$/, { web: ['apps/site'] }],
   [/^scripts\/dev-site\.mjs$/, { web: ['apps/dev'] }],
-  [/^scripts\/(counts|demo|release|review|sandbox)(\/|\.mjs)/, { tools: true }],
+  [/^scripts\/(counts|demo|relay|release|review|sandbox)(\/|\.mjs)/, { tools: true }],
   [/^scripts\/ops\/(app-status|app-store|main-status)\b/, { tools: true }],
   [/^scripts\/(ops|start|app-kit)\//, { backend: true }],
   [/^scripts\/(deploy|setup|start|tupa|web-assets)\.mjs$/, { backend: true }],

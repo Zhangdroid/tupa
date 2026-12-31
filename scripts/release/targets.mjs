@@ -7,10 +7,11 @@ const WEB_APPS = ['design/', 'packages/', 'server/web/', 'scripts/build-web.mjs'
 /** Files that never reach a site: tests, guides, the apps for phones and tools of the design. */
 const ELSEWHERE =
   /\.(test\.tsx?|swift|kt|kts)$|^(apps\/[^/]+|design)\/(ios|android|flows)\/|^design\/(preview\/|store\/|scenes\/native\/|.*\.md$)/;
-const isWebApp = (path) => path.startsWith('apps/') && !/^apps\/(site|dev|counts)\//.test(path);
+const isWebApp = (path) =>
+  path.startsWith('apps/') && !/^apps\/(site|dev|counts|relay)\//.test(path);
 /** The list of apps on the website names every app and shows its icon. */
 const isInList = (path) =>
-  /^apps\/(?!(?:demo|counts)\/)[^/]+\/(package\.json|public\/icon\.svg)$/.test(path);
+  /^apps\/(?!(?:demo|counts|relay)\/)[^/]+\/(package\.json|public\/icon\.svg)$/.test(path);
 const server = (path) => path.startsWith('server/') || path === 'scripts/deploy.mjs';
 
 export const targets = {
@@ -101,6 +102,21 @@ export const targets = {
       ['/count', 404, ''],
       // The sums are for the owner only.
       ['/data', 401, ''],
+    ],
+  },
+  /** Passes on what ChatGPT asks to the server of each person. The rest of the host is another Worker. */
+  relay: {
+    worker: 'tupa-relay',
+    origin: 'https://mcp.tupa.one',
+    run: ['scripts/relay.mjs', 'deploy'],
+    from: [...SHARED, 'design/', 'packages/', 'apps/relay/', 'scripts/relay.mjs'],
+    build: ['pnpm', '--filter', '@tupa/relay', 'build'],
+    pages: [
+      ['/my/', 200, 'Tupa'],
+      ['/my/mcp', 401, 'unauthorized'],
+      ['/.well-known/oauth-authorization-server/my', 200, 'https://mcp.tupa.one/my'],
+      // The Trip connector still answers beside it.
+      ['/', 200, 'MCP server'],
     ],
   },
   /** Where reviewers of the App Store sign in. A push during a review must not change it. */

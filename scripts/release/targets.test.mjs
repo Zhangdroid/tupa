@@ -16,13 +16,14 @@ void test('A change reaches the sites that show it', () => {
   assert.deepEqual(changed('apps/trip/src/start.tsx'), ['demo', 'sandbox']);
   assert.deepEqual(changed('apps/an-app-of-tomorrow/src/start.tsx'), ['demo', 'sandbox']);
   assert.deepEqual(changed('apps/an-app-of-tomorrow/package.json'), ['site', 'demo', 'sandbox']);
-  assert.deepEqual(changed('design/web/src/index.ts'), ['site', 'demo', 'sandbox']);
+  assert.deepEqual(changed('design/web/src/index.ts'), ['site', 'demo', 'sandbox', 'relay']);
   assert.deepEqual(changed('server/storage/migrations/0099_new.sql'), ['demo', 'sandbox']);
   assert.deepEqual(changed('server/runtime/demo.ts'), ['demo', 'sandbox']);
   assert.deepEqual(changed('apps/dev/src/worker/index.ts'), ['dev']);
   assert.deepEqual(changed('apps/counts/src/client.ts'), ['site', 'demo', 'counts']);
   assert.deepEqual(changed('apps/counts/src/store.ts'), ['counts']);
-  assert.deepEqual(changed('pnpm-lock.yaml'), ['site', 'demo', 'sandbox']);
+  assert.deepEqual(changed('apps/relay/src/relay.ts'), ['relay']);
+  assert.deepEqual(changed('pnpm-lock.yaml'), ['site', 'demo', 'sandbox', 'relay']);
 });
 
 void test('Whatever changes the website starts its checks', () => {

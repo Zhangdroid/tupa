@@ -117,7 +117,7 @@ export function mcpRoutes(
           offset: z.number().int().nonnegative().optional(),
           limit: z.number().int().min(1).max(30).default(10),
         });
-        const readOnly = { readOnlyHint: true, openWorldHint: false };
+        const readOnly = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
         if (p.scope === 'evidence') {
           server.registerTool(
             'list_evidence',

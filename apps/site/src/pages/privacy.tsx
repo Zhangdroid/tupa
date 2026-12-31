@@ -6,13 +6,13 @@ const en: Text = {
   tab: 'Privacy · Tupa',
   title: ['Your data', '*stays with you.*'],
   lead: 'This is our privacy policy. It says *where your data is kept*, and *every outside service* that Tupa uses, with exactly what each one gets.',
-  since: 'In effect since December 23, 2026',
+  since: 'In effect since December 31, 2026',
   brief: {
     title: 'In short',
     points: [
       'Tupa keeps your data on a server that you choose. The first Trip app for iPhone keeps it on your devices and in your own iCloud.',
-      'We have no accounts and no copy of your trips.',
-      'No ads, no cookies, and nothing is sold. On this website and in the demo we count visitors and pressed buttons, never who it was.',
+      'We have no accounts and no copy of what you keep.',
+      'No ads, no cookies that follow you, and nothing is sold. On this website and in the demo we count visitors and pressed buttons, never who it was.',
       'Some features ask another service, for the weather for example. All of them are listed here.',
     ],
   },
@@ -33,7 +33,7 @@ const en: Text = {
             </li>
           </ul>
           <p>
-            This page also covers the Trip connector for AI assistants, and this website. “We” is
+            This page also covers the two connectors for AI assistants, and this website. “We” is
             Zhuo Zhang, who makes Tupa.
           </p>
         </>
@@ -229,6 +229,39 @@ const en: Text = {
       ),
     },
     {
+      id: 'relay',
+      title: 'Tupa in the ChatGPT directory',
+      body: (
+        <>
+          <p>
+            When you choose Tupa in the directory of ChatGPT, ChatGPT reaches your server through{' '}
+            <code>mcp.tupa.one/my</code>, which we run. It passes on:
+          </p>
+          <ul>
+            <li>the address of your server, which you type once,</li>
+            <li>what ChatGPT asks your server for, and what your server answers,</li>
+            <li>the keys with which your server knows this connection.</li>
+          </ul>
+          <p>
+            All of it is there only while a request runs. We keep none of it, write none of it to a
+            log and use it for nothing else. The address and the keys are handed to ChatGPT
+            encrypted, so that nobody but this relay can read them. Your password goes only to your
+            own server.
+          </p>
+          <p>
+            Your browser keeps an encrypted cookie for up to an hour while you connect, and
+            remembers the address you typed. To prevent abuse, Cloudflare holds your IP address for
+            up to a minute when you send the address.
+          </p>
+          <p>
+            You choose on your own server what ChatGPT may see, and you can end it there at any
+            time. If you would rather not use the relay, add the address of your server to ChatGPT
+            yourself. What ChatGPT receives is handled under OpenAI’s privacy policy.
+          </p>
+        </>
+      ),
+    },
+    {
       id: 'links',
       title: 'Import links',
       body: (
@@ -280,7 +313,7 @@ const en: Text = {
             trip.
           </p>
           <p>
-            Cloudflare delivers the websites and the connector, and may log details of a request,
+            Cloudflare delivers the websites and the connectors, and may log details of a request,
             such as your IP address, the time and your browser, under{' '}
             <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a>. To
             prevent abuse, it holds your IP address for up to a minute when a count arrives. We
@@ -331,13 +364,13 @@ const zh: Text = {
   tab: '隐私 · Tupa',
   title: ['你的数据，', '*留在你那里。*'],
   lead: '这是我们的隐私政策，说明*数据存在哪里*，以及应用会*向哪些服务查询*、每个服务会收到什么。',
-  since: '自 2026 年 12 月 23 日起生效',
+  since: '自 2026 年 12 月 31 日起生效',
   brief: {
     title: '简单说',
     points: [
       'Tupa 把数据存在你选的服务器上。第一版 iPhone Trip 把数据存在你的设备和你自己的 iCloud 里。',
       '我们没有账号系统，也没有你行程的副本。',
-      '没有广告，不用 Cookie，也不出售任何东西。在这个网站和演示站上，我们只统计有多少人来、哪些按钮被按过，不知道是谁。',
+      '没有广告，没有跟踪用的 Cookie，也不出售任何东西。在这个网站和演示站上，我们只统计有多少人来、哪些按钮被按过，不知道是谁。',
       '有些功能要向别的服务查询，比如天气。这里列出了全部。',
     ],
   },
@@ -356,7 +389,7 @@ const zh: Text = {
               <b>第一版 iPhone Trip</b>，不需要服务器，使用你的 iCloud。
             </li>
           </ul>
-          <p>这里也包括给 AI 助手用的 Trip 连接器和这个网站。“我们”指 Tupa 的作者 Zhuo Zhang。</p>
+          <p>这里也包括给 AI 助手用的两个连接器和这个网站。“我们”指 Tupa 的作者 Zhuo Zhang。</p>
         </>
       ),
     },
@@ -526,6 +559,36 @@ const zh: Text = {
             Trip。助手发来内容，连接器检查后返回一个链接。它不保存内容，不写进日志，请求结束就忘掉。
           </p>
           <p>你的助手由另一家公司运营。聊天内容和其中的链接，按那家公司的隐私政策处理。</p>
+        </>
+      ),
+    },
+    {
+      id: 'relay',
+      title: 'ChatGPT 插件目录里的 Tupa',
+      body: (
+        <>
+          <p>
+            在 ChatGPT 的插件目录里选择 Tupa 时，ChatGPT 会通过我们运行的中转{' '}
+            <code>mcp.tupa.one/my</code> 连到你的服务器。经过中转的有：
+          </p>
+          <ul>
+            <li>你的服务器地址，由你填写一次；</li>
+            <li>ChatGPT 向你的服务器请求的内容，以及服务器的回答；</li>
+            <li>你的服务器用来认出这个连接的密钥。</li>
+          </ul>
+          <p>
+            这些只在处理请求时存在。我们不保存，不写进日志，也不作别的用途。地址和密钥会加密后交给
+            ChatGPT 保管，只有这个中转能读。你的密码只会交给你自己的服务器。
+          </p>
+          <p>
+            连接时，你的浏览器会保留一个加密的
+            Cookie，最多一小时，并记住你填的地址。为了防止滥用，你提交地址时，Cloudflare 会把你的 IP
+            地址最多保留一分钟。
+          </p>
+          <p>
+            ChatGPT 能看什么，由你在自己的服务器上选择，也可以随时在那里断开。不想经过中转，可以在
+            ChatGPT 里直接添加你服务器的地址。ChatGPT 收到的内容，按 OpenAI 的隐私政策处理。
+          </p>
         </>
       ),
     },
