@@ -3,6 +3,7 @@ import { serverText } from '../server/text';
 import type { Messages } from './en';
 
 const messages: Messages = {
+  storageAccess: (size?: string) => (size ? `${size} · 管理存取權限` : '管理存取權限'),
   greetings: {
     morning: (name) => `早安，${name}`,
     afternoon: (name) => `午安，${name}`,

@@ -122,9 +122,25 @@
   margin: 0 auto;
   padding: 0 var(--ta-side);
 }
+.th-home {
+  --ta-width: 1120px;
+  --th-quiet: color-mix(in srgb, var(--t-ink) 67%, var(--t-page));
+  --ta-door: 50%;
+  --th-stone: color-mix(in srgb, var(--t-page) 68%, var(--t-stone));
+}
+.th-home .ta-brand > a {
+  gap: 10px;
+  font-size: 20px;
+  anchor-name: --th-brand;
+}
+.th-home .ta-brand > a img {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px var(--t-recess);
+}
 .th-main {
-  flex: 1;
-  padding-bottom: 40px;
+  flex: none;
 }
 .th-corner,
 .th-back {
@@ -141,50 +157,57 @@
   font-size: 16px;
   font-weight: 640;
 }
+.th-corner .ts-open {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.th-corner .ts-face {
+  width: 30px;
+  height: 30px;
+}
+.th-corner .ts-open:not(:hover, :focus-visible) .ts-face {
+  --t-stone: var(--th-stone);
+}
+.th-corner .ts-open:not(:hover, :focus-visible) .ts-eyes path {
+  fill: var(--t-muted);
+}
+.th-corner .ts-open:not(:hover, :focus-visible) .ts-light {
+  opacity: 0;
+}
 .th-hero {
-  /* Half of the room between the edges of the page. */
-  --half: calc(min(var(--ta-width), 100vw) / 2 - var(--ta-side));
-  --th-door: calc(50% + var(--half) - min(26vw, 110px));
   position: relative;
   display: grid;
-  align-items: end;
-  min-height: 300px;
-  margin-bottom: 40px;
-  padding: 28px 0 32px;
-}
-.th-hero .t-ground {
-  position: absolute;
-  bottom: 0;
-  left: calc(50% - 50vw);
-  width: 100vw;
-}
-.th-hero > div:first-child {
-  position: relative;
-  z-index: 1;
-  /* On a phone the picture stands in the room above the words, and a touch has to reach it. */
-  pointer-events: none;
-}
-.th-hero > div:first-child > * {
-  pointer-events: auto;
-}
-/* A long greeting takes two lines, and the date still stands below the foot of the picture. */
-@media (max-width: 599px), (max-width: 859px) and (min-height: 521px) {
-  .th-hero > div:first-child {
-    padding-top: calc(min(52vw, 220px) * 0.86 - 28px);
-  }
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: center;
+  padding: clamp(0px, calc(9svh - 56px), 40px) 0 clamp(18px, 3svh, 36px);
 }
 .th-hero p {
-  color: var(--t-muted);
+  color: var(--th-quiet);
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 450;
 }
 .th-hero h1 {
   margin-top: 8px;
+  font-size: 36px;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  font-weight: 510;
   overflow-wrap: anywhere;
 }
+.th-hero h1 span {
+  display: inline-block;
+  max-width: 100%;
+}
+.th-hero h1 strong {
+  font-weight: 730;
+}
 .th-hero-scene {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: min(52vw, 220px);
+  position: relative;
+  justify-self: center;
+  width: min(100%, clamp(200px, 32svh, 322px));
   aspect-ratio: 1;
   padding: 0;
   border: 0;
@@ -193,173 +216,269 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-/* On a phone that lies on its side, the words stand beside the picture too. */
-@media (min-width: 860px), (min-width: 600px) and (max-height: 520px) {
-  .th-hero {
-    grid-template-columns: minmax(0, 1fr) 400px;
-    --size: min(44vh, 400px);
-    --th-door: calc(50% + var(--half) - 20px - var(--size) / 2);
-    min-height: min(46vh, 420px);
-    align-items: center;
-  }
-  .th-hero-scene {
-    /* No transform here: it would become the frame of the fixed canvas and cut off the dust. */
-    top: auto;
-    bottom: -56px;
-    right: 20px;
-    width: var(--size);
-  }
-}
 .th-apps {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  /* The card with the longest words sets the height of them all. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   grid-auto-rows: 1fr;
-  gap: 20px;
+  gap: 16px;
 }
 .th-apps a {
   display: grid;
   color: inherit;
   text-decoration: none;
-  border-radius: 32px;
+  border-radius: 22px;
+  min-width: 0;
 }
 .th-apps a:focus-visible,
-.th-back:focus-visible {
+.th-back:focus-visible,
+.th-tool:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
 .th-apps .t-card {
   position: relative;
+  min-width: 0;
   display: grid;
-  grid-template-columns: 72px 1fr 24px;
-  /* The words begin at the top, so the names of a row stand on one line. */
+  grid-template-columns: 40px minmax(0, 1fr) 20px;
   grid-template-rows: auto 1fr;
   align-items: center;
-  gap: 2px 18px;
-  padding-block: 24px;
+  gap: 18px 12px;
+  border-radius: inherit;
+  padding: 22px;
 }
-/* The icon stands in the corner with the same room above and beside it, and moves no row. */
 .th-apps :is(.t-card > img, .th-data-icon) {
-  grid-row: 1 / 3;
-  align-self: start;
-  margin-block: -4px -68px;
-  border-radius: 19px;
-  transition: transform 0.4s var(--t-ease-out);
+  border-radius: 11px;
+  transition: transform 0.35s var(--t-ease-out);
 }
-/* The same tile and window as the icon of an app, with the house in it. */
 .th-data-icon {
   display: grid;
   place-items: center;
-  width: 72px;
-  height: 72px;
+  width: 40px;
+  height: 40px;
   background: color-mix(in srgb, var(--t-on-photo) 92%, var(--t-lit));
 }
 .th-data-icon img {
-  border-radius: 18px 18px 2px 2px;
+  border-radius: 10px 10px 1px 1px;
   object-fit: cover;
   object-position: bottom;
 }
 .th-apps h2 {
-  align-self: end;
-}
-.th-apps h2:has(+ p:empty) {
-  grid-row: 1 / 3;
-  align-self: start;
-  align-content: center;
-  min-height: 64px;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 560;
+  color: var(--t-muted);
+  overflow-wrap: anywhere;
 }
 .th-apps p {
+  grid-column: 1/-1;
   align-self: start;
-  margin-top: 4px;
   color: var(--t-muted);
-  font-size: 14px;
-  line-height: 1.45;
-  text-wrap: pretty;
-}
-/* First how things stand, then the rest. */
-.th-apps p strong {
-  display: -webkit-box;
-  overflow: hidden;
-  color: var(--t-ink);
   font-size: 16px;
-  font-weight: 600;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  line-height: 1.5;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
-/* An empty line keeps the place until it is known what there is to tell. */
+.th-apps p strong {
+  display: block;
+  font-size: 22px;
+  line-height: 1.36;
+  font-weight: 660;
+  color: var(--t-ink);
+  margin-bottom: 4px;
+}
 .th-apps p[data-waits] {
   visibility: hidden;
+  min-height: 58px;
 }
 .th-apps .t-card > .t-icon {
-  grid-area: 1 / 3 / 3 / 4;
-  color: var(--t-muted);
+  grid-area: 1/3;
+  color: var(--th-quiet);
   transform: rotate(-90deg);
-  transition: transform 0.4s var(--t-ease-out);
+  transition: transform 0.35s var(--t-ease-out);
 }
-.th-apps a:hover :is(.t-card > img, .th-data-icon) {
-  transform: scale(1.05) rotate(-2deg);
-}
-.th-apps a:hover .t-card > .t-icon {
-  transform: translateX(4px) rotate(-90deg);
-}
-/* With many apps a phone shows most of them at once. */
-@media (width < 700px) {
-  .th-apps {
-    gap: 12px;
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .th-apps a:hover :is(.t-card > img, .th-data-icon) {
+    transform: scale(1.05) rotate(-2deg);
   }
-  .th-apps .t-card {
-    grid-template-columns: 60px 1fr 24px;
-    gap: 0 16px;
-    padding: 18px 20px;
-  }
-  .th-apps :is(.t-card > img, .th-data-icon) {
-    align-self: center;
-    width: 60px;
-    height: 60px;
-    margin-block: 0;
-    border-radius: 16px;
-  }
-  .th-data-icon img {
-    width: 30px;
-    height: 40px;
-  }
-  .th-apps p {
-    margin-top: 2px;
+  .th-apps a:hover .t-card > .t-icon {
+    transform: translateX(3px) rotate(-90deg);
   }
 }
 .th-tools {
   display: grid;
-  gap: 26px;
-  padding-top: 28px;
-  padding-bottom: 28px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  padding-block: 32px 20px;
 }
-.th-tools > div {
-  display: flex;
+.th-tool {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 12px;
+  color: var(--t-ink);
+  text-align: start;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  font: inherit;
+  font-weight: 520;
+  line-height: 1.4;
+  cursor: pointer;
+  overflow-wrap: anywhere;
 }
-.th-tools p {
-  margin-top: 6px;
-  color: var(--t-muted);
+.th-tool .t-icon {
+  width: 20px;
+  height: 20px;
+  color: var(--th-quiet);
+}
+.th-tool .th-detail {
   font-size: 14px;
-  line-height: 1.45;
-  text-wrap: pretty;
+  font-weight: 450;
+  color: var(--th-quiet);
+  text-align: end;
+  max-width: min(18ch, max(110px, calc(100vw - 215px)));
 }
-.th-tools .t-button {
-  flex: none;
+.th-tool:hover .th-detail {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
-@media (min-width: 860px) {
-  .th-tools {
-    grid-template-columns: 1fr 1fr;
-    gap: 56px;
+.th-extra {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.th-home .ta-footer {
+  margin-top: auto;
+  padding-block: 20px max(18px, env(safe-area-inset-bottom));
+  color: var(--th-quiet);
+}
+.th-home .ta-ground {
+  left: var(--ta-side);
+  width: calc(100% - 2 * var(--ta-side));
+}
+.th-home .ta-ground::before {
+  opacity: 0.12;
+}
+.th-home .ta-ground svg {
+  display: none;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .th-home .ta-ground i {
+    display: block;
+    width: 200px;
+    height: 46px;
+    filter: opacity(0);
+    transition: filter 0.4s;
+  }
+  .th-home .ta-footer:hover .ta-ground i {
+    filter: opacity(0.5);
   }
 }
-/* The server says that all is well in one quiet line. Its place is there before the answer. */
-.th-tools > .th-server {
-  grid-column: 1 / -1;
-  justify-content: flex-start;
+/* Keep the demo controls available without a floating dark badge. */
+body:has(.th-home) .ta-demo {
+  background: var(--t-page);
+  color: var(--t-muted);
+  font-size: 14px;
+  font-weight: 450;
   min-height: 44px;
+}
+@supports (position-anchor: --th-brand) {
+  body:has(.ta-demo) .th-home {
+    padding-bottom: 0;
+  }
+  body:has(.th-home):has(.ta-demo)::before {
+    display: none;
+  }
+  body:has(.th-home) .ta-demo {
+    position: absolute;
+    position-anchor: --th-brand;
+    left: anchor(right);
+    top: anchor(top);
+    bottom: auto;
+    padding: 0 12px;
+    max-width: calc(100vw - 219px);
+    font-size: 14px;
+    line-height: 1.25;
+    background: none;
+  }
+  @media (max-width: 380px) {
+    body:has(.th-home) .ta-demo {
+      font-size: 13px;
+      padding: 0 5px;
+    }
+  }
+  body:has(.th-home) .ta-demo:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+@media (max-width: 700px) {
+  .th-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 0 22px;
+    gap: 10px;
+  }
+  .th-hero-scene {
+    grid-row: 1;
+    width: clamp(106px, 18svh, 160px);
+  }
+  .th-hero h1 {
+    font-size: clamp(26px, 8vw, 30px);
+  }
+  .th-apps,
+  .th-tools {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .th-apps .t-card {
+    gap: 8px 12px;
+    padding: 16px 20px;
+  }
+  .th-apps p {
+    font-size: 15px;
+    line-height: 1.47;
+  }
+  .th-tools {
+    gap: 4px;
+    padding-block: 20px 14px;
+  }
+  .th-tool {
+    padding-inline: 4px;
+    gap: 8px;
+  }
+  .th-home .ta-brand {
+    padding-block: calc(12px + env(safe-area-inset-top)) 8px;
+  }
+  .th-home .ta-brand > a {
+    gap: 8px;
+    font-size: 18px;
+  }
+  .th-home .ta-brand > a img {
+    width: 32px;
+    height: 32px;
+  }
+  .th-corner {
+    gap: 2px;
+  }
+  .th-home .ta-footer {
+    padding-top: 12px;
+    gap: 4px;
+  }
+  .th-home .th-tools > .th-server {
+    padding-inline: 4px;
+  }
+  .th-home .ta-footer nav a {
+    padding: 0 6px;
+  }
+}
+.th-tools > .th-server {
+  grid-column: 1/-1;
+  min-height: 44px;
+  padding-inline: 12px;
 }
 .th-server a,
 .th-notice {
@@ -384,15 +503,11 @@
     opacity: 0;
   }
 }
-/* It stands where nothing is, so it moves nothing: beside the picture, or above the greeting. */
-.th-notice {
-  position: absolute;
-  z-index: 1;
-  top: 16px;
-  left: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  max-width: calc(100% - min(52vw, 220px));
+.th-home .th-notice {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 16px;
   color: var(--t-ink);
   font-size: 16px;
   font-weight: 640;

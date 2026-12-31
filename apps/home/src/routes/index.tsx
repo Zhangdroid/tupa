@@ -2,7 +2,7 @@ import { appOf, type InstalledApp } from '@tupa/app-web/apps';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { AccountAvatar, Brand, SignInScreen, useAccount, useRegion } from '@tupa/account/react';
 import { AssistantButton } from '@tupa/assistant';
-import { Button, Card, Ground, Icon, PageSwitch } from '@tupa/controls';
+import { Card, Icon, PageSwitch } from '@tupa/controls';
 import type { SceneName } from '@tupa/scenes';
 import house from '@tupa/scenes/views/arch.svg';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -97,8 +97,10 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
   const cards = inventory === undefined && !isLate ? null : apps;
   const things = zones.reduce((sum, zone) => sum + thingsIn(zone), 0);
   const bytes = zones.reduce((sum, zone) => sum + zone.bytes, 0);
-  const kept = things > 0 && [data.kept(things), bytes > 0 ? words.bytes(bytes) : undefined];
   const standings = useStandings(user, inventory, apps, region);
+  const kept = things > 0 && data.kept(things);
+  // The translation controls word order and any suffix after the name.
+  const [before = '', after] = text.greetings[greeting]('\uFFFC').split('\uFFFC');
   /** What matters in an app right now, for the apps that have such a thing. */
   const standing = (path: string) => {
     const trip = path === 'trip' && tripAhead(zones);
@@ -114,7 +116,7 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
   };
   return (
     <div className="ta-page th-home">
-      <Brand>
+      <Brand app="">
         <div className="th-corner">
           <AssistantButton />
           <AccountAvatar
@@ -130,18 +132,23 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
             <p>
               {now.toLocaleDateString(language, { weekday: 'long', month: 'long', day: 'numeric' })}
             </p>
-            <h1 className="t-display">{text.greetings[greeting](user.name)}</h1>
+            <h1>
+              <span>{before.trimEnd()}</span>
+              {before.slice(before.trimEnd().length)}
+              <wbr />
+              <strong>{user.name}</strong>
+              {after}
+            </h1>
           </div>
           <LivingPicture first={scene} className="th-hero-scene" />
-          <ServerNotice status={status} />
-          <Ground light="var(--th-door)" />
         </header>
+        <ServerNotice status={status} />
         <section aria-label={text.apps} className="th-apps" data-page>
           {!cards && <span data-soon hidden />}
           {cards?.map((app) => (
             <a key={app.path} href={`/${app.path}/`}>
               <Card>
-                <img src={`/${app.path}/icon.svg`} alt="" width="72" height="72" />
+                <img src={`/${app.path}/icon.svg`} alt="" width="40" height="40" />
                 <h2 className="t-heading">{app.names?.[language] ?? app.name}</h2>
                 <Glance
                   waits={
@@ -166,10 +173,17 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
             <Link to="/data">
               <Card>
                 <span className="th-data-icon">
-                  <img src={house} alt="" width="36" height="48" />
+                  <img src={house} alt="" width="20" height="27" />
                 </span>
                 <h2 className="t-heading">{data.entrance}</h2>
-                <Glance waits={inventory === undefined} now={kept || undefined}>
+                <Glance
+                  waits={inventory === undefined}
+                  now={
+                    kept
+                      ? [kept, text.storageAccess(bytes > 0 ? words.bytes(bytes) : undefined)]
+                      : undefined
+                  }
+                >
                   {data.entranceHint}
                 </Glance>
                 <Icon name="down" />
@@ -182,6 +196,7 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
       {apps && (
         <section className="th-tools" aria-label={text.tools} data-page>
           <Tool
+            icon="phone"
             title={phone}
             hint={text.phoneHint}
             action={text.showCode}
@@ -190,14 +205,17 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
           {/* Whoever has one connected comes here for it, not to connect it again. */}
           {assistants && letIn.length > 0 && (
             <Tool
+              icon="assistant"
               title={text.assistants}
               hint={letIn.join(', ')}
+              connected
               action={text.changeAssistants}
               onOpen={() => void navigate({ to: '/settings', hash: 'connections' })}
             />
           )}
           {assistants && !letIn.length && (
             <Tool
+              icon="assistant"
               title={text.assistant}
               hint={text.assistantHint}
               action={text.showAddress}
@@ -244,21 +262,24 @@ const Glance = ({
   );
 
 const Tool = ({
+  icon,
   title,
   hint,
   action,
   onOpen,
+  connected,
 }: {
+  icon: 'phone' | 'assistant';
   title: string;
   hint: string;
   action: string;
   onOpen: () => void;
+  connected?: boolean;
 }) => (
-  <div>
-    <div>
-      <h2 className="t-heading">{title}</h2>
-      <p>{hint}</p>
-    </div>
-    <Button onClick={onOpen}>{action}</Button>
-  </div>
+  <button type="button" className="th-tool" onClick={onOpen}>
+    <Icon name={icon} />
+    <span>{title}</span>
+    <span className="th-detail">{connected ? hint : action}</span>
+    <span className="th-extra">{connected ? action : hint}</span>
+  </button>
 );

@@ -3,6 +3,7 @@ import { serverText } from '../server/text';
 import type { Messages } from './en';
 
 const messages: Messages = {
+  storageAccess: (size?: string) => (size ? `${size} · Gérer les accès` : 'Gérer les accès'),
   greetings: {
     morning: (name) => `Bonjour ${name}`,
     afternoon: (name) => `Bon après-midi ${name}`,

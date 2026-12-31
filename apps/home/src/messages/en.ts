@@ -2,6 +2,7 @@ import shared from '../../shared/messages/en.json';
 import { serverText } from '../server/text';
 
 const en = {
+  storageAccess: (size?: string) => (size ? `${size} · Manage access` : 'Manage access'),
   greetings: {
     morning: (name: string) => `Good morning, ${name}`,
     afternoon: (name: string) => `Good afternoon, ${name}`,
