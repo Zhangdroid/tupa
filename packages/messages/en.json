@@ -26,6 +26,10 @@
     "add": "Add"
   },
   "sync": {
+    "behind": "This server is behind your device. Sync is paused until the server catches up.",
+    "attachment": "A file is missing or damaged. Restore it on this device and try again.",
+    "viewOnly": "You can only view this now. Changes will wait for editing access.",
+    "last": "Last sync {when}",
     "synced": "Synced",
     "syncing": "Syncing",
     "offline": "Offline. Changes are saved on this device",

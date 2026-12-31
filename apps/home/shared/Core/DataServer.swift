@@ -32,6 +32,11 @@ public struct DataServer: Sendable {
     }
   }
 
+  public func recovery() async throws -> RecoveryStatus { try await read("me/server/recovery") }
+  public func checkStorage() async throws -> StorageCheck {
+    try await read("me/server/check", [String: String]())
+  }
+
   public func inventory() async throws -> Inventory { try await read("me/data") }
   public func records(_ query: Query) async throws -> Page {
     try await read("me/data/records", query)

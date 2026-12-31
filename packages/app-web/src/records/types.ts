@@ -20,6 +20,8 @@ export interface Snapshot {
    */
   zones: Readonly<JoinedZones>;
   pending: number;
+  blockedBy?: 'behind' | 'attachment' | 'viewOnly' | undefined;
+  lastSync?: number | undefined;
   sync: SyncState;
   /** False until the first read from the device has finished. */
   ready: boolean;

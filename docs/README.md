@@ -4,6 +4,10 @@ These guides are for people who run or change Tupa. To learn how to use it, read
 
 New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.md).
 
+- [Work by priority](build/priorities.md)
+- [Remaining P0 engineering work](build/p0-handoff.md)
+- [UI discussion handoff](build/ui-handoff.md)
+
 ## Run and maintain: [operate](operate)
 
 - [Run Tupa](operate/setup.md) on a computer, NAS or Cloudflare

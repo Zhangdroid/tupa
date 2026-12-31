@@ -74,8 +74,8 @@ const messages: AccountMessages = {
   sunday: '일요일',
   data: '사본과 삭제',
   dataSummary: '사본을 저장하거나 모두 지우기',
-  copyOfAll: '전체 사본',
-  dataHint: '원본 파일도 들어 있고, 암호화되지 않아요.',
+  copyOfAll: '내 데이터',
+  dataHint: '개인 기록과 원본 파일을 암호화 없이 저장합니다. 서버 복구에는 사용할 수 없습니다.',
   downloading: '준비 중',
   downloaded: '완료',
   filesMissing: (count: number) =>

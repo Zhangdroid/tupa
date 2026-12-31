@@ -72,8 +72,8 @@ const en = {
   sunday: 'Sunday',
   data: 'Copy or delete',
   dataSummary: 'Keep a copy, or erase it all',
-  copyOfAll: 'A copy of everything',
-  dataHint: 'With your original files, not encrypted.',
+  copyOfAll: 'Your data',
+  dataHint: 'An unencrypted copy of your files and records. It cannot restore the server.',
   downloading: 'Preparing',
   downloaded: 'Saved',
   filesMissing: (count: number) =>

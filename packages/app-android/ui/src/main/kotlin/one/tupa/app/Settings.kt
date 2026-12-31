@@ -137,10 +137,17 @@ private fun ServerCard(address: String, store: RecordStore?) {
     }
     if (store == null || content == null) return@Card
     SettingRow(
-      speech.t("sync." + content.sync.id),
+      speech.t("sync." + (content.blockedBy?.id ?: content.sync.id)),
       Modifier.besideIcon().padding(top = 8.dp),
       detail =
-        if (content.pending > 0) speech.t("sync.pending", "count" to content.pending) else null,
+        if (content.pending > 0) {
+          val count = speech.t("sync.pending", "count" to content.pending)
+          val last = content.lastSync?.let {
+            val whenText = java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it))
+            speech.t("sync.last", "when" to whenText)
+          }
+          listOfNotNull(count, last).joinToString("\n")
+        } else null,
     ) {
       SoftButton(speech.t("sync.now"), enabled = content.sync != SyncState.Syncing) {
         scope.launch { store.sync() }

@@ -14,7 +14,8 @@ private actor FakeServer: RecordServer {
   func forget() { asked = [] }
   func fail(_ failure: ServerFailure?) { self.failure = failure }
   func join(_ zone: String, _ access: JoinedZone?) { joined[zone] = access }
-  func take(_ zone: String) { zones[zone] = nil }
+  @discardableResult func take(_ zone: String) -> [Record] { zones.removeValue(forKey: zone)! }
+  func returnZone(_ id: String, _ log: [Record]) { zones[id] = log }
 
   func send(_ path: String, method: String, zone: String?, body: Data?) async throws -> Data {
     asked.append(method + " " + path.prefix { $0 != "?" })
@@ -219,6 +220,79 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     await guest.sync()
     #expect(guest.records.isEmpty && guest.joined.isEmpty && lost.map(\.type) == ["tupa.trip"])
     #expect(try fixture.open("guest").records.isEmpty)
+  }
+
+  @Test func recoversAfterAccessLoss() async throws {
+    let fixture = Fixture()
+    let (owner, guest) = (try fixture.open(), try fixture.open("guest"))
+    let (zone, _) = try owner.createZone("Trip", header: header)
+    await owner.sync()
+    await fixture.server.join(zone, JoinedZone(role: .edit, owner: "Zoe"))
+    await guest.sync()
+    let bytes = Data("ticket".utf8)
+    try guest.write(zone, [.create(type: "tupa.file", ["title": "Ticket"], file: bytes)])
+    await fixture.server.join(zone, nil)
+    let log = await fixture.server.take(zone)
+    await guest.sync()
+    let reopened = try fixture.open("guest")
+    #expect(reopened.records.isEmpty)
+    #expect(await reopened.file(sha256(bytes), in: zone) == nil)
+    await fixture.server.returnZone(zone, log)
+    await fixture.server.join(zone, JoinedZone(role: .view, owner: "Zoe"))
+    await fixture.server.forget()
+    await reopened.sync()
+    #expect(reopened.pending == 1 && reopened.state == .blocked)
+    #expect(throws: RecordError.notFound) {
+      try reopened.write(zone, [.create(type: "tupa.task", ["title": "No"])])
+    }
+    #expect(await fixture.server.asked.allSatisfy { $0.hasPrefix("GET ") })
+    await fixture.server.join(zone, JoinedZone(role: .edit, owner: "Zoe"))
+    await reopened.sync()
+    await owner.sync()
+    #expect(reopened.pending == 0)
+    #expect(await titles(owner) == ["Kyoto", "Ticket"])
+    #expect(await owner.file(sha256(bytes), in: zone) == bytes)
+  }
+
+  @Test func retriesMissingAttachment() async throws {
+    let fixture = Fixture()
+    let phone = try fixture.open()
+    let (zone, id) = try phone.createZone("Trip", header: header)
+    await phone.sync()
+    let bytes = Data("ticket".utf8)
+    try phone.write(zone, [.update(id: id, [:], file: bytes)])
+    let path = fixture.folder.appending(path: "phone/files/" + zone + "/" + sha256(bytes))
+    try FileManager.default.removeItem(at: path)
+    await fixture.server.forget()
+    await phone.sync()
+    #expect(phone.state == .blocked && phone.pending == 1)
+    try Data("bad".utf8).write(to: path)
+    await phone.sync()
+    #expect(await fixture.server.asked.allSatisfy { $0.hasPrefix("GET ") })
+    try bytes.write(to: path)
+    let restarted = try fixture.open()
+    await restarted.sync()
+    #expect(restarted.pending == 0 && restarted.state == .synced)
+    #expect(await fixture.server.assets[sha256(bytes)] == bytes)
+  }
+
+  @Test func pausesAfterServerRollback() async throws {
+    let fixture = Fixture()
+    let phone = try fixture.open()
+    let (zone, _) = try phone.createZone("Trip", header: header)
+    await phone.sync()
+    try phone.write(zone, [.create(type: "tupa.task", ["title": "Saved"])])
+    await phone.sync()
+    try phone.write(zone, [.create(type: "tupa.task", ["title": "Waiting"])])
+    let log = await fixture.server.take(zone)
+    await fixture.server.returnZone(zone, Array(log.prefix(1)))
+    let again = try fixture.open()
+    await again.sync()
+    #expect(again.blockedBy == .behind && again.pending == 1)
+    #expect(await titles(again) == ["Kyoto", "Saved", "Waiting"])
+    await fixture.server.returnZone(zone, log)
+    await again.sync()
+    #expect(again.pending == 0 && again.blockedBy == nil)
   }
 
   @Test func makesIdsInOrder() {

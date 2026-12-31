@@ -26,3 +26,18 @@ class ServerStatus(Case):
     def test_only_for_the_administrator_signed_in_with_an_account(self):
         self.public.get("me/server", 401)
         self.other.get("me/server", 403)
+
+    def test_recovery_and_storage_checks_require_an_admin(self):
+        for actor, status in [(self.public, 401), (self.other, 403)]:
+            actor.get("me/server/recovery", status)
+            actor.post("me/server/check", {}, status)
+        jobs = self.owner.get("me/server/recovery")
+        self.assertEqual(set(jobs), {"backup", "drill"})
+        for job in jobs.values():
+            self.assertEqual(set(job), {"state", "success"})
+        report = self.owner.post("me/server/check", {})
+        self.assertEqual(set(report), {"checkedAt", "database", "storage", "sampled", "failed", "services"})
+        self.assertTrue(report["database"])
+        self.assertTrue(report["storage"])
+        self.assertLessEqual(report["sampled"], 8)
+        self.assertEqual(report["failed"], 0)

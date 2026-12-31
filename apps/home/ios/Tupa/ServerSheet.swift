@@ -104,7 +104,8 @@ private struct Details<Again: View>: View {
     ) { grains = $0 }
     if !isAway { trial(added, of: most).padding(.horizontal, 12).padding(.top, 22) }
     ProblemsCard().padding(.top, 28).id(Part.problems)
-    services.padding(.top, watch.problems.isEmpty ? 28 : 14)
+    RecoveryCard().padding(.top, watch.problems.isEmpty ? 28 : 14)
+    services.padding(.top, 14)
     numbers.padding(.top, 14)
   }
 
@@ -132,6 +133,17 @@ private struct Details<Again: View>: View {
           .dynamicTypeSize(...DynamicTypeSize.xLarge)
           // The line of such large numbers is much taller than they are.
           .padding(.leading, -5).padding(.vertical, -13)
+      }
+      if let jobs = watch.recovery {
+        let urgent = ["failed", "stale", "unreadable"]
+        let results = [("backup", jobs.backup), ("drill", jobs.drill)]
+        if let notice = results.first(where: { urgent.contains($0.1.state) })
+          ?? results.first(where: { $0.1.state == "unknown" }) {
+          FactRow(
+            name: t("server.recovery.\(notice.0)"),
+            value: t("server.recovery.\(notice.1.state)"))
+            .padding(.top, TupaTokens.Space.md)
+        }
       }
       ForEach(status.problems, id: \.self) { problem in
         VStack(alignment: .leading, spacing: 4) {
@@ -342,5 +354,56 @@ extension ServerStatus.Service {
     case "assistants": .talk
     default: .chip
     }
+  }
+}
+
+private struct RecoveryCard: View {
+  @Environment(ServerWatch.self) private var watch
+  @Environment(\.accessibilityReduceMotion) private var reduce
+  @State private var checking = false
+
+  private func job(_ name: String, _ result: RecoveryStatus.Job?) -> some View {
+    VStack(alignment: .leading) {
+      let state = t("server.recovery.\(result?.state ?? "unreadable")")
+      FactRow(
+        name: t("server.recovery.\(name)"),
+        value: result?.success.map { Date(timeIntervalSince1970: $0 / 1000).formatted() } ?? state)
+      if result?.success != nil && result?.state != "verified" {
+        Text(state).foregroundStyle(.muted)
+      }
+    }
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: TupaTokens.Space.md) {
+      CardTitle(t("server.recovery.title"))
+      job("backup", watch.recovery?.backup)
+      job("drill", watch.recovery?.drill)
+      Text(t("server.recovery.how")).foregroundStyle(.muted)
+      Link(t("server.recovery.guide"), destination: URL(string: "https://github.com/Zhangdroid/tupa/blob/main/docs/operate/recovery.md")!)
+      CardTitle(t("server.recovery.storage"))
+      Button(t(checking ? "server.recovery.checking" : "server.recovery.check")) {
+        checking = true
+        Task {
+          await watch.checkStorage()
+          checking = false
+        }
+      }
+      .buttonStyle(SoftButton()).disabled(checking)
+      if watch.checkFailed { Text(t("server.recovery.unreadable")) }
+      if let report = watch.report {
+        Text(t(report.database && report.storage ? "server.recovery.good" : "server.recovery.bad"))
+        Text(report.sampled == 0 ? t("server.recovery.empty") : t("server.recovery.sample", ["count": String(report.sampled), "failed": String(report.failed)]))
+        let failed = report.services.filter { $0.state == "failed" }
+        if !failed.isEmpty {
+          FactRow(name: t("server.recovery.recent"), value: failed.map { t("server.services.\($0.id)") }.formatted(.list(type: .and)))
+        }
+        CopyButton(text: report.text(jobs: watch.recovery)).buttonStyle(SoftButton())
+          .accessibilityLabel(t("server.recovery.copy"))
+      }
+    }
+    .card()
+    .animation(reduce ? nil : TupaTokens.Motion.morph, value: watch.report)
+    .animation(reduce ? nil : TupaTokens.Motion.morph, value: watch.checkFailed)
   }
 }

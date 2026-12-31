@@ -1,3 +1,4 @@
+import { observed } from '../core/health';
 import {
   worldFlightQuery,
   type WorldFlights,
@@ -89,7 +90,7 @@ export function worldRoutes(app: CloudApp, platform: Platform) {
     return c.json({
       items: await answer(
         'photos',
-        photosFor.get(key, () => photos.search(q)),
+        photosFor.get(key, () => observed(platform, 'photos', () => photos.search(q))),
       ),
     });
   });
@@ -120,7 +121,7 @@ export function worldRoutes(app: CloudApp, platform: Platform) {
     return c.json({
       items: await answer(
         'places',
-        placesFor.get(key, () => places.search(query)),
+        placesFor.get(key, () => observed(platform, 'places', () => places.search(query))),
       ),
     });
   });
@@ -136,7 +137,9 @@ export function worldRoutes(app: CloudApp, platform: Platform) {
     return c.json(
       await answer(
         'weather',
-        weatherAt.get(key, () => weather.at(latitude, longitude)),
+        weatherAt.get(key, () =>
+          observed(platform, 'weather', () => weather.at(latitude, longitude)),
+        ),
       ),
     );
   });
@@ -151,7 +154,9 @@ export function worldRoutes(app: CloudApp, platform: Platform) {
     return c.json(
       await answer(
         'weather',
-        weatherOn.get(key, () => weather.days!(latitude, longitude, start, end)),
+        weatherOn.get(key, () =>
+          observed(platform, 'weather', () => weather.days!(latitude, longitude, start, end)),
+        ),
       ),
     );
   });
@@ -163,7 +168,9 @@ export function worldRoutes(app: CloudApp, platform: Platform) {
     return c.json(
       await answer(
         'rates',
-        ratesFor.get([from, to, start, end].join('/'), () => rates.between(query)),
+        ratesFor.get([from, to, start, end].join('/'), () =>
+          observed(platform, 'rates', () => rates.between(query)),
+        ),
       ),
     );
   });
@@ -175,7 +182,9 @@ export function worldRoutes(app: CloudApp, platform: Platform) {
     return c.json(
       await answer(
         'flights',
-        flightsOn.get(`${query.number}/${query.day}`, () => flights.find(query)),
+        flightsOn.get(`${query.number}/${query.day}`, () =>
+          observed(platform, 'flights', () => flights.find(query)),
+        ),
       ),
     );
   });
@@ -192,7 +201,7 @@ export function worldRoutes(app: CloudApp, platform: Platform) {
     return c.json({
       item: await answer(
         'landmarks',
-        landmarkAt.get(key, () => landmarks.find(query)),
+        landmarkAt.get(key, () => observed(platform, 'landmarks', () => landmarks.find(query))),
       ),
     });
   });

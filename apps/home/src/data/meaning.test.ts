@@ -47,6 +47,7 @@ it('knows last year and this week', () => {
   // The 24th is a Thursday.
   const thisWeek = span(new Date(2026, 11, 21), new Date(2026, 11, 28));
   expect(during('这周的照片', 'zh-Hans')).toEqual(thisWeek);
+  expect(during('本周的照片', 'zh-Hans')).toEqual(thisWeek);
   expect(during('昨天', 'zh-Hans')).toEqual(span(new Date(2026, 11, 23), new Date(2026, 11, 24)));
   expect(read('去年的照片', zhaopian, 'zh-Hans')).toEqual({
     says: ['照片', '去年'],

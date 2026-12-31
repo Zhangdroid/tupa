@@ -716,6 +716,8 @@ struct ProblemTests {
   #expect(lastYear.from == "2025-01-01T08:00:00Z")
   #expect(read("去年的照片", "照片", "zh_CN")?.also.during?.first == lastYear)
   #expect(read("这周的照片", "照片", "zh_CN")?.also.during?.count == 1)
+  #expect(read("本周的照片", "照片", "zh_CN")?.also.during?.count == 1)
+  #expect(read("photos last week")?.also.during?.count == 1)
   let day = read("photos 2026-06-20")?.also.during
   #expect(day?.count == 1 && day?.first?.from == "2026-06-20T07:00:00Z")
   #expect(read("照片 2026年6月20日", "照片", "zh_CN")?.also.during == day)
@@ -725,4 +727,18 @@ struct ProblemTests {
     #expect(meaning(of: text, kinds: [(money, "Money")], locale: .init(identifier: "en_US"))?.says == ["Money"])
   }
   for text in ["kyoto", "mar", "dinner with mia", "12", ""] { #expect(read(text) == nil) }
+}
+
+@Test func recoveryUsesLiveAnswersAndCopiesOnlyTheReport() async throws {
+  let server = DataServer { path, method, _, body in
+    if path == "me/server/recovery" && method == "GET" {
+      return Data(#"{"backup":{"state":"stale","success":123},"drill":{"state":"unknown","success":null}}"#.utf8)
+    }
+    guard path == "me/server/check", method == "POST", body != nil else { throw DataFailure.invalid }
+    return Data(#"{"checkedAt":456,"database":true,"storage":true,"sampled":2,"failed":1,"services":[],"unexpected":"secret"}"#.utf8)
+  }
+  let jobs = try await server.recovery()
+  let report = try await server.checkStorage()
+  #expect(jobs.backup.success == 123 && report.failed == 1)
+  #expect(!report.text(jobs: jobs).contains("secret"))
 }

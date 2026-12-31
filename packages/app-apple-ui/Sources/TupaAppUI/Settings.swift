@@ -168,13 +168,20 @@
   }
 
   private struct SyncSection: View {
+    private var detail: Text? {
+      guard store.pending > 0 else { return nil }
+      let count = t("sync.pending", ["count": store.pending])
+      guard let last = store.lastSync else { return Text(count) }
+      let when = t("sync.last", ["when": last.formatted()])
+      return Text(verbatim: "\(count)\n\(when)")
+    }
     let t: Messages
     @Environment(RecordStore.self) private var store
     var body: some View {
       ServerSection(lit: store.state == .synced && store.pending == 0) {
         SettingRow(
-          Text(t("sync.\(store.state.rawValue)")),
-          detail: store.pending > 0 ? Text(t("sync.pending", ["count": store.pending])) : nil
+          Text(t("sync.\(store.blockedBy?.rawValue ?? store.state.rawValue)")),
+          detail: detail
         ) {
           Button(t("sync.now")) { Task { await store.sync() } }
             .buttonStyle(SoftButton()).disabled(store.state == .syncing)

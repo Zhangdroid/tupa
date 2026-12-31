@@ -130,7 +130,11 @@ export function replicaStore({
       ? withFile(zoneId, file, (bytes) => replica.createWithAsset(type, payload, bytes))
       : replica.create(type, payload);
   let mark = '';
-  const publish = (sync: SyncState) => {
+  let lastSync: number | undefined;
+  const publish = (
+    sync: SyncState,
+    blockedBy: Snapshot['blockedBy'] = sync === 'blocked' ? snapshot.blockedBy : undefined,
+  ) => {
     if (closed) return;
     const states = [...zones].map(([zoneId, replica]) => ({ zoneId, ...replica.status() }));
     const next = JSON.stringify([states, joined.zones]);
@@ -142,10 +146,11 @@ export function replicaStore({
       snapshot.ready &&
       records === snapshot.records &&
       sync === snapshot.sync &&
+      blockedBy === snapshot.blockedBy &&
       pending === snapshot.pending
     )
       return;
-    snapshot = { records, zones: joined.zones, pending, sync, ready: true };
+    snapshot = { records, zones: joined.zones, pending, sync, ready: true, lastSync, blockedBy };
     for (const listener of listeners) listener();
   };
 
@@ -190,12 +195,14 @@ export function replicaStore({
     });
   };
   const failure = (error: unknown): SyncState => {
+    if (error instanceof Error && error.message === 'asset_corrupt') return 'blocked';
     if (!(error instanceof CloudError)) return 'offline';
     if (error.status === 401) return 'signed-out';
     return error.status >= 500 || error.status === 429 ? 'offline' : 'blocked';
   };
   const pass = async () => {
     let state: SyncState = 'synced';
+    let reason: Snapshot['blockedBy'];
     try {
       const latest = await discover();
       const waiting = [...zones].filter(([zoneId, replica]) => hasNews(zoneId, replica, latest));
@@ -207,9 +214,25 @@ export function replicaStore({
           const [zoneId, replica] = next;
           try {
             troubled.add(zoneId);
-            await replica.sync();
+            // A restored server may have forgotten acknowledged edits. Never push on top
+            // of an older feed or reset the local base automatically.
+            const remote = latest[zoneId];
+            if (remote !== undefined && remote < replica.status().cursor) {
+              if (state === 'synced') state = 'blocked';
+              reason = 'behind';
+              continue;
+            }
+            // A viewer may pull the latest state, but even an attempted upload
+            // would send private offline bytes before the server rejects it.
+            if (joined.zones[zoneId]?.role === 'view' && replica.status().pending) {
+              await replica.catchUp();
+              if (state === 'synced') state = 'blocked';
+              reason ??= 'viewOnly';
+            } else await replica.sync();
             troubled.delete(zoneId);
           } catch (error) {
+            if (error instanceof Error && error.message === 'asset_corrupt')
+              reason ??= 'attachment';
             const isGone = error instanceof CloudError && error.message === 'zone_not_found';
             if (joined.has(zoneId) && isGone) await lose(zoneId);
             else if (state === 'synced' || state === 'blocked') state = failure(error);
@@ -221,7 +244,12 @@ export function replicaStore({
     } catch (error) {
       state = failure(error);
     }
-    publish(state);
+    if (
+      state === 'synced' &&
+      [...zones.values()].every((replica) => replica.status().pending === 0)
+    )
+      lastSync = Date.now();
+    publish(state, state === 'blocked' ? reason : undefined);
   };
   const sync = (): Promise<void> => {
     if (closed) return Promise.resolve();
@@ -312,6 +340,8 @@ export function replicaStore({
       return created;
     },
     async file(zoneId, assetId) {
+      const active = zones.get(zoneId);
+      if (closed || !active) return undefined;
       const [kept] = db.all(
         'SELECT body FROM tupa_app_files_v1 WHERE zone=? AND hash=?',
         zoneId,
@@ -320,6 +350,7 @@ export function replicaStore({
       if (kept) return new Blob([new Uint8Array(kept.body as Uint8Array)]);
       try {
         const bytes = await client.zoneReader(zoneId).download(assetId);
+        if (closed || zones.get(zoneId) !== active) return undefined;
         keep(zoneId, assetId, bytes);
         return new Blob([bytes]);
       } catch {

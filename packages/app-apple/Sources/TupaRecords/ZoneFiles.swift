@@ -28,9 +28,35 @@ struct ZoneFiles: Sendable {
     return zones
   }
 
-  func remove(_ id: String) {
-    try? FileManager.default.removeItem(at: folder.appending(path: id + ".json"))
-    try? FileManager.default.removeItem(at: place(id))
+  /// Move the durable queue out of the startup scan before clearing any cache.
+  /// A crash at any later step leaves the work hidden and recoverable.
+  func lock(_ id: String, zone: Zone) throws {
+    let manager = FileManager.default
+    let held = folder.appending(path: id + ".held")
+    try manager.moveItem(at: folder.appending(path: id + ".json"), to: held)
+    let keep = Set(zone.uploads ?? [])
+    if zone.queue.isEmpty && keep.isEmpty {
+      try? manager.removeItem(at: held)
+    } else {
+      let pending = Zone(queue: zone.queue, clock: zone.clock, uploads: zone.uploads)
+      try? JSONEncoder().encode(pending).write(to: held, options: .atomic)
+    }
+    for file in (try? manager.contentsOfDirectory(at: place(id), includingPropertiesForKeys: nil)) ?? []
+      where !keep.contains(file.lastPathComponent)
+    {
+      try? manager.removeItem(at: file)
+    }
+  }
+
+  /// Use only after a fresh membership listing. Never reuse an old role or cached base.
+  func resume(_ id: String, as access: JoinedZone) throws -> Zone? {
+    let held = folder.appending(path: id + ".held")
+    guard FileManager.default.fileExists(atPath: held.path) else { return nil }
+    let saved = try JSONDecoder().decode(Zone.self, from: Data(contentsOf: held))
+    let next = Zone(queue: saved.queue, clock: saved.clock, joined: access, uploads: saved.uploads)
+    try JSONEncoder().encode(next).write(to: held, options: .atomic)
+    try FileManager.default.moveItem(at: held, to: folder.appending(path: id + ".json"))
+    return next
   }
 
   /// Files of records stay on the device once they were seen, so a photo is there offline.

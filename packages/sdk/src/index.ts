@@ -10,7 +10,7 @@ import {
   type ZoneInviteInput,
 } from '@tupa/schemas/members';
 import { serverPeople } from '@tupa/schemas/people';
-import { serverStatus } from '@tupa/schemas/server-status';
+import { recoveryStatus, serverCheck, serverStatus } from '@tupa/schemas/server-status';
 import { type ProblemReport, problemReports, problems } from '@tupa/schemas/problems';
 import { userSettings, type UserSettingsChange } from '@tupa/schemas/profile';
 import {
@@ -795,6 +795,12 @@ export class TupaClient implements SyncProvider {
   /** How the server is doing: space, storage and services. Only its administrator may ask. */
   async serverStatus() {
     return serverStatus.parse(await this.json('me/server'));
+  }
+  async recoveryStatus() {
+    return recoveryStatus.parse(await this.json('me/server/recovery'));
+  }
+  async checkServer() {
+    return serverCheck.parse(await this.json('me/server/check', 'POST', {}));
   }
   /** What broke in the apps and the server, the latest first. Only its administrator may ask. */
   async problems() {

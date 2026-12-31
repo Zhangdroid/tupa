@@ -15,6 +15,7 @@ command -v node >/dev/null
 exec 9>"${XDG_RUNTIME_DIR:?}/tupa-backup.lock"
 flock -n 9 || exit 1
 script=$(dirname "$0")/vault.mjs
+if [ -n "${TUPA_RECOVERY_STATUS:-}" ]; then script=$(dirname "$0")/care.mjs; fi
 test -f "$script"
 state=$(systemctl --user show tupa.service -p ActiveState --value)
 resume() {

@@ -28,6 +28,8 @@ private class FakeServer : RecordServer {
   var failure: ServerFailure? = null
   val asked = mutableListOf<String>()
 
+  fun returnZone(id: String, log: MutableList<Record>) { zones[id] = log }
+
   fun take(zone: String) = zones.remove(zone)
 
   override suspend fun send(path: String, method: String, zone: String?, body: ByteArray?) =
@@ -287,6 +289,85 @@ class RecordStoreTest {
     assertTrue(guest.records.isEmpty())
     guest.sync()
     assertTrue(open("guest").records.isEmpty())
+  }
+
+  @Test
+  fun recoversAfterAccessLoss() = runBlocking {
+    val owner = open()
+    val guest = open("guest")
+    val (zone) = owner.createZone("Trip", header)
+    owner.sync()
+    val editor = JoinedZone(JoinedZone.Role.Edit, JoinedZone.Owner("Zoe"))
+    server.joined[zone] = editor
+    guest.sync()
+    val bytes = "ticket".toByteArray()
+    guest.write(zone, listOf(Write.Create("tupa.file", fields("title" to "Ticket"), file = bytes)))
+    server.joined -= zone
+    val log = server.take(zone)!!
+    guest.sync()
+    val again = open("guest")
+    assertTrue(again.records.isEmpty())
+    assertEquals(null, again.file(sha256(bytes), zone))
+    server.returnZone(zone, log)
+    server.joined[zone] = editor.copy(role = JoinedZone.Role.View)
+    server.asked.clear()
+    again.sync()
+    assertEquals(SyncState.Blocked to 1, again.content.value.let { it.sync to it.pending })
+    assertFailsWith<RecordProblem.NotFound> {
+      again.write(zone, listOf(Write.Create("tupa.task", fields("title" to "No"))))
+    }
+    assertTrue(server.asked.all { it.startsWith("GET ") })
+    server.joined[zone] = editor
+    again.sync()
+    owner.sync()
+    assertEquals(0, again.content.value.pending)
+    assertEquals(listOf("Kyoto", "Ticket"), owner.titles)
+    assertContentEquals(bytes, owner.file(sha256(bytes), zone))
+  }
+
+  @Test
+  fun retriesMissingAttachment() = runBlocking {
+    val phone = open()
+    val (zone, id) = phone.createZone("Trip", header)
+    phone.sync()
+    val bytes = "ticket".toByteArray()
+    phone.write(zone, listOf(Write.Update(id, fields(), file = bytes)))
+    val path = File(folder, "phone/files/$zone/" + sha256(bytes))
+    assertTrue(path.delete())
+    server.asked.clear()
+    phone.sync()
+    assertEquals(SyncState.Blocked to 1, phone.content.value.let { it.sync to it.pending })
+    path.writeText("bad")
+    phone.sync()
+    assertTrue(server.asked.all { it.startsWith("GET ") })
+    path.writeBytes(bytes)
+    val again = open()
+    again.sync()
+    assertEquals(SyncState.Synced to 0, again.content.value.let { it.sync to it.pending })
+    val laptop = open("laptop")
+    laptop.sync()
+    assertContentEquals(bytes, laptop.file(sha256(bytes), zone))
+  }
+
+  @Test
+  fun pausesAfterServerRollback() = runBlocking {
+    val phone = open()
+    val (zone) = phone.createZone("Trip", header)
+    phone.sync()
+    phone.write(zone, listOf(Write.Create("tupa.task", fields("title" to "Saved"))))
+    phone.sync()
+    phone.write(zone, listOf(Write.Create("tupa.task", fields("title" to "Waiting"))))
+    val log = server.take(zone)!!
+    server.returnZone(zone, log.take(1).toMutableList())
+    val again = open()
+    again.sync()
+    assertEquals(RecordStore.Blocker.Behind, again.content.value.blockedBy)
+    assertEquals(1, again.content.value.pending)
+    assertEquals(listOf("Kyoto", "Saved", "Waiting"), again.titles)
+    server.returnZone(zone, log)
+    again.sync()
+    assertEquals(0, again.content.value.pending)
+    assertEquals(null, again.content.value.blockedBy)
   }
 
   @Test

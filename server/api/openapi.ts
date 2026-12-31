@@ -60,7 +60,7 @@ import {
   deviceSignInInput,
 } from '@tupa/schemas/device-sign-in';
 import { serverPeople } from '@tupa/schemas/people';
-import { serverStatus } from '@tupa/schemas/server-status';
+import { recoveryStatus, serverCheck, serverStatus } from '@tupa/schemas/server-status';
 import { problemReports, problems } from '@tupa/schemas/problems';
 import { loginSessions, authorizationImpact } from '@tupa/schemas/sessions';
 import {
@@ -410,6 +410,8 @@ const responses: Record<string, z.ZodType> = {
   'POST /v1/auth/sandbox/reset': setupTicket,
   'GET /v1/me/people': serverPeople,
   'GET /v1/me/server': serverStatus,
+  'GET /v1/me/server/recovery': recoveryStatus,
+  'POST /v1/me/server/check': serverCheck,
   'GET /v1/me/problems': problems,
   'GET /v1/me/sessions': loginSessions,
   'POST /v1/me/authorizations/impact': authorizationImpact,

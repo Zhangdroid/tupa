@@ -65,3 +65,30 @@ export const serverStatus = z.strictObject({
   ),
 });
 export type ServerStatus = z.infer<typeof serverStatus>;
+
+/** Separate routes keep v1's strict server status readable by older clients. */
+export const jobReceipt = z.strictObject({
+  state: z.enum(['running', 'verified', 'failed']),
+  started: z.int().positive(),
+  success: z.int().positive().nullable(),
+});
+export const jobStatus = z.strictObject({
+  state: z.enum(['unknown', 'running', 'verified', 'failed', 'stale', 'unreadable']),
+  success: z.int().positive().nullable(),
+});
+export const recoveryStatus = z.strictObject({
+  backup: jobStatus,
+  drill: jobStatus,
+});
+export const serverCheck = z.strictObject({
+  checkedAt: z.int().positive(),
+  database: z.boolean(),
+  storage: z.boolean(),
+  sampled: z.int().min(0).max(8),
+  failed: z.int().min(0).max(8),
+  services: z.array(
+    z.strictObject({ id: serverServiceId, state: z.enum(['unknown', 'ok', 'failed']) }),
+  ),
+});
+export type RecoveryStatus = z.infer<typeof recoveryStatus>;
+export type ServerCheck = z.infer<typeof serverCheck>;

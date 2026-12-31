@@ -156,12 +156,25 @@ function Server() {
 function SyncRow() {
   const t = useTranslations('sync');
   const store = useRecords();
-  const { sync, pending } = useSnapshot();
+  const locale = useLocale();
+  const { sync, pending, blockedBy, lastSync } = useSnapshot();
   return (
     <SettingsRow
       lit={sync === 'synced' && pending === 0}
-      label={t(sync)}
-      detail={pending > 0 && t('pending', { count: pending })}
+      label={t(blockedBy ?? sync)}
+      detail={
+        pending > 0 && (
+          <>
+            {t('pending', { count: pending })}
+            {lastSync && (
+              <>
+                <br />
+                {t('last', { when: new Date(lastSync).toLocaleString(locale) })}
+              </>
+            )}
+          </>
+        )
+      }
     >
       {sync !== 'demo' && (
         <AsyncButton

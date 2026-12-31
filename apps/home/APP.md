@@ -179,3 +179,16 @@
 - **Someone wants to** take one thing back from an assistant that reads only a part of a topic, such as notes and books but no documents.
 - **Ways:** (A) Check the whole topic, because the page knows no parts. Then Save gives the assistant more than it had, and nobody chose that. (B) Leave it empty. Then Save takes something away. (C) A checkbox with a bar, and a line that names the part.
 - **Chosen:** C. Saving without a change changes nothing. A press on the checkbox gives the whole topic, as the line above it says.
+
+### See whether a server backup can be used
+
+- **Someone wants to** know whether the installation can be recovered before replacing a computer.
+- **Ways** include a download button, a single green check or separate dates for verification and a trial restore. A personal download omits other accounts, and verifying bytes alone cannot prove an upgrade works.
+- **Chosen** Show both dates on Server. Keep access to backup keys and choosing a fresh restore destination with the operator. Offer a manual check of storage and a small sample, with a report free of personal details. Never represent a configured provider as tested.
+- **Ten times more** Keep just the most recent outcome and last success per job. Bound sample reads and use the full backup job to verify every file.
+
+#### Review of the server page
+
+The first review found that the page promised everything worked even when no backup had reported. The second preferred the narrower online statement, separate storage check, explicit empty sample and personal export label. The recovery result was still too far down on both phone and laptop. Surface overdue, failed, unreadable and missing reports next to free space. Prefer an actual failure over an unknown status. The Web flow checks the missing report at the top.
+
+The recordings cover the missing report and an empty sample. Verified, stale and failed receipts need visual review with real dates, as do large accessibility sizes and the native screens. The operational guide is still needed to configure missing jobs.

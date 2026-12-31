@@ -74,8 +74,8 @@ const messages: AccountMessages = {
   sunday: '星期日',
   data: '備份或刪除',
   dataSummary: '儲存一份，或者全部清除',
-  copyOfAll: '全部內容的副本',
-  dataHint: '包括原始檔案，沒有加密。',
+  copyOfAll: '你的資料',
+  dataHint: '包含個人記錄與原始檔案，未加密。無法用它復原整台伺服器。',
   downloading: '正在準備',
   downloaded: '已下載',
   filesMissing: (count: number) =>

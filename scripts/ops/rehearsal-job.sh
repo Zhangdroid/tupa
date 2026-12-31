@@ -13,4 +13,7 @@ case "${TUPA_REHEARSAL_SOURCE:-}" in
 esac
 exec 9>"$XDG_RUNTIME_DIR/tupa-backup.lock"
 flock -n 9 || exit 1
+if [ "$TUPA_REHEARSAL_SOURCE" = vault ] && [ -n "${TUPA_RECOVERY_STATUS:-}" ]; then
+  exec node "$(dirname "$0")/care.mjs" drill
+fi
 exec node "$(dirname "$0")/../tupa.mjs" rehearse "$@" --max-age-hours "$TUPA_MAX_BACKUP_AGE_HOURS"

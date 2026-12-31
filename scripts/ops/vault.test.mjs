@@ -111,3 +111,44 @@ await test('scheduled jobs restart a running user service even on failure and pr
     assert.equal((await readFile(join(root, 'mode'), 'utf8')).trim(), 'save-s3');
   }
 });
+
+await test('reports only a verified backup, rehearses it and keeps the last success on failure', async (t) => {
+  const { source, root, env, password } = await fixture(t);
+  const script = fileURLToPath(new URL('./care.mjs', import.meta.url));
+  const dir = join(root, 'state');
+  await mkdir(dir, { mode: 0o700 });
+  env.TUPA_RECOVERY_STATUS = dir;
+  const run = (...args) =>
+    spawnSync(process.execPath, [script, ...args], { env, encoding: 'utf8' });
+  const state = async (name) => JSON.parse(await readFile(join(dir, name + '.json'), 'utf8'));
+  assert.equal(spawnSync('restic', ['init'], { env }).status, 0);
+  const first = run('save', source);
+  assert.equal(first.status, 0, first.stderr);
+  const receipt = await state('backup');
+  assert.deepEqual(receipt, {
+    state: 'verified',
+    started: receipt.started,
+    success: receipt.started,
+  });
+  assert.equal(run('drill').status, 0);
+  assert.equal((await state('drill')).state, 'verified');
+  const dest = join(root, 'restored');
+  const { snapshot } = JSON.parse(first.stdout);
+  assert.equal(run('restore', snapshot, dest).status, 0);
+  assert.equal(await readFile(join(dest, 'bootstrap'), 'utf8'), 'restore-me');
+  assert.notEqual(run('restore', snapshot, dest).status, 0);
+  const connected = env.RESTIC_REPOSITORY;
+  env.RESTIC_REPOSITORY = join(root, 'disconnected');
+  assert.notEqual(run('save', source).status, 0);
+  assert.equal((await state('backup')).state, 'failed');
+  assert.equal((await state('backup')).success, receipt.success);
+  env.RESTIC_REPOSITORY = connected;
+  await writeFile(password, 'broken');
+  const bad = run('save', source);
+  assert.notEqual(bad.status, 0);
+  assert.ok(!bad.stderr.includes(root));
+  const failed = await state('backup');
+  assert.deepEqual(failed, { state: 'failed', started: failed.started, success: receipt.success });
+  assert.notEqual(run('drill').status, 0);
+  assert.equal((await state('drill')).state, 'failed');
+});

@@ -14,6 +14,7 @@ export interface Host {
   /** `local`, `cloudflare`, `aws` or another short name. */
   place: string;
   /** The disk that holds the data, where there is one that can fill up. */
+  receipt?(name: 'backup' | 'drill'): Promise<unknown>;
   disk?(): Promise<{ free: number; total: number }>;
 }
 export interface Platform {

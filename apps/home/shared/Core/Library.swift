@@ -226,7 +226,7 @@ extension DataServer {
     -> String?
   {
     // How the server is doing is only worth saying while it answers.
-    if path == "me/server" { return nil }
+    if path == "me/server" || path.hasPrefix("me/server/") { return nil }
     let isRead =
       method == "GET"
       ? path.hasPrefix("me/") || path == "assistant" || path.hasSuffix("/thumbnail")

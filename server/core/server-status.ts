@@ -6,7 +6,8 @@ import {
 } from '@tupa/schemas/server-status';
 import type { CloudApp } from '../api/types';
 import { administratorQuota } from '../assets/quota';
-import { recheckPrincipal } from '../auth/credentials';
+import { check, recovery } from './health';
+import { rateLimit, recheckPrincipal } from '../auth/credentials';
 import { measure } from './measurement';
 import { localModel } from '../assistant/understand';
 import { digest, requireThat, type Platform } from './platform';
@@ -57,6 +58,26 @@ function services({ world = {}, smallModel, connectPage, origin, models }: Platf
 /** How the server is doing, for its administrator. The host says what only it can know. */
 export function serverStatusRoutes(me: CloudApp, platform: Platform) {
   const { db } = platform;
+  me.get('/server/recovery', async (c) => {
+    const p = c.get('principal');
+    requireThat(p.admin, 403, 'admin_required');
+    const summary = await recovery(platform);
+    await recheckPrincipal(platform, p);
+    return c.json(summary);
+  });
+  me.post('/server/check', async (c) => {
+    const p = c.get('principal');
+    requireThat(p.admin, 403, 'admin_required');
+    await rateLimit(platform, 'server-check', p.user, 6);
+    const report = await check(
+      platform,
+      services(platform)
+        .filter((s) => s.on)
+        .map((s) => s.id),
+    );
+    await recheckPrincipal(platform, p);
+    return c.json(report);
+  });
   me.get('/server', async (c) => {
     const p = c.get('principal');
     requireThat(p.admin, 403, 'admin_required');

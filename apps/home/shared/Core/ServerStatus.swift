@@ -84,3 +84,37 @@ extension DataServer {
     }
   }
 }
+
+/// Only checked fields can reach a copied report. No server addresses or account data.
+public struct RecoveryStatus: Codable, Hashable, Sendable {
+  public struct Job: Codable, Hashable, Sendable {
+    public let state: String
+    public let success: Double?
+  }
+  public let backup: Job
+  public let drill: Job
+}
+
+public struct StorageCheck: Codable, Hashable, Sendable {
+  public struct Service: Codable, Hashable, Sendable {
+    public let id: String
+    public let state: String
+  }
+  public let checkedAt: Double
+  public let database: Bool
+  public let storage: Bool
+  public let sampled: Int
+  public let failed: Int
+  public let services: [Service]
+
+  public func text(jobs: RecoveryStatus?) -> String {
+    struct Report: Encodable {
+      let jobs: RecoveryStatus?
+      let report: StorageCheck
+    }
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+    guard let bytes = try? encoder.encode(Report(jobs: jobs, report: self)) else { return "" }
+    return String(decoding: bytes, as: UTF8.self)
+  }
+}

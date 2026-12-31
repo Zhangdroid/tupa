@@ -72,7 +72,11 @@ function relative(text: string, language: string, now: Date) {
     const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
     for (const unit of units)
       for (const away of [-1, 0]) {
-        const name = format.format(away, unit).toLowerCase();
+        const alias =
+          unit === 'week' && away === 0 && locale.startsWith('zh')
+            ? ['这周', '這週', '本周', '本週'].find((word) => text.includes(word))
+            : undefined;
+        const name = alias ?? format.format(away, unit).toLowerCase();
         const at = text.indexOf(name);
         if (at < 0) continue;
         const [before = '', after = ''] = [text[at - 1], text[at + name.length]];

@@ -54,8 +54,13 @@ private func relative(
     for unit in [Calendar.Component.year, .month, .weekOfYear, .day] {
       for away in [-1, 0] {
         var parts = DateComponents()
-        parts.setValue(away, for: unit)
-        let name = format.localizedString(from: parts).lowercased()
+        // Foundation formats weeks through weekOfMonth. weekOfYear can yield an empty string.
+        parts.setValue(away, for: unit == .weekOfYear ? .weekOfMonth : unit)
+        var name = format.localizedString(from: parts).lowercased()
+        if unit == .weekOfYear, away == 0, locale.language.languageCode?.identifier == "zh",
+          let alias = ["这周", "這週", "本周", "本週"].first(where: { text.contains($0) })
+        { name = alias }
+        guard !name.isEmpty else { continue }
         guard let range = text.range(of: name) else { continue }
         let next = text[range.upperBound...].first?.isLetter ?? false
         let before = text[..<range.lowerBound].last?.isLetter ?? false

@@ -15,6 +15,7 @@ struct Edit: Codable, Sendable {
 
 enum RecordError: Error, Equatable {
   case notFound
+  case missingAttachment
   /// A payment is history. Record a reversal instead of changing it.
   case immutable
 }

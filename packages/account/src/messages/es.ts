@@ -74,8 +74,9 @@ const messages: AccountMessages = {
   sunday: 'Domingo',
   data: 'Copiar o borrar',
   dataSummary: 'Guardar una copia o borrarlo todo',
-  copyOfAll: 'Una copia de todo',
-  dataHint: 'Con tus archivos originales, sin cifrar.',
+  copyOfAll: 'Tus datos',
+  dataHint:
+    'Copia sin cifrar de tus datos y archivos originales. No permite restaurar el servidor.',
   downloading: 'Preparando',
   downloaded: 'Listo',
   filesMissing: (count: number) =>

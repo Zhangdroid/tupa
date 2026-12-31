@@ -26,6 +26,10 @@
     "add": "Ajouter"
   },
   "sync": {
+    "behind": "Les données du serveur sont plus anciennes. La synchronisation est suspendue.",
+    "attachment": "Un fichier manque ou est endommagé. Restaurez-le sur cet appareil puis réessayez.",
+    "viewOnly": "Accès en lecture seule. Les modifications attendent le retour du droit d’écriture.",
+    "last": "Dernière synchronisation le {when}",
     "synced": "À jour",
     "syncing": "Synchronisation",
     "offline": "Hors ligne. Les modifications sont enregistrées sur cet appareil",

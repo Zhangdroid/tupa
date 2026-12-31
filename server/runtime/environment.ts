@@ -18,6 +18,7 @@ export function environment(file = '.env', shell: NodeJS.ProcessEnv = process.en
     'TUPA_DATA',
     'TUPA_PEPPER',
     'TUPA_BACKUP_DIR',
+    'TUPA_RECOVERY_STATUS',
     'TUPA_ORIGIN',
     'TUPA_BOOTSTRAP',
     'TUPA_SANDBOX',

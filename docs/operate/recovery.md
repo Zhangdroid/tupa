@@ -10,6 +10,26 @@ A full backup is sensitive, unencrypted and installation-specific. Restrict dire
 2. Choose an existing, writable parent outside the source tree for each **new** destination. Do not pre-create the final directory. Avoid symlinks, hard links and special files. Allow enough free space for the full copy plus a temporary database copy in the system temporary directory.
 3. Use Node.js 24.11 or later from the release checkout. These examples assume the installation lives at `/srv/tupa/data` and that `/mnt/private` is an existing private backup volume.
 
+## Show backup and drill results in Home
+
+For Node, create a dedicated private directory such as `/srv/tupa/status` (mode 0700) outside the data directory and restic repository. Give the job writer access and the server read access, for example with a read-only mount for the server. Set `TUPA_RECOVERY_STATUS` to its absolute path for both, adjusting for the mount. Each installation needs its own directory. Keep the restic password file, repository credentials, configuration and recovery keys separate from the web service. Keep an independent copy of the settings needed to rebuild the host.
+
+Configure the encrypted restic repository described below first. For a manual trial keep all writers stopped during the save. Run these commands as the backup operator with a disposable destination.
+
+```sh
+export TUPA_RECOVERY_STATUS=/srv/tupa/status
+node scripts/ops/care.mjs save /srv/tupa/data
+node scripts/ops/care.mjs drill
+node scripts/ops/vault.mjs list
+node scripts/ops/care.mjs restore "$FULL_SNAPSHOT_ID" /srv/tupa/recovered-test
+```
+
+Select the full snapshot ID from the list for the last command. Restore refuses an existing destination. Inspect the new installation in isolation before any cutover. Follow the provider instructions below for `save-s3`, `save-d1` and `restore-s3`. Workers have no access to Node's private status directory.
+
+The wrapper records only job state, start time and the last verified start time in `backup.json` and `drill.json`. The save must pass vault verification. The drill rehearses the latest snapshot with a maximum age of 36 hours by default. These files describe completed checks at a point in time. Losing the backup disk later can leave a previous success visible. Monitor the job exit codes independently, including failures before a receipt can be written.
+
+For scheduled operation set the status directory in the daily backup and [weekly rehearsal](upgrade-rehearsal.md) job environments. Use `TUPA_REHEARSAL_SOURCE=vault` and `TUPA_MAX_BACKUP_AGE_HOURS=36` for the latter. Run the jobs at separate times. The supplied Linux wrappers opt into reporting when configured. Enabling Home alone does not schedule jobs.
+
 ## Back up and verify
 
 ```sh

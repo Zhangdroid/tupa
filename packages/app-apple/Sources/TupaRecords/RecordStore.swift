@@ -29,6 +29,9 @@ public protocol RecordServer: Sendable {
   /// Live records of every zone, including edits that are not uploaded yet.
   public private(set) var records: [Record] = []
   public private(set) var pending = 0
+  public enum Blocker: String, Sendable { case attachment, viewOnly, behind }
+  public private(set) var blockedBy: Blocker?
+  public private(set) var lastSync: Date?
   public private(set) var state: SyncState
   /// Zones of other people that this person joined. Their own have no entry.
   public private(set) var joined: [String: JoinedZone] = [:]
@@ -98,7 +101,7 @@ public protocol RecordServer: Sendable {
   /// Applies all writes, or none. Returns the ids of the created records.
   @discardableResult
   public func write(_ zoneId: String, _ writes: [Write]) throws -> [String] {
-    guard var zone = zones[zoneId] else { throw RecordError.notFound }
+    guard var zone = zones[zoneId], zone.joined?.role != .view else { throw RecordError.notFound }
     let created = try zone.append(
       shelve(writes, in: &zone, zoneId), zoneId: zoneId, account: account, device: device)
     try save(zone, zoneId)
@@ -135,10 +138,11 @@ public protocol RecordServer: Sendable {
 
   /// The file that a record of this zone names in `assetId`. Nil when it cannot be reached.
   public func file(_ hash: String, in zone: String) async -> Data? {
-    if let known = memory[hash] ?? files?.file(hash, zone: zone) { return known }
-    guard let server, hash.count == 64, hash.allSatisfy(\.isHexDigit),
+    guard zones[zone] != nil, hash.count == 64, hash.allSatisfy(\.isHexDigit) else { return nil }
+    if let known = memory[hash] ?? files?.file(hash, zone: zone), sha256(known) == hash { return known }
+    guard let server,
       let data = try? await server.send("assets/" + hash, method: "GET", zone: zone, body: nil),
-      sha256(data) == hash
+      sha256(data) == hash, zones[zone] != nil
     else { return nil }
     try? files?.keep(data, as: hash, zone: zone)
     return data
@@ -204,14 +208,22 @@ public protocol RecordServer: Sendable {
 
   private func pass() async {
     var result = SyncState.synced
+    var reason: Blocker?
     do {
       let latest = try await discover()
       for id in zones.keys.sorted() where hasNews(id, latest) {
         do {
           troubled.insert(id)
+          if let remote = latest[id], let local = zones[id], remote < local.cursor {
+            result = .blocked
+            reason = .behind
+            continue
+          }
           try await reconcile(id)
           troubled.remove(id)
         } catch {
+          if reason == nil && error as? RecordError == .missingAttachment { reason = .attachment }
+          if reason == nil && zones[id]?.joined?.role == .view { reason = .viewOnly }
           result = Self.explain(error)
           // One refused zone must not stop the others. No connection or no session stops them all.
           if result != .blocked { break }
@@ -220,6 +232,8 @@ public protocol RecordServer: Sendable {
     } catch {
       result = Self.explain(error)
     }
+    blockedBy = result == .blocked ? reason : nil
+    if result == .synced && pending == 0 { lastSync = Date() }
     if state != result { state = result }
   }
 
@@ -231,7 +245,8 @@ public protocol RecordServer: Sendable {
   }
 
   private static func explain(_ error: any Error) -> SyncState {
-    switch error as? ServerFailure {
+    if error as? RecordError == .missingAttachment { return .blocked }
+    return switch error as? ServerFailure {
     case .signedOut: .signedOut
     case .refused(let status) where status < 500 && status != 429: .blocked
     default: .offline
@@ -289,21 +304,26 @@ public protocol RecordServer: Sendable {
     guard let others else { return latest }
     for (id, access) in others where zones[id] != nil && zones[id]!.joined != access {
       var zone = zones[id]!
-      zone.joined = access
-      try save(zone, id)
+      if let resumed = try files?.resume(id, as: access) {
+        zones[id] = resumed
+        refresh([id])
+      } else {
+        zone.joined = access
+        try save(zone, id)
+      }
     }
-    for id in zones.keys where zones[id]!.joined != nil && others[id] == nil { lose(id) }
+    for id in zones.keys where zones[id]!.joined != nil && others[id] == nil { try lose(id) }
     return latest
   }
 
   /// The owner took the access away, or this person left.
-  private func lose(_ id: String) {
+  private func lose(_ id: String) throws {
     let had = views[id] ?? []
-    zones[id] = nil
+    guard let zone = zones.removeValue(forKey: id) else { return }
     views[id] = nil
-    files?.remove(id)
     refresh([])
     onLost?(had)
+    try files?.lock(id, zone: zone)
   }
 
   private func pull(_ id: String) async throws {
@@ -342,11 +362,16 @@ public protocol RecordServer: Sendable {
     try await pull(id)
     // Edits made from now on wait for the next pass, so a busy editor cannot keep this one going.
     var left = zones[id]!.queue.count
+    if zones[id]!.joined?.role == .view {
+      guard left == 0 else { throw ServerFailure.refused(status: 403) }
+      return
+    }
     // A record may only name a file that the server has.
     for hash in zones[id]!.uploads ?? [] {
-      if let data = files?.file(hash, zone: id) {
-        _ = try await server!.send("assets/" + hash, method: "PUT", zone: id, body: data)
+      guard let data = files?.file(hash, zone: id), sha256(data) == hash else {
+        throw RecordError.missingAttachment
       }
+      _ = try await server!.send("assets/" + hash, method: "PUT", zone: id, body: data)
       var zone = zones[id]!
       zone.uploads = zone.uploads?.filter { $0 != hash }
       try save(zone, id)

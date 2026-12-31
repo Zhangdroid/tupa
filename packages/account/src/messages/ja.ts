@@ -74,8 +74,8 @@ const messages: AccountMessages = {
   sunday: '日曜日',
   data: 'コピーと削除',
   dataSummary: 'コピーを保存、またはすべて消去',
-  copyOfAll: 'すべてのコピー',
-  dataHint: '元のファイルも含みます。暗号化はされません。',
+  copyOfAll: '自分のデータ',
+  dataHint: '個人の記録と元ファイルの暗号化されていないコピーです。サーバーの復元には使えません。',
   downloading: '準備中',
   downloaded: '完了',
   filesMissing: (count: number) =>

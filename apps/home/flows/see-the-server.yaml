@@ -6,20 +6,40 @@ tags:
 - launchApp:
     label: Open Tupa on your own server
 - tapOn:
-    text: Everything works\. Room for .* more\.
-    label: One quiet line says that all is well
+    text: Server online\. Room for .* more\.
+    label: One quiet line says that the server is online
 - assertVisible:
-    text: Everything works\. Room left .*
+    text: Server online\. Room left .*
     label: A page says it again, with the room in large digits
 - assertVisible:
     text: Storage costs nothing extra\..*
     label: And that keeping things costs nothing
+- assertVisible:
+    text: .*No report yet.*
+    label: An unreported backup is visible beside free space
 - tapOn:
     text: More photos
     label: Try out how many more photos fit
 - assertVisible:
     text: .* left after that
     label: The heap of light grows, and the page says what is left
+- scrollUntilVisible:
+    element: Backups and recovery
+    label: The server shows what can be recovered
+- assertVisible:
+    text: Last verified backup
+- assertVisible:
+    text: Last test restore
+- scrollUntilVisible:
+    element: Check storage
+- tapOn:
+    text: Check storage
+    label: Write and read temporary bytes and inspect a sample
+- scrollUntilVisible:
+    element: Copy report
+    label: Only the findings can be copied
+- tapOn:
+    text: Copy report
 - scrollUntilVisible:
     element:
       text: Open-Meteo
@@ -44,7 +64,7 @@ tags:
     label: And so does the disk
 - tapOn:
     text: Download
-    label: Take a copy of everything from here too
+    label: Download the personal data
 - assertVisible:
     text: Saved
     label: It is on this device now
@@ -52,5 +72,5 @@ tags:
     text: Home
     label: Go back
 - assertVisible:
-    text: Everything works\. Room for .* more\.
+    text: Server online\. Room for .* more\.
     label: The home page is as before

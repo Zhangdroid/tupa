@@ -231,3 +231,18 @@ payloads. Protect the database and never include the entries in diagnostics.
 A transaction failure leaves the previous edit intact. Unpause separately
 when ready. The server still validates the corrected write. This workflow
 does not change or reverse any confirmed transfer.
+
+## How the three app clients handle interruptions
+
+The Web app uses the SDK's SQLite replica. Apple and Android currently replace a zone file atomically, with separate attachment files under the app's account directory. The following behavior is covered in the Web records tests and both native RecordStore suites.
+
+| Event                                              | Required behavior                                                                                                                                                                              |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A shared zone confirms loss of read access         | Hide the zone. Keep pending operations and their source files through a restart. Web locks the replica. Native clients move the active file to a private `.held` file and trim cached content. |
+| Fresh membership for the same zone                 | Reopen under the same account. Native clients rebuild their base from the server. A viewer may pull but must never push pending edits or upload bytes.                                         |
+| The server requests attachment bytes again         | Retry from the local source. Keep the operation queued when the bytes are missing or corrupt.                                                                                                  |
+| The server advertises a cursor below the local one | Pause that zone and retain both the local base and pending edits. Check the server restore and compare histories on isolated copies before reopening writes. Other zones can still sync.       |
+
+A missing listing alone does not prove a rollback. Equal cursors with different histories need a separate generation identifier to detect reliably. The local lock protects access through the app and provides no file encryption. An offline device learns about a changed grant only on contact. An in-flight request may already have reached the server.
+
+Settings can show pending work, the last successful sync in this session and a reason for a blocked sync. Restarting clears the in-memory success time. Keep the account's local data intact while diagnosing any blockage. See [replica access](replica-revocation.md) for the lower-level SDK steps.

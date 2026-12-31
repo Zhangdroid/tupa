@@ -26,6 +26,10 @@
     "add": "Añadir"
   },
   "sync": {
+    "behind": "Los datos del servidor son más antiguos. La sincronización está en pausa.",
+    "attachment": "Falta un archivo o está dañado. Restáuralo en este dispositivo y vuelve a intentarlo.",
+    "viewOnly": "Solo puedes leer. Los cambios se enviarán cuando recuperes el permiso de edición.",
+    "last": "Última sincronización el {when}",
     "synced": "Al día",
     "syncing": "Sincronizando",
     "offline": "Sin conexión. Los cambios se guardan en este dispositivo",

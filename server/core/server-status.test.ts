@@ -189,3 +189,52 @@ it('rechecks the administrator before releasing delayed host measurements', asyn
   expect(response.status).toBe(401);
   expect(await response.json()).toEqual({ error: 'invalid_token' });
 });
+
+it('reports independent backup and rehearsal receipts without paths or secrets', async () => {
+  const { client, platform, transport } = await fixture();
+  const guest = new TupaClient(platform.origin, undefined, transport);
+  await expect(guest.recoveryStatus()).rejects.toMatchObject({ status: 401 });
+  await guest.register('guest@example.test', 'only a disposable fixture');
+  await expect(guest.checkServer()).rejects.toMatchObject({ status: 403 });
+  await expect(guest.recoveryStatus()).rejects.toMatchObject({ status: 403 });
+  expect((await client.recoveryStatus()).backup.state).toBe('unknown');
+  const started = Date.now() - 37 * 3600000;
+  on(platform, {
+    place: 'local',
+    receipt: async (name) =>
+      name === 'backup' ? { state: 'verified', started, success: started } : { path: 'secret' },
+  });
+  expect(await client.recoveryStatus()).toEqual({
+    backup: { state: 'stale', success: started },
+    drill: { state: 'unreadable', success: null },
+  });
+  on(platform, {
+    place: 'local',
+    receipt: async () => ({ state: 'failed', started: Date.now(), success: started }),
+  });
+  expect((await client.recoveryStatus()).backup).toEqual({ state: 'failed', success: started });
+});
+
+it('checks multiple files and reports provider failure without sending queries', async () => {
+  const { client, platform } = await fixture();
+  await upload(client, 'first');
+  await upload(client, 'a longer private file');
+  const { observed } = await import('./health');
+  await observed(platform, 'weather', async () => {
+    throw Error('secret');
+  }).catch(() => {});
+  const report = await client.checkServer();
+  expect(report).toMatchObject({ storage: true, database: true, sampled: 2, failed: 0 });
+  expect(report.services).toContainEqual({ id: 'weather', state: 'failed' });
+  expect(JSON.stringify(report)).not.toContain('secret');
+  const read = platform.storage.get.bind(platform.storage);
+  platform.storage.get = async (key) => {
+    const data = await read(key);
+    return data?.byteLength === 21 ? null : data;
+  };
+  expect((await client.checkServer()).failed).toBe(1);
+  platform.storage.put = async () => {
+    throw Error('private path');
+  };
+  expect((await client.checkServer()).storage).toBe(false);
+});

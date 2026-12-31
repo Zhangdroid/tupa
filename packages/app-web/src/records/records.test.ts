@@ -35,7 +35,7 @@ async function replica(types?: AppDeclarationInput['types']) {
       types,
       interval: 0,
     });
-  return { device, asked, connect: (value: boolean) => (online = value) };
+  return { device, asked, platform, connect: (value: boolean) => (online = value) };
 }
 
 describe.each([
@@ -223,12 +223,15 @@ async function companions() {
   const lin = new TupaClient(platform.origin, undefined, transport);
   await lin.register('lin@example.test', 'only a disposable fixture');
   let online = true;
+  const sent: string[] = [];
   const device = async (client: TupaClient, db = sqliteDriver(new DatabaseSync(':memory:'))) =>
     replicaStore({
       db,
-      client: new TupaClient(platform.origin, client.credentials, (url, init) =>
-        online ? transport(url, init) : Promise.reject(new TypeError('Failed to fetch')),
-      ),
+      client: new TupaClient(platform.origin, client.credentials, (url, init) => {
+        const method = init?.method ?? (url instanceof Request ? url.method : 'GET');
+        if (method !== 'GET') sent.push(method);
+        return online ? transport(url, init) : Promise.reject(new TypeError('Failed to fetch'));
+      }),
       account: { origin: platform.origin, accountId: (await client.account()).id },
       directory: 'tupa.trip',
       interval: 0,
@@ -254,6 +257,7 @@ async function companions() {
     zoneId,
     join,
     userId,
+    sent,
     connect: (on: boolean) => (online = on),
   };
 }
@@ -324,6 +328,40 @@ describe('a zone of someone else', () => {
     expect(titles(mine)).toEqual(['Gate', 'Kyoto', 'Not sent']);
   });
 
+  it('recovers after access loss without sending a viewer’s queued file', async () => {
+    const { owner, lin, device, mine, zoneId, join, userId, sent } = await companions();
+    const db = sqliteDriver(new DatabaseSync(':memory:'));
+    await join();
+    const guest = await device(lin, db);
+    await guest.sync();
+    await guest.write(zoneId, [
+      {
+        kind: 'create',
+        type: 'tupa.file',
+        payload: { title: 'Ticket' },
+        file: new Blob(['ticket']),
+      },
+    ]);
+    const hash = guest.getSnapshot().records.find((r) => r.type === 'tupa.file')!.payload
+      .assetId as string;
+    await owner.removeMember(zoneId, userId);
+    await guest.sync();
+    const again = await device(lin, db);
+    expect(titles(again)).toEqual([]);
+    expect(await again.file(zoneId, hash)).toBeUndefined();
+    await join('view');
+    sent.length = 0;
+    await again.sync();
+    expect(again.getSnapshot()).toMatchObject({ pending: 1, sync: 'blocked' });
+    expect(sent).toEqual([]);
+    await owner.setRole(zoneId, userId, 'edit');
+    await again.sync();
+    expect(again.getSnapshot().pending).toBe(0);
+    await mine.sync();
+    expect(titles(mine)).toEqual(['Kyoto', 'Ticket']);
+    expect(await (await mine.file(zoneId, hash))?.text()).toBe('ticket');
+  });
+
   it('refuses edits of a viewer at once and follows a change of role', async () => {
     const { owner, lin, device, mine, zoneId, join, userId } = await companions();
     await join('view');
@@ -376,4 +414,41 @@ it('brings a file to another device, also when it was added without a connection
   // Seen once, it stays.
   connect(false);
   expect(await (await second.file(zoneId, assetId as string))?.text()).toBe('sea');
+});
+
+it('retries a damaged attachment after restart without sending bad bytes', async () => {
+  const { device } = await replica();
+  const db = sqliteDriver(new DatabaseSync(':memory:'));
+  const phone = device(db);
+  const { zoneId, id } = await phone.createZone('Trip', header);
+  await phone.sync();
+  await phone.write(zoneId, [{ kind: 'update', id, patch: {}, file: new Blob(['ticket']) }]);
+  db.run('UPDATE tupa_pending_files_v1 SET body=?', new TextEncoder().encode('bad'));
+  await phone.sync();
+  expect(phone.getSnapshot()).toMatchObject({ sync: 'blocked', pending: 1 });
+  db.run('UPDATE tupa_pending_files_v1 SET body=?', new TextEncoder().encode('ticket'));
+  const again = device(db);
+  await again.sync();
+  expect(again.getSnapshot()).toMatchObject({ sync: 'synced', pending: 0 });
+});
+
+it('pauses writes to an older server without forgetting a newer trip', async () => {
+  const { device, platform } = await replica();
+  const db = sqliteDriver(new DatabaseSync(':memory:'));
+  const phone = device(db);
+  const { zoneId } = await phone.createZone('Trip', header);
+  await phone.sync();
+  await phone.write(zoneId, task('Saved'));
+  await phone.sync();
+  await phone.write(zoneId, task('Waiting'));
+  // Simulate a restore by rolling the disposable server's change feed back one step.
+  await platform.db.run(
+    'DELETE FROM changes WHERE zone=? AND seq=(SELECT max(seq) FROM changes WHERE zone=?)',
+    zoneId,
+    zoneId,
+  );
+  const again = device(db);
+  await again.sync();
+  expect(again.getSnapshot()).toMatchObject({ sync: 'blocked', pending: 1, blockedBy: 'behind' });
+  expect(titles(again)).toEqual(['Kyoto', 'Saved', 'Waiting']);
 });

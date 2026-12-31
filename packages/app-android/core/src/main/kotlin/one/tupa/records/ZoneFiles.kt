@@ -46,9 +46,31 @@ internal class ZoneFiles(private val folder: File) {
     File(folder, "$id.json")
       .replaceWith(tupaJson.encodeToString(Zone.serializer(), zone).toByteArray())
 
-  fun remove(id: String) {
-    File(folder, "$id.json").delete()
-    place(id).deleteRecursively()
+  /** Keep unacknowledged writes outside the startup scan, even through a crash. */
+  fun lock(id: String, zone: Zone) {
+    val held = File(folder, "$id.held")
+    Files.move(File(folder, "$id.json").toPath(), held.toPath(), StandardCopyOption.ATOMIC_MOVE)
+    val keep = zone.uploads.toSet()
+    if (zone.queue.isEmpty() && keep.isEmpty()) {
+      held.delete()
+    } else {
+      val pending = Zone(queue = zone.queue, clock = zone.clock, uploads = zone.uploads)
+      // A failed compaction still leaves the original queue locked.
+      val _ = runCatching { held.replaceWith(tupaJson.encodeToString(Zone.serializer(), pending).toByteArray()) }
+    }
+    place(id).listFiles()?.filter { it.name !in keep }?.forEach { it.delete() }
+  }
+
+  /** Restore only pending work after membership is verified. Fetch a fresh base. */
+  fun resume(id: String, access: JoinedZone): Zone? {
+    val held = File(folder, "$id.held")
+    if (!held.exists()) return null
+    val saved = tupaJson.decodeFromString<Zone>(held.readText())
+    val next =
+      Zone(queue = saved.queue, clock = saved.clock, joined = access, uploads = saved.uploads)
+    held.replaceWith(tupaJson.encodeToString(Zone.serializer(), next).toByteArray())
+    Files.move(held.toPath(), File(folder, "$id.json").toPath(), StandardCopyOption.ATOMIC_MOVE)
+    return next
   }
 
   /** Files of records stay on the device once they were seen, so a photo is there offline. */

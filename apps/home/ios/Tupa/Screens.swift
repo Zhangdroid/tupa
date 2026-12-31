@@ -51,6 +51,19 @@ import TupaUI
 /// How the server is doing. Only its administrator learns that.
 @MainActor @Observable final class ServerWatch {
   private(set) var status: ServerStatus?
+  private(set) var recovery: RecoveryStatus?
+  private(set) var report: StorageCheck?
+  private(set) var checkFailed = false
+
+  func checkStorage() async {
+    report = nil
+    checkFailed = false
+    async let jobs = try? server.recovery()
+    report = try? await server.checkStorage()
+    recovery = await jobs
+    checkFailed = report == nil
+  }
+
   /// It did not answer the last time.
   private(set) var isAway = false
   /// What broke lately, in the apps or in the server.
@@ -61,9 +74,11 @@ import TupaUI
   func look() async {
     // A server that is older than this list has none.
     async let found = try? server.problems()
+    async let jobs = try? server.recovery()
     do {
       let now = try await server.status()
       (status, isAway, problems) = (now, false, await found ?? [])
+      recovery = await jobs
     } catch {
       if !Task.isCancelled { (status, isAway) = (nil, true) }
     }

@@ -8,7 +8,7 @@ tags:
     arguments:
       breaks: New trip
 - assertVisible:
-    text: Everything works\. Room for .* more\.
+    text: Server online\. Room for .* more\.
     label: Nothing has gone wrong yet
 - openLink:
     link: ${SERVER}/trip/
@@ -50,5 +50,5 @@ tags:
     text: Trip stopped by itself.*
     label: It is gone
 - assertVisible:
-    text: Everything works\. Room left .*
+    text: Server online\. Room left .*
     label: All is well again

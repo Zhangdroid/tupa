@@ -50,7 +50,7 @@ if (!env.TUPA_BOOTSTRAP && !existsSync(path))
 const registration = env.TUPA_REGISTRATION;
 const platform: Platform = {
   ...store,
-  host: machine(root, env.TUPA_PLACE || undefined),
+  host: machine(root, env.TUPA_PLACE || undefined, env.TUPA_RECOVERY_STATUS),
   pepper: env.TUPA_PEPPER,
   shareOrigin: env.TUPA_SHARE_ORIGIN,
   connectPage: env.TUPA_CONNECT_PAGE,

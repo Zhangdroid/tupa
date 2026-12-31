@@ -11,6 +11,7 @@ import { useMessages } from '../messages';
 import { useLanguage } from '../preferences';
 import { Problems, type ProblemsProps } from './problems';
 import { costOf, roomOf, stepFor } from './room';
+import { Recovery, useRecovery } from './recovery';
 import './server.css';
 
 const icons: Record<ServerServiceId, IconName> = {
@@ -77,6 +78,19 @@ const Details = ({
   const bytes = (size: number) => words.bytes(size);
   const region = useRegion(useLanguage());
   const count = (value: number) => numberFormat(region, {}).format(value);
+  const recovery = useRecovery();
+  const jobs = recovery.jobs;
+  const alert =
+    jobs &&
+    (['stale', 'unreadable', 'failed'].includes(jobs.backup.state)
+      ? 'backup'
+      : ['stale', 'unreadable', 'failed'].includes(jobs.drill.state)
+        ? 'drill'
+        : jobs.backup.state === 'unknown'
+          ? 'backup'
+          : jobs.drill.state === 'unknown'
+            ? 'drill'
+            : undefined);
   const [photos, setPhotos] = useState(0);
   const [grains, setGrains] = useState(0);
   const { issues, account } = status;
@@ -115,6 +129,13 @@ const Details = ({
                   .map((part, i) => (i % 2 ? part : part && <em key={i}>{part}</em>))}
               </strong>
             </h1>
+          )}
+          {jobs && alert && (
+            <a href="#ths-recovery" className="ths-link">
+              <span>{text.recovery[alert]}</span>
+              <span>{text.recovery[jobs[alert].state]}</span>
+              <Icon name="right" />
+            </a>
           )}
           {issues.map((name) => (
             <div key={name} className="ths-issue">
@@ -175,6 +196,7 @@ const Details = ({
         )}
       </div>
       <Problems {...problems} />
+      <Recovery {...recovery} />
       <Services services={status.services} />
       <Numbers status={status} />
     </>

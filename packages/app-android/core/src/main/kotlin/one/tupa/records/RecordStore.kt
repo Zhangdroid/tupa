@@ -42,7 +42,8 @@ sealed class ServerFailure(message: String) : Exception(message) {
 
   class Refused(val status: Int) : ServerFailure("refused_$status")
 
-  /** The answer does not follow the protocol. */
+  class MissingAttachment : ServerFailure("missing_attachment")
+
   class Invalid : ServerFailure("invalid")
 }
 
@@ -74,7 +75,15 @@ private constructor(
   val account: String,
   private val directory: String,
 ) {
+  enum class Blocker(val id: String) {
+    Behind("behind"),
+    Attachment("attachment"),
+    ViewOnly("viewOnly"),
+  }
+
   data class Content(
+    val blockedBy: Blocker? = null,
+    val lastSync: Long? = null,
     /** Live records of every zone, including edits that are not uploaded yet. */
     val records: List<Record> = emptyList(),
     val pending: Int = 0,
@@ -155,6 +164,7 @@ private constructor(
   }
 
   private fun commit(zone: Zone, id: String, writes: List<Write>): List<String> {
+    if (zone.joined?.role == JoinedZone.Role.View) throw RecordProblem.NotFound()
     val uploads = mutableListOf<String>()
     // Files are put away first. The records then only name them.
     val named = writes.map { shelve(it, id, uploads) }
@@ -188,14 +198,21 @@ private constructor(
   /** The file that a record of this zone names in `assetId`. Null when it cannot be reached. */
   suspend fun file(hash: String, zone: String): ByteArray? =
     withContext(Dispatchers.IO) {
-      synchronized(lock) { memory[hash] }?.let { return@withContext it }
-      files?.file(hash, zone)?.let { return@withContext it }
-      if (server == null || !hash.matches(Regex("[0-9a-f]{64}"))) return@withContext null
+      if (!hash.matches(Regex("[0-9a-f]{64}"))) return@withContext null
+      synchronized(lock) {
+        if (zone !in zones) return@withContext null
+        val known = memory[hash] ?: files?.file(hash, zone)
+        if (known != null && sha256(known) == hash) return@withContext known
+      }
+      if (server == null) return@withContext null
       try {
         val file = server.send("assets/$hash", "GET", zone, null)
         if (sha256(file) != hash) return@withContext null
-        val _ = runCatching { files?.keep(file, hash, zone) }
-        file
+        synchronized(lock) {
+          if (zone !in zones) return@withContext null
+          val _ = runCatching { files?.keep(file, hash, zone) }
+          file
+        }
       } catch (_: ServerFailure) {
         null
       }
@@ -219,7 +236,7 @@ private constructor(
         sync = shown.value.sync,
         joined = zones.mapNotNull { (id, zone) -> zone.joined?.let { id to it } }.toMap(),
       )
-    shown.update { content.copy(sync = it.sync) }
+    shown.update { content.copy(sync = it.sync, blockedBy = it.blockedBy, lastSync = it.lastSync) }
   }
 
   private fun edited() {
@@ -277,14 +294,25 @@ private constructor(
 
   private suspend fun pass() {
     var result = SyncState.Synced
+    var reason: Blocker? = null
     try {
       val latest = discover()
       for (id in synchronized(lock) { zones.keys.filter { hasNews(it, latest) }.sorted() }) {
         try {
           troubled += id
+          val remote = latest[id]
+          if (remote != null && remote < zone(id).cursor) {
+            result = SyncState.Blocked
+            reason = Blocker.Behind
+            continue
+          }
           reconcile(id)
           troubled -= id
         } catch (error: ServerFailure) {
+          if (reason == null && error is ServerFailure.MissingAttachment) reason = Blocker.Attachment
+          if (reason == null && content.value.joined[id]?.role == JoinedZone.Role.View) {
+            reason = Blocker.ViewOnly
+          }
           result = explain(error)
           // One refused zone must not stop the others. No connection or no session stops them all.
           if (result != SyncState.Blocked) break
@@ -296,7 +324,13 @@ private constructor(
       // The device could not store what came. The next pass asks again.
       result = SyncState.Offline
     }
-    shown.update { it.copy(sync = result) }
+    shown.update {
+      it.copy(
+        sync = result,
+        blockedBy = if (result == SyncState.Blocked) reason else null,
+        lastSync = if (result == SyncState.Synced && it.pending == 0) System.currentTimeMillis() else it.lastSync,
+      )
+    }
   }
 
   /** A zone that the server does not name was taken away, or is not there yet. */
@@ -311,6 +345,7 @@ private constructor(
 
   private fun explain(error: ServerFailure) =
     when {
+      error is ServerFailure.MissingAttachment -> SyncState.Blocked
       error is ServerFailure.SignedOut -> SyncState.SignedOut
       error is ServerFailure.Refused && error.status < 500 && error.status != 429 ->
         SyncState.Blocked
@@ -402,7 +437,17 @@ private constructor(
     } while (after != null)
     val known = others ?: return latest
     for ((id, access) in known) {
-      if (synchronized(lock) { id in zones }) change(id) { it.copy(joined = access) }
+      synchronized(lock) {
+        val current = zones[id] ?: continue
+        if (current.joined != access) {
+          val resumed = files?.resume(id, access)
+          if (resumed == null) save(id, current.copy(joined = access))
+          else {
+            zones[id] = resumed
+            refresh(listOf(id))
+          }
+        }
+      }
     }
     val lost = synchronized(lock) { zones.filter { it.value.joined != null }.keys - known.keys }
     lost.forEach(::lose)
@@ -419,9 +464,11 @@ private constructor(
   private fun lose(id: String) {
     val had =
       synchronized(lock) {
-        zones -= id
-        files?.remove(id)
-        views.remove(id).orEmpty().also { refresh(emptyList()) }
+        val previous = zones.remove(id) ?: return
+        val records = views.remove(id).orEmpty()
+        refresh(emptyList())
+        files?.lock(id, previous)
+        records
       }
     if (synchronized(lock) { id !in left }) onLost?.invoke(had)
   }
@@ -461,9 +508,15 @@ private constructor(
     // Edits made from now on wait for the next pass, so a busy editor cannot keep this one going.
     val start = zone(id)
     var left = start.queue.size
+    if (start.joined?.role == JoinedZone.Role.View) {
+      if (left > 0) throw ServerFailure.Refused(403)
+      return
+    }
     // A record may only name a file that the server has.
     for (hash in start.uploads) {
-      files?.file(hash, id)?.let { server!!.send("assets/$hash", "PUT", id, it) }
+      val data = files?.file(hash, id)
+      if (data == null || sha256(data) != hash) throw ServerFailure.MissingAttachment()
+      server!!.send("assets/$hash", "PUT", id, data)
       change(id) { it.copy(uploads = it.uploads - hash) }
     }
     while (left > 0) {
