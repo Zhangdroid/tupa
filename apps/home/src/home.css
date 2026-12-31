@@ -123,7 +123,6 @@
   padding: 0 var(--ta-side);
 }
 .th-home {
-  --ta-width: 1120px;
   --th-quiet: color-mix(in srgb, var(--t-ink) 67%, var(--t-page));
   --ta-door: 50%;
   --th-stone: color-mix(in srgb, var(--t-page) 68%, var(--t-stone));
@@ -134,8 +133,6 @@
   anchor-name: --th-brand;
 }
 .th-home .ta-brand > a img {
-  width: 36px;
-  height: 36px;
   border-radius: 10px;
   box-shadow: 0 2px 8px var(--t-recess);
 }
@@ -400,15 +397,27 @@ body:has(.th-home) .ta-demo {
     top: anchor(top);
     bottom: auto;
     padding: 0 12px;
-    max-width: calc(100vw - 219px);
+    max-width: calc(100vw - 230px);
     font-size: 14px;
     line-height: 1.25;
     background: none;
   }
-  @media (max-width: 380px) {
+  @media (max-width: 409px) {
     body:has(.th-home) .ta-demo {
       font-size: 13px;
-      padding: 0 5px;
+      padding: 0 4px;
+    }
+  }
+  @media (max-width: 380px) {
+    body:has(.ta-demo) .th-home .ta-brand {
+      padding-bottom: 44px;
+    }
+    body:has(.th-home) .ta-demo {
+      left: anchor(left);
+      top: anchor(bottom);
+      padding: 0;
+      max-width: calc(100vw - 40px);
+      font-size: 14px;
     }
   }
   body:has(.th-home) .ta-demo:hover {
@@ -451,18 +460,11 @@ body:has(.th-home) .ta-demo {
     gap: 8px;
   }
   .th-home .ta-brand {
-    padding-block: calc(12px + env(safe-area-inset-top)) 8px;
+    padding-bottom: 8px;
   }
   .th-home .ta-brand > a {
     gap: 8px;
     font-size: 18px;
-  }
-  .th-home .ta-brand > a img {
-    width: 32px;
-    height: 32px;
-  }
-  .th-corner {
-    gap: 2px;
   }
   .th-home .ta-footer {
     padding-top: 12px;
