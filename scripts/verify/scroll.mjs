@@ -74,7 +74,10 @@ async function look({ path, follows, opens, dark, width = 390, height = 640 }, b
   await page.locator('.ta-demo:enabled').waitFor({ state: 'attached', timeout: 60_000 });
   if (follows) await page.locator(follows).first().click();
   // The days of a trip come in once its scripts see the scroll, so they are late on purpose.
-  await page.addStyleTag({ content: '.day-rail { visibility: hidden !important }' });
+  // The note of the demo makes room for them at that moment.
+  await page.addStyleTag({
+    content: '.day-rail, :root:has(.day-rail) .ta-demo { visibility: hidden !important }',
+  });
   if (opens) {
     await page.getByRole('button', { name: opens, exact: true }).first().click();
     await page.locator('dialog[open]').waitFor();
