@@ -15,7 +15,7 @@ name: See the weather of each day, also of far and past days
     commands:
       - scrollUntilVisible:
           # Its second line. The first may show while the weather beside it is still below the edge.
-          element: Day 3.*
+          element: .*Day 3.*
           label: A day in reach of the forecast shows it
       - assertVisible: .*°
 - runFlow:
