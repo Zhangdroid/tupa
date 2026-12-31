@@ -570,7 +570,9 @@ class ScreensTest(private val name: String, private val device: String) {
     rule.runOnUiThread { session.openSamples(t.language) }
     pass(1800)
     val store = session.open.value.store!!
-    fun plan() = Trip.all(store.content.value.records).first().let { TripPlan.of(it.id, store.content.value.records)!! }
+    // The same trip all the way. With new dates it may be over, and another one stands first.
+    val trip = Trip.all(store.content.value.records).first().id
+    fun plan() = TripPlan.of(trip, store.content.value.records)!!
     val title = t("example.activity")
     val today = java.time.Instant.now().atZone(plan().trip.timeZone).toLocalDate()
     val details = StopDetails(confirmation = "KX-88", price = Price(3_000, "JPY"))

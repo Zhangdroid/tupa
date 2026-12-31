@@ -67,7 +67,7 @@ tags:
     text: .*Your data.*All you keep.*
     label: See everything that is kept here
 - tapOn:
-    text: Kyoto 2026.*
+    text: Kyoto 20\d\d.*
     label: Open the trip
 - longPressOn:
     text: 'Hold to end: Ken Mori'
