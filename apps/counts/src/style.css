@@ -8,9 +8,10 @@
 .choices {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 12px;
 }
-.choices > * {
+.choices > :first-child {
   width: min(280px, 100%);
 }
 .main {
@@ -35,10 +36,6 @@
 }
 .visitors strong {
   font-size: clamp(52px, 8vw, 96px);
-}
-.visitors small {
-  color: var(--t-muted);
-  font-size: 14px;
 }
 :is(.main, .visitors) span {
   color: var(--t-muted);

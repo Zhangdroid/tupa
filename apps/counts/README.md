@@ -8,7 +8,7 @@ Tells the owner of tupa.one and demo.tupa.one how many people come in a day and 
 | A name       | `demo`, `copy:cloudflare`, `save:tupa.place`        |
 | The page     | `/install`, or `/trip` without the ID of a trip     |
 | The language | `en`                                                |
-| The source   | `x`, `v2ex`, `google.com` or `direct`               |
+| The source   | `newsletter`, `google.com` or `direct`              |
 | The hour     | not the minute                                      |
 | How often    | a sum, so the presses of two people can't be parted |
 
@@ -40,7 +40,9 @@ The page for import links sends nothing and runs no script from elsewhere, becau
 
 ## Where people come from
 
-Many apps don't say where a link was opened. Add the source to a link that you post: `https://tupa.one/?from=x`, `https://tupa.one/?from=v2ex` or `https://demo.tupa.one/?from=x`. The page takes it out of the address, so it isn't passed on with a copied link, and hands it to the other site. The tab forgets it when it is closed.
+Many apps don't say where a link was opened. Add `utm_source` to a link that you post, with any name: `https://tupa.one/?utm_source=newsletter`. Without it, the site that the browser names counts, such as `google.com`. The page takes everything that begins with `utm_` out of the address, so it isn't passed on with a copied link, and hands the source to the other site as `from`. Links from before `utm_source` say `from` too and keep counting. The tab forgets it when it is closed.
+
+No site is written into the code. The page shows the names as the links say them, so a new place needs no change, and a link with another spelling is another source.
 
 ## The page
 

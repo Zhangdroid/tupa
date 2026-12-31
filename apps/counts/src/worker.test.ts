@@ -14,7 +14,7 @@ const makeSql = (): Sql => {
 };
 const pressed = {
   lang: 'zh',
-  source: 'v2ex',
+  source: 'forum',
   pressed: [
     ['/', 'demo'],
     ['/install', 'copy:nas'],
@@ -49,7 +49,7 @@ const start = (isAllowed = true) => {
   const visit = (address: string, browser = 'Mozilla/5.0 Chrome/140', more = {}) =>
     ask('/visit', {
       method: 'POST',
-      body: JSON.stringify({ lang: 'en', source: 'x' }),
+      body: JSON.stringify({ lang: 'en', source: 'spring_news' }),
       headers: {
         Origin: 'https://tupa.one',
         'CF-Connecting-IP': address,
@@ -72,7 +72,7 @@ test('adds up what was pressed and keeps nothing about who did', async () => {
     name: 'demo',
     page: '/',
     lang: 'zh',
-    source: 'v2ex',
+    source: 'forum',
     count: 2,
   });
   expect(JSON.stringify(all)).not.toMatch(/192\.0|Mine|someone/);
@@ -124,7 +124,7 @@ test('counts a visitor once a day and can never say who it was', async () => {
     expect((await visit('192.0.2.9', program)).status).toBe(204);
   const count = async (site: string) =>
     ((await rows()) as { site: string; name: string; source: string; count: number }[]).find(
-      (row) => row.site === site && row.name === 'visit' && row.source === 'x',
+      (row) => row.site === site && row.name === 'visit' && row.source === 'spring_news',
     )?.count;
   expect([await count('tupa.one'), await count('demo.tupa.one')]).toEqual([3, 1]);
   const kept = () =>

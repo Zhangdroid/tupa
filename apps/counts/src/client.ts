@@ -19,12 +19,13 @@ export type Count = (name: string) => void;
 export function startCounting(to: string, sites: string[]): Count {
   const { hostname, pathname } = location;
   const onDemo = hostname.startsWith('demo.');
-  // Links in posts say where they stand, such as `?from=v2ex`. Someone who copies the address should
-  // not pass that on.
+  // Links in posts say where they stand with `utm_source`. The other site of ours, and links from before
+  // that, say it with `from`. Someone who copies the address should not pass that on.
   const url = new URL(location.href);
-  const said = url.searchParams.get('from') ?? '';
-  if (said) {
-    url.searchParams.delete('from');
+  const said = url.searchParams.get('utm_source') || url.searchParams.get('from') || '';
+  const notes = [...url.searchParams.keys()].filter((key) => key === 'from' || /^utm_/.test(key));
+  if (notes.length) {
+    for (const key of notes) url.searchParams.delete(key);
     history.replaceState(history.state, '', url);
   }
   const asksNot =
@@ -33,15 +34,19 @@ export function startCounting(to: string, sites: string[]): Count {
   // A browser that a program drives, such as the one of our own checks, is no visitor.
   if (!sites.includes(hostname) || asksNot || navigator.webdriver) return () => {};
 
-  /** The site someone comes from, never the page there. */
+  /** What the link says, or else the site someone comes from, never the page there. */
   const findSource = () => {
-    if (/^[a-z0-9][a-z0-9.-]{0,39}$/.test(said)) return said;
+    const name = said
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]+/g, '-')
+      .replace(/^[^a-z0-9]+/, '')
+      .slice(0, 40)
+      .replace(/-+$/, '');
+    if (name) return name;
     let host = '';
     try {
       host = new URL(document.referrer).hostname.replace(/^www\./, '');
     } catch {}
-    if (/^(t\.co|(.+\.)?(x|twitter)\.com|com\.twitter\.android)$/.test(host)) return 'x';
-    if (/^(.+\.)?v2ex\.com$/.test(host)) return 'v2ex';
     return host.endsWith('tupa.one') ? '' : host.slice(0, 40);
   };
   let source = findSource();

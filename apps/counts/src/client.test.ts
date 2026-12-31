@@ -57,7 +57,7 @@ const open = (
 afterEach(() => vi.unstubAllGlobals());
 
 test('sends nothing about buttons until one was pressed, and then once', () => {
-  const page = open('https://tupa.one/install', { referrer: 'https://www.v2ex.com/t/1' });
+  const page = open('https://tupa.one/install', { referrer: 'https://www.forum.example/t/1' });
   page.leave();
   expect(page.sent).toEqual([]);
   page.count('copy:nas');
@@ -70,7 +70,7 @@ test('sends nothing about buttons until one was pressed, and then once', () => {
       to: 'https://counts.tupa.one/count',
       body: {
         lang: 'zh',
-        source: 'v2ex',
+        source: 'forum.example',
         pressed: [
           ['/install', 'copy:nas'],
           ['/install', 'github'],
@@ -82,10 +82,13 @@ test('sends nothing about buttons until one was pressed, and then once', () => {
 
 test('knows where someone came from, on the next page and in the demo too', () => {
   for (const [address, referrer, source] of [
+    ['https://tupa.one/?utm_source=Spring_News', '', 'spring_news'],
+    ['https://tupa.one/?utm_source=my%20blog!', 'https://t.co/abc', 'my-blog'],
+    // Links that were posted before.
     ['https://tupa.one/?from=x', '', 'x'],
-    ['https://tupa.one/', 'https://t.co/abc', 'x'],
+    ['https://tupa.one/', 'https://t.co/abc', 't.co'],
     ['https://tupa.one/', 'https://www.google.com/', 'google.com'],
-    ['https://tupa.one/?from=<b>', '', 'direct'],
+    ['https://tupa.one/?utm_source=<>', '', 'direct'],
     ['https://tupa.one/', '', 'direct'],
   ] as const) {
     const page = open(address, { referrer });
@@ -93,10 +96,10 @@ test('knows where someone came from, on the next page and in the demo too', () =
     page.leave();
     expect(page.sent[0]!.body.source, address + referrer).toBe(source);
   }
-  const first = open('https://tupa.one/?from=x&a=1#start');
+  const first = open('https://tupa.one/?utm_source=news&utm_medium=post&a=1#start');
   expect(first.replaced).toEqual(['https://tupa.one/?a=1#start']);
   const next = open('https://tupa.one/install', { kept: first.kept });
-  expect(next.press('https://demo.tupa.one/')).toBe('https://demo.tupa.one/?from=x');
+  expect(next.press('https://demo.tupa.one/')).toBe('https://demo.tupa.one/?from=news');
 });
 
 test('sends once for a visit, also when it goes over several pages', () => {

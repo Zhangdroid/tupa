@@ -32,7 +32,7 @@ const readSent = (origin: string | null, body: string) => {
     return;
   }
   const { lang, source, pressed } = sent;
-  if (!text(lang, /^[a-z]{2}$/) || !text(source, /^[a-z0-9][a-z0-9.-]{0,39}$/)) return;
+  if (!text(lang, /^[a-z]{2}$/) || !text(source, /^[a-z0-9][a-z0-9._-]{0,39}$/)) return;
   return { site, lang, source, pressed } as Omit<Pressed, 'pressed'> & { pressed: unknown };
 };
 /** What a page sends, if it is what such a page can send. */

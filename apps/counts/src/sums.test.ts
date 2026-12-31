@@ -12,9 +12,9 @@ test('a period begins at midnight and holds today', () => {
 test('sums by one column, the most first', () => {
   const row = { hour: 1, site: 'tupa.one', page: '/', lang: 'en' };
   const rows: Row[] = [
-    { ...row, name: 'demo', source: 'x', count: 2 },
-    { ...row, name: 'demo', source: 'v2ex', count: 3 },
-    { ...row, name: 'github', source: 'x', count: 9 },
+    { ...row, name: 'demo', source: 'news', count: 2 },
+    { ...row, name: 'demo', source: 'forum', count: 3 },
+    { ...row, name: 'github', source: 'news', count: 9 },
   ];
   expect(sumBy(rows, ({ name }) => name)).toEqual([
     ['github', 9],

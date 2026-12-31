@@ -4,11 +4,10 @@ const en = {
   visitors: 'Visitors today, each counted once',
   visitorsByDay: 'Visitors, each counted once a day',
   sites: { 'tupa.one': 'on the website', 'demo.tupa.one': 'in the demo' },
-  others: 'others',
   periods: { day: 'Today', week: '7 days', month: '30 days' },
   period: 'Period',
-  from: 'Where people come from',
-  all: 'Everyone',
+  from: 'Source',
+  all: 'All sources',
   main: {
     demo: 'Opened the demo',
     install: 'Opened Install',
@@ -87,11 +86,10 @@ const zh: typeof en = {
   visitors: '今天的独立访客',
   visitorsByDay: '独立访客（按天算，隔天再来会再算一次）',
   sites: { 'tupa.one': '官网', 'demo.tupa.one': 'demo' },
-  others: '其他',
   periods: { day: '今天', week: '7 天', month: '30 天' },
   period: '时间',
-  from: '来自哪里',
-  all: '全部',
+  from: '来源',
+  all: '全部来源',
   main: {
     demo: '打开 demo',
     install: '打开安装页',
@@ -175,5 +173,5 @@ export const nameOf = (name: string) => {
     ? words.groups[group] + (words.parts[part] ?? part)
     : (words.names[name] ?? name);
 };
-const SOURCES: Record<string, string> = { x: 'X', v2ex: 'V2EX', direct: words.direct };
-export const sourceOf = (source: string) => SOURCES[source] ?? source;
+/** What the link of a visitor said, as it was written there. */
+export const sourceOf = (source: string) => (source === 'direct' ? words.direct : source);

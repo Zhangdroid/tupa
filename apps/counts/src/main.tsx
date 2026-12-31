@@ -1,4 +1,4 @@
-import { Card, Headline, RollingNumber, Segmented, Stage } from '@tupa/controls';
+import { Card, ChipSelect, Headline, RollingNumber, Segmented, Stage } from '@tupa/controls';
 import { type ReactNode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Row } from './store';
@@ -56,6 +56,8 @@ const List = ({ title, of }: { title: string; of: [string, number][] }) => {
 const Numbers = ({ all }: { all: Row[] }) => {
   const [period, setPeriod] = useState<Period>('day');
   const [source, setSource] = useState('all');
+  // Whatever the links said, so a new place needs no change here.
+  const sources = sumBy(all, (row) => row.source).map(([name]) => name);
   const since = startOf(period);
   const inPeriod = all.filter(({ hour }) => hour >= since);
   const visits = inPeriod.filter(isVisit);
@@ -73,39 +75,32 @@ const Numbers = ({ all }: { all: Row[] }) => {
           value={period}
           onValueChange={setPeriod}
         />
-        <Segmented
-          surface="bar"
-          aria-label={words.from}
-          items={['all', 'x', 'v2ex'].map((value) => ({
-            value,
-            label: value === 'all' ? words.all : sourceOf(value),
-          }))}
-          value={source}
-          onValueChange={setSource}
-        />
+        {sources.length > 0 && (
+          <ChipSelect
+            label={words.from}
+            items={[
+              { value: 'all', label: words.all },
+              ...sources.map((value) => ({ value, label: sourceOf(value) })),
+            ]}
+            value={source}
+            none="all"
+            onValueChange={setSource}
+          />
+        )}
       </div>
       <Card as="section">
         <h2>{period === 'day' ? words.visitors : words.visitorsByDay}</h2>
         <div className="visitors">
-          {SITES.map((site) => {
-            const here = visits.filter((row) => row.site === site);
-            const [x, v2ex] = ['x', 'v2ex'].map((one) =>
-              total(here.filter((row) => row.source === one)),
-            ) as [number, number];
-            return (
-              <p key={site}>
-                <strong>
-                  <RollingNumber
-                    value={total(chosen.filter((row) => isVisit(row) && row.site === site))}
-                  />
-                </strong>
-                <span>{words.sites[site]}</span>
-                <small>
-                  X {x} · V2EX {v2ex} · {words.others} {total(here) - x - v2ex}
-                </small>
-              </p>
-            );
-          })}
+          {SITES.map((site) => (
+            <p key={site}>
+              <strong>
+                <RollingNumber
+                  value={total(chosen.filter((row) => isVisit(row) && row.site === site))}
+                />
+              </strong>
+              <span>{words.sites[site]}</span>
+            </p>
+          ))}
         </div>
       </Card>
       <Card as="section" className="main">
