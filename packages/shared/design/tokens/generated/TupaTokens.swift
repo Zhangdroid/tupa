@@ -61,10 +61,24 @@ public enum TupaTokens {
   }
 
   public enum Space {
+    public static let detail: CGFloat = 4
     public static let xs: CGFloat = 8
     public static let sm: CGFloat = 12
     public static let md: CGFloat = 18
     public static let lg: CGFloat = 24
+  }
+
+  public enum Weight {
+    public static let body: Font.Weight = .regular
+    public static let label: Font.Weight = .medium
+    public static let emphasis: Font.Weight = .semibold
+    public static let title: Font.Weight = .bold
+  }
+
+  public enum Leading {
+    public static let title: CGFloat = 1.16
+    public static let label: CGFloat = 1.4
+    public static let body: CGFloat = 1.5
   }
 
   public enum Motion {

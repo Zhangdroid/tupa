@@ -61,10 +61,24 @@ object TupaTokens {
   }
 
   object Space {
+    val Detail = 4.dp
     val Xs = 8.dp
     val Sm = 12.dp
     val Md = 18.dp
     val Lg = 24.dp
+  }
+
+  object Weight {
+    const val Body = 400
+    const val Label = 500
+    const val Emphasis = 600
+    const val Title = 700
+  }
+
+  object Leading {
+    const val Title = 1.16f
+    const val Label = 1.4f
+    const val Body = 1.5f
   }
 
   object Motion {

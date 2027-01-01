@@ -127,6 +127,17 @@ export const tokens = {
       "sans-serif"
     ]
   },
+  "weight": {
+    "body": 400,
+    "label": 500,
+    "emphasis": 600,
+    "title": 700
+  },
+  "leading": {
+    "title": 1.16,
+    "label": 1.4,
+    "body": 1.5
+  },
   "radius": {
     "card": 32,
     "sheet": 38,
@@ -143,6 +154,7 @@ export const tokens = {
     "checkbox": 24
   },
   "space": {
+    "detail": 4,
     "xs": 8,
     "sm": 12,
     "md": 18,

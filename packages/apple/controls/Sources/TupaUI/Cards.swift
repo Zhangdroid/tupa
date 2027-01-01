@@ -384,10 +384,10 @@
     }
 
     private var words: some View {
-      VStack(alignment: .leading, spacing: 4) {
-        title.font(tupaFont(17, .medium))
+      VStack(alignment: .leading, spacing: TupaTokens.Space.detail) {
+        title.font(tupaFont(17, TupaTokens.Weight.label))
         if let detail {
-          detail.font(tupaFont(14, relativeTo: .footnote))
+          detail.font(tupaFont(14, TupaTokens.Weight.body, relativeTo: .footnote).leading(.loose))
             .foregroundStyle(isProblem ? .danger : .muted)
             .contentTransition(.opacity)
         }
@@ -466,7 +466,7 @@
     public init() {}
     public func makeBody(configuration: Configuration) -> some View {
       configuration.label
-        .font(tupaFont(16, .semibold, relativeTo: .callout))
+        .font(tupaFont(16, TupaTokens.Weight.label, relativeTo: .callout))
         .buttonWords()
         .foregroundStyle(.ink)
         .padding(.horizontal, 16)
@@ -515,7 +515,7 @@
             withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { selection = item.value }
           } label: {
             Text(item.label)
-              .font(tupaFont(16, .semibold, relativeTo: .callout))
+              .font(tupaFont(16, TupaTokens.Weight.label, relativeTo: .callout))
               .lineLimit(1).minimumScaleFactor(0.7)
               .padding(.horizontal, 6)
               .frame(maxWidth: .infinity, minHeight: TupaTokens.Size.touch)

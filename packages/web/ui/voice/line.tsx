@@ -18,7 +18,7 @@ export function VoiceLine({
   onChange,
   ...line
 }: Omit<ComponentProps<typeof TextArea>, 'rows' | 'onChange' | 'error' | 'value' | 'example'> & {
-  example: string;
+  example: ComponentProps<typeof TextArea>['example'];
   value: string;
   voice: Voice;
   box: RefObject<HTMLDivElement | null>;
@@ -76,10 +76,9 @@ export function VoiceLine({
         {voice.able && <MicButton voice={voice} t={t} onSpeak={onSpeak} />}
       </div>
       <Grow>
-        {/* Its place stays, so that a message moves nothing. */}
         <p className="a-line-status" role="status" data-problem={problem ? '' : undefined}>
           {listening && <VoiceWave />}
-          {status || idle || '\u00a0'}
+          {status || idle}
         </p>
         <VoiceChoices voice={voice} t={t} />
       </Grow>
@@ -102,5 +101,16 @@ export function useTyped(examples: readonly string[], running: boolean) {
     );
     return () => clearTimeout(timer);
   }, [at, still, text]);
-  return still ? text : text.slice(0, at.length) || '\u00a0';
+  // Let the browser measure every translation at the actual width, with the
+  // chosen font. All previews share one cell, including between examples.
+  return (
+    <span className="a-examples">
+      {examples.map((line) => (
+        <span key={line} aria-hidden="true">
+          {line}
+        </span>
+      ))}
+      <span>{still ? text : text.slice(0, at.length)}</span>
+    </span>
+  );
 }

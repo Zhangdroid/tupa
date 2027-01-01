@@ -220,6 +220,20 @@ export function findProblems({ end = false } = {}) {
       );
   }
 
+  // Examples are hidden from screen readers, but still visible to the person
+  // typing. In a narrow field the second line used to escape below the box.
+  for (const example of scope.querySelectorAll('.t-multiline .t-field-example')) {
+    if (!example.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const field = example.closest('.t-field-box').getBoundingClientRect();
+    const text = example.getBoundingClientRect();
+    if (
+      text.bottom > field.bottom + 1 ||
+      text.right > field.right + 1 ||
+      text.left < field.left - 1
+    )
+      add('Example cut off', example, 'Keep every line inside the field');
+  }
+
   // Words about a field keep away from it, above and below. What is inside belongs to the field.
   const fields = [
     ...scope.querySelectorAll('.t-field-box, .t-segmented, .t-icon-choice, .t-stepper, textarea'),

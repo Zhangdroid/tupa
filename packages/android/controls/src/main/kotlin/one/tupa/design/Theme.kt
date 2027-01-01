@@ -201,10 +201,11 @@ private val wholeWords = LineBreak(LineBreak.Strategy.HighQuality, LineBreak.Str
 @ReadOnlyComposable
 fun tupaText(
   size: Int,
-  weight: Int = 400,
+  weight: Int = TupaTokens.Weight.Body,
   color: Color = Color.Unspecified,
   tight: Boolean = false,
   digits: Boolean = false,
+  leading: Float = if (tight) 1.12f else 1.32f,
 ) =
   TextStyle(
     color = color,
@@ -212,7 +213,7 @@ fun tupaText(
     fontSize = size.sp,
     fontWeight = FontWeight(weight),
     letterSpacing = if (tight) (-0.02).em else 0.em,
-    lineHeight = if (tight) 1.12.em else 1.32.em,
+    lineHeight = leading.em,
     // Digits of one width keep a clock or a column from moving.
     fontFeatureSettings = if (digits) "tnum" else null,
     platformStyle = PlatformTextStyle(includeFontPadding = false),

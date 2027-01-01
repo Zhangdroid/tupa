@@ -12,7 +12,7 @@
     public init() {}
     public func makeBody(configuration: Configuration) -> some View {
       configuration.label
-        .font(tupaFont(17, .semibold))
+        .font(tupaFont(17, TupaTokens.Weight.emphasis))
         .foregroundStyle(enabled ? .onInk : .muted)
         .buttonWords()
         .padding(.horizontal, 26).padding(.vertical, 8)
@@ -29,7 +29,7 @@
     public init() {}
     public func makeBody(configuration: Configuration) -> some View {
       configuration.label
-        .font(tupaFont(16, .semibold, relativeTo: .callout))
+        .font(tupaFont(16, TupaTokens.Weight.label, relativeTo: .callout))
         .buttonWords()
         .foregroundStyle(.ink)
         .frame(minHeight: TupaTokens.Size.touch)
@@ -80,14 +80,14 @@
     }
     public var body: some View {
       VStack(alignment: .leading, spacing: 6) {
-        Text(title).font(tupaFont(20, .semibold, relativeTo: .title3))
+        Text(title).font(tupaFont(20, TupaTokens.Weight.emphasis, relativeTo: .title3))
         if let detail {
           Text(detail).font(tupaFont(16, relativeTo: .callout)).foregroundStyle(.muted)
         }
         if let action {
           Button(action, action: perform)
             .glassCapsule().controlSize(.large)
-            .font(tupaFont(16, .semibold, relativeTo: .callout))
+            .font(tupaFont(16, TupaTokens.Weight.label, relativeTo: .callout))
             .padding(.top, 12)
         }
       }
@@ -131,7 +131,7 @@
                 }
               } label: {
                 Text(item.label)
-                  .font(tupaFont(16, .semibold, relativeTo: .callout))
+                  .font(tupaFont(16, TupaTokens.Weight.label, relativeTo: .callout))
                   .lineLimit(1).minimumScaleFactor(0.7)
                   .frame(maxWidth: .infinity, minHeight: 48)
                   .background {
@@ -293,7 +293,7 @@
               .fontWeight(.bold)
             }
           }
-          .font(tupaFont(15, .medium, relativeTo: .subheadline))
+          .font(tupaFont(15, TupaTokens.Weight.label, relativeTo: .subheadline))
           .foregroundStyle(.ink)
           .padding(.horizontal, 20)
           .frame(minHeight: 48)

@@ -108,7 +108,7 @@ fun PrimaryButton(
     contentAlignment = Alignment.Center,
   ) {
     // Its words can be read before it can be used.
-    ButtonWords(text, tupaText(17, 600, words), Modifier.alpha(if (busy) 0f else 1f))
+    ButtonWords(text, tupaText(17, TupaTokens.Weight.Emphasis, words), Modifier.alpha(if (busy) 0f else 1f))
     if (busy) CircularProgressIndicator(Modifier.size(24.dp), colors.onInk, strokeWidth = 2.5.dp)
   }
 }
@@ -161,7 +161,7 @@ fun SoftButton(
     contentAlignment = Alignment.Center,
   ) {
     val color = if (removes) Tupa.colors.danger else Tupa.colors.ink
-    ButtonWords(text, tupaText(16, 600, color))
+    ButtonWords(text, tupaText(16, TupaTokens.Weight.Label, color))
   }
 }
 
@@ -171,7 +171,7 @@ fun QuietButton(
   text: String,
   modifier: Modifier = Modifier,
   enabled: Boolean = true,
-  weight: Int = 600,
+  weight: Int = TupaTokens.Weight.Label,
   onClick: () -> Unit,
 ) {
   Box(
@@ -182,7 +182,7 @@ fun QuietButton(
       .padding(horizontal = 16.dp),
     contentAlignment = Alignment.Center,
   ) {
-    val color = if (weight >= 600) Tupa.colors.ink else Tupa.colors.muted
+    val color = if (weight >= TupaTokens.Weight.Label) Tupa.colors.ink else Tupa.colors.muted
     ButtonWords(text, tupaText(16, weight, color))
   }
 }
@@ -304,11 +304,11 @@ fun SettingRow(
       Arrangement.spacedBy(10.dp),
       Alignment.CenterVertically,
     ) {
-      Column(Modifier.weight(1f).widthIn(min = 120.dp), Arrangement.spacedBy(2.dp)) {
-        Text(title, style = tupaText(17, 500))
+      Column(Modifier.weight(1f).widthIn(min = 120.dp), Arrangement.spacedBy(TupaTokens.Space.Detail)) {
+        Text(title, style = tupaText(17, TupaTokens.Weight.Label, leading = TupaTokens.Leading.Label))
         detail?.let {
           val color = if (isProblem) Tupa.colors.danger else Tupa.colors.muted
-          Text(it, style = tupaText(14, color = color))
+          Text(it, style = tupaText(14, color = color, leading = TupaTokens.Leading.Body))
         }
       }
       action?.invoke()
@@ -412,7 +412,7 @@ fun <T> Segments(
           contentAlignment = Alignment.Center,
         ) {
           val color = if (on) colors.ink else colors.muted
-          ButtonWords(name, tupaText(15, 600, color), Modifier.padding(horizontal = 6.dp))
+          ButtonWords(name, tupaText(15, TupaTokens.Weight.Label, color), Modifier.padding(horizontal = 6.dp))
         }
       }
     }
