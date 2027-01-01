@@ -79,6 +79,7 @@ const binary = '${moduleBytes()}';
 interface Core {
   tupa_migrate(version: number, marker: number, empty: number): number;
   tupa_legacy(copies: number, archived: number, matches: number): number;
+  tupa_delta(previous: bigint, next: bigint, prefix: number, sameUploads: number): number;
   tupa_storage(request: number, state: number, current: number, approved: number): number;
   tupa_revision(kind: number, selected: number): number;
   tupa_answer(current: number, status: number): number;
@@ -100,6 +101,7 @@ interface Core {
   tupa_preview(days: number, flight: number, weather: number, offset: number, stay: number): number;
   tupa_date(year: number, month: number, day: number, months: number): number;
   tupa_checkpoint(watermark: bigint, next: bigint, saved: number, received: number, same: number): number;
+  tupa_directory(count: number, limit: number, more: number, advances: number, matches: number, complete: number, roles: number): number;
   tupa_entry(previous: bigint, seq: bigint, watermark: bigint, clocksValid: number, selected: number, added: number): number;
   tupa_page(last: bigint, cursor: bigint, watermark: bigint, count: number, limit: number, more: number): number;
   tupa_writable(viewer: number, selected: number, home: number, explicitWrite: number): number;
@@ -108,7 +110,9 @@ interface Core {
   tupa_plan(flags: number, cursor: bigint, latest: bigint): number;
   tupa_tick(last: bigint, counter: number, now: bigint): bigint;
   tupa_fits(count: number, bytes: number): number;
-  tupa_confirm(mask: number, slot: number, queued: number, record: number, fields: number, deletion: number): number;
+  tupa_receipts(sent: number, received: number, ids: number, zones: number): number;
+  tupa_fields(orders: number, count: number): number;
+  tupa_confirm(mask: number, slot: number, queued: number, record: number, fields: number): number;
   tupa_conflict(guarded: number, expected: number, replay: number): number;
   tupa_recovery(action: number, writable: number, same: number, busy: number): number;
   tupa_settle(sent: number, confirmed: number, referenced: number): number;
@@ -438,10 +442,10 @@ const steps: [string, string, ...string[]][] = [
   ['WRITE', 'stage', 'profile', 'id', '"0"', 'body'],
   ['WRITE', 'metadata'],
   ['WRITE', 'writeBase'],
-  ['WRITE', 'clearQueue', 'profile', 'id'],
-  ['WRITE', 'writeQueue'],
-  ['WRITE', 'clearUploads', 'profile', 'id'],
-  ['WRITE', 'writeUploads'],
+  ['REPLACE_QUEUE', 'clearQueue', 'profile', 'id'],
+  ['REPLACE_QUEUE|APPEND_QUEUE', 'writeQueue', 'offset'],
+  ['REPLACE_UPLOADS', 'clearUploads', 'profile', 'id'],
+  ['REPLACE_UPLOADS', 'writeUploads'],
 ];
 const effects = new Map(
   [
@@ -474,7 +478,10 @@ ${bindings.map(([key, sql]) => '  static let ' + key + ' = ' + sql).join('\n')}
     ${migration}
   ]
 
-  static func apply(_ effects: Int32, profile: String, id: String, body: String,
+  static let replaceQueue: Int32 = ${effects.get('REPLACE_QUEUE')}
+  static let replaceUploads: Int32 = ${effects.get('REPLACE_UPLOADS')}
+
+  static func apply(_ effects: Int32, profile: String, id: String, body: String, offset: String,
     _ execute: (String, [String]) throws -> Void) rethrows {
 ${commands(true)}
   }
@@ -491,7 +498,10 @@ ${bindings.map(([key, sql]) => '  const val ' + key + ' = ' + sql).join('\n')}
     ${migration}
   )
 
-  fun apply(effects: Int, profile: String, id: String, body: String,
+  const val replaceQueue = ${effects.get('REPLACE_QUEUE')}
+  const val replaceUploads = ${effects.get('REPLACE_UPLOADS')}
+
+  fun apply(effects: Int, profile: String, id: String, body: String, offset: String,
     execute: (String, Array<String>) -> Unit) {
 ${commands(false)}
   }

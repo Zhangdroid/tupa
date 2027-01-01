@@ -135,6 +135,48 @@ function queued(row: Row): Edit {
   return { ...change, clock: change.clock };
 }
 
+// Keep clock strings in the host. Send up to fifteen comparisons in one call.
+// Review needs the names, settlement only needs the combined evidence.
+function fieldEvidence(
+  keys: string[],
+  local: string | CloudRecord['clocks'],
+  confirmed: CloudRecord | undefined,
+  lost?: (key: string) => void,
+) {
+  let evidence = 0;
+  for (let start = 0; start < keys.length; start += 15) {
+    const count = Math.min(15, keys.length - start);
+    let orders = 0;
+    for (let i = 0; i < count; i++) {
+      const key = keys[start + i]!;
+      const remote = confirmed?.clocks[key] ?? '';
+      const clock = typeof local === 'string' ? local : local[key]!;
+      orders |= (remote < clock ? 0 : remote === clock ? 1 : 2) << (2 * i);
+    }
+    const result = core().tupa_fields(orders, count);
+    if (result < 0) throw Error('invalid_field_order');
+    evidence |= result;
+    if (lost) {
+      for (let i = 0; i < count; i++) if (result & (1 << i)) lost(keys[start + i]!);
+    }
+  }
+  return evidence;
+}
+
+function fieldConflicts(local: CloudRecord, confirmed: CloudRecord | undefined) {
+  const superseded: string[] = [];
+  let deletionSuperseded = false;
+  // Projection starts from the confirmed clocks. Only touched keys can differ.
+  const changed = Object.keys(local.clocks).filter(
+    (key) => local.clocks[key] !== confirmed?.clocks[key],
+  );
+  fieldEvidence(changed, local.clocks, confirmed, (key) => {
+    if (key === 'deleted') deletionSuperseded = true;
+    else if (key.startsWith('p:')) superseded.push(key.slice(2));
+  });
+  return { superseded: superseded.sort(), deletionSuperseded };
+}
+
 function revisionConflict(
   edits: readonly Pick<Edit, 'clock' | 'expected'>[],
   confirmed: string | undefined,
@@ -192,6 +234,22 @@ const recoveryActions = [
 ] as const;
 type RecoveryAction = (typeof recoveryActions)[number];
 
+const providerFailures = new Set([
+  'invalid_directory',
+  'invalid_feed',
+  'invalid_receipt',
+  'invalid_zone_receipt',
+  'zone_mismatch',
+  'unconfirmed_write',
+  'history_changed',
+  'asset_upload_unsupported',
+]);
+
+export function isProviderFailure(error: unknown) {
+  const message = (error as { message?: unknown } | null)?.message;
+  return typeof message === 'string' && providerFailures.has(message);
+}
+
 function recoveryAction(error: unknown): RecoveryAction {
   const failure = error as { status?: number; message?: string } | null;
   if (failure?.status === 401 || failure?.message === 'session_changed') return 'sign_in';
@@ -200,17 +258,7 @@ function recoveryAction(error: unknown): RecoveryAction {
   if (failure?.status === 413) return 'check_storage';
   if (['asset_unavailable', 'asset_changed', 'asset_corrupt'].includes(failure?.message ?? ''))
     return 'check_file';
-  if (
-    [
-      'invalid_feed',
-      'invalid_receipt',
-      'zone_mismatch',
-      'unconfirmed_write',
-      'history_changed',
-      'asset_upload_unsupported',
-    ].includes(failure?.message ?? '')
-  )
-    return 'check_provider';
+  if (isProviderFailure(error)) return 'check_provider';
   if ([400, 409, 422].includes(failure?.status ?? 0) && failure?.message !== 'retry_write')
     return 'review_record';
   return 'retry';
@@ -512,16 +560,17 @@ export class OfflineReplica {
           clock: String(row.clock),
           expected: typeof row.expected === 'string' ? row.expected : undefined,
         }));
+        const confirmed = this.confirmed(id);
+        const fields = fieldConflicts(record, confirmed);
         return [
           {
             id,
             paused,
             failed,
+            supersededFields: fields.superseded.length,
+            deletionSuperseded: fields.deletionSuperseded,
             operations: edits.map((edit) => edit.op),
-            revisionConflict: revisionConflict(
-              edits,
-              edits[0]?.expected ? this.confirmed(id)?.updatedAt : undefined,
-            ),
+            revisionConflict: revisionConflict(edits, confirmed?.updatedAt),
           },
         ];
       });
@@ -582,15 +631,12 @@ export class OfflineReplica {
     const local = this.get(id);
     if (!local || !edits.length) throw Error('review_changed');
     const confirmed = this.confirmed(id);
-    const keys = new Set(edits.flatMap((e) => [...Object.keys(e.patch), ...e.unset]));
-    const behind = (key: string) => (confirmed?.clocks[key] ?? '') > (local.clocks[key] ?? '');
     return {
       local,
       confirmed,
       operations: edits.map((e) => e.op),
       paused: !!this.rows('SELECT 1 FROM tupa_paused_v1 WHERE scope=? AND id=?', id).length,
-      superseded: [...keys].filter((key) => behind('p:' + key)).sort(),
-      deletionSuperseded: edits.some((e) => e.deleted !== undefined) && behind('deleted'),
+      ...fieldConflicts(local, confirmed),
       revisionConflict: revisionConflict(edits, confirmed?.updatedAt),
     };
   }
@@ -1391,12 +1437,16 @@ export class OfflineReplica {
           throw error;
         });
       this.checkAccess();
-      if (items.length !== sent.length) throw Error('invalid_receipt');
-      for (const [i, item] of items.entries()) {
-        const receipt = recordEnvelope.parse(item);
-        if (receipt.zoneId !== this.zoneId || receipt.id !== sent[i]!.id)
-          throw Error('invalid_receipt');
+      let ids = 0;
+      let zones = 0;
+      for (let i = 0; i < Math.min(sent.length, items.length); i++) {
+        const receipt = recordEnvelope.safeParse(items[i]);
+        if (!receipt.success) continue;
+        if (receipt.data.id === sent[i]!.id) ids |= 1 << i;
+        if (receipt.data.zoneId === this.zoneId) zones |= 1 << i;
       }
+      if (!core().tupa_receipts(sent.length, items.length, ids, zones))
+        throw Error('invalid_receipt');
       // A replay returns the original receipt, which can predate another device's edits.
       // Wait for the authoritative feed before removing any local operations.
       await this.pull();
@@ -1422,17 +1472,14 @@ export class OfflineReplica {
             base = decode(row.base);
             bases.set(change.id, base);
           }
-          const order = (value = '') => (value < change.clock ? -1 : Number(value > change.clock));
-          let fields = 2;
-          for (const key of [...Object.keys(change.patch), ...change.unset])
-            fields = Math.min(fields, order(base.clocks['p:' + key]));
+          const keys = [...Object.keys(change.patch), ...change.unset].map((key) => 'p:' + key);
+          if (change.deleted !== undefined) keys.push('deleted');
           confirmed = core().tupa_confirm(
             confirmed,
             slot,
             Number(queuedOps.delete(change.op)),
-            order(base.updatedAt),
-            fields,
-            change.deleted === undefined ? 2 : order(base.clocks.deleted),
+            base.updatedAt < change.clock ? -1 : Number(base.updatedAt > change.clock),
+            fieldEvidence(keys, change.clock, base),
           );
         }
         // The SQLite trigger releases only this operation's source, even for shared hashes.

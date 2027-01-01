@@ -1,5 +1,18 @@
 //! Feed ordering, projection replay and history checkpoints.
 
+// A continuation is the last (zone, record) pair, ordered as in SQLite.
+// An incomplete role map stays incomplete through every subsequent page.
+// -1 abort before publication, 0 cannot infer removal, 1 complete so far.
+export!(tupa_directory, Java_one_tupa_records_RustCore_directory,
+    (count: i32, limit: i32, more: i32, advances: i32, matches: i32, complete: i32, roles: i32) -> i32 {
+        if limit < 1 || count < 0 || count > limit || !(0..=1).contains(&more)
+            || (more == 1 && (count == 0 || advances != 1 || matches != 1)) {
+            return -1;
+        }
+        i32::from(complete == 1 && roles == 1)
+    }
+);
+
 // Sequence numbers can have gaps. A skipped record still advances the scan and clock.
 // During a projection expansion only newly selected types may replace historical rows.
 export!(tupa_entry, Java_one_tupa_records_RustCore_entry,
@@ -37,6 +50,19 @@ export!(tupa_page, Java_one_tupa_records_RustCore_page,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn directory_cursors_must_progress_and_missing_roles_stay_unknown() {
+        assert_eq!(tupa_directory(30, 30, 1, 1, 1, 1, 1), 1);
+        assert_eq!(tupa_directory(0, 30, 0, 0, 0, 1, 1), 1);
+        let partial = tupa_directory(3, 30, 1, 1, 1, 1, 0);
+        assert_eq!(partial, 0);
+        assert_eq!(tupa_directory(1, 30, 0, 0, 0, partial, 1), 0);
+        assert_eq!(tupa_directory(0, 30, 1, 1, 1, 1, 1), -1);
+        assert_eq!(tupa_directory(31, 30, 0, 0, 0, 1, 1), -1);
+        assert_eq!(tupa_directory(30, 30, 1, 0, 1, 1, 1), -1);
+        assert_eq!(tupa_directory(30, 30, 1, 1, 0, 1, 1), -1);
+    }
 
     #[test]
     fn filtered_feeds_preserve_the_watermark() {

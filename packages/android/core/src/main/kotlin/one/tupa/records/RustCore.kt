@@ -19,6 +19,7 @@ internal object RustCore {
 
   external fun migrate(version: Int, marker: Int, empty: Int): Int
   external fun legacy(copies: Int, archived: Int, matches: Int): Int
+  external fun delta(previous: Long, next: Long, prefix: Int, sameUploads: Int): Int
   external fun storage(request: Int, state: Int, current: Int, approved: Int): Int
   external fun revision(kind: Int, selected: Int): Int
   external fun answer(current: Int, status: Int): Int
@@ -40,6 +41,7 @@ internal object RustCore {
   external fun preview(days: Int, flight: Int, weather: Int, offset: Int, stay: Int): Int
   external fun date(year: Int, month: Int, day: Int, months: Int): Int
   external fun checkpoint(watermark: Long, next: Long, saved: Int, received: Int, same: Int): Int
+  external fun directory(count: Int, limit: Int, more: Int, advances: Int, matches: Int, complete: Int, roles: Int): Int
   external fun entry(previous: Long, seq: Long, watermark: Long, clocksValid: Int, selected: Int, added: Int): Int
   external fun page(last: Long, cursor: Long, watermark: Long, count: Int, limit: Int, more: Int): Int
   external fun writable(viewer: Int, selected: Int, home: Int, explicitWrite: Int): Int
@@ -48,7 +50,9 @@ internal object RustCore {
   external fun plan(flags: Int, cursor: Long, latest: Long): Int
   external fun tick(last: Long, counter: Int, now: Long): Long
   external fun fits(count: Int, bytes: Int): Int
-  external fun confirm(mask: Int, slot: Int, queued: Int, record: Int, fields: Int, deletion: Int): Int
+  external fun receipts(sent: Int, received: Int, ids: Int, zones: Int): Int
+  external fun fields(orders: Int, count: Int): Int
+  external fun confirm(mask: Int, slot: Int, queued: Int, record: Int, fields: Int): Int
   external fun conflict(guarded: Int, expected: Int, replay: Int): Int
   external fun recovery(action: Int, writable: Int, same: Int, busy: Int): Int
   external fun settle(sent: Int, confirmed: Int, referenced: Int): Int

@@ -155,6 +155,7 @@ internal class ZoneDatabase(
 
   private fun SQLiteConnection.change(
     id: String, action: Int, body: String = "", approved: Boolean = false,
+    delta: Int = 0, offset: Int = 0,
   ) {
     val live = generation == current() && generation in 0 until Long.MAX_VALUE
     val effects = RustCore.storage(action, state(id), if (live) 1 else 0, if (approved) 1 else 0)
@@ -166,12 +167,24 @@ internal class ZoneDatabase(
       if (ready.exists()) Files.move(ready.toPath(), marker.toPath(), StandardCopyOption.ATOMIC_MOVE)
       else marker.writeText("1")
     }
-    NativeSQL.apply(effects, profile, id, body) { sql, args -> execute(sql, *args) }
+    NativeSQL.apply(effects or delta, profile, id, body, offset.toString()) { sql, args -> execute(sql, *args) }
   }
 
-  fun save(id: String, zone: Zone, changed: Map<String, Record>?) {
-    val body = tupaJson.encodeToString(Zone.serializer(), zone.copy(base = changed ?: zone.base))
-    transaction { change(id, if (changed == null) 1 else 0, body) }
+  fun save(id: String, zone: Zone, changed: Map<String, Record>?, previous: Zone?) {
+    val prior = previous?.queue.orEmpty()
+    val prefix = zone.queue.size >= prior.size && zone.queue.subList(0, prior.size) == prior
+    val plan = RustCore.delta(
+      previous?.queue?.size?.toLong() ?: -1L, zone.queue.size.toLong(),
+      if (prefix) 1 else 0, if (zone.uploads == previous?.uploads) 1 else 0,
+    )
+    val offset = if (plan and NativeSQL.replaceQueue == 0) prior.size else 0
+    val delta = zone.copy(
+      base = changed ?: zone.base,
+      queue = zone.queue.subList(offset, zone.queue.size),
+      uploads = if (plan and NativeSQL.replaceUploads == 0) emptyList() else zone.uploads,
+    )
+    val body = tupaJson.encodeToString(Zone.serializer(), delta)
+    transaction { change(id, if (changed == null) 1 else 0, body, delta = plan, offset = offset) }
   }
 
   fun lock(id: String) {

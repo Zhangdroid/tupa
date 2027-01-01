@@ -23,9 +23,11 @@ import kotlinx.serialization.json.putJsonObject
 /** Follows the server's protocol closely enough for two devices to meet. */
 private class FakeServer : RecordServer {
   private val zones = mutableMapOf<String, MutableList<Record>>()
+  var omitReceiptZone = false
   var rejectPost = false
   fun loseUploadedBytes() = assets.clear()
   var checkpoint: String? = null
+  val directoryPages = mutableListOf<Record>()
   var omitRoles = false
   val joined = mutableMapOf<String, JoinedZone>()
   private val assets = mutableMapOf<String, ByteArray>()
@@ -51,6 +53,14 @@ private class FakeServer : RecordServer {
     asked += "$method ${path.substringBefore('?')}"
     failure?.let { throw it }
     if (path.startsWith("me/records")) {
+      if (directoryPages.isNotEmpty()) {
+        val last = directoryPages.removeAt(0)
+        return buildJsonObject {
+          put("items", tupaJson.encodeToJsonElement(listOf(last)))
+          put("next", "${last.zoneId}.${last.id}")
+          put("zones", tupaJson.encodeToJsonElement(joined.toMap()))
+        }.bytes
+      }
       return buildJsonObject {
           putJsonArray("items") {
             for ((id, log) in zones) {
@@ -109,7 +119,12 @@ private class FakeServer : RecordServer {
       log += state.records(zone!!, "a").getValue(edit.id)
     }
     return buildJsonObject {
-        put("items", JsonArray(sent.map { buildJsonObject { put("id", it.id) } }))
+        if (omitReceiptZone) {
+          omitReceiptZone = false
+          put("items", JsonArray(sent.map { buildJsonObject { put("id", it.id) } }))
+        } else {
+          put("items", tupaJson.encodeToJsonElement(log.takeLast(sent.size)))
+        }
       }
       .bytes
   }
@@ -294,6 +309,48 @@ class RecordStoreTest {
   }
 
   @Test
+  fun reviewsSupersededFieldsAcrossChunks() = runBlocking {
+    val phone = open()
+    val (zone, id) = phone.createZone("Trip", header)
+    phone.sync()
+    val patch = buildJsonObject { for (n in 0 until 31) put("key$n", "draft") }
+    phone.write(zone, listOf(Write.Update(id, patch, listOf("title")), Write.Remove(id)))
+    val original = phone.pendingRecords(zone).single()
+    phone.recover(RecordStore.Recovery.Pause, original, zone)
+    val log = checkNotNull(server.take(zone))
+    val other = log.last()
+    val files = ZoneFiles(File(folder, "phone"), "a/tupa.trip")
+    val clock = Zone.tick(files.load().getValue(zone).clock, uuid7())
+    val changes = listOf("p:title", "p:key0", "p:key30", "deleted").associateWith { clock }
+    log += other.copy(updatedAt = clock, clocks = other.clocks + changes)
+    server.returnZone(zone, log)
+    phone.sync()
+    val again = open()
+    val review = again.pendingRecords(zone).single()
+    assertEquals(3, review.supersededFields)
+    assertTrue(review.deletionSuperseded && review.paused)
+    assertEquals(original.operations, review.operations)
+    again.write(zone, listOf(Write.Restore(id), Write.Update(id, fields("key0" to "new"))))
+    val updated = again.pendingRecords(zone).single()
+    assertEquals(2, updated.supersededFields)
+    assertTrue(!updated.deletionSuperseded)
+  }
+
+  @Test
+  fun syncRequiresZoneOnEveryReceipt() = runBlocking {
+    val phone = open()
+    val (zone) = phone.createZone("Trip", header)
+    val review = phone.pendingRecords(zone).single()
+    server.omitReceiptZone = true
+    phone.sync()
+    assertEquals(SyncState.Blocked, phone.content.value.sync)
+    val again = open()
+    assertEquals(listOf(review), again.pendingRecords(zone))
+    again.sync()
+    assertEquals(0, again.content.value.pending)
+  }
+
+  @Test
   fun aSecondStoreCanStopAnOlderUpload() = runBlocking {
     val writer = open()
     val (zone) = writer.createZone("Trip", header)
@@ -302,6 +359,7 @@ class RecordStoreTest {
     val review = writer.pendingRecords(zone).single()
     val current = open()
     current.recover(RecordStore.Recovery.Pause, review, zone)
+    assertTrue(writer.pendingRecords(zone).isEmpty())
     server.asked.clear()
     writer.sync()
     assertTrue(server.asked.all { it.startsWith("GET ") })
@@ -468,6 +526,25 @@ class RecordStoreTest {
     guest.close()
     assertEquals(null, guest.file(hash, zone))
     owner.close()
+  }
+
+  @Test
+  fun rejectsBackwardDirectoryBeforeOpeningZones() = runBlocking {
+    val owner = open()
+    val (zone) = owner.createZone("Trip", header)
+    owner.sync()
+    val first = owner.records.single()
+    server.joined[zone] = JoinedZone(JoinedZone.Role.Edit, JoinedZone.Owner("Zoe"))
+    server.directoryPages += listOf(first, first.copy(id = uuid7()), first)
+    server.asked.clear()
+    val guest = open("guest")
+    guest.sync()
+    assertEquals(List(3) { "GET me/records" }, server.asked)
+    assertEquals(SyncState.Blocked, guest.content.value.sync)
+    assertTrue(guest.records.isEmpty() && guest.content.value.joined.isEmpty())
+    guest.sync()
+    assertEquals(JoinedZone.Role.Edit, guest.content.value.joined[zone]?.role)
+    assertEquals(1, guest.records.size)
   }
 
   @Test

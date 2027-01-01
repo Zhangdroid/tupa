@@ -183,6 +183,10 @@ it('reasserts only reviewed losing values and removals while keeping holds and o
   await replica.catchUp();
   const review = replica.reviewPending(record.id);
   expect(review.superseded).toEqual(['done', 'tag', 'title']);
+  expect(open().pendingReviews().items[0]).toMatchObject({
+    supersededFields: 3,
+    deletionSuperseded: false,
+  });
   expect(review.confirmed?.payload.title).toBe('cloud');
   expect(review.local.payload.title).toBe('draft');
   expect(() => replica.reassert(review, ['other'])).toThrow('invalid_review_fields');
@@ -190,6 +194,7 @@ it('reasserts only reviewed losing values and removals while keeping holds and o
   expect(replica.pending()[0]).toEqual(original);
   expect(replica.pending()[1]).toMatchObject({ patch: { title: 'draft' }, unset: ['tag'] });
   expect(replica.paused()).toEqual([record.id]);
+  expect(open().pendingReviews().items[0]?.supersededFields).toBe(1);
   expect(() => replica.reassert(review, ['title'])).toThrow('review_changed');
   replica.resumeRecord(record.id);
   await replica.sync();

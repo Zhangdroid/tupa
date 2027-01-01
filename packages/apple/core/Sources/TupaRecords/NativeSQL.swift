@@ -26,7 +26,7 @@ enum NativeSQL {
   static let metadata = "INSERT INTO replica(profile,zone,held,metadata) SELECT profile, zone, 0, json_remove(body, '$.queue', '$.base', '$.uploads') FROM source WHERE true ON CONFLICT(profile,zone) DO UPDATE SET metadata = excluded.metadata"
   static let writeBase = "INSERT OR REPLACE INTO confirmed SELECT s.profile, s.zone, item.key, item.value FROM source s, json_each(s.body, '$.base') item"
   static let clearQueue = "DELETE FROM pending WHERE profile = ? AND zone = ?"
-  static let writeQueue = "INSERT INTO pending SELECT s.profile, s.zone, item.key, json_extract(item.value, '$.op'), item.value FROM source s, json_each(s.body, '$.queue') item"
+  static let writeQueue = "INSERT INTO pending SELECT s.profile, s.zone, CAST(? AS INTEGER) + item.key, json_extract(item.value, '$.op'), item.value FROM source s, json_each(s.body, '$.queue') item"
   static let clearUploads = "DELETE FROM uploads WHERE profile = ? AND zone = ?"
   static let writeUploads = "INSERT INTO uploads SELECT s.profile, s.zone, item.value FROM source s, json_each(s.body, '$.uploads') item"
   static let migration = [
@@ -45,7 +45,10 @@ enum NativeSQL {
     "CREATE VIEW rollback_copy AS SELECT r.profile, r.zone, r.held, json_set( CASE WHEN r.held THEN json_set(r.metadata, '$.cursor', 0) ELSE r.metadata END, '$.base', json((SELECT json_group_object(id, json(record)) FROM confirmed WHERE profile = r.profile AND zone = r.zone AND r.held = 0)), '$.queue', json((SELECT json_group_array(json(edit)) FROM ( SELECT edit FROM pending WHERE profile = r.profile AND zone = r.zone ORDER BY position ))), '$.uploads', json((SELECT json_group_array(hash) FROM uploads WHERE profile = r.profile AND zone = r.zone)) ) AS body FROM replica AS r"
   ]
 
-  static func apply(_ effects: Int32, profile: String, id: String, body: String,
+  static let replaceQueue: Int32 = 32
+  static let replaceUploads: Int32 = 128
+
+  static func apply(_ effects: Int32, profile: String, id: String, body: String, offset: String,
     _ execute: (String, [String]) throws -> Void) rethrows {
     if effects & 15 != 0 { try execute(advance, []) }
     if effects & 2 != 0 { try execute(clearBase, [profile, id]) }
@@ -55,9 +58,9 @@ enum NativeSQL {
     if effects & 1 != 0 { try execute(stage, [profile, id, "0", body]) }
     if effects & 1 != 0 { try execute(metadata, []) }
     if effects & 1 != 0 { try execute(writeBase, []) }
-    if effects & 1 != 0 { try execute(clearQueue, [profile, id]) }
-    if effects & 1 != 0 { try execute(writeQueue, []) }
-    if effects & 1 != 0 { try execute(clearUploads, [profile, id]) }
-    if effects & 1 != 0 { try execute(writeUploads, []) }
+    if effects & 32 != 0 { try execute(clearQueue, [profile, id]) }
+    if effects & 96 != 0 { try execute(writeQueue, [offset]) }
+    if effects & 128 != 0 { try execute(clearUploads, [profile, id]) }
+    if effects & 128 != 0 { try execute(writeUploads, []) }
   }
 }

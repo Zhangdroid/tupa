@@ -9,11 +9,15 @@ private actor FakeServer: RecordServer {
   private var failure: ServerFailure?
   private(set) var assets: [String: Data] = [:]
   /// Zones that belong to someone else.
+  private var omitZone = false
+  func omitReceiptZone() { omitZone = true }
   private var rejectPost = false
   func interruptAfterUpload() { rejectPost = true }
   func loseUploadedBytes() { assets = [:] }
   private var mark: String?
   func checkpoint(_ value: String?) { mark = value }
+  private var directoryPages: [Record] = []
+  func listing(_ pages: [Record]) { directoryPages = pages }
   private var omitRoles = false
   func hideRoles(_ hide: Bool) { omitRoles = hide }
   private var joined: [String: JoinedZone] = [:]
@@ -31,6 +35,14 @@ private actor FakeServer: RecordServer {
     if let failure { throw failure }
     let encoder = JSONEncoder()
     if path.hasPrefix("me/records") {
+      if !directoryPages.isEmpty {
+        let last = directoryPages.removeFirst()
+        return try encoder.encode(JSON.object([
+          "items": try JSON(encoding: [last]),
+          "next": .string(last.zoneId + "." + last.id),
+          "zones": try JSON(encoding: joined),
+        ]))
+      }
       let type = path.split(separator: "=")[1].prefix { $0 != "&" }
       let headers = zones.keys.sorted().compactMap { zones[$0]!.last { $0.type == type } }
       return try encoder.encode(
@@ -85,7 +97,11 @@ private actor FakeServer: RecordServer {
       state.base[change.id] = record
       zones[zone]!.append(record)
     }
-    return try encoder.encode(["items": JSON.array(sent.map { .object(["id": .string($0.id)]) })])
+    if omitZone {
+      omitZone = false
+      return try encoder.encode(["items": JSON.array(sent.map { .object(["id": .string($0.id)]) })])
+    }
+    return try encoder.encode(["items": Array(zones[zone]!.suffix(sent.count))])
   }
 }
 
@@ -236,6 +252,46 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     }
   #endif
 
+  @Test func reviewsSupersededFieldsAcrossChunks() async throws {
+    let fixture = Fixture()
+    let phone = try fixture.open()
+    let (zone, id) = try phone.createZone("Trip", header: header)
+    await phone.sync()
+    let patch = Dictionary(uniqueKeysWithValues: (0..<31).map { ("key\($0)", JSON.string("draft")) })
+    try phone.write(zone, [.update(id: id, patch, unset: ["title"]), .remove(id: id)])
+    let original = try #require(phone.pendingRecords(zone).first)
+    try phone.recover(.pause, original, in: zone)
+    var log = await fixture.server.take(zone)
+    var other = try #require(log.last)
+    let files = try ZoneFiles(folder: fixture.folder.appending(path: "phone"), profile: "a/tupa.trip")
+    other.updatedAt = Zone.tick(try #require(files.load()[zone]).clock, uuid7())
+    for key in ["p:title", "p:key0", "p:key30", "deleted"] { other.clocks[key] = other.updatedAt }
+    log.append(other)
+    await fixture.server.returnZone(zone, log)
+    await phone.sync()
+    let again = try fixture.open()
+    let review = try #require(again.pendingRecords(zone).first)
+    #expect(review.supersededFields == 3 && review.deletionSuperseded)
+    #expect(review.operations == original.operations && review.paused)
+    try again.write(zone, [.restore(id: id), .update(id: id, ["key0": "new"])])
+    let updated = try #require(again.pendingRecords(zone).first)
+    #expect(updated.supersededFields == 2 && !updated.deletionSuperseded)
+  }
+
+  @Test func syncRequiresZoneOnEveryReceipt() async throws {
+    let fixture = Fixture()
+    let phone = try fixture.open()
+    let (zone, _) = try phone.createZone("Trip", header: header)
+    let operations = try #require(phone.pendingRecords(zone).first?.operations)
+    await fixture.server.omitReceiptZone()
+    await phone.sync()
+    #expect(phone.state == .blocked)
+    let again = try fixture.open()
+    #expect(again.pendingRecords(zone).first?.operations == operations)
+    await again.sync()
+    #expect(again.pending == 0)
+  }
+
   @Test func aSecondStoreCanStopAnOlderUpload() async throws {
     let fixture = Fixture()
     let writer = try fixture.open()
@@ -245,6 +301,7 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     let review = try #require(writer.pendingRecords(zone).first)
     let current = try fixture.open()
     try current.recover(.pause, review, in: zone)
+    #expect(writer.pendingRecords(zone).isEmpty)
     await fixture.server.forget()
     await writer.sync()
     #expect(await fixture.server.asked.allSatisfy { $0.hasPrefix("GET ") })
@@ -487,6 +544,25 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     }
     #expect(await guest.file(hash, in: zone) == bytes)
     #expect(await guest.thumbnail(hash, in: zone) == bytes)
+  }
+
+  @Test func rejectsBackwardDirectoryBeforeOpeningZones() async throws {
+    let fixture = Fixture()
+    let owner = try fixture.open()
+    let (zone, _) = try owner.createZone("Trip", header: header)
+    await owner.sync()
+    let first = try #require(owner.records.first)
+    var second = first
+    second.id = uuid7()
+    await fixture.server.join(zone, JoinedZone(role: .edit, owner: "Zoe"))
+    await fixture.server.listing([first, second, first])
+    await fixture.server.forget()
+    let guest = try fixture.open("guest")
+    await guest.sync()
+    #expect(await fixture.server.asked == Array(repeating: "GET me/records", count: 3))
+    #expect(guest.state == .blocked && guest.records.isEmpty && guest.joined.isEmpty)
+    await guest.sync()
+    #expect(guest.joined[zone]?.role == .edit && guest.records.count == 1)
   }
 
   @Test func recoversAfterAccessLoss() async throws {

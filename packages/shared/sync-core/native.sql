@@ -62,7 +62,7 @@ SELECT s.profile, s.zone, item.key, item.value FROM source s, json_each(s.body, 
 -- @clearQueue
 DELETE FROM pending WHERE profile = ? AND zone = ?;
 -- @writeQueue
-INSERT INTO pending SELECT s.profile, s.zone, item.key, json_extract(item.value, '$.op'), item.value
+INSERT INTO pending SELECT s.profile, s.zone, CAST(? AS INTEGER) + item.key, json_extract(item.value, '$.op'), item.value
 FROM source s, json_each(s.body, '$.queue') item;
 -- @clearUploads
 DELETE FROM uploads WHERE profile = ? AND zone = ?;

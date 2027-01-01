@@ -236,6 +236,8 @@ does not change or reverse any confirmed transfer.
 
 Durable Web stores expose `pendingRecords(zoneId, after?)`. Follow `next` to see subsequent pages. Pass the reviewed ID and ordered operation IDs to `recover(zoneId, { id, operations, action })`. Swift and Kotlin offer `pendingRecords` and `recover` on the record store. Review again after any change. The Rust decision rejects an obsolete review, an in-flight reconciliation or a non-writable record. A closed Web handle, a held zone or a viewer cannot export a pending change.
 
+The three stores report `supersededFields` (the number of distinct pending payload keys with a newer confirmed winner) and `deletionSuperseded` (a newer winner for a local deletion or restoration). A pending unset counts as a field. A later local edit to the same key replaces the earlier comparison. Unrelated remote edits do not count. The summary omits payloads and field names. A stale native instance stops listing reviews when another instance advances its SQLite generation. Reopen to read the current queue.
+
 The three stores include `revisionConflict` in the review. If the confirmed revision matches the starting revision or a queued edit on that record, a lost receipt can explain the pending operations. Rust suppresses the conflict warning in those cases. This hint never clears the queue. Sync still verifies the server response and the affected fields.
 
 - `pause` holds that record across restarts. Other records can continue, including records in the same trip. The zone remains blocked while edits are paused.

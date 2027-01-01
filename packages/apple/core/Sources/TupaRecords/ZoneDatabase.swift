@@ -200,7 +200,7 @@ final class ZoneDatabase: Sendable {
 
   private func change(
     _ db: Connection, _ saved: Int64, _ id: String, _ action: Int32,
-    body: String = "", approved: Bool = false
+    body: String = "", approved: Bool = false, delta: Int32 = 0, offset: Int = 0
   ) throws {
     let state = try db.number(NativeSQL.state, profile, id) ?? -1
     let live = try current(db) == saved && saved >= 0 && saved < Int64.max
@@ -217,17 +217,24 @@ final class ZoneDatabase: Sendable {
         try Data("1".utf8).write(to: marker, options: .withoutOverwriting)
       }
     }
-    try NativeSQL.apply(effects, profile: profile, id: id, body: body) { sql, args in
+    try NativeSQL.apply(effects | delta, profile: profile, id: id, body: body, offset: String(offset)) { sql, args in
       try db.query(sql, args) { _ in throw ServerFailure.invalid }
     }
   }
 
-  func save(_ zone: Zone, id: String, changed: [String: Record]?) throws {
+  func save(_ zone: Zone, id: String, changed: [String: Record]?, previous: Zone?) throws {
+    let prior = previous?.queue ?? []
+    let plan = tupa_delta(
+      previous == nil ? -1 : Int64(prior.count), Int64(zone.queue.count),
+      zone.queue.starts(with: prior) ? 1 : 0, previous?.uploads == zone.uploads ? 1 : 0)
+    let offset = plan & NativeSQL.replaceQueue == 0 ? prior.count : 0
     var delta = zone
     if let changed { delta.base = changed }
+    if offset > 0 { delta.queue = Array(zone.queue.dropFirst(offset)) }
+    if plan & NativeSQL.replaceUploads == 0 { delta.uploads = nil }
     let body = String(decoding: try JSONEncoder().encode(delta), as: UTF8.self)
     try transaction { db, saved in
-      try change(db, saved, id, changed == nil ? 1 : 0, body: body)
+      try change(db, saved, id, changed == nil ? 1 : 0, body: body, delta: plan, offset: offset)
     }
   }
 

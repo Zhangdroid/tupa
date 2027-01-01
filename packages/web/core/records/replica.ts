@@ -1,10 +1,10 @@
-import type { CloudRecord } from '@tupa/schemas';
+import { uuid, type CloudRecord } from '@tupa/schemas';
 import type { AppDeclarationInput } from '@tupa/schemas/apps';
 import { joinedZones, type JoinedZones } from '@tupa/schemas/members';
 import { CloudError, type TupaClient } from '@tupa/sdk';
 import { assetHash } from '@tupa/sdk/assets';
 import { core } from '@tupa/sdk/core';
-import { OfflineReplica, type OfflineSQLite } from '@tupa/sdk/offline';
+import { isProviderFailure, OfflineReplica, type OfflineSQLite } from '@tupa/sdk/offline';
 import { replicaAccess, restoreReplicaAccess, revokeReplica } from '@tupa/sdk/revocation';
 import { historySQL } from './generated/history';
 import { syncPlan } from './generated/sync';
@@ -19,6 +19,32 @@ import {
   type Snapshot,
   type SyncState,
 } from './types';
+
+function directoryPage(
+  page: Awaited<ReturnType<TupaClient['ownedRecords']>>,
+  after: string | undefined,
+  limit: number,
+  complete = true,
+) {
+  const { next, items } = page;
+  const last = items.at(-1);
+  const matches =
+    last &&
+    next === last.zoneId + '.' + last.id &&
+    uuid.safeParse(last.zoneId).success &&
+    uuid.safeParse(last.id).success;
+  const decision = core().tupa_directory(
+    items.length,
+    limit,
+    Number(next != null),
+    Number(typeof next === 'string' && next > (after ?? '')),
+    Number(!!matches),
+    Number(complete),
+    Number(page.zones != null),
+  );
+  if (decision < 0) throw Error('invalid_directory');
+  return decision === 1;
+}
 
 export interface ReplicaOptions {
   db: OfflineSQLite;
@@ -119,6 +145,7 @@ function besideStore(
           shared: true,
           ...(after === undefined ? {} : { after }),
         });
+        directoryPage(page, after, 100);
         Object.assign(roles, page.zones);
         found.push(...page.items);
         after = page.next ?? undefined;
@@ -331,7 +358,8 @@ export function replicaStore({
     let after: string | undefined;
     let latest: Record<string, number> = {};
     let checkpoints: Record<string, string> = {};
-    const listed = new Set<string>();
+    const found = new Set<string>();
+    const roles: JoinedZones = {};
     let complete = true;
     do {
       const page = await client.ownedRecords(personal?.beside ?? directory, {
@@ -339,28 +367,28 @@ export function replicaStore({
         shared: true,
         ...(after === undefined ? {} : { after }),
       });
-      // Kept before the first record arrives, so that it never looks like a zone of this person.
-      if (!page.zones) complete = false;
-      for (const id of Object.keys(page.zones ?? {})) listed.add(id);
-      joined.add(page.zones ?? {});
+      complete = directoryPage(page, after, 30, complete);
+      Object.assign(roles, page.zones);
       latest = { ...latest, ...page.latest };
-      if (page.checkpoints) checkpoints = page.checkpoints;
-      for (const { zoneId } of page.items) {
-        const scope = { ...account, zoneId };
-        // Only fresh membership may reopen a previously revoked queue.
-        const held = replicaAccess(db, scope) !== 'active';
-        if (!core().tupa_admit(Number(held), Number(!!page.zones?.[zoneId]))) continue;
-        // They were removed and joined again.
-        if (replicaAccess(db, scope) === 'cleanup')
-          await revokeReplica(db, scope, async () => {
-            clearFiles(zoneId);
-          });
-        if (replicaAccess(db, scope) === 'locked')
-          await restoreReplicaAccess(db, scope, client, { confirm: true });
-        open(zoneId);
-      }
+      if (page.checkpoints) checkpoints = { ...checkpoints, ...page.checkpoints };
+      for (const { zoneId } of page.items) found.add(zoneId);
       after = page.next ?? undefined;
     } while (after !== undefined);
+    // Do not publish a partial role change or reopen a held queue from a broken scan.
+    const listed = new Set(Object.keys(roles));
+    joined.add(roles);
+    for (const zoneId of found) {
+      const scope = { ...account, zoneId };
+      const access = replicaAccess(db, scope);
+      if (!core().tupa_admit(Number(access !== 'active'), Number(listed.has(zoneId)))) continue;
+      if (access === 'cleanup')
+        await revokeReplica(db, scope, async () => {
+          clearFiles(zoneId);
+        });
+      if (replicaAccess(db, scope) === 'locked')
+        await restoreReplicaAccess(db, scope, client, { confirm: true });
+      open(zoneId);
+    }
     return { latest, checkpoints, listed, complete };
   };
   /** On a new device thousands of records take a while. The person sees how far they are. */
@@ -384,13 +412,12 @@ export function replicaStore({
     });
   };
   const failure = (error: unknown): SyncState => {
-    if (error instanceof Error && error.message === 'not_writable') return 'blocked';
     const status =
       error instanceof CloudError
         ? error.status
-        : error instanceof Error && error.message === 'asset_corrupt'
-          ? -1
-          : error instanceof Error && error.message === 'history_changed'
+        : isProviderFailure(error)
+          ? -2
+          : error instanceof Error && ['asset_corrupt', 'not_writable'].includes(error.message)
             ? -1
             : 0;
     switch (core().tupa_failure(status)) {
