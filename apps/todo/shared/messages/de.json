@@ -1,0 +1,93 @@
+{
+  "intro": {
+    "one": {
+      "title": "*Heute*\nauf einen Blick",
+      "body": "Was zu tun ist, zusammen mit den Listen deiner Reisen und den offenen Kästchen in deinen Notizen."
+    },
+    "two": {
+      "title": "*Sag einfach wann*\nin deinen Worten",
+      "body": "„Morgen um 10 Zahnarzt anrufen“ genügt. Das geht auch ohne Verbindung."
+    }
+  },
+  "nav": {
+    "label": "Hauptbereich",
+    "add": "Hinzufügen",
+    "item": "Neue Aufgabe"
+  },
+  "brief": {
+    "open": "{count, plural, one {<b># Aufgabe</b> für heute.} other {<b># Aufgaben</b> für heute.}}",
+    "allDone": "{count, plural, one {<b>Erledigt</b> für heute.} other {<b>Alles erledigt</b> für heute.}}",
+    "free": "Heute ist <b>nichts</b> zu tun.",
+    "leaving": "Morgen beginnt <b>{trip}</b>.",
+    "late": "<b>{count}</b> {count, plural, one {ist} other {sind}} überfällig.",
+    "moved": "Für heute <b>nichts mehr</b>."
+  },
+  "home": {
+    "title": "Aufgaben",
+    "any": "Irgendwann",
+    "done": "{count} schon heute erledigt",
+    "before": "{count} früher erledigt",
+    "rest": "{count} auf morgen verschieben",
+    "moved": "{count} auf morgen verschoben",
+    "empty": "Noch nichts zu tun",
+    "emptyBody": "Schreib die erste Zeile, etwa „Jeden Sonntag Pflanzen gießen“.",
+    "search": "Aufgaben durchsuchen",
+    "clear": "Löschen",
+    "nothing": "Nichts gefunden"
+  },
+  "line": {
+    "edit": "{title} bearbeiten",
+    "open": "{line}, in der Notiz {title}",
+    "more": "{count} weitere",
+    "less": "Weniger zeigen",
+    "since": "Seit {day}",
+    "yesterday": "Seit gestern",
+    "lead": "{count, plural, =0 {Am Abreisetag} one {Tag davor} other {# Tage davor}}",
+    "ahead": "{days, plural, =1 {Morgen} other {In # Tagen}}",
+    "on": "Tag {day} von {of}",
+    "repeat": {
+      "day": "{every, plural, =1 {Jeden Tag} other {Alle # Tage}}",
+      "week": "{every, plural, =1 {Jede Woche} other {Alle # Wochen}}",
+      "month": "{every, plural, =1 {Jeden Monat} other {Alle # Monate}}",
+      "year": "{every, plural, =1 {Jedes Jahr} other {Alle # Jahre}}",
+      "workdays": "Montag bis Freitag",
+      "days": "{every, plural, =1 {Jeden {days}} other {Alle # Wochen, {days}}}"
+    },
+    "any": "Irgendwann",
+    "later": "„{title}“ auf morgen verschieben",
+    "put": "Auf morgen"
+  },
+  "usual": {
+    "label": "Oft vergessen",
+    "passport": "Reisepass prüfen",
+    "insurance": "Reiseversicherung",
+    "adapter": "Adapter einpacken",
+    "neighbor": "Jemand für die Pflanzen",
+    "checkIn": "Online einchecken"
+  },
+  "form": {
+    "new": "Neue Aufgabe",
+    "edit": "Bearbeiten",
+    "what": "Was",
+    "title": "Was und wann",
+    "titleExample": "Morgen um 10 Zahnarzt anrufen",
+    "when": "Wann",
+    "day": "Tag",
+    "time": "Uhrzeit",
+    "noTime": "Ohne Uhrzeit",
+    "trip": "Reise",
+    "noTrip": "Keine",
+    "onList": "Alle auf der Reise sehen es",
+    "repeat": "Wiederholen",
+    "never": "Nie",
+    "notes": "Notizen",
+    "pasted": "{count} hinzugefügt",
+    "doneOn": "Erledigt am {day}",
+    "remind": "Zur Uhrzeit erinnern",
+    "remindNote": "Solange die App auf diesem Gerät offen ist.",
+    "reminded": "Erinnerungen sind an, solange die App auf diesem Gerät offen ist."
+  },
+  "error": {
+    "title": "Schreib, was zu tun ist"
+  }
+}

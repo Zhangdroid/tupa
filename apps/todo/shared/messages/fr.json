@@ -1,0 +1,93 @@
+{
+  "intro": {
+    "one": {
+      "title": "*Aujourd’hui*\nen un coup d’œil",
+      "body": "Ce que vous avez à faire, avec les listes de vos voyages et les cases ouvertes de vos notes."
+    },
+    "two": {
+      "title": "*Dites quand*\navec vos mots",
+      "body": "« Appeler le dentiste demain à 10 h » suffit. Cela marche aussi sans connexion."
+    }
+  },
+  "nav": {
+    "label": "Principal",
+    "add": "Ajouter",
+    "item": "Nouvelle tâche"
+  },
+  "brief": {
+    "open": "{count, plural, one {<b># chose</b> à faire aujourd’hui.} other {<b># choses</b> à faire aujourd’hui.}}",
+    "allDone": "{count, plural, one {<b>C’est fait</b> pour aujourd’hui.} other {<b>Tout est fait</b> pour aujourd’hui.}}",
+    "free": "<b>Rien</b> à faire aujourd’hui.",
+    "leaving": "Demain, c’est <b>{trip}</b>.",
+    "late": "<b>{count}</b> en retard.",
+    "moved": "<b>Plus rien</b> pour aujourd’hui."
+  },
+  "home": {
+    "title": "À faire",
+    "any": "Un jour",
+    "done": "{count, plural, one {# faite} other {# faites}} plus tôt",
+    "before": "{count, plural, one {# faite} other {# faites}} avant",
+    "rest": "Reporter {count} à demain",
+    "moved": "{count, plural, one {# reportée} other {# reportées}} à demain",
+    "empty": "Rien à faire pour l’instant",
+    "emptyBody": "Écrivez la première ligne, comme « Arroser les plantes chaque dimanche ».",
+    "search": "Chercher une tâche",
+    "clear": "Effacer",
+    "nothing": "Rien trouvé"
+  },
+  "line": {
+    "edit": "Modifier {title}",
+    "open": "{line}, dans la note {title}",
+    "more": "{count} de plus",
+    "less": "Réduire",
+    "since": "Depuis {day}",
+    "yesterday": "Depuis hier",
+    "lead": "{count, plural, =0 {Le jour du départ} one {La veille} other {# jours avant}}",
+    "ahead": "{days, plural, =1 {Demain} other {Dans # jours}}",
+    "on": "Jour {day} sur {of}",
+    "repeat": {
+      "day": "{every, plural, =1 {Chaque jour} other {Tous les # jours}}",
+      "week": "{every, plural, =1 {Chaque semaine} other {Toutes les # semaines}}",
+      "month": "{every, plural, =1 {Chaque mois} other {Tous les # mois}}",
+      "year": "{every, plural, =1 {Chaque année} other {Tous les # ans}}",
+      "workdays": "Du lundi au vendredi",
+      "days": "{every, plural, =1 {Chaque {days}} other {Toutes les # semaines, {days}}}"
+    },
+    "any": "Un jour",
+    "later": "Reporter « {title} » à demain",
+    "put": "À demain"
+  },
+  "usual": {
+    "label": "Souvent oublié",
+    "passport": "Vérifier le passeport",
+    "insurance": "Assurance voyage",
+    "adapter": "Prendre un adaptateur",
+    "neighbor": "Quelqu’un pour les plantes",
+    "checkIn": "Enregistrement en ligne"
+  },
+  "form": {
+    "new": "Nouvelle tâche",
+    "edit": "Modifier",
+    "what": "Quoi",
+    "title": "Quoi et quand",
+    "titleExample": "Appeler le dentiste demain à 10 h",
+    "when": "Quand",
+    "day": "Jour",
+    "time": "Heure",
+    "noTime": "Sans heure",
+    "trip": "Voyage",
+    "noTrip": "Aucun",
+    "onList": "Visible par tout le groupe",
+    "repeat": "Répéter",
+    "never": "Jamais",
+    "notes": "Notes",
+    "pasted": "{count, plural, one {# ajoutée} other {# ajoutées}}",
+    "doneOn": "Faite le {day}",
+    "remind": "Me le rappeler à l’heure dite",
+    "remindNote": "Tant que l’app est ouverte sur cet appareil.",
+    "reminded": "Rappels activés tant que l’app est ouverte sur cet appareil."
+  },
+  "error": {
+    "title": "Écrivez ce qu’il y a à faire"
+  }
+}

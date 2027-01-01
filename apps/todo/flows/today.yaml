@@ -1,0 +1,28 @@
+appId: one.tupa.todo
+name: See today and tick it off
+---
+- launchApp:
+    clearState: true
+    label: Open To-do with the examples
+- runFlow: parts/samples.yaml
+- assertVisible:
+    text: .*5 things.*for today.*
+    label: Five things are left for today
+- tapOn:
+    text: Reply to Theo about Saturday
+    label: Tick one off
+- assertVisible:
+    text: .*4 things.*for today.*
+    label: Four are left, and a window in the house is lit
+- tapOn:
+    text: Water the plants
+    label: Tick off what comes every week
+- assertVisible:
+    text: .*3 things.*for today.*
+    label: Three are left
+- tapOn:
+    text: Water the plants
+    label: That was a mistake, so take it back
+- assertVisible:
+    text: .*4 things.*for today.*
+    label: It waits again

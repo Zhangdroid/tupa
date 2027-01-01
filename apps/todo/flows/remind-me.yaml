@@ -1,0 +1,30 @@
+appId: one.tupa.todo
+name: Be reminded when the time comes
+tags:
+  - web
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+    label: Open To-do with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: New to-do
+    label: Press the plus
+- tapOn:
+    text: What and when
+    label: Something with a time
+- inputText: Take the bread out in 30 minutes
+- tapOn:
+    text: Remind me at that time
+    label: Ask for a reminder
+- assertVisible:
+    text: Reminders are on.*
+    label: It says so, and what it needs for it
+- tapOn:
+    text: Save
+    label: Save it
+- assertVisible:
+    text: .*Take the bread out
+    label: It is the next thing of today

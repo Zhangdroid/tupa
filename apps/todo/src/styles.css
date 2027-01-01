@@ -1,0 +1,411 @@
+/* Screens of To-do. Controls, settings and forms bring their own styles. */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+.none {
+  display: flow-root;
+  margin-bottom: 32px;
+}
+/* The first visit on a new device waits for the server, mostly shorter than this. */
+.d-wait {
+  animation: d-arrive 0.4s 0.8s ease-out backwards;
+}
+/* The picture stands between the title and the words, with the same room above and below. */
+.none > :first-child {
+  height: min(46svh, 480px);
+  margin: 28px calc(-1 * var(--a-side));
+}
+.none > :last-child {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.none p {
+  color: var(--t-muted);
+}
+.none .t-button {
+  margin-top: 14px;
+}
+
+/* ---------- the first words, and the house of today ---------- */
+.d-home > header {
+  display: grid;
+  gap: 32px;
+}
+.d-greeting {
+  align-self: center;
+  margin: 4px 0 0;
+  font-size: clamp(28px, 1.5vw + 20px, 42px);
+  max-width: 15em;
+  font-weight: 370;
+  color: color-mix(in oklab, var(--t-ink) 68%, var(--t-page));
+  text-wrap: balance;
+}
+.d-greeting b {
+  font-weight: 800;
+  color: var(--t-ink);
+}
+.d-house {
+  /* The picture gives way to the lines. */
+  --tall: clamp(68px, 11svh, 92px);
+  position: relative;
+  align-self: end;
+  /* On a small screen the wall is a band from edge to edge, so only its upper edge crumbles. */
+  margin-inline: calc(-1 * var(--a-side));
+  padding: 18px var(--a-side) 0;
+}
+.d-house [data-rows='2'] {
+  --tall: clamp(48px, 7.6svh, 72px);
+  row-gap: 14px;
+}
+
+.d-home {
+  /* The places of the groups are counted from here, and those of the lines from their group. */
+  position: relative;
+  section {
+    position: relative;
+  }
+}
+
+/* ---------- lines ---------- */
+.d-greeting > span {
+  display: inline-block;
+}
+/* The days ahead stand close together, like the lines of one list. */
+.d-days {
+  display: grid;
+  gap: 8px;
+}
+.d-days h2 {
+  min-height: 36px;
+  font-size: 15px;
+  font-weight: 640;
+  color: var(--t-muted);
+}
+.d-columns {
+  display: grid;
+  gap: 30px;
+  margin: 26px 0 28px;
+}
+.d-columns > div {
+  display: grid;
+  align-content: start;
+  gap: 30px;
+  min-width: 0;
+}
+.d-columns .t-grow:has(> div:empty) {
+  display: none;
+}
+/* In one column, tomorrow comes before what has no day. */
+@media (max-width: 959px) {
+  .d-columns > div {
+    display: contents;
+  }
+  .d-any {
+    order: 1;
+  }
+}
+/* The first titles of both columns stand on one line. */
+.d-columns h2 {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+}
+.d-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.d-lines li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  min-height: 50px;
+}
+/* It only shows where the pointer is, so the words of the other lines stay quiet. */
+.d-later {
+  display: none;
+}
+@media (hover: hover) {
+  .d-lines li:has(.d-later) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .d-later {
+    display: block;
+    align-self: center;
+    min-height: 40px;
+    padding: 0 0 0 14px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 640;
+    color: var(--t-ink);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  li:hover > .d-later,
+  .d-later:focus-visible {
+    opacity: 1;
+  }
+}
+.d-lines .t-choice {
+  gap: 0;
+  height: 50px;
+}
+.d-words {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-height: 50px;
+  padding: 8px 12px 8px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  font: inherit;
+  line-height: 1.45;
+  text-align: left;
+  color: inherit;
+  overflow-wrap: anywhere;
+  transition: background 0.2s;
+}
+.d-words small {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+/* What people look for first stands at the start. */
+.d-lines time {
+  margin-right: 10px;
+  white-space: nowrap;
+  font-weight: 640;
+}
+/* It waits longer than it should. That is said in ink, and never in red. */
+[data-late] .d-words small {
+  font-weight: 640;
+  color: var(--t-ink);
+}
+/* The next thing is the one line that opens into a card. */
+.d-lines li[data-next] {
+  margin: 8px -12px;
+  padding: 8px 12px;
+  border-radius: 26px;
+  background: var(--t-surface);
+  box-shadow: 0 10px 28px -12px color-mix(in srgb, var(--t-shade) 35%, transparent);
+  .d-title,
+  time {
+    font-size: 20px;
+    font-weight: 740;
+  }
+  .d-words small {
+    font-size: 15px;
+  }
+  .t-choice {
+    height: 54px;
+  }
+}
+.d-title {
+  justify-self: start;
+  background: linear-gradient(currentColor 0 0) 0 54% / 0 1.5px no-repeat;
+  transition:
+    background-size 0.3s var(--t-ease-out),
+    color 0.2s;
+}
+/* Long words are crossed out on each of their lines. */
+.d-title {
+  display: inline;
+  box-decoration-break: clone;
+}
+[data-done] .d-title {
+  color: var(--t-muted);
+  background-size: 100% 1.5px;
+}
+.d-words:focus-visible,
+.d-fold:focus-visible,
+.d-suggestion:focus-visible,
+.d-place a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  :is(button, a).d-words:hover {
+    background: color-mix(in srgb, var(--t-ink) 6%, transparent);
+  }
+}
+.d-fold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 640;
+  color: inherit;
+}
+.d-fold .t-icon {
+  width: 18px;
+  height: 18px;
+  transition: rotate 0.3s var(--t-ease-out);
+}
+.d-fold[aria-expanded='true'] .t-icon {
+  rotate: 180deg;
+}
+.d-act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+.d-found {
+  margin: 18px 0 28px;
+  min-height: 40vh;
+}
+.d-rest {
+  margin: 10px 0 4px;
+}
+
+/* ---------- a trip or a note ---------- */
+.d-place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+}
+.d-place :is(a, h2:not(:has(a))) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.d-place .t-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.d-place a .t-icon:last-child {
+  width: 16px;
+  height: 16px;
+  margin-left: -4px;
+  color: var(--t-muted);
+}
+.d-place small {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.d-usual {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0 4px;
+}
+.d-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 18px 8px 14px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--t-surface-soft);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  color: inherit;
+}
+.d-suggestion .t-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.d-suggestion small {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+
+/* ---------- the form ---------- */
+.d-added {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.d-added li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  color: var(--t-muted);
+  overflow-wrap: anywhere;
+  animation: d-arrive 0.3s ease-out;
+}
+.d-added .t-icon {
+  width: 18px;
+  height: 18px;
+  translate: 0 3px;
+}
+.d-added small {
+  font-size: 14px;
+}
+.d-remind {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  small {
+    font-size: 14px;
+    color: var(--t-muted);
+  }
+}
+.d-when {
+  margin: 0;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+@keyframes d-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Two columns, the words and the house side by side. */
+@media (min-width: 960px) {
+  .d-home > header,
+  .d-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: clamp(48px, 6vw, 96px);
+  }
+  .d-house {
+    --tall: clamp(104px, 17vh, 160px);
+    margin-inline: 0;
+    padding: 22px 16px 0;
+  }
+  .d-house [data-rows='2'] {
+    --tall: clamp(70px, 11vh, 104px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .d-title,
+  .d-words,
+  .d-fold .t-icon {
+    transition: none;
+  }
+  .d-added li {
+    animation: none;
+  }
+}
+
+/* Clear of the picture above it. */
+.d-home > header + .t-search {
+  margin-top: 22px;
+}
+/* Alone in its row, its words stand under the lines. */
+.d-rest.t-ghost:not(.d-rest + *) {
+  margin-left: -22px;
+}

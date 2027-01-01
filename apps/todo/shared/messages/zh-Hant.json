@@ -1,0 +1,93 @@
+{
+  "intro": {
+    "one": {
+      "title": "*今天的事*\n一眼看清",
+      "body": "要做的事、行程的清單、筆記裡沒勾的方框，都在這一頁。"
+    },
+    "two": {
+      "title": "*什麼時候*\n說一句就行",
+      "body": "寫下「明天上午十點打電話給牙醫」就夠了。沒有網路也能用。"
+    }
+  },
+  "nav": {
+    "label": "主要",
+    "add": "新增",
+    "item": "新待辦"
+  },
+  "brief": {
+    "open": "今天有 <b>{count} 件事</b>。",
+    "allDone": "今天的 <b>{count} 件事都做完了</b>。",
+    "free": "今天<b>沒有要做的事</b>。",
+    "leaving": "明天就是<b>{trip}</b>。",
+    "late": "<b>{count} 件</b>已經晚了。",
+    "moved": "今天<b>沒有剩下的事</b>了。"
+  },
+  "home": {
+    "title": "待辦",
+    "any": "隨時",
+    "done": "今天稍早做完 {count} 件",
+    "before": "以前做完 {count} 件",
+    "rest": "{count} 件移到明天",
+    "moved": "{count} 件已移到明天",
+    "empty": "還沒有要做的事",
+    "emptyBody": "寫下第一件，例如「每週日給植物澆水」。",
+    "search": "搜尋待辦",
+    "clear": "清除",
+    "nothing": "沒有找到"
+  },
+  "line": {
+    "edit": "編輯{title}",
+    "open": "{line}，在筆記「{title}」裡",
+    "more": "還有 {count} 件",
+    "less": "收起",
+    "since": "從{day}留到現在",
+    "yesterday": "從昨天留到現在",
+    "lead": "{count, plural, =0 {出發當天} other {出發前 # 天}}",
+    "ahead": "{days, plural, =1 {明天出發} other {還有 # 天}}",
+    "on": "第 {day} 天，共 {of} 天",
+    "repeat": {
+      "day": "{every, plural, =1 {每天} other {每 # 天}}",
+      "week": "{every, plural, =1 {每週} other {每 # 週}}",
+      "month": "{every, plural, =1 {每月} other {每 # 個月}}",
+      "year": "{every, plural, =1 {每年} other {每 # 年}}",
+      "workdays": "每個工作日",
+      "days": "{every, plural, =1 {每{days}} other {每 # 週的{days}}}"
+    },
+    "any": "隨時",
+    "later": "把「{title}」移到明天",
+    "put": "移到明天"
+  },
+  "usual": {
+    "label": "常被忘記的事",
+    "passport": "檢查護照",
+    "insurance": "買旅遊保險",
+    "adapter": "帶轉接插頭",
+    "neighbor": "請人照顧植物",
+    "checkIn": "線上報到"
+  },
+  "form": {
+    "new": "新待辦",
+    "edit": "編輯",
+    "what": "做什麼",
+    "title": "做什麼，什麼時候",
+    "titleExample": "明天上午十點打電話給牙醫",
+    "when": "什麼時候",
+    "day": "日期",
+    "time": "時間",
+    "noTime": "不定時間",
+    "trip": "行程",
+    "noTrip": "無",
+    "onList": "同行的人都能看到",
+    "repeat": "重複",
+    "never": "不重複",
+    "notes": "備註",
+    "pasted": "已新增 {count} 件",
+    "doneOn": "{day}做完",
+    "remind": "到時候提醒我",
+    "remindNote": "這台裝置上開著待辦時才能提醒。",
+    "reminded": "提醒已開啟。這台裝置上開著待辦時才會提醒。"
+  },
+  "error": {
+    "title": "寫下要做的事"
+  }
+}

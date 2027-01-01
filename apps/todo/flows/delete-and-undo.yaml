@@ -1,0 +1,22 @@
+appId: one.tupa.todo
+name: Delete something and bring it back
+---
+- launchApp:
+    clearState: true
+    label: Open To-do with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Edit Learn to make ramen
+    label: Open a line
+- longPressOn:
+    text: Hold to delete
+    label: Hold to delete it
+- assertNotVisible:
+    text: Edit Learn to make ramen
+    label: It is gone
+- tapOn:
+    text: Undo
+    label: Bring it back
+- assertVisible:
+    text: Edit Learn to make ramen
+    label: It is there again

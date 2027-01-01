@@ -1,0 +1,42 @@
+appId: one.tupa.todo
+name: Find a line by its words, then put the ones for any time in order
+---
+- launchApp:
+    clearState: true
+    label: Open To-do with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Search your to-dos
+    label: Something about a door
+- inputText: door
+- assertVisible:
+    text: Edit Fix the door that squeaks
+    label: There it is
+- assertNotVisible:
+    text: Edit Learn to make ramen
+    label: And nothing else
+- tapOn:
+    text: Search your to-dos
+- eraseText: 10
+- inputText: zebra
+- assertVisible:
+    text: Nothing found
+    label: What is not there is not there
+- tapOn:
+    text: Clear
+    label: Clear the line
+- scrollUntilVisible:
+    element: Learn to make ramen
+    label: The things for any time
+- tapOn:
+    text: Change the order
+    index: 1
+    label: Something else matters more now
+- tapOn:
+    text: Move “Learn to make ramen” up
+    label: The ramen goes up
+- tapOn:
+    text: Save
+    label: Keep it so
+- assertNotVisible:
+    text: Your order

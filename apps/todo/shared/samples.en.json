@@ -1,0 +1,106 @@
+{
+  "tasks": [
+    {
+      "title": "Call the dentist",
+      "day": 0,
+      "time": "10:00"
+    },
+    {
+      "title": "Pick up the parcel for Mia",
+      "day": 0,
+      "time": "17:30"
+    },
+    {
+      "title": "Reply to Theo about Saturday",
+      "day": -2
+    },
+    {
+      "title": "Water the plants",
+      "day": 0,
+      "repeat": {
+        "unit": "week",
+        "every": 1
+      }
+    },
+    {
+      "title": "Pack lunch for tomorrow",
+      "day": 0,
+      "time": "21:30",
+      "repeat": {
+        "unit": "day",
+        "every": 1
+      }
+    },
+    {
+      "title": "Back up the laptop",
+      "day": 0,
+      "done": 0
+    },
+    {
+      "title": "Groceries for dinner with friends",
+      "day": 1,
+      "time": "18:00",
+      "notes": "Lemons, rice, something sweet. Jonas eats no nuts."
+    },
+    {
+      "title": "Pay the rent",
+      "day": 3,
+      "repeat": {
+        "unit": "month",
+        "every": 1
+      }
+    },
+    {
+      "title": "Write to the people who looked after us in the mountains and send them the photos of their dog in the snow",
+      "day": 4
+    },
+    {
+      "title": "Yoga",
+      "day": 5,
+      "time": "08:15",
+      "repeat": {
+        "unit": "week",
+        "every": 1
+      }
+    },
+    {
+      "title": "Check the passports",
+      "trip": true,
+      "lead": 30
+    },
+    {
+      "title": "Learn to make ramen"
+    },
+    {
+      "title": "Find a frame for the old map"
+    },
+    {
+      "title": "Fix the door that squeaks"
+    },
+    {
+      "title": "Return the library books",
+      "day": -1,
+      "done": -1
+    },
+    {
+      "title": "Cancel the old phone plan",
+      "done": -3
+    }
+  ],
+  "trip": {
+    "title": "A week in Lisbon",
+    "place": "Lisbon",
+    "country": "PT",
+    "tasks": ["Tell the bank we travel", "Good shoes for the hills"]
+  },
+  "note": {
+    "title": "Dinner on Friday",
+    "lines": [
+      "Seven people, long table.",
+      "",
+      "- [x] Ask who brings chairs",
+      "- [ ] Choose the music",
+      "- [ ] Borrow the big pot from Nora"
+    ]
+  }
+}

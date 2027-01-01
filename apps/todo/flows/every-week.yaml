@@ -1,0 +1,23 @@
+appId: one.tupa.todo
+name: Something that comes again
+---
+- launchApp:
+    clearState: true
+    label: Open To-do with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: New to-do
+    label: Press the plus
+- tapOn:
+    text: What and when
+    label: Say how often
+- inputText: Take out the paper every Tuesday
+- assertVisible:
+    text: Repeat Every Tuesday
+    label: The form has understood it
+- tapOn:
+    text: Save
+    label: Save it
+- assertVisible:
+    text: Edit Take out the paper
+    label: It stands at the next Tuesday

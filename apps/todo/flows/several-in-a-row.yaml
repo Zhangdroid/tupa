@@ -1,0 +1,34 @@
+appId: one.tupa.todo
+name: Write several things in a row
+---
+- launchApp:
+    clearState: true
+    label: Open To-do with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: New to-do
+    label: Press the plus
+- tapOn:
+    text: What and when
+    label: Write the first one
+- inputText: Buy stamps
+- pressKey: Enter
+- assertVisible:
+    text: Buy stamps
+    label: It is kept, and the field is empty again
+- tapOn:
+    text: What and when
+    label: Write the next one
+- inputText: Oil the bicycle on Saturday
+- pressKey: Enter
+- assertVisible:
+    text: Oil the bicycle
+    label: Its day was understood
+- tapOn:
+    text: Done
+    label: Close the form
+- assertVisible:
+    text: Edit Buy stamps
+    label: Both stand in the list
+- assertVisible:
+    text: Edit Oil the bicycle

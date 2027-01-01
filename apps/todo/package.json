@@ -1,0 +1,52 @@
+{
+  "name": "@tupa/todo",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@tanstack/react-router": "^1.171.0",
+    "@tanstack/react-start": "^1.170.1",
+    "@tupa/account": "workspace:*",
+    "@tupa/app-web": "workspace:*",
+    "@tupa/assistant": "workspace:*",
+    "@tupa/controls": "workspace:*",
+    "@tupa/messages": "workspace:*",
+    "@tupa/scenes": "workspace:*",
+    "@tupa/schemas": "workspace:*",
+    "@tupa/sdk": "workspace:*",
+    "@tupa/voice": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.4"
+  },
+  "tupa": {
+    "path": "todo",
+    "order": 2,
+    "name": "To-do",
+    "names": {
+      "zh-Hans": "待办",
+      "zh-Hant": "待辦",
+      "ja": "やること",
+      "ko": "할 일",
+      "fr": "À faire",
+      "de": "Aufgaben",
+      "es": "Tareas"
+    },
+    "about": {
+      "en": "What to do today, with the lists of your trips and the open boxes in your notes.",
+      "zh-Hans": "今天要做的事，连同行程的清单和笔记里没勾的方框。"
+    }
+  }
+}
