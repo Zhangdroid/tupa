@@ -695,6 +695,44 @@ it('reads a line with the quick model of the person, and sends nothing without o
   );
 });
 
+it('observes server model outcomes only after consent and without spending another request', async () => {
+  const { client, platform } = await assistant([]);
+  let calls = 0;
+  platform.smallModel = {
+    model: 'small',
+    host: 'example.com',
+    company: 'Example',
+    terms: 'https://example.com/',
+    read: async () => {
+      if (++calls === 1) throw Error('private provider error');
+      return { day: 2 };
+    },
+    converse: () => Promise.reject(Error('not_asked')),
+    renews: () => new Date(),
+  };
+  const state = async () => {
+    const report = await client.checkServer();
+    expect(JSON.stringify(report)).not.toMatch(/private provider error|Dinner|example\.com/);
+    return report.services.find((s) => s.id === 'model')?.state;
+  };
+  await expect(client.assistant.understand(line)).rejects.toEqual(status(409, 'understanding_off'));
+  expect(await state()).toBe('unknown');
+  expect(calls).toBe(0);
+  await client.assistant.agree({ host: 'example.com', agreed: true });
+  await expect(client.assistant.understand(line)).rejects.toEqual(
+    status(502, 'understanding_failed'),
+  );
+  expect(await state()).toBe('failed');
+  await client.assistant.understand(line);
+  expect(await state()).toBe('ok');
+  await client.assistant.save({ provider: 'openai', key });
+  await expect(client.assistant.understand(line)).rejects.toEqual(
+    status(502, 'understanding_failed'),
+  );
+  expect(await state()).toBe('ok');
+  expect(calls).toBe(2);
+});
+
 it('asks for the fields in the order that the app gives them', async () => {
   const { client, platform } = await assistant([]);
   let asked = '';

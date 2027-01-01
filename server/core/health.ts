@@ -59,22 +59,26 @@ export async function recovery(platform: Platform): Promise<RecoveryStatus> {
   return { backup, drill };
 }
 
-// Per installation and process. Never keep request data, responses, or error text.
 const seen = new WeakMap<Platform, Map<ServerServiceId, { at: number; ok: boolean }>>();
+/** Only a coarse outcome survives the request. Never keep input, identity or error text. */
+export function serviceResult(platform: Platform, id: ServerServiceId, ok: boolean) {
+  const history = seen.get(platform) ?? new Map<ServerServiceId, { at: number; ok: boolean }>();
+  seen.set(platform, history);
+  history.set(id, { at: Date.now(), ok });
+}
+
 export async function observed<T>(
   platform: Platform,
   id: ServerServiceId,
   request: () => Promise<T>,
 ) {
-  const history = seen.get(platform) ?? new Map<ServerServiceId, { at: number; ok: boolean }>();
-  seen.set(platform, history);
   let ok = false;
   try {
     const value = await request();
     ok = true;
     return value;
   } finally {
-    history.set(id, { at: Date.now(), ok });
+    serviceResult(platform, id, ok);
   }
 }
 

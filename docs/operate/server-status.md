@@ -21,6 +21,8 @@ The routine check reads one small file and checks its length and digest. On the 
 
 The report includes the latest observed outcome of supported service requests in this server process during the last hour. Idle providers, unobserved integrations and fresh processes have an unknown outcome. The check makes no calls to AI or other third-party information providers. The copied report contains timestamps, states, counts and service identifiers. It omits request content, record names, account details, keys, paths and raw errors.
 
+Page reads count once the response stream finishes. An unreachable page or a broken stream records a failed read. A cancellation, a missing page or a policy rejection leaves the previous observation alone. A failed read can reflect the destination site. Server model status comes from requests to understand text with the installation's model. Calls using a person's own provider, requests cancelled by the caller and attempts without consent do not change that status.
+
 The backup and recovery drill each show the start time of the last successful run when known. A failed attempt preserves the previous success. A verified backup becomes stale after 36 hours, a drill after eight days and a running job after six hours. An absent receipt or unsupported host shows unknown. Invalid receipts show unreadable. [Connect the operator jobs](recovery.md#show-backup-and-drill-results-in-home) to publish these results. A personal export cannot restore the installation.
 
 Disk space, database size and storage capacity are optional measurements. Each has a five-second timeout. A missing or invalid measurement leaves that figure unknown. If the capacity check fails, the administrator keeps the configured quota until a later check succeeds.

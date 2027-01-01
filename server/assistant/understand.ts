@@ -8,6 +8,7 @@ import type { AssistantTier } from '@tupa/schemas/assistant';
 import { chatOutput } from '@tupa/schemas/inference';
 import type { z } from 'zod';
 import { AIError, streamAI } from '../ai/providers';
+import { serviceResult } from '../core/health';
 import { Failure, type Platform, type Principal } from '../core/platform';
 import { candidates } from './models';
 import { currentChoice, readChoice, smallModelFor, type Choice } from './settings';
@@ -187,10 +188,12 @@ export async function understand(
       ? await askOwn(platform, own, input, signal, () => currentChoice(platform, p, own))
       : await askServer(platform, input, signal);
   } catch (error) {
+    if (!own && !leaves.aborted) serviceResult(platform, 'model', false);
     if (error instanceof Failure && error.message === 'settings_changed') throw error;
     // The provider's words can repeat the request, so they are not passed on.
     throw new Failure(502, 'understanding_failed');
   }
+  if (!own && !leaves.aborted) serviceResult(platform, 'model', isObject(value));
   if (!isObject(value)) throw new Failure(502, 'understanding_failed');
   return { value, by: own ? 'person' : 'server' };
 }

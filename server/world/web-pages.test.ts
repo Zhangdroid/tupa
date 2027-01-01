@@ -108,6 +108,53 @@ describe('a page', () => {
     await expect(client.page('https://example.com/gone')).rejects.toThrow('page_missing');
     await expect(client.page('http://192.168.1.1/')).rejects.toThrow('page_private');
   });
+  it('observes completed reads without saving addresses or fetching another page', async () => {
+    const { outside, asked } = site({
+      'https://example.com/private-query': () => page(),
+      'https://example.com/broken': () =>
+        new Response(new ReadableStream({ pull: (out) => out.error(Error('private error')) }), {
+          headers: { 'content-type': 'text/html' },
+        }),
+    });
+    const { client } = await fixture({ version: 1, world: { pages: webPages(outside) } });
+    const state = async () => {
+      const report = await client.checkServer();
+      expect(JSON.stringify(report)).not.toMatch(/private|example\.com|Ferries/);
+      return report.services.find((s) => s.id === 'pages')?.state;
+    };
+    expect(await state()).toBe('unknown');
+    await expect(client.page('https://example.com/broken')).rejects.toThrow();
+    expect(await state()).toBe('failed');
+    await client.page('https://example.com/private-query');
+    expect(await state()).toBe('ok');
+    await expect(client.page('https://example.com/gone')).rejects.toThrow('page_missing');
+    expect(await state()).toBe('ok');
+    expect(asked).toHaveLength(3);
+  });
+
+  it('cancels upstream reads without recording an outcome', async () => {
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const pages = { read: async () => ({ url: 'https://example.com/', body, type: 'text/html' }) };
+    const { app, client } = await fixture({ version: 1, world: { pages } });
+    const result = await app.request('/v1/world/page', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${client.credentials.accessToken}`,
+      },
+      body: JSON.stringify({ url: 'https://example.com/' }),
+    });
+    expect(result.status).toBe(200);
+    await result.body!.cancel();
+    expect(cancelled).toBe(true);
+    expect((await client.checkServer()).services).toContainEqual({ id: 'pages', state: 'unknown' });
+  });
+
   it('is never opened as a page of this server', async () => {
     const { outside } = site({ 'https://example.com/': () => page() });
     const { app, client } = await fixture({ version: 1, world: { pages: webPages(outside) } });

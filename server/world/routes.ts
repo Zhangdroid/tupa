@@ -1,4 +1,4 @@
-import { observed } from '../core/health';
+import { observed, serviceResult } from '../core/health';
 import {
   worldFlightQuery,
   type WorldFlights,
@@ -24,6 +24,39 @@ import { Failure, requireThat, type Platform } from '../core/platform';
 import { PageError, SourceError } from './contracts';
 
 const MINUTE = 60_000;
+
+// A page is not a successful read until the body ends. An address-specific
+// refusal, an oversized document or a cancelled download says nothing about
+// whether the provider works. Keep the stream under the caller's backpressure.
+function pageFailure(platform: Platform, error: unknown) {
+  if (!(error instanceof PageError) || error.problem === 'page_unreachable')
+    serviceResult(platform, 'pages', false);
+}
+
+function pageBody(platform: Platform, body: ReadableStream<Uint8Array>) {
+  const reader = body.getReader();
+  let cancelled = false;
+  return new ReadableStream<Uint8Array>({
+    async pull(out) {
+      try {
+        const result = await reader.read();
+        if (cancelled) return;
+        if (result.done) {
+          serviceResult(platform, 'pages', true);
+          out.close();
+        } else out.enqueue(result.value);
+      } catch (error) {
+        if (cancelled) return;
+        pageFailure(platform, error);
+        out.error(error);
+      }
+    },
+    cancel(reason) {
+      cancelled = true;
+      return reader.cancel(reason);
+    },
+  });
+}
 
 /** Remembers answers in memory for a while, and shares one request between simultaneous callers. */
 class Recent<T> {
@@ -198,7 +231,7 @@ export function worldRoutes(app: CloudApp, platform: Platform) {
     await rateLimit(platform, 'world-pages', c.get('principal').user, 2000);
     try {
       const { url, type, body } = await pages.read(query);
-      return new Response(body, {
+      return new Response(pageBody(platform, body), {
         headers: {
           // It comes from a stranger, so a browser must never open it as a page of this server.
           'Content-Type': 'application/octet-stream',
@@ -210,6 +243,7 @@ export function worldRoutes(app: CloudApp, platform: Platform) {
         },
       });
     } catch (error) {
+      pageFailure(platform, error);
       if (error instanceof PageError) throw new Failure(422, error.problem);
       throw error;
     }
