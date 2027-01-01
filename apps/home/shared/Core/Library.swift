@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import Synchronization
 import TupaRecords
 
 /// What the pages show, besides the list itself.
@@ -39,22 +40,37 @@ public struct Overview: Hashable, Sendable {
   public private(set) var version = 0
   public let server: DataServer
   let memory: DataServer
+  private let login: AnswerLogin
   @ObservationIgnored private var soon: Task<Void, Never>?
 
   /// `folder` keeps the last answers, so the pages are there at once and without a connection.
   public init(server: DataServer, folder: URL) {
-    self.server = server.remembering(in: folder)
-    memory = .remembered(in: folder)
+    let login = AnswerLogin()
+    self.login = login
+    self.server = server.remembering(in: folder, login: login)
+    memory = .remembered(in: folder, login: login)
+  }
+
+  /// Stop late requests before the account adapter removes this person's cache.
+  public func close() {
+    login.open.withLock { $0 = false }
+    soon?.cancel()
+    overview = nil
   }
 
   public func load() async {
-    if overview == nil { overview = try? await Self.read(memory) }
+    if overview == nil, let answer = try? await Self.read(memory), login.open.withLock({ $0 }) {
+      overview = answer
+    }
     do {
       let next = try await Self.read(server)
-      if Task.isCancelled { return }
+      if Task.isCancelled || !login.open.withLock({ $0 }) { return }
       (overview, failed) = (next, false)
     } catch {
-      if !Task.isCancelled { failed = overview == nil }
+      if !Task.isCancelled {
+        if refusesAccess(error) { overview = nil }
+        failed = overview == nil
+      }
     }
   }
   public func changed() { version += 1 }
@@ -203,21 +219,52 @@ extension Question {
       } while next != nil && items.count < count
       if asked == question, !Task.isCancelled { take(question, items, next, found) }
     } catch {
-      if asked == question, !Task.isCancelled { failed = self.question != question }
+      if asked == question, !Task.isCancelled {
+        if refusesAccess(error) { forget() }
+        failed = self.question != question
+      }
     }
+  }
+
+  private func forget() {
+    (question, items, next, meant, hasMore) = (nil, nil, nil, nil, false)
+    failed = true
   }
 
   public func more() async {
     guard let question, question == asked, let from = next, !isLoading else { return }
     isLoading = true
     defer { isLoading = false }
-    guard let page = try? await Self.page(library.server, question, from), next == from,
-      self.question == question
-    else { return }
+    let page: Page
+    do {
+      page = try await Self.page(library.server, question, from)
+    } catch {
+      if next == from, self.question == question, refusesAccess(error) { forget() }
+      return
+    }
+    guard next == from, self.question == question else { return }
     var known = Set((items ?? []).map(\.location))
     take(
       question, (items ?? []) + page.items.filter { known.insert($0.location).inserted }, page.next, page.meant)
   }
+}
+
+private func statusOf(_ error: Error) -> Int {
+  switch error {
+  case DataFailure.offline: 0
+  case DataFailure.signedOut: 401
+  case DataFailure.refused(let status, _): status
+  default: -1
+  }
+}
+
+private func refusesAccess(_ error: Error) -> Bool {
+  AnswerPolicy.decide(current: true, status: statusOf(error)) == .forget
+}
+
+/// Serialize local cache access with sign-out. No lock is held across the network.
+private final class AnswerLogin: Sendable {
+  let open = Mutex(true)
 }
 
 extension DataServer {
@@ -242,29 +289,49 @@ extension DataServer {
   }
   /// Keeps the last answer to every question, and gives it while there is no connection.
   public func remembering(in folder: URL) -> DataServer {
+    remembering(in: folder, login: AnswerLogin())
+  }
+  fileprivate func remembering(in folder: URL, login: AnswerLogin) -> DataServer {
     let send = send
     return DataServer { path, method, zone, body in
+      guard login.open.withLock({ $0 }) else { throw DataFailure.signedOut }
       guard let name = Self.name(path, method, zone, body) else {
         return try await send(path, method, zone, body)
       }
       let file = folder.appending(path: name)
+      let data: Data
       do {
-        let data = try await send(path, method, zone, body)
+        data = try await send(path, method, zone, body)
+      } catch {
+        return try login.open.withLock { open in
+          switch AnswerPolicy.decide(current: open, status: statusOf(error)) {
+          case .cached:
+            if let bytes = try? Data(contentsOf: file) { return bytes }
+          case .forget: try? FileManager.default.removeItem(at: file)
+          default: break
+          }
+          throw open ? error : DataFailure.signedOut
+        }
+      }
+      return try login.open.withLock { open in
+        guard AnswerPolicy.decide(current: open, status: 200) == .fresh else {
+          throw DataFailure.signedOut
+        }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try? data.write(to: file, options: .atomic)
-        return data
-      } catch DataFailure.offline {
-        guard let data = try? Data(contentsOf: file) else { throw DataFailure.offline }
         return data
       }
     }
   }
-  static func remembered(in folder: URL) -> DataServer {
+  fileprivate static func remembered(in folder: URL, login: AnswerLogin) -> DataServer {
     DataServer { path, method, zone, body in
-      guard let name = Self.name(path, method, zone, body),
-        let data = try? Data(contentsOf: folder.appending(path: name))
-      else { throw DataFailure.offline }
-      return data
+      try login.open.withLock { open in
+        guard open else { throw DataFailure.signedOut }
+        guard let name = Self.name(path, method, zone, body),
+          let data = try? Data(contentsOf: folder.appending(path: name))
+        else { throw DataFailure.offline }
+        return data
+      }
     }
   }
 }

@@ -487,6 +487,47 @@ struct BinTests {
     }
   }
 
+  @Test func aLateAnswerCannotRecreateTheCacheAfterSignOut() async throws {
+    let (started, begin) = AsyncStream<Void>.makeStream()
+    let (released, release) = AsyncStream<Void>.makeStream()
+    let api = DataServer { _, _, _, _ in
+      begin.finish()
+      for await _ in released {}
+      return Data("private".utf8)
+    }
+    let library = Library(server: api, folder: folder)
+    let delayed = Task { try await library.server.send("me/data", "GET", nil, nil) }
+    for await _ in started {}
+    library.close()
+    try? FileManager.default.removeItem(at: folder)
+    release.finish()
+    await #expect(throws: DataFailure.signedOut) { try await delayed.value }
+    #expect(!FileManager.default.fileExists(atPath: folder.path))
+    await #expect(throws: DataFailure.signedOut) { try await library.server.inventory() }
+  }
+
+  @Test func serviceFailureCanUseTheLastAnswerButDenialForgetsIt() async throws {
+    let status = Mutex(200)
+    let api = DataServer { _, _, _, _ in
+      let code = status.withLock { $0 }
+      if code == 200 { return Data("private".utf8) }
+      if code == 0 { throw DataFailure.offline }
+      throw DataFailure.refused(status: code, code: "refused")
+    }
+    let library = Library(server: api, folder: folder)
+    let send = library.server.send
+    let answer = try await send("me/data", "GET", nil, nil)
+    status.withLock { $0 = 503 }
+    let cached = try await send("me/data", "GET", nil, nil)
+    #expect(cached == answer)
+    status.withLock { $0 = 403 }
+    await #expect(throws: DataFailure.refused(status: 403, code: "refused")) {
+      try await send("me/data", "GET", nil, nil)
+    }
+    status.withLock { $0 = 0 }
+    await #expect(throws: DataFailure.offline) { try await send("me/data", "GET", nil, nil) }
+  }
+
   @Test func keepsFileSizeInTheNextPageRequest() async throws {
     let server = DataServer { path, method, _, body in
       #expect(path == "me/data/records" && method == "POST")

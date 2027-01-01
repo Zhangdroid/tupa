@@ -28,6 +28,8 @@ Keep portable choices about screen state, validation and actions in Rust. Return
 
 Home computes remaining storage, quota control steps and allowance coverage in Rust. Missing database measurements or allowances keep coverage unknown. Web and Apple use these decisions today. The Android core tests the same byte counts through JNI.
 
+Home also uses Rust to decide whether a private read can use an earlier answer. An offline or temporarily unavailable service can fall back to the same login's cache. A denial invalidates the answer. Once the login changes, a late success cannot write, a late denial cannot erase the next login's data and a slow cache lookup cannot supply the previous person's results. Web checks the profile and credential zone as well as the session. Apple closes the cache before removing its directory. Android tests the decision over JNI and has no Home inventory screen yet.
+
 ## Personal apps
 
 [One catalog](../../packages/shared/sync-core/personal.json) describes the local record types for Book, Clip, Habits, Money, Note, People, Photos and To-do. Edit it and regenerate the bindings with the build command below. All eight Web apps use it. Note also uses the generated Swift declaration. Trip has its own zones and is currently the Android client. The server CLI and Web clients use the same [schema parser](../../packages/shared/schemas/src/apps.ts) for each app's custom field declarations in `shared/types.json`.

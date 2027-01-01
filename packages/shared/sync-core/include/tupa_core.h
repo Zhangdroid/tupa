@@ -1,6 +1,7 @@
 #pragma once
 #include <stdint.h>
 
+int32_t tupa_answer(int32_t current, int32_t status);
 int64_t tupa_room(int64_t quota, int64_t used, int64_t free);
 int32_t tupa_cost(int32_t aws, int64_t free, int64_t room, int64_t files, int64_t file_limit, int64_t records, int64_t record_limit);
 int64_t tupa_step(int64_t most);
