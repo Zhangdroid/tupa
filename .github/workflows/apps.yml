@@ -3,7 +3,8 @@ name: App standards
 on:
   pull_request:
   push:
-    branches: [main]
+    # A direct push to main needs a successful check on that same commit first.
+    branches: [main, 'check/**']
 permissions:
   contents: read
 jobs:

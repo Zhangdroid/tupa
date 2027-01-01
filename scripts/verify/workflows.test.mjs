@@ -30,3 +30,11 @@ void test('phone builds and screenshots use the same key on each platform', () =
     assert.match(output, /^key=(iphone|android)-apps-[a-f0-9]{20}\s*$/);
   }
 });
+
+void test('the main ruleset can check both direct candidates and pull requests', () => {
+  const { on, jobs } = workflow('apps');
+  assert.deepEqual(on.push, { branches: ['main', 'check/**'] });
+  assert.equal(on.pull_request, null);
+  assert.equal(jobs.apps.name, 'App structure and store metadata');
+  assert.ok(jobs.apps.steps.some(({ run }) => run === 'node scripts/verify/app.mjs'));
+});

@@ -63,7 +63,7 @@ TUPA_VERIFY_JOBS=2 pnpm verify  # run at most two checks at a time on a busy hos
 pnpm verify --all            # everything, before a release
 ```
 
-It compares the working tree with `origin/main`, so fetch first. Every change checks [app structure and store metadata](new-app.md#app-structure-and-release-checks) as well as format, lint and types. The pre-push hook checks the committed snapshot going to main. [App standards](../../.github/workflows/apps.yml) runs independently for every pull request and push to main, including pushes the Report queue skips. The job name for a GitHub required check is `App structure and store metadata`. Requiring it before a merge is a repository setting. Direct pushes would need the check to run on that commit first. The rest depends on what the change can break:
+It compares the working tree with `origin/main`, so fetch first. Every change checks [app structure and store metadata](new-app.md#app-structure-and-release-checks) as well as format, lint and types. The pre-push hook checks the committed snapshot going to main. [App standards](../../.github/workflows/apps.yml) runs independently for every pull request and push to `main` or `check/**`, including pushes the Report queue skips. The rules for `main` require `App structure and store metadata` from GitHub Actions. The rest depends on what the change can break:
 
 | Changed                                                  | Checked                                                                                                                |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -96,10 +96,14 @@ The history of `main` is one straight line, in which each commit is one change w
 ```sh
 git pull --rebase origin main    # your commits move to the top
 pnpm verify                      # they changed, so check again what they affect
-git push origin HEAD:main
+candidate=$(git rev-parse HEAD)
+git push origin "${candidate}:refs/heads/check/$candidate"
+# Wait for App standards on check/$candidate to pass before continuing.
+git push origin "${candidate}:refs/heads/main"
+git push origin --delete "check/$candidate"
 ```
 
-When someone else was faster, do the same again. Join small steps into one or two commits before the push, for example with `git reset --soft origin/main` and one new commit. A pull request lands as one commit by itself. What is on `main` stays as it is, so never force a push there.
+The temporary branch only runs [App standards](../../.github/workflows/apps.yml). Check its result in GitHub Actions. A failed check or an unchecked commit cannot advance `main`. Delete the temporary branch after the push, or when abandoning that candidate. When someone else was faster, rebase and run the checks again for the new commit. Join small steps into one or two commits before the push, for example with `git reset --soft origin/main` and one new commit. A pull request lands as one commit by itself. What is on `main` stays as it is, so never force a push there.
 
 `pnpm verify` stops at a merge commit. It also switches on a [hook](../../scripts/hooks/pre-push) in your clone, with which Git refuses to push one to `main`.
 
