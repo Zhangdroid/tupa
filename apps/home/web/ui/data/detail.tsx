@@ -55,19 +55,24 @@ const useFile = (item: InventoryItem) => {
   const { record } = item;
   const { account } = useAccount();
   const { zoneId, type } = record;
-  const hash = record.payload.assetId;
+  const hash = typeof record.payload.assetId === 'string' ? record.payload.assetId : undefined;
   const isPhoto = type === 'tupa.photo';
-  const [small] = useState(() =>
-    isPhoto && typeof hash === 'string' ? readyPicture(zoneId, hash) : undefined,
-  );
-  const [file, setFile] = useState<Loaded>();
+  const small =
+    account && isPhoto && typeof hash === 'string'
+      ? readyPicture(account.client, zoneId, hash)
+      : undefined;
+  const login = account?.client.sessionKey;
+  const key = `${zoneId}/${hash}`;
+  const [image, setImage] = useState<{ login: symbol; key: string; file: Loaded }>();
+  const file = image && image.login === login && image.key === key ? image.file : undefined;
   const load = async (): Promise<Loaded> => {
-    const data = await account!.client.zoneFile(zoneId, hash as string);
+    if (!account || account.client.sessionKey !== login) throw Error('session_changed');
+    const data = await account.client.zoneFile(zoneId, hash as string);
     const mime = sniff(new Uint8Array(data));
     return { data, ...(mime ? { type: mime } : {}) };
   };
   useEffect(() => {
-    if (!account || !isPhoto || typeof hash !== 'string') return;
+    if (!account || !login || !isPhoto || typeof hash !== 'string') return;
     let current = true;
     let url: string | undefined;
     account.client
@@ -76,29 +81,33 @@ const useFile = (item: InventoryItem) => {
         const mime = sniff(new Uint8Array(data));
         if (!current || !mime?.startsWith('image/')) return;
         const shown = await showable(new Blob([data], { type: mime }));
-        if (!current) return;
+        if (!current || account.client.sessionKey !== login) return;
         url = URL.createObjectURL(shown);
-        setFile({ data, type: mime, url });
+        setImage({ login, key, file: { data, type: mime, url } });
       })
       .catch(() => {});
     return () => {
       current = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [account, hash, isPhoto, zoneId]);
+  }, [account, hash, isPhoto, key, login, zoneId]);
   const isText = record.payload.mime === 'text/plain' && (item.bytes ?? 0) <= readAtMost;
-  const [start, setStart] = useState('');
+  const [preview, setPreview] = useState<{ login: symbol; key: string; text: string }>();
+  const start = preview && preview.login === login && preview.key === key ? preview.text : '';
   useEffect(() => {
-    if (!account || !isText || typeof hash !== 'string') return;
+    if (!account || !login || !isText || typeof hash !== 'string') return;
     let current = true;
     account.client
       .zoneFile(zoneId, hash)
-      .then((data) => current && setStart(startOf(data)))
+      .then((data) => {
+        if (current && account.client.sessionKey === login)
+          setPreview({ login, key, text: startOf(data) });
+      })
       .catch(() => {});
     return () => {
       current = false;
     };
-  }, [account, hash, isText, zoneId]);
+  }, [account, hash, isText, key, login, zoneId]);
   return { has: typeof hash === 'string', isPhoto, small, file, load, start };
 };
 

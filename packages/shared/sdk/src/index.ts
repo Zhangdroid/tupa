@@ -264,6 +264,7 @@ export interface Feed {
   hasMore: boolean;
 }
 interface Session {
+  key: symbol;
   credentials: Credentials;
   accessToken: string;
   refreshToken: string | undefined;
@@ -316,8 +317,12 @@ export class TupaClient implements SyncProvider {
       this.active.accessToken !== accessToken ||
       this.active.refreshToken !== refreshToken
     )
-      this.active = { credentials: this.credentials, accessToken, refreshToken };
+      this.active = { key: Symbol(), credentials: this.credentials, accessToken, refreshToken };
     return this.active;
+  }
+  /** In-memory identity for private caches. Stable through refresh, never a credential. */
+  get sessionKey(): symbol {
+    return this.session().key;
   }
   constructor(
     origin: string,
@@ -344,7 +349,7 @@ export class TupaClient implements SyncProvider {
     session = this.session(),
     zoneId = this.credentials.zoneId,
     signal?: AbortSignal,
-  ): Promise<Response> {
+  ): Promise<Pick<Response, 'headers' | 'body' | 'arrayBuffer' | 'blob' | 'json'>> {
     signal?.throwIfAborted();
     const headers = new Headers();
     if (this.session() !== session) throw Error('session_changed');
@@ -399,6 +404,7 @@ export class TupaClient implements SyncProvider {
         error?: unknown;
         failedIndex?: unknown;
       } | null;
+      if (this.session() !== session) throw Error('session_changed');
       const index = result?.failedIndex;
       const change =
         path === 'sync' &&
@@ -416,16 +422,23 @@ export class TupaClient implements SyncProvider {
         change && typeof index === 'number' ? { index, id: change.id, op: change.op } : undefined,
       );
     }
-    return res;
+    // The session can change while the body streams in after headers arrive.
+    // Keep the transport response untouched and guard every private decoder.
+    const read = async <T>(pending: Promise<T>) => {
+      const result = await pending;
+      if (this.session() !== session) throw Error('session_changed');
+      return result;
+    };
+    return {
+      headers: res.headers,
+      body: res.body,
+      json: () => read(res.json()),
+      blob: () => read(res.blob()),
+      arrayBuffer: () => read(res.arrayBuffer()),
+    };
   }
   private async json<T>(path: string, method = 'GET', body?: unknown) {
-    const session = this.session();
-    const response = await this.send(path, method, body, true, session);
-    const data = (await response.json()) as T;
-    // A login may change while the body streams in after headers arrive.
-    // Refresh rotates credentials inside the original session.
-    if (this.session() !== session) throw Error('session_changed');
-    return data;
+    return (await (await this.send(path, method, body)).json()) as T;
   }
   schema(type: string) {
     return this.json<{ type: string; schemaVersion: number; payload: unknown }>(
@@ -545,15 +558,16 @@ export class TupaClient implements SyncProvider {
       await this.send('assistant/conversations/' + id, 'DELETE');
     },
     /** Yields the answer as it is written. Aborting stops the model and keeps what it wrote. */
-    ask: (question: AssistantQuestion, signal?: AbortSignal) => this.answer(question, signal),
+    ask: (question: AssistantQuestion, signal?: AbortSignal) =>
+      this.answer(this.session(), question, signal),
   };
-  private async *answer(question: AssistantQuestion, signal?: AbortSignal) {
+  private async *answer(session: Session, question: AssistantQuestion, signal?: AbortSignal) {
     const response = await this.send(
       'assistant/questions',
       'POST',
       question,
       true,
-      this.session(),
+      session,
       this.credentials.zoneId,
       signal,
     );
@@ -561,7 +575,9 @@ export class TupaClient implements SyncProvider {
     let buffer = '';
     try {
       for (;;) {
+        if (this.session() !== session) throw Error('session_changed');
         const { done, value } = await reader.read();
+        if (this.session() !== session) throw Error('session_changed');
         if (done) return;
         const frames = (buffer + value).split('\n\n');
         buffer = frames.pop()!;
@@ -569,6 +585,7 @@ export class TupaClient implements SyncProvider {
           if (frame.startsWith('data: ')) {
             // A newer server may send kinds of events that this client does not know.
             const event = assistantEvent.safeParse(JSON.parse(frame.slice(6)));
+            if (this.session() !== session) throw Error('session_changed');
             if (event.success) yield event.data;
           }
       }
@@ -1859,8 +1876,9 @@ export class TupaClient implements SyncProvider {
   /** Keeps a small copy beside the original. The first one stays. */
   async putThumbnail(zoneId: string, hash: string, thumbnail: Blob) {
     const path = `assets/${encodeURIComponent(hash)}/thumbnail`;
+    const session = this.session();
     const data = await thumbnail.arrayBuffer();
-    await this.send(path, 'PUT', data, true, this.session(), zoneId);
+    await this.send(path, 'PUT', data, true, session, zoneId);
   }
   async zoneHistory(zoneId: string, id: string, offset = 0) {
     const path = `records/${encodeURIComponent(id)}/history?offset=${offset}`;

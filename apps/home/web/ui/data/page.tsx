@@ -30,7 +30,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useAccount } from '@tupa/account/react';
 import { emptyBin, moveToBin, takeOut } from '../../core/data/bin';
 import { Detail, endAccess, Narrow, readerIcons } from './detail';
-import { fillThumbnails } from '../../core/data/files';
+import { fillThumbnails, releasePictures } from '../../core/data/files';
 import {
   contentsOf,
   describeType,
@@ -113,6 +113,10 @@ export const DataPage = ({
   const words = useWords(overview?.apps ?? noApps);
   const { text } = words;
   const { account } = useAccount();
+  const client = account?.client;
+  useEffect(() => {
+    if (client) return () => releasePictures(client);
+  }, [client]);
   const hasPhotos = overview?.inventory.zones.some(({ types }) =>
     types.some(({ type }) => type === 'tupa.photo'),
   );
