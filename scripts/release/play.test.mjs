@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { plan, publish, versioned } from './play.mjs';
+import { plan, publish, trackFor, versioned } from './play.mjs';
 
 const release = plan('trip-android-v0.9.2');
 const file = Buffer.from('aab');
@@ -10,11 +10,20 @@ const sha256 = createHash('sha256').update(file).digest('hex');
 const token = 'fake';
 
 void test('Trip versions increase at each boundary and version only the build checkout', () => {
-  assert.deepEqual(release, { version: '0.9.2', code: 9002, test: false });
+  assert.deepEqual(release, {
+    app: 'trip',
+    packageName: 'one.tupa.trip',
+    version: '0.9.2',
+    code: 9002,
+    test: false,
+  });
   assert.ok(plan('trip-android-v1.0.0-test').test);
   assert.ok(plan('trip-android-v1.0.0').code > plan('trip-android-v0.999.999').code);
   for (const bad of [
-    'other-android-v1.0.0',
+    'unknown-app-android-v1.0.0',
+    '../trip-android-v1.0.0',
+    'trip-ios-v1.0.0',
+    'trip-android-v0.0.0',
     'trip-android-v0.9.1',
     'trip-android-v1.01.0',
     'trip-android-v1.0.1000',
@@ -34,7 +43,8 @@ function play(track, options = {}) {
   const request = async (url, { method, body, headers }) => {
     assert.equal(headers.Authorization, 'Bearer ' + token);
     const path = new URL(url).pathname;
-    const base = '/androidpublisher/v3/applications/one.tupa.trip/edits';
+    const base =
+      '/androidpublisher/v3/applications/' + (options.packageName ?? 'one.tupa.trip') + '/edits';
     calls.push(method + ' ' + url.split(base)[1]);
     if (path === base) return Response.json({ id: '123' });
     if (method === 'DELETE') return new Response(null, { status: 204 });
@@ -96,4 +106,40 @@ void test('Leave pending releases intact and discard invalid uploads', async () 
   const { request, calls } = play('alpha', { busy: true });
   await assert.rejects(publish(release, 'alpha', file, token, request), /In review/);
   assert.equal(calls.length, 6);
+});
+
+void test('The app, package and release track stay paired across tags', async () => {
+  const another = plan('daily-notes-android-v0.9.2', (selection) => {
+    assert.deepEqual(selection, { app: 'daily-notes', release: 'android' });
+    return [
+      { id: 'trip', android: 'one.tupa.trip' },
+      { id: 'daily-notes', android: 'one.tupa.dailynotes' },
+    ];
+  });
+  const source = readFileSync('apps/trip/android/app/build.gradle.kts', 'utf8');
+  assert.throws(() => versioned(source, another));
+  assert.match(
+    versioned(
+      source
+        .replaceAll('one.tupa.trip', 'one.tupa.dailynotes')
+        .replace(/versionCode = [0-9]+/, 'versionCode = 1'),
+      another,
+    ),
+    /versionCode = 9002/,
+  );
+  const tracks = '{"trip":"alpha","daily-notes":"production"}';
+  assert.equal(trackFor(release.app, tracks), 'alpha');
+  assert.equal(trackFor(another.app, tracks), 'production');
+  for (const invalid of ['', 'null', 'oops', '{"trip":"production"}', '{"daily-notes":"beta"}'])
+    assert.throws(() => trackFor(another.app, invalid));
+  const { request, calls } = play('production', { packageName: 'one.tupa.dailynotes' });
+  await publish(another, trackFor(another.app, tracks), file, token, request);
+  assert.equal(calls.length, 6);
+});
+
+void test('A new app can start below Trip’s first release', () => {
+  const products = () => [{ id: 'book', android: 'one.tupa.book' }];
+  assert.equal(plan('book-android-v0.0.1', products).code, 1);
+  assert.throws(() => plan('book-android-v0.0.0', products));
+  assert.throws(() => plan('missing-android-v1.0.0', products));
 });
