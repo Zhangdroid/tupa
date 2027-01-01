@@ -22,6 +22,20 @@ SELECT length(profile) > 0 AND length(zone) > 0
     json_type(body, '$.scan') IS 'integer'
     AND json_extract(body, '$.scan') BETWEEN 0 AND json_extract(body, '$.cursor')
   ))
+  AND coalesce(json_type(body, '$.name'), 'text') IN ('text', 'null')
+  AND (held = 1 OR coalesce(json_type(body, '$.joined'), 'null') = 'null' OR (
+    json_type(body, '$.joined.role') IS 'text'
+    AND json_extract(body, '$.joined.role') IN ('view', 'edit')
+    AND json_type(body, '$.joined.owner.name') IS 'text'
+  ))
+  AND coalesce(json_type(body, '$.types'), 'array') = 'array'
+  AND coalesce(json_type(body, '$.added'), 'array') = 'array'
+  AND NOT EXISTS (SELECT 1 FROM json_each(body, '$.types') WHERE type <> 'text')
+  AND NOT EXISTS (SELECT 1 FROM json_each(body, '$.added') WHERE type <> 'text')
+  -- json_each returns the unquoted value of a string. Do not turn JSON inside
+  -- a string into a valid record or operation when splitting the source.
+  AND NOT EXISTS (SELECT 1 FROM json_each(body, '$.queue') WHERE type <> 'object')
+  AND (held = 1 OR NOT EXISTS (SELECT 1 FROM json_each(body, '$.base') WHERE type <> 'object'))
   AND coalesce(json_type(body, '$.uploads'), 'array') = 'array'
   AND coalesce(json_type(body, '$.paused'), 'array') = 'array'
   AND NOT EXISTS (SELECT 1 FROM json_each(body, '$.paused') WHERE type <> 'text')
@@ -30,7 +44,6 @@ SELECT length(profile) > 0 AND length(zone) > 0
     GROUP BY parent, key HAVING count(*) > 1
   )
 FROM source;
-DROP TABLE valid_source;
 
 CREATE TABLE replica (
   profile TEXT NOT NULL,
@@ -45,7 +58,15 @@ CREATE TABLE confirmed (
   zone TEXT NOT NULL,
   id TEXT NOT NULL,
   record TEXT NOT NULL CHECK(
-    json_extract(record, '$.id') IS id AND json_extract(record, '$.zoneId') IS zone
+    json_type(record, '$.id') IS 'text' AND json_extract(record, '$.id') IS id
+    AND json_type(record, '$.zoneId') IS 'text' AND json_extract(record, '$.zoneId') IS zone
+    AND json_type(record, '$.type') IS 'text'
+    AND coalesce(json_type(record, '$.source'), 'null') IN ('text', 'null')
+    AND json_type(record, '$.schemaVersion') IS 'integer'
+    AND json_extract(record, '$.schemaVersion') BETWEEN 1 AND 2147483647
+    AND json_type(record, '$.createdAt') IS 'text'
+    AND json_type(record, '$.updatedBy') IS 'text'
+    AND json_type(record, '$.payload') IS 'object'
     AND json_type(record, '$.clocks') IS 'object'
     AND json_type(record, '$.updatedAt') IS 'text'
     AND json_type(record, '$.deleted') IN ('true', 'false') AND json_type(record, '$.deleted') IS NOT NULL
@@ -60,7 +81,10 @@ CREATE TABLE pending (
   position INTEGER NOT NULL,
   op TEXT NOT NULL,
   edit TEXT NOT NULL CHECK(
-    length(op) > 0 AND json_extract(edit, '$.op') IS op
+    json_type(edit, '$.op') IS 'text' AND length(op) > 0 AND json_extract(edit, '$.op') IS op
+    AND coalesce(json_type(edit, '$.type'), 'null') IN ('text', 'null')
+    AND coalesce(json_type(edit, '$.expected'), 'null') IN ('text', 'null')
+    AND coalesce(json_type(edit, '$.deleted'), 'null') IN ('true', 'false', 'null')
     AND json_type(edit, '$.id') IS 'text' AND length(json_extract(edit, '$.id')) > 0
     AND json_type(edit, '$.clock') IS 'text' AND length(json_extract(edit, '$.clock')) > 0
     AND json_type(edit, '$.patch') IS 'object' AND json_type(edit, '$.unset') IS 'array'
@@ -98,6 +122,13 @@ FROM source AS s, json_each(s.body, '$.queue') AS item;
 INSERT INTO uploads
 SELECT s.profile, s.zone, item.value
 FROM source AS s, json_each(s.body, '$.uploads') AS item;
+
+-- SQLite forbids subqueries in CHECK constraints. Inspect the nested values
+-- before completing the same transaction as the rest of the import.
+INSERT INTO valid_source
+SELECT NOT EXISTS (SELECT 1 FROM pending p, json_each(p.edit, '$.unset') u WHERE u.type <> 'text')
+  AND NOT EXISTS (SELECT 1 FROM confirmed c, json_each(c.record, '$.clocks') t WHERE t.type <> 'text');
+DROP TABLE valid_source;
 
 -- Export a new copy from the current rows, including work added after import.
 -- The driver must preserve the held extension. Never replace the input files.
