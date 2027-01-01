@@ -86,6 +86,9 @@ function setUp() {
       const now = node?.getAttribute('aria-pressed');
       return pressed !== null && now && now !== pressed && nameOf(node) !== name && nameOf(node);
     },
+    confirmed() {
+      return touched?.confirmed === true;
+    },
     press({ at, name }) {
       const now = visible();
       // The time in a name may have moved on.
@@ -94,6 +97,30 @@ function setUp() {
           ? now[at]
           : (now.find((node) => nameOf(node) === name) ?? now[at]);
       touched = node && { node, at: now.indexOf(node) };
+      // A busy runner can miss the whole confirmation between accessibility snapshots.
+      // Observe the visible replacement label in the page. A spinner alone is no success.
+      if (node?.querySelector(':scope > .t-label')) {
+        const press = touched;
+        const observer = new MutationObserver(() => {
+          const label = node.querySelector(':scope > .t-label');
+          if (
+            !label ||
+            !label.querySelector('.t-draw') ||
+            node.getAttribute('aria-busy') === 'true'
+          )
+            return;
+          requestAnimationFrame(() => {
+            if (
+              label.checkVisibility({ visibilityProperty: true }) &&
+              nameOf(label) &&
+              nameOf(label) !== name
+            )
+              press.confirmed = true;
+          });
+        });
+        observer.observe(node, { childList: true, subtree: true });
+        setTimeout(() => observer.disconnect(), 2500);
+      }
       node?.click();
     },
   };
@@ -185,6 +212,7 @@ async function tryButton(place, button, at) {
     changed = (await notice(page)) !== before;
   }
   await settled(page);
+  if (!changed) changed = await page.evaluate(() => window.tupaButtons.confirmed());
   const jumps = await page.evaluate(() => window.tupaMotion.stop()).catch(() => []);
   const renamed = await page
     .evaluate((button) => window.tupaButtons.renamed(button), button)
