@@ -1171,7 +1171,7 @@ void main(){
     present(f, glass);
   }
   /** Copies the glass without the picture behind it, which was kept in `back` before it was drawn. */
-  function takeOut(onto: Target, boxes: Box[]) {
+  function takeOut(onto: Target | null, boxes: Box[]) {
     const u = use(P.copy, onto);
     gl.disable(gl.BLEND);
     gl.clearColor(0, 0, 0, 0);
@@ -1224,15 +1224,9 @@ void main(){
     clearMask();
     layer(below, lit, { exact: true });
     layer(above, lit, { exact: true });
-    takeOut(tex.src, near);
-    const u = use(P.copy, null);
-    gl.disable(gl.BLEND);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    bind(0, tex.src.t, u.uA);
-    bind(1, tex.back.t, u.uM);
-    gl.uniform1f(u.uMode, 1);
-    for (const part of near) quad(u, ...part);
+    // The sheet immediately copies the result into its own canvas. Draw there
+    // through the default framebuffer without an intermediate texture pass.
+    takeOut(null, near);
 
     const x = Math.max(0, Math.floor(box.left * D));
     const width = Math.min(cw, Math.ceil(box.right * D)) - x;
