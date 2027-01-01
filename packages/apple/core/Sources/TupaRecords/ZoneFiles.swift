@@ -58,6 +58,16 @@ struct ZoneFiles: Sendable {
     try? manager.removeItem(at: smallPlace(id))
   }
 
+  /// A borrowed header has no edits of its own. Never clear a separate active or held queue.
+  func forgetBorrowed(_ id: String) {
+    let manager = FileManager.default
+    guard UUID(uuidString: id) != nil, !isHeld(id),
+      !manager.fileExists(atPath: folder.appending(path: id + ".json").path)
+    else { return }
+    try? manager.removeItem(at: place(id))
+    try? manager.removeItem(at: smallPlace(id))
+  }
+
   func isHeld(_ id: String) -> Bool {
     FileManager.default.fileExists(atPath: folder.appending(path: id + ".held").path)
   }
@@ -96,10 +106,11 @@ struct ZoneFiles: Sendable {
   /// of photos would fill the device, so there the oldest ones make way.
   @concurrent func take(
     _ data: Data, as hash: String, zone: String, room: Int?,
+    canKeep: @MainActor @Sendable () -> Bool = { true },
     canEvict: @MainActor @Sendable (String) -> Bool
   ) async -> Bool {
     guard sha256(data) == hash else { return false }
-    try? keep(data, as: hash, zone: zone)
+    await cache(data, at: place(zone).appending(path: hash), canKeep: canKeep)
     if let room { await makeWay(in: place(zone), room: room, canEvict: canEvict) }
     return true
   }
@@ -109,10 +120,33 @@ struct ZoneFiles: Sendable {
   @concurrent func small(_ hash: String, zone: String) async -> Data? {
     try? Data(contentsOf: smallPlace(zone).appending(path: hash))
   }
-  @concurrent func keep(small data: Data, of hash: String, zone: String) async {
-    let place = smallPlace(zone)
-    try? FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
-    try? data.write(to: place.appending(path: hash), options: .atomic)
+  @concurrent func keep(
+    small data: Data, of hash: String, zone: String, canKeep: @MainActor @Sendable () -> Bool
+  ) async {
+    await cache(data, at: smallPlace(zone).appending(path: hash), canKeep: canKeep)
+  }
+
+  /// Write large files off the main actor. Serialize only publication with lock(), so a
+  /// download cannot recreate a revoked file after the zone was cleared.
+  private func cache(
+    _ data: Data, at destination: URL, canKeep: @MainActor @Sendable () -> Bool
+  ) async {
+    let manager = FileManager.default
+    guard let temporary = try? manager.url(
+      for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: folder, create: true)
+    else { return }
+    defer { try? manager.removeItem(at: temporary) }
+    let staged = temporary.appending(path: "download")
+    do {
+      try data.write(to: staged)
+      try manager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+      await MainActor.run {
+        guard canKeep() else { return }
+        _ = rename(staged.path, destination.path)
+      }
+    } catch {
+      // A full cache must not prevent reading verified bytes from the server.
+    }
   }
   private func makeWay(
     in place: URL, room: Int, canEvict: @MainActor @Sendable (String) -> Bool

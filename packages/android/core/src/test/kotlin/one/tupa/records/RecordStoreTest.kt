@@ -36,8 +36,16 @@ private class FakeServer : RecordServer {
 
   fun take(zone: String) = zones.remove(zone)
 
+  var delayNextFile: (suspend () -> Unit)? = null
+
   override suspend fun send(path: String, method: String, zone: String?, body: ByteArray?) =
-    synchronized(this) { answer(path, method, zone, body) }
+    synchronized(this) { answer(path, method, zone, body) }.also {
+      if (method == "GET" && path.startsWith("assets/")) {
+        val delay = delayNextFile
+        delayNextFile = null
+        delay?.invoke()
+      }
+    }
 
   private fun answer(path: String, method: String, zone: String?, body: ByteArray?): ByteArray {
     asked += "$method ${path.substringBefore('?')}"
@@ -385,6 +393,34 @@ class RecordStoreTest {
     assertContentEquals(original, current.readBytes())
     assertContentEquals(pending, held.readBytes())
     reopened.close()
+  }
+
+  @Test
+  fun oldDownloadCannotCrossARejoin() = runBlocking {
+    val owner = open()
+    val guest = open("guest")
+    val (zone) = owner.createZone("Trip", header)
+    val bytes = "ticket".toByteArray()
+    val hash = sha256(bytes)
+    owner.write(zone, listOf(Write.Create("tupa.file", fields("title" to "Ticket"), file = bytes)))
+    owner.sync()
+    val editor = JoinedZone(JoinedZone.Role.Edit, JoinedZone.Owner("Zoe"))
+    server.joined[zone] = editor
+    guest.sync()
+    server.delayNextFile = {
+      server.joined -= zone
+      val log = server.take(zone)!!
+      guest.sync()
+      server.returnZone(zone, log)
+      server.joined[zone] = editor
+      guest.sync()
+    }
+    assertEquals(null, guest.file(hash, zone))
+    assertTrue(!File(folder, "guest/files/$zone/$hash").exists())
+    assertContentEquals(bytes, guest.file(hash, zone))
+    guest.close()
+    assertEquals(null, guest.file(hash, zone))
+    owner.close()
   }
 
   @Test
