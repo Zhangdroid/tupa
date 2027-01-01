@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>zh-Hans</string>
+		<string>zh-Hant</string>
+		<string>ja</string>
+		<string>ko</string>
+		<string>fr</string>
+		<string>de</string>
+		<string>es</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Scan the code on your computer to sign in.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Speak your note instead of typing it.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Your voice becomes text on this iPhone. The sound is not sent anywhere.</string>
+	<key>TupaKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)one.tupa.shared</string>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchPage</string>
+	</dict>
+	<key>UIAppFonts</key>
+	<array>
+		<string>TupaRounded.ttf</string>
+		<string>TupaRoundedLatin.ttf</string>
+	</array>
+	<!-- Without it the iPhone offers a language for the app only to people who have set several. -->
+	<key>UIPrefersShowingLanguageSettings</key>
+	<true/>
+</dict>
+</plist>

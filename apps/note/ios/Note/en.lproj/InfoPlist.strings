@@ -1,0 +1,4 @@
+CFBundleDisplayName = "Note";
+NSCameraUsageDescription = "Scan the code on your computer to sign in.";
+NSMicrophoneUsageDescription = "Speak your note instead of typing it.";
+NSSpeechRecognitionUsageDescription = "Your voice becomes text on this iPhone. The sound is not sent anywhere.";

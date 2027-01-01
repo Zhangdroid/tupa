@@ -1,0 +1,4 @@
+CFBundleDisplayName = "筆記";
+NSCameraUsageDescription = "掃描電腦上的 QR Code 來登入。";
+NSMicrophoneUsageDescription = "不用打字，直接說出筆記。";
+NSSpeechRecognitionUsageDescription = "語音在這台 iPhone 上變成文字，聲音不會傳送到別處。";

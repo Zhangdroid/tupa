@@ -1,0 +1,4 @@
+CFBundleDisplayName = "Notizen";
+NSCameraUsageDescription = "Scanne den Code auf deinem Computer, um dich anzumelden.";
+NSMicrophoneUsageDescription = "Sprich deine Notiz, statt sie zu tippen.";
+NSSpeechRecognitionUsageDescription = "Deine Stimme wird auf diesem iPhone zu Text. Der Ton wird nicht gesendet.";

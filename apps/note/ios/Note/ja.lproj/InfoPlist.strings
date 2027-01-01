@@ -1,0 +1,4 @@
+CFBundleDisplayName = "ノート";
+NSCameraUsageDescription = "パソコンに表示したコードをスキャンしてログインします。";
+NSMicrophoneUsageDescription = "入力せずに、声でノートを書けます。";
+NSSpeechRecognitionUsageDescription = "音声はこのiPhoneの中で文字になります。音声はどこにも送信されません。";

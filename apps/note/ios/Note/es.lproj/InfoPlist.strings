@@ -1,0 +1,4 @@
+CFBundleDisplayName = "Notas";
+NSCameraUsageDescription = "Escanea el código de tu ordenador para iniciar sesión.";
+NSMicrophoneUsageDescription = "Di tu nota en lugar de escribirla.";
+NSSpeechRecognitionUsageDescription = "Tu voz se convierte en texto en este iPhone. El sonido no se envía a ningún sitio.";
