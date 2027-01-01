@@ -34,7 +34,12 @@ export function HomePage({
         <Avatar onClick={onSettings} />
       </Brand>
       <div className="a-main" data-page>
-        {title && <h1 className="a-unseen">{title}</h1>}
+        {/* Glass shows the text below it, and nobody should see this one there. */}
+        {title && (
+          <h1 className="a-unseen" data-notext="">
+            {title}
+          </h1>
+        )}
         {children}
         <SyncNote />
       </div>

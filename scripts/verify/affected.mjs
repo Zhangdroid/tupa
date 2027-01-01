@@ -67,13 +67,17 @@ const RULES = [
   ],
   [/^(apps\/[^/]+|scripts\/new-app\/template)\/ios\//, (app) => ({ ios: [app] })],
   [/^(apps\/[^/]+|scripts\/new-app\/template)\/android\//, (app) => ({ android: [app] })],
+  // Every app that takes files sorts them with it.
+  [/^packages\/app-apple\/Sources\/TupaUploads\/formats\.json$/, { ...FRONTEND, android: [] }],
+  // The list of cities finds a place without a server, in a browser and on an iPhone.
+  [/^packages\/cities\//, { ...FRONTEND, android: [] }],
   [
     /^(apps\/[^/]+|scripts\/new-app\/template)\/shared\//,
     // Its texts are compared between the languages there.
     (app) => ({ web: [app], android: [app], ios: [app], tests: 'packages/app-web' }),
   ],
   // The public demo is a server for all of them.
-  [/^apps\/demo\//, { web: 'apps' }],
+  [/^apps\/demo\/|^scripts\/demo-libraries\.mjs$/, { web: 'apps' }],
   // The website and the demo count with it.
   [/^apps\/counts\/src\/client\.ts$/, { web: 'all' }],
   // The site for developers lists them.

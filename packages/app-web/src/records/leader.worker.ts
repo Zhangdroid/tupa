@@ -5,7 +5,7 @@ import { TupaClient } from '@tupa/sdk';
 import type { OfflineSQLite } from '@tupa/sdk/offline';
 import sqlite3InitModule, { type OpfsSAHPoolDatabase } from '@sqlite.org/sqlite-wasm';
 import { replicaStore } from './replica';
-import type { RecordStore, Snapshot } from './types';
+import type { PersonalRecords, RecordStore, Snapshot } from './types';
 
 export type Request =
   | { kind: 'hello' }
@@ -15,7 +15,7 @@ export type Request =
       kind: 'call';
       tab: string;
       id: string;
-      method: 'createZone' | 'write' | 'file' | 'sync';
+      method: 'createZone' | 'write' | 'file' | 'thumbnail' | 'keepThumbnail' | 'sync';
       args: unknown[];
     };
 export type Reply =
@@ -27,6 +27,7 @@ interface Start {
   name: string;
   directory: string;
   types?: AppDeclarationInput['types'];
+  personal?: PersonalRecords;
   user: { id: string; zoneId: string };
   /** The demo in a browser without service workers has its server in another worker. */
   hasStandIn?: boolean;
@@ -68,7 +69,7 @@ async function openDatabase(name: string): Promise<OfflineSQLite> {
 /** How long it holds that someone looks at a tab. The tabs say it every 20 seconds, see `browser.ts`. */
 const holds = 50_000;
 
-async function lead({ name, directory, types, user }: Start, channel: BroadcastChannel) {
+async function lead({ name, directory, types, personal, user }: Start, channel: BroadcastChannel) {
   const leader = crypto.randomUUID();
   // The sign-in is a cookie shared by every Tupa app on this server.
   const client: TupaClient = new TupaClient(
@@ -89,6 +90,7 @@ async function lead({ name, directory, types, user }: Start, channel: BroadcastC
     account: { origin: location.origin, accountId: user.id },
     directory,
     types,
+    ...(personal && { personal: { ...personal, home: user.zoneId } }),
     isWatched: () => Date.now() - watched < holds,
   });
   const reply = (message: Reply) => channel.postMessage(message);

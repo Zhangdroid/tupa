@@ -31,7 +31,7 @@ val texts = tasks.register<Sync>("texts") {
     into("tupa")
     rename { "account.json" }
   }
-  from("../../app-web/src/world/cities.txt") { into("tupa") }
+  from("../../cities/cities.txt") { into("tupa") }
 }
 
 sourceSets.main { resources.srcDir(texts) }

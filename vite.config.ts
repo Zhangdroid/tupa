@@ -10,6 +10,9 @@ export default defineConfig({
       '**/generated/**',
       '**/routeTree.gen.ts',
       'design/fonts/**',
+      // Kept as an app writes them.
+      '**/public/samples/**',
+      '**/flows/media/**',
       'pnpm-lock.yaml',
     ],
   },

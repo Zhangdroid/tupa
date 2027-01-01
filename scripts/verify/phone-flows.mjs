@@ -244,7 +244,7 @@ function fillLibrary(device, chosen) {
 }
 
 /** The flows of an app as the phone gets them. They name each other, so all of them move. */
-function prepared(path) {
+function prepared(path, device) {
   const from = dirname(path);
   const to = mkdtempSync(join(tmpdir(), 'flows-'));
   cpSync(from, to, { recursive: true });
@@ -261,6 +261,14 @@ function prepared(path) {
     for (const { addMedia } of moved)
       if (addMedia)
         addMedia.files = addMedia.files.map((media) => resolve(from, dirname(file), media));
+    // Maestro refuses the photos that an iPhone takes, the simulator does not. They are there from the start.
+    for (const step of kind === 'ios' ? [...moved] : []) {
+      const photos = step.addMedia?.files.filter((media) => /\.heic$/i.test(media)) ?? [];
+      if (!photos.length) continue;
+      execFileSync('xcrun', ['simctl', 'addmedia', device, ...photos]);
+      step.addMedia.files = step.addMedia.files.filter((media) => !photos.includes(media));
+      if (!step.addMedia.files.length) moved.splice(moved.indexOf(step), 1);
+    }
     // Maestro knows no references inside a file.
     writeFileSync(
       join(to, file),
@@ -279,7 +287,7 @@ async function play({ id, path, name }, device, output, minutes = 26) {
   const debug = join(folder, 'debug');
   const maestro = spawn(
     process.env.MAESTRO ?? 'maestro',
-    ['--device', device, 'test', '--test-output-dir', debug, prepared(path)],
+    ['--device', device, 'test', '--test-output-dir', debug, prepared(path, device)],
     {
       // Where it leaves the pictures that a flow asks for.
       cwd: folder,

@@ -8,6 +8,53 @@ export interface NewRecord {
   file?: Blob;
 }
 
+/**
+ * For an app whose records are single things of the person, such as photos. They lie in the zone that
+ * everyone has, `Snapshot.home`, where any other app finds them too. Without it, an app has zones of
+ * its own.
+ */
+export interface PersonalRecords {
+  /** The record types that the app shows. What else lies in the zone stays out of the snapshot. */
+  types: readonly string[];
+  /**
+   * The header of zones of another app, such as `tupa.trip`. The snapshot has them too, to read only:
+   * photos of a trip stand under its name.
+   */
+  beside?: string;
+  /**
+   * What the app needs from inside those zones, such as the list of a trip. The device then keeps
+   * these zones too, so that it is all there without a connection.
+   */
+  inside?: {
+    /** The record types that the snapshot has beside the headers. */
+    types: readonly string[];
+    /** Those of them that the app may add, change or remove. Without it, it only reads. */
+    write?: readonly string[];
+  };
+}
+
+/** Which records of a zone an app of single things gets to see. */
+export function seenBy({ types, beside, inside }: PersonalRecords, home: string) {
+  const [own, others] = [
+    new Set(types),
+    new Set([...(beside ? [beside] : []), ...(inside?.types ?? [])]),
+  ];
+  return ({ zoneId, type }: Pick<CloudRecord, 'zoneId' | 'type'>) =>
+    (zoneId === home ? own : others).has(type);
+}
+
+/** An app of single things changes nothing in the zone of another app but what it said. */
+export function checkWrites(
+  { inside }: PersonalRecords,
+  writes: readonly Write[],
+  typeOf: (id: string) => string | undefined,
+) {
+  for (const write of writes) {
+    const type = write.kind === 'create' ? write.type : typeOf(write.id);
+    if (!type || !inside?.write?.includes(type)) throw Error('not_writable');
+  }
+}
+
 /** `blocked` means the server refused an edit. The edit stays on the device. */
 export type SyncState = 'synced' | 'syncing' | 'offline' | 'blocked' | 'signed-out' | 'demo';
 
@@ -19,10 +66,14 @@ export interface Snapshot {
    * belongs to this person. One that they left or were removed from is gone, with its records.
    */
   zones: Readonly<JoinedZones>;
+  /** The zone that this person has from the start. Only in a store with `PersonalRecords`. */
+  home?: string;
   pending: number;
   blockedBy?: 'behind' | 'attachment' | 'viewOnly' | undefined;
   lastSync?: number | undefined;
   sync: SyncState;
+  /** How much of a long first copy is on this device already, from 0 to 1. */
+  arriving?: number;
   /** False until the first read from the device has finished. */
   ready: boolean;
   /** The device refused storage, so nothing can be read or saved. */
@@ -54,6 +105,10 @@ export interface RecordStore {
   write(zoneId: string, writes: readonly Write[]): Promise<string[]>;
   /** The file that a record of this zone names in `assetId`. Nothing when it cannot be reached. */
   file(zoneId: string, assetId: string): Promise<Blob | undefined>;
+  /** The small copy of a photo. Nothing when there is none yet, or when it cannot be reached. */
+  thumbnail(zoneId: string, assetId: string): Promise<Blob | undefined>;
+  /** Keeps a small copy that this device has made, for this one and all others. */
+  keepThumbnail(zoneId: string, assetId: string, file: Blob): Promise<void>;
   sync(): Promise<void>;
   close(): Promise<void>;
 }

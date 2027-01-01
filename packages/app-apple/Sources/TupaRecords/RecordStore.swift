@@ -23,6 +23,19 @@ public protocol RecordServer: Sendable {
   func send(_ path: String, method: String, zone: String?, body: Data?) async throws -> Data
 }
 
+/// For an app whose records are single things of the person, such as photos. They lie in the zone that
+/// everyone has, `RecordStore.home`, where any other app finds them too. Without it, an app has zones
+/// of its own.
+public struct PersonalRecords: Sendable {
+  let types: Set<String>
+  let beside: String?
+  /// `types` are what the app shows. What else lies in the zone stays off this device. `beside` is the
+  /// header of zones of another app, such as `tupa.trip`. The store has them too, to read only.
+  public init(types: Set<String>, beside: String? = nil) {
+    (self.types, self.beside) = (types, beside)
+  }
+}
+
 /// What a screen needs from storage. Reads and writes the device's own copy, and syncs with the
 /// server whenever it can.
 @MainActor @Observable public final class RecordStore {
@@ -43,6 +56,12 @@ public protocol RecordServer: Sendable {
   @ObservationIgnored private var views: [String: [Record]] = [:]
   /// Files of samples, by their SHA-256.
   @ObservationIgnored private var memory: [String: Data] = [:]
+  /// The zone that this person has from the start. Records in memory have one too.
+  @ObservationIgnored public let home: String?
+  @ObservationIgnored private let personal: PersonalRecords?
+  /// Headers of another app, and when the server was last asked for them.
+  @ObservationIgnored private var others: [Record] = []
+  @ObservationIgnored private var askedOthers = Date.distantPast
   /// Whose records these are.
   @ObservationIgnored public let account: String
   @ObservationIgnored private let history: SyncHistory?
@@ -57,8 +76,12 @@ public protocol RecordServer: Sendable {
   @ObservationIgnored private var polling: Task<Void, Never>?
 
   /// `folder` belongs to one person on one server. `directory` is the record type of a zone header,
-  /// such as `tupa.trip`. It finds the zones of this app.
-  public init(folder: URL, account: String, directory: String, server: any RecordServer) throws {
+  /// such as `tupa.trip`. It finds the zones of this app. With `personal`, the records lie in the zone
+  /// `home` instead, and `directory` is one of their types.
+  public init(
+    folder: URL, account: String, directory: String, server: any RecordServer,
+    personal: PersonalRecords? = nil, home: String? = nil
+  ) throws {
     let files = try ZoneFiles(folder: folder)
     self.files = files
     self.server = server
@@ -66,9 +89,17 @@ public protocol RecordServer: Sendable {
     self.directory = directory
     device = files.device
     state = .syncing
+    (self.personal, self.home) = (home == nil ? nil : personal, home)
     history = SyncHistory(folder: folder, profile: account + "/" + directory)
     lastSync = history?.read()
     zones = try files.load()
+    if let personal = self.personal, let home {
+      others = files.others()
+      // Another choice of types has to read everything again.
+      if zones[home]?.types != personal.types, zones[home]?.queue.isEmpty != false {
+        zones[home] = Zone(types: personal.types)
+      }
+    }
     refresh(Array(zones.keys))
   }
 
@@ -81,6 +112,9 @@ public protocol RecordServer: Sendable {
     directory = ""
     device = uuid7()
     state = .demo
+    let home = uuid7()
+    (personal, self.home) = (nil, home)
+    zones[home] = Zone()
   }
 
   /// Starts a private zone whose first record is `header`. Returns once it is saved on the device.
@@ -142,14 +176,43 @@ public protocol RecordServer: Sendable {
 
   /// The file that a record of this zone names in `assetId`. Nil when it cannot be reached.
   public func file(_ hash: String, in zone: String) async -> Data? {
-    guard zones[zone] != nil, hash.count == 64, hash.allSatisfy(\.isHexDigit) else { return nil }
-    if let known = memory[hash] ?? files?.file(hash, zone: zone), sha256(known) == hash { return known }
+    guard isOpen(zone), Self.isName(hash) else { return nil }
+    if let known = memory[hash] { return known }
+    if let known = await files?.read(hash, zone: zone) { return known }
     guard let server,
       let data = try? await server.send("assets/" + hash, method: "GET", zone: zone, body: nil),
-      sha256(data) == hash, zones[zone] != nil
+      isOpen(zone),
+      await files?.take(data, as: hash, zone: zone, room: personal == nil ? nil : 300_000_000) == true
     else { return nil }
-    try? files?.keep(data, as: hash, zone: zone)
     return data
+  }
+  /// Whether this person may still open the zone, as their own, a joined one or one beside the app.
+  private func isOpen(_ zone: String) -> Bool {
+    zones[zone] != nil || others.contains { $0.zoneId == zone }
+  }
+  /// It becomes the name of a file.
+  private static func isName(_ hash: String) -> Bool {
+    hash.count == 64 && hash.allSatisfy(\.isHexDigit)
+  }
+
+  /// The small copy of a photo. Nil when there is none yet, or when it cannot be reached.
+  public func thumbnail(_ hash: String, in zone: String) async -> Data? {
+    if let known = memory["small " + hash] { return known }
+    guard Self.isName(hash) else { return nil }
+    if let known = await files?.small(hash, zone: zone) { return known }
+    guard let server,
+      let data = try? await server.send(
+        "assets/\(hash)/thumbnail", method: "GET", zone: zone, body: nil)
+    else { return nil }
+    await files?.keep(small: data, of: hash, zone: zone)
+    return data
+  }
+  /// Keeps a small copy that this device has made, for this one and all others.
+  public func keepThumbnail(_ data: Data, of hash: String, in zone: String) async {
+    guard server != nil, Self.isName(hash) else { return memory["small " + hash] = data }
+    await files?.keep(small: data, of: hash, zone: zone)
+    // Only other devices gain from it, so a failure here costs nothing now.
+    _ = try? await server?.send("assets/\(hash)/thumbnail", method: "PUT", zone: zone, body: data)
   }
 
   private func save(_ zone: Zone, _ id: String) throws {
@@ -165,7 +228,7 @@ public protocol RecordServer: Sendable {
     }
     let shared = zones.compactMapValues(\.joined)
     if joined != shared { joined = shared }
-    records = views.keys.sorted().flatMap { views[$0]! }
+    records = others + views.keys.sorted().flatMap { views[$0]! }
     pending = server == nil ? 0 : zones.values.reduce(0) { $0 + $1.queue.count }
   }
 
@@ -283,6 +346,7 @@ public protocol RecordServer: Sendable {
   /// Finds zones made on other devices, and those of other people that this person joined. Says
   /// where the server has got to in each.
   private func discover() async throws -> [(String, SyncPlan)] {
+    if let personal { return try plans(try await look(personal), joined: [:], complete: false) }
     struct Listing: Decodable {
       struct Item: Decodable { let zoneId: String }
       let items: [Item]
@@ -320,11 +384,18 @@ public protocol RecordServer: Sendable {
         try save(zone, id)
       }
     }
+    return try plans(latest, joined: others, complete: complete)
+  }
+
+  /// What to do with each zone. Access that is gone is taken away at once.
+  private func plans(
+    _ latest: [String: Int], joined: [String: JoinedZone], complete: Bool
+  ) throws -> [(String, SyncPlan)] {
     var plans: [(String, SyncPlan)] = []
     for id in zones.keys.sorted() {
       let zone = zones[id]!
       let plan = syncPlan(
-        shared: zone.joined != nil, listed: others[id] != nil, complete: complete,
+        shared: zone.joined != nil, listed: joined[id] != nil, complete: complete,
         viewer: zone.joined?.role == .view,
         pending: !zone.queue.isEmpty || zone.name != nil || !(zone.uploads ?? []).isEmpty,
         retry: troubled.contains(id), cursor: zone.cursor, latest: latest[id])
@@ -332,6 +403,35 @@ public protocol RecordServer: Sendable {
       else if plan != .idle { plans.append((id, plan)) }
     }
     return plans
+  }
+
+  /// The same for an app of single things. There is one zone, and the server says where it has got to.
+  private func look(_ personal: PersonalRecords) async throws -> [String: Int] {
+    struct Listing: Decodable {
+      let items: [Record]
+      let next: String?
+      let latest: [String: Int]?
+    }
+    let page: Listing = try await request("me/records?type=\(directory)&limit=1&shared=1")
+    // Trips change seldom while someone looks at photos.
+    if let type = personal.beside, askedOthers.timeIntervalSinceNow < -300 {
+      var found: [Record] = []
+      var after: String?
+      repeat {
+        let start = after.map { "&after=" + $0 } ?? ""
+        let page: Listing = try await request("me/records?type=\(type)&limit=100&shared=1\(start)")
+        found += page.items
+        guard page.next == nil || page.next != after else { throw ServerFailure.invalid }
+        after = page.next
+      } while after != nil
+      askedOthers = .now
+      if found != others {
+        try files?.save(others: found)
+        others = found
+        refresh([])
+      }
+    }
+    return page.latest ?? [:]
   }
 
   /// The owner took the access away, or this person left.
@@ -345,6 +445,11 @@ public protocol RecordServer: Sendable {
   }
 
   private func pull(_ id: String) async throws {
+    // Thousands of photos come in many pages. Writing all of them down after each would take minutes.
+    // Until then an interruption only means reading some of them again.
+    var saved = ContinuousClock.now
+    var isUnsaved = false
+    defer { if isUnsaved { try? save(zones[id]!, id) } }
     while true {
       let cursor = zones[id]!.cursor
       let page: Page = try await request("sync?cursor=\(cursor)&limit=30", zone: id)
@@ -358,11 +463,16 @@ public protocol RecordServer: Sendable {
           throw ServerFailure.invalid
         }
         zone.cursor = entry.seq
+        if let types = zone.types, !types.contains(entry.record.type) { continue }
         zone.base[entry.record.id] = entry.record
         zone.clock = max(zone.clock, entry.record.updatedAt)
       }
       guard page.cursor == zone.cursor else { throw ServerFailure.invalid }
-      if zone.cursor != cursor { try save(zone, id) }
+      if zone.cursor != cursor { (zones[id], isUnsaved) = (zone, true) }
+      if isUnsaved, !page.hasMore || saved.duration(to: .now) > .seconds(1.5) {
+        try save(zone, id)
+        (saved, isUnsaved) = (.now, false)
+      }
       if !page.hasMore { return }
     }
   }

@@ -103,35 +103,34 @@ export interface Someone {
 }
 
 /**
- * One person. A face or photo chosen for them comes first. Without one, the person who is signed in
- * looks as in the corner of the app, and the others are an animal each. The tint tells them apart
- * as well.
+ * How a person looks: the photo or the face chosen for them. Without one, the person who is signed in
+ * looks as in the corner of the app, and the others are an animal each.
  */
+export function useFace({ name, emoji, zoneId, assetId, own: isMe }: Someone, index = 0) {
+  const look = useOwnLook();
+  const photo = useFile(zoneId, assetId);
+  const isOwn = isMe ?? (isOwnWord(name) || (!!look.name && look.name === name));
+  const others = animals.filter((animal) => animal !== look.face);
+  return {
+    photo: photo ?? (isOwn && !emoji && !assetId ? look.photo : undefined),
+    face: emoji ?? (isOwn ? look.face : others[index % others.length]),
+  };
+}
+
+/** One person. The tint tells people apart as well. */
 export function Face({
-  name,
-  emoji,
-  zoneId,
-  assetId,
-  own: isMe,
   index = 0,
   isNew,
+  ...someone
 }: Someone & {
   index?: number;
   /** Just joined the row, so it makes room for itself. */
   isNew?: boolean;
 }) {
-  const look = useOwnLook();
-  const photo = useFile(zoneId, assetId);
-  const isOwn = isMe ?? (isOwnWord(name) || (!!look.name && look.name === name));
-  const others = animals.filter((animal) => animal !== look.face);
-  const picture = photo ?? (isOwn && !emoji && !assetId ? look.photo : undefined);
+  const { photo, face } = useFace(someone, index);
   return (
     <span className="a-face" data-tint={index % 5} data-new={isNew || undefined} aria-hidden="true">
-      {picture ? (
-        <img src={picture} alt="" />
-      ) : (
-        <span>{emoji ?? (isOwn ? look.face : others[index % others.length])}</span>
-      )}
+      {photo ? <img src={photo} alt="" /> : <span>{face}</span>}
     </span>
   );
 }

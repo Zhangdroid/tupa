@@ -7,9 +7,12 @@ import { replicaAccess, restoreReplicaAccess, revokeReplica } from '@tupa/sdk/re
 import { historySQL } from './generated/history';
 import { syncPlan } from './generated/sync';
 import {
+  checkWrites,
   emptySnapshot,
   type NewRecord,
+  type PersonalRecords,
   type RecordStore,
+  seenBy,
   type Snapshot,
   type SyncState,
 } from './types';
@@ -22,6 +25,8 @@ export interface ReplicaOptions {
   directory: string;
   /** What the app declared. An edit that the server would refuse is refused here at once. */
   types?: AppDeclarationInput['types'] | undefined;
+  /** The records lie in the zone `home` of this person. `directory` then only names the app. */
+  personal?: PersonalRecords & { home: string };
   /** Milliseconds between background syncs. 0 turns them off. */
   interval?: number;
   /** Whether someone looks at the records. Without anyone it asks for no news. */
@@ -60,6 +65,65 @@ function joinedStore(db: OfflineSQLite, { origin, accountId }: ReplicaOptions['a
   };
 }
 
+/** What an app of single things keeps on the device beside its records, in bytes. */
+const roomFor = { files: 300_000_000, thumbnails: 100_000_000 };
+
+/** How long the headers of another app count as fresh. */
+const fresh = 5 * 60_000;
+
+/** The headers of the zones of another app, kept on the device to read without a connection. */
+function besideStore(
+  db: OfflineSQLite,
+  client: TupaClient,
+  { origin, accountId }: ReplicaOptions['account'],
+  type: string,
+  addJoined: (found: JoinedZones) => void,
+) {
+  db.exec(`CREATE TABLE IF NOT EXISTS tupa_beside_v1(
+    account TEXT NOT NULL, type TEXT NOT NULL, records TEXT NOT NULL, PRIMARY KEY (account, type)
+  )`);
+  const account = JSON.stringify([origin, accountId]);
+  const [row] = db.all(
+    'SELECT records FROM tupa_beside_v1 WHERE account=? AND type=?',
+    account,
+    type,
+  );
+  let kept = row ? String(row.records) : '[]';
+  let records = JSON.parse(kept) as CloudRecord[];
+  let version = 0;
+  let asked = 0;
+  return {
+    get records() {
+      return records;
+    },
+    /** Counts the changes. */
+    get version() {
+      return version;
+    },
+    async refresh() {
+      if (Date.now() - asked < fresh) return;
+      const found: CloudRecord[] = [];
+      let after: string | undefined;
+      do {
+        const page = await client.ownedRecords(type, {
+          limit: 100,
+          shared: true,
+          ...(after === undefined ? {} : { after }),
+        });
+        addJoined(page.zones ?? {});
+        found.push(...page.items);
+        after = page.next ?? undefined;
+      } while (after !== undefined);
+      asked = Date.now();
+      const next = JSON.stringify(found);
+      if (next === kept) return;
+      db.run('INSERT OR REPLACE INTO tupa_beside_v1 VALUES(?,?,?)', account, type, next);
+      [kept, records] = [next, found];
+      version++;
+    },
+  };
+}
+
 /** How soon it tries again while edits wait for a connection. */
 const soon = 10_000;
 /** How many zones it fetches at a time, so that a new device does not wait for one after the other. */
@@ -72,12 +136,19 @@ export function replicaStore({
   account,
   directory,
   types,
+  personal,
   interval = 30_000,
   isWatched = () => true,
 }: ReplicaOptions): RecordStore {
   const zones = new Map<string, OfflineReplica>();
   const listeners = new Set<() => void>();
   const joined = joinedStore(db, account);
+  const isSeen = personal && seenBy(personal, personal.home);
+  // Zones that are kept as a whole bring their headers with them.
+  const beside =
+    personal?.beside && !personal.inside
+      ? besideStore(db, client, account, personal.beside, joined.add)
+      : undefined;
   let snapshot: Snapshot = emptySnapshot;
   let running: Promise<void> | undefined;
   let again = false;
@@ -94,11 +165,12 @@ export function replicaStore({
   };
   const readAll = () => {
     const records: CloudRecord[] = [];
+    if (beside) records.push(...beside.records);
     for (const replica of zones.values()) {
       let after = '';
       for (;;) {
         const page = replica.list({ after, limit: 200 });
-        records.push(...page);
+        records.push(...(isSeen ? page.filter(isSeen) : page));
         if (page.length < 200) break;
         after = page.at(-1)!.id;
       }
@@ -109,13 +181,44 @@ export function replicaStore({
   db.exec(
     'CREATE TABLE IF NOT EXISTS tupa_app_files_v1 (zone TEXT NOT NULL, hash TEXT NOT NULL, body BLOB NOT NULL, PRIMARY KEY (zone, hash))',
   );
-  const keep = (zoneId: string, hash: string, bytes: ArrayBuffer) =>
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS tupa_app_thumbnails_v1 (zone TEXT NOT NULL, hash TEXT NOT NULL, body BLOB NOT NULL, PRIMARY KEY (zone, hash))',
+  );
+  /** Years of photos would fill the device, so there the ones that came first make room. */
+  const makeRoom = (table: string, room: number) => {
+    const [sum] = db.all(`SELECT sum(length(body)) AS size FROM ${table}`);
+    let over = Number(sum?.size ?? 0) - room;
+    while (over > 0) {
+      const old = db.all(
+        `SELECT rowid AS id, length(body) AS size FROM ${table} ORDER BY rowid LIMIT 20`,
+      );
+      // The newest one stays, however large it is.
+      if (old.length < 2) return;
+      for (const { id, size } of old.slice(0, 19)) {
+        if (over <= 0) return;
+        db.run(`DELETE FROM ${table} WHERE rowid=?`, Number(id));
+        over -= Number(size);
+      }
+    }
+  };
+  const keepSmall = (zoneId: string, hash: string, bytes: ArrayBuffer) => {
+    db.run(
+      'INSERT OR IGNORE INTO tupa_app_thumbnails_v1(zone,hash,body) VALUES(?,?,?)',
+      zoneId,
+      hash,
+      new Uint8Array(bytes),
+    );
+    makeRoom('tupa_app_thumbnails_v1', roomFor.thumbnails);
+  };
+  const keep = (zoneId: string, hash: string, bytes: ArrayBuffer) => {
     db.run(
       'INSERT OR IGNORE INTO tupa_app_files_v1(zone,hash,body) VALUES(?,?,?)',
       zoneId,
       hash,
       new Uint8Array(bytes),
     );
+    if (personal) makeRoom('tupa_app_files_v1', roomFor.files);
+  };
   /** Writes the record that names the file and keeps the file with it. */
   const withFile = async (
     zoneId: string,
@@ -147,20 +250,30 @@ export function replicaStore({
   ) => {
     if (closed) return;
     const states = [...zones].map(([zoneId, replica]) => ({ zoneId, ...replica.status() }));
-    const next = JSON.stringify([states, joined.zones]);
+    const next = JSON.stringify([states, joined.zones, beside?.version]);
     // An idle poll changes nothing, so keep the same array and skip a render of every screen.
     const records = snapshot.ready && next === mark ? snapshot.records : readAll();
     mark = next;
     const pending = states.reduce((sum, state) => sum + state.pending, 0);
     if (
       snapshot.ready &&
+      snapshot.arriving === undefined &&
       records === snapshot.records &&
       sync === snapshot.sync &&
       blockedBy === snapshot.blockedBy &&
       pending === snapshot.pending
     )
       return;
-    snapshot = { records, zones: joined.zones, pending, sync, ready: true, lastSync, blockedBy };
+    snapshot = {
+      records,
+      zones: joined.zones,
+      ...(personal && { home: personal.home }),
+      pending,
+      sync,
+      ready: true,
+      lastSync,
+      blockedBy,
+    };
     for (const listener of listeners) listener();
   };
 
@@ -168,12 +281,19 @@ export function replicaStore({
   const troubled = new Set<string>();
   /** Finds the zones of this app, and says where the server has got to in each. */
   const discover = async () => {
+    if (personal && !personal.inside) {
+      const [page] = await Promise.all([
+        client.ownedRecords(directory, { limit: 1, shared: true }),
+        beside?.refresh(),
+      ]);
+      return { latest: page.latest ?? {}, listed: new Set<string>(), complete: false };
+    }
     let after: string | undefined;
     let latest: Record<string, number> = {};
     const listed = new Set<string>();
     let complete = true;
     do {
-      const page = await client.ownedRecords(directory, {
+      const page = await client.ownedRecords(personal?.beside ?? directory, {
         limit: 30,
         shared: true,
         ...(after === undefined ? {} : { after }),
@@ -200,6 +320,17 @@ export function replicaStore({
     } while (after !== undefined);
     return { latest, listed, complete };
   };
+  /** On a new device thousands of records take a while. The person sees how far they are. */
+  const arrive = async (replica: OfflineReplica, goal = 0) => {
+    const { cursor } = replica.status();
+    if (cursor || goal < 500) return;
+    for (let more = true; more && !closed;) {
+      const state = await replica.catchUp(4);
+      more = state.more;
+      snapshot = { ...snapshot, arriving: Math.min(1, state.cursor / goal) };
+      for (const listener of listeners) listener();
+    }
+  };
   /** The copy leaves the screen, with its photos. Edits that were not sent stay in the database, locked. */
   const lose = async (zoneId: string) => {
     zones.delete(zoneId);
@@ -207,6 +338,7 @@ export function replicaStore({
     await revokeReplica(db, { ...account, zoneId }, async () => {
       joined.remove(zoneId);
       db.run('DELETE FROM tupa_app_files_v1 WHERE zone=?', zoneId);
+      db.run('DELETE FROM tupa_app_thumbnails_v1 WHERE zone=?', zoneId);
     });
   };
   const failure = (error: unknown): SyncState => {
@@ -214,6 +346,15 @@ export function replicaStore({
     if (!(error instanceof CloudError)) return 'offline';
     if (error.status === 401) return 'signed-out';
     return error.status >= 500 || error.status === 429 ? 'offline' : 'blocked';
+  };
+  /** Whether the person may still open a zone, as one of this app or as one beside it. */
+  const opened = (zoneId: string) => {
+    const replica = zones.get(zoneId);
+    return () =>
+      !closed &&
+      (replica
+        ? zones.get(zoneId) === replica
+        : Boolean(beside?.records.some((record) => record.zoneId === zoneId)));
   };
   const pass = async () => {
     let state: SyncState = 'synced';
@@ -250,6 +391,7 @@ export function replicaStore({
               reason = 'behind';
               continue;
             }
+            await arrive(replica, latest[zoneId]);
             if (plan === 'reconcile') await replica.sync();
             else {
               // A read-only pass must not pick up writes made while the pull is in flight.
@@ -317,6 +459,7 @@ export function replicaStore({
     return running;
   };
 
+  if (personal) open(personal.home);
   for (const { zoneId } of OfflineReplica.localZones(db, account)) open(zoneId);
   publish('syncing');
   if (interval) void sync();
@@ -357,6 +500,8 @@ export function replicaStore({
       if (!replica) throw Error('zone_not_found');
       // The server would refuse it, and it would stay on the device for good.
       if (joined.zones[zoneId]?.role === 'view') throw Error('view_only');
+      if (personal && zoneId !== personal.home)
+        checkWrites(personal, writes, (id) => replica.get(id)?.type);
       const created: string[] = [];
       try {
         for (const write of writes) {
@@ -377,8 +522,8 @@ export function replicaStore({
       return created;
     },
     async file(zoneId, assetId) {
-      const active = zones.get(zoneId);
-      if (closed || !active) return undefined;
+      const isOpen = opened(zoneId);
+      if (!isOpen()) return undefined;
       const [kept] = db.all(
         'SELECT body FROM tupa_app_files_v1 WHERE zone=? AND hash=?',
         zoneId,
@@ -387,12 +532,32 @@ export function replicaStore({
       if (kept) return new Blob([new Uint8Array(kept.body as Uint8Array)]);
       try {
         const bytes = await client.zoneReader(zoneId).download(assetId);
-        if (closed || zones.get(zoneId) !== active) return undefined;
+        if (!isOpen()) return undefined;
         keep(zoneId, assetId, bytes);
         return new Blob([bytes]);
       } catch {
         return undefined;
       }
+    },
+    async thumbnail(zoneId, assetId) {
+      const [kept] = db.all(
+        'SELECT body FROM tupa_app_thumbnails_v1 WHERE zone=? AND hash=?',
+        zoneId,
+        assetId,
+      );
+      if (kept) return new Blob([new Uint8Array(kept.body as Uint8Array)]);
+      try {
+        const small = await client.zoneThumbnail(zoneId, assetId);
+        keepSmall(zoneId, assetId, await small.arrayBuffer());
+        return small;
+      } catch {
+        return undefined;
+      }
+    },
+    async keepThumbnail(zoneId, assetId, file) {
+      keepSmall(zoneId, assetId, await file.arrayBuffer());
+      // Only other devices gain from it, so a failure here costs nothing now.
+      await client.putThumbnail(zoneId, assetId, file).catch(() => {});
     },
     sync,
     async close() {

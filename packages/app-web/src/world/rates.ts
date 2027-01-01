@@ -27,6 +27,41 @@ const read = (): Record<string, Known> => {
 const shift = (day: string, days: number) =>
   new Date(Date.parse(day) + days * 86_400_000).toISOString().slice(0, 10);
 
+/** What is not known yet, or was asked too long ago. */
+const missingIn = (known: Record<string, Known>, needs: readonly RateNeed[], now: string) =>
+  needs.flatMap((need) => {
+    if (need.from === need.to) return [];
+    const have = known[`${need.from}/${need.to}`];
+    // Banks rest for some days, so begin before the first one. Nobody knows the days to come.
+    const end = need.end < now ? need.end : now;
+    const start = shift(need.start < end ? need.start : end, -8);
+    const fresh = have && (have.end > end || Date.now() - have.asked < 6 * 3_600_000);
+    return have && have.start <= start && have.end >= end && fresh ? [] : [{ ...need, start, end }];
+  });
+function keep(found: Record<string, Known>) {
+  const next = { ...read(), ...found };
+  try {
+    localStorage.setItem(place, JSON.stringify(next));
+  } catch {
+    // Then they are read again the next time.
+  }
+  return next;
+}
+/** The rate of this day, or of the last day before it that has one. */
+function rateIn(known: Record<string, Known>, from: string, to: string, day: string) {
+  const days = Object.entries(known[`${from}/${to}`]?.days ?? {}).sort(([a], [b]) =>
+    a.localeCompare(b),
+  );
+  return (days.findLast(([other]) => other <= day) ?? days[0])?.[1];
+}
+
+/** The same rates for a page that asks once and is done. */
+export async function ratesFor(client: TupaClient, needs: readonly RateNeed[]) {
+  const missing = missingIn(read(), needs, new Date().toISOString().slice(0, 10));
+  const known = missing.length ? keep(await load(client, missing)) : read();
+  return (to: string) => (from: string, day: string) => rateIn(known, from, to, day);
+}
+
 /** Rates of banks for the days in question. What was read once also works without a connection. */
 export function useRates(needs: readonly RateNeed[]) {
   const client = useClient();
@@ -37,30 +72,14 @@ export function useRates(needs: readonly RateNeed[]) {
   useEffect(() => {
     if (!client) return;
     let current = true;
-    const missing = needs.flatMap((need) => {
-      if (need.from === need.to) return [];
-      const have = known[`${need.from}/${need.to}`];
-      // Banks rest for some days, so begin before the first one. Nobody knows the days to come.
-      const end = need.end < now ? need.end : now;
-      const start = shift(need.start < end ? need.start : end, -8);
-      const fresh = have && (have.end > end || Date.now() - have.asked < 6 * 3_600_000);
-      return have && have.start <= start && have.end >= end && fresh
-        ? []
-        : [{ ...need, start, end }];
-    });
+    const missing = missingIn(known, needs, now);
     if (!missing.length) return;
     setBusy(true);
     void load(client, missing).then((found) => {
       if (!current) return;
       setBusy(false);
       if (!Object.keys(found).length) return;
-      const next = { ...read(), ...found };
-      setKnown(next);
-      try {
-        localStorage.setItem(place, JSON.stringify(next));
-      } catch {
-        // Then they are read again the next time.
-      }
+      setKnown(keep(found));
     });
     return () => {
       current = false;
@@ -72,13 +91,7 @@ export function useRates(needs: readonly RateNeed[]) {
       busy,
       /** Without a person who is signed in, nothing is looked up. */
       able: !!client,
-      /** The rate of this day, or of the last day before it that has one. */
-      rate(from: string, to: string, day: string): number | undefined {
-        const days = Object.entries(known[`${from}/${to}`]?.days ?? {}).sort(([a], [b]) =>
-          a.localeCompare(b),
-        );
-        return (days.findLast(([other]) => other <= day) ?? days[0])?.[1];
-      },
+      rate: (from: string, to: string, day: string) => rateIn(known, from, to, day),
     }),
     [known, busy, client],
   );

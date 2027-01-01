@@ -164,6 +164,32 @@
     "retry": "もう一度",
     "welcome": "「{label}」に参加しました"
   },
+  "upload": {
+    "letGo": "離すとここに保存します",
+    "adding": "{all} 件中<b> {at} </b>件目を追加中",
+    "left": "残り {size}。",
+    "mayClose": "このページは閉じても大丈夫です。次に開くと続きから送ります。",
+    "stayOpen": "終わるまでこのページを開いておいてください。",
+    "offline": "{count, plural, other {<b># 件</b>が接続を待っています}}",
+    "offlineBody": "この端末に保存してあり、つながると自動で続きます。",
+    "full": "サーバーが<b>いっぱい</b>です",
+    "fullBody": "{count, plural, other {空きができるまで、# 件をこの端末に残しておきます。}}",
+    "binToo": "ゴミ箱の中のものも容量を使っています。",
+    "bin": "ゴミ箱",
+    "signedOut": "続けるにはもう一度ログインしてください",
+    "done": "{count, plural, other {# 件を追加しました}}",
+    "known": "{count, plural, other {すでにここにあります}}",
+    "knownOne": "「{name}」はすでにここにあります",
+    "doneKnown": "{added} 件を追加しました。{known} 件はすでにありました",
+    "failed": "{count, plural, other {<b># 件</b>を追加できませんでした}}",
+    "large": "サーバーの上限 {size} を超えています",
+    "empty": "ファイルが空です",
+    "unreadable": "読み込めませんでした",
+    "refused": "サーバーが受け付けませんでした",
+    "notUndone": "ゴミ箱に入れられませんでした。もう一度お試しください。",
+    "retry": "もう一度",
+    "skip": "追加しない"
+  },
   "voice": {
     "listen": "話す",
     "stop": "聞き取りを終える",
@@ -192,5 +218,52 @@
       "asking": "マイクと音声認識を許可してください。",
       "refused": "ここで話すには、設定でマイクと音声認識を許可してください。"
     }
+  },
+  "reading": {
+    "sign": "あ",
+    "size": "文字サイズ",
+    "smaller": "小さく",
+    "larger": "大きく",
+    "face": "書体",
+    "faces": {
+      "rounded": "丸ゴシック",
+      "serif": "明朝",
+      "kai": "楷書",
+      "sans": "標準"
+    },
+    "leading": "行間",
+    "margin": "余白",
+    "steps": {
+      "small": "小",
+      "medium": "中",
+      "large": "大"
+    },
+    "paper": "背景",
+    "papers": {
+      "auto": "自動",
+      "white": "白",
+      "cream": "クリーム",
+      "green": "緑",
+      "dusk": "グレー",
+      "night": "黒"
+    },
+    "aloud": {
+      "listen": "聞く",
+      "title": "朗読",
+      "rate": "速さ",
+      "times": "{rate}倍",
+      "voice": "声",
+      "usualVoice": "標準",
+      "noVoice": "この端末にはこの言語の声がありません。",
+      "pause": "一時停止",
+      "resume": "続ける",
+      "stop": "終了"
+    }
+  },
+  "order": {
+    "title": "並び順",
+    "up": "「{title}」を上へ",
+    "down": "「{title}」を下へ",
+    "change": "並び順を変える"
   }
 }

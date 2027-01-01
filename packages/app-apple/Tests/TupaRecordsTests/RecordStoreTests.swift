@@ -24,10 +24,11 @@ private actor FakeServer: RecordServer {
     if let failure { throw failure }
     let encoder = JSONEncoder()
     if path.hasPrefix("me/records") {
-      let ids = zones.filter { $0.value.contains { $0.type == "tupa.trip" } }.keys.sorted()
+      let type = path.split(separator: "=")[1].prefix { $0 != "&" }
+      let headers = zones.keys.sorted().compactMap { zones[$0]!.last { $0.type == type } }
       return try encoder.encode(
         JSON.object([
-          "items": .array(ids.map { .object(["zoneId": .string($0)]) }),
+          "items": try JSON(encoding: headers),
           "zones": omitRoles ? .null : try JSON(encoding: joined),
           "latest": try JSON(encoding: zones.mapValues(\.count)),
         ]))
@@ -222,6 +223,51 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     // Once seen, it needs no connection.
     await fixture.server.fail(.unreachable)
     #expect(await laptop.file(hash, in: zone) == photo)
+  }
+
+  @Test func showsSingleThingsAndTheHeadersOfAnotherApp() async throws {
+    let fixture = Fixture()
+    let trips = try fixture.open("trips")
+    let (home, _) = try trips.createZone("Mine", header: NewRecord(type: "tupa.note", payload: [:]))
+    try trips.createZone(
+      "Trip", header: header, more: [NewRecord(type: "tupa.task", payload: ["title": "Pack"])])
+    await trips.sync()
+    func open(_ device: String) throws -> RecordStore {
+      try RecordStore(
+        folder: fixture.folder.appending(path: device), account: "a", directory: "tupa.photo",
+        server: fixture.server,
+        personal: PersonalRecords(types: ["tupa.photo"], beside: "tupa.trip"), home: home)
+    }
+    let phone = try open("photos")
+    // A photo can be added before the server was ever asked.
+    try phone.write(
+      home, (1...7).map { .create(type: "tupa.photo", ["title": .string("p\($0)")]) })
+    await phone.sync()
+    #expect(phone.state == .synced && phone.pending == 0)
+    #expect(await titles(phone) == ["Kyoto"] + (1...7).map { "p\($0)" })
+    let tablet = try open("tablet")
+    await tablet.sync()
+    #expect(await titles(tablet) == titles(phone))
+    await fixture.server.fail(.unreachable)
+    #expect(await titles(try open("tablet")) == titles(phone))
+    // Trips are there to read only.
+    let trip = try #require(phone.records.first { $0.type == "tupa.trip" })
+    #expect(throws: RecordError.notFound) { try phone.write(trip.zoneId, [.remove(id: trip.id)]) }
+  }
+
+  @Test func keepsSmallCopies() async throws {
+    let fixture = Fixture()
+    let store = try fixture.open()
+    let (zone, id) = try store.createZone("Trip", header: header)
+    try store.write(zone, [.update(id: id, [:], file: Data("large".utf8))])
+    await store.sync()
+    let hash = try #require(store.records.first?.payload["assetId"]?.string)
+    #expect(await store.thumbnail(hash, in: zone) == nil)
+    await store.keepThumbnail(Data("small".utf8), of: hash, in: zone)
+    #expect(await (try fixture.open("laptop")).thumbnail(hash, in: zone) == Data("small".utf8))
+    await fixture.server.fail(.unreachable)
+    #expect(await store.thumbnail(hash, in: zone) == Data("small".utf8))
+    #expect(await store.thumbnail("../device", in: zone) == nil)
   }
 
   @Test func followsTheZonesOfOthers() async throws {

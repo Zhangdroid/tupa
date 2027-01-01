@@ -6,6 +6,7 @@ import { useRegion, withRegion } from '../i18n';
 import { keyframes, moves, type Move } from './moves';
 
 export { DaySky } from './day-sky';
+export { useSettling } from './settle';
 
 export type { Move };
 

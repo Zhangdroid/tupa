@@ -162,8 +162,10 @@ function SyncRow() {
     <SettingsRow
       lit={sync === 'synced' && pending === 0}
       label={t(blockedBy ?? sync)}
+      // While it sends, a count would come and go in a moment and push the button about.
       detail={
-        pending > 0 && (
+        pending > 0 &&
+        sync !== 'syncing' && (
           <>
             {t('pending', { count: pending })}
             {lastSync && (

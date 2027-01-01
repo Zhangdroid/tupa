@@ -164,6 +164,32 @@
     "retry": "Try again",
     "welcome": "You’re in “{label}”"
   },
+  "upload": {
+    "letGo": "Let go to keep them here",
+    "adding": "Adding <b>{at}</b> of {all}",
+    "left": "{size} to go.",
+    "mayClose": "You may close this page. It goes on when you come back.",
+    "stayOpen": "Keep this page open until they are done.",
+    "offline": "{count, plural, one {<b>#</b> waits for a connection} other {<b>#</b> wait for a connection}}",
+    "offlineBody": "They are kept on this device and go on by themselves.",
+    "full": "Your server is <b>full</b>",
+    "fullBody": "{count, plural, one {One file waits} other {# files wait}} on this device until there is room.",
+    "binToo": "Things in the bin take space too.",
+    "bin": "Bin",
+    "signedOut": "Sign in again to go on",
+    "done": "{count, plural, one {# added} other {# added}}",
+    "known": "{count, plural, one {It was here already} other {All # were here already}}",
+    "knownOne": "{name} was here already",
+    "doneKnown": "{added} added, {known} {known, plural, one {was} other {were}} here already",
+    "failed": "{count, plural, one {<b>#</b> could not be added} other {<b>#</b> could not be added}}",
+    "large": "Larger than {size}, the most your server takes",
+    "empty": "This file is empty",
+    "unreadable": "Could not be read",
+    "refused": "Your server did not take it",
+    "notUndone": "Could not move it to the bin. Try again.",
+    "retry": "Try again",
+    "skip": "Leave them out"
+  },
   "voice": {
     "listen": "Speak",
     "stop": "Stop listening",
@@ -192,5 +218,52 @@
       "asking": "Allow the microphone and speech recognition to speak here.",
       "refused": "Allow the microphone and speech recognition in Settings to speak here."
     }
+  },
+  "reading": {
+    "sign": "Aa",
+    "size": "Text size",
+    "smaller": "Smaller",
+    "larger": "Larger",
+    "face": "Typeface",
+    "faces": {
+      "rounded": "Tupa",
+      "serif": "Serif",
+      "kai": "Brush",
+      "sans": "System"
+    },
+    "leading": "Line spacing",
+    "margin": "Margins",
+    "steps": {
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large"
+    },
+    "paper": "Paper",
+    "papers": {
+      "auto": "Auto",
+      "white": "White",
+      "cream": "Cream",
+      "green": "Green",
+      "dusk": "Dusk",
+      "night": "Night"
+    },
+    "aloud": {
+      "listen": "Listen",
+      "title": "Voice",
+      "rate": "Speed",
+      "times": "{rate}×",
+      "voice": "Voice",
+      "usualVoice": "Default",
+      "noVoice": "This device has no voice for this language.",
+      "pause": "Pause",
+      "resume": "Go on",
+      "stop": "Stop"
+    }
+  },
+  "order": {
+    "title": "Your order",
+    "up": "Move “{title}” up",
+    "down": "Move “{title}” down",
+    "change": "Change the order"
   }
 }

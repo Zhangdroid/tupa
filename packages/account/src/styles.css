@@ -360,6 +360,15 @@
   box-shadow: 0 0 0 120px color-mix(in srgb, var(--t-page) 72%, transparent);
   pointer-events: none;
 }
+/* Anything but a face keeps its corners. */
+.ta-crop[data-flat] {
+  width: min(100%, min(46vh, 440px) * var(--ratio));
+  aspect-ratio: var(--ratio);
+  border-radius: 14px;
+}
+.ta-crop[data-flat]::after {
+  content: none;
+}
 .ta-crop:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;

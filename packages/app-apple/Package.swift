@@ -6,6 +6,7 @@ let package = Package(
   platforms: [.iOS(.v26), .macOS(.v26)],
   products: [
     .library(name: "TupaRecords", targets: ["TupaRecords"]),
+    .library(name: "TupaUploads", targets: ["TupaUploads"]),
     .library(name: "TupaTime", targets: ["TupaTime"]),
     .library(name: "TupaWorld", targets: ["TupaWorld"]),
     .library(name: "TupaUnderstanding", targets: ["TupaUnderstanding"]),
@@ -15,6 +16,8 @@ let package = Package(
   dependencies: [.package(name: "TupaMessages", path: "../messages")],
   targets: [
     .target(name: "TupaRecords"),
+    .target(
+      name: "TupaUploads", dependencies: ["TupaRecords"], resources: [.copy("formats.json")]),
     .target(name: "TupaTime", dependencies: ["TupaMessages"]),
     .target(name: "TupaWorld"),
     .target(name: "TupaUnderstanding", dependencies: ["TupaRecords"]),

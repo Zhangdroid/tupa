@@ -1,6 +1,8 @@
 @import './moment/moment.css';
 @import './faces.css';
 @import './map/map.css';
+@import './uploads/uploads.css';
+@import './reading/reading.css';
 /* Layout shared by every app: settings and forms. The controls bring their own styles. */
 .a-settings {
   max-width: 640px;
@@ -52,6 +54,9 @@
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
+.a-pair[data-leads] {
+  grid-template-columns: 1.3fr 1fr;
+}
 /* The line kept for a message already separates the fields. */
 .a-form .t-field:has(> .t-field-message:not([data-opens])) {
   margin-bottom: -14px;
@@ -70,6 +75,63 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+/* Two or three ways fill the line, like a field. */
+.a-choices > div > .t-segmented {
+  flex: 1;
+}
+/* A list that someone puts in order. The handle is the one of a sheet, only smaller. */
+.a-order {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.a-order li {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding-right: 6px;
+  border-radius: 20px;
+  background: var(--t-surface-soft);
+  transition: scale 0.2s var(--t-ease-out);
+}
+.a-order li[data-held] {
+  z-index: 1;
+  scale: 1.02;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--t-shade) 32%, transparent);
+}
+.a-order b {
+  padding-block: 10px;
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.a-order-up svg {
+  rotate: 180deg;
+}
+.a-order-grip {
+  flex: none;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  cursor: grab;
+  touch-action: none;
+}
+.a-order-grip::before {
+  content: '';
+  width: 18px;
+  height: 5px;
+  border-radius: 5px;
+  background: currentColor;
+  opacity: 0.35;
+}
+.a-order-grip:active {
+  cursor: grabbing;
 }
 /* Photos in a row that scrolls to the edge of the sheet */
 .a-photos > div {
@@ -731,4 +793,84 @@
   padding: 12px 4px;
   font-weight: 600;
   color: var(--t-text);
+}
+
+/* Adding by one line. */
+.a-line {
+  position: relative;
+}
+/* The line below says what is missing, next to what the voice says. */
+.a-line .t-field-message {
+  display: none;
+}
+.a-form .a-line .t-field {
+  margin-bottom: 0;
+}
+/* The example is what the field says about itself, so it does not wait for the cursor. */
+.a-line textarea:placeholder-shown ~ .t-field-label {
+  transform: translateY(-10px) scale(0.84);
+}
+.a-line textarea:placeholder-shown ~ .t-field-example {
+  right: 18px;
+  opacity: 0.9;
+}
+.a-line textarea {
+  min-height: 45px;
+  font-size: 18px;
+}
+.a-line .t-field-example {
+  font-size: 18px;
+}
+.a-line[data-voice] :is(textarea, .t-field-example) {
+  padding-right: 58px;
+}
+.a-line[data-settles] textarea {
+  animation: a-settles 0.5s var(--t-ease-out);
+}
+@keyframes a-settles {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+  }
+}
+/* The microphone in the line. Its look is in @tupa/voice. */
+.a-line .v-mic {
+  position: absolute;
+  z-index: 1;
+  top: 15px;
+  right: 14px;
+}
+.a-line-status {
+  min-height: 1.45em;
+  /* The words keep away from their field, as below every other one. */
+  margin: 5px 0 -7px;
+  padding: 0 18px;
+  line-height: 1.45;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.a-line-status[data-problem] {
+  font-weight: 560;
+  color: var(--t-danger);
+}
+.a-took[data-on] .t-field-focus {
+  animation: a-took 1.1s ease-out;
+}
+@keyframes a-took {
+  from {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .a-line[data-settles] textarea {
+    animation: none;
+  }
+}
+
+/* An amount and its currency. */
+.a-amount {
+  display: grid;
+  grid-template-columns: 1fr 120px;
+  align-items: start;
+  gap: 12px;
 }

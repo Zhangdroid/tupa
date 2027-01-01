@@ -33,6 +33,8 @@ struct Zone: Codable, Sendable {
   var joined: JoinedZone?
   /// Files that the server does not have yet, by their SHA-256.
   var uploads: [String]?
+  /// In a zone that holds things of many apps, the only types that this device keeps.
+  var types: Set<String>?
 
   /// Live records, with the waiting edits applied.
   func records(_ zoneId: String, account: String) -> [String: Record] {

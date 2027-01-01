@@ -20,7 +20,8 @@ export {
   useSetLook,
 } from './profile';
 export { faces, type PersonFace } from './faces';
-export { CropSheet } from './photo';
+export { firstCrop, partOf, type Crop } from './crop';
+export { CropFrame, CropSheet } from './photo';
 export { AccountDetails, SignOut } from './details';
 export { AccessSection } from './access';
 export { connectionsOf, ConnectionsSection } from './connections';

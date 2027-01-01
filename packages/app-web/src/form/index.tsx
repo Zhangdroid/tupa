@@ -3,6 +3,8 @@ import { createContext, Fragment, use, useEffect, useRef, useState, type ReactNo
 import { useTranslations } from 'use-intl';
 import { useSheetStack, type OpenSheet } from './stack';
 
+export { point, useChecked } from './checked';
+export { useLayers } from './layers';
 export { useSheetStack, type OpenSheet };
 
 /** Return false from `onSave` when a field is not valid. The form stays open. */
@@ -166,8 +168,17 @@ export function FormSheet({
 }
 
 /** Two short fields side by side, such as a start and an end. */
-export const FieldPair = ({ children }: { children: ReactNode }) => (
-  <div className="a-pair">{children}</div>
+export const FieldPair = ({
+  children,
+  leads,
+}: {
+  children: ReactNode;
+  /** The first one has more to say, such as a day with its weekday. */
+  leads?: boolean;
+}) => (
+  <div className="a-pair" data-leads={leads || undefined}>
+    {children}
+  </div>
 );
 
 /** A label over a set of choices. */
@@ -176,6 +187,13 @@ export const Choices = ({ label, children }: { label: string; children: ReactNod
     <legend>{label}</legend>
     <div>{children}</div>
   </fieldset>
+);
+
+/** A field lights up for a moment when a sentence fills it in. */
+export const Took = ({ on, children }: { on: boolean; children: ReactNode }) => (
+  <div className="a-took" data-on={on || undefined}>
+    {children}
+  </div>
 );
 
 type ShowSheet = (render: (sheet: OpenSheet) => ReactNode) => void;

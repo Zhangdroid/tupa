@@ -1,4 +1,5 @@
-import address from './cities.txt?url&no-inline';
+import address from '../../../cities/cities.txt?url&no-inline';
+import { distance } from './distance';
 
 /** A place to travel to. Every part but the name may be missing when a person wrote it. */
 export interface Place {
@@ -48,6 +49,9 @@ const WELL_KNOWN = 2500;
 export class Cities {
   private readonly cities: City[];
   private readonly currencies: Record<string, string>;
+  private readonly famous: City[];
+  /** From south to north, so that the closest one is found without looking at all of them. */
+  private north: City[] | undefined;
 
   /** `text` is the file written by `cities.py`, largest city first. */
   constructor(text: string) {
@@ -83,6 +87,7 @@ export class Cities {
         others: names.filter(Boolean).map(fold),
       };
     });
+    this.famous = this.cities.slice(0, famous);
   }
 
   private place(city: City, locale: string): Place {
@@ -189,8 +194,21 @@ export class Cities {
     const narrow = Math.cos((latitude * Math.PI) / 180);
     let best: City | undefined;
     let least = Infinity;
-    for (const city of this.cities) {
-      const north = city.latitude - latitude;
+    const all = (this.north ??= [...this.cities].sort((a, b) => a.latitude - b.latitude));
+    let [low, high] = [0, all.length];
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (all[middle]!.latitude < latitude) low = middle + 1;
+      else high = middle;
+    }
+    // Outward in both directions, until even a city right to the south or north is farther away.
+    let [south, up] = [low - 1, low];
+    for (;;) {
+      const below = south >= 0 ? latitude - all[south]!.latitude : Infinity;
+      const above = up < all.length ? all[up]!.latitude - latitude : Infinity;
+      const north = Math.min(below, above);
+      if (north === Infinity || north ** 2 > least) break;
+      const city = all[below <= above ? south-- : up++]!;
       let east = Math.abs(city.longitude - longitude);
       if (east > 180) east = 360 - east;
       const away = north ** 2 + (east * narrow) ** 2;
@@ -198,7 +216,23 @@ export class Cities {
     }
     return best && this.place(best, locale);
   }
+
+  /**
+   * What people would call the city of a point. The list also holds the districts of large cities, and
+   * someone who was in Mitte says Berlin.
+   */
+  around(latitude: number, longitude: number, locale: string): Place | undefined {
+    const from = { latitude, longitude };
+    const known = this.famous.find(
+      (city) => Math.abs(city.latitude - latitude) < 0.1 && distance(from, city) < reach,
+    );
+    return known ? this.place(known, locale) : this.nearest(latitude, longitude, locale);
+  }
 }
+/** This many of the largest cities have over a million people. */
+const famous = 500;
+/** How far such a city goes from its middle, in kilometers. */
+const reach = 10;
 
 const regionNames = new Map<string, Intl.DisplayNames>();
 export function countryName(code: string, locale: string) {

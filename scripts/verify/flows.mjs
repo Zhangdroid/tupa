@@ -57,6 +57,15 @@ const wordRules = new Set(['A short label on two lines', 'A button below its wor
 const clock = Date.parse(values.clock ?? '');
 if (values.clock && !clock) throw Error('--clock needs a time such as 2026-12-23T16:00Z.');
 
+/**
+ * A flow with a tag such as `on-2026-12-18` plays on that day, at the present hour. What the examples of
+ * a month show depends on how much of it is over: on its first day there is nothing to compare.
+ */
+const dayOf = ({ tags }) => {
+  const day = tags.find((tag) => /^on-\d{4}-\d\d-\d\d$/.test(tag))?.slice(3);
+  return day && Date.parse(day + new Date(clock || Date.now()).toISOString().slice(10));
+};
+
 const template = 'scripts/new-app/template';
 const places = new Map(
   readdirSync('apps', { withFileTypes: true })
@@ -126,6 +135,7 @@ async function find(page, text, within = patience, wordsFirst = false) {
       'radio',
     ].map((role) => page.getByRole(role, { name })),
     page.getByLabel(name),
+    page.getByAltText(name),
     page.getByText(name),
   ];
   // Reading needs no control, and a short message may be gone after a long search.
@@ -254,6 +264,7 @@ const commands = {
     stage.breaks = value?.arguments?.breaks;
     await page.addInitScript((given) => Object.assign(window.tupaStandIns, given), {
       microphone: value?.permissions?.microphone,
+      notifications: value?.permissions?.notifications,
       ...value?.arguments,
       ...(voice && { voice: recording(voice) }),
     });
@@ -271,7 +282,7 @@ const commands = {
   async openLink(stage, value) {
     stage.launched = true;
     const { page } = stage;
-    await page.goto(value.link ?? value);
+    await page.goto(new URL(value.link ?? value, stage.origin).href);
     await page.locator('h1').first().waitFor({ timeout: 20_000 });
   },
   async tapOn(stage, value) {
@@ -293,6 +304,13 @@ const commands = {
     }
     await stage.media;
   },
+  /** Chooses one of the first words. The middle may lie between two lines. */
+  async doubleTapOn(stage, value) {
+    const found = await findStill(stage.page, textOf(value), 2);
+    await mustChange(stage, value, () =>
+      found.dblclick({ position: { x: 40, y: 14 }, timeout: patience }),
+    );
+  },
   /** Long enough for a button that has to be held. */
   async longPressOn(stage, value) {
     const found = await (await findStill(stage.page, textOf(value), 6)).elementHandle();
@@ -309,8 +327,10 @@ const commands = {
   async inputText({ page }, value) {
     await page.keyboard.type(String(value?.text ?? value), { delay: 45 });
   },
-  async setAirplaneMode({ context, page }, value) {
+  async setAirplaneMode(stage, value) {
+    const { context, page } = stage;
     const off = value.toLowerCase() === 'enabled';
+    stage.isOff = off;
     await context.setOffline(off);
     // The devtools session of the passkeys keeps the browser from telling a page that was opened
     // without a connection.
@@ -485,8 +505,8 @@ async function pairLink({ origin, person }) {
  */
 const doubts = [];
 /** Which day it is here and in Kyoto, where the trip under way is, `since` this moment. */
-const days = (since) => {
-  const now = clock ? clock + Date.now() - since : Date.now();
+const days = (since, start = clock) => {
+  const now = start ? start + Date.now() - since : Date.now();
   return [undefined, 'Asia/Tokyo']
     .map((timeZone) => new Date(now).toLocaleDateString('en', { timeZone }))
     .join();
@@ -494,13 +514,16 @@ const days = (since) => {
 async function play(flow, alone = false) {
   const { app, id, name, steps, folder: from, tags } = flow;
   const needsServer = tags.includes('server');
+  // A window on a computer, with a mouse.
+  const isWide = tags.includes('wide');
   const server = needsServer
     ? await startServer(tags.includes('no-owner') ? { name: '' } : {})
     : demo;
   const { origin } = server;
   const problems = [];
   const began = Date.now();
-  const today = days(began);
+  const starts = dayOf(flow) || clock;
+  const today = days(began, starts);
   const folder = folderOf(id);
   const frames = [];
   if (folder) mkdirSync(join(folder, 'frames'), { recursive: true });
@@ -522,11 +545,11 @@ async function play(flow, alone = false) {
     await stage.end?.();
     const context = await browser.newContext({
       locale: 'en-US',
-      viewport: { width: 390, height: 844 },
+      viewport: isWide ? { width: 1280, height: 800 } : { width: 390, height: 844 },
       // Sharp enough for a film, and a computer without a graphics card keeps up.
       deviceScaleFactor: folder ? 1.5 : 1,
-      hasTouch: true,
-      isMobile: true,
+      hasTouch: !isWide,
+      isMobile: !isWide,
     });
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
     // Examples only. Nothing depends on the network.
@@ -558,6 +581,8 @@ async function play(flow, alone = false) {
         problems.push(`The page reported: ${message.text()}`);
     });
     page.on('response', (response) => {
+      // The demo has its server in the browser. Without a connection that one fails with a 500.
+      if (stage.isOff) return;
       // 503 means that something it asks, such as the weather, cannot be reached from here.
       if (response.status() >= 500 && response.status() !== 503)
         problems.push(
@@ -569,7 +594,7 @@ async function play(flow, alone = false) {
       stage.copied = text;
     });
     await page.addInitScript(ownClipboard);
-    if (values.clock) await page.addInitScript(setClock, clock);
+    if (starts) await page.addInitScript(setClock, starts);
     await page.addInitScript(standIns);
     // Only a film shows how it looks, and drawing it takes long without a graphics card.
     if (!folder || values.plain) await page.addInitScript(withoutDrawing);
@@ -642,8 +667,9 @@ async function play(flow, alone = false) {
     report.steps.push(step);
     try {
       if (!commands[command]) throw Error(`The browser cannot play “${command}”.`);
-      if (/^(tapOn|longPressOn|launchApp|clearState|back)$/.test(command)) await readJumps();
-      if (watches && /^(tapOn|longPressOn)$/.test(command)) {
+      if (/^(tapOn|doubleTapOn|longPressOn|launchApp|clearState|back)$/.test(command))
+        await readJumps();
+      if (watches && /^(tapOn|doubleTapOn|longPressOn)$/.test(command)) {
         await stage.page.evaluate(() => window.tupaMotion.start());
         touched = label ?? textOf(value);
       }

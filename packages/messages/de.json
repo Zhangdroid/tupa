@@ -164,6 +164,32 @@
     "retry": "Noch mal versuchen",
     "welcome": "Du bist bei „{label}“ dabei"
   },
+  "upload": {
+    "letGo": "Loslassen, um sie hier abzulegen",
+    "adding": "<b>{at}</b> von {all} wird hinzugefügt",
+    "left": "Noch {size}.",
+    "mayClose": "Du kannst die Seite schließen. Es geht weiter, wenn du zurückkommst.",
+    "stayOpen": "Lass die Seite offen, bis alles fertig ist.",
+    "offline": "{count, plural, one {<b>#</b> wartet auf eine Verbindung} other {<b>#</b> warten auf eine Verbindung}}",
+    "offlineBody": "Sie liegen auf diesem Gerät und gehen von selbst weiter.",
+    "full": "Dein Server ist <b>voll</b>",
+    "fullBody": "{count, plural, one {Eine Datei wartet} other {# Dateien warten}} auf diesem Gerät, bis Platz ist.",
+    "binToo": "Auch der Papierkorb braucht Platz.",
+    "bin": "Papierkorb",
+    "signedOut": "Melde dich wieder an, um weiterzumachen",
+    "done": "{count, plural, one {# hinzugefügt} other {# hinzugefügt}}",
+    "known": "{count, plural, one {War schon hier} other {Alle # waren schon hier}}",
+    "knownOne": "{name} war schon hier",
+    "doneKnown": "{added} hinzugefügt, {known} {known, plural, one {war} other {waren}} schon hier",
+    "failed": "{count, plural, one {<b>#</b> konnte nicht hinzugefügt werden} other {<b>#</b> konnten nicht hinzugefügt werden}}",
+    "large": "Größer als {size}, mehr nimmt dein Server nicht",
+    "empty": "Diese Datei ist leer",
+    "unreadable": "Nicht lesbar",
+    "refused": "Dein Server hat es nicht angenommen",
+    "notUndone": "Das Verschieben in den Papierkorb hat nicht geklappt. Versuch es noch mal.",
+    "retry": "Noch mal versuchen",
+    "skip": "Weglassen"
+  },
   "voice": {
     "listen": "Sprechen",
     "stop": "Zuhören beenden",
@@ -192,5 +218,52 @@
       "asking": "Erlaube Mikrofon und Spracherkennung, um hier zu sprechen.",
       "refused": "Um hier zu sprechen, erlaube Mikrofon und Spracherkennung in den Einstellungen."
     }
+  },
+  "reading": {
+    "sign": "Aa",
+    "size": "Textgröße",
+    "smaller": "Kleiner",
+    "larger": "Größer",
+    "face": "Schrift",
+    "faces": {
+      "rounded": "Tupa",
+      "serif": "Serifen",
+      "kai": "Pinsel",
+      "sans": "System"
+    },
+    "leading": "Zeilenabstand",
+    "margin": "Ränder",
+    "steps": {
+      "small": "Klein",
+      "medium": "Mittel",
+      "large": "Groß"
+    },
+    "paper": "Papier",
+    "papers": {
+      "auto": "Auto",
+      "white": "Weiß",
+      "cream": "Creme",
+      "green": "Grün",
+      "dusk": "Grau",
+      "night": "Schwarz"
+    },
+    "aloud": {
+      "listen": "Hören",
+      "title": "Stimme",
+      "rate": "Tempo",
+      "times": "{rate}×",
+      "voice": "Stimme",
+      "usualVoice": "Standard",
+      "noVoice": "Dieses Gerät hat keine Stimme für diese Sprache.",
+      "pause": "Pause",
+      "resume": "Weiter",
+      "stop": "Beenden"
+    }
+  },
+  "order": {
+    "title": "Deine Reihenfolge",
+    "up": "„{title}“ nach oben",
+    "down": "„{title}“ nach unten",
+    "change": "Reihenfolge ändern"
   }
 }
