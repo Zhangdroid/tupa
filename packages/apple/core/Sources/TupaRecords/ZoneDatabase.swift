@@ -72,7 +72,7 @@ final class ZoneDatabase: Sendable {
   }
 
   private func transaction<T: Sendable>(
-    opening: Bool = false, _ body: (Connection, Int64) throws -> T
+    opening: Bool = false, observing: Bool = false, _ body: (Connection, Int64) throws -> T
   ) throws -> T {
     try generation.withLock { saved in
       let file = folder.appending(path: "records.sqlite")
@@ -89,7 +89,7 @@ final class ZoneDatabase: Sendable {
         let result = try body(db, saved)
         let next = try current(db)
         try db.execute(NativeSQL.commit)
-        saved = next
+        if !observing { saved = next }
         return result
       } catch {
         try? db.execute(NativeSQL.rollback)
@@ -180,11 +180,16 @@ final class ZoneDatabase: Sendable {
   }
 
   func load(excluding blocked: Set<String>) throws -> [String: Zone] {
-    try transaction { db, _ in
+    // A snapshot can observe another writer without adopting its generation.
+    // Read all outstanding intents once under the same lock as the active rows.
+    try transaction(observing: true) { db, _ in
+      let markers = Set(try FileManager.default.contentsOfDirectory(atPath: archive.path)
+        .filter { $0.hasSuffix(".revoking") })
       var zones: [String: Zone] = [:]
       try db.query(NativeSQL.active, [profile]) { row in
         let id = try db.text(row, 0)
-        if !blocked.contains(id) { zones[id] = try zone(db.text(row, 1)) }
+        let state: Int32 = markers.contains(id + ".revoking") ? 3 : blocked.contains(id) ? 2 : 0
+        if tupa_storage(4, state, 1, 0) != 0 { zones[id] = try zone(db.text(row, 1)) }
       }
       return zones
     }

@@ -38,6 +38,8 @@ private struct Disk {
   more.expected = original.clock
   changed.queue.append(more)
   try files.save(changed, id: "trip", changed: [:])
+  // Observing a newer snapshot must not renew an old writer's generation.
+  #expect(try stale.load()["trip"]?.queue == changed.queue)
   #expect(throws: (any Error).self) { try stale.save(original, id: "trip") }
   var broken = original
   broken.queue.append(original.queue[0])
@@ -94,15 +96,23 @@ private struct Disk {
   try disk.seed()
   let files = try disk.open()
   let original = try #require(files.load()["trip"])
+  try files.save(Zone(), id: "other")
   let ready = disk.folder.appending(path: "legacy-v1/ready")
   let marker = disk.folder.appending(path: "legacy-v1/trip.revoking")
   // Termination after recording the intent but before the SQLite commit.
   try FileManager.default.moveItem(at: ready, to: marker)
   #expect(throws: (any Error).self) { try files.save(original, id: "trip") }
+  #expect(try Set(files.load().keys) == ["other"])
   let reopened = try disk.open()
-  #expect(try reopened.load().isEmpty && reopened.isHeld("trip"))
+  #expect(try Set(reopened.load().keys) == ["other"] && reopened.isHeld("trip"))
+  #expect(try Set(files.load().keys) == ["other"])
   #expect(FileManager.default.fileExists(atPath: ready.path))
   #expect(throws: (any Error).self) { try files.save(original, id: "trip") }
+  let viewer = JoinedZone(role: .view, owner: "New")
+  let value = try reopened.resume("trip", as: viewer)
+  let resumed = try #require(value)
+  #expect(resumed.base.isEmpty && resumed.cursor == 0 && resumed.joined == viewer)
+  #expect(resumed.queue == original.queue && resumed.uploads == original.uploads)
   #expect(try Data(contentsOf: disk.attachment) == disk.ticket)
 }
 

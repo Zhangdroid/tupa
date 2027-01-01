@@ -40,6 +40,8 @@ class ZoneDatabaseTest {
       queue = original.queue + original.queue.first().copy(op = "three", expected = original.clock),
     )
     files.save("trip", changed, emptyMap())
+    // Observing a newer snapshot must not renew an old writer's generation.
+    assertEquals(changed, stale.load().getValue("trip"))
     assertFails { stale.save("trip", original, emptyMap()) }
     val broken = original.copy(queue = original.queue + original.queue.first())
     assertFails { files.save("trip", broken, emptyMap()) }
@@ -117,14 +119,22 @@ class ZoneDatabaseTest {
     seed()
     val files = open()
     val original = files.load().getValue("trip")
+    files.save("other", Zone(), emptyMap())
     val ready = File(folder, "legacy-v1/ready")
     val marker = File(folder, "legacy-v1/trip.revoking")
     Files.move(ready.toPath(), marker.toPath())
     assertFails { files.save("trip", original, emptyMap()) }
+    assertTrue(files.load().keys == setOf("other"))
     val reopened = open()
-    assertTrue(reopened.load().isEmpty() && reopened.isHeld("trip"))
+    assertTrue(reopened.load().keys == setOf("other") && reopened.isHeld("trip"))
+    assertTrue(files.load().keys == setOf("other"))
     assertTrue(ready.exists())
     assertFails { files.save("trip", original, emptyMap()) }
+    val viewer = JoinedZone(JoinedZone.Role.View, JoinedZone.Owner("New"))
+    val resumed = reopened.resume("trip", viewer)!!
+    assertTrue(resumed.base.isEmpty() && resumed.cursor == 0L && resumed.joined == viewer)
+    assertEquals(original.queue, resumed.queue)
+    assertEquals(original.uploads, resumed.uploads)
     assertContentEquals(ticket, attachment.readBytes())
   }
 
