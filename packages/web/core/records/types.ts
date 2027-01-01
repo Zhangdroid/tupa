@@ -103,6 +103,7 @@ export type Write =
 export interface PendingRecord {
   id: string;
   operations: string[];
+  revisionConflict: boolean;
   paused: boolean;
   failed: boolean;
 }

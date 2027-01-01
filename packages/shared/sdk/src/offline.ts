@@ -135,6 +135,18 @@ function queued(row: Row): Edit {
   return { ...change, clock: change.clock };
 }
 
+function revisionConflict(
+  edits: readonly Pick<Edit, 'clock' | 'expected'>[],
+  confirmed: string | undefined,
+) {
+  const expected = edits[0]?.expected;
+  return !!core().tupa_conflict(
+    Number(expected !== undefined),
+    Number(expected === confirmed),
+    Number(edits.some((edit) => edit.clock === confirmed)),
+  );
+}
+
 // Keep the user's intent visible until the server accepts it. The confirmed
 // snapshot remains separate so a losing field can revert on acknowledgement.
 function overlay(base: CloudRecord, change: Edit): CloudRecord {
@@ -482,18 +494,36 @@ export class OfflineReplica {
     return { items, ...(rows.length > limit ? { next: items.at(-1)!.id } : {}) };
   }
 
-  /** A review contains local operation IDs only, including edits hidden by a tombstone. */
+  /** Local operation IDs and status only, including edits hidden by a tombstone. */
   pendingReviews(after = '') {
     return this.atomic(() => {
       const page = this.recoveryPage({ after });
       const items = page.items.flatMap(({ id, paused, failed }) => {
         const record = this.get(id);
         if (!record || (this.writable && !this.writable.has(record.type))) return [];
-        const operations = this.rows(
-          'SELECT op FROM tupa_outbox_v1 WHERE scope=? AND id=? ORDER BY seq',
+        const edits = this.rows(
+          `SELECT op,
+            CASE WHEN json_valid(data) THEN json_extract(data,'$.expected') END AS expected,
+            CASE WHEN json_valid(data) THEN json_extract(data,'$.clock') END AS clock
+           FROM tupa_outbox_v1 WHERE scope=? AND id=? ORDER BY seq`,
           id,
-        ).map((row) => String(row.op));
-        return [{ id, paused, failed, operations }];
+        ).map((row) => ({
+          op: String(row.op),
+          clock: String(row.clock),
+          expected: typeof row.expected === 'string' ? row.expected : undefined,
+        }));
+        return [
+          {
+            id,
+            paused,
+            failed,
+            operations: edits.map((edit) => edit.op),
+            revisionConflict: revisionConflict(
+              edits,
+              edits[0]?.expected ? this.confirmed(id)?.updatedAt : undefined,
+            ),
+          },
+        ];
       });
       return { ...page, items };
     });
@@ -561,10 +591,7 @@ export class OfflineReplica {
       paused: !!this.rows('SELECT 1 FROM tupa_paused_v1 WHERE scope=? AND id=?', id).length,
       superseded: [...keys].filter((key) => behind('p:' + key)).sort(),
       deletionSuperseded: edits.some((e) => e.deleted !== undefined) && behind('deleted'),
-      revisionConflict:
-        edits[0]!.expected !== undefined &&
-        edits[0]!.expected !== confirmed?.updatedAt &&
-        edits[0]!.clock !== confirmed?.updatedAt,
+      revisionConflict: revisionConflict(edits, confirmed?.updatedAt),
     };
   }
 

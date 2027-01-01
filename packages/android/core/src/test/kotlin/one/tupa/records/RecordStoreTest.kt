@@ -182,6 +182,9 @@ class RecordStoreTest {
       )
       val edits = tupaJson.decodeFromString(Zone.serializer(), tupaJson.encodeToString(Zone.serializer(), zone)).queue
       assertEquals(null, edits[0].expected)
+      val pending = edits.drop(1)
+      for (edit in edits) assertEquals(false, zone.revisionConflict(pending, edit.clock))
+      assertEquals(type != "tupa.note", zone.revisionConflict(pending, "elsewhere"))
       for (i in 1..2) assertEquals(if (type == "tupa.note") null else edits[i - 1].clock, edits[i].expected)
     }
     for (type in listOf("tupa.repayment", "tupa.repaymentReversal")) {

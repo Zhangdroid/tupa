@@ -660,9 +660,18 @@ async function play(flow, alone = false) {
     // What is still growing has no room yet. It grows with each picture that is drawn, and a busy
     // computer draws only a few in a second, so time alone does not say when it is done.
     for (let turn = 0; found.length && turn < 3; turn++) {
-      await Promise.all([wait(500), framesDrawn(stage.page, 30)]);
-      const later = await find();
-      found = found.filter((one) => later.includes(one));
+      // A departing sheet can hide all the clipped words long before 30 frames.
+      // Recheck while it closes so a slow display cannot spend the whole Undo
+      // interval waiting on text that has already disappeared.
+      let drawn = false;
+      void framesDrawn(stage.page, 30).then(() => {
+        drawn = true;
+      });
+      do {
+        await wait(500);
+        const later = await find();
+        found = found.filter((one) => later.includes(one));
+      } while (found.length && !drawn);
     }
     for (const one of found) if (!problems.includes(one)) problems.push(one);
   };

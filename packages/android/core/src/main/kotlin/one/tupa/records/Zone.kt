@@ -16,7 +16,7 @@ internal data class Edit(
   val unset: List<String> = emptyList(),
   val deleted: Boolean? = null,
   val clock: String,
-  /** The version this edit was made on. The server requires it for money. */
+  /** Previous revision for a guarded change to a shared fact. */
   val expected: String? = null,
 )
 
@@ -46,6 +46,16 @@ internal data class Zone(
   val uploads: List<String> = emptyList(),
   val paused: Set<String>? = null,
 ) {
+  /** Called only with the ordered edits of one record. */
+  fun revisionConflict(edits: List<Edit>, confirmed: String?): Boolean {
+    val expected = edits.firstOrNull()?.expected
+    return RustCore.conflict(
+      if (expected == null) 0 else 1,
+      if (expected == confirmed) 1 else 0,
+      if (edits.any { it.clock == confirmed }) 1 else 0,
+    ) == 1
+  }
+
   /** Live records, with the waiting edits applied. */
   fun records(zoneId: String, account: String): MutableMap<String, Record> {
     val result = base.toMutableMap()

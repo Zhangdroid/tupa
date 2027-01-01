@@ -166,7 +166,12 @@ private constructor(
 
   data class Created(val zoneId: String, val id: String)
 
-  data class PendingRecord(val id: String, val operations: List<String>, val paused: Boolean)
+  data class PendingRecord(
+    val id: String,
+    val operations: List<String>,
+    val paused: Boolean,
+    val revisionConflict: Boolean = false,
+  )
 
   enum class Recovery { Export, Pause, Retry }
 
@@ -177,7 +182,10 @@ private constructor(
     val zone = zones[zoneId] ?: return emptyList()
     if (zone.joined?.role == JoinedZone.Role.View) return emptyList()
     zone.queue.groupBy { it.id }.map { (id, edits) ->
-      PendingRecord(id, edits.map { it.op }, id in zone.paused.orEmpty())
+      PendingRecord(
+        id, edits.map { it.op }, id in zone.paused.orEmpty(),
+        zone.revisionConflict(edits, zone.base[id]?.updatedAt),
+      )
     }.sortedBy { it.id }
   }
 

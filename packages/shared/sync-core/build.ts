@@ -90,6 +90,7 @@ interface Core {
   tupa_tick(last: bigint, counter: number, now: bigint): bigint;
   tupa_fits(count: number, bytes: number): number;
   tupa_confirm(mask: number, slot: number, queued: number, record: number, fields: number, deletion: number): number;
+  tupa_conflict(guarded: number, expected: number, replay: number): number;
   tupa_recovery(action: number, writable: number, same: number, busy: number): number;
   tupa_settle(sent: number, confirmed: number, referenced: number): number;
   tupa_success(synced: number, pending: number, now: bigint): bigint;

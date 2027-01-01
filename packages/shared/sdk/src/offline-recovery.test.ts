@@ -51,6 +51,20 @@ it('keeps the previous revision through a restart and multiple offline edits to 
     const changes = again.pending().filter((edit) => edit.id === fact.id);
     expect(changes.map((edit) => edit.expected)).toEqual([fact.updatedAt, changes[0]!.clock]);
   }
+  // The server committed both changes before the device lost its receipt.
+  await client.push(again.pending());
+  await again.catchUp();
+  for (const fact of [visit, highlight]) {
+    const review = open().reviewPending(fact.id);
+    expect(review.confirmed?.updatedAt).toBe(review.local.updatedAt);
+    expect(review.revisionConflict).toBe(false);
+    expect(review.deletionSuperseded).toBe(false);
+    expect(
+      open()
+        .pendingReviews()
+        .items.find((item) => item.id === fact.id)?.revisionConflict,
+    ).toBe(false);
+  }
   await again.sync();
   expect(again.pending()).toEqual([]);
   for (const fact of [visit, highlight]) {
@@ -66,6 +80,8 @@ it('keeps the previous revision through a restart and multiple offline edits to 
   });
   await expect(again.sync()).rejects.toThrow('revision_conflict');
   expect(open().pending()).toEqual(pending);
+  expect(open().reviewPending(visit.id).revisionConflict).toBe(true);
+  expect(open().pendingReviews().items[0]).toMatchObject({ id: visit.id, revisionConflict: true });
   expect(await client.get(visit.id)).toMatchObject({
     deleted: false,
     payload: { visit: { selected: false } },
