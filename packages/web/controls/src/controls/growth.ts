@@ -11,6 +11,9 @@ const EASING = 'cubic-bezier(0.3, 0.9, 0.25, 1)';
 /** Something inside that already animates its own height is followed, not animated twice. */
 const RESIZES = ['height', 'gridTemplateRows', 'maxHeight', 'blockSize'];
 
+/** So much more than what moves by itself inside is a change of its own, and not a line that wraps. */
+const OWN_CHANGE = 24;
+
 /** A paused one is moved by the frame loop, see below. */
 const isGoing = ({ playState }: Animation) => playState === 'running' || playState === 'paused';
 
@@ -137,6 +140,24 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
       return isSeen(box);
     };
 
+    /**
+     * Whether what animates its own height inside explains how much taller or shorter this one got.
+     * A message may fold away in the moment in which a form opens below it.
+     */
+    const isFollowing = (by: number) => {
+      const inside = animationsIn(box).filter(hasOwnMotion(box));
+      if (!inside.length) return false;
+      const targets = new Set(inside.map(({ effect }) => (effect as KeyframeEffect).target));
+      let explained = 0;
+      for (const target of targets) {
+        const old = target && bounds.get(target);
+        // Nobody knows how tall it was, so all of it may come from there.
+        if (!old) return true;
+        explained += Math.abs((target as HTMLElement).offsetHeight - old.tall);
+      }
+      return Math.abs(by) - explained < OWN_CHANGE;
+    };
+
     /** Compares every element with where it was and lets it move on from there. */
     const glide = (before: Map<Element, number>, shifts: Map<Element, number>) => {
       const moves: [HTMLElement, number | null][] = [];
@@ -204,7 +225,7 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
       content = nextContent;
       const before = places;
       const isStill =
-        isNew || calm() || animationsIn(box).some(hasOwnMotion(box)) || !isInSight(from, to);
+        isNew || calm() || (!moving && isFollowing(to - from)) || !isInSight(from, to);
       box.toggleAttribute('data-grows', !isStill);
       remember();
       if (isStill) return;
