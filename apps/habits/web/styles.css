@@ -650,6 +650,10 @@ a {
 }
 
 @media (max-width: 480px) {
+  .h-begin {
+    padding-block-start: calc(var(--a-side) / 2);
+  }
+
   .h-home {
     gap: 14px;
   }
