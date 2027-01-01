@@ -37,7 +37,7 @@ abstract class CopyStyle : DefaultTask() {
 // The same look as on the web and the iPhone.
 val copyStyle =
   tasks.register<CopyStyle>("copyStyle") {
-    files.from(fileTree("../../design/map/generated") { include("*.json") })
+    files.from(fileTree("../../shared/design/map-style/generated") { include("*.json") })
   }
 
 androidComponents {

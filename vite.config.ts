@@ -9,7 +9,7 @@ export default defineConfig({
       '**/dist/**',
       '**/generated/**',
       '**/routeTree.gen.ts',
-      'packages/design/fonts/**',
+      'packages/shared/design/fonts/**',
       // Kept as an app writes them.
       '**/public/samples/**',
       '**/flows/media/**',
@@ -31,11 +31,12 @@ export default defineConfig({
     // The machines of GitHub stand still for some seconds at times. A test that takes 0.2 s failed so.
     testTimeout: 20_000,
     include: [
-      'packages/*/*/src/**/*.test.ts',
+      'packages/*/*/src/**/*.test.{ts,tsx}',
+      'packages/web/{core,ui,map}/**/*.test.{ts,tsx}',
       'services/*/src/**/*.test.ts',
       'apps/*/web/**/*.test.ts',
       'server/**/*.test.ts',
-      'packages/design/**/*.test.{ts,tsx}',
+      'packages/shared/design/**/*.test.{ts,tsx}',
       'scripts/new-app/template/web/**/*.test.ts',
     ],
   },

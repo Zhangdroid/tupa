@@ -1,0 +1,876 @@
+@import './moment/moment.css';
+@import './faces.css';
+@import '../map/map.css';
+@import './uploads/uploads.css';
+@import './reading/reading.css';
+/* Layout shared by every app: settings and forms. The controls bring their own styles. */
+.a-settings {
+  max-width: 640px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 100%;
+  gap: 24px;
+  padding-top: 14px;
+}
+/* A sheet makes its own title large. These are titles inside it. */
+.a-settings h2.t-heading {
+  margin: 0;
+  font-size: 20px;
+}
+.a-section .t-card {
+  gap: 14px;
+  padding: 24px;
+}
+@media (max-width: 480px) {
+  /* A short word and its button stay on one line, also on a small phone. */
+  .a-setting .ta-row > .t-button {
+    padding: 0 14px;
+  }
+  /* An explanation needs the whole width, so the button goes below it. */
+  .a-setting .ta-row:has(small):not(:has(> .t-icon)) {
+    display: grid;
+    gap: 10px;
+    padding: 10px 0;
+    justify-items: start;
+  }
+}
+.a-form {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 0 4px;
+  border: 0;
+}
+.a-form:disabled {
+  opacity: 0.6;
+}
+.a-form-note {
+  font-size: 15px;
+  color: var(--t-muted);
+}
+.a-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.a-pair[data-leads] {
+  grid-template-columns: 1.3fr 1fr;
+}
+/* The line kept for a message already separates the fields. */
+.a-form .t-field:has(> .t-field-message:not([data-opens])) {
+  margin-bottom: -14px;
+}
+.a-choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.a-choices legend {
+  padding: 0 0 12px 2px;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.a-choices > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Two or three ways fill the line, like a field. */
+.a-choices > div > .t-segmented {
+  flex: 1;
+}
+/* A list that someone puts in order. The handle is the one of a sheet, only smaller. */
+.a-order {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.a-order li {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding-right: 6px;
+  border-radius: 20px;
+  background: var(--t-surface-soft);
+  transition: scale 0.2s var(--t-ease-out);
+}
+.a-order li[data-held] {
+  z-index: 1;
+  scale: 1.02;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--t-shade) 32%, transparent);
+}
+.a-order b {
+  padding-block: 10px;
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.a-order-up svg {
+  rotate: 180deg;
+}
+.a-order-grip {
+  flex: none;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  cursor: grab;
+  touch-action: none;
+}
+.a-order-grip::before {
+  content: '';
+  width: 18px;
+  height: 5px;
+  border-radius: 5px;
+  background: currentColor;
+  opacity: 0.35;
+}
+.a-order-grip:active {
+  cursor: grabbing;
+}
+/* Photos in a row that scrolls to the edge of the sheet */
+.a-photos > div {
+  flex-wrap: nowrap;
+  overflow: auto hidden;
+  overscroll-behavior-x: none;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  margin: 0 -24px;
+  padding: 4px 24px;
+  scroll-padding: 24px;
+}
+.a-photos button {
+  position: relative;
+  flex: 0 0 116px;
+  height: 78px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 18px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--t-surface-soft);
+  scroll-snap-align: start;
+}
+.a-photos button[aria-pressed='true'] {
+  outline: 2.5px solid var(--t-ink);
+  outline-offset: 1.5px;
+}
+.a-photos img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.a-photos button svg {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  width: 22px;
+  height: 22px;
+  padding: 3px;
+  border-radius: 50%;
+  color: var(--t-on-ink);
+  background: var(--t-ink);
+  opacity: 0;
+  scale: 0.6;
+  transition:
+    opacity 0.2s,
+    scale 0.35s var(--t-ease-pop);
+}
+.a-photos button[aria-pressed='true'] svg {
+  opacity: 1;
+  scale: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .a-photos button[data-new] {
+    animation: make-room 0.42s var(--t-ease-out);
+  }
+  .a-faces .a-face[data-new] {
+    animation: join-row 0.42s var(--t-ease-out);
+  }
+}
+@keyframes join-row {
+  from {
+    width: 0;
+    margin-left: 0;
+    opacity: 0;
+  }
+}
+@keyframes make-room {
+  from {
+    flex-basis: 0;
+    margin-inline-end: -8px;
+    opacity: 0;
+  }
+}
+/* The way to an own picture. Its icon is a sign, not a check mark. */
+.a-photos .a-photo-own {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+.a-photos .a-photo-own svg {
+  position: static;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: inherit;
+  background: none;
+  opacity: 1;
+  scale: 1;
+}
+.a-photos .a-credit {
+  margin-top: 8px;
+}
+/* A photo of one's own, and what each screen shows of it */
+.a-photos .a-photo-adjust {
+  height: auto;
+  min-height: 44px;
+  margin: 2px 0 0 -20px;
+  border-radius: 999px;
+  background: none;
+}
+.a-middle {
+  display: grid;
+  gap: 20px;
+  justify-items: center;
+}
+.a-middle-photo {
+  position: relative;
+  width: min(100%, min(44vh, 420px) * var(--ratio));
+  aspect-ratio: var(--ratio);
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--t-recess);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.a-middle-photo > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.a-middle-photo:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+/* White with a dark edge, since it lies on any photo. */
+.a-middle-photo > i {
+  position: absolute;
+  width: 44px;
+  aspect-ratio: 1;
+  --edge: rgb(0 0 0 / 0.35); /* design: lies on any photo */
+  border: 3px solid #fff; /* design: lies on any photo */
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px var(--edge),
+    inset 0 0 0 1px var(--edge);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.a-middle-windows {
+  display: flex;
+  align-items: end;
+  gap: 20px;
+}
+.a-middle-windows figure {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  justify-items: center;
+}
+.a-middle-windows figure > div {
+  position: relative;
+  height: 120px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.a-middle-windows img {
+  position: absolute;
+  max-width: none;
+}
+.a-middle-windows figcaption {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.a-form-actions > p {
+  display: grid;
+  grid-template-rows: 0fr;
+  font-size: 14px;
+  color: var(--t-danger);
+  opacity: 0;
+  transition:
+    grid-template-rows 0.3s var(--t-ease-out),
+    opacity 0.2s;
+}
+.a-form-actions > p[data-shown] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.a-form-actions > p > span {
+  overflow: clip;
+}
+.a-form-actions > p[data-shown] > span {
+  padding-bottom: 12px;
+}
+.a-form-actions > div {
+  display: flex;
+  gap: 10px;
+}
+.a-form-actions .t-button {
+  width: auto;
+  flex: 1 0 auto;
+}
+.a-form-actions .t-primary {
+  flex: 2 1 0;
+}
+/* “Zum Löschen halten” leaves the main action room for its own word. */
+@media (max-width: 420px) {
+  .a-form-actions .t-button {
+    padding-inline: 14px;
+  }
+  .a-form-actions .t-button:not(:last-child) {
+    flex: 1 0 auto;
+    gap: 6px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .a-form-actions .t-primary {
+    min-width: 96px;
+  }
+}
+
+/* What appears settles into place once. It never moves what is already there. */
+.arrive {
+  animation: arrive 0.5s var(--t-ease-out) backwards;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+/* A step to the next or the previous page of a series, while the buttons below stay. */
+.glide {
+  animation: glide 0.3s ease-out backwards;
+}
+.glide[data-back] {
+  --from: -28px;
+}
+@keyframes glide {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 28px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arrive,
+  .glide {
+    animation: none;
+  }
+}
+
+/* Illustration */
+.a-scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  transition: opacity 0.35s;
+  /* Pages change around the picture. Its grains fly on by themselves. */
+  view-transition-name: a-scene;
+}
+::view-transition-old(a-scene) {
+  display: none;
+}
+::view-transition-new(a-scene) {
+  animation: none;
+}
+/* The picture lies behind the page, whose snapshot would cover it. */
+::view-transition-group(root) {
+  z-index: -1;
+}
+/* A named part that only one of the two pages has comes and goes with the words. */
+::view-transition-old(*):only-child {
+  animation-duration: 0.14s;
+}
+::view-transition-new(*):only-child {
+  animation-delay: 0.1s;
+}
+.a-scene[data-hidden] {
+  opacity: 0;
+}
+.a-sync-note {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.a-empty {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 44px 0;
+  text-align: center;
+}
+.a-empty p {
+  margin: 6px 0 22px;
+  color: var(--t-muted);
+}
+/* The pages before someone signs in. */
+.a-welcome {
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  padding: 0 max(20px, env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom));
+}
+.a-welcome-scene {
+  touch-action: pan-y;
+  cursor: grab;
+  min-height: 240px;
+  margin: 0 calc(-1 * max(20px, env(safe-area-inset-left)));
+}
+.a-welcome-text {
+  display: grid;
+  gap: 24px;
+}
+.a-welcome h1 {
+  white-space: pre-line;
+}
+.a-welcome-text p {
+  min-height: 3em;
+  margin-top: 12px;
+  color: var(--t-muted);
+}
+.a-dots {
+  display: flex;
+  gap: 6px;
+}
+.a-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--t-outline);
+  transition:
+    width 0.4s var(--t-ease-out),
+    background 0.3s;
+}
+.a-dots [data-on] {
+  width: 22px;
+  background: var(--t-ink);
+}
+.a-welcome-actions {
+  display: grid;
+  gap: 4px;
+}
+.a-sign-in-scene {
+  height: clamp(160px, 32svh, 300px);
+}
+.a-sign-in .ta-page {
+  min-height: 0;
+}
+
+.a-front {
+  min-height: 100svh;
+  display: grid;
+  grid-template: auto 1fr auto / minmax(0, 1fr);
+}
+.a-front > div {
+  width: 100%;
+  min-height: 0;
+  padding-block: 0;
+}
+.a-front > footer {
+  view-transition-name: a-footer;
+}
+.a-front > header {
+  justify-content: space-between;
+}
+
+/* The server and the options stay on one line. */
+.a-front > footer {
+  flex-wrap: nowrap;
+  gap: 12px;
+  white-space: nowrap;
+}
+.a-front > footer p {
+  min-width: 0;
+}
+.a-front > footer p span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (min-width: 960px) {
+  .a-front {
+    --ta-door: 27%;
+  }
+  .a-front > :is(header, footer) {
+    max-width: 1320px;
+    padding-inline: 48px;
+  }
+  .a-welcome,
+  .a-sign-in {
+    max-width: 1320px;
+    margin: 0 auto;
+    display: grid;
+    grid-template: none / 1fr 1fr;
+    align-items: center;
+    gap: 48px;
+    padding: 48px;
+  }
+  /* A picture beside the text, not a poster: the grains around it reach over the page. */
+  .a-welcome-scene,
+  .a-sign-in-scene {
+    height: min(58svh, 560px);
+    margin: 0;
+    /* It stands on the ground line, at the end of the padding. */
+    align-self: end;
+    margin-bottom: calc(-48px - max(0px, 100svh - 640px) * 0.11);
+  }
+  /* Only a doorway lets light fall on the floor. */
+  .a-front .ta-ground i {
+    display: block;
+    visibility: hidden;
+  }
+  .a-front[data-door] .ta-ground i {
+    visibility: visible;
+  }
+}
+
+/* Photos */
+.a-credit {
+  font-size: 12px;
+  color: var(--t-muted);
+}
+.a-credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--t-line);
+  text-underline-offset: 3px;
+}
+.a-world-credit {
+  max-width: 640px;
+  margin: 28px auto 0;
+  padding: 0 24px;
+}
+
+/* People. A color outside the tokens, because it tells one person from another at this size. */
+.a-face {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  font-size: 18px;
+  line-height: 1;
+}
+.a-face[data-more] {
+  font-size: 14px;
+  font-weight: 700;
+}
+.a-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* A person to choose. The face makes room for the tick. */
+.t-chip:has(.a-face) {
+  padding: 0 18px 0 7px;
+}
+.t-chip .t-chip-text:has(.a-face) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  translate: none !important;
+}
+.t-chip .a-face {
+  width: 30px;
+  height: 30px;
+  font-size: 17px;
+}
+.t-chip .a-face > * {
+  transition: opacity 0.15s;
+}
+.t-chip[aria-pressed='true'] .a-face > * {
+  opacity: 0;
+}
+.t-chip:has(.a-face) .t-tick {
+  z-index: 1;
+  color: var(--t-shade);
+}
+.a-faces {
+  display: inline-flex;
+}
+.a-faces .a-face + .a-face {
+  margin-left: -8px;
+}
+
+/* The weather of a day, behind the top of its card. The card needs `isolation: isolate`. */
+.a-day-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: clip;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.a-day-sky canvas {
+  display: block;
+  width: 100%;
+  height: 150px;
+  mask: linear-gradient(#000 55%, transparent);
+}
+
+/* The first screen of an app. The mark, the title, the content and the footer share two edges. */
+.a-home {
+  --a-width: var(--ta-width);
+  --a-side: var(--ta-side);
+  /* Where the doorway is, whose light falls on the ground. */
+  --ta-door: 50%;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.a-home > :is(.ta-brand, .a-main, footer) {
+  width: 100%;
+  max-width: var(--a-width);
+  margin-inline: auto;
+  padding-inline: var(--a-side);
+}
+.a-home > .a-main {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 40px;
+}
+/* Read aloud, but not shown. */
+.a-unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.a-home .a-sync-note {
+  margin-top: 24px;
+}
+/* The plus stands over the end of the page, so the footer ends above it. */
+.a-home > footer {
+  padding-top: 18px;
+  padding-bottom: calc(100px + env(safe-area-inset-bottom));
+}
+/* Without the address, its two parts stand on the two edges of the page. */
+.a-home > footer nav {
+  flex: 1;
+  justify-content: space-between;
+}
+/* Only a doorway lets light fall on the ground. */
+.a-home:not([data-door]) .ta-ground i {
+  visibility: hidden;
+}
+/* The plus stands beside the footer. */
+@media (min-width: 1280px) {
+  .a-home > footer {
+    padding-bottom: 18px;
+  }
+}
+
+/* The top right corner of every app: ask, and settings. */
+.a-corner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The plus floats over the page. On a narrow screen the page fades out below its upper edge, so a
+   line is either whole or on its way out, and never loses its end behind the plus. At the end of the
+   page there is room for the plus, and the band goes. */
+@supports (animation-timeline: scroll()) {
+  @media (max-width: 959px) {
+    body:has(.t-dock[data-corner])::after {
+      content: '';
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 10;
+      height: calc(max(18px, env(safe-area-inset-bottom)) + 112px);
+      pointer-events: none;
+      background: color-mix(in srgb, var(--t-page) 62%, transparent);
+      backdrop-filter: blur(18px);
+      mask: linear-gradient(transparent, #000 40px);
+      opacity: 0;
+      animation: a-edge linear both;
+      animation-timeline: scroll(root);
+      animation-range: calc(100% - 48px) 100%;
+    }
+    /* Photos smear when they are blurred, so the first screen fades into the page instead. */
+    body:has(.a-home):has(.t-dock[data-corner])::after {
+      background: linear-gradient(transparent, var(--t-page) 78%);
+      backdrop-filter: none;
+      mask: none;
+    }
+  }
+}
+@keyframes a-edge {
+  from {
+    opacity: 1;
+  }
+}
+
+/* An invitation: the code to scan, what people may do, and sending the link. */
+.a-invite {
+  display: grid;
+  gap: 18px;
+  padding-bottom: 8px;
+}
+.a-invite > p {
+  color: var(--t-muted);
+}
+.a-invite-none {
+  padding-bottom: 20px;
+  color: var(--t-muted);
+}
+.a-invite-code {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 232px;
+  height: 232px;
+  padding: 20px;
+  border-radius: 32px;
+  background: #fff; /* design: cameras expect a code on white, also in the dark */
+  color: #16211e; /* design: the ink of the code */
+}
+.a-invite-code > * {
+  grid-area: 1 / 1;
+}
+.a-invite-code > svg {
+  width: 100%;
+  fill: currentColor;
+  transition:
+    opacity 0.3s,
+    filter 0.3s;
+}
+.a-invite-code:not([data-state='ready']) > svg {
+  opacity: 0.12;
+  filter: blur(3px);
+}
+.a-invite-code:is([data-state='off'], [data-state='failed']) {
+  background: var(--t-surface-soft);
+  color: var(--t-text);
+}
+.a-invite-code > div {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  font-size: 15px;
+  text-align: center;
+}
+.a-invite-actions {
+  display: flex;
+  gap: 10px;
+}
+.a-invite-actions > * {
+  flex: 1;
+}
+.a-invite-note {
+  font-size: 14px;
+  text-align: center;
+}
+.a-invite-note button {
+  padding: 12px 4px;
+  font-weight: 600;
+  color: var(--t-text);
+}
+
+/* Adding by one line. */
+.a-line {
+  position: relative;
+}
+/* The line below says what is missing, next to what the voice says. */
+.a-line .t-field-message {
+  display: none;
+}
+.a-form .a-line .t-field {
+  margin-bottom: 0;
+}
+/* The example is what the field says about itself, so it does not wait for the cursor. */
+.a-line textarea:placeholder-shown ~ .t-field-label {
+  transform: translateY(-10px) scale(0.84);
+}
+.a-line textarea:placeholder-shown ~ .t-field-example {
+  right: 18px;
+  opacity: 0.9;
+}
+.a-line textarea {
+  min-height: 45px;
+  font-size: 18px;
+}
+.a-line .t-field-example {
+  font-size: 18px;
+}
+.a-line[data-voice] :is(textarea, .t-field-example) {
+  padding-right: 58px;
+}
+.a-line[data-settles] textarea {
+  animation: a-settles 0.5s var(--t-ease-out);
+}
+@keyframes a-settles {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+  }
+}
+/* The microphone in the line. Its look is in @tupa/voice. */
+.a-line .v-mic {
+  position: absolute;
+  z-index: 1;
+  top: 15px;
+  right: 14px;
+}
+.a-line-status {
+  min-height: 1.45em;
+  /* The words keep away from their field, as below every other one. */
+  margin: 5px 0 -7px;
+  padding: 0 18px;
+  line-height: 1.45;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.a-line-status[data-problem] {
+  font-weight: 560;
+  color: var(--t-danger);
+}
+.a-took[data-on] .t-field-focus {
+  animation: a-took 1.1s ease-out;
+}
+@keyframes a-took {
+  from {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .a-line[data-settles] textarea {
+    animation: none;
+  }
+}
+
+/* An amount and its currency. */
+.a-amount {
+  display: grid;
+  grid-template-columns: 1fr 120px;
+  align-items: start;
+  gap: 12px;
+}

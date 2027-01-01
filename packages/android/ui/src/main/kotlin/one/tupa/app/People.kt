@@ -191,7 +191,7 @@ fun Brand(
 /** What a list says about a person. [zone] holds the file that [assetId] names. */
 data class PersonLook(val name: String, val emoji: String?, val assetId: String?, val zone: String)
 
-// design: the tints and animals of `packages/web/app`, which tell people in one list apart.
+// design: the tints and animals of `packages/web`, which tell people in one list apart.
 private val tints =
   listOf(0xFFF2C98C, 0xFFA9CDE0, 0xFFE3B3A6, 0xFFB5CFAE, 0xFFCBBFE0).map { Color(it) }
 private val rest = Color(0xFFE7E3D6)

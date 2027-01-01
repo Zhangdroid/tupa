@@ -47,7 +47,7 @@ test('links stay on the site where they can', () => {
   expect(html).toContain('href="https://github.com/Zhangdroid/tupa/blob/main/server/api"');
   expect(html).toContain('href="/guides/conformance"');
   expect(html).toContain('href="https://example.com"');
-  expect(slugOf('packages/design/language.md')).toBe('design/language');
+  expect(slugOf('packages/shared/design/language.md')).toBe('design/language');
 });
 
 test('the site explains every check that runs', () => {

@@ -56,8 +56,8 @@ case "$1" in
       -library "$tmp/sim/libTupaCore.a" -headers "$PWD/include" \
       -library "$tmp/mac/libTupaCore.a" -headers "$PWD/include" \
       -output "$tmp/TupaCore.xcframework"
-    rm -rf ../../apple/app/TupaCore.xcframework
-    mv "$tmp/TupaCore.xcframework" ../../apple/app/
+    rm -rf ../../apple/core/TupaCore.xcframework
+    mv "$tmp/TupaCore.xcframework" ../../apple/core/
     ;;
   *) echo 'Expected apple, linux, android <directory> or host <file>' >&2; exit 1 ;;
 esac

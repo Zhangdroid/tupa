@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { PersonPage } from '../app/person';
+import { PersonPage } from '../ui/person';
 
 export const Route = createFileRoute('/$personId')({
   component: function Person() {

@@ -1,6 +1,6 @@
 import Foundation
 
-/// What typed words mean besides themselves. It follows `web/data/meaning.ts`.
+/// What typed words mean besides themselves. It follows `web/core/data/meaning.ts`.
 public struct Meaning: Hashable, Sendable {
   public var also: Query.Also
   /// The same for a person, such as `Photos` and `June 2026`.

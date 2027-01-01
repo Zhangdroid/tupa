@@ -7,7 +7,7 @@ let package = Package(
   platforms: [.iOS(.v26), .macOS(.v26)],
   products: [.library(name: "TripCore", targets: ["TripCore"])],
   dependencies: [
-    .package(name: "TupaApp", path: "../../../packages/apple/app"),
+    .package(name: "TupaApp", path: "../../../packages/apple/core"),
     .package(name: "TupaMessages", path: "../../../packages/shared/messages"),
   ],
   targets: [

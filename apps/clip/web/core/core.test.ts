@@ -3,8 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { memoryStore, type RecordStore } from '@tupa/app-web/records';
 import { serverStore } from '@tupa/app-web/records/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import type { Article } from '../page/article';
-import { read } from '../page/markdown';
+import type { Article } from './page/article';
+import { read } from './page/markdown';
 import {
   addMark,
   keep,

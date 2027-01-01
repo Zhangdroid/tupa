@@ -2,10 +2,10 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Brand, useAccount } from '@tupa/account/react';
 import { PageSwitch } from '@tupa/controls';
 import { useEffect } from 'react';
-import { useDataMessages } from '../data/messages';
-import { DataPage, type Filter } from '../data/page';
-import { useHasStep } from '../data/step';
-import { Footer } from '../frame';
+import { useDataMessages } from '../core/data/messages';
+import { DataPage, type Filter } from '../ui/data/page';
+import { useHasStep } from '../core/data/step';
+import { Footer } from '../ui/frame';
 
 const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
 

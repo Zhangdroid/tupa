@@ -6,7 +6,7 @@ import {
   assetCapabilities,
   downloadAsset,
   uploadAsset,
-} from '../../packages/typescript/sdk/src/large-assets';
+} from '../../packages/shared/sdk/src/large-assets';
 import { fixture } from '../runtime/test-installation';
 import { maxBytes, partSize } from './limits';
 import { digest } from '../core/platform';

@@ -1,1 +1,1 @@
-@../packages/design/language.md
+@../packages/shared/design/language.md

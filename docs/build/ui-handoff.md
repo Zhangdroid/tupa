@@ -1,10 +1,10 @@
 # UI discussion handoff
 
-Read [priorities](priorities.md), [design language](../../packages/design/language.md), [Home decisions](../../apps/home/APP.md) and [Trip decisions](../../apps/trip/APP.md) before suggesting changes.
+Read [priorities](priorities.md), [design language](../../packages/shared/design/language.md), [Home decisions](../../apps/home/APP.md) and [Trip decisions](../../apps/trip/APP.md) before suggesting changes.
 
 Use real screens and agree on the first interaction to critique. Discuss tradeoffs before implementing a redesign. Review native feel, restrained use of system materials, motion, typography, legibility and consistency. Keep product choices open for discussion.
 
-Start from the latest main branch. Check for concurrent Home work before editing shared files. Current clients use Web, Swift and Kotlin. Look at packages/design/, packages/web/app, packages/apple/app-ui and packages/android/ui, and the apps' flows. The [engineering handoff](p0-handoff.md) separates available signals from proposed features.
+Start from the latest main branch. Check for concurrent Home work before editing shared files. Current clients use Web, Swift and Kotlin. Look at packages/shared/design/, packages/web, packages/apple/ui and packages/android/ui, and the apps' flows. The [engineering handoff](p0-handoff.md) separates available signals from proposed features.
 
 ## Questions to review with real examples
 

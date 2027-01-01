@@ -2,6 +2,7 @@ packages:
   - apps/*
   - services/*
   - server
+  - packages/web
   - packages/*/*
 
 minimumReleaseAgeExclude:

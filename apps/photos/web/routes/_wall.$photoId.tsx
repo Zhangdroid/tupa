@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { Viewer } from '../app/viewer';
+import { Viewer } from '../ui/viewer';
 
 export const Route = createFileRoute('/_wall/$photoId')({
   component: function Photo() {

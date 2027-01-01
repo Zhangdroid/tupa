@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { Home } from '../app/home';
+import { Home } from '../ui/home';
 import { isState, type State } from '../core/model';
 
 export const Route = createFileRoute('/')({

@@ -5,7 +5,7 @@
  * nothing is drawn at all.
  */
 import { Strain } from '@tupa/controls';
-import { icons } from '../../../../packages/design/icons/generated/icons';
+import { icons } from '../../../../packages/shared/design/icons/generated/icons';
 import { bind, dataTexture, prepareProgram, type Program } from './gl';
 import { HOUSE } from './house';
 import { spread, TRACE, VERTEX } from './host-stage';

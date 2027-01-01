@@ -62,7 +62,7 @@ enum class Move(
 
   /**
    * Every way is one smooth curve that starts and ends at rest where it began, so nothing jerks or
-   * jumps back. `packages/web/app/src/moment/moves.ts` has the same.
+   * jumps back. `packages/web/ui/moment/moves.ts` has the same.
    */
   internal fun pose(seconds: Double): Pose {
     val part = (seconds - wait) / time

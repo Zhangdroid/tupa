@@ -24,7 +24,7 @@ const emit = (file: string, body: string) => {
 };
 
 // A normal Web checkout needs no Rust compiler. CI also recompiles and compares the module.
-const wasm = 'typescript/sdk/src/generated/core.ts';
+const wasm = 'shared/sdk/src/generated/core.ts';
 const rust = fileURLToPath(new URL('src/lib.rs', import.meta.url));
 const hash = createHash('sha256').update(readFileSync(rust)).digest('hex');
 function moduleBytes() {
@@ -90,7 +90,7 @@ export function core(): Core {
 const mask = (value: (flag: string, n: number) => string) =>
   flags.map((flag, i) => value(flag, 1 << i)).join(' + ');
 emit(
-  'web/app/src/records/generated/sync.ts',
+  'web/core/records/generated/sync.ts',
   `import { core } from '@tupa/sdk/core';
 
 const actions = ${JSON.stringify(actions)} as const;
@@ -108,7 +108,7 @@ ${flags.map((flag) => '  ' + flag + ': boolean;').join('\n')}
 );
 
 emit(
-  'apple/app/Sources/TupaRecords/SyncPlan.swift',
+  'apple/core/Sources/TupaRecords/SyncPlan.swift',
   `import TupaCore
 
 enum SyncPlan: Int32 {
@@ -162,7 +162,7 @@ type Case = [
 const cases: Case[] = JSON.parse(readFileSync(new URL('cases.json', import.meta.url), 'utf8'));
 const names = [...flags, 'cursor', 'latest'];
 emit(
-  'apple/app/Tests/TupaRecordsTests/SyncPlanTests.swift',
+  'apple/core/Tests/TupaRecordsTests/SyncPlanTests.swift',
   `import Testing
 @testable import TupaRecords
 
@@ -207,14 +207,14 @@ if (statements.length !== keys.length) throw Error('Expected create, read and sa
 const sql = (line: (name: string, value: string) => string) =>
   keys.map((name, i) => line(name, JSON.stringify(statements[i]))).join('\n');
 emit(
-  'web/app/src/records/generated/history.ts',
+  'web/core/records/generated/history.ts',
   `export const historySQL = {
 ${sql((name, value) => `  ${name}: ${value},`)}
 } as const;
 `,
 );
 emit(
-  'apple/app/Sources/TupaRecords/HistorySQL.swift',
+  'apple/core/Sources/TupaRecords/HistorySQL.swift',
   `enum HistorySQL {
 ${sql((name, value) => `  static let ${name} = ${value}`)}
 }
@@ -251,7 +251,7 @@ for (const [app, { types, beside, inside }] of Object.entries(profiles)) {
       throw Error('Invalid record types for ' + app);
 }
 emit(
-  'web/app/src/records/generated/personal.ts',
+  'web/core/records/generated/personal.ts',
   `import type { PersonalRecords } from '../types';
 
 export const personalRecords = ${JSON.stringify(profiles, null, 2)} as const satisfies Record<string, PersonalRecords>;
@@ -261,7 +261,7 @@ export const personalRecords = ${JSON.stringify(profiles, null, 2)} as const sat
 const note = profiles.note!;
 if (note.inside || !note.beside) throw Error('Update the Swift adapter for the Note projection');
 emit(
-  'apple/app/Sources/TupaRecords/PersonalTypes.swift',
+  'apple/core/Sources/TupaRecords/PersonalTypes.swift',
   `extension PersonalRecords {
   public static let note = PersonalRecords(
     types: ${JSON.stringify(note.types)}, beside: ${JSON.stringify(note.beside)})

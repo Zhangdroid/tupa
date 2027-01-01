@@ -1,7 +1,7 @@
 import Foundation
 
 /// Whether one letter too many, missing or wrong, or two that changed places, make the second word of
-/// the first. The same as `packages/typescript/schemas/src/similar.ts`.
+/// the first. The same as `packages/shared/schemas/src/similar.ts`.
 func isSlip(_ typed: String, _ meant: String) -> Bool {
   let (a, b) = (Array(typed), Array(meant))
   guard a != b, abs(a.count - b.count) <= 1 else { return false }

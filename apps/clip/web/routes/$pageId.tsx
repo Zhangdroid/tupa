@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { ReaderPage } from '../reader';
+import { ReaderPage } from '../ui/reader';
 
 export const Route = createFileRoute('/$pageId')({
   validateSearch: ({

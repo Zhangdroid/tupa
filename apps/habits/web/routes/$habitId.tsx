@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { HabitPage } from '../app/habit';
+import { HabitPage } from '../ui/habit';
 
 export const Route = createFileRoute('/$habitId')({
   component: function Habit() {

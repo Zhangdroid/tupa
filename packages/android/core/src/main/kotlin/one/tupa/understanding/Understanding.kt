@@ -11,7 +11,7 @@ import one.tupa.world.World
 
 /**
  * What an app wants to know about a few words that a person wrote or said. The app describes the
- * answer, and any model can give it. The shape is that of `packages/typescript/schemas/src/understanding.ts`.
+ * answer, and any model can give it. The shape is that of `packages/shared/schemas/src/understanding.ts`.
  */
 @Serializable
 data class Question(

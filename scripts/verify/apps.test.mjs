@@ -27,6 +27,9 @@ void test('all products and the generator use the same contract', (t) => {
   const folder = createApp({ apps, path: 'my-notes', name: 'Notes' });
   assert.doesNotThrow(() => checkProduct(folder));
   assert.throws(() => checkProduct(folder, { release: 'ios' }), /development/);
+  renameSync(join(folder, 'web/ui'), join(folder, 'web/app'));
+  assert.throws(() => checkProduct(folder), /web.*app/);
+  renameSync(join(folder, 'web/app'), join(folder, 'web/ui'));
   const config = join(folder, 'store/release.json');
   writeFileSync(config, JSON.stringify({ ...JSON.parse(readFileSync(config)), ios: 'ready' }));
   assert.throws(() => checkProduct(folder), /store/);
@@ -49,7 +52,7 @@ void test('a missing language, moved store or empty review notes fail for that a
     'android/app/build.gradle.kts',
     'android/gradlew',
     'android/app/src/main/AndroidManifest.xml',
-    'web/router.tsx',
+    'web',
   ])
     cpSync('apps/trip/' + entry, join(folder, entry), { recursive: true });
   const store = join(folder, 'store');
@@ -96,6 +99,12 @@ void test('only products go in apps and libraries must have a scope', (t) => {
   writeFileSync(file, '{"tupa":false}');
   mkdirSync(join(packages, 'web'));
   checkWorkspace({ services, packages });
+  for (const path of ['typescript', 'design', 'web/app', 'web/app-ui', 'web/map-ui']) {
+    const misplaced = join(packages, path);
+    mkdirSync(misplaced);
+    assert.throws(() => checkWorkspace({ services, packages }), /Unexpected path|responsibility/);
+    rmSync(misplaced, { recursive: true });
+  }
   mkdirSync(join(packages, 'account'));
   assert.throws(() => checkWorkspace({ services, packages }), /account/);
   const apps = fixture(t);

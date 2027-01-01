@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { Home, type Look } from '../app/home';
+import { Home, type Look } from '../ui/home';
 
 export const Route = createFileRoute('/')({
   // In the address, so that the way back from a note leads to what was found.

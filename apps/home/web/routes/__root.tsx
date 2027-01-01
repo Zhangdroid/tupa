@@ -6,12 +6,12 @@ import assistant from '@tupa/assistant/styles.css?url';
 import { Stage } from '@tupa/controls';
 import controls from '@tupa/controls/styles.css?url';
 import { type ReactNode, useEffect } from 'react';
-import data from '../data/data.css?url';
-import home from '../home.css?url';
+import data from '../ui/data/data.css?url';
+import home from '../styles.css?url';
 // Pages load later, and their texts have to be known before the first language is fetched.
-import '../messages';
-import { DataDock } from '../uploads/dock';
-import { useReadyLanguage } from '../preferences';
+import '../core/messages';
+import { DataDock } from '../ui/uploads/dock';
+import { useReadyLanguage } from '../core/preferences';
 
 const Document = ({ children }: { children: ReactNode }) => (
   <html lang="en" suppressHydrationWarning>

@@ -3,7 +3,7 @@
     pip install fonttools brotli
     python3 scripts/font.py
 
-Run it again after changing any text. packages/design/fonts has the license and the full files.
+Run it again after changing any text. packages/shared/design/fonts has the license and the full files.
 """
 
 import re
@@ -13,7 +13,7 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 
 HERE = Path(__file__).resolve().parent.parent
-FONTS = HERE.parent.parent / "packages" / "design" / "fonts"
+FONTS = HERE.parent.parent / "packages" / "shared" / "design" / "fonts"
 texts = [*HERE.glob("src/**/*.ts*"), *HERE.glob("src/**/*.md")]
 # The names of the apps and what they say about themselves.
 texts += (HERE.parent.parent / "apps").glob("*/package.json")

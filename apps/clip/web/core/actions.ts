@@ -1,7 +1,7 @@
 import type { RecordStore, Write } from '@tupa/app-web/records';
 import type { Payload } from '@tupa/schemas';
-import type { Article } from '../page/article';
-import { passages, write } from '../page/markdown';
+import type { Article } from './page/article';
+import { passages, write } from './page/markdown';
 import { nameOf } from './address';
 import {
   markType,

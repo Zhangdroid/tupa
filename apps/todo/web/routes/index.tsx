@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { Home } from '../app/home';
+import { Home } from '../ui/home';
 
 export const Route = createFileRoute('/')({
   /** What someone looks for, so that it is still there when they come back. */

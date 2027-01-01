@@ -15,6 +15,7 @@ export function readProjects() {
   const manifests = globSync([
     'server/package.json',
     '{apps,services}/*/package.json',
+    'packages/web/package.json',
     'packages/*/*/package.json',
     `${TEMPLATE}/package.json`,
   ])
@@ -56,7 +57,7 @@ const RULES = [
   ],
   // Nothing runs these.
   [/^(LICENSE|THIRD_PARTY\.md|\.gitignore|\.gitattributes|\.editorconfig)$/, {}],
-  [/^(\.github\/workflows|packages\/design\/store|apps\/[^/]+\/store)\//, { tools: true }],
+  [/^(\.github\/workflows|scripts\/release\/store|apps\/[^/]+\/store)\//, { tools: true }],
   [/^(\.github|scripts\/hooks)\//, {}],
   [/^docs\/operate\/agent-setup\.md$/, { web: ['services/site', 'services/dev'] }],
   // The site for developers is made from the guides and checks their links.
@@ -65,6 +66,11 @@ const RULES = [
     { web: ['services/dev'] },
   ],
 
+  // The web client exports three modules from one workspace manifest.
+  [/^packages\/web\/(core|ui|map)\/.*\.test\.tsx?$/, { tests: 'packages/web' }],
+  [/^packages\/web\/((core|ui|map)\/|[^/]+\.json$)/, { uses: 'packages/web' }],
+  [/^packages\/shared\/design\/.*\.test\.tsx?$/, { tests: 'packages/shared/design' }],
+  [/^packages\/shared\/design\//, FRONTEND],
   // A test of its own changes nothing that a person sees.
   [
     /^((?:apps|services)\/[^/]+|packages\/[^/]+\/[^/]+|scripts\/new-app\/template)\/.*\.test\.tsx?$/,
@@ -72,14 +78,12 @@ const RULES = [
   ],
   [/^(apps\/[^/]+|scripts\/new-app\/template)\/ios\//, (app) => ({ ios: [app] })],
   [/^(apps\/[^/]+|scripts\/new-app\/template)\/android\//, (app) => ({ android: [app] })],
-  // Every app that takes files sorts them with it.
-  [/^packages\/apple\/app\/Sources\/TupaUploads\/formats\.json$/, { ...FRONTEND, android: [] }],
-  // The list of cities finds a place without a server, in a browser and on an iPhone.
-  [/^packages\/shared\/cities\//, { ...FRONTEND, android: [] }],
+  // The browser and Apple clients read the same data files.
+  [/^packages\/shared\/(cities|upload-formats)\//, { ...FRONTEND, android: [] }],
   [
     /^(apps\/[^/]+|scripts\/new-app\/template)\/shared\//,
     // Its texts are compared between the languages there.
-    (app) => ({ web: [app], android: [app], ios: [app], tests: 'packages/web/app' }),
+    (app) => ({ web: [app], android: [app], ios: [app], tests: 'packages/web' }),
   ],
   // The public demo is a server for all of them.
   [/^services\/demo\/|^scripts\/build\/(demo-libraries\.mjs|web-app\.ts)$/, { web: 'apps' }],
@@ -100,14 +104,13 @@ const RULES = [
   // Editing generated native output alone must also run the source consistency check.
   [
     /^packages\/(shared\/sync-core\/|(android|apple)\/.*\/(SyncPlan(Tests?)?|HistorySQL|PersonalTypes)\.(kt|swift)$)/,
-    { uses: 'packages/web/app', android: 'all', ios: 'all' },
+    { uses: 'packages/web', android: 'all', ios: 'all' },
   ],
-  [/^packages\/(android|design\/android)\//, { android: 'all' }],
-  [/^packages\/(apple|design\/apple)\//, { ios: 'all' }],
-  [/^packages\/design\/scenes\/native\//, { android: 'all', ios: 'all' }],
+  [/^packages\/android\//, { android: 'all' }],
+  [/^packages\/apple\//, { ios: 'all' }],
+  [/^packages\/shared\/scenes\/apple\//, { android: 'all', ios: 'all' }],
   [/^(packages\/shared\/messages)\//, (uses) => ({ uses, android: 'all', ios: 'all' })],
   [/^(packages\/[^/]+\/[^/]+)\//, (uses) => ({ uses })],
-  [/^packages\/design\//, FRONTEND],
 
   [/^(server|conformance|examples)\//, { backend: true }],
   [/^(Dockerfile|\.dockerignore|\.env\.example|compose[\w.]*\.yaml)$/, { backend: true }],
@@ -173,9 +176,6 @@ export function affected(files, { projects, android, ios } = readProjects()) {
       if (!match) continue;
       if (typeof rule !== 'function') return rule;
       const effect = rule(match[1]);
-      // The parts of the design without a package are pictures, colors and fonts for everyone.
-      const shared = effect.uses ?? effect.tests;
-      if (shared && !known.has(shared) && shared.startsWith('packages/design/')) return FRONTEND;
       // Without a package.json it is not known yet, or not there any more.
       const named = [effect.tests, effect.uses, ...(effect.web ?? [])].filter(Boolean);
       return named.every((folder) => known.has(folder)) ? effect : undefined;
@@ -205,7 +205,8 @@ export function affected(files, { projects, android, ios } = readProjects()) {
   }
   tests.delete('server');
   // The rules of the design, the demo and the site for developers look at every app.
-  if (tests.size || Object.values(found).some(({ size }) => size)) tests.add('packages/design');
+  if (tests.size || Object.values(found).some(({ size }) => size))
+    tests.add('packages/shared/design');
   if (found.web.size)
     for (const one of [...found.web, 'services/demo', 'services/dev']) tests.add(one);
 
@@ -220,7 +221,7 @@ export function affected(files, { projects, android, ios } = readProjects()) {
     dev: found.web.has('services/dev'),
     android: android.filter((one) => found.android.has(one)),
     ios: ios.filter((one) => found.ios.has(one)),
-    tests: [...tests].filter((one) => !/^packages\/design\/./.test(one)).toSorted(),
+    tests: [...tests].toSorted(),
     unknown,
   };
 }

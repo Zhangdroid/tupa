@@ -4,7 +4,7 @@
  */
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { icons } from '../../../packages/design/icons/generated/icons.ts';
+import { icons } from '../../../packages/shared/design/icons/generated/icons.ts';
 import { HOUSE } from '../src/scene/house.ts';
 import { signField, THINGS } from '../src/scene/things.ts';
 

@@ -73,7 +73,7 @@ Tupa is young, and the foundation comes first.
 
 [Products](apps) · [Self-hosted server](server) · [Public services](services) · [Commands](scripts/README.md) · [Repository map](docs/build/repository.md#repository-layout)
 
-Shared libraries by scope — [Cross-platform](packages/shared) · [TypeScript SDK and schemas](packages/typescript) · [Web](packages/web) · [Apple](packages/apple) · [Android](packages/android) · [Design system](packages/design)
+Shared libraries by scope — [Shared across platforms or runtimes](packages/shared) · [Web](packages/web) · [Apple](packages/apple) · [Android](packages/android)
 
 ## Build on it
 
@@ -87,4 +87,4 @@ pnpm new-app reading --name Reading
 
 ## License
 
-Tupa is free software under the [GNU AGPL 3.0](LICENSE). If you change it and let others use it over a network, share your changes with them. The parts for building your own app are under the MIT license, so your app can have any license: the [SDK](packages/typescript/sdk), the [record types](packages/typescript/schemas), the [compatibility tests](conformance) and the [examples](examples). [Work by others](THIRD_PARTY.md) keeps its own licenses. The name Tupa and its icons are not part of the license.
+Tupa is free software under the [GNU AGPL 3.0](LICENSE). If you change it and let others use it over a network, share your changes with them. The parts for building your own app are under the MIT license, so your app can have any license: the [SDK](packages/shared/sdk), the [record types](packages/shared/schemas), the [compatibility tests](conformance) and the [examples](examples). [Work by others](THIRD_PARTY.md) keeps its own licenses. The name Tupa and its icons are not part of the license.

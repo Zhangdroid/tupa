@@ -47,5 +47,5 @@ pnpm --filter @tupa/reading dev
 
 - [做一个新应用](repo:docs/build/new-app.md)，完整的十个步骤
 - [定义自己的记录类型](repo:docs/build/app-data.md)
-- [Tupa 的样子、动作和语气](repo:packages/design/language.md)
+- [Tupa 的样子、动作和语气](repo:packages/shared/design/language.md)
 - [给开发者](docs:developers)，应用下面的那些部分

@@ -37,6 +37,7 @@ const json = (file) => {
 for (const path of globSync([
   'server/package.json',
   'services/*/package.json',
+  'packages/web/package.json',
   'packages/*/*/package.json',
 ])) {
   const { name, tupa } = json(path);
@@ -46,7 +47,16 @@ for (const path of globSync([
 }
 
 export function checkWorkspace({ services = 'services', packages = 'packages' } = {}) {
-  directory(packages, ['shared', 'typescript', 'web', 'apple', 'android', 'design']);
+  directory(packages, ['shared', 'web', 'apple', 'android']);
+  for (const scope of entries(packages)) {
+    const group = join(packages, scope);
+    if (!lstatSync(group).isDirectory()) throw Error(`${group} must be a directory`);
+    for (const name of entries(group)) {
+      const path = join(group, name);
+      if (lstatSync(path).isDirectory() && /^(app|app-ui|map-ui)$/.test(name))
+        throw Error(`${path}: use core, ui, controls or map according to its responsibility`);
+    }
+  }
   for (const id of entries(services)) {
     const folder = join(services, id);
     if (
@@ -141,6 +151,13 @@ export function checkProduct(folder, { id = basename(folder), release } = {}) {
     'android',
     'scripts',
   ]);
+  const web = join(folder, 'web');
+  const modules = ['core', 'ui', 'routes'];
+  directory(web, [...modules, 'router.tsx', 'routeTree.gen.ts', 'styles.css']);
+  for (const name of modules) {
+    const path = join(web, name);
+    if (!lstatSync(path).isDirectory()) throw Error(`${path} must be a directory`);
+  }
   for (const file of [
     ...files,
     'web/router.tsx',

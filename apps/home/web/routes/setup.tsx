@@ -4,12 +4,12 @@ import { AsyncButton, Button, PageSwitch } from '@tupa/controls';
 import type { SetupState } from '@tupa/schemas/setup';
 import type { SceneName } from '@tupa/scenes';
 import { useEffect, useRef, useState } from 'react';
-import { CreateAccount, Heading } from '../create-account';
-import { Footer, Progress } from '../frame';
-import { useMessages } from '../messages';
-import { onlyHere, PairingCode } from '../pairing';
-import { Picture } from '../picture';
-import { useServer } from '../setup-state';
+import { CreateAccount, Heading } from '../ui/create-account';
+import { Footer, Progress } from '../ui/frame';
+import { useMessages } from '../core/messages';
+import { onlyHere, PairingCode } from '../ui/pairing';
+import { Picture } from '../ui/picture';
+import { useServer } from '../core/setup-state';
 
 export const Route = createFileRoute('/setup')({ component: Setup });
 

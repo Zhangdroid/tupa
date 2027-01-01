@@ -1,6 +1,6 @@
 # Historical timeline
 
-Use `GET /v1/timeline/history` with an owner session and one selected zone. Apps can reuse the pure [timeline schema and field mapping](../../packages/typescript/schemas/src/timeline.ts). This endpoint projects one entry per live record at its latest revision. Use `GET /v1/records/{id}/history` to inspect older versions and tombstones. The original `GET /v1/timeline` remains available for full record payloads.
+Use `GET /v1/timeline/history` with an owner session and one selected zone. Apps can reuse the pure [timeline schema and field mapping](../../packages/shared/schemas/src/timeline.ts). This endpoint projects one entry per live record at its latest revision. Use `GET /v1/records/{id}/history` to inspect older versions and tombstones. The original `GET /v1/timeline` remains available for full record payloads.
 
 ## Choose a clock
 

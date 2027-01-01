@@ -9,7 +9,7 @@ Start with the owner of the code. [Trip](../../apps/trip) shows a product on thr
 | Where                              | What belongs here                                                                                                                                         |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [apps](../../apps)                 | One directory per product. [Home](../../apps/home) owns the root URL. Each other app owns its path.                                                       |
-| [packages](../../packages)         | Libraries, resources and design tools used across products. Choose a group below.                                                                         |
+| [packages](../../packages)         | Libraries and resources used across products. Choose a group below.                                                                                       |
 | [server](../../server)             | The self-hosted API, authorization, jobs, persistence and serving built web apps.                                                                         |
 | [services](../../services)         | Public website (`site`), developer site (`dev`), browser demo (`demo`), counters (`counts`) and MCP relay (`relay`).                                      |
 | [scripts](../../scripts/README.md) | Commands and automation. Build and setup entry points live here. Subdirectories group tasks such as deployment, release, verification and app generation. |
@@ -21,16 +21,18 @@ Start with the owner of the code. [Trip](../../apps/trip) shows a product on thr
 
 Keep a feature used by one product in `apps/<id>`. Its `web/`, `ios/` and `android/` folders hold platform code. Its `shared/` folder holds that product's resources and reusable logic. For example, look in [Trip's web core](../../apps/trip/web/core) for a browser calculation and [Trip's shared files](../../apps/trip/shared) for sample trips. Follow the [app contract](new-app.md#app-structure-and-release-checks) when adding a product.
 
-For code used by several products, choose the narrowest applicable group. Use the capability as the directory name, with the platform stated once by its parent. Keep package imports stable when moving source.
+For reusable code, first ask where it runs. Use [shared](../../packages/shared) when multiple platforms or runtimes use it. For example, the server and clients use [schemas](../../packages/shared/schemas), and browsers and Node use the [SDK](../../packages/shared/sdk). The [sync core](../../packages/shared/sync-core), [messages](../../packages/shared/messages), [cities](../../packages/shared/cities), [upload formats](../../packages/shared/upload-formats), [speech model](../../packages/shared/spoken-language), [scenes](../../packages/shared/scenes) and [design resources](../../packages/shared/design) each serve multiple platforms. Check each package for its supported clients.
 
-| Group                                     | Scope and examples                                                                                                                                                                |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [shared](../../packages/shared)           | Multiple client platforms. Rust sync core, localized messages, cities and spoken language models.                                                                                 |
-| [typescript](../../packages/typescript)   | TypeScript outside the UI. The server and clients use [schemas](../../packages/typescript/schemas). [SDK](../../packages/typescript/sdk) supports browser and Node clients.       |
-| [web](../../packages/web)                 | Browser sign-in in [account](../../packages/web/account), common app features in [app](../../packages/web/app), voice and assistant.                                              |
-| [apple](../../packages/apple)             | Swift packages for [account](../../packages/apple/account), [app logic](../../packages/apple/app), [app UI](../../packages/apple/app-ui) and [maps](../../packages/apple/map-ui). |
-| [android](../../packages/android)         | Kotlin core, UI, maps, tests and dependency versions.                                                                                                                             |
-| [design](../../packages/design/README.md) | The [design language](../../packages/design/language.md), tokens, assets, platform controls, preview and store artwork tools.                                                     |
+For a single platform, choose its directory and then the capability. Keep the platform name out of the capability name.
+
+| Responsibility                          | Web                                     | Apple                                     | Android                                     |
+| --------------------------------------- | --------------------------------------- | ----------------------------------------- | ------------------------------------------- |
+| Records, time, uploads and client logic | [core](../../packages/web/core)         | [core](../../packages/apple/core)         | [core](../../packages/android/core)         |
+| App frame, forms and shared screens     | [ui](../../packages/web/ui)             | [ui](../../packages/apple/ui)             | [ui](../../packages/android/ui)             |
+| Basic widgets, styling and motion       | [controls](../../packages/web/controls) | [controls](../../packages/apple/controls) | [controls](../../packages/android/controls) |
+| Map rendering                           | [map](../../packages/web/map)           | [map](../../packages/apple/map)           | [map](../../packages/android/map)           |
+
+Directory names describe responsibilities. Keep existing import names and build identifiers stable. For example, [the Web manifest](../../packages/web/package.json) exports `core`, `ui` and `map` through `@tupa/app-web`. Apple controls build as `TupaUI` and the shared screens as `TupaAppUI`. The [preview](../../packages/web/controls-preview) demonstrates browser controls. The [store renderer](../../scripts/release/store) prepares release artwork.
 
 For example, a change to sign-in could touch [browser UI](../../packages/web/account), [Swift UI](../../packages/apple/account), [Kotlin account logic](../../packages/android/core/src/main/kotlin/one/tupa/account) or [server authorization](../../server/auth). Keep permission decisions on the server.
 
@@ -70,17 +72,17 @@ pnpm verify --all            # everything, before a release
 
 It compares the working tree with `origin/main`, so fetch first. Every change checks [app structure and store metadata](new-app.md#app-structure-and-release-checks) as well as format, lint and types. The pre-push hook checks the committed snapshot going to main. [App standards](../../.github/workflows/apps.yml) runs independently for every pull request and push to `main` or `check/**`, including pushes the Report queue skips. The rules for `main` require `App structure and store metadata` from GitHub Actions. The rest depends on what the change can break:
 
-| Changed                                                     | Checked                                                                                                                |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `apps/*/store`, `packages/design/store`, GitHub workflows   | Operator and release tests. Store copy alone triggers no Web deployment.                                               |
-| `apps/trip/web`                                             | Trip in a browser: tests, [every screen](new-app.md#before-you-show-it), flow and button, [speed](../testing/speed.md) |
-| `apps/trip/android`                                         | Trip for Android. `apps/trip/shared` counts for every platform                                                         |
-| A package or a part of the design                           | Every app and website that is built from it                                                                            |
-| `server`, `conformance` and the scripts for operators       | The backend, the unit tests of apps that start the real server, and each page of the home page and of a new app        |
-| `packages/typescript/schemas` and `packages/typescript/sdk` | The backend and every app                                                                                              |
-| A unit test of an app or a package                          | The unit tests there                                                                                                   |
-| A guide                                                     | The site for developers, which is made from it                                                                         |
-| The lockfile, shared settings, a file that no rule knows    | Everything                                                                                                             |
+| Changed                                                   | Checked                                                                                                                |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `apps/*/store`, `scripts/release/store`, GitHub workflows | Operator and release tests. Store copy alone triggers no Web deployment.                                               |
+| `apps/trip/web`                                           | Trip in a browser: tests, [every screen](new-app.md#before-you-show-it), flow and button, [speed](../testing/speed.md) |
+| `apps/trip/android`                                       | Trip for Android. `apps/trip/shared` counts for every platform                                                         |
+| A package or a part of the design                         | Every app and website that is built from it                                                                            |
+| `server`, `conformance` and the scripts for operators     | The backend, the unit tests of apps that start the real server, and each page of the home page and of a new app        |
+| `packages/shared/schemas` and `packages/shared/sdk`       | The backend and every app                                                                                              |
+| A unit test of an app or a package                        | The unit tests there                                                                                                   |
+| A guide                                                   | The site for developers, which is made from it                                                                         |
+| The lockfile, shared settings, a file that no rule knows  | Everything                                                                                                             |
 
 Each change of an app or of the backend also builds the container, which is what people install.
 

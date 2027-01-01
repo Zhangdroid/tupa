@@ -40,7 +40,7 @@ How, and when not to, is in [the guide](../../docs/build/reasons.md).
 
 - **Ways:** (A) Follow the design of all apps: one typeface, one page. (B) Size, four typefaces, room between lines and at the sides, and six papers.
 - **Chosen:** B, asked for by the owner. design: these typefaces and papers appear nowhere else in Tupa, and only below a long text. “Auto” keeps the page of the app. The sheets over a dark paper are dark too.
-- These settings and their sheet know nothing about books. They lie in `packages/web/app/src/reading`, for every app with long texts.
+- These settings and their sheet know nothing about books. They lie in `packages/web/ui/reading`, for every app with long texts.
 
 ### Listen, and turn by itself
 

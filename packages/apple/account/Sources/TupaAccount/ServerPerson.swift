@@ -1,7 +1,7 @@
 import Foundation
 
 /// Someone with an account on the server, as the one who runs it sees them. The same as
-/// `packages/typescript/schemas/src/people.ts`.
+/// `packages/shared/schemas/src/people.ts`.
 public struct ServerPerson: Decodable, Equatable, Identifiable, Sendable {
   struct Zone: Decodable, Equatable, Sendable {
     let id: String

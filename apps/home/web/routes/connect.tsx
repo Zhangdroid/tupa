@@ -18,7 +18,7 @@ import {
 import type { ConnectionPreview, ConnectionRequest } from '@tupa/schemas/connections';
 import { CloudError, type TupaClient } from '@tupa/sdk';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
-import { AccessTable, AccessWall, wordsOf } from '../access';
+import { AccessTable, AccessWall, wordsOf } from '../ui/access';
 import {
   allowedBy,
   changed,
@@ -27,11 +27,11 @@ import {
   isEmpty,
   nothing,
   readsTopics,
-} from '../connect-topics';
-import { Footer } from '../frame';
-import { useMessages } from '../messages';
-import { useLanguage } from '../preferences';
-import { Picture } from '../picture';
+} from '../core/connect-topics';
+import { Footer } from '../ui/frame';
+import { useMessages } from '../core/messages';
+import { useLanguage } from '../core/preferences';
+import { Picture } from '../ui/picture';
 
 export const Route = createFileRoute('/connect')({ component: Connect });
 

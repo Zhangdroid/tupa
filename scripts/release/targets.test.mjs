@@ -29,7 +29,7 @@ void test('A change reaches the sites that show it', () => {
     'review',
     'my',
   ]);
-  assert.deepEqual(changed('packages/design/web/src/index.ts'), [
+  assert.deepEqual(changed('packages/web/controls/src/index.ts'), [
     'site',
     'demo',
     'sandbox',
@@ -68,7 +68,10 @@ void test('Guides, tests and the apps for phones reach none', () => {
       ...['apps/trip/ios/App/Trip.swift', 'apps/trip/android/app/build.gradle.kts'],
       'apps/trip/store/texts/en-US.md',
       'apps/home/store/release.json',
-      'packages/design/store/render.mjs',
+      'scripts/release/store/render.mjs',
+      'packages/web/controls-preview/src/index.tsx',
+      'packages/shared/scenes/apple/Sources/TupaScenes/Views/arch.webp',
+      'packages/android/controls/build.gradle.kts',
       ...['apps/trip/flows/plan.yaml', 'server/api/app.test.ts', 'services/dev/src/App.tsx'],
     ),
     [],

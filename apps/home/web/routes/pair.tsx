@@ -4,10 +4,10 @@ import { AsyncButton, Button, PageSwitch } from '@tupa/controls';
 import type { DevicePreview } from '@tupa/schemas/device-sign-in';
 import { CloudError, TupaClient } from '@tupa/sdk';
 import { useEffect, useState } from 'react';
-import { Heading } from '../create-account';
-import { Footer } from '../frame';
-import { useMessages } from '../messages';
-import { Picture } from '../picture';
+import { Heading } from '../ui/create-account';
+import { Footer } from '../ui/frame';
+import { useMessages } from '../core/messages';
+import { Picture } from '../ui/picture';
 
 export const Route = createFileRoute('/pair')({ component: Pair });
 

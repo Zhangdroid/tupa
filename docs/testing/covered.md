@@ -271,7 +271,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Have a page read aloud, share its address                | listen-and-share     |
 | Bring addresses from a file                              | bring-a-list         |
 
-The button for the bookmarks bar and pages of the real web are not played: the demo asks nobody outside, and a flow cannot drag into the bar. `apps/clip/web/page/page.test.ts` and `server/world/web-pages.test.ts` hold their rules.
+The button for the bookmarks bar and pages of the real web are not played: the demo asks nobody outside, and a flow cannot drag into the bar. `apps/clip/web/core/page/page.test.ts` and `server/world/web-pages.test.ts` hold their rules.
 
 ## Habits
 

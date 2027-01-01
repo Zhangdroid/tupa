@@ -14,7 +14,7 @@ Tupa is building an open-source family of personal apps with a shared design sys
 
 Follow the [repository layout](docs/build/repository.md#repository-layout). Products live in `apps/<id>` with `web`, `ios`, `android` and product-specific `shared` files. Start with `pnpm new-app <path>` and follow the [steps](docs/build/new-app.md#steps). Websites and public infrastructure live in `services`. The self-hosted `server` exposes the API and serves web builds from `dist/web`.
 
-Group reusable code by scope in `packages`. Use `shared` for portable client logic and resources, `typescript` for schemas and SDK, and `web`, `apple` or `android` for platform libraries. Keep the [design system](packages/design/README.md) in `packages/design`. Name each library for its responsibility within the group.
+Choose the scope of reusable code in `packages` by where it runs. Use `shared` for multiple platforms or runtimes, including the schemas, SDK and [design resources](packages/shared/design/README.md). Use `web`, `apple` or `android` for a single platform. Name the next directory by responsibility. Use `core` for client logic, `ui` for shared screens, `controls` for basic widgets and `map` for map rendering. In each product keep web logic in `web/core`, screens in `web/ui` and routes in `web/routes`.
 
 Put a new guide in the matching [docs](docs/README.md) folder and add it to that index. Put operator tools in `scripts/ops` and end-to-end checks in `scripts/verify`.
 
@@ -26,7 +26,7 @@ For a platform-specific exception, explain the constraint and how to verify equi
 
 ## Interface and design
 
-Before you give people something new to do or to choose, [write down why it works that way](docs/build/reasons.md) and what the other way would have been. Never ask for what the app can find out. Before you change anything a person sees, read the [design language](packages/design/language.md). It is the only source for how Tupa looks, moves and speaks. Use its shared components, go through its checklist before you show the work, look at every screen on a phone, a MacBook and a very large screen (`pnpm check:screens`), and attach light and dark screenshots. Do not invent a decoration, color, icon or animation inside an app. Propose it to the project owner first. Before the owner sees a new app or a page that matters, a fresh [critic](docs/testing/critic.md) looks for its faults. When the owner points something out, look for it on every screen of every app and turn it into a check, so that nobody has to say it twice.
+Before you give people something new to do or to choose, [write down why it works that way](docs/build/reasons.md) and what the other way would have been. Never ask for what the app can find out. Before you change anything a person sees, read the [design language](packages/shared/design/language.md). It is the only source for how Tupa looks, moves and speaks. Use its shared components, go through its checklist before you show the work, look at every screen on a phone, a MacBook and a very large screen (`pnpm check:screens`), and attach light and dark screenshots. Do not invent a decoration, color, icon or animation inside an app. Propose it to the project owner first. Before the owner sees a new app or a page that matters, a fresh [critic](docs/testing/critic.md) looks for its faults. When the owner points something out, look for it on every screen of every app and turn it into a check, so that nobody has to say it twice.
 
 ## How to work
 

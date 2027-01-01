@@ -2,7 +2,7 @@
 
 A small model that listens to one to three seconds of speech and tells which of the languages of Tupa it is. It runs in the browser and on the phone, so no voice leaves the device. The words themselves come from the recognizer of the browser or of iOS, which has to know the language first.
 
-Apps do not use this package. They use `useDictation` in [web app library](../../web/app/src/voice) and `Dictation` in [Apple app UI](../../apple/app-ui/Sources/TupaAppUI/Dictation.swift), which listen, choose the language and show only the right text.
+Apps do not use this package. They use `useDictation` in [web voice library](../../web/voice) and `Dictation` in [Apple app UI](../../apple/ui/Sources/TupaAppUI/Dictation.swift), which listen, choose the language and show only the right text.
 
 | File                                             | For                                                          |
 | ------------------------------------------------ | ------------------------------------------------------------ |

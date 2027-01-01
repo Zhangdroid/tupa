@@ -30,7 +30,7 @@
     "check:speed": "node scripts/verify/speed.mjs",
     "report": "node scripts/verify/report.mjs",
     "new-app": "node scripts/new-app/create.mjs",
-    "design:tokens": "node packages/design/tokens/build.ts",
+    "design:tokens": "node packages/shared/design/tokens/build.ts",
     "design:preview": "pnpm --filter @tupa/controls-preview dev"
   },
   "devDependencies": {

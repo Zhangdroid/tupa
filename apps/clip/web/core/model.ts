@@ -1,6 +1,6 @@
 import type { CloudRecord } from '@tupa/schemas';
 import { localAppDeclaration } from '@tupa/schemas/apps';
-import { hostOf } from '../page/article';
+import { hostOf } from './page/article';
 import { keyOf } from './address';
 import declared from '../../shared/types.json';
 

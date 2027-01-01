@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
 import one.tupa.time.Day
 
 // Facts about the world outside a person's records. The shapes are those of
-// `packages/typescript/schemas/src/world.ts`.
+// `packages/shared/schemas/src/world.ts`.
 
 internal fun query(values: Map<String, String>): String =
   // A plus sign means a space to the server, so spaces are written the other way.

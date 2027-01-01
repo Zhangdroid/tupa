@@ -2,10 +2,10 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Brand, useAccount } from '@tupa/account/react';
 import { PageSwitch } from '@tupa/controls';
 import { useEffect } from 'react';
-import { useDataMessages } from '../data/messages';
-import { Footer } from '../frame';
-import { ServerPage } from '../server/page';
-import { useServerStatus } from '../server/status';
+import { useDataMessages } from '../core/data/messages';
+import { Footer } from '../ui/frame';
+import { ServerPage } from '../ui/server/page';
+import { useServerStatus } from '../ui/server/status';
 
 export const Route = createFileRoute('/server')({ component: Server });
 

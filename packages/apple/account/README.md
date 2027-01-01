@@ -26,7 +26,7 @@ The sign-in that every Tupa app on an iPhone or iPad shares. [Sign in once](../.
 }
 ```
 
-`follows` shares both with every screen. It picks up a sign-in made in another app, applies the colors, clock and calendar that the person chose, and keeps the choices the same on all devices. An app reads them from `Preferences`: `locale(language:)`, `usesFahrenheit` and `homeCurrency`. For the first pages and a complete settings screen, use `Onboarding` and `SettingsSheet` in `packages/apple/app-ui`.
+`follows` shares both with every screen. It picks up a sign-in made in another app, applies the colors, clock and calendar that the person chose, and keeps the choices the same on all devices. An app reads them from `Preferences`: `locale(language:)`, `usesFahrenheit` and `homeCurrency`. For the first pages and a complete settings screen, use `Onboarding` and `SettingsSheet` in `packages/apple/ui`.
 
 - `AccountAvatarButton` stands at the top right and opens the settings. It shows the face that the person chose, else their photo, else a face that follows from their account.
 - `AccountSection` and `PreferencesSection` are cards of the settings. Put them in a `CardStack`.

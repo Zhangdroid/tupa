@@ -4,7 +4,8 @@ const sources = import.meta.glob<string>(
   [
     '../../../apps/*/web/**/*.{ts,tsx}',
     '../../../services/*/src/**/*.{ts,tsx}',
-    '../../../packages/{web,typescript,shared}/*/src/**/*.{ts,tsx}',
+    '../../../packages/web/{core,ui,map}/**/*.{ts,tsx}',
+    '../../../packages/{web,shared}/*/src/**/*.{ts,tsx}',
     '../../../scripts/new-app/template/web/**/*.{ts,tsx}',
   ],
   { query: '?raw', import: 'default', eager: true },
@@ -24,8 +25,8 @@ const allowed: Record<string, string> = {
   'packages/web/account/src/offline/index.ts':
     'leaves the place of the service worker to that server',
   'packages/web/account/src/react.tsx': 'fills in the account of the example',
-  'packages/web/app/src/records/leader.worker.ts': 'goes on where a browser keeps no files',
-  'packages/web/app/src/share/index.tsx': 'says next to a link that nobody else can open it',
+  'packages/web/core/records/leader.worker.ts': 'goes on where a browser keeps no files',
+  'packages/web/ui/sharing/index.tsx': 'says next to a link that nobody else can open it',
 };
 
 test('no page leaves something out in the demo', () => {

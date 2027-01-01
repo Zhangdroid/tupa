@@ -18,7 +18,7 @@ const WEB_APPS = [
 
 /** Files that never reach a site: tests, guides, the apps for phones and tools of the design. */
 const ELSEWHERE =
-  /\.(test\.tsx?|swift|kt|kts)$|^(apps\/[^/]+|packages\/design)\/(ios|android|flows|store)\/|^packages\/design\/(preview\/|store\/|scenes\/native\/|.*\.md$)/;
+  /\.(test\.tsx?|swift|kt|kts)$|^apps\/[^/]+\/(ios|android|flows|store)\/|^packages\/(android\/|web\/controls-preview\/|shared\/(scenes\/apple\/|design\/.*\.md$))/;
 const isWebApp = (path) => path.startsWith('apps/') || path.startsWith('services/demo/');
 /** The list of apps on the website names every app and shows its icon. */
 const isInList = (path) => /^apps\/[^/]+\/(package\.json|public\/icon\.svg)$/.test(path);
@@ -33,7 +33,9 @@ export const targets = {
       ...SHARED,
       ...[
         'services/site/',
-        'packages/design/',
+        'packages/shared/design/',
+        'packages/web/controls/',
+        'packages/shared/scenes/',
         COUNTING,
         'docs/operate/agent-setup.md',
         'scripts/deploy/site.mjs',

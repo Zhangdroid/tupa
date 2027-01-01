@@ -9,7 +9,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /**
- * What broke in the app, as `packages/typescript/schemas/src/problems.ts` describes it. It says where in the code,
+ * What broke in the app, as `packages/shared/schemas/src/problems.ts` describes it. It says where in the code,
  * never what someone was doing: the words of an error stay out, because they can quote a person.
  */
 @Serializable

@@ -9,7 +9,7 @@ private val address = Regex("""https?://[^\s<>"“”「」《》，。；！？
 
 /**
  * What someone wrote, with every web address in it apart, without the full stop or the bracket after
- * it. A long one shows where it leads. The same as `Linked` in `packages/web/app/src/parts`.
+ * it. A long one shows where it leads. The same as `Linked` in `packages/web/ui/components`.
  */
 fun linked(text: String): List<LinkedText> = buildList {
   var from = 0

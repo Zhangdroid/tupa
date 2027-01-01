@@ -1,1 +1,1 @@
-@../../design/language.md
+@../../shared/design/language.md

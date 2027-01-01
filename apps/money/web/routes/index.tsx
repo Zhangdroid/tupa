@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { Home, lookOf } from '../app/home';
+import { Home, lookOf } from '../ui/home';
 
 export const Route = createFileRoute('/')({
   validateSearch: lookOf,

@@ -67,7 +67,7 @@ const load = async (path, lang) =>
 const wordsOf = async (lang) => ({
   trip: json('apps/trip/shared/messages', lang),
   shared: json('packages/shared/messages', lang),
-  home: await load('apps/home/web/messages', lang),
+  home: await load('apps/home/web/core/messages', lang),
   account: await load('packages/web/account/src/messages', lang),
   talk: (await import('../../../packages/web/assistant/src/messages.ts')).assistantTexts(
     json('packages/shared/messages/assistant', lang),

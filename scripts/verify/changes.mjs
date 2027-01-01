@@ -160,7 +160,8 @@ const withServer = () =>
   globSync([
     'apps/*/web/**/*.test.ts',
     'services/*/src/**/*.test.ts',
-    'packages/{typescript,shared,web}/*/src/**/*.test.ts',
+    'packages/web/{core,ui,map}/**/*.test.ts',
+    'packages/{shared,web}/*/src/**/*.test.ts',
     'scripts/new-app/template/web/**/*.test.ts',
   ]).filter(
     (path) =>

@@ -1,4 +1,4 @@
-import { webAddress } from '../page/markdown';
+import { webAddress } from './page/markdown';
 
 /** What advertisers and mail programs hang on an address. The page is the same without it. */
 const trackers =

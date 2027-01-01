@@ -17,7 +17,7 @@ const report = (change: Partial<ProblemReport> = {}): ProblemReport => ({
   kind: 'error',
   name: 'TypeError',
   message: 'Cannot read properties of undefined',
-  frames: ['apps/trip/web/plan/sight.tsx:120:8'],
+  frames: ['apps/trip/web/ui/plan/sight.tsx:120:8'],
   at: Date.now(),
   count: 1,
   ...change,

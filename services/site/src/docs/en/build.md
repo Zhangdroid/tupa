@@ -47,5 +47,5 @@ Apps in the folder `apps` are part of your Tupa. The next time you start or [upd
 
 - [Make a new app](repo:docs/build/new-app.md), all ten steps
 - [Give an app its own record types](repo:docs/build/app-data.md)
-- [How Tupa looks, moves and speaks](repo:packages/design/language.md)
+- [How Tupa looks, moves and speaks](repo:packages/shared/design/language.md)
 - [For developers](docs:developers), the parts below the apps

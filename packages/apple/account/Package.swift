@@ -7,9 +7,9 @@ let package = Package(
   platforms: [.iOS(.v26), .macOS(.v26)],
   products: [.library(name: "TupaAccount", targets: ["TupaAccount"])],
   dependencies: [
-    .package(name: "TupaTokens", path: "../../design/tokens"),
-    .package(name: "TupaIcons", path: "../../design/icons"),
-    .package(name: "TupaUI", path: "../../design/apple"),
+    .package(name: "TupaTokens", path: "../../shared/design/tokens"),
+    .package(name: "TupaIcons", path: "../../shared/design/icons"),
+    .package(name: "TupaUI", path: "../controls"),
   ],
   targets: [
     .target(

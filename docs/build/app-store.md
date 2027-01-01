@@ -12,7 +12,7 @@ From the second version on, [a tag releases the app](../operate/release-iphone.m
 4. Run the template on a Mac, because Japanese, Korean and Traditional Chinese use the font of the system:
 
 ```sh
-node packages/design/store/render.mjs apps/trip/store/pictures.json --captures <captures> --out <folder>
+node scripts/release/store/render.mjs apps/trip/store/pictures.json --captures <captures> --out <folder>
 ```
 
 It writes 1320 × 2868 pixels for each language. App Store Connect scales them down for smaller phones. The longest line of a language sets the size of its words, so shorten that line if the words look small. Look at every picture before you upload it.

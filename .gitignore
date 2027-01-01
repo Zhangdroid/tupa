@@ -44,7 +44,6 @@ local.properties
 apps/*/android/build/
 apps/*/android/*/build/
 packages/android/*/build/
-packages/design/android/build/
 scripts/new-app/template/android/build/
 scripts/new-app/template/android/*/build/
-/packages/apple/app/TupaCore.xcframework/
+/packages/apple/core/TupaCore.xcframework/

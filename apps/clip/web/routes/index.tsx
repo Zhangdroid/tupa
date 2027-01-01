@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { Home, type Look } from '../app/home';
+import { Home, type Look } from '../ui/home';
 import { limits } from '../core/model';
 
 const looks = ['read', 'loved', 'marked'] as const;

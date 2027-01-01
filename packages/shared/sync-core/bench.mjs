@@ -5,13 +5,13 @@ import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { chromium, webkit } from 'playwright-core';
 
-const path = 'packages/web/app/src/records/generated/sync.ts';
+const path = 'packages/web/core/records/generated/sync.ts';
 const baseline = execFileSync(
   'git',
   ['show', 'd0a2f740:packages/app-web/src/records/generated/sync.ts'],
   { encoding: 'utf8' },
 );
-const bindings = readFileSync('packages/typescript/sdk/src/generated/core.ts', 'utf8');
+const bindings = readFileSync('packages/shared/sdk/src/generated/core.ts', 'utf8');
 const current = readFileSync(path, 'utf8').replace("import { core } from '@tupa/sdk/core';", '');
 const source = (ts) => stripTypeScriptTypes(ts).replaceAll('export function ', 'function ');
 const harness = [

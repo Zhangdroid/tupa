@@ -6,7 +6,7 @@ import kotlin.math.min
 /**
  * The largest part of a picture that has one point in its middle, in parts of the picture. Every
  * screen cuts a picture around its middle, a phone more at the sides and a computer more above and
- * below, so the point is in sight on all of them. `packages/web/app/src/photo/middle.ts` does the
+ * below, so the point is in sight on all of them. `packages/web/core/photos/middle.ts` does the
  * same.
  */
 data class PicturePart(val left: Float, val top: Float, val width: Float, val height: Float) {

@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { NotePage, pageOf } from '../app/note';
+import { NotePage, pageOf } from '../ui/note';
 
 export const Route = createFileRoute('/$noteId')({
   component: function Note() {

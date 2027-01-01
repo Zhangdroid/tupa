@@ -96,7 +96,7 @@ if (!given && !values.join && part !== 'films') {
         '--pictures',
         join(raw, 'screens'),
       ],
-      ...['--photo', 'packages/design/preview/src/language/photo-temple.webp'],
+      ...['--photo', 'packages/web/controls-preview/src/language/photo-temple.webp'],
     );
 }
 /**

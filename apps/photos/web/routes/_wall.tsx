@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { Home, type Look, type Show } from '../app/home';
+import { Home, type Look, type Show } from '../ui/home';
 
 const shows: ReadonlySet<unknown> = new Set(['albums', 'favorites', 'films', 'unplaced']);
 

@@ -4,10 +4,10 @@ import { AsyncButton, Button, PageSwitch } from '@tupa/controls';
 import type { JoinPreview } from '@tupa/schemas/members';
 import { CloudError, TupaClient } from '@tupa/sdk';
 import { useEffect, useState } from 'react';
-import { CreateAccount, explain, Heading } from '../create-account';
-import { Footer } from '../frame';
-import { useMessages } from '../messages';
-import { Gate } from '../gate';
+import { CreateAccount, explain, Heading } from '../ui/create-account';
+import { Footer } from '../ui/frame';
+import { useMessages } from '../core/messages';
+import { Gate } from '../ui/gate';
 
 export const Route = createFileRoute('/join')({ component: Join });
 

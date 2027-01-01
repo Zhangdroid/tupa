@@ -12,11 +12,11 @@ const part = (folder, name, needs = []) => ({ folder, name, needs });
 const PROJECTS = {
   projects: [
     part('server', 'server', ['schemas']),
-    part('packages/typescript/schemas', 'schemas'),
-    part('packages/web/app', 'app-web', ['schemas', 'web']),
+    part('packages/shared/schemas', 'schemas'),
+    part('packages/web', 'app-web', ['schemas', 'web']),
     part('packages/shared/messages', 'messages'),
     part('packages/web/chess', 'chess'),
-    part('packages/design/web', 'web'),
+    part('packages/web/controls', 'web'),
     app('home', ['app-web']),
     app('trip', ['app-web', 'messages']),
     app('games', ['app-web', 'chess']),
@@ -39,23 +39,23 @@ const like = (files, expected) => {
 };
 
 void test('a change in one app checks this app only', () => {
-  const { tests } = like(['apps/trip/web/home/home.tsx'], { web: ['trip'], demo: ['trip'] });
+  const { tests } = like(['apps/trip/web/ui/home/home.tsx'], { web: ['trip'], demo: ['trip'] });
   // These two look at every app, and take a second.
-  assert.deepEqual(tests, ['apps/trip', 'packages/design', 'services/demo', 'services/dev']);
+  assert.deepEqual(tests, ['apps/trip', 'packages/shared/design', 'services/demo', 'services/dev']);
   like(['apps/trip/android/app/Main.kt'], { android: ['apps/trip'] });
   like(['apps/trip/ios/Trip/App.swift'], { ios: ['apps/trip'] });
   const texts = like(['apps/trip/shared/messages/en.json'], {
     ...{ web: ['trip'], demo: ['trip'], android: ['apps/trip'], ios: ['apps/trip'] },
   });
-  assert.ok(texts.tests.includes('packages/web/app'));
+  assert.ok(texts.tests.includes('packages/web'));
   like(['apps/trip/package.json'], { web: ['trip'], demo: ['trip'], site: true });
   like(['apps/trip/flows/new.yaml'], { web: ['trip'], demo: ['trip'], dev: true });
 });
 
 void test('a unit test runs the unit tests only', () => {
   const { tests } = like(['apps/trip/web/core/money.test.ts'], {});
-  assert.deepEqual(tests, ['apps/trip', 'packages/design']);
-  like(['packages/typescript/schemas/src/trip.test.ts'], {
+  assert.deepEqual(tests, ['apps/trip', 'packages/shared/design']);
+  like(['packages/shared/schemas/src/trip.test.ts'], {
     ...{ backend: true, tools: true, demo: ['home', 'sample'] },
   });
 });
@@ -64,31 +64,46 @@ void test('a package checks the apps that are built from it', () => {
   like(['scripts/build/web-app.ts'], { web: EVERY_APP, demo: EVERY_APP, dev: true });
   like(['services/site/src/apps/plugin.ts'], { site: true });
   like(['packages/web/chess/src/board.ts'], { web: ['games'], demo: ['games'] });
-  like(['packages/web/app/src/form.tsx'], { web: EVERY_APP, demo: EVERY_APP, dev: true });
-  like(['packages/design/web/src/button.tsx'], {
+  for (const path of [
+    'core/records/index.ts',
+    'ui/forms/index.tsx',
+    'map/index.tsx',
+    'package.json',
+  ])
+    like(['packages/web/' + path], { web: EVERY_APP, demo: EVERY_APP, dev: true });
+  const unit = like(['packages/web/core/time/calendar.test.ts'], {});
+  assert.deepEqual(unit.tests, ['packages/shared/design', 'packages/web']);
+  like(['packages/web/controls/src/button.tsx'], {
     web: EVERY_APP,
     demo: EVERY_APP,
     site: true,
     dev: true,
   });
-  like(['packages/design/tokens/colors.ts'], {
+  like(['packages/shared/design/tokens/colors.ts'], {
     ...{ web: EVERY_APP, demo: EVERY_APP, site: true, dev: true },
     ...{ android: PROJECTS.android, ios: PROJECTS.ios },
   });
-  like(['packages/typescript/schemas/src/trip.ts'], {
+  like(['packages/shared/schemas/src/trip.ts'], {
     ...{ backend: true, tools: true, web: EVERY_APP, demo: EVERY_APP, dev: true },
   });
+  like(['packages/shared/upload-formats/formats.json'], {
+    web: EVERY_APP,
+    demo: EVERY_APP,
+    site: true,
+    dev: true,
+    ios: PROJECTS.ios,
+  });
   like(['packages/android/ui/Button.kt'], { android: PROJECTS.android });
-  like(['packages/apple/app-ui/Button.swift'], { ios: PROJECTS.ios });
+  like(['packages/apple/ui/Button.swift'], { ios: PROJECTS.ios });
 });
 
 void test('changes to the common policy and generated bindings check all clients', () => {
   for (const file of [
     'packages/shared/sync-core/src/lib.rs',
     'packages/shared/sync-core/personal.json',
-    'packages/apple/app/Sources/TupaRecords/PersonalTypes.swift',
+    'packages/apple/core/Sources/TupaRecords/PersonalTypes.swift',
     'packages/shared/sync-core/history.sql',
-    'packages/apple/app/Sources/TupaRecords/SyncPlan.swift',
+    'packages/apple/core/Sources/TupaRecords/SyncPlan.swift',
     'packages/android/core/src/test/kotlin/one/tupa/records/SyncPlanTest.kt',
   ]) {
     const { tests } = like([file], {
@@ -98,7 +113,7 @@ void test('changes to the common policy and generated bindings check all clients
       android: PROJECTS.android,
       ios: PROJECTS.ios,
     });
-    assert.ok(tests.includes('packages/web/app'));
+    assert.ok(tests.includes('packages/web'));
   }
 });
 
@@ -134,7 +149,7 @@ void test('guides and tools check what reads them', () => {
     '.github/workflows/iphone.yml',
     'apps/trip/store/texts/ja.md',
     'apps/home/store/release.json',
-    'packages/design/store/render.mjs',
+    'scripts/release/store/render.mjs',
     'scripts/verify/apps.mjs',
     'scripts/verify/animations.test.mjs',
     'scripts/verify/container.test.mjs',
@@ -148,5 +163,5 @@ void test('guides and tools check what reads them', () => {
 });
 
 void test('the packages of the server are known, those behind them too', () => {
-  assert.deepEqual(serverPackages(PROJECTS), ['packages/typescript/schemas']);
+  assert.deepEqual(serverPackages(PROJECTS), ['packages/shared/schemas']);
 });

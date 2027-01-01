@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { TupaClient } from '@tupa/sdk';
 import { sqliteDriver } from '@tupa/sdk/offline';
-import { replicaStore } from '../../packages/web/app/src/records/replica';
+import { replicaStore } from '../../packages/web/core/records/replica';
 import { addThings } from '../../services/demo/src/things';
 import { addSamples, removeSamples } from '../../apps/trip/web/core/samples';
 

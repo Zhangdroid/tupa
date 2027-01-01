@@ -6,5 +6,5 @@ case "$1" in
   android) prefix=android; inputs=('apps/*/android/*' packages) ;;
   *) exit 1 ;;
 esac
-made=$(git ls-files -s "${inputs[@]}" 'apps/*/shared/*' packages/design .nvmrc | shasum -a 256 | cut -c1-20)
+made=$(git ls-files -s "${inputs[@]}" 'apps/*/shared/*' .nvmrc | shasum -a 256 | cut -c1-20)
 echo "key=$prefix-apps-$made"

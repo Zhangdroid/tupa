@@ -248,7 +248,7 @@ private nonisolated struct Arc: Shape {
 }
 
 /// The sky at an hour. Every one is dark enough for white words. The colors are those of the sky, not
-/// of the app, and the same as in `apps/trip/web/plan/sky.css`.
+/// of the app, and the same as in `apps/trip/web/ui/plan/sky.css`.
 private enum Sky {
   case night, dawn, day, dusk
   init(at clock: String) {

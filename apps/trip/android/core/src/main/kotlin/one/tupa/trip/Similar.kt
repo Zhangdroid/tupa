@@ -1,6 +1,6 @@
 package one.tupa.trip
 
-/** Scripts with letters. In the others a slip gives another word. The same as `packages/typescript/schemas/src/similar.ts`. */
+/** Scripts with letters. In the others a slip gives another word. The same as `packages/shared/schemas/src/similar.ts`. */
 private val letters = Regex("""[\p{IsLatin}\p{IsCyrillic}\p{IsGreek}]{4,40}""")
 private val word = Regex("""\p{L}+""")
 

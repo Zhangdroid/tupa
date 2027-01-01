@@ -511,6 +511,8 @@ for (const { rule, text, detail, places } of found.values()) {
   console.log(`  ${first}${rest.length ? ` and ${rest.length} more` : ''}`);
 }
 if (found.size) {
-  console.log(`\n${found.size} things to fix. The rules are in packages/design/language.md.`);
+  console.log(
+    `\n${found.size} things to fix. The rules are in packages/shared/design/language.md.`,
+  );
   process.exitCode = 1;
 }

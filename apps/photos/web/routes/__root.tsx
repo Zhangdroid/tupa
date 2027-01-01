@@ -5,7 +5,7 @@ import assistant from '@tupa/assistant/styles.css?url';
 import shared from '@tupa/app-web/styles.css?url';
 import controls from '@tupa/controls/styles.css?url';
 import type { ReactNode } from 'react';
-import { App } from '../app/root';
+import { App } from '../ui/root';
 import own from '../styles.css?url';
 
 export const Route = createRootRoute({

@@ -22,12 +22,12 @@ import { AssistantSection } from '@tupa/assistant';
 import { Button, Card, Grow, HoldButton, Icon, PageSwitch, usePrefersDark } from '@tupa/controls';
 import { Wall } from '@tupa/scenes/wall';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useDataMessages } from '../data/messages';
-import { Footer } from '../frame';
-import { useMessages } from '../messages';
-import { RoomLine } from '../server/status';
-import { useServer } from '../setup-state';
-import { AddAssistant, AddDevice } from '../sheets';
+import { useDataMessages } from '../core/data/messages';
+import { Footer } from '../ui/frame';
+import { useMessages } from '../core/messages';
+import { RoomLine } from '../ui/server/status';
+import { useServer } from '../core/setup-state';
+import { AddAssistant, AddDevice } from '../ui/sheets';
 
 export const Route = createFileRoute('/settings')({ component: Settings });
 

@@ -27,7 +27,7 @@ project(":sample-core").projectDir = file("core")
 for ((name, folder) in
   mapOf(
     ":tupa-core" to "packages/android/core",
-    ":tupa-design" to "packages/design/android",
+    ":tupa-design" to "packages/android/controls",
     ":tupa-ui" to "packages/android/ui",
   )) {
   include(name)

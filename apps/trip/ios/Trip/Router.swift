@@ -113,7 +113,7 @@ struct SaysUnsaved<Left>: ViewModifier {
 
 extension SceneName {
   init(_ choice: SceneChoice) {
-    // Both lists have the order of `packages/design/scenes/src/names.ts`.
+    // Both lists have the order of `packages/shared/scenes/src/names.ts`.
     self = Self.allCases[SceneChoice.allCases.firstIndex(of: choice)!]
   }
 }

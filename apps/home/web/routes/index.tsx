@@ -6,17 +6,23 @@ import { calm, Card, Icon, PageSwitch, Spring, wake } from '@tupa/controls';
 import type { SceneName } from '@tupa/scenes';
 import house from '@tupa/scenes/views/arch.svg';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { thingsIn } from '../data/kinds';
-import { useWords } from '../data/words';
-import { Footer } from '../frame';
-import { tripAhead, useInventory } from '../glance';
-import { useStandings, wordsFor } from '../standing';
-import { useMessages } from '../messages';
-import { LivingPicture, Picture } from '../picture';
-import { useLanguage } from '../preferences';
-import { ServerLine, ServerNotice, useServerStatus } from '../server/status';
-import { useServer } from '../setup-state';
-import { AssistantSheet, DeviceSheet, onPhone, useAssistantNames, useAssistants } from '../sheets';
+import { thingsIn } from '../core/data/kinds';
+import { useWords } from '../core/data/words';
+import { Footer } from '../ui/frame';
+import { tripAhead, useInventory } from '../core/glance';
+import { useStandings, wordsFor } from '../core/app-summaries';
+import { useMessages } from '../core/messages';
+import { LivingPicture, Picture } from '../ui/picture';
+import { useLanguage } from '../core/preferences';
+import { ServerLine, ServerNotice, useServerStatus } from '../ui/server/status';
+import { useServer } from '../core/setup-state';
+import {
+  AssistantSheet,
+  DeviceSheet,
+  onPhone,
+  useAssistantNames,
+  useAssistants,
+} from '../ui/sheets';
 
 export const Route = createFileRoute('/')({ component: Home });
 

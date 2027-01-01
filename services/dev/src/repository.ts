@@ -55,7 +55,7 @@ const escape = (text: string) =>
 /** `docs/build/repository.md` is read at `/guides/build/repository`. */
 export const slugOf = (path: string) =>
   path
-    .replace(/^packages\/design\//, 'design/')
+    .replace(/^packages\/shared\/design\//, 'design/')
     .replace(/^docs\//, '')
     .replace(/\.md$/, '')
     .replace(/\/README$/, '');

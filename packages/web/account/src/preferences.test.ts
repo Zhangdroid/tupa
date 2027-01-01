@@ -1,5 +1,5 @@
 import { expect, it } from 'vite-plus/test';
-import { formatTime, usesHalfDays, weekStart } from '../../../design/web/src/controls/dates';
+import { formatTime, usesHalfDays, weekStart } from '../../controls/src/controls/dates';
 import { fixture } from '../../../../server/runtime/test-installation';
 import { faces, firstFace, tintOf } from './faces';
 import { homeCurrency, Preferences, regional, usesFahrenheit } from './preferences';

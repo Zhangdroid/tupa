@@ -1,7 +1,7 @@
 import type { RecordStore, Write } from '@tupa/app-web/records';
 import { addDays, today } from '@tupa/app-web/time';
-import { minutesOf } from '../page/article';
-import { passages, pictures, read } from '../page/markdown';
+import { minutesOf } from './page/article';
+import { passages, pictures, read } from './page/markdown';
 import english from '../../shared/samples.en.json';
 import chinese from '../../shared/samples.zh-Hans.json';
 import { markType, pageType, pictureType, readPages } from './model';

@@ -7,7 +7,7 @@ import { isBuiltin } from 'node:module';
 // Keep runtime SDKs at entry points and in adapters. Check direct dependencies in portable code.
 it('keeps platform-specific imports out of shared schemas and business logic', () => {
   const violations: string[] = [];
-  for (const name of ['server', 'packages/typescript/schemas/src', 'packages/typescript/sdk/src']) {
+  for (const name of ['server', 'packages/shared/schemas/src', 'packages/shared/sdk/src']) {
     const root = fileURLToPath(new URL('../../' + name + '/', import.meta.url));
     for (const path of readdirSync(root, { recursive: true, encoding: 'utf8' })) {
       const relative = path.replaceAll('\\', '/');
