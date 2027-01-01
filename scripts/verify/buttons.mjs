@@ -89,6 +89,13 @@ function setUp() {
     working() {
       return touched?.node.isConnected && touched.node.getAttribute('aria-busy') === 'true';
     },
+    /** What stands around the button, for a finding that no one can repeat. */
+    around() {
+      return touched?.node
+        .closest('section, form, dialog')
+        ?.innerText.replace(/\s+/g, ' ')
+        .slice(0, 200);
+    },
     confirmed() {
       return touched?.confirmed === true;
     },
@@ -221,6 +228,7 @@ async function tryButton(place, button, at) {
       .catch(() => {});
   await settled(page);
   if (!changed) changed = await page.evaluate(() => window.tupaButtons.confirmed());
+  const around = changed || (await page.evaluate(() => window.tupaButtons.around()));
   const jumps = await page.evaluate(() => window.tupaMotion.stop()).catch(() => []);
   const renamed = await page
     .evaluate((button) => window.tupaButtons.renamed(button), button)
@@ -241,7 +249,7 @@ async function tryButton(place, button, at) {
     at.now = undefined;
   }
   if (renamed) said.push(`it is now called “${renamed}”. Show the choice, not the next step`);
-  return { changed, sheet, menu, errors: said, jumps };
+  return { changed, sheet, menu, errors: said, jumps, around };
 }
 
 async function visit(place) {
@@ -309,9 +317,9 @@ await Promise.all(
 // A busy computer may only have been late, so they get a second chance one by one.
 for (const { place, button, where } of doubts) {
   const at = {};
-  const { changed, jumps } = await tryButton(place, button, at);
+  const { changed, jumps, around } = await tryButton(place, button, at);
   await at.now?.context.close();
-  if (!changed) found.push(`${where} does nothing.`);
+  if (!changed) found.push(`${where} does nothing. It says: ${around}`);
   for (const jump of jumps) found.push(`${where}: ${jump}`);
 }
 await browser.close();
