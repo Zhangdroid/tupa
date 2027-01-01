@@ -183,7 +183,11 @@ public struct PersonalRecords: Sendable {
     guard let server,
       let data = try? await server.send("assets/" + hash, method: "GET", zone: zone, body: nil),
       isOpen(zone),
-      await files?.take(data, as: hash, zone: zone, room: personal == nil ? nil : 300_000_000) == true
+      await files?.take(
+        data, as: hash, zone: zone, room: personal == nil ? nil : 300_000_000,
+        canEvict: { candidate in
+          self.isOpen(zone) && self.zones[zone]?.uploads?.contains(candidate) != true
+        }) == true
     else { return nil }
     return data
   }

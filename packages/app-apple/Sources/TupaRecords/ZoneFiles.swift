@@ -83,10 +83,13 @@ struct ZoneFiles: Sendable {
   }
   /// Keeps what came from the server if it is what was asked for. `room` is for how many bytes. Years
   /// of photos would fill the device, so there the oldest ones make way.
-  @concurrent func take(_ data: Data, as hash: String, zone: String, room: Int?) async -> Bool {
+  @concurrent func take(
+    _ data: Data, as hash: String, zone: String, room: Int?,
+    canEvict: @MainActor @Sendable (String) -> Bool
+  ) async -> Bool {
     guard sha256(data) == hash else { return false }
     try? keep(data, as: hash, zone: zone)
-    if let room { makeWay(in: place(zone), room: room) }
+    if let room { await makeWay(in: place(zone), room: room, canEvict: canEvict) }
     return true
   }
   private func smallPlace(_ zone: String) -> URL {
@@ -100,7 +103,9 @@ struct ZoneFiles: Sendable {
     try? FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
     try? data.write(to: place.appending(path: hash), options: .atomic)
   }
-  private func makeWay(in place: URL, room: Int) {
+  private func makeWay(
+    in place: URL, room: Int, canEvict: @MainActor @Sendable (String) -> Bool
+  ) async {
     let keys: Set<URLResourceKey> = [.fileSizeKey, .contentModificationDateKey]
     let kept = (try? FileManager.default.contentsOfDirectory(
       at: place, includingPropertiesForKeys: Array(keys))) ?? []
@@ -111,8 +116,13 @@ struct ZoneFiles: Sendable {
     var over = known.reduce(0) { $0 + $1.size } - room
     // The newest one stays, however large it is.
     for (file, size, _) in known.dropLast() where over > 0 {
-      try? FileManager.default.removeItem(at: file)
-      over -= size
+      // Reads and sorting run off the main actor. Serialize the final check and unlink
+      // with shelve(), which can turn a cached hash into a pending source during a read.
+      let removed = await MainActor.run {
+        guard canEvict(file.lastPathComponent) else { return false }
+        return (try? FileManager.default.removeItem(at: file)) != nil
+      }
+      if removed { over -= size }
     }
   }
 

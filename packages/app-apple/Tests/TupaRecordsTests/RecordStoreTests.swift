@@ -343,6 +343,22 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     #expect(await owner.file(sha256(bytes), in: zone) == bytes)
   }
 
+  @Test func cachePressureCannotEvictPendingSources() async throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let files = try ZoneFiles(folder: folder)
+    let source = Data("draft".utf8)
+    let hash = sha256(source)
+    try files.keep(source, as: hash, zone: "trip")
+    let path = folder.appending(path: "files/trip/" + hash)
+    try FileManager.default.setAttributes([.modificationDate: Date.distantPast], ofItemAtPath: path.path)
+    let download = Data("cached".utf8)
+    let saved = await files.take(download, as: sha256(download), zone: "trip", room: 1) {
+      $0 != hash
+    }
+    #expect(saved && files.file(hash, zone: "trip") == source)
+  }
+
   @Test func retriesMissingAttachment() async throws {
     let fixture = Fixture()
     let phone = try fixture.open()
