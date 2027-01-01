@@ -1826,12 +1826,12 @@ div.t-option[aria-selected='true'] {
   justify-content: flex-end;
   right: max(20px, env(safe-area-inset-right));
 }
-/* Every corner dock, including the one in Data, needs space above the
-   floating actions. Fade to the page color without blurring photos or
-   text. Remove the band as the last row scrolls into its resting place. */
+/* Every plus in a corner, including the one in Data, needs space above it. Fade to the page color
+   without blurring photos or text. Remove the band as the last row scrolls into its resting place. A
+   dock without a plus has no band: it would lie over what the page puts there instead. */
 @supports (animation-timeline: scroll()) {
   @media (max-width: 959px) {
-    body:has(.t-dock[data-corner])::after {
+    body:has(.t-dock[data-corner] > .t-add)::after {
       content: '';
       position: fixed;
       inset: auto 0 0;

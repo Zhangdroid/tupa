@@ -916,10 +916,11 @@ body:has(.ta-demo) .ta-page {
   padding-bottom: 58px;
 }
 /* On a narrow screen the page fades out behind it, as it does behind the plus. The first screen of an
-   app has that already. At the end of the page the band goes. */
+   app has that already. At the end of the page the band goes. It stands in the page itself, so a bar of
+   the page, such as the one that reads aloud, lies above it. Paper of a chosen color has none. */
 @supports (animation-timeline: scroll()) {
   @media (max-width: 1249px) {
-    body:has(.ta-demo)::before {
+    body:has(.ta-demo) .t-main:not(:has([data-paper]:not(i)))::after {
       content: '';
       position: fixed;
       inset: auto 0 0;
@@ -934,7 +935,8 @@ body:has(.ta-demo) .ta-page {
     }
     /* The floating add button already fades the screen on phones. */
     @media (max-width: 959px) {
-      body:has(.ta-demo):has(.t-dock[data-corner])::before {
+      body:has(.ta-demo):has(.t-dock[data-corner] > .t-add)
+        .t-main:not(:has([data-paper]:not(i)))::after {
         content: none;
       }
     }

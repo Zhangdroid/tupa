@@ -210,6 +210,31 @@ async function whatToTouch(found) {
   return target.asElement();
 }
 
+/**
+ * A page fades out behind its plus with a picture that lets every touch through, so a browser finds
+ * nothing wrong when that picture lies over a bar of the page and its words are hardly there.
+ */
+function underFade(node) {
+  let bar = node;
+  while (bar && getComputedStyle(bar).position !== 'fixed') bar = bar.parentElement;
+  if (!bar) return false;
+  const { x, y, width, height } = node.getBoundingClientRect();
+  const hit = () => document.elementFromPoint(x + width / 2, y + height / 2);
+  if (!node.contains(hit())) return false;
+  const style = document.createElement('style');
+  style.textContent = '::before, ::after { pointer-events: auto !important; }';
+  document.head.append(style);
+  const top = hit();
+  style.remove();
+  return (
+    !bar.contains(top) &&
+    ['::before', '::after'].some((part) => {
+      const { content, position, opacity } = getComputedStyle(top, part);
+      return content !== 'none' && position === 'fixed' && Number(opacity) > 0.1;
+    })
+  );
+}
+
 /** A touch that changes nothing looks broken, however well everything behind it works. */
 async function mustChange({ page }, value, touch) {
   const before = await notice(page);
@@ -293,6 +318,8 @@ const commands = {
       const touch = () => target.click({ timeout: patience });
       try {
         if (!target) throw Error(`“${textOf(value)}” is not attached for long enough to touch it.`);
+        if (await target.evaluate(underFade))
+          throw Error(`“${textOf(value)}” is faded out by what lies over it.`);
         // A form may have put the cursor into its first field already.
         if (await target.evaluate((node) => node === document.activeElement)) await touch();
         else await mustChange(stage, value, touch);
