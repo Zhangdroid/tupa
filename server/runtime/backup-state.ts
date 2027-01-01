@@ -3,7 +3,6 @@ import { checkedReport } from './backup-report.ts';
 import { DatabaseSync } from 'node:sqlite';
 import { join, isAbsolute } from 'node:path';
 import { lstatSync, closeSync, openSync } from 'node:fs';
-import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import {
   backupReport,
@@ -96,6 +95,16 @@ export async function exclusive<T>(dir: string, work: () => Promise<T>) {
   }
 }
 
+// Transfer limits, retries and drill frequency must not move a missed capture to tomorrow.
+function scheduleStart(t: Target, policy: Target['policy']) {
+  const prior = t.policy;
+  return prior.enabled !== policy.enabled ||
+    prior.startHourUTC !== policy.startHourUTC ||
+    prior.everyHours !== policy.everyHours
+    ? Date.now()
+    : t.scheduledFrom;
+}
+
 export function configure(dir: string, destinations: Destination[]) {
   transaction(
     dir,
@@ -109,9 +118,7 @@ export function configure(dir: string, destinations: Destination[]) {
               ...old,
               policy: d.policy,
               queued: d.policy.enabled ? old.queued : null,
-              scheduledFrom: isDeepStrictEqual(old.policy, d.policy)
-                ? old.scheduledFrom
-                : Date.now(),
+              scheduledFrom: scheduleStart(old, d.policy),
             }
           : {
               ...d,
@@ -180,7 +187,7 @@ export function requestJob(dir: string, command: BackupCommand) {
       throw Error('backup_conflict');
     for (const t of targets) {
       if (command.action === 'configure') {
-        if (!isDeepStrictEqual(t.policy, command.policy)) t.scheduledFrom = Date.now();
+        t.scheduledFrom = scheduleStart(t, command.policy);
         t.policy = command.policy;
       } else {
         if (!t.policy.enabled || (command.action === 'drill' && !t.snapshot))
@@ -224,6 +231,7 @@ export function claim(
           ? action
           : (t.queued ?? (due('backup') ? 'backup' : due('drill') ? 'drill' : null));
       if (!job) continue;
+      if (job === 'drill' && !t.snapshot) throw Error('invalid_target');
       if (t.queued === job) t.queued = null;
       t[job] = { ...t[job], state: 'running', problem: null, started: now };
       state.revision++;
@@ -232,6 +240,7 @@ export function claim(
         job,
         policy: t.policy,
         snapshot: t.snapshot,
+        drillAfter: action === 'tick' && job === 'backup' && due('drill'),
         repositoryId: t.repositoryId,
       });
     }
@@ -245,6 +254,7 @@ export function finish(
   job: BackupJob,
   problem: BackupAttempt['problem'],
   saved?: { snapshot: string; bytes: number; files: number },
+  startDrill = false,
 ) {
   transaction(dir, (state) => {
     const t = state.targets.find((t) => t.id === id)!;
@@ -258,6 +268,12 @@ export function finish(
       success: problem ? run.success : run.started,
     };
     if (saved && !problem) Object.assign(t, saved);
+    // Commit the verified copy and claim its rehearsal together. A crash from here on
+    // interrupts only the drill. The backup has already been restored and verified.
+    if (startDrill) {
+      if (job !== 'backup' || problem || t.drill.state === 'running') throw Error('invalid_job');
+      t.drill = { ...t.drill, state: 'running', started: Date.now(), problem: null };
+    }
     state.revision++;
   });
 }
