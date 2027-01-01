@@ -223,6 +223,36 @@ class RecordStoreTest {
   }
 
   @Test
+  fun remembersOnlyCompletedSyncs() = runBlocking {
+    val values = mutableMapOf<String, Long>()
+    val db = object : LocalSQL {
+      override fun execute(sql: String, vararg arguments: Any) {
+        if (sql == HistorySQL.create) return
+        check(sql == HistorySQL.save)
+        values[arguments[0] as String] = arguments[1] as Long
+      }
+      override fun integer(sql: String, key: String): Long? {
+        check(sql == HistorySQL.read)
+        return values[key]
+      }
+    }
+    fun device() = RecordStore(File(folder, "phone"), "a", "tupa.trip", server, db)
+    val phone = device()
+    assertEquals(null, phone.content.value.lastSync)
+    phone.sync()
+    val saved = checkNotNull(phone.content.value.lastSync)
+    phone.createZone("Trip", header)
+    server.failure = ServerFailure.SignedOut()
+    phone.sync()
+    phone.close()
+    val again = device().content.value
+    assertEquals(saved, again.lastSync)
+    assertEquals(1, again.pending)
+    assertEquals(null, SyncHistory(db, "other/tupa.trip").read())
+    assertEquals(null, SyncHistory(db, "a/tupa.note").read())
+  }
+
+  @Test
   fun keepsARefusedEdit() = runBlocking {
     val store = open()
     val (zone) = store.createZone("Trip", header)

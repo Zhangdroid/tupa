@@ -45,6 +45,7 @@ public protocol RecordServer: Sendable {
   @ObservationIgnored private var memory: [String: Data] = [:]
   /// Whose records these are.
   @ObservationIgnored public let account: String
+  @ObservationIgnored private let history: SyncHistory?
   @ObservationIgnored private let device: String
   @ObservationIgnored private let files: ZoneFiles?
   @ObservationIgnored private let server: (any RecordServer)?
@@ -65,12 +66,15 @@ public protocol RecordServer: Sendable {
     self.directory = directory
     device = files.device
     state = .syncing
+    history = SyncHistory(folder: folder, profile: account + "/" + directory)
+    lastSync = history?.read()
     zones = try files.load()
     refresh(Array(zones.keys))
   }
 
   /// Keeps records in memory, for samples, previews and tests.
   public init() {
+    history = nil
     files = nil
     server = nil
     account = "demo"
@@ -239,8 +243,12 @@ public protocol RecordServer: Sendable {
       result = Self.explain(error)
     }
     blockedBy = result == .blocked ? reason : nil
-    if result == .synced && pending == 0 { lastSync = Date() }
     if state != result { state = result }
+    if result == .synced && pending == 0 {
+      let time = Int64(Date().timeIntervalSince1970 * 1000)
+      lastSync = Date(timeIntervalSince1970: Double(time) / 1000)
+      if let history { await Task.detached { history.save(time) }.value }
+    }
   }
 
   private static func explain(_ error: any Error) -> SyncState {

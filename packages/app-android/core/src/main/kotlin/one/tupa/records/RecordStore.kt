@@ -74,6 +74,7 @@ private constructor(
   /** Whose records these are. */
   val account: String,
   private val directory: String,
+  private val history: SyncHistory?,
 ) {
   enum class Blocker(val id: String) {
     Behind("behind"),
@@ -104,7 +105,12 @@ private constructor(
   /** Files of samples, by their SHA-256. */
   private val memory = mutableMapOf<String, ByteArray>()
   private val shown =
-    MutableStateFlow(Content(sync = if (server == null) SyncState.Demo else SyncState.Syncing))
+    MutableStateFlow(
+      Content(
+        sync = if (server == null) SyncState.Demo else SyncState.Syncing,
+        lastSync = history?.read(),
+      )
+    )
   val content: StateFlow<Content> = shown.asStateFlow()
 
   /** Called when someone took away the access to a joined zone, with the records it had. */
@@ -127,10 +133,14 @@ private constructor(
     account: String,
     directory: String,
     server: RecordServer,
-  ) : this(ZoneFiles(folder), server, account, directory)
+    database: LocalSQL? = null,
+  ) : this(
+    ZoneFiles(folder), server, account, directory,
+    database?.let { SyncHistory(it, "$account/$directory") },
+  )
 
   /** Keeps records in memory, for samples, previews and tests. */
-  constructor() : this(null, null, "demo", "")
+  constructor() : this(null, null, "demo", "", null)
 
   init {
     refresh(zones.keys)
@@ -328,13 +338,16 @@ private constructor(
       // The device could not store what came. The next pass asks again.
       result = SyncState.Offline
     }
+    val success =
+      if (result == SyncState.Synced && shown.value.pending == 0) System.currentTimeMillis() else null
     shown.update {
       it.copy(
         sync = result,
         blockedBy = if (result == SyncState.Blocked) reason else null,
-        lastSync = if (result == SyncState.Synced && it.pending == 0) System.currentTimeMillis() else it.lastSync,
+        lastSync = success ?: it.lastSync,
       )
     }
+    if (success != null) history?.save(success)
   }
 
   private fun explain(error: ServerFailure) =

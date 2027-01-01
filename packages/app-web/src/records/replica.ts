@@ -4,6 +4,7 @@ import { joinedZones, type JoinedZones } from '@tupa/schemas/members';
 import { CloudError, type TupaClient } from '@tupa/sdk';
 import { OfflineReplica, type OfflineSQLite } from '@tupa/sdk/offline';
 import { replicaAccess, restoreReplicaAccess, revokeReplica } from '@tupa/sdk/revocation';
+import { historySQL } from './generated/history';
 import { syncPlan } from './generated/sync';
 import {
   emptySnapshot,
@@ -131,7 +132,15 @@ export function replicaStore({
       ? withFile(zoneId, file, (bytes) => replica.createWithAsset(type, payload, bytes))
       : replica.create(type, payload);
   let mark = '';
+  const profile = JSON.stringify([new URL(account.origin).origin, account.accountId, directory]);
   let lastSync: number | undefined;
+  try {
+    db.exec(historySQL.create);
+    const [saved] = db.all(historySQL.read, profile);
+    if (saved) lastSync = Number(saved.success);
+  } catch {
+    // A missing timestamp must not prevent opening the queue.
+  }
   const publish = (
     sync: SyncState,
     blockedBy: Snapshot['blockedBy'] = sync === 'blocked' ? snapshot.blockedBy : undefined,
@@ -269,8 +278,14 @@ export function replicaStore({
     if (
       state === 'synced' &&
       [...zones.values()].every((replica) => replica.status().pending === 0)
-    )
+    ) {
       lastSync = Date.now();
+      try {
+        db.run(historySQL.save, profile, lastSync);
+      } catch {
+        // The records already committed. Keep the session time if the disk is full.
+      }
+    }
     publish(state, state === 'blocked' ? reason : undefined);
   };
   const sync = (): Promise<void> => {

@@ -24,8 +24,8 @@ Agreed on 2026-12-31. Prove the common foundation in Home and Trip before adding
 
 Start with the [P0 engineering handoff](p0-handoff.md) for test scenarios and acceptance criteria.
 
-- Implemented and exercised locally — [sync interruption handling](../sync/offline.md#how-the-three-app-clients-handle-interruptions) on Web, Swift and Kotlin, session-level sync feedback, [administrator checks](../operate/server-status.md), and [operator backup and drill receipts](../operate/recovery.md#show-backup-and-drill-results-in-home) in Home on Web and iOS. The recovery tests use disposable data and a real encrypted repository. No live installation has been configured.
-- Remaining sync work — device tests for process death, disk exhaustion, sign-out and account changes, per-record repair and safe export, generation checks for divergent histories, and a measured migration of native zone files to SQLite. The three clients currently use one protocol and separate sync engines.
+- Implemented and exercised locally — [sync interruption handling](../sync/offline.md#how-the-three-app-clients-handle-interruptions) on Web, Swift and Kotlin, persistent last-sync feedback, [administrator checks](../operate/server-status.md), and [operator backup and drill receipts](../operate/recovery.md#show-backup-and-drill-results-in-home) in Home on Web and iOS. The recovery tests use disposable data and a real encrypted repository. No live installation has been configured.
+- Remaining sync work — device tests for process death, disk exhaustion, sign-out and account changes, per-record repair and safe export, generation checks for divergent histories, and a measured migration of native zone files to SQLite. The clients share the zone decision and sync history SQL. Queue handling and record storage still differ.
 - Remaining operations work — enable the jobs on the chosen host, rehearse a real host migration, cover remote receipt delivery for Workers and broaden service diagnostics. A storage sample cannot prove a complete backup or validate a model key. Test the full Android app and native UI on devices before release.
 
 ## P1 · Make two apps excellent

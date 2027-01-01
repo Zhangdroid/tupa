@@ -85,7 +85,11 @@ const RULES = [
   [/^(apps\/[^/]+)\//, (app) => ({ web: [app] })],
   [/^scripts\/new-app\//, { web: [TEMPLATE] }],
 
-  [/^packages\/sync-core\//, { uses: 'packages/app-web', android: 'all', ios: 'all' }],
+  // Editing generated native output alone must also run the source consistency check.
+  [
+    /^packages\/(sync-core\/|app-(android|apple)\/.*\/(SyncPlan(Tests?)?|HistorySQL)\.(kt|swift)$)/,
+    { uses: 'packages/app-web', android: 'all', ios: 'all' },
+  ],
   [/^(packages\/app-android|design\/android)\//, { android: 'all' }],
   [/^(packages\/(app|account)-apple[^/]*|design\/apple)\//, { ios: 'all' }],
   [/^design\/scenes\/native\//, { android: 'all', ios: 'all' }],

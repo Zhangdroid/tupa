@@ -161,6 +161,35 @@ describe('replica store', () => {
     await laptop.close();
   });
 
+  it('restores the last complete sync only for this origin, account and app', async () => {
+    const { client, platform } = await fixture();
+    const accountId = (await client.account()).id;
+    const db = sqliteDriver(new DatabaseSync(':memory:'));
+    const device = (id = accountId, origin = platform.origin, directory = 'tupa.trip') =>
+      replicaStore({ db, client, account: { origin, accountId: id }, directory, interval: 0 });
+    const first = device();
+    expect(first.getSnapshot().lastSync).toBeUndefined();
+    await first.sync();
+    const saved = first.getSnapshot().lastSync;
+    expect(saved).toBeGreaterThan(0);
+    await first.close();
+    expect(device('another').getSnapshot().lastSync).toBeUndefined();
+    expect(device(accountId, 'https://elsewhere.example').getSnapshot().lastSync).toBeUndefined();
+    expect(device(accountId, platform.origin, 'tupa.note').getSnapshot().lastSync).toBeUndefined();
+    const reopened = device();
+    expect(reopened.getSnapshot().lastSync).toBe(saved);
+    db.exec(
+      "CREATE TRIGGER no_room BEFORE INSERT ON tupa_sync_success_v1 BEGIN SELECT RAISE(ABORT,'full'); END;",
+    );
+    await reopened.createZone('Trip', header);
+    await reopened.sync();
+    expect(reopened.getSnapshot()).toMatchObject({ sync: 'synced', pending: 0 });
+    await reopened.close();
+    const again = device();
+    expect(again.getSnapshot().lastSync).toBe(saved);
+    expect(titles(again)).toEqual(['Kyoto']);
+  });
+
   it('reopens unsent edits after a restart', async () => {
     const { device, connect } = await replica();
     const db = sqliteDriver(new DatabaseSync(':memory:'));

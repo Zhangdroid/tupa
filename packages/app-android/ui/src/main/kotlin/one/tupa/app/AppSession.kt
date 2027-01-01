@@ -134,7 +134,10 @@ class AppSession(
     if (signIn == null) return Open(null, World(memory))
     val request = World.Request { path, method, body -> account.data(path, method, body = body) }
     return Open(
-      RecordStore(folder(signIn), signIn.user.id, app.directory, server),
+      RecordStore(
+        folder(signIn), signIn.user.id, app.directory, server,
+        DeviceSQL(File(folder(signIn), "sync.sqlite")),
+      ),
       World(memory, request),
       Understanding(request),
     )

@@ -70,6 +70,23 @@ void test('a package checks the apps that are built from it', () => {
   like(['packages/app-apple-ui/Button.swift'], { ios: PROJECTS.ios });
 });
 
+void test('changes to the common policy and generated bindings check all clients', () => {
+  for (const file of [
+    'packages/sync-core/history.sql',
+    'packages/app-apple/Sources/TupaRecords/SyncPlan.swift',
+    'packages/app-android/core/src/test/kotlin/one/tupa/records/SyncPlanTest.kt',
+  ]) {
+    const { tests } = like([file], {
+      web: EVERY_APP,
+      demo: EVERY_APP,
+      dev: true,
+      android: PROJECTS.android,
+      ios: PROJECTS.ios,
+    });
+    assert.ok(tests.includes('packages/app-web'));
+  }
+});
+
 void test('a change of the server opens two apps only', () => {
   like(['server/api/app.ts', 'conformance/v1/README.md'], {
     ...{ backend: true, tools: true, demo: ['home', 'sample'], dev: true },

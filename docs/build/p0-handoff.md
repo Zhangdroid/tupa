@@ -12,7 +12,9 @@ Authorship correction for [cafc49c7](https://github.com/Zhangdroid/tupa/commit/c
 
 ## One client sync core
 
-The server and HTTP contract are shared. Each platform still makes its own local sync decisions.
+All three record stores now use a shared decision. [The ordered rules](../../packages/sync-core/build.ts) choose whether to skip, hold, pull, reconcile or lock a zone. Run `node packages/sync-core/build.ts` to regenerate the three clients and native test vectors. The Web suite runs `--check` against committed output. The same [cases](../../packages/sync-core/cases.json) run offline. A missing role map no longer renews cached edit authority or unlocks a held queue. A missing header with a known cursor is insufficient evidence of revocation.
+
+[Shared SQL](../../packages/sync-core/history.sql) persists the last complete sync in milliseconds. Web binds the origin, account and app in the key. Native apps open a database inside the existing origin and account directory and bind the account and app. Android injects its SQLite driver so Kotlin records remain usable on the JVM. A failed metadata write leaves records usable. This is a first storage adapter, with no conversion of existing record files.
 
 | Client  | Current implementation                                                                                                | Persistence                                |
 | ------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
@@ -22,10 +24,13 @@ The server and HTTP contract are shared. Each platform still makes its own local
 
 Use one source of executable rules. Preserve the existing public app interfaces. Platform adapters supply storage transactions, file access, authenticated transport, lifecycle events and scheduling. The server remains authoritative for grants and accepted changes. A client must still be able to decide what to queue, hold and retry while offline.
 
-1. Capture the interruption scenarios below as common input and expected action sequences. Include a revoked zone, a viewer with pending bytes, a lower cursor and a missing listing. Check the existing clients against the same cases.
-2. Prototype one pure decision shared by all three builds. Given access, local and remote cursors, and queued work, decide whether to hold, pull or allow upload. Check that a viewer sends no bytes and an older cursor blocks writes. Compare the new decisions with the old ones on fixtures without issuing duplicate requests.
-3. Demonstrate that changing one rule in one source changes all three builds. Evaluate generated code and a portable compiled core against build complexity, offline startup cost and debugging. No runtime or language has been selected. Remove the three old branches for this decision after parity is proven.
-4. Move queue transitions, attachment retries, receipt handling, clock and merge logic, and recovery into the same core incrementally. Run the fixtures and restart tests after each step. Keep the native storage migration separate so that either change can roll back independently.
+### Next extraction
+
+Keep schema migrations, transactional writes, retry policy, field clocks, validation and app calculations in shared code. Keep platform drivers limited to opening SQLite, reading files, making authenticated requests, securing credentials and scheduling work. A second app should reuse this core without importing another app's UI. Host authorization and final conflict resolution stay on the server.
+
+A disposable Rust experiment ran the same 13 cases in Chromium via WebAssembly, in the iOS simulator via a Swift call through a C header and on the desktop JVM via Kotlin and JNI. An ARM64 Android archive compiled. This exercise covered only a pure decision with integer inputs. It did not measure a full replica, package a mobile app or exercise UniFFI. The checkout requires no Rust toolchain.
+
+The generated decision needs no additional runtime. Before extending it to multi-step recovery, compare a compiled Rust core (WebAssembly and native Swift/Kotlin bindings) with reuse of the TypeScript SDK. Measure offline startup, binary size, debugging and build overhead with the same work. Avoid growing a custom language. Start with the rule for retaining attachment sources until the record feed confirms the original edit. Keep storage migration independently reversible.
 
 ## Next session — reproduce interruption and recovery first
 
@@ -39,7 +44,7 @@ Use disposable accounts and synthetic files. Begin with a single shared Trip zon
 
 ## Remaining P0 deliverables
 
-- [ ] **Recovery for individual edits.** Let the user identify a blocked record, retry or safely export their own pending changes without exposing revoked content. Persist the last successful sync per account and origin across launches. Verify behavior with multiple blocked zones.
+- [ ] **Recovery for individual edits.** Let the user identify a blocked record, retry or safely export their own pending changes without exposing revoked content. Verify behavior with multiple blocked zones.
 - [ ] **Native storage.** Apple and Android still replace whole zone files. Measure disk use, startup and edit latency with large libraries. Prototype SQLite migration on copies. Include held edits, file sources, cursors, clocks, pending operation IDs and interrupted migration. Compare both stores and prove rollback before changing defaults.
 - [ ] **Complete platform verification.** Run the full Android build with the SDK, exercise native settings on devices and compare all three clients. Inspect verified, stale, missing, running and failed reports, large type, dark mode and long translations. Check the final header on phone, tablet and desktop. Check that non-admin accounts cannot read reports.
 - [ ] **Operator setup.** Follow [recovery](../operate/recovery.md#show-backup-and-drill-results-in-home) and [upgrade rehearsal](../operate/upgrade-rehearsal.md). Choose independent storage, keep secrets separately, schedule daily backups and weekly drills, and test an unavailable target and a failed job. Confirm the timestamp of the last good job survives failure. Keep credentials out of Home. Do not enable live jobs or interrupt real writers without the operator's chosen host and maintenance window.
@@ -47,6 +52,8 @@ Use disposable accounts and synthetic files. Begin with a single shared Trip zon
 - [ ] **Diagnostics.** A small sample does not verify all blobs. Add actionable recovery for missing files, explicit provider coverage and an opt-in way to test a chosen model. Treat idle services as unknown. Avoid automatic paid requests and sensitive clipboard output.
 
 ## Verification evidence and limits
+
+The shared decision and success timestamp were exercised with the Web records suite, Swift record store tests and Gradle `:tupa-core:test`. Android core tests inject a test driver. The Android SQLite adapter compiled against API 37.1, but a local full Gradle app build could not install the required SDK platform without license acceptance. Verify the adapter in an installed app. No record file was migrated.
 
 The first implementation was exercised with Web unit tests, Node and Workers conformance, disposable restic save, drill, restore and failure cases, a Home Web flow, Swift tests and an iOS simulator build. The Android evidence covers the Kotlin records module on the JVM only. Device tests, a live host migration and deployment remain open. Check the current main report for the integrated revision before assuming CI passed.
 

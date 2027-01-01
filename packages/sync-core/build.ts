@@ -133,3 +133,37 @@ ${cases
 }
 `,
 );
+
+// Keep SQL in one source, with bound arguments on every platform.
+const statements = readFileSync(new URL('history.sql', import.meta.url), 'utf8')
+  .replace(/^--.*$/gm, '')
+  .split(';')
+  .map((sql) => sql.trim().replace(/\s+/g, ' '))
+  .filter(Boolean);
+const keys = ['create', 'read', 'save'];
+if (statements.length !== keys.length) throw Error('Expected create, read and save statements');
+const sql = (line: (name: string, value: string) => string) =>
+  keys.map((name, i) => line(name, JSON.stringify(statements[i]))).join('\n');
+emit(
+  'app-web/src/records/generated/history.ts',
+  `export const historySQL = {
+${sql((name, value) => `  ${name}: ${value},`)}
+} as const;
+`,
+);
+emit(
+  'app-apple/Sources/TupaRecords/HistorySQL.swift',
+  `enum HistorySQL {
+${sql((name, value) => `  static let ${name} = ${value}`)}
+}
+`,
+);
+emit(
+  'app-android/core/src/main/kotlin/one/tupa/records/HistorySQL.kt',
+  `package one.tupa.records
+
+internal object HistorySQL {
+${sql((name, value) => `  const val ${name} = ${value}`)}
+}
+`,
+);

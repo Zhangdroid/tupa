@@ -171,6 +171,25 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     }
   }
 
+  #if canImport(SQLite3)
+    @Test func remembersOnlyCompletedSyncs() async throws {
+      let fixture = Fixture()
+      let phone = try fixture.open()
+      #expect(phone.lastSync == nil)
+      await phone.sync()
+      let saved = try #require(phone.lastSync)
+      try phone.createZone("Trip", header: header)
+      await fixture.server.fail(.signedOut)
+      await phone.sync()
+      let again = try fixture.open()
+      #expect(again.lastSync == saved && again.pending == 1)
+      #expect(try fixture.open("other-server").lastSync == nil)
+      let folder = fixture.folder.appending(path: "phone")
+      #expect(SyncHistory(folder: folder, profile: "other/tupa.trip").read() == nil)
+      #expect(SyncHistory(folder: folder, profile: "a/tupa.note").read() == nil)
+    }
+  #endif
+
   @Test func keepsARefusedEdit() async throws {
     let fixture = Fixture()
     let store = try fixture.open()

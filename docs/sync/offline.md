@@ -245,4 +245,6 @@ The Web app uses the SDK's SQLite replica. Apple and Android currently replace a
 
 A missing listing alone does not prove a rollback. Equal cursors with different histories need a separate generation identifier to detect reliably. The local lock protects access through the app and provides no file encryption. An offline device learns about a changed grant only on contact. An in-flight request may already have reached the server.
 
-Settings can show pending work, the last successful sync in this session and a reason for a blocked sync. Restarting clears the in-memory success time. Keep the account's local data intact while diagnosing any blockage. See [replica access](replica-revocation.md) for the lower-level SDK steps.
+The [shared decision](../build/p0-handoff.md#one-client-sync-core) requires a current role before sending pending edits in a known shared zone. If a server omits the role map, an open copy can still pull. A locked copy stays locked.
+
+Settings can show pending work, the last complete sync and a reason for a blocked sync. The timestamp survives restart per server, account and app when SQLite is writable. It describes the active zones on this device. A held queue remains private. A failed sync leaves the previous timestamp intact. Keep the account's local data intact while diagnosing any blockage. See [replica access](replica-revocation.md) for the lower-level SDK steps.
