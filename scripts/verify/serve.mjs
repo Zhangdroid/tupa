@@ -71,10 +71,19 @@ export async function startServer({
     },
     stdio: 'ignore',
   });
-  const close = () => {
-    child.once('exit', () => rmSync(data, { recursive: true, force: true }));
-    child.kill();
+  // A failed login can abort all concurrent flows before their normal close.
+  // On process exit there is no event loop left for a child callback.
+  const close = () => child.kill();
+  const clear = () => rmSync(data, { recursive: true, force: true });
+  const abort = () => {
+    close();
+    clear();
   };
+  process.once('exit', abort);
+  child.once('close', () => {
+    process.off('exit', abort);
+    clear();
+  });
   const person = { email, password: `flow ${randomUUID()}` };
   try {
     for (let attempt = 0; ; attempt++) {

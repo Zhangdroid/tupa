@@ -153,8 +153,16 @@ void test('guides and tools check what reads them', () => {
     'scripts/verify/apps.mjs',
     'scripts/verify/animations.test.mjs',
     'scripts/verify/container.test.mjs',
+    'scripts/verify/serve.test.mjs',
   ])
     like([file], { tools: true });
+  like(['scripts/verify/serve.mjs'], {
+    web: EVERY_APP,
+    demo: EVERY_APP,
+    tools: true,
+    site: true,
+    dev: true,
+  });
   like(['scripts/release/targets.mjs'], { tools: true });
   like(['scripts/deploy/site.mjs'], { site: true });
   like(['scripts/deploy/dev-site.mjs'], { dev: true });
