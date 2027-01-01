@@ -1,3 +1,4 @@
+import { readDemo as parseInventory } from './apps/status';
 import { HEADERS, LASTS, PLAIN } from './headers';
 
 /*
@@ -39,10 +40,22 @@ const readStatus = async (from: Answers) => {
 // A rollback can remove apps. Never reuse a previous list when the demo is unreachable.
 async function readDemo(from: Answers) {
   try {
-    const answer = await from.fetch(
-      new Request('https://demo.tupa.one/web-apps.json', { signal: AbortSignal.timeout(2000) }),
-    );
+    const signal = AbortSignal.timeout(2000);
+    const get = (path: string) =>
+      from.fetch(new Request('https://demo.tupa.one' + path, { signal }));
+    const answer = await get('/web-apps.json');
     if (answer.ok) return JSON.stringify(await answer.json()).replaceAll('<', '\\u003c');
+    // Older builds list their installed apps in Home, which is not itself in that list.
+    if (answer.status === 404) {
+      const [index, catalog] = await Promise.all([get('/'), get('/apps.json')]);
+      if (!index.ok || !catalog.ok) return '';
+      const version = /<meta name="tupa-version" content="([^"]+)"/.exec(await index.text())?.[1];
+      const entries: unknown = await catalog.json();
+      if (!version || !Array.isArray(entries)) return '';
+      const apps = ['home', ...entries.map((item: { path?: unknown }) => item?.path)];
+      const data = JSON.stringify({ version, apps }).replaceAll('<', '\\u003c');
+      if (parseInventory(data)) return data;
+    }
   } catch {
     // A missing inventory leaves the links disabled.
   }

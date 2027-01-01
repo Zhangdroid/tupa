@@ -127,3 +127,31 @@ it('uses the inventory of the deployed demo even when the phone status is down a
   const missing = await ask('https://tupa.one/apps', { ASSETS });
   expect(await missing.text()).not.toContain('id="demo"');
 });
+
+it('uses the deployed Home catalog only when the demo predates web-apps.json', async () => {
+  const load = async (code: number, catalog: unknown) => {
+    const requests: string[] = [];
+    const page = await ask('https://tupa.one/apps', {
+      ASSETS: { fetch: async () => new Response('<head></head>') },
+      DEMO: {
+        fetch: async (request: Request) => {
+          const path = new URL(request.url).pathname;
+          requests.push(path);
+          if (path === '/apps.json') return Response.json(catalog);
+          if (path === '/')
+            return new Response('<meta name="tupa-version" content="2026-12-31 d0a2f740"/>');
+          return new Response('', { status: code });
+        },
+      },
+    });
+    const data = /id="demo">(.*?)<\/script>/.exec(await page.text())?.[1];
+    return { requests, data: data && JSON.parse(data) };
+  };
+  const catalog = [{ path: 'trip', name: 'Trip' }];
+  expect((await load(404, catalog)).data).toEqual({
+    version: '2026-12-31 d0a2f740',
+    apps: ['home', 'trip'],
+  });
+  expect((await load(404, [{ path: '../other' }])).data).toBeUndefined();
+  expect(await load(503, catalog)).toEqual({ requests: ['/web-apps.json'], data: undefined });
+});
