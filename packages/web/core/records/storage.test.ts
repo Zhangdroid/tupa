@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { core } from '@tupa/sdk/core';
 import { expect, it } from 'vite-plus/test';
+import fixture from '../../../shared/sync-core/zone.json';
 
 const stage = readFileSync(new URL('../../../shared/sync-core/stage.sql', import.meta.url), 'utf8');
 
@@ -11,21 +12,14 @@ it('rehearses native SQLite import on copies, including a crash before held-file
   const folder = mkdtempSync(join(tmpdir(), 'tupa-stage-'));
   const target = join(folder, 'copy.sqlite');
   const file = join(folder, 'trip.json');
-  const hash = 'a'.repeat(64);
-  const clock = '1700000000000-000001-phone';
-  const record = { id: 'ticket', zoneId: 'trip', deleted: true, clocks: { deleted: clock } };
-  const queue = [
-    { op: 'one', id: 'ticket', clock, patch: { assetId: hash } },
-    { op: 'two', id: 'ticket', clock, deleted: false, patch: {} },
-  ];
-  const source = JSON.stringify({
-    base: { ticket: record },
-    queue,
+  const {
     clock,
-    cursor: 51,
-    joined: { role: 'edit' },
+    queue,
+    base: { ticket: record },
     uploads: [hash],
-  });
+    joined,
+  } = fixture;
+  const source = JSON.stringify(fixture);
   writeFileSync(file, source);
   let db = new DatabaseSync(target);
   const prepare = () => {
@@ -61,7 +55,7 @@ it('rehearses native SQLite import on copies, including a crash before held-file
           : {
               clock,
               cursor: 51,
-              joined: { role: 'edit' },
+              joined,
             },
       );
       expect(db.prepare('SELECT hash FROM uploads WHERE profile=?').all(row.profile!)).toEqual([
@@ -74,9 +68,81 @@ it('rehearses native SQLite import on copies, including a crash before held-file
           .map(({ edit }) => JSON.parse(String(edit))),
       ).toEqual(queue);
     }
+    const rollback = () =>
+      db
+        .prepare('SELECT held,body FROM rollback_copy ORDER BY profile')
+        .all()
+        .map(({ held, body }) => ({ held, body: JSON.parse(String(body)) }));
+    const locked = { clock, cursor: 0, queue, uploads: [hash], base: {} };
+    expect(rollback()).toEqual([
+      { held: 0, body: fixture },
+      { held: 1, body: locked },
+    ]);
+
+    // An edit and its source reference must commit together, even under disk pressure.
+    const next = { ...queue[0], op: 'three', clock: '1700000000000-000003-phone' };
+    const append = (data: string) => {
+      db.exec('BEGIN IMMEDIATE');
+      db.prepare('UPDATE replica SET metadata=json_set(metadata, ? , ?) WHERE held=0').run(
+        '$.clock',
+        next.clock,
+      );
+      db.prepare('INSERT INTO pending VALUES(?,?,?,?,?)').run(
+        'host-a/account/trip',
+        'trip',
+        2,
+        next.op,
+        data,
+      );
+      db.exec('COMMIT');
+    };
+    const size = db.prepare('PRAGMA page_count').get()!.page_count;
+    db.exec('PRAGMA max_page_count=' + String(size));
+    expect(() => append(JSON.stringify({ ...next, patch: { title: 'x'.repeat(65536) } }))).toThrow(
+      /full/,
+    );
+    db.close();
+    db = new DatabaseSync(target);
+    expect(rollback()[0]!.body).toEqual(fixture);
+    append(JSON.stringify(next));
+    expect(rollback()).toEqual([
+      { held: 0, body: { ...fixture, clock: next.clock, queue: [...queue, next] } },
+      { held: 1, body: locked },
+    ]);
     expect(readFileSync(file, 'utf8')).toBe(source);
   } finally {
     db.close();
     rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+it('fails closed on damaged native copies instead of losing work in the import', () => {
+  for (const broken of [
+    { queue: null },
+    { base: [] },
+    { uploads: {} },
+    { uploads: ['bad'] },
+    { clock: null },
+    { cursor: -1 },
+    { queue: [fixture.queue[0], fixture.queue[0]] },
+    { queue: [{ ...fixture.queue[0], clock: null }] },
+    { base: { ticket: { ...fixture.base.ticket, zoneId: 'other' } } },
+  ]) {
+    const db = new DatabaseSync(':memory:');
+    try {
+      db.exec('CREATE TEMP TABLE source(profile,zone,held,body)');
+      db.prepare('INSERT INTO source VALUES (?,?,?,?)').run(
+        'account',
+        'trip',
+        0,
+        JSON.stringify({ ...fixture, ...broken }),
+      );
+      db.exec('BEGIN IMMEDIATE');
+      expect(() => db.exec(stage)).toThrow();
+      db.exec('ROLLBACK');
+      expect(db.prepare('SELECT name FROM sqlite_master').all()).toEqual([]);
+    } finally {
+      db.close();
+    }
   }
 });

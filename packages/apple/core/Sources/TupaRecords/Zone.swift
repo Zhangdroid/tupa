@@ -138,12 +138,24 @@ struct Zone: Codable, Sendable {
     return "\(next >> 20)-\(padded)-\(device)"
   }
 
-  /// Whether the server's copy already includes this edit, or a newer one of the same fields.
-  func confirms(_ change: Edit) -> Bool {
-    guard let record = base[change.id], record.updatedAt >= change.clock else { return false }
-    let keys =
-      (Array(change.patch.keys) + change.unset).map { "p:" + $0 }
-      + (change.deleted == nil ? [] : ["deleted"])
-    return keys.allSatisfy { record.clocks[$0, default: ""] >= change.clock }
+  /// Marshal the oldest touched field, keeping absent clocks distinct from untouched fields.
+  func confirmation(_ batch: [Edit]) -> Int32 {
+    var pending = Set(queue.map(\.op))
+    var mask: Int32 = 0
+    for (slot, change) in batch.enumerated() {
+      let record = base[change.id]
+      func order(_ value: String?) -> Int32 {
+        guard let value else { return -1 }
+        return value == change.clock ? 0 : value < change.clock ? -1 : 1
+      }
+      var fields: Int32 = 2
+      for key in Array(change.patch.keys) + change.unset {
+        fields = min(fields, order(record?.clocks["p:" + key]))
+      }
+      mask = tupa_confirm(
+        mask, Int32(slot), pending.remove(change.op) == nil ? 0 : 1, order(record?.updatedAt),
+        fields, change.deleted == nil ? 2 : order(record?.clocks["deleted"]))
+    }
+    return mask
   }
 }

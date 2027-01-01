@@ -40,7 +40,13 @@ The existing Note clients also duplicate actions, imports and document handling 
 
 Package paths start at `packages/`. Apple module names live under `apple/app/Sources` or `apple/account/Sources`. Android package paths start at `android/core/src/main/kotlin/one/tupa`.
 
-Next, move feed confirmation and the queued operation transaction into Rust. Rehearse imports on native copies from both encoders. Compare every clock, operation ID, tombstone, source hash and held scope before cutover. Simulate disk exhaustion and interrupted saves. Demonstrate rollback including edits after migration, then measure startup, file size and edit latency at scale. Keep the old files intact until these checks pass.
+## Feed and storage verification
+
+Rust accounts for each slot of the sent batch exactly once. Each adapter looks up the live operation ID and compares the wire clocks for the record, its oldest touched field and its deletion flag. Missing clocks and untouched fields have different encodings. A single missing winner or operation blocks the entire batch. The storage driver commits the exact operation IDs and retains sources used by later work.
+
+The [zone fixture](../../packages/shared/sync-core/zone.json) round-trips through both native codecs. The SQLite test imports it into active and held scopes, interrupts a transaction, forces a full database and checks a rollback copy after another edit. A held copy must still use the held extension. The SDK separately tests SQLite exhaustion while saving a real offline edit.
+
+Run `node packages/shared/sync-core/storage-bench.mjs` for a disposable comparison with 1,000 trips and 100,000 synthetic records. It measures opening all JSON files versus fetching 30 SQLite rows, disk bytes and median edit latency over 31 durable saves. Each zone is compared after rollback. This host-side layout experiment excludes attachment bodies, native decoding costs and UI startup. Measure those on devices and test real copies before changing defaults. Keep original files intact.
 
 ## Build and verify
 

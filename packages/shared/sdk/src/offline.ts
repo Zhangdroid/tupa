@@ -373,7 +373,11 @@ export class OfflineReplica {
       this.db.exec('COMMIT');
       return result;
     } catch (error) {
-      this.db.exec('ROLLBACK');
+      try {
+        this.db.exec('ROLLBACK');
+      } catch {
+        // SQLite can already have rolled back the transaction on SQLITE_FULL.
+      }
       throw error;
     }
   }
@@ -1275,31 +1279,45 @@ export class OfflineReplica {
       // Wait for the authoritative feed before removing any local operations.
       await this.pull();
       this.atomic(() => {
-        const bases: CloudRecord[] = [];
+        const bases = new Map<string, CloudRecord>();
+        const queuedOps = new Set(
+          this.rows(
+            'SELECT op FROM tupa_outbox_v1 WHERE scope=? AND op IN (' +
+              sent.map(() => '?').join(',') +
+              ')',
+            ...sent.map((change) => change.op),
+          ).map((row) => row.op),
+        );
         let confirmed = 0;
-        for (const id of new Set(sent.map((m) => m.id))) {
-          const [row] = this.rows('SELECT base FROM tupa_docs_v1 WHERE scope=? AND id=?', id);
-          if (!row?.base) throw Error('unconfirmed_write');
-          const base = decode(row.base);
-          // An eventually consistent provider may not expose a successful
-          // push in this pull yet. Every affected field needs a winner.
-          for (const change of sent) {
-            if (change.id !== id) continue;
-            const keys = [...Object.keys(change.patch), ...change.unset].map((k) => 'p:' + k);
-            if (change.deleted !== undefined) keys.push('deleted');
-            if (
-              base.updatedAt >= change.clock &&
-              keys.every((key) => (base.clocks[key] ?? '') >= change.clock)
-            )
-              confirmed++;
+        for (const [slot, change] of sent.entries()) {
+          let base = bases.get(change.id);
+          if (!base) {
+            const [row] = this.rows(
+              'SELECT base FROM tupa_docs_v1 WHERE scope=? AND id=?',
+              change.id,
+            );
+            if (!row?.base) throw Error('unconfirmed_write');
+            base = decode(row.base);
+            bases.set(change.id, base);
           }
-          bases.push(base);
+          const order = (value = '') => (value < change.clock ? -1 : Number(value > change.clock));
+          let fields = 2;
+          for (const key of [...Object.keys(change.patch), ...change.unset])
+            fields = Math.min(fields, order(base.clocks['p:' + key]));
+          confirmed = core().tupa_confirm(
+            confirmed,
+            slot,
+            Number(queuedOps.delete(change.op)),
+            order(base.updatedAt),
+            fields,
+            change.deleted === undefined ? 2 : order(base.clocks.deleted),
+          );
         }
         // The SQLite trigger releases only this operation's source, even for shared hashes.
         if (core().tupa_settle(sent.length, confirmed, 0) !== 2) throw Error('unconfirmed_write');
         for (const m of sent)
           this.db.run('DELETE FROM tupa_outbox_v1 WHERE scope=? AND op=?', this.scope, m.op);
-        for (const base of bases) this.project(base);
+        for (const base of bases.values()) this.project(base);
       });
     }
   }

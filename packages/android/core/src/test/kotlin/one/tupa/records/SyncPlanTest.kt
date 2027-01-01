@@ -5,6 +5,21 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class SyncPlanTest {
+  @Test fun zoneRoundTripAndConfirmation() {
+    val source = """{"base":{"ticket":{"id":"ticket","zoneId":"trip","type":"tupa.note","schemaVersion":1,"createdAt":"2023-11-14T22:13:20.000Z","updatedAt":"1700000000000-000002-phone","updatedBy":"me","deleted":true,"clocks":{"p:assetId":"1700000000000-000001-phone","p:tag":"1700000000000-000002-phone","deleted":"1700000000000-000002-phone"},"payload":{"assetId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","title":"Gate 2"}}},"queue":[{"op":"one","id":"ticket","patch":{"assetId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"unset":["tag"],"clock":"1700000000000-000001-phone"},{"op":"two","id":"ticket","deleted":true,"patch":{},"unset":[],"clock":"1700000000000-000002-phone"}],"clock":"1700000000000-000002-phone","cursor":51,"joined":{"role":"edit","owner":{"name":"Alex"}},"uploads":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}"""
+    val zone = tupaJson.decodeFromString<Zone>(source)
+    val restored = tupaJson.encodeToString(Zone.serializer(), zone)
+    assertEquals(tupaJson.parseToJsonElement(source), tupaJson.parseToJsonElement(restored))
+    val batch = zone.queue
+    assertEquals(3, zone.copy(queue = batch.reversed()).confirmation(batch))
+    val record = zone.base.getValue("ticket")
+    for (key in listOf("p:tag", "p:assetId", "deleted")) {
+      val missing = record.copy(clocks = record.clocks - key)
+      assertEquals(-1, zone.copy(base = mapOf("ticket" to missing)).confirmation(batch))
+    }
+    assertEquals(-1, zone.copy(queue = batch.drop(1)).confirmation(batch))
+  }
+
   @Test fun sharedSyncPlan() {
     assertEquals(SyncPlan.Revoke, syncPlan(true, false, true, false, true, false, 10, null), "revoked with unsent file")
     assertEquals(SyncPlan.Unverified, syncPlan(true, false, true, false, true, false, 10, 11), "deleted header with a known cursor")

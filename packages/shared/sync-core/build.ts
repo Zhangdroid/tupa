@@ -72,6 +72,7 @@ interface Core {
   tupa_plan(flags: number, cursor: bigint, latest: bigint): number;
   tupa_tick(last: bigint, counter: number, now: bigint): bigint;
   tupa_fits(count: number, bytes: number): number;
+  tupa_confirm(mask: number, slot: number, queued: number, record: number, fields: number, deletion: number): number;
   tupa_settle(sent: number, confirmed: number, referenced: number): number;
   tupa_success(synced: number, pending: number, now: bigint): bigint;
 }
@@ -146,6 +147,10 @@ internal fun syncPlan(
 `,
 );
 
+const zone = JSON.stringify(
+  JSON.parse(readFileSync(new URL('zone.json', import.meta.url), 'utf8')),
+);
+
 // Embed the same reviewed cases in native tests so a simulator never needs the checkout.
 type Case = [
   string,
@@ -163,8 +168,28 @@ const cases: Case[] = JSON.parse(readFileSync(new URL('cases.json', import.meta.
 const names = [...flags, 'cursor', 'latest'];
 emit(
   'apple/core/Tests/TupaRecordsTests/SyncPlanTests.swift',
-  `import Testing
+  `import Foundation
+import Testing
 @testable import TupaRecords
+
+@Test func zoneRoundTripAndConfirmation() throws {
+  let bytes = Data(#"${zone}"#.utf8)
+  var zone = try JSONDecoder().decode(Zone.self, from: bytes)
+  let restored = try JSONDecoder().decode(JSON.self, from: JSONEncoder().encode(zone))
+  let original = try JSONDecoder().decode(JSON.self, from: bytes)
+  #expect(restored == original)
+  let batch = zone.queue
+  zone.queue.reverse()
+  #expect(zone.confirmation(batch) == 3)
+  let record = zone.base["ticket"]
+  for key in ["p:tag", "p:assetId", "deleted"] {
+    zone.base["ticket"]?.clocks[key] = nil
+    #expect(zone.confirmation(batch) == -1)
+    zone.base["ticket"] = record
+  }
+  zone.queue.removeFirst()
+  #expect(zone.confirmation(batch) == -1)
+}
 
 @Test func sharedSyncPlan() {
 ${cases
@@ -184,6 +209,21 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class SyncPlanTest {
+  @Test fun zoneRoundTripAndConfirmation() {
+    val source = """${zone}"""
+    val zone = tupaJson.decodeFromString<Zone>(source)
+    val restored = tupaJson.encodeToString(Zone.serializer(), zone)
+    assertEquals(tupaJson.parseToJsonElement(source), tupaJson.parseToJsonElement(restored))
+    val batch = zone.queue
+    assertEquals(3, zone.copy(queue = batch.reversed()).confirmation(batch))
+    val record = zone.base.getValue("ticket")
+    for (key in listOf("p:tag", "p:assetId", "deleted")) {
+      val missing = record.copy(clocks = record.clocks - key)
+      assertEquals(-1, zone.copy(base = mapOf("ticket" to missing)).confirmation(batch))
+    }
+    assertEquals(-1, zone.copy(queue = batch.drop(1)).confirmation(batch))
+  }
+
   @Test fun sharedSyncPlan() {
 ${cases
   .map(([name, ...values]) => {

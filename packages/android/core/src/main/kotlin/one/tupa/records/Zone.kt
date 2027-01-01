@@ -95,14 +95,22 @@ internal data class Zone(
       else -> edit
     }
 
-  /** Whether the server's copy already includes this edit, or a newer one of the same fields. */
-  fun confirms(edit: Edit): Boolean {
-    val record = base[edit.id]
-    if (record == null || record.updatedAt < edit.clock) return false
-    val keys =
-      (edit.patch.keys + edit.unset).map { "p:$it" } +
-        if (edit.deleted == null) emptyList() else listOf("deleted")
-    return keys.all { (record.clocks[it] ?: "") >= edit.clock }
+  /** Send one summary per edit. A missing clock sorts below every valid edit clock. */
+  fun confirmation(batch: List<Edit>): Int {
+    val pending = queue.mapTo(mutableSetOf()) { it.op }
+    return batch.foldIndexed(0) { slot, mask, edit ->
+      val record = base[edit.id]
+      fun order(value: String?) = (value ?: "").compareTo(edit.clock).coerceIn(-1, 1)
+      val fields = (edit.patch.keys + edit.unset).minOfOrNull { order(record?.clocks?.get("p:$it")) }
+      RustCore.confirm(
+        mask,
+        slot,
+        if (pending.remove(edit.op)) 1 else 0,
+        order(record?.updatedAt),
+        fields ?: 2,
+        if (edit.deleted == null) 2 else order(record?.clocks?.get("deleted")),
+      )
+    }
   }
 
   companion object {

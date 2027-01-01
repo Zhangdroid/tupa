@@ -1,5 +1,24 @@
 -- Copy rehearsal only. The driver binds a TEMP table named source(profile, zone, held, body).
 -- Run in one transaction against an empty destination. Never edit the original files.
+-- Fail the transaction rather than silently treating missing containers as empty.
+CREATE TEMP TABLE valid_source (
+  valid INTEGER NOT NULL CHECK(valid = 1)
+);
+INSERT INTO valid_source
+SELECT length(profile) > 0 AND length(zone) > 0
+  AND json_type(body) IS 'object'
+  AND json_type(body, '$.base') IS 'object'
+  AND json_type(body, '$.queue') IS 'array'
+  AND json_type(body, '$.clock') IS 'text'
+  AND json_type(body, '$.cursor') IS 'integer' AND json_extract(body, '$.cursor') >= 0
+  AND coalesce(json_type(body, '$.uploads'), 'array') = 'array'
+  AND NOT EXISTS (
+    SELECT 1 FROM json_tree(body) WHERE typeof(key) = 'text'
+    GROUP BY parent, key HAVING count(*) > 1
+  )
+FROM source;
+DROP TABLE valid_source;
+
 CREATE TABLE replica (
   profile TEXT NOT NULL,
   zone TEXT NOT NULL,
@@ -12,7 +31,12 @@ CREATE TABLE confirmed (
   profile TEXT NOT NULL,
   zone TEXT NOT NULL,
   id TEXT NOT NULL,
-  record TEXT NOT NULL CHECK(json_extract(record, '$.id') IS id AND json_extract(record, '$.zoneId') IS zone),
+  record TEXT NOT NULL CHECK(
+    json_extract(record, '$.id') IS id AND json_extract(record, '$.zoneId') IS zone
+    AND json_type(record, '$.clocks') IS 'object'
+    AND json_type(record, '$.updatedAt') IS 'text'
+    AND json_type(record, '$.deleted') IN ('true', 'false') AND json_type(record, '$.deleted') IS NOT NULL
+  ),
   PRIMARY KEY(profile, zone, id),
   FOREIGN KEY(profile, zone) REFERENCES replica
 ) WITHOUT ROWID;
@@ -22,7 +46,12 @@ CREATE TABLE pending (
   zone TEXT NOT NULL,
   position INTEGER NOT NULL,
   op TEXT NOT NULL,
-  edit TEXT NOT NULL CHECK(json_valid(edit)),
+  edit TEXT NOT NULL CHECK(
+    length(op) > 0 AND json_extract(edit, '$.op') IS op
+    AND json_type(edit, '$.id') IS 'text' AND length(json_extract(edit, '$.id')) > 0
+    AND json_type(edit, '$.clock') IS 'text' AND length(json_extract(edit, '$.clock')) > 0
+    AND json_type(edit, '$.patch') IS 'object' AND json_type(edit, '$.unset') IS 'array'
+  ),
   PRIMARY KEY(profile, zone, position),
   UNIQUE(profile, zone, op),
   FOREIGN KEY(profile, zone) REFERENCES replica
@@ -55,3 +84,19 @@ FROM source AS s, json_each(s.body, '$.queue') AS item;
 INSERT INTO uploads
 SELECT s.profile, s.zone, item.value
 FROM source AS s, json_each(s.body, '$.uploads') AS item;
+
+-- Export a new copy from the current rows, including work added after import.
+-- The driver must preserve the held extension. Never replace the input files.
+CREATE VIEW rollback_copy AS
+SELECT r.profile, r.zone, r.held,
+  json_set(
+    CASE WHEN r.held THEN json_object('clock', json_extract(r.metadata, '$.clock'), 'cursor', 0)
+         ELSE r.metadata END,
+    '$.base', json((SELECT json_group_object(id, json(record)) FROM confirmed
+      WHERE profile = r.profile AND zone = r.zone AND r.held = 0)),
+    '$.queue', json((SELECT json_group_array(json(edit)) FROM (
+      SELECT edit FROM pending WHERE profile = r.profile AND zone = r.zone ORDER BY position
+    ))),
+    '$.uploads', json((SELECT json_group_array(hash) FROM uploads WHERE profile = r.profile AND zone = r.zone))
+  ) AS body
+FROM replica AS r;

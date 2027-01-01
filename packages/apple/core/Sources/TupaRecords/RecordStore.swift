@@ -562,17 +562,22 @@ public struct PersonalRecords: Sendable {
         _ = try await server!.send("assets/" + hash, method: "PUT", zone: id, body: data)
       }
       struct Receipts: Decodable {
-        struct Item: Decodable { let id: String }
+        struct Item: Decodable {
+          let id: String
+          let zoneId: String?
+        }
         let items: [Item]
       }
       let receipts: Receipts = try await request(
         "sync", method: "POST", zone: id, body: JSONEncoder().encode(["operations": batch]))
-      guard receipts.items.map(\.id) == batch.map(\.id) else { throw ServerFailure.invalid }
+      guard receipts.items.map(\.id) == batch.map(\.id),
+        receipts.items.allSatisfy({ $0.zoneId == nil || $0.zoneId == id })
+      else { throw ServerFailure.invalid }
       // A receipt can predate edits from another device. Wait for the feed before letting go.
       try await pull(id)
       var zone = zones[id]!
       let count = Int32(batch.count)
-      let confirmed = Int32(batch.filter(zone.confirms).count)
+      let confirmed = zone.confirmation(batch)
       guard tupa_settle(count, confirmed, 0) == 2 else { throw ServerFailure.invalid }
       let retired = Set(batch.map(\.op))
       zone.queue.removeAll { retired.contains($0.op) }

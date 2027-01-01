@@ -1,0 +1,88 @@
+// Disposable host-side layout comparison. No user files or attachment bytes.
+import { strict as assert } from 'node:assert';
+import { mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
+const fixture = JSON.parse(readFileSync(new URL('zone.json', import.meta.url), 'utf8'));
+const stage = readFileSync(new URL('stage.sql', import.meta.url), 'utf8');
+const folder = mkdtempSync(join(tmpdir(), 'tupa-layout-'));
+const target = join(folder, 'staged.sqlite');
+const ids = Array.from({ length: 1000 }, (_, i) => 'trip-' + i);
+const file = (id) => join(folder, id + '.json');
+const load = (id) => JSON.parse(readFileSync(file(id), 'utf8'));
+function measure(work) {
+  const start = performance.now();
+  work();
+  return Math.round((performance.now() - start) * 100) / 100;
+}
+const median = (times) => times.toSorted((a, b) => a - b)[Math.floor(times.length / 2)];
+let db = new DatabaseSync(target);
+try {
+  db.exec('CREATE TEMP TABLE source(profile,zone,held,body)');
+  const insert = db.prepare('INSERT INTO source VALUES(?,?,?,?)');
+  for (const zoneId of ids) {
+    const base = {};
+    for (let i = 0; i < 100; i++) {
+      const id = i === 0 ? 'ticket' : 'note-' + i;
+      base[id] = { ...fixture.base.ticket, zoneId, id, deleted: i === 0 };
+    }
+    const body = JSON.stringify({ ...fixture, base });
+    writeFileSync(file(zoneId), body);
+    insert.run('profile', zoneId, 0, body);
+  }
+  const importMs = measure(() => db.exec('BEGIN IMMEDIATE;\n' + stage + '\nCOMMIT;'));
+  db.close();
+  const files = { bytes: ids.reduce((sum, id) => sum + statSync(file(id)).size, 0) };
+  const sqlite = { bytes: statSync(target).size, importMs };
+  // Same requested result, the first page of a trip. The old store opens all zones.
+  files.openMs = measure(() => {
+    const all = ids.map(load);
+    assert.equal(all.length, 1000);
+    assert.equal(Object.values(all[0].base).slice(0, 30).length, 30);
+  });
+  sqlite.openMs = measure(() => {
+    db = new DatabaseSync(target);
+    const rows = db
+      .prepare('SELECT record FROM confirmed WHERE profile=? AND zone=? ORDER BY id LIMIT 30')
+      .all('profile', ids[0]);
+    assert.equal(rows.map((row) => JSON.parse(row.record)).length, 30);
+  });
+  assert.equal(db.prepare('SELECT count(*) AS total FROM confirmed').get().total, 100000);
+  const append = db.prepare('INSERT INTO pending VALUES(?,?,?,?,?)');
+  const advance = db.prepare(
+    "UPDATE replica SET metadata=json_set(metadata,'$.clock',?) WHERE profile=? AND zone=?",
+  );
+  const filesMs = [],
+    sqlMs = [];
+  const current = load(ids[0]);
+  for (let i = 0; i < 31; i++) {
+    const clock = String(1700000000001 + i) + '-000000-phone';
+    const edit = { ...fixture.queue[0], op: 'extra-' + i, clock };
+    current.queue.push(edit);
+    current.clock = clock;
+    filesMs.push(
+      measure(() => {
+        writeFileSync(file('next'), JSON.stringify(current), { flush: true });
+        renameSync(file('next'), file(ids[0]));
+      }),
+    );
+    sqlMs.push(
+      measure(() => {
+        db.exec('BEGIN IMMEDIATE');
+        advance.run(clock, 'profile', ids[0]);
+        append.run('profile', ids[0], i + 2, edit.op, JSON.stringify(edit));
+        db.exec('COMMIT');
+      }),
+    );
+  }
+  files.editMs = median(filesMs);
+  sqlite.editMs = median(sqlMs);
+  const rollback = db.prepare('SELECT body FROM rollback_copy WHERE profile=? AND zone=?');
+  for (const id of ids) assert.deepEqual(JSON.parse(rollback.get('profile', id).body), load(id));
+  console.log({ trips: ids.length, records: 100000, files, sqlite });
+} finally {
+  if (db.isOpen) db.close();
+  rmSync(folder, { recursive: true, force: true });
+}

@@ -45,6 +45,25 @@ function feed(records: CloudRecord[] = []) {
   return { records, pushes, provider };
 }
 
+it('preserves the original storage failure and queue when SQLite rolls back a full disk', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tupa-full-'));
+  cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
+  const path = join(dir, 'cache.sqlite');
+  const { provider } = feed();
+  const db = open(path);
+  const replica = new OfflineReplica(sqliteDriver(db), scope, provider);
+  const note = replica.create('tupa.note', { title: 'saved', content: '' });
+  const before = replica.pending();
+  db.exec('PRAGMA max_page_count=' + String(db.prepare('PRAGMA page_count').get()!.page_count));
+  expect(() => replica.update(note.id, { content: 'x'.repeat(8192) })).toThrow(/full/);
+  db.close();
+  const copy = new OfflineReplica(sqliteDriver(open(path)), scope, provider);
+  expect(copy.pending()).toEqual(before);
+  expect(copy.get(note.id)).toEqual(note);
+  copy.update(note.id, { content: 'retry' });
+  expect(copy.pending()).toHaveLength(2);
+});
+
 it('persists the visible view, immutable operations and monotonic device clock across restarts', () => {
   const dir = mkdtempSync(join(tmpdir(), 'tupa-offline-'));
   cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
@@ -198,6 +217,26 @@ it('retains edits on invalid receipts and on a stale feed after a successful pus
   expect(replica.pending()).toHaveLength(1);
   expect(replica.get(first.id)).toEqual(edited);
   records.push(edited);
+  await replica.sync();
+  expect(replica.pending()).toEqual([]);
+});
+
+it('requires every unset and tombstone before releasing a batch on the same record', async () => {
+  const { provider, records } = feed();
+  const replica = new OfflineReplica(sqliteDriver(open()), scope, provider);
+  const first = replica.create('tupa.note', { title: 'Draft', content: '', tag: 'work' });
+  const edited = replica.update(first.id, { content: 'saved' }, ['tag']);
+  const removed = replica.delete(first.id);
+  const batch = replica.pending();
+  provider.push = async () => ({ items: [first, edited, removed] });
+  for (const key of ['p:tag', 'deleted', 'p:content']) {
+    const clocks = { ...removed.clocks };
+    delete clocks[key];
+    records.push({ ...removed, clocks });
+    await expect(replica.sync()).rejects.toThrow('unconfirmed_write');
+    expect(replica.pending()).toEqual(batch);
+  }
+  records.push(removed);
   await replica.sync();
   expect(replica.pending()).toEqual([]);
 });

@@ -389,7 +389,7 @@ private constructor(
     @Serializable class Item(val zoneId: String)
   }
 
-  @Serializable private class Receipt(val id: String)
+  @Serializable private class Receipt(val id: String, val zoneId: String? = null)
 
   @Serializable private class Receipts(val items: List<Receipt>)
 
@@ -561,13 +561,17 @@ private constructor(
       }
       val body = tupaJson.encodeToString(Operations.serializer(), Operations(batch))
       val receipts: Receipts = request("sync", "POST", id, body)
-      if (receipts.items.map { it.id } != batch.map { it.id }) throw ServerFailure.Invalid()
+      if (
+        receipts.items.map { it.id } != batch.map { it.id } ||
+          receipts.items.any { it.zoneId != null && it.zoneId != id }
+      ) throw ServerFailure.Invalid()
       // A receipt can predate edits from another device. Wait for the feed before letting go.
       pull(id)
       change(id) { zone ->
-        val confirmed = batch.count(zone::confirms)
+        val confirmed = zone.confirmation(batch)
         if (RustCore.settle(batch.size, confirmed, 0) != 2) throw ServerFailure.Invalid()
-        val remaining = zone.queue.drop(batch.size)
+        val retired = batch.mapTo(mutableSetOf()) { it.op }
+        val remaining = zone.queue.filterNot { it.op in retired }
         // Include edits made during the request. Save both lists atomically.
         val needed = remaining.mapNotNull { it.patch["assetId"].text }.toSet()
         val retained = zone.uploads.filter {
