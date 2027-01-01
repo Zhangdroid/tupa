@@ -63,6 +63,7 @@ emit(
   `// src/lib.rs sha256 ${hash}
 const binary = '${moduleBytes()}';
 interface Core {
+  tupa_revision(kind: number, selected: number): number;
   tupa_answer(current: number, status: number): number;
   tupa_room(quota: bigint, used: bigint, free: bigint): bigint;
   tupa_cost(aws: number, free: bigint, room: bigint, files: bigint, fileLimit: bigint, records: bigint, recordLimit: bigint): number;
@@ -101,6 +102,59 @@ export function core(): Core {
     instance = new WebAssembly.Instance(module).exports as unknown as Core;
   }
   return instance;
+}
+`,
+);
+
+// Wire IDs for tupa_revision. Sending one integer avoids copying record bodies into Wasm or JNI.
+const recordTags = [
+  'tupa.purchase',
+  'tupa.repayment',
+  'tupa.repaymentReversal',
+  'tupa.visit',
+  'tupa.highlight',
+];
+const casesFor = (line: (type: string, tag: number) => string) =>
+  recordTags.map((type, i) => line(type, i + 1)).join('\n');
+
+emit(
+  'shared/sdk/src/generated/revision.ts',
+  `import { core } from './core';
+
+export function revision(type: string, selected: boolean) {
+  let tag = 0;
+  switch (type) {
+${casesFor((type, tag) => `    case '${type}': tag = ${tag}; break;`)}
+  }
+  return core().tupa_revision(tag, Number(selected));
+}
+`,
+);
+
+emit(
+  'apple/core/Sources/TupaRecords/Revision.swift',
+  `import TupaCore
+
+func revision(_ type: String, selected: Bool) -> Int32 {
+  let tag: Int32 = switch type {
+${casesFor((type, tag) => `  case "${type}": ${tag}`)}
+  default: 0
+  }
+  return tupa_revision(tag, selected ? 1 : 0)
+}
+`,
+);
+
+emit(
+  'android/core/src/main/kotlin/one/tupa/records/Revision.kt',
+  `package one.tupa.records
+
+internal fun revision(type: String, selected: Boolean): Int {
+  val tag = when (type) {
+${casesFor((type, tag) => `    "${type}" -> ${tag}`)}
+    else -> 0
+  }
+  return RustCore.revision(tag, if (selected) 1 else 0)
 }
 `,
 );

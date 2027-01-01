@@ -129,6 +129,29 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     #expect(try store.homeZone("app.notes.list") != first)
   }
 
+  @Test func queuesTheVersionJustBeforeEachGuardedEdit() throws {
+    for type in ["tupa.visit", "tupa.highlight", "tupa.purchase", "tupa.note", "app.books.quote"] {
+      var zone = Zone()
+      let payload: Payload = type.hasPrefix("app.") ? ["personalSelectionV1": .object([:])] : [:]
+      _ = try zone.append([
+        .create(type: type, payload, id: "one"), .remove(id: "one"), .restore(id: "one"),
+      ], zoneId: "trip", account: "me", device: "phone")
+      let edits = try JSONDecoder().decode(Zone.self, from: JSONEncoder().encode(zone)).queue
+      #expect(edits[0].expected == nil)
+      for i in 1...2 {
+        #expect(edits[i].expected == (type == "tupa.note" ? nil : edits[i - 1].clock))
+      }
+    }
+    for type in ["tupa.repayment", "tupa.repaymentReversal"] {
+      var zone = Zone()
+      #expect(throws: RecordError.immutable) {
+        try zone.append([.create(type: type, [:], id: "one"), .remove(id: "one")],
+          zoneId: "trip", account: "me", device: "phone")
+      }
+      #expect(zone.queue.isEmpty)
+    }
+  }
+
   @Test func appliesAllWritesOrNone() async throws {
     let store = RecordStore()
     let (zone, id) = try store.createZone("Trip", header: header)

@@ -171,6 +171,27 @@ class RecordStoreTest {
   }
 
   @Test
+  fun queuesTheVersionJustBeforeEachGuardedEdit() {
+    for (type in listOf("tupa.visit", "tupa.highlight", "tupa.purchase", "tupa.note", "app.books.quote")) {
+      val data = buildJsonObject {
+        if (type.startsWith("app.")) put("personalSelectionV1", fields())
+      }
+      val (zone, _) = Zone().append(
+        listOf(Write.Create(type, data, id = "one"), Write.Remove("one"), Write.Restore("one")),
+        "trip", "me", "phone",
+      )
+      val edits = tupaJson.decodeFromString(Zone.serializer(), tupaJson.encodeToString(Zone.serializer(), zone)).queue
+      assertEquals(null, edits[0].expected)
+      for (i in 1..2) assertEquals(if (type == "tupa.note") null else edits[i - 1].clock, edits[i].expected)
+    }
+    for (type in listOf("tupa.repayment", "tupa.repaymentReversal")) {
+      assertFailsWith<RecordProblem.Immutable> {
+        Zone().append(listOf(Write.Create(type, fields(), id = "one"), Write.Remove("one")), "trip", "me", "phone")
+      }
+    }
+  }
+
+  @Test
   fun appliesAllWritesOrNone() {
     val store = RecordStore()
     val (zone, id) = store.createZone("Trip", header)

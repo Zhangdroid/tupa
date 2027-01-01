@@ -22,6 +22,24 @@ macro_rules! export {
     };
 }
 
+// The bindings assign distinct wire tags to record types, never to permissions.
+// A revision guard affects the entire operation, including deletion and restoration.
+// 0 field clocks, 1 compare the previous version, 2 immutable.
+export!(tupa_revision, Java_one_tupa_records_RustCore_revision,
+    (kind: i32, selected: i32) -> i32 {
+        const PURCHASE: i32 = 1;
+        const REPAYMENT: i32 = 2;
+        const REVERSAL: i32 = 3;
+        const VISIT: i32 = 4;
+        const HIGHLIGHT: i32 = 5;
+        match kind {
+            REPAYMENT | REVERSAL => 2,
+            PURCHASE | VISIT | HIGHLIGHT => 1,
+            _ => i32::from(selected != 0),
+        }
+    }
+);
+
 // Only a live login can accept an answer. Zero means waiting or offline, a negative
 // status an invalid response. A denial also invalidates the previously saved answer.
 // 0 discard, 1 read cached, 2 accept fresh, 3 forget.
@@ -431,6 +449,15 @@ export!(tupa_uneven, Java_one_tupa_records_RustCore_uneven,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn guarded_operations_do_not_fall_back_to_field_clocks() {
+        for selected in [0, 1] {
+            assert_eq!(tupa_revision(0, selected), selected);
+            for kind in [1, 4, 5] { assert_eq!(tupa_revision(kind, selected), 1); }
+            for kind in [2, 3] { assert_eq!(tupa_revision(kind, selected), 2); }
+        }
+    }
 
     #[test]
     fn cached_answers_belong_to_a_live_login() {

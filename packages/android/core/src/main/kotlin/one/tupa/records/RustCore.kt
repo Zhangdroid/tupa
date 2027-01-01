@@ -17,6 +17,7 @@ internal object RustCore {
     }
   }
 
+  external fun revision(kind: Int, selected: Int): Int
   external fun answer(current: Int, status: Int): Int
   external fun room(quota: Long, used: Long, free: Long): Long
   external fun cost(aws: Int, free: Long, room: Long, files: Long, fileLimit: Long, records: Long, recordLimit: Long): Int

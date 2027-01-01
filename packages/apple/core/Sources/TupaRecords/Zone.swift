@@ -117,13 +117,15 @@ struct Zone: Codable, Sendable {
         change.id = id
         change.deleted = false
       }
-      if change.type == nil {
-        guard let current = view[change.id] else { throw RecordError.notFound }
-        if ["tupa.repayment", "tupa.repaymentReversal"].contains(current.type) {
-          throw RecordError.immutable
+      if let current = view[change.id] {
+        let selected = !current.type.hasPrefix("tupa.") &&
+          (current.payload["personalSelectionV1"] != nil || change.patch["personalSelectionV1"] != nil)
+        switch revision(current.type, selected: selected) {
+        case 1: change.expected = current.updatedAt
+        case 2: throw RecordError.immutable
+        default: break
         }
-        if current.type == "tupa.purchase" { change.expected = current.updatedAt }
-      }
+      } else if change.type == nil { throw RecordError.notFound }
       next.clock = change.clock
       next.queue.append(change)
       Self.apply(change, to: &view, zoneId: zoneId, account: account)

@@ -1,4 +1,5 @@
 import { core } from './generated/core';
+import { revision } from './generated/revision';
 import { selectedRecord } from '@tupa/schemas/app-projections';
 import { activeGeneration, lockSchema, scopeKey } from './access-lock';
 import { invalidAppFields, type AppDeclarationInput } from '@tupa/schemas/apps';
@@ -975,15 +976,11 @@ export class OfflineReplica {
       )
         throw Error('invalid_patch');
       const current = correction ? undefined : this.get(id);
-      if (
-        current &&
-        (isFinancial(current.type) ||
-          linkedFact(current.type) ||
-          selectedRecord(current.type, current.payload, change.patch))
-      ) {
-        if (isFinancial(current.type) && current.type !== 'tupa.purchase')
-          throw Error('immutable_repayment');
-        change.expected = current.updatedAt;
+      if (current) {
+        const selected = selectedRecord(current.type, current.payload, change.patch);
+        const guard = revision(current.type, selected);
+        if (guard === 2) throw Error('immutable_repayment');
+        if (guard === 1) change.expected = current.updatedAt;
       }
       if (!current && !change.type) throw Error('record_not_found');
       const base: CloudRecord = current ?? {

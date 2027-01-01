@@ -81,21 +81,26 @@ internal data class Zone(
             is Write.Remove -> Edit(uuid7(), write.id, deleted = true, clock = last)
             is Write.Restore -> Edit(uuid7(), write.id, deleted = false, clock = last)
           }
-        val checked = if (edit.type == null) check(edit, view[edit.id]) else edit
+        val checked = check(edit, view[edit.id])
         apply(checked, view, zoneId, account)
         checked
       }
     return copy(queue = queue + edits, clock = last) to created
   }
 
-  private fun check(edit: Edit, current: Record?): Edit =
-    when (current?.type) {
-      null -> throw RecordProblem.NotFound()
-      "tupa.repayment",
-      "tupa.repaymentReversal" -> throw RecordProblem.Immutable()
-      "tupa.purchase" -> edit.copy(expected = current.updatedAt)
+  private fun check(edit: Edit, current: Record?): Edit {
+    if (current == null) {
+      if (edit.type == null) throw RecordProblem.NotFound()
+      return edit
+    }
+    val selected = !current.type.startsWith("tupa.") &&
+      ("personalSelectionV1" in current.payload || "personalSelectionV1" in edit.patch)
+    return when (revision(current.type, selected)) {
+      1 -> edit.copy(expected = current.updatedAt)
+      2 -> throw RecordProblem.Immutable()
       else -> edit
     }
+  }
 
   /** Send one summary per edit. A missing clock sorts below every valid edit clock. */
   fun confirmation(batch: List<Edit>): Int {

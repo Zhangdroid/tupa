@@ -29,6 +29,49 @@ async function setup() {
   return { client, scope, provider, driver, open };
 }
 
+it('keeps the previous revision through a restart and multiple offline edits to linked facts', async () => {
+  const { client, open } = await setup();
+  const participantId = (await client.create('tupa.participant', { name: 'Reader' })).id;
+  const bookId = (await client.create('tupa.book', { title: 'Guide' })).id;
+  const placeId = (await client.create('tupa.place', { name: 'Museum' })).id;
+  const visit = await client.create('tupa.visit', {
+    visit: { participantId, placeId, day: '2027-01-01', selected: true },
+  });
+  const highlight = await client.create('tupa.highlight', {
+    highlight: { participantId, bookId, excerpt: 'One line', selected: true },
+  });
+  const replica = open();
+  await replica.sync();
+  for (const fact of [visit, highlight]) {
+    replica.delete(fact.id);
+    replica.restore(fact.id);
+  }
+  const again = open();
+  for (const fact of [visit, highlight]) {
+    const changes = again.pending().filter((edit) => edit.id === fact.id);
+    expect(changes.map((edit) => edit.expected)).toEqual([fact.updatedAt, changes[0]!.clock]);
+  }
+  await again.sync();
+  expect(again.pending()).toEqual([]);
+  for (const fact of [visit, highlight]) {
+    expect(await client.get(fact.id)).toMatchObject({ deleted: false, payload: fact.payload });
+  }
+
+  // A different device withdrew its selection while this deletion waited offline.
+  again.delete(visit.id);
+  const pending = again.pending();
+  const remote = await client.get(visit.id);
+  await client.revise(remote, {
+    patch: { visit: { participantId, placeId, day: '2027-01-01', selected: false } },
+  });
+  await expect(again.sync()).rejects.toThrow('revision_conflict');
+  expect(open().pending()).toEqual(pending);
+  expect(await client.get(visit.id)).toMatchObject({
+    deleted: false,
+    payload: { visit: { selected: false } },
+  });
+});
+
 it('resumes a bounded feed catch-up after an interrupted page without sending queued changes', async () => {
   const { provider, open, client } = await setup();
   for (let i = 0; i < 61; i++) await client.create('tupa.task', { title: 'remote ' + i });
