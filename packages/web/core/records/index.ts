@@ -1,3 +1,4 @@
+export { ownParticipant } from './participant';
 export { personalRecords } from './generated/personal';
 export * from './types';
 export { memoryStore } from './memory';

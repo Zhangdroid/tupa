@@ -18,6 +18,7 @@ import one.tupa.records.fields
 import one.tupa.records.flag
 import one.tupa.records.list
 import one.tupa.records.number
+import one.tupa.records.ownParticipant
 import one.tupa.records.text
 import one.tupa.records.tupaJson
 import one.tupa.records.whole
@@ -471,9 +472,7 @@ private fun tripOf(record: Record, zone: List<Record>, now: Instant, viewer: Vie
     timeZone = timeZone,
     phase = phaseOf(details, now.day(timeZone)),
     people = people,
-    me =
-      viewer.me?.let { id -> people.find { it.member == id } }
-        ?: if (access == null) people.firstOrNull() else null,
+    me = ownParticipant(people, viewer.me, access != null) { it.member },
     owner = access?.owner?.name,
     readOnly = access?.role == JoinedZone.Role.View,
   )

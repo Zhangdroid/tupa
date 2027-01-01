@@ -288,6 +288,13 @@ describe('expenses in trips', () => {
     );
     expect(readTripLines(mia, { me: 'mia', zones: joined })[0]!.trip!.payer).toBe('Me');
 
+    // A missing local role must not assign someone else's linked expenses to this account.
+    const linked = records.map((record) =>
+      record.type === 'tupa.participant'
+        ? { ...record, payload: { ...record.payload, member: record.id } }
+        : record,
+    );
+    expect(readTripLines(linked, { me: 'unrelated', zones: {} })).toEqual([]);
     const start = read.map(({ day }) => day).sort()[0]!;
     expect(tripNow(records, start)?.title).toBe('Weekend in Porto');
     expect(tripNow(records, '2020-01-01')).toBeUndefined();

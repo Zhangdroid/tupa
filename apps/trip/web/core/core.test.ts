@@ -801,6 +801,13 @@ describe('a trip of someone else', () => {
       { kind: 'update', id: people[1]!.id, patch: { member: 'account-mia' } },
     ]);
     expect(asMia().me?.payload.name).toBe('Mia');
+    await store.write(zoneId, [
+      { kind: 'update', id: people[0]!.id, patch: { member: 'account-lin' } },
+    ]);
+    expect(asMia().me?.payload.name).toBe('Mia');
+    expect(
+      readTrip(store.getSnapshot().records, record.id, now, { me: 'other', zones: {} })!.me,
+    ).toBeUndefined();
   });
 });
 

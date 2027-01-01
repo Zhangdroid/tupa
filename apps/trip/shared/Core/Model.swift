@@ -563,10 +563,7 @@ extension Trip {
             member: $0.payload["member"]?.string)
         })
     let access = viewer.joined[record.zoneId]
-    let known = people
-    me =
-      viewer.me.flatMap { id in known.first { $0.member == id } }
-      ?? (access == nil ? known.first : nil)
+    me = ownParticipant(people, account: viewer.me, joined: access != nil) { $0.member }
     owner = access?.owner.name
     readOnly = access?.role == .view
   }

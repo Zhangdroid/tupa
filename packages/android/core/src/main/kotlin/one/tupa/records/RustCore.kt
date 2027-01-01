@@ -17,6 +17,7 @@ internal object RustCore {
     }
   }
 
+  external fun participant(linked: Int, joined: Int, firstClaimed: Int): Int
   external fun share(total: Long, fixed: Long, count: Int, rank: Int): Long
   external fun uneven(least: Long, most: Long): Int
   external fun span(start: Int, end: Int, today: Int): Long

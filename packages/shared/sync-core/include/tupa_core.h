@@ -1,6 +1,7 @@
 #pragma once
 #include <stdint.h>
 
+int32_t tupa_participant(int32_t linked, int32_t joined, int32_t first_claimed);
 int64_t tupa_share(int64_t total, int64_t fixed, int32_t count, int32_t rank);
 int32_t tupa_uneven(int64_t least, int64_t most);
 int64_t tupa_span(int32_t start, int32_t end, int32_t today);

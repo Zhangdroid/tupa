@@ -300,6 +300,20 @@ fn divide_minor(amount: u64, count: u64) -> (u64, u64) {
     (quotient, remainder)
 }
 
+// An explicit account link wins in either role. Only the owner may
+// infer the legacy first participant, and never one claimed by someone else.
+export!(tupa_participant, Java_one_tupa_records_RustCore_participant,
+    (linked: i32, joined: i32, first_claimed: i32) -> i32 {
+        if linked >= 0 {
+            linked
+        } else if joined == 0 && first_claimed == 0 {
+            0
+        } else {
+            -1
+        }
+    }
+);
+
 // The adapters supply the sum of explicit shares and the rank in sorted
 // participant IDs. A negative rank asks how much the editor still has to assign.
 export!(tupa_share, Java_one_tupa_records_RustCore_share,
@@ -330,6 +344,15 @@ export!(tupa_uneven, Java_one_tupa_records_RustCore_uneven,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_an_unclaimed_first_participant_can_default_to_the_owner() {
+        assert_eq!(tupa_participant(-1, 0, 0), 0);
+        assert_eq!(tupa_participant(-1, 0, 1), -1);
+        assert_eq!(tupa_participant(-1, 1, 0), -1);
+        assert_eq!(tupa_participant(0, 1, 1), 0);
+        assert_eq!(tupa_participant(2, 0, 1), 2);
+    }
 
     #[test]
     fn shares_conserve_minor_units() {

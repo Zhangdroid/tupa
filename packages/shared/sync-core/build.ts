@@ -63,6 +63,7 @@ emit(
   `// src/lib.rs sha256 ${hash}
 const binary = '${moduleBytes()}';
 interface Core {
+  tupa_participant(linked: number, joined: number, firstClaimed: number): number;
   tupa_share(total: bigint, fixed: bigint, count: number, rank: number): bigint;
   tupa_uneven(least: bigint, most: bigint): number;
   tupa_span(start: number, end: number, today: number): bigint;

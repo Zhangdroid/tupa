@@ -620,6 +620,10 @@ class TripTest {
     store.dress(known, known.people[1], file = "face".toByteArray())
     val dressed = store.read(id).trip.people[1]
     assertEquals(null to 64, dressed.emoji to dressed.assetId?.length)
+    val patch = JsonObject(mapOf("member" to JsonPrimitive("someone-else")))
+    store.write(zone, listOf(Write.Update(known.people[0].id, patch)))
+    assertNull(store.read(id, Viewer("other")).trip.me)
+    assertEquals(known.people[1].id, store.read(id, viewer).trip.me?.id)
   }
 
   @Test

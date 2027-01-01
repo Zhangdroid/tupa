@@ -1,3 +1,4 @@
+import { ownParticipant } from '@tupa/app-web/records';
 import type { CloudRecord } from '@tupa/schemas';
 import type { Purchase } from '@tupa/schemas/finance';
 import type { JoinedZones } from '@tupa/schemas/members';
@@ -155,10 +156,7 @@ export function readTripLines(
     const header = zone.filter(({ type }) => type === tripType).sort(created)[0];
     if (!header) return [];
     const people = zone.filter(({ type }) => type === 'tupa.participant').sort(created);
-    // The first one made the trip, as in Trip itself.
-    const own =
-      people.find(({ payload }) => me !== undefined && payload.member === me) ??
-      (Object.hasOwn(zones, header.zoneId) ? undefined : people[0]);
+    const own = ownParticipant(people, me, Object.hasOwn(zones, header.zoneId));
     if (!own) return [];
     return zone.flatMap(({ type, id, payload }): Line[] => {
       if (type !== 'tupa.purchase') return [];

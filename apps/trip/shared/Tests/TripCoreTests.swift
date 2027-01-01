@@ -516,6 +516,9 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     try store.dress(known.people[1], file: Data("face".utf8), in: known.trip)
     let dressed = TripPlan(id, in: store.records)!.people[1]
     #expect(dressed.emoji == nil && dressed.assetId?.count == 64)
+    try store.write(zone, [.update(id: known.people[0].id, ["member": "someone-else"])])
+    #expect(TripPlan(id, in: store.records, viewer: Viewer(me: "other"))!.me == nil)
+    #expect(TripPlan(id, in: store.records, viewer: viewer)!.me?.id == known.people[1].id)
   }
 
   @Test func takesOverOnlyALookThatSomeoneChose() throws {

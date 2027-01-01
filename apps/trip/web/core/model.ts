@@ -1,3 +1,4 @@
+import { ownParticipant } from '@tupa/app-web/records';
 import type { CloudRecord } from '@tupa/schemas';
 import type { Purchase, Repayment, Reversal } from '@tupa/schemas/finance';
 import {
@@ -227,9 +228,7 @@ function summarize(
     zone.filter((r) => r.type === 'tupa.participant').sort(byCreation) as unknown as PersonRecord[],
   );
   const access = viewer.zones?.[record.zoneId];
-  const linked = viewer.me && people.find(({ payload }) => payload.member === viewer.me);
-  // The first one made the trip.
-  const me = linked || (access ? undefined : people[0]);
+  const me = ownParticipant(people, viewer.me, !!access);
   const details = record.payload.tripV1 ?? {};
   const timeZone = details.timeZone ?? deviceZone();
   return {
