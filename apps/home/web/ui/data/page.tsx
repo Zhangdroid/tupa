@@ -64,6 +64,7 @@ import englishMessages from '../../../shared/messages/en.json';
 import kindWords from '../../../shared/kind-words.json';
 import { useWords, type Words } from '../../core/data/words';
 import { useMessages } from '../../core/messages';
+import { useSettling } from '@tupa/app-web/moment';
 import { useUploads } from '@tupa/app-web/uploads';
 import type { FileType } from '@tupa/app-web/uploads/formats';
 import { UploadPanel } from '@tupa/app-web/uploads/panel';
@@ -566,6 +567,8 @@ const Filters = ({
     measure();
     return () => observer.disconnect();
   }, [labels, total, selectedIndex, onRoom]);
+  // What is left glides together when a kind has nothing to show.
+  useSettling(box, '.thd-chips > .t-chip');
   const isInMore = rest.some(({ id }) => id === chosen);
   return (
     <div className="thd-filters">
