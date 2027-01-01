@@ -76,7 +76,7 @@ gh workflow run phones.yml -f flows="trip/new-trip trip/weather"
 
 A flow that fails prints the words that were on the screen. Its picture is in the results of the run.
 
-When the flows have ended, Phones starts [Phone screens](../../.github/workflows/phone-screens.yml). It goes to every kind of screen once in light and once in dark colors, and dev.tupa.one shows the pictures under Screens. Where it goes is in `flows/parts/screens.yaml` of the app: add a new kind of screen there. If it does not get to the end, the site keeps the pictures from before.
+When the flows have ended, Phones starts [Phone screens](../../.github/workflows/phone-screens.yml) for the apps it built or found in the cache on this attempt. If no Mac picked up the build, Android screenshots can still run. A later retry can supply the missing iPhone app. A requested build must match the exact cache key for the commit. It goes to every kind of screen once in light and once in dark colors, and dev.tupa.one shows the pictures under Screens. Where it goes is in `flows/parts/screens.yaml` of the app: add a new kind of screen there. If it does not get to the end, the site keeps the pictures from before.
 
 On your own computer it needs Java 17 or later, [Maestro](https://docs.maestro.dev), a running simulator or emulator, and the app on it:
 

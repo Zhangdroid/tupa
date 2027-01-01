@@ -37,6 +37,7 @@ jobs:
     outputs:
       key: ${{ steps.key.outputs.key }}
       built: ${{ steps.app.outputs.cache-hit }}
+      cached-at: ${{ steps.app.outputs.cache-hit == 'true' && github.run_attempt || '' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -60,6 +61,7 @@ jobs:
     timeout-minutes: 40
     outputs:
       app: ${{ steps.done.outputs.app }}
+      built-at: ${{ steps.done.outputs.app == 'built' && github.run_attempt || '' }}
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     steps:
@@ -173,6 +175,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       key: ${{ steps.key.outputs.key }}
+      built-at: ${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -394,13 +397,30 @@ jobs:
   # Pictures of every screen come from a workflow of their own, once no flow needs a phone any more.
   screens:
     name: Ask for pictures of the screens
-    needs: [ios, android]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.run_attempt == '1' && inputs.flows == '' }}
+    needs: [ios-app, ios-build, android-build, ios, android]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && inputs.flows == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       actions: write
     steps:
-      - run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/phone-screens.yml/dispatches" -f ref=main -f "inputs[commit]=$GITHUB_SHA"
+      # A Mac may never have started. A later attempt can supply just the
+      # missing app without replaying the other platform's screenshots.
+      - name: Request screenshots of available builds
         env:
           GH_TOKEN: ${{ github.token }}
+          IOS_CACHE: ${{ needs.ios-app.outputs.cached-at }}
+          IOS_BUILD: ${{ needs.ios-build.outputs.built-at }}
+          ANDROID_BUILD: ${{ needs.android-build.result == 'success' && needs.android-build.outputs.built-at || '' }}
+        run: |
+          if [[ "$IOS_CACHE" == "$GITHUB_RUN_ATTEMPT" || "$IOS_BUILD" == "$GITHUB_RUN_ATTEMPT" ]]; then
+            platform=ios
+            if [[ "$ANDROID_BUILD" == "$GITHUB_RUN_ATTEMPT" ]]; then platform=both; fi
+          elif [[ "$ANDROID_BUILD" == "$GITHUB_RUN_ATTEMPT" ]]; then
+            platform=android
+          else
+            echo "No new phone builds for screenshots on this attempt."
+            exit 0
+          fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/phone-screens.yml/dispatches" \
+            -f ref=main -f "inputs[commit]=$GITHUB_SHA" -f "inputs[platform]=$platform"

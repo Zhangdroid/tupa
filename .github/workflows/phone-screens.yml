@@ -9,6 +9,11 @@ on:
       commit:
         description: The commit whose apps Phones has built
         type: string
+      platform:
+        description: Which builds are available for screenshots
+        type: choice
+        default: both
+        options: [both, ios, android]
   pull_request:
     paths: [.github/workflows/phone-screens.yml, 'apps/*/flows/parts/screens.yaml']
 
@@ -26,7 +31,7 @@ env:
 jobs:
   ios:
     name: iPhone
-    if: github.repository == 'Zhangdroid/tupa'
+    if: github.repository == 'Zhangdroid/tupa' && inputs.platform != 'android'
     runs-on: macos-26
     timeout-minutes: 120
     steps:
@@ -85,7 +90,7 @@ jobs:
 
   android:
     name: Android
-    if: github.repository == 'Zhangdroid/tupa'
+    if: github.repository == 'Zhangdroid/tupa' && inputs.platform != 'ios'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

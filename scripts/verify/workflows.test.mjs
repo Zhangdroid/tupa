@@ -72,6 +72,50 @@ void test('phone builds and screenshots use the same key on each platform', () =
   }
 });
 
+void test('a missed Mac never requests an absent archive or suppresses Android pictures', () => {
+  const jobs = workflow('phones').jobs;
+  const request = jobs.screens.steps.at(-1);
+  assert.deepEqual(jobs.screens.needs, ['ios-app', 'ios-build', 'android-build', 'ios', 'android']);
+  assert.doesNotMatch(jobs.screens.if, /run_attempt/);
+  assert.match(jobs['ios-app'].outputs['cached-at'], /cache-hit == 'true' && github.run_attempt/);
+  assert.match(jobs['ios-build'].outputs['built-at'], /app == 'built' && github.run_attempt/);
+  assert.match(request.env.ANDROID_BUILD, /android-build.result == 'success'/);
+  const dispatch = (attempt, cache, ios, android) =>
+    execFileSync('bash', ['-euc', 'gh() { printf "%s\\n" "$@"; }\n' + request.run], {
+      env: {
+        PATH: process.env.PATH,
+        GITHUB_RUN_ATTEMPT: attempt,
+        GITHUB_SHA: 'source',
+        GITHUB_REPOSITORY: 'owner/repo',
+        IOS_CACHE: cache,
+        IOS_BUILD: ios,
+        ANDROID_BUILD: android,
+      },
+      encoding: 'utf8',
+    })
+      .split('\n')
+      .filter((line) => line.startsWith('inputs['));
+  const wanted = (platform) => ['inputs[commit]=source', 'inputs[platform]=' + platform];
+  assert.deepEqual(dispatch('1', '', '', '1'), wanted('android'));
+  assert.deepEqual(dispatch('1', '1', '', '1'), wanted('both'));
+  assert.deepEqual(dispatch('1', '', '1', '1'), wanted('both'));
+  assert.deepEqual(dispatch('1', '', '', ''), []);
+  assert.deepEqual(dispatch('2', '', '2', '1'), wanted('ios'));
+  assert.deepEqual(dispatch('2', '1', '', '2'), wanted('android'));
+  assert.deepEqual(dispatch('2', '', '1', '1'), []);
+  const screens = workflow('phone-screens');
+  assert.equal(screens.on.workflow_dispatch.inputs.platform.default, 'both');
+  for (const [name, other] of [
+    ['ios', 'android'],
+    ['android', 'ios'],
+  ]) {
+    const job = screens.jobs[name];
+    assert.ok(job.if.includes("inputs.platform != '" + other + "'"));
+    const restore = job.steps.find((step) => step.uses?.startsWith('actions/cache/restore'));
+    assert.equal(restore.with['fail-on-cache-miss'], true);
+  }
+});
+
 void test('the main ruleset can check both direct candidates and pull requests', () => {
   const { on, jobs } = workflow('apps');
   assert.deepEqual(on.push, { branches: ['main', 'check/**'] });
