@@ -88,9 +88,12 @@ export function useWords() {
         ...(!value.startsWith(year) && { year: 'numeric' }),
       }).format(new Date(`${value}-01`));
     // Alone it is the other way round: 十二月 when long, 12月 when short.
+    const compact = month({ month: 'short' });
     const long = locale.startsWith('zh') ? 'short' : 'long';
     return {
       month: month({ month: long }),
+      /** Keep the year across New Year and each date unit with its number. */
+      monthCompact: (value: string) => compact(value).replace(/(\d)([年月])/gu, '$1\u2060$2'),
       /** Under a bar, where the year would not fit. */
       monthShort: (value: string) =>
         dateFormat(locale, { timeZone: 'UTC', month: 'short' }).format(new Date(`${value}-01`)),

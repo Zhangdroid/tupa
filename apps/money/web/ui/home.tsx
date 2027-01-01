@@ -166,8 +166,9 @@ function Top({
           disabled={month <= first}
           onClick={() => onMonth(addMonths(month, -1))}
         />
-        <h2 className="t-heading" data-turns>
-          {words.month(month)}
+        <h2 className="t-heading" data-turns aria-label={words.month(month)}>
+          <span>{words.month(month)}</span>
+          <span>{words.monthCompact(month)}</span>
         </h2>
         <IconButton
           icon="right"
