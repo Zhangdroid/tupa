@@ -230,6 +230,22 @@ export function setClock(start) {
       return Real.now() + ahead;
     }
   };
+  // The worker that stamps each change needs the same clock. The demo server follows the page and
+  // refuses what comes from more than two minutes ahead of it. Other workers keep their own address,
+  // as they load files that lie beside them.
+  const RealWorker = globalThis.Worker;
+  if (!RealWorker) return;
+  const clock = `data:text/javascript,${encodeURIComponent(`(${setClock})(Date.now() + ${ahead})`)}`;
+  globalThis.Worker = class extends RealWorker {
+    constructor(address, options) {
+      const script = `import ${JSON.stringify(clock)};\nimport ${JSON.stringify(new URL(address, location.href).href)};`;
+      const isStamping = String(address).includes('leader.worker');
+      super(
+        isStamping ? URL.createObjectURL(new Blob([script], { type: 'text/javascript' })) : address,
+        options,
+      );
+    }
+  };
 }
 
 /**
