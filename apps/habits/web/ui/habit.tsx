@@ -1,5 +1,5 @@
 import { useNavigate, useRouter } from '@tanstack/react-router';
-import { stepBack } from '@tupa/app-web/app/back';
+import { leavePage, stepBack } from '@tupa/app-web/app/back';
 import { useSheets } from '@tupa/app-web/form';
 import { useLocale, useTranslations } from '@tupa/app-web/i18n';
 import { Empty, SyncNote } from '@tupa/app-web/parts';
@@ -61,13 +61,7 @@ function Page({ habit }: { habit: Habit }) {
   };
   const remove = async () => {
     // The page goes first. Without its habit it would say that nothing is here.
-    await new Promise<void>((done) => {
-      const stop = router.subscribe('onResolved', () => {
-        stop();
-        done();
-      });
-      back();
-    });
+    await leavePage(router, back);
     const undo = await removeHabit(store, habit);
     toast([t('common.deleted'), habit.title].join(' · '), { onUndo: () => void undo() });
   };

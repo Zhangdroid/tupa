@@ -52,7 +52,13 @@ const framesDrawn = (page, count) =>
     wait(10_000),
   ]);
 /** The rules of screen-rules.mjs that count in the middle of a flow. */
-const wordRules = new Set(['A short label on two lines', 'A button below its words', 'Cut off']);
+const wordRules = new Set([
+  'A short label on two lines',
+  'A button below its words',
+  'Cut off',
+  'A field taller than its line',
+  'An icon above its words',
+]);
 
 const clock = Date.parse(values.clock ?? '');
 if (values.clock && !clock) throw Error('--clock needs a time such as 2026-12-23T16:00Z.');
@@ -709,7 +715,7 @@ async function play(flow, alone = false) {
     await wait(120);
     const jumps = await stage.page.evaluate(() => window.tupaMotion.stop()).catch(() => []);
     jumped += jumps.length;
-    for (const jump of jumps) problems.push(`${touched}: jumps ${jump}`);
+    for (const jump of jumps) problems.push(`${touched}: ${jump}`);
     touched = undefined;
   };
   for (const [at, { command, value, label }] of list.entries()) {

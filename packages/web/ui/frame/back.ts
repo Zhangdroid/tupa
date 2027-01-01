@@ -11,6 +11,10 @@ interface Router {
     listen: (move: { fromLocation?: Place; toLocation: Place }) => void,
   ) => unknown;
 }
+/** The same router, for a page that waits until it has been left. */
+interface Leaving {
+  subscribe: (event: 'onResolved', listen: () => void) => () => void;
+}
 
 const indexOf = ({ state }: Place) => state.__TSR_index;
 
@@ -71,3 +75,16 @@ export function stepBack(router: Router, leadsTo: (href: string) => boolean) {
   router.history.back();
   return true;
 }
+
+/**
+ * Leaves the page with `back` and waits until the next one is there. A page does this before it
+ * deletes what it shows, or it would say for a moment that the thing is gone.
+ */
+export const leavePage = (router: Leaving, back: () => void) =>
+  new Promise<void>((done) => {
+    const stop = router.subscribe('onResolved', () => {
+      stop();
+      done();
+    });
+    back();
+  });

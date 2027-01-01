@@ -1,5 +1,5 @@
 import { useNavigate, useRouter } from '@tanstack/react-router';
-import { backToApp, stepBack } from '@tupa/app-web/app/back';
+import { backToApp, leavePage, stepBack } from '@tupa/app-web/app/back';
 import { useSheets } from '@tupa/app-web/form';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Living, useSettling } from '@tupa/app-web/moment';
@@ -72,13 +72,7 @@ function Page({ person }: { person: Person }) {
   };
   const remove = async () => {
     // The page goes first. Without its person it would say that nobody is here.
-    await new Promise<void>((done) => {
-      const stop = router.subscribe('onResolved', () => {
-        stop();
-        done();
-      });
-      back();
-    });
+    await leavePage(router, back);
     const undo = await removePerson(store, library, person);
     toast([t('common.deleted'), person.name].join(' · '), { onUndo: () => void undo() });
   };

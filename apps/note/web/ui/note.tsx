@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouter } from '@tanstack/react-router';
-import { backToApp, stepBack } from '@tupa/app-web/app/back';
+import { backToApp, leavePage, stepBack } from '@tupa/app-web/app/back';
 import { useSheets } from '@tupa/app-web/form';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { useSettling } from '@tupa/app-web/moment';
@@ -394,11 +394,10 @@ function Page({ note, isNew }: { note: Note | undefined; isNew: boolean }) {
   };
   const remove = async () => {
     forget();
-    if (note) {
-      const undo = await removeNote(store, note);
-      toast(t('common.deleted'), { onUndo: () => void undo() });
-    }
-    back();
+    if (!note) return back();
+    await leavePage(router, back);
+    const undo = await removeNote(store, note);
+    toast(t('common.deleted'), { onUndo: () => void undo() });
   };
   const name = title || note?.title || t('note.new');
   const near = note ? mentions(notes, note.id) : [];

@@ -1,6 +1,7 @@
 /**
  * Runs in the page before the app. Between `start` and `stop` it notes in every frame where the parts of
- * the page stand, and says which of them went to their new place in one step instead of gliding.
+ * the page stand, and says which of them went to their new place in one step instead of gliding, and
+ * which empty page came and went.
  */
 export function watchMotion() {
   const parts =
@@ -41,6 +42,7 @@ export function watchMotion() {
       // The browser then moves pictures of the page, and the page itself is already where it will be.
       pictured: document.documentElement.matches(':active-view-transition'),
       places,
+      empty: document.querySelector('.a-empty'),
     };
   };
   const next = () => {
@@ -58,6 +60,11 @@ export function watchMotion() {
     },
     stop() {
       running = false;
+      // A page that says that something is not there, and then goes away by itself, was never meant
+      // to be read: it came because the thing was deleted before its page was left.
+      const isEmpty = (frame) => frame.empty?.isConnected === false && frame.empty;
+      const flash = !frames[0].empty && frames.map(isEmpty).find(Boolean);
+      if (flash) return [`shows “${flash.querySelector('h2')?.textContent ?? ''}” for a moment`];
       /** One is enough to find the place. The others follow from it. */
       let worst;
       for (let at = 1; at < frames.length; at++) {
@@ -103,7 +110,7 @@ export function watchMotion() {
         .map((frame) => `${Math.round(frame.at)} ms ${Math.round(frame.places.get(one)?.[side])}`)
         .join(', ');
       return [
-        `${by} at once, “${text.slice(0, 50)}” (${one.tagName.toLowerCase()}.${one.className}): ${path}`,
+        `jumps ${by} at once, “${text.slice(0, 50)}” (${one.tagName.toLowerCase()}.${one.className}): ${path}`,
       ];
     },
   };

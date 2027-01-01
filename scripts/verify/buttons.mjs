@@ -312,7 +312,7 @@ for (const { place, button, where } of doubts) {
   const { changed, jumps } = await tryButton(place, button, at);
   await at.now?.context.close();
   if (!changed) found.push(`${where} does nothing.`);
-  for (const jump of jumps) found.push(`${where} makes something jump: ${jump}`);
+  for (const jump of jumps) found.push(`${where}: ${jump}`);
 }
 await browser.close();
 close();
