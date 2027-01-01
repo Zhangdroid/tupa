@@ -289,7 +289,8 @@ const pageSteps = [
     when: demo.length > 0 || site || dev,
     run: [
       web.length && `node scripts/build-web.mjs${built(web)}`,
-      demo.length && `node scripts/build-web.mjs --demo${built(demo)}`,
+      // Shard the checks, not the demo routes. Money opens Trip and other apps link to Note.
+      demo.length && 'node scripts/build-web.mjs --demo',
       demo.includes('sample') &&
         '(cd scripts/new-app/template && VITE_TUPA_DEMO=1 node ../../../node_modules/vite/bin/vite.js build)',
       site && 'pnpm --filter @tupa/site build',

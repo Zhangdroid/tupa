@@ -76,7 +76,7 @@ if (isInApp) await context.addInitScript(() => delete Navigator.prototype.servic
 const problems = new Set();
 // A link to the demo needs its card where people post it.
 for (const { path } of apps.filter(({ path }) => path !== 'sample')) {
-  // A change of one app builds only that one.
+  // A runner checks only its assigned apps, even when the whole demo is available.
   if (only.length && !only.includes(path || 'home')) continue;
   const html = readFileSync(join('dist/demo', path, 'index.html'), 'utf8');
   const [, picture] = /<meta property="og:image" content="([^"]+)"/.exec(html) ?? [];
