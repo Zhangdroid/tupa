@@ -55,6 +55,8 @@ public struct PersonalRecords: Sendable {
   @ObservationIgnored private var zones: [String: Zone] = [:]
   /// Zones already shown, so an edit does not work out every other trip again.
   @ObservationIgnored private var views: [String: [Record]] = [:]
+  /// A new invitation to the same zone must not accept an earlier download.
+  @ObservationIgnored private var downloads: [String: UUID] = [:]
   /// Files of samples, by their SHA-256.
   @ObservationIgnored private var memory: [String: Data] = [:]
   /// The zone that this person has from the start. Records in memory have one too.
@@ -62,6 +64,7 @@ public struct PersonalRecords: Sendable {
   @ObservationIgnored private let personal: PersonalRecords?
   /// Headers of another app, and when the server was last asked for them.
   @ObservationIgnored private var others: [Record] = []
+  @ObservationIgnored private var needsHeaderSave = false
   @ObservationIgnored private var askedOthers = Date.distantPast
   /// Whose records these are.
   @ObservationIgnored public let account: String
@@ -237,19 +240,27 @@ public struct PersonalRecords: Sendable {
     }
   }
 
+  private func access(to zone: String, hash: String) -> (@MainActor @Sendable () -> Bool)? {
+    guard isOpen(zone), Self.isName(hash) else { return nil }
+    if downloads[zone] == nil { downloads[zone] = UUID() }
+    let ticket = downloads[zone]
+    return { self.downloads[zone] == ticket && self.isOpen(zone) && !Task.isCancelled }
+  }
+
   /// The file that a record of this zone names in `assetId`. Nil when it cannot be reached.
   public func file(_ hash: String, in zone: String) async -> Data? {
-    guard isOpen(zone), Self.isName(hash) else { return nil }
+    guard let current = access(to: zone, hash: hash) else { return nil }
     if let known = memory[hash] { return known }
-    if let known = await files?.read(hash, zone: zone) { return known }
-    guard let server,
+    if let known = await files?.read(hash, zone: zone) { return current() ? known : nil }
+    guard current(), let server,
       let data = try? await server.send("assets/" + hash, method: "GET", zone: zone, body: nil),
-      isOpen(zone),
+      current(),
       await files?.take(
         data, as: hash, zone: zone, room: personal == nil ? nil : 300_000_000,
+        canKeep: current,
         canEvict: { candidate in
-          self.isOpen(zone) && self.zones[zone]?.uploads?.contains(candidate) != true
-        }) == true
+          current() && self.zones[zone]?.uploads?.contains(candidate) != true
+        }) == true, current()
     else { return nil }
     return data
   }
@@ -264,26 +275,25 @@ public struct PersonalRecords: Sendable {
 
   /// The small copy of a photo. Nil when there is none yet, or when it cannot be reached.
   public func thumbnail(_ hash: String, in zone: String) async -> Data? {
+    guard let current = access(to: zone, hash: hash) else { return nil }
     if let known = memory["small " + hash] { return known }
-    guard isOpen(zone), Self.isName(hash) else { return nil }
     if let known = await files?.small(hash, zone: zone) {
-      return isOpen(zone) ? known : nil
+      return current() ? known : nil
     }
-    guard isOpen(zone) else { return nil }
-    guard let server,
+    guard current(), let server,
       let data = try? await server.send(
         "assets/\(hash)/thumbnail", method: "GET", zone: zone, body: nil)
     else { return nil }
-    guard isOpen(zone) else { return nil }
-    await files?.keep(small: data, of: hash, zone: zone)
-    return isOpen(zone) ? data : nil
+    guard current() else { return nil }
+    await files?.keep(small: data, of: hash, zone: zone, canKeep: current)
+    return current() ? data : nil
   }
   /// Keeps a small copy that this device has made, for this one and all others.
   public func keepThumbnail(_ data: Data, of hash: String, in zone: String) async {
+    guard let current = access(to: zone, hash: hash) else { return }
     guard server != nil else { return memory["small " + hash] = data }
-    guard isOpen(zone), Self.isName(hash) else { return }
-    await files?.keep(small: data, of: hash, zone: zone)
-    guard isOpen(zone), zones[zone]?.joined?.role != .view, personal == nil || home == zone else { return }
+    await files?.keep(small: data, of: hash, zone: zone, canKeep: current)
+    guard current(), zones[zone]?.joined?.role != .view, personal == nil || home == zone else { return }
     // Only other devices gain from it, so a failure here costs nothing now.
     _ = try? await server?.send("assets/\(hash)/thumbnail", method: "PUT", zone: zone, body: data)
   }
@@ -517,12 +527,21 @@ public struct PersonalRecords: Sendable {
         guard page.next == nil || page.next != after else { throw ServerFailure.invalid }
         after = page.next
       } while after != nil
-      askedOthers = .now
       if found != others {
-        try files?.save(others: found)
+        let removed = Set(others.map(\.zoneId)).subtracting(found.map(\.zoneId))
         others = found
+        for id in removed where zones[id] == nil {
+          downloads[id] = nil
+          files?.forgetBorrowed(id)
+        }
         refresh([])
+        needsHeaderSave = true
       }
+      if needsHeaderSave {
+        try files?.save(others: others)
+        needsHeaderSave = false
+      }
+      askedOthers = .now
     }
     return (page.latest ?? [:], page.checkpoints ?? [:])
   }
@@ -531,6 +550,7 @@ public struct PersonalRecords: Sendable {
   private func lose(_ id: String) throws {
     let had = views[id] ?? []
     guard let zone = zones.removeValue(forKey: id) else { return }
+    downloads[id] = nil
     views[id] = nil
     refresh([])
     onLost?(had)

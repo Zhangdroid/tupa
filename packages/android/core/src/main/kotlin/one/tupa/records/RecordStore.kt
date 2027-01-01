@@ -99,6 +99,9 @@ private constructor(
   /** Zones that this person left while the app was open. */
   private val left = mutableSetOf<String>()
 
+  /** A new invitation to the same zone must not accept an earlier download. */
+  private val downloads = mutableMapOf<String, Any>()
+
   /** Zones already shown, so an edit does not work out every other trip again. */
   private val views = mutableMapOf<String, List<Record>>()
 
@@ -248,17 +251,22 @@ private constructor(
   suspend fun file(hash: String, zone: String): ByteArray? =
     withContext(Dispatchers.IO) {
       if (!hash.matches(Regex("[0-9a-f]{64}"))) return@withContext null
+      val (access, sample) = synchronized(lock) {
+        if (!scope.isActive || zone !in zones) return@withContext null
+        downloads.getOrPut(zone) { Any() } to memory[hash]
+      }
+      val known = sample ?: files?.file(hash, zone)
+      val valid = known != null && sha256(known) == hash
       synchronized(lock) {
-        if (zone !in zones) return@withContext null
-        val known = memory[hash] ?: files?.file(hash, zone)
-        if (known != null && sha256(known) == hash) return@withContext known
+        if (!scope.isActive || downloads[zone] !== access) return@withContext null
+        if (valid) return@withContext known
       }
       if (server == null) return@withContext null
       try {
         val file = server.send("assets/$hash", "GET", zone, null)
         if (sha256(file) != hash) return@withContext null
         synchronized(lock) {
-          if (zone !in zones) return@withContext null
+          if (!scope.isActive || downloads[zone] !== access) return@withContext null
           val _ = runCatching { files?.keep(file, hash, zone) }
           file
         }
@@ -320,6 +328,7 @@ private constructor(
   /** Stops everything. The store cannot sync any more afterwards. */
   fun close() {
     pause()
+    synchronized(lock) { downloads.clear() }
     scope.cancel()
   }
 
@@ -548,6 +557,7 @@ private constructor(
     val had =
       synchronized(lock) {
         val previous = zones.remove(id) ?: return
+        downloads.remove(id)
         val records = views.remove(id).orEmpty()
         refresh(emptyList())
         files?.lock(id, previous)

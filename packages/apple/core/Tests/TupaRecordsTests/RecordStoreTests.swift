@@ -18,6 +18,8 @@ private actor FakeServer: RecordServer {
   func hideRoles(_ hide: Bool) { omitRoles = hide }
   private var joined: [String: JoinedZone] = [:]
   private(set) var asked: [String] = []
+  private var delayed: (@Sendable () async -> Void)?
+  func delayNextFile(_ action: @escaping @Sendable () async -> Void) { delayed = action }
   func forget() { asked = [] }
   func fail(_ failure: ServerFailure?) { self.failure = failure }
   func join(_ zone: String, _ access: JoinedZone?) { joined[zone] = access }
@@ -49,6 +51,10 @@ private actor FakeServer: RecordServer {
       let hash = String(path.dropFirst(7))
       if method == "PUT" { assets[hash] = body! }
       guard let file = assets[hash] else { throw ServerFailure.refused(status: 404) }
+      if method == "GET", let delay = delayed {
+        delayed = nil
+        await delay()
+      }
       return method == "PUT" ? Data() : file
     }
     guard let log = zones[zone] else { throw ServerFailure.refused(status: 404) }
@@ -397,6 +403,40 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     #expect(try Data(contentsOf: held) == pending)
   }
 
+  @Test func oldDownloadCannotCrossARejoin() async throws {
+    let fixture = Fixture()
+    defer { try? FileManager.default.removeItem(at: fixture.folder) }
+    let (owner, guest) = (try fixture.open(), try fixture.open("guest"))
+    let (zone, id) = try owner.createZone("Trip", header: header)
+    let bytes = Data("ticket".utf8)
+    let hash = sha256(bytes)
+    try owner.write(zone, [.update(id: id, [:], file: bytes)])
+    await owner.sync()
+    let server = fixture.server
+    let editor = JoinedZone(role: .edit, owner: "Zoe")
+    await server.join(zone, editor)
+    await guest.sync()
+    let files = try ZoneFiles(folder: fixture.folder.appending(path: "guest"))
+    for small in [false, true] {
+      if small { await owner.keepThumbnail(bytes, of: hash, in: zone) }
+      await server.delayNextFile {
+        await server.join(zone, nil)
+        let log = await server.take(zone)
+        await guest.sync()
+        await server.returnZone(zone, log)
+        await server.join(zone, editor)
+        await guest.sync()
+      }
+      let stale = small ? await guest.thumbnail(hash, in: zone) : await guest.file(hash, in: zone)
+      #expect(stale == nil)
+      #expect(guest.joined[zone] != nil)
+      #expect(files.file(hash, zone: zone) == nil)
+      #expect(await files.small(hash, zone: zone) == nil)
+    }
+    #expect(await guest.file(hash, in: zone) == bytes)
+    #expect(await guest.thumbnail(hash, in: zone) == bytes)
+  }
+
   @Test func recoversAfterAccessLoss() async throws {
     let fixture = Fixture()
     let (owner, guest) = (try fixture.open(), try fixture.open("guest"))
@@ -447,6 +487,31 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     #expect(reopened.pending == 0)
     #expect(await titles(owner) == ["Kyoto", "Ticket"])
     #expect(await owner.file(sha256(bytes), in: zone) == bytes)
+  }
+
+  @Test func staleCachePublicationPreservesPendingFiles() async throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let files = try ZoneFiles(folder: folder)
+    let zone = uuid7()
+    let bytes = Data("ticket".utf8)
+    let hash = sha256(bytes)
+    _ = await files.take(
+      bytes, as: hash, zone: zone, room: nil, canKeep: { false }, canEvict: { _ in false })
+    await files.keep(small: bytes, of: hash, zone: zone, canKeep: { false })
+    #expect(files.file(hash, zone: zone) == nil)
+    #expect(await files.small(hash, zone: zone) == nil)
+    try files.keep(bytes, as: hash, zone: zone)
+    try files.save(Zone(uploads: [hash]), id: zone)
+    files.forgetBorrowed(zone)
+    #expect(files.file(hash, zone: zone) == bytes)
+    try files.lock(zone, zone: Zone(uploads: [hash]))
+    files.forgetBorrowed(zone)
+    #expect(files.file(hash, zone: zone) == bytes)
+    let borrowed = uuid7()
+    try files.keep(bytes, as: hash, zone: borrowed)
+    files.forgetBorrowed(borrowed)
+    #expect(files.file(hash, zone: borrowed) == nil)
   }
 
   @Test func cachePressureCannotEvictPendingSources() async throws {

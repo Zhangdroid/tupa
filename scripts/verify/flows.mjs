@@ -728,10 +728,10 @@ if (!values.clock)
     // One flow alone cannot show it.
     if (!positionals.length || positionals.includes(app))
       for (const [ability, inSource] of Object.entries(abilities))
-        if (!used.has(`${app} ${ability}`) && uses(join(place, 'src'), inSource)) {
+        if (!used.has(`${app} ${ability}`) && uses(join(place, 'web'), inSource)) {
           failed++;
           console.log(
-            `✗ ${app} uses ${ability} in ${uses(join(place, 'src'), inSource)}, and no flow does.`,
+            `✗ ${app} uses ${ability} in ${uses(join(place, 'web'), inSource)}, and no flow does.`,
           );
         }
 process.exitCode = failed ? 1 : 0;

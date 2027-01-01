@@ -57,7 +57,7 @@ function joinedStore(db: OfflineSQLite, { origin, accountId }: ReplicaOptions['a
       return zones;
     },
     has: (zoneId: string) => Object.hasOwn(zones, zoneId),
-    add(found: JoinedZones) {
+    add(this: void, found: JoinedZones) {
       const next = { ...zones, ...found };
       if (JSON.stringify(next) !== JSON.stringify(zones)) save(next);
     },
@@ -81,6 +81,7 @@ function besideStore(
   { origin, accountId }: ReplicaOptions['account'],
   type: string,
   addJoined: (found: JoinedZones) => void,
+  remove: (zoneId: string) => void,
 ) {
   db.exec(`CREATE TABLE IF NOT EXISTS tupa_beside_v1(
     account TEXT NOT NULL, type TEXT NOT NULL, records TEXT NOT NULL, PRIMARY KEY (account, type)
@@ -91,14 +92,18 @@ function besideStore(
     account,
     type,
   );
-  let kept = row ? String(row.records) : '[]';
+  let kept: string | undefined = row ? String(row.records) : '[]';
   let records = JSON.parse(kept) as CloudRecord[];
+  // A header can disappear and return with the same ID while an attachment is in flight.
+  const access = new Map(records.map(({ zoneId }) => [zoneId, Symbol()]));
+  const forgotten = new Set<string>();
   let version = 0;
   let asked = 0;
   return {
     get records() {
       return records;
     },
+    access: (zoneId: string) => access.get(zoneId),
     /** Counts the changes. */
     get version() {
       return version;
@@ -106,6 +111,7 @@ function besideStore(
     async refresh() {
       if (Date.now() - asked < fresh) return;
       const found: CloudRecord[] = [];
+      const roles: JoinedZones = {};
       let after: string | undefined;
       do {
         const page = await client.ownedRecords(type, {
@@ -113,16 +119,33 @@ function besideStore(
           shared: true,
           ...(after === undefined ? {} : { after }),
         });
-        addJoined(page.zones ?? {});
+        Object.assign(roles, page.zones);
         found.push(...page.items);
         after = page.next ?? undefined;
       } while (after !== undefined);
-      asked = Date.now();
       const next = JSON.stringify(found);
-      if (next === kept) return;
-      db.run('INSERT OR REPLACE INTO tupa_beside_v1 VALUES(?,?,?)', account, type, next);
-      [kept, records] = [next, found];
-      version++;
+      if (next !== kept) {
+        const visible = new Set(found.map(({ zoneId }) => zoneId));
+        for (const id of access.keys()) {
+          if (visible.has(id)) continue;
+          access.delete(id);
+          forgotten.add(id);
+        }
+        // Revoke in memory before touching a possibly full disk. A failed write
+        // must clear the old cache before the same ID can acquire access again.
+        kept = undefined;
+        records = found;
+        version++;
+        for (const id of forgotten) {
+          remove(id);
+          forgotten.delete(id);
+        }
+        db.run('INSERT OR REPLACE INTO tupa_beside_v1 VALUES(?,?,?)', account, type, next);
+        kept = next;
+        for (const id of visible) if (!access.has(id)) access.set(id, Symbol());
+      }
+      addJoined(roles);
+      asked = Date.now();
     },
   };
 }
@@ -147,10 +170,18 @@ export function replicaStore({
   const listeners = new Set<() => void>();
   const joined = joinedStore(db, account);
   const isSeen = personal && seenBy(personal, personal.home);
+  const clearFiles = (zoneId: string) => {
+    db.run('DELETE FROM tupa_app_files_v1 WHERE zone=?', zoneId);
+    db.run('DELETE FROM tupa_app_thumbnails_v1 WHERE zone=?', zoneId);
+  };
   // Zones that are kept as a whole bring their headers with them.
   const beside =
     personal?.beside && !personal.inside
-      ? besideStore(db, client, account, personal.beside, joined.add)
+      ? besideStore(db, client, account, personal.beside, joined.add, (id) => {
+          if (zones.has(id)) return;
+          clearFiles(id);
+          if (joined.has(id)) joined.remove(id);
+        })
       : undefined;
   let snapshot: Snapshot = emptySnapshot;
   let running: Promise<void> | undefined;
@@ -322,8 +353,7 @@ export function replicaStore({
         // They were removed and joined again.
         if (replicaAccess(db, scope) === 'cleanup')
           await revokeReplica(db, scope, async () => {
-            db.run('DELETE FROM tupa_app_files_v1 WHERE zone=?', zoneId);
-            db.run('DELETE FROM tupa_app_thumbnails_v1 WHERE zone=?', zoneId);
+            clearFiles(zoneId);
           });
         if (replicaAccess(db, scope) === 'locked')
           await restoreReplicaAccess(db, scope, client, { confirm: true });
@@ -350,8 +380,7 @@ export function replicaStore({
     troubled.delete(zoneId);
     await revokeReplica(db, { ...account, zoneId }, async () => {
       joined.remove(zoneId);
-      db.run('DELETE FROM tupa_app_files_v1 WHERE zone=?', zoneId);
-      db.run('DELETE FROM tupa_app_thumbnails_v1 WHERE zone=?', zoneId);
+      clearFiles(zoneId);
     });
   };
   const failure = (error: unknown): SyncState => {
@@ -376,11 +405,9 @@ export function replicaStore({
   /** Whether the person may still open a zone, as one of this app or as one beside it. */
   const opened = (zoneId: string) => {
     const replica = zones.get(zoneId);
-    return () =>
-      !closed &&
-      (replica
-        ? zones.get(zoneId) === replica
-        : Boolean(beside?.records.some((record) => record.zoneId === zoneId)));
+    if (replica) return () => !closed && zones.get(zoneId) === replica;
+    const access = beside?.access(zoneId);
+    return () => !closed && access !== undefined && beside?.access(zoneId) === access;
   };
   const pass = async () => {
     let state: SyncState = 'synced';
@@ -626,6 +653,7 @@ export function replicaStore({
     },
     async keepThumbnail(zoneId, assetId, file) {
       const isOpen = opened(zoneId);
+      if (!isOpen()) return;
       const bytes = await file.arrayBuffer();
       if (!isOpen()) return;
       keepSmall(zoneId, assetId, bytes);

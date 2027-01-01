@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it, vi } from 'vite-plus/test';
 import type { AppDeclarationInput } from '@tupa/schemas/apps';
 import { TupaClient } from '@tupa/sdk';
 import { assetHash } from '@tupa/sdk/assets';
@@ -655,6 +655,64 @@ describe('things that lie among everything else of the person', () => {
       });
     return { client, home, open, db, connect: (value: boolean) => (online = value) };
   };
+
+  it.each([false, true])(
+    'rejects a borrowed trip’s stale thumbnail after rejoining (full disk %s)',
+    async (full) => {
+      const { lin, owner, userId, join, zoneId } = await companions();
+      await join();
+      const db = sqliteDriver(new DatabaseSync(':memory:'));
+      const store = replicaStore({
+        db,
+        client: lin,
+        directory: 'tupa.photo',
+        personal: { ...photos, home: lin.credentials.zoneId! },
+        account: { origin: lin.homeOrigin, accountId: userId },
+        interval: 0,
+      });
+      const now = Date.now();
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+      try {
+        await store.sync();
+        expect(titles(store)).toContain('Kyoto');
+        const hash = await assetHash(new TextEncoder().encode('ticket').buffer);
+        await store.keepThumbnail(zoneId, hash, new Blob(['original']));
+        expect(await (await store.thumbnail(zoneId, hash))?.text()).toBe('original');
+        const delayed = new Blob(['late']);
+        const bytes = await delayed.arrayBuffer();
+        const pending = Promise.withResolvers<ArrayBuffer>();
+        vi.spyOn(delayed, 'arrayBuffer').mockReturnValue(pending.promise);
+        const saving = store.keepThumbnail(zoneId, hash, delayed);
+        await owner.removeMember(zoneId, userId);
+        if (full) {
+          const run = db.run.bind(db);
+          const write = vi.spyOn(db, 'run').mockImplementation((sql, ...args) => {
+            if (sql.startsWith('DELETE FROM tupa_app_thumbnails_v1')) {
+              write.mockRestore();
+              throw Error('SQLITE_FULL');
+            }
+            run(sql, ...args);
+          });
+        }
+        clock.mockReturnValue(now + 301_000);
+        await store.sync();
+        expect(titles(store)).not.toContain('Kyoto');
+        expect(await store.thumbnail(zoneId, hash)).toBeUndefined();
+        await join();
+        clock.mockReturnValue(now + 602_000);
+        await store.sync();
+        expect(titles(store)).toContain('Kyoto');
+        pending.resolve(bytes);
+        await saving;
+        expect(db.all('SELECT hash FROM tupa_app_thumbnails_v1 WHERE zone=?', zoneId)).toEqual([]);
+        await store.keepThumbnail(zoneId, hash, new Blob(['new']));
+        expect(await (await store.thumbnail(zoneId, hash))?.text()).toBe('new');
+      } finally {
+        clock.mockRestore();
+        await store.close();
+      }
+    },
+  );
 
   it('shows only its own types and the headers of the other app, also offline', async () => {
     const { client, home, open, db, connect } = await setUp();
