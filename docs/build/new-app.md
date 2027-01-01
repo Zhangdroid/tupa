@@ -17,6 +17,29 @@ with `pnpm build` and `node scripts/tupa.mjs app test-types apps/reading`.
 The same [type declarations](app-data.md) can enable field validation,
 owner-approved memory and assistant drafts without registering server code.
 
+## App structure and release checks
+
+Run `pnpm check:apps` after generation. It checks every product and the [template](../../scripts/new-app/template), including apps with no mobile release. The generator also checks its output before reporting success. Use `pnpm check:app reading` to find unfinished work such as a sample icon or a missing flow. Finish that work and set `web` to `ready` before pushing to main.
+
+Each product has one folder in `apps/<id>`. Its package name is `@tupa/<id>` and its `tupa.path` is the ID. Home owns the root, uses the brand icon and shows examples from other apps. Only the five infrastructure projects named in [the checker](../../scripts/verify/apps.mjs) use `tupa: false`.
+
+| Path                                                            | What belongs here                                                                                                                                 |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP.md`, `package.json`, `vite.config.ts`, `tsconfig.json`     | Decisions, identity and build configuration                                                                                                       |
+| `src/`, `public/`, `shared/`, `flows/`                          | Web code, icons, eight message catalogs and examples, and at least one flow                                                                       |
+| `ios/`, `android/`                                              | One project for each declared native platform. The bundle ID is `one.tupa.<id>`. The Android application ID drops hyphens and must remain unique. |
+| `store/release.json`                                            | Platform readiness and approval policy. Start with the [template](../../scripts/new-app/template/store/release.json).                             |
+| `store/texts/`, `store/pictures.json`, `store/review-notes.txt` | [App Store materials](app-store.md). Reserve `store/google-play/` for Google Play.                                                                |
+| `scripts/`                                                      | Optional tools used only by this product                                                                                                          |
+
+The release file describes what can be built and submitted. Obtain live versions from the deployments and stores. Keep credentials outside the repository.
+
+- Set a missing native platform to `null` and omit its directory. Use `development` while building a platform. The scaffold starts here on all three.
+- Use `ready` for a web app or a first mobile release. Before the first iOS submission, supply the eight store locales, screenshot captions in eight languages and reviewer notes. Leave out the update section.
+- Use `released` for an existing mobile app. For iOS updates add “What's new” in every language. Android also accepts `beta` for an APK prerelease.
+- Keep `afterApproval` set to `manual` unless the owner explicitly chooses `automatic`.
+- Run `pnpm check:release reading ios` (or `android`, `web`) for a local preflight. This checks the files and the selected platform without signing, uploading or contacting a store.
+
 ## What you get
 
 | Need                                                                               | Web                                                                                                                                                                                         | iPhone                                                                                                     |

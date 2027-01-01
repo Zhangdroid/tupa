@@ -6,7 +6,7 @@ const WEB_APPS = ['design/', 'packages/', 'server/web/', 'scripts/build-web.mjs'
 
 /** Files that never reach a site: tests, guides, the apps for phones and tools of the design. */
 const ELSEWHERE =
-  /\.(test\.tsx?|swift|kt|kts)$|^(apps\/[^/]+|design)\/(ios|android|flows)\/|^design\/(preview\/|store\/|scenes\/native\/|.*\.md$)/;
+  /\.(test\.tsx?|swift|kt|kts)$|^(apps\/[^/]+|design)\/(ios|android|flows|store)\/|^design\/(preview\/|store\/|scenes\/native\/|.*\.md$)/;
 const isWebApp = (path) =>
   path.startsWith('apps/') && !/^apps\/(site|dev|counts|relay)\//.test(path);
 /** The list of apps on the website names every app and shows its icon. */

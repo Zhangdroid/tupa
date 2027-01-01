@@ -4,7 +4,19 @@ while read -r _ commit target known; do
   [ "$target" = refs/heads/main ] || continue
   git cat-file -e "$known" 2>/dev/null || known=origin/main
   merges=$(git log --merges --format='  %h %s' "$known..$commit") || exit 1
-  [ -z "$merges" ] && continue
+  if [ -z "$merges" ]; then
+    # Check exactly the files going to main, even with other edits in the worktree.
+    (
+      set -e
+      folder=$(mktemp -d)
+      trap 'rm -rf "$folder"' EXIT
+      git archive "$commit" apps scripts/new-app/template scripts/verify/app.mjs scripts/verify/apps.mjs scripts/ops/app-store-texts.mjs docs/testing/covered.md > "$folder/files.tar"
+      tar -xf "$folder/files.tar" -C "$folder"
+      cd "$folder"
+      node scripts/verify/app.mjs
+    ) || exit 1
+    continue
+  fi
   echo "main takes no merge commits:" >&2
   echo "$merges" >&2
   echo "Put your own commits on top of main instead: git pull --rebase origin main" >&2

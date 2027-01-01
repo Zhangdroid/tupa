@@ -63,10 +63,11 @@ TUPA_VERIFY_JOBS=2 pnpm verify  # run at most two checks at a time on a busy hos
 pnpm verify --all            # everything, before a release
 ```
 
-It compares the working tree with `origin/main`, so fetch first. Every change gets the format, lint and type check. The rest depends on what the change can break:
+It compares the working tree with `origin/main`, so fetch first. Every change checks [app structure and store metadata](new-app.md#app-structure-and-release-checks) as well as format, lint and types. The pre-push hook checks the committed snapshot going to main. [App standards](../../.github/workflows/apps.yml) runs independently for every pull request and push to main, including pushes the Report queue skips. The job name for a GitHub required check is `App structure and store metadata`. Requiring it before a merge is a repository setting. Direct pushes would need the check to run on that commit first. The rest depends on what the change can break:
 
 | Changed                                                  | Checked                                                                                                                |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `apps/*/store`, `design/store`, GitHub workflows         | Operator and release tests. Store copy alone triggers no Web deployment.                                               |
 | `apps/trip/src`                                          | Trip in a browser: tests, [every screen](new-app.md#before-you-show-it), flow and button, [speed](../testing/speed.md) |
 | `apps/trip/android`                                      | Trip for Android. `apps/trip/shared` counts for every platform                                                         |
 | A package or a part of the design                        | Every app and website that is built from it                                                                            |

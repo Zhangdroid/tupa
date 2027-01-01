@@ -1,0 +1,6 @@
+{
+  "web": "ready",
+  "ios": "development",
+  "android": null,
+  "afterApproval": "manual"
+}

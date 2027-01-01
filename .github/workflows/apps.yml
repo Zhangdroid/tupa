@@ -1,0 +1,23 @@
+# Runs independently of Report's queue. Every revision gets a cheap, named check.
+name: App standards
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  apps:
+    name: App structure and store metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: node scripts/verify/app.mjs
+      - run: node --test scripts/verify/apps.test.mjs scripts/new-app/create.test.mjs scripts/ops/app-store.test.mjs scripts/release/checked.test.mjs scripts/release/ios.test.mjs

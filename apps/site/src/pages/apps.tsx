@@ -4,7 +4,7 @@ import { type CSSProperties, type ReactNode, useLayoutEffect, useMemo, useState 
 import apps from 'virtual:apps';
 import { DEMO, docHref, homeHref, iconHref, viewHref } from '../address';
 import { PLANNED } from '../apps/planned';
-import { type Phone, readStatus, type Status, type Step } from '../apps/status';
+import { type Phone, readDemo, readStatus, type Status, type Step } from '../apps/status';
 import type { Lang } from '../content';
 import { Headline } from '../sections/Headline';
 import { Words } from '../sections/Lines';
@@ -158,6 +158,8 @@ const Sketch = () => (
 export const Apps = ({ lang }: { lang: Lang }) => {
   const words = APPS[lang];
   const dark = usePrefersDark();
+  const [demo, setDemo] = useState<ReturnType<typeof readDemo>>();
+  useLayoutEffect(() => setDemo(readDemo(document.getElementById('demo')?.textContent)), []);
   const [status, setStatus] = useState<Status>();
   // The file is written without it. This runs before the page is shown.
   useLayoutEffect(() => setStatus(readStatus(document.getElementById('status')?.textContent)), []);
@@ -192,6 +194,17 @@ export const Apps = ({ lang }: { lang: Lang }) => {
                     </span>
                   </div>
                 );
+              const view = (
+                <>
+                  <span className="t-opening" data-opening>
+                    <img data-view src={viewHref(app.id)} alt="" />
+                  </span>
+                  <span className="t-band" data-band>
+                    {app.name[lang]}
+                  </span>
+                </>
+              );
+              if (!demo?.has(app.id)) return <div key={app.id}>{view}</div>;
               return (
                 <a
                   key={app.id}
@@ -199,12 +212,7 @@ export const Apps = ({ lang }: { lang: Lang }) => {
                   onPointerEnter={() => setNear(app.id)}
                   onPointerLeave={() => setNear(undefined)}
                 >
-                  <span className="t-opening" data-opening>
-                    <img data-view src={viewHref(app.id)} alt="" />
-                  </span>
-                  <span className="t-band" data-band>
-                    {app.name[lang]}
-                  </span>
+                  {view}
                 </a>
               );
             })}
@@ -234,8 +242,12 @@ export const Apps = ({ lang }: { lang: Lang }) => {
                 <span className="t-heading">{name[lang]}</span>
                 <span>{about[lang]}</span>
               </th>
-              <Place name={words.web} light="on">
-                <a href={demoHref(path)}>{words.ready}</a>
+              <Place name={words.web} light={demo?.has(id) ? 'on' : 'off'}>
+                {demo?.has(id) ? (
+                  <a href={demoHref(path)}>{words.ready}</a>
+                ) : (
+                  <span>{demo ? words.none : words.unknown}</span>
+                )}
               </Place>
               <PhonePlace app={id} name={words.ios} of={status?.of(id, 'ios')} words={words} />
               <PhonePlace

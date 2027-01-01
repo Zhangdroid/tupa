@@ -41,6 +41,9 @@ void test('Guides, tests and the apps for phones reach none', () => {
     changed(
       ...['README.md', 'docs/README.md', 'conformance/v1/README.md', '.github/workflows/ci.yml'],
       ...['apps/trip/ios/App/Trip.swift', 'apps/trip/android/app/build.gradle.kts'],
+      'apps/trip/store/texts/en-US.md',
+      'apps/home/store/release.json',
+      'design/store/render.mjs',
       ...['apps/trip/flows/plan.yaml', 'server/api/app.test.ts', 'apps/dev/src/App.tsx'],
     ),
     [],

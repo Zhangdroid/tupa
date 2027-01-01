@@ -1,7 +1,7 @@
 import { expect, test } from 'vite-plus/test';
 import { readFileSync } from 'node:fs';
 import { readApps, viewOf } from './plugin';
-import { readStatus } from './status';
+import { readDemo, readStatus } from './status';
 
 const at = '2027-01-02T10:00:00.000Z';
 const url = 'https://apps.apple.com/app/id7';
@@ -57,4 +57,17 @@ test('every app has something to see through its window', () => {
     expect(view, id).not.toContain('url(#arch)');
     expect(icon, `The icon of ${id} needs its picture in an arch`).toContain('url(#arch)');
   }
+});
+
+test('a new app on the website waits for its own demo deployment', () => {
+  const inventory = readDemo(JSON.stringify({ version: 'abc', apps: ['home', 'trip'] }));
+  expect(inventory?.has('trip')).toBe(true);
+  expect(inventory?.has('note')).toBe(false);
+  for (const answer of [
+    '<html>Home</html>',
+    '{}',
+    '{"apps":["home"]}',
+    '{"apps":["home","../other"],"version":"abc"}',
+  ])
+    expect(readDemo(answer)).toBeUndefined();
 });

@@ -5,13 +5,15 @@ A push to `main` releases itself. Nobody has to deploy anything, and the reposit
 1. The workflow [Report](../../.github/workflows/report.yml) runs [every check that the push can break](../build/repository.md#check-a-change). When one fails, nothing is released, and the next push has to pass it too. A film that failed holds nothing up.
 2. When they pass, it moves the branch `live` ahead to that commit. Never push to `live` or `live-site` yourself.
 3. Cloudflare watches both, builds what is new and runs [release.mjs](../../scripts/release.mjs). For each site it compares the commit that is live with the new one, and deploys only what changed. A site that someone brought to a newer commit by hand stays as it is.
-4. It opens the site and looks at a few pages. If one is wrong after two minutes, the version before comes back and the build fails.
+4. It opens the site and checks the built `web-apps.json` and each app’s ID and revision on deployments with web apps. A 200 response with the Home page at another app’s address fails the check. If one is wrong after two minutes, the version before comes back and the build fails.
 
 This takes about 10 minutes for a change of the server and 25 for one of all apps. While a run is under way, only the newest commit waits for the next.
 
 ## The short way for the website
 
 tupa.one does not wait for the apps and the server. The workflow [Website](../../.github/workflows/site.yml) starts with each push too. If the website or a part of the design that it uses changed since it last went out, it runs `pnpm verify --site`: every check that looks at the website, and none of the others. Then it moves the branch `live-site`, from which only tupa.one is released. That takes about 6 minutes, and up to 10 when the push before is still being checked.
+
+The apps page enables a link only when the current Demo deployment lists its ID. During a rollout, pending apps have no link. If the list cannot be read, the page shows the Web status as unknown.
 
 The runs of this workflow follow one another, both branches only move ahead, and release.mjs leaves a newer website alone. So an older commit never replaces a newer one. The other way would have been one run for all sites that waits for less. But a branch stands for one commit, and `live` may only say that a commit passed when all of it did.
 

@@ -424,6 +424,12 @@ async function phones(locale) {
         scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
         for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(done));
       });
+      if (path === '/apps') {
+        const hiddenWindows = await page
+          .locator('.lit-wall .t-arches > *:has(img[data-view])')
+          .evaluateAll((windows) => windows.filter((item) => !item.getClientRects().length).length);
+        if (hiddenWindows) problems.push(`${width} wide: ${hiddenWindows} app windows are hidden.`);
+      }
       const found = await page.evaluate(findProblems, { end: true });
       const hidden = await page.evaluate(() =>
         [...document.querySelectorAll('pre')]
@@ -439,7 +445,44 @@ async function phones(locale) {
   await context.close();
 }
 
+// The website can be a deployment ahead of the demo. Both links must wait for the app.
+async function demoLinks() {
+  const page = await browser.newPage();
+  const html = readFileSync(join(root, 'apps.html'), 'utf8');
+  // The wall has room for fewer apps than the table. Exercise two windows that actually exist.
+  const ids = [...html.matchAll(/src="\.\/views\/([a-z0-9-]+)\.svg"/g)]
+    .map((match) => match[1])
+    .filter((id) => id !== 'home')
+    .slice(0, 2);
+  if (ids.length !== 2) throw Error('The apps page needs two demo windows for this check.');
+  for (const apps of [[], ['home', ids[0]], ['home', ...ids], ['home']]) {
+    const data = apps.length
+      ? `<script type="application/json" id="demo">${JSON.stringify({ version: 'test', apps })}</script>`
+      : '';
+    await page.route(
+      origin + '/apps',
+      (route) =>
+        route.fulfill({
+          contentType: 'text/html',
+          body: html.replace('</head>', () => data + '</head>'),
+        }),
+      { times: 1 },
+    );
+    await page.goto(origin + '/apps');
+    await page.waitForSelector('[data-arrived]', { state: 'attached' });
+    if (await page.locator('.lit-wall a:not([href])').count())
+      problems.push('An unavailable app still has a link.');
+    for (const id of ids) {
+      const links = await page.locator(`a[href="https://demo.tupa.one/${id}/"]`).count();
+      if (links !== (apps.includes(id) ? 2 : 0))
+        problems.push(`Wrong demo links for ${id} when the demo has ${apps.join(', ')}`);
+    }
+  }
+  await page.close();
+}
+
 try {
+  await demoLinks();
   await Promise.all([phones('en-US'), phones('zh-CN')]);
   await story();
   await what();

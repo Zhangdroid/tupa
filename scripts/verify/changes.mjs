@@ -169,6 +169,7 @@ const chrome = () => (findBrowser() ? '' : 'install Chrome');
 /** The home page is needed for every app, and its flows open the others. */
 const built = (apps) => (apps.includes('home') ? '' : ` ${['home', ...apps].join(' ')}`);
 const first = [
+  { name: 'App structure and store metadata', run: 'node scripts/verify/app.mjs' },
   ...(runs('code') ? [{ name: 'Format, lint and types', run: 'vp check' }] : []),
   // Some flows need one, so it is there for a change of the frontend too.
   { name: 'Build the server', run: 'node scripts/build.mjs' },
@@ -271,7 +272,6 @@ ${python} conformance/test_benchmark.py`,
     name: 'Frontend tests',
     when: tested.length > 0,
     run: `${parts.web.includes('sample') ? 'node --test scripts/new-app/create.test.mjs' : ''}
-node scripts/verify/app.mjs
 vp test ${tested.map((folder) => `${folder}/`).join(' ')}${counted('frontend')}`,
   },
   {

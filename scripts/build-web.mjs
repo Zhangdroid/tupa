@@ -24,6 +24,7 @@ import { version } from './version.mjs';
 const demo = process.argv.includes('--demo');
 const chosen = process.argv.slice(2).filter((one) => !one.startsWith('--'));
 const build = String(Date.now());
+const revision = version();
 const output = resolve(demo ? 'dist/demo' : 'dist/web');
 const apps = readdirSync('apps', { withFileTypes: true })
   .filter(
@@ -104,7 +105,11 @@ for (const { folder, path = '', name = 'Tupa', share } of apps) {
   writeFileSync(
     page,
     readFileSync(page, 'utf8')
-      .replace('</title>', () => `</title><meta name="tupa-version" content="${version()}"/>`)
+      .replace(
+        '</title>',
+        () =>
+          `</title><meta name="tupa-version" content="${revision}"/><meta name="tupa-app" content="${path || 'home'}"/>`,
+      )
       .replace('<head>', () => `<head><script>(${untilComplete})()</script>`),
   );
   // Lets a phone keep the app on its home screen, where it opens without the bars of the browser.
@@ -137,6 +142,11 @@ for (const { folder, path = '', name = 'Tupa', share } of apps) {
     }),
   );
 }
+// One inventory per deployment, independent of the website and the mobile store status.
+writeFileSync(
+  join(output, 'web-apps.json'),
+  JSON.stringify({ version: revision, apps: paths.map((path) => path || 'home') }),
+);
 // The home page lists these.
 const installed = apps
   .filter(({ path }) => path)

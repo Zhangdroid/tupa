@@ -781,6 +781,10 @@ export const useCopy = () => COPY[use(LangContext)];
 
 /** What a check proves. The names are those of scripts/verify/changes.mjs. */
 export const CHECKS: Record<string, Record<Lang, string> & { on?: Platform }> = {
+  'App structure and store metadata': {
+    en: 'Each app and the template follow the same folder and release rules.',
+    zh: '所有应用和新建模板都遵守同一套目录与发布规范。',
+  },
   'Format, lint and types': {
     en: 'The code has one style, and its types fit together.',
     zh: '代码风格统一，类型都对得上。',

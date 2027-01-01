@@ -13,6 +13,7 @@ const ask = (url: string, more = {}) =>
   worker.fetch(new Request(url), {
     ASSETS: answers('pages'),
     EARLIER: answers('earlier'),
+    DEMO: { fetch: async () => new Response('', { status: 404 }) },
     STATUS: { fetch: async () => new Response('', { status: 404 }) },
     ...more,
   });
@@ -81,6 +82,7 @@ it('writes into the list of apps where each one can be used', async () => {
   const page = { fetch: async () => new Response('<head></head>', { headers: { ETag: '"1"' } }) };
   const status = (answer: () => Response) => ({
     ASSETS: page,
+    DEMO: { fetch: async () => new Response('', { status: 404 }) },
     STATUS: { fetch: async () => answer() },
   });
   const none = await ask('https://tupa.one/apps', { ASSETS: page });
@@ -107,4 +109,21 @@ it('writes into the list of apps where each one can be used', async () => {
     status(() => new Response('oops')),
   );
   expect(await broken.text()).toBe(html);
+});
+
+it('uses the inventory of the deployed demo even when the phone status is down and drops it on failure', async () => {
+  const ASSETS = { fetch: async () => new Response('<head></head>') };
+  const inventory = { version: 'abc', apps: ['home', 'trip'] };
+  const answer = await ask('https://tupa.one/apps', {
+    ASSETS,
+    DEMO: {
+      fetch: async (request: Request) => {
+        expect(request.url).toBe('https://demo.tupa.one/web-apps.json');
+        return Response.json(inventory);
+      },
+    },
+  });
+  expect(await answer.text()).toContain(`id="demo">${JSON.stringify(inventory)}</script>`);
+  const missing = await ask('https://tupa.one/apps', { ASSETS });
+  expect(await missing.text()).not.toContain('id="demo"');
 });

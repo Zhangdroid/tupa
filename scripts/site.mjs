@@ -46,6 +46,7 @@ writeFileSync(
       { binding: 'EARLIER', service: 'tupa-web' },
       // Holds where each app can be used, see scripts/ops/app-status.mjs.
       { binding: 'STATUS', service: 'tupa-dev' },
+      { binding: 'DEMO', service: 'tupa-demo' },
     ],
     ...(action === 'deploy' && {
       routes: ['tupa.one', 'www.tupa.one'].map((pattern) => ({ pattern, custom_domain: true })),

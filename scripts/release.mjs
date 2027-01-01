@@ -10,7 +10,9 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
+import { checkApps } from './verify/apps.mjs';
 import { commitIn } from './release/note.mjs';
+import { webChecks } from './release/web.mjs';
 import { affects, targets } from './release/targets.mjs';
 
 const { values, positionals } = parseArgs({
@@ -107,6 +109,9 @@ async function check({ origin, shell, pages }) {
         ]
       : []),
     ...pages,
+    ...(shell === 'dist/demo/index.html' || shell === 'dist/web/index.html'
+      ? webChecks(shell)
+      : []),
   ];
   let wrong;
   for (let attempt = 1; attempt <= 12; attempt++) {
@@ -130,6 +135,8 @@ async function check({ origin, shell, pages }) {
   throw Error(`${origin} is not right: ${wrong.join(', ')}.`);
 }
 
+// The manual release command and the automatic builds enforce the same inventory.
+const products = checkApps();
 const failed = [];
 const built = new Set();
 for (const [name, target] of Object.entries(targets)) {
@@ -151,6 +158,11 @@ for (const [name, target] of Object.entries(targets)) {
     console.log(`${name}: ${from} → ${commit.slice(0, 7)}`);
     if (values.plan) continue;
 
+    if (target.shell?.startsWith('dist/')) {
+      const blocked = products.filter((item) => item.policy.web !== 'ready');
+      if (blocked.length)
+        throw Error('Web apps in development: ' + blocked.map((item) => item.id).join(', '));
+    }
     if (target.build && !built.has(target.shell)) show({}, target.build);
     built.add(target.shell);
     show({ ...target.env, TUPA_ORIGIN: target.origin, TUPA_RELEASE_COMMIT: commit }, [

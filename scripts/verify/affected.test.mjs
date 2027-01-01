@@ -116,7 +116,16 @@ void test('what nobody knows checks everything', () => {
 
 void test('guides and tools check what reads them', () => {
   like(['docs/data/jobs.md', 'README.md'], { dev: true });
-  like(['LICENSE', '.github/workflows/ci.yml'], {});
+  like(['LICENSE'], {});
+  for (const file of [
+    '.github/workflows/ci.yml',
+    '.github/workflows/iphone.yml',
+    'apps/trip/store/texts/ja.md',
+    'apps/home/store/release.json',
+    'design/store/render.mjs',
+    'scripts/verify/apps.mjs',
+  ])
+    like([file], { tools: true });
   like(['scripts/release/targets.mjs'], { tools: true });
   like([], {});
 });

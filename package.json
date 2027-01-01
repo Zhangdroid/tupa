@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node scripts/start.mjs",
-    "check": "vp check",
+    "check": "node scripts/verify/app.mjs && vp check",
     "fix": "vp check --fix",
     "test": "vp test",
     "main-status": "node scripts/ops/main-status.mjs",
@@ -20,6 +20,8 @@
     "cloud:roundtrip": "node scripts/verify/roundtrip.mjs",
     "build": "node scripts/build.mjs",
     "build:web": "node scripts/build-web.mjs",
+    "check:apps": "node scripts/verify/apps.mjs",
+    "check:release": "node scripts/verify/apps.mjs --release",
     "check:app": "node scripts/verify/app.mjs",
     "check:buttons": "node scripts/verify/buttons.mjs",
     "check:demo": "node scripts/verify/demo.mjs",

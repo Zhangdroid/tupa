@@ -37,6 +37,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+      - run: node scripts/verify/apps.mjs
       - run: node scripts/ops/app-status.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}

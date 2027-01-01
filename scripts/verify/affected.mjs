@@ -55,7 +55,8 @@ const RULES = [
   ],
   // Nothing runs these.
   [/^(LICENSE|THIRD_PARTY\.md|\.gitignore|\.gitattributes|\.editorconfig)$/, {}],
-  [/^(\.github|scripts\/hooks|design\/store)\//, {}],
+  [/^(\.github\/workflows|design\/store|apps\/[^/]+\/store)\//, { tools: true }],
+  [/^(\.github|scripts\/hooks)\//, {}],
   [/^docs\/operate\/agent-setup\.md$/, { web: ['apps/site', 'apps/dev'] }],
   // The site for developers is made from the guides and checks their links.
   [/^docs\/|^(?!apps\/[^/]+\/|scripts\/new-app\/template\/).*\.md$/, { web: ['apps/dev'] }],
@@ -87,7 +88,7 @@ const RULES = [
   // scripts/ops/app-status.mjs uses it too.
   [/^apps\/dev\/src\/worker\/store\.ts$/, { web: ['apps/dev'], tools: true }],
   [/^(apps\/[^/]+)\//, (app) => ({ web: [app] })],
-  [/^scripts\/new-app\//, { web: [TEMPLATE] }],
+  [/^scripts\/new-app\//, { web: [TEMPLATE], tools: true }],
 
   // Editing generated native output alone must also run the source consistency check.
   [
@@ -113,7 +114,7 @@ const RULES = [
   [/^scripts\/verify\/(browser|crossing|quiet|scroll|serve|speed)\.mjs$/, { web: 'all' }],
   // What no check of a page or of the server uses.
   [
-    /^scripts\/verify\/(affected|film|phone-flows|plan|report|aws-install|speed-phone)\b/,
+    /^scripts\/verify\/(affected|apps|film|phone-cache|phone-flows|plan|report|aws-install|speed-phone|workflows)\b/,
     { tools: true },
   ],
   [/^scripts\/verify\/website\.mjs$/, { web: ['apps/site'] }],

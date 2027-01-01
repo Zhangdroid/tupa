@@ -19,6 +19,7 @@ interface Env {
   EARLIER: Answers;
   /** dev.tupa.one, which keeps what scripts/ops/app-status.mjs finds out every hour. */
   STATUS: Answers;
+  DEMO: Answers;
 }
 
 /** The last answer, for a moment in which dev.tupa.one gives none. */
@@ -35,17 +36,32 @@ const readStatus = async (from: Answers) => {
   }
   return lastStatus;
 };
+// A rollback can remove apps. Never reuse a previous list when the demo is unreachable.
+async function readDemo(from: Answers) {
+  try {
+    const answer = await from.fetch(
+      new Request('https://demo.tupa.one/web-apps.json', { signal: AbortSignal.timeout(2000) }),
+    );
+    if (answer.ok) return JSON.stringify(await answer.json()).replaceAll('<', '\\u003c');
+  } catch {
+    // A missing inventory leaves the links disabled.
+  }
+  return '';
+}
 /** The list of apps, with where each one can be used today. It is data, so no rule about scripts applies. */
 const showApps = async (request: Request, env: Env) => {
-  const [page, status] = await Promise.all([
+  const [page, status, demo] = await Promise.all([
     // The page always has another status, so the copy of a browser is never good enough.
     env.ASSETS.fetch(new Request(request.url)),
     readStatus(env.STATUS),
+    readDemo(env.DEMO),
   ]);
-  if (!page.ok || !status) return page;
+  if (!page.ok) return page;
+  const data = (id: string, value: string) =>
+    value && `<script type="application/json" id="${id}">${value}</script>`;
   const html = (await page.text()).replace(
     '</head>',
-    () => `<script type="application/json" id="status">${status}</script></head>`,
+    () => `${data('status', status)}${data('demo', demo)}</head>`,
   );
   const headers = new Headers(page.headers);
   for (const name of ['ETag', 'Last-Modified', 'Content-Length']) headers.delete(name);
