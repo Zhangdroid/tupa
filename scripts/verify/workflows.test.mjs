@@ -58,3 +58,57 @@ void test('the website, hosted deployments and mobile release gate stay independ
   assert.match(workflow('review-query').jobs.check.if, /refs\/tags\/review-query-v1/);
   assert.ok(!JSON.stringify(jobs).includes('ASC_KEY'));
 });
+
+void test('continuous pushes can advance live without letting older jobs undo a release', () => {
+  const step = workflow('web-release').jobs.promote.steps[0].run;
+  const boundary = step.indexOf('source=$(gh api');
+  assert.ok(boundary > 0);
+  // Run the actual eligibility check with a local stand-in. Never invoke the GitHub CLI.
+  const check = (env = {}) =>
+    execFileSync(
+      'bash',
+      [
+        '-c',
+        `
+    gh() {
+      case "$2" in
+        git/ref/heads/main) echo "$MAIN" ;;
+        git/ref/heads/live) echo ticket ;;
+        git/commits/ticket) echo '{"message":"deploy: {\\"source\\":\\"${'a'.repeat(40)}\\"}"}' ;;
+        repos/org/repo/compare/${'a'.repeat(40)}...candidate?per_page=1) echo "$PROGRESS" ;;
+        repos/org/repo/compare/candidate...newer?per_page=1) echo "$LINEAGE" ;;
+        *) exit 2 ;;
+      esac
+    }
+    ${step.slice(0, boundary)}
+    echo eligible
+  `,
+      ],
+      {
+        encoding: 'utf8',
+        env: {
+          PATH: process.env.PATH,
+          API: 'git',
+          GITHUB_REPOSITORY: 'org/repo',
+          GITHUB_SHA: 'candidate',
+          MAIN: 'newer',
+          GITHUB_RUN_ATTEMPT: '1',
+          GITHUB_EVENT_NAME: 'push',
+          PROGRESS: 'ahead',
+          LINEAGE: 'ahead',
+          ...env,
+        },
+      },
+    )
+      .trim()
+      .endsWith('eligible');
+  assert.ok(check());
+  for (const status of ['behind', 'identical', 'diverged', '']) {
+    assert.ok(!check({ PROGRESS: status }));
+    assert.ok(!check({ LINEAGE: status }));
+  }
+  assert.ok(!check({ GITHUB_RUN_ATTEMPT: '2' }));
+  assert.ok(!check({ GITHUB_EVENT_NAME: 'schedule' }));
+  assert.ok(!check({ GITHUB_EVENT_NAME: 'workflow_dispatch' }));
+  assert.ok(check({ GITHUB_EVENT_NAME: 'schedule', MAIN: 'candidate' }));
+});

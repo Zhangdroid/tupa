@@ -133,11 +133,27 @@ jobs:
         run: |
           set -euo pipefail
           current=$(gh api "$API/ref/heads/main" --jq .object.sha)
-          if [ "$current" != "$GITHUB_SHA" ]; then
-            echo "A newer main is queued."
-            exit 0
-          fi
           previous=$(gh api "$API/ref/heads/live" --jq .object.sha)
+          if [ "$current" != "$GITHUB_SHA" ]; then
+            # Under sustained pushes there may never be a quiet interval long enough for the tests.
+            # Ship a checked intermediate push only when it advances live and still belongs to main.
+            if [ "$GITHUB_EVENT_NAME" != push ] || [ "$GITHUB_RUN_ATTEMPT" != 1 ]; then
+              echo "Leaving this retry to the newer main."
+              exit 0
+            fi
+            last=$(gh api "$API/commits/$previous" | jq -er '.message | ltrimstr("deploy: ") | fromjson | .source')
+            [[ "$last" =~ ^[0-9a-f]{40}$ ]]
+            compare() {
+              gh api "repos/$GITHUB_REPOSITORY/compare/$1...$2?per_page=1" --jq .status
+            }
+            progress=$(compare "$last" "$GITHUB_SHA")
+            lineage=$(compare "$GITHUB_SHA" "$current")
+            if [ "$progress" != ahead ] || [ "$lineage" != ahead ]; then
+              echo "This push no longer advances the release on main."
+              exit 0
+            fi
+            echo "Publishing this checked push while the newer main waits."
+          fi
           source=$(gh api "$API/commits/$GITHUB_SHA")
           request=$(jq -c --arg demo "$DEMO" --arg server "$SERVER" --arg services "$SERVICES" \
             --arg request "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --argjson id "$PROOF" \
