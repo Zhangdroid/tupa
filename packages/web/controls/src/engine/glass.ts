@@ -515,6 +515,7 @@ void main(){
     };
     dirtyBack = true;
     reused = Infinity;
+    sleeping = '';
   }
   let dirtyBack = true;
   /** How far glass reads around itself, in pixels: the bend plus the widest blur. */
@@ -1061,7 +1062,17 @@ void main(){
     const glass = f.panels.length + f.controls.length > 0;
     // Over a photo the canvas often holds only the toolbar. Then only its surroundings are drawn.
     const part = f.photo && !glass && !f.scrim ? around(raised) : undefined;
-    if (f.scenes.length) {
+    // Behind a sheet the page stands still, and the frame before left its picture with all glass here.
+    // Only the small waves in a progress bar go on, and nobody sees those below the sheet.
+    const asleep =
+      f.scrim > 0 && !f.scenes.length
+        ? `${f.scroll} ${lookOf(f, (key, value: unknown) => (key === 'p' ? undefined : value))}`
+        : '';
+    const sleeps = asleep !== '' && asleep === sleeping;
+    sleeping = asleep;
+    if (sleeps) {
+      // Nothing to draw.
+    } else if (f.scenes.length) {
       // Scenes change all the time, so they are drawn in place. A still backdrop is kept instead.
       const key = f.photo || L.length || M.length || f.sheet.length || f.scrim ? '' : lookOf(f);
       const same = key !== '' && key === look;
@@ -1087,13 +1098,13 @@ void main(){
     const near = reusable ? around(boxOf([...f.panels, ...f.controls], REACH)) : [];
     if (reusable) blit(tex.acc, tex.back, near);
     const alone = glass && (f.photo || reusable);
-    if (alone) clearMask();
+    if (alone && !sleeps) clearMask();
     // Every layer blurs what is below it, which costs the most. Glass that lies apart shares one.
     const above = boxOf(f.controls, 0);
     const apart = !boxOf(f.panels, REACH).some((b) => above.some((c) => meet(b, c)));
-    for (const items of apart ? [[...f.panels, ...f.controls]] : [f.panels, f.controls])
-      layer(items, f, { exact: alone });
-    if (alone) {
+    const layers = apart ? [[...f.panels, ...f.controls]] : [f.panels, f.controls];
+    if (!sleeps) for (const items of layers) layer(items, f, { exact: alone });
+    if (alone && !sleeps) {
       clear ??= target(cw, ch);
       takeOut(clear, f.photo ? [[0, 0, cw, ch]] : near);
     }
@@ -1264,14 +1275,16 @@ void main(){
     for (const box of part ?? [[0, 0, cw, ch] as Box]) quad(u, ...box);
   }
   /** Changes when the glass itself would look different, whatever moves behind it. */
-  const lookOf = (f: Frame) => {
+  const lookOf = (f: Frame, pick?: (key: string, value: unknown) => unknown) => {
     const items = [f.panels, f.controls, f.dock, f.dockLens];
     // The pointer shows in glass that is lit by it. The light from the side changes slowly.
     const pointed = items.some((list) => list.some((item) => item.glow));
     const at = pointed ? [f.px, f.py] : [];
-    return JSON.stringify([f.dark, page, f.lx.toFixed(1), f.ly.toFixed(1), at, items]);
+    return JSON.stringify([f.dark, page, f.lx.toFixed(1), f.ly.toFixed(1), at, items], pick);
   };
   let look = '';
+  /** What the page behind an open sheet looked like in the frame before. Empty: it has to be drawn. */
+  let sleeping = '';
   /** How many frames the glass has kept its picture. */
   let reused = Infinity;
   /** Where that picture is, in device pixels. */
@@ -1328,10 +1341,12 @@ void main(){
       page = color;
       night = dark;
       dirtyBack = true;
+      sleeping = '';
     },
     /** What the glass refracts in place of the page color. The page itself shows the photo. */
     photo(b: HTMLCanvasElement | null, next: PhotoShade) {
       dirtyBack = true;
+      sleeping = '';
       shade = next;
       if (b === img) return;
       img = b;
