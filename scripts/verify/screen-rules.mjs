@@ -32,6 +32,12 @@ export function findProblems({ end = false } = {}) {
       detail: `${document.documentElement.scrollWidth - width} pixels too wide`,
     });
 
+  // Even a still value needs a window for the next and previous digits.
+  for (const number of scope.querySelectorAll('.t-roll')) {
+    if (number.checkVisibility() && style(number).overflowY === 'visible')
+      add('Unbounded rolling number', number, 'Moving digits can paint on adjacent lines.');
+  }
+
   // Someone who listens to the page jumps to the main part of it. Two of them, and they have to guess.
   const mains = document.querySelectorAll('main');
   if (mains.length !== 1)

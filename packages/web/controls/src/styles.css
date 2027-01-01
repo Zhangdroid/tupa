@@ -783,8 +783,12 @@ html:not(.t-gl) .t-droplet {
   display: grid;
   place-items: center;
 }
+/* The whole number is one window. Keep glyph overhang at the sides and
+   the inline baseline, but never paint a moving digit on the next line. */
 .t-roll {
   display: inline-flex;
+  overflow-y: clip;
+  font-variant-numeric: tabular-nums;
 }
 .t-roll span {
   position: relative;

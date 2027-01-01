@@ -61,7 +61,8 @@
   white-space: nowrap;
   color: var(--t-ink);
 }
-.m-number em {
+/* Only the currency and fraction are smaller. The outgoing digits keep their size. */
+.m-number strong > em {
   font-size: 0.42em;
   font-style: normal;
   letter-spacing: -0.02em;

@@ -31,6 +31,7 @@ export const RollingNumber = ({
       if (!digit || before[index] === text[index]) return;
       cell.querySelectorAll('em').forEach((leftover) => leftover.remove());
       const leaving = document.createElement('em');
+      leaving.setAttribute('aria-hidden', 'true');
       leaving.textContent = before[index] ?? '';
       cell.append(leaving);
       digit.animate(
@@ -40,12 +41,13 @@ export const RollingNumber = ({
         ],
         { duration: 380, easing: 'cubic-bezier(.3,1.35,.5,1)' },
       );
+      // Clear the old digit before the incoming one settles in its place.
       leaving.animate(
         [
           { opacity: 1 },
-          { transform: `translateY(${-sign * 70}%)`, opacity: 0, filter: 'blur(4px)' },
+          { transform: `translateY(${-sign * 100}%)`, opacity: 0, filter: 'blur(4px)' },
         ],
-        { duration: 150, fill: 'forwards' },
+        { duration: 150, easing: 'ease-out', fill: 'forwards' },
       ).onfinish = () => leaving.remove();
     });
   }, [text, value]);

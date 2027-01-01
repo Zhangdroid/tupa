@@ -137,14 +137,6 @@ h1 {
     }
   }
 }
-@keyframes veil {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
 @keyframes go {
   to {
     opacity: 0;
@@ -2435,32 +2427,30 @@ input.task-words {
     right: calc(var(--right) + var(--column) + clamp(40px, 4.4vw, 64px));
     padding: 24px 0;
   }
-  /* The same veil as on a phone, above the column that moves. */
+  /* The phone toolbar stays over the title on the left. The dates on the
+     right already have their own surface and need no second layer behind them. */
   .trip-bar::before {
-    position: fixed;
-    inset: 0 calc(var(--right) - 24px) auto auto;
-    width: calc(var(--column) + 48px);
-    height: 100px;
-    mask:
-      linear-gradient(#000 calc(100% - 26px), transparent),
-      linear-gradient(90deg, transparent, #000 24px calc(100% - 24px), transparent);
-    mask-composite: intersect;
+    content: none;
   }
-  .trip[data-photo] .trip-bar::before {
-    background: color-mix(in srgb, var(--t-page) 62%, transparent);
+  :root {
+    --day-rail-center: 47px;
   }
-  .trip-bar[data-scrolled]::before {
-    opacity: 0;
-  }
-  .trip-bar[data-moved]::before {
-    opacity: 1;
-  }
-  /* The browser moves it with the page by itself, also while the scripts are busy. */
-  @supports (animation-timeline: scroll()) {
-    .trip-bar::before {
-      animation: veil linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 48px;
+  /* Cut each passing card at the middle of the rail so its words cannot
+     reappear above it. Clipping the column would also cut off the photo
+     that each glass card samples. This follows scroll even on a busy page. */
+  @supports (animation-range: exit-crossing 0% exit-crossing 100%) {
+    @keyframes under-dates {
+      from {
+        clip-path: inset(0 -40px 0);
+      }
+      to {
+        clip-path: inset(100% -40px 0);
+      }
+    }
+    :root:has(.day-rail[data-shown]) .trip-body :is(.day, .behind-head, .next-card, .map-card) {
+      animation: under-dates linear forwards;
+      animation-timeline: view(block var(--day-rail-center) 0px);
+      animation-range: exit-crossing 0% exit-crossing 100%;
     }
   }
   /* It is as high as the window and ends with the page, so it never moves. The picture gives way. */
@@ -2504,8 +2494,9 @@ input.task-words {
     --right: max(104px, 50vw - 612px);
     left: auto;
     right: var(--right);
-    top: 18px;
+    top: calc(var(--day-rail-center) - 29px);
     bottom: auto;
+    box-shadow: none;
     width: min(560px, (100vw - var(--left) - var(--right) - 40px) / 2);
     height: 58px;
     border-radius: 29px;
