@@ -1,4 +1,4 @@
-import { daysBetween, today } from '@tupa/app-web/time';
+import { dateSpan, today } from '@tupa/app-web/time';
 import { useAccount } from '@tupa/account/react';
 import type { Inventory, InventoryZone } from '@tupa/schemas/inventory';
 import type { TripDetails } from '@tupa/schemas/trip';
@@ -23,13 +23,12 @@ export function tripAhead(
     if (header?.type !== 'tupa.trip' || header.deleted) return [];
     const { title, tripV1 } = header.payload as { title?: unknown; tripV1?: TripDetails };
     if (typeof title !== 'string' || !tripV1?.startDay || tripV1.archived) return [];
-    const { startDay, endDay = startDay } = tripV1;
-    const now = dayIn(tripV1.timeZone);
-    if (now > endDay) return [];
+    const phase = dateSpan(tripV1.startDay, tripV1.endDay, dayIn(tripV1.timeZone));
+    if (phase.kind !== 'upcoming' && phase.kind !== 'now') return [];
     const trip: TripAhead =
-      now < startDay
-        ? { title, days: daysBetween(now, startDay) }
-        : { title, day: daysBetween(startDay, now) + 1, of: daysBetween(startDay, endDay) + 1 };
+      phase.kind === 'upcoming'
+        ? { title, days: phase.days }
+        : { title, day: phase.day, of: phase.of };
     return [trip];
   });
   return ahead.toSorted((a, b) => (a.days ?? 0) - (b.days ?? 0))[0];

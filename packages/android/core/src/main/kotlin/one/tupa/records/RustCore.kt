@@ -17,6 +17,10 @@ internal object RustCore {
     }
   }
 
+  external fun span(start: Int, end: Int, today: Int): Long
+  external fun next(anytime: Int, stay: Int, start: Int, end: Int): Int
+  external fun greeting(hour: Int): Int
+  external fun preview(days: Int, flight: Int, weather: Int, offset: Int, stay: Int): Int
   external fun date(year: Int, month: Int, day: Int, months: Int): Int
   external fun entry(previous: Long, seq: Long, watermark: Long, clocksValid: Int, selected: Int, added: Int): Int
   external fun page(last: Long, cursor: Long, watermark: Long, count: Int, limit: Int, more: Int): Int

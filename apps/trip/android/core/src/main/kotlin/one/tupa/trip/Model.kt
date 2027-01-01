@@ -21,6 +21,7 @@ import one.tupa.records.number
 import one.tupa.records.text
 import one.tupa.records.tupaJson
 import one.tupa.records.whole
+import one.tupa.time.Schedule
 import one.tupa.time.clock
 import one.tupa.time.day
 import one.tupa.time.dayOf
@@ -493,12 +494,12 @@ private fun destinationsOf(details: TripDetails): List<TripDestination> {
 }
 
 private fun phaseOf(details: TripDetails, today: LocalDate): Phase {
-  val start = details.startDay ?: return Phase.Undated
-  val last = details.endDay ?: start
+  val value = Schedule.span(details.startDay, details.endDay, today)
   return when {
-    today < start -> Phase.Upcoming(today.daysUntil(start))
-    today > last -> Phase.Past
-    else -> Phase.Now(start.daysUntil(today) + 1, start.daysUntil(last) + 1)
+    value == 0L -> Phase.Undated
+    value == 1L -> Phase.Past
+    value < 0 -> Phase.Upcoming((-value).toInt())
+    else -> Phase.Now((value shr 32).toInt(), value.toInt())
   }
 }
 
@@ -699,8 +700,7 @@ data class TripPlan(
         // Someone is on a flight until it lands, but does not wait for a hotel to end.
         next =
           stops.find {
-            val until = if (it.kind == StopKind.Stay) it.start else it.end ?: it.start
-            !it.anytime && until >= now
+            Schedule.next(it.anytime, it.kind == StopKind.Stay, it.start, it.end, now)
           },
       )
     }

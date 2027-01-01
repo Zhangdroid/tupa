@@ -31,16 +31,6 @@ public func defaultTitle(
   return first.isEmpty ? "" : first + " " + (startDay ?? now.day(in: zone)).prefix(4)
 }
 
-private func hello(_ hour: Int) -> String {
-  switch hour {
-  case ..<5: "night"
-  case ..<12: "morning"
-  case ..<17: "afternoon"
-  case ..<22: "evening"
-  default: "night"
-  }
-}
-
 extension Trip {
   /// Where the person is: the only destination, or the one closest to the last plan with a place.
   fileprivate func whereabouts(_ stops: [Stop], now: Date) -> TripDestination? {
@@ -151,22 +141,26 @@ extension TripPlan {
         text: left == 1 ? "tomorrow" : "days",
         values: ["place": .text(place), "days": .number(Double(left))])
       let ahead = trip.timeZone.secondsFromGMT(for: now) - zone.secondsFromGMT(for: now)
+      let flight = stops.first { $0.kind == .flight && $0.start > now }
+      let arrival = weather?.days.first { $0.day == trip.details.startDay }
+      let stay = stops.first { $0.kind == .stay }
+      let detail = Schedule.detail(
+        days: left, timedFlight: flight?.anytime == false, weather: arrival != nil,
+        offset: ahead, stay: stay != nil)
       let last: BriefLine?
-      if left <= 2, let flight = stops.first(where: { $0.kind == .flight && $0.start > now }),
-        !flight.anytime
-      {
+      if detail == .flight, let flight {
         last = BriefLine(
           text: "flight", values: ["time": .clock(flight.start.clock(in: flight.timeZone))],
           stop: flight)
-      } else if let arrival = weather?.days.first(where: { $0.day == trip.details.startDay }) {
+      } else if detail == .arrival, let arrival {
         last = BriefLine(
           text: "arrival", values: ["condition": word(arrival.condition)], celsius: arrival.high,
           sky: .init(condition: arrival.condition, daylight: true))
-      } else if ahead != 0 {
+      } else if detail == .offset {
         last = BriefLine(
           text: ahead > 0 ? "ahead" : "behind",
           values: ["hours": .number((Double(abs(ahead)) / 360).rounded() / 10)])
-      } else if let stay = stops.first(where: { $0.kind == .stay }) {
+      } else if detail == .stay, let stay {
         last = BriefLine(
           text: "stay", values: ["title": .text(stay.title)], stop: stay)
       } else {
@@ -178,7 +172,7 @@ extension TripPlan {
       // With several places and no clue which one, the greeting names none.
       let here = whereabouts(now: now)?.name ?? (trip.destinations.isEmpty ? trip.title : nil)
       let greeting = BriefLine(
-        text: "hello." + (here == nil ? "plain" : hello(hour)),
+        text: "hello." + (here == nil ? "plain" : Schedule.greeting(hour)),
         values: here.map { ["place": .text($0)] } ?? [:])
       guard let next else {
         return [greeting, clock("timeNow")] + (stops.isEmpty ? [] : [BriefLine(text: "free")])

@@ -1,3 +1,4 @@
+import { greetingPeriod, upcomingDetail } from '@tupa/app-web/time';
 import type { TripDestination } from '@tupa/schemas/trip';
 import type { WeatherCondition, WorldWeather } from '@tupa/schemas/world';
 import { kindOf, type Stop, type TripView } from './model';
@@ -18,13 +19,6 @@ const wordOf = (condition: WeatherCondition) => condition.split('-')[0]!;
 
 const hourOf = (timeZone: string, now: Date) =>
   Number(localClock(now.toISOString(), timeZone).slice(0, 2));
-
-function hello(hour: number) {
-  if (hour < 5) return 'night';
-  if (hour < 12) return 'morning';
-  if (hour < 17) return 'afternoon';
-  return hour < 22 ? 'evening' : 'night';
-}
 
 /** How far the clocks there are ahead of the clocks here, in minutes. */
 export function clockDifference(there: string, here: string, now: Date) {
@@ -154,8 +148,15 @@ export function brief(
     const arrival = weather?.days.find(({ day }) => day === trip.details.startDay);
     const stay = stops.find(({ record }) => kindOf(record.payload.itineraryV1.kind) === 'stay');
     const ahead = clockDifference(timeZone, zone, now);
+    const detail = upcomingDetail(
+      days,
+      !!flight && !flight.record.payload.anytime,
+      !!arrival,
+      ahead,
+      !!stay,
+    );
     const last: BriefLine | undefined =
-      flight && days <= 2 && !flight.record.payload.anytime
+      detail === 'flight' && flight
         ? {
             text: 'flight',
             values: {
@@ -166,19 +167,19 @@ export function brief(
             },
             stop: flight,
           }
-        : arrival
+        : detail === 'arrival' && arrival
           ? {
               text: 'arrival',
               values: { condition: wordOf(arrival.condition) },
               celsius: arrival.high,
               sky: { condition: arrival.condition, daylight: true },
             }
-          : ahead
+          : detail === 'offset'
             ? {
                 text: ahead > 0 ? 'ahead' : 'behind',
                 values: { hours: Math.round((Math.abs(ahead) / 60) * 10) / 10 },
               }
-            : stay
+            : detail === 'stay' && stay
               ? {
                   text: 'stay',
                   values: { title: stay.record.payload.title },
@@ -190,7 +191,7 @@ export function brief(
 
   const here = whereabouts(trip, now)?.name ?? (trip.destinations.length ? undefined : trip.title);
   const greeting: BriefLine = {
-    text: `hello.${here ? hello(hour) : 'plain'}`,
+    text: `hello.${here ? greetingPeriod(hour) : 'plain'}`,
     values: here ? { place: here } : {},
   };
   const { next } = trip;

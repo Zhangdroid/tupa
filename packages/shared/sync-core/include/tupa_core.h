@@ -1,6 +1,10 @@
 #pragma once
 #include <stdint.h>
 
+int64_t tupa_span(int32_t start, int32_t end, int32_t today);
+int32_t tupa_next(int32_t anytime, int32_t stay, int32_t start, int32_t end);
+int32_t tupa_greeting(int32_t hour);
+int32_t tupa_preview(int32_t days, int32_t flight, int32_t weather, int32_t offset, int32_t stay);
 int32_t tupa_plan(int32_t flags, int64_t cursor, int64_t remote);
 int64_t tupa_tick(int64_t last, int32_t counter, int64_t now);
 int32_t tupa_fits(int32_t count, int32_t bytes);

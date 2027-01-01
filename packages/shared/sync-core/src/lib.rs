@@ -191,6 +191,68 @@ export!(tupa_date, Java_one_tupa_records_RustCore_date,
     }
 );
 
+// Use March as the first month so the extra day always ends the year.
+// The epoch is arbitrary. Only differences between civil days are used.
+fn ordinal(date: i32) -> Option<i32> {
+    let (year, month, day) = (date / 10000, date / 100 % 100, date % 100);
+    if date <= 0 || tupa_date(year, month, day, 0) != date {
+        return None;
+    }
+    let year = year + 400 - i32::from(month <= 2);
+    let month = if month <= 2 { month + 9 } else { month - 3 };
+    Some(365 * year + year / 4 - year / 100 + year / 400 + (153 * month + 2) / 5 + day)
+}
+
+// A date range includes the last day. Zero denotes no usable range, one
+// denotes past, negative values count down, and positive pairs are day/of.
+export!(tupa_span, Java_one_tupa_records_RustCore_span,
+    (start: i32, end: i32, today: i32) -> i64 {
+        let Some(first) = ordinal(start) else { return 0 };
+        let Some(last) = ordinal(if end == 0 { start } else { end }) else { return 0 };
+        let Some(now) = ordinal(today) else { return 0 };
+        if last < first {
+            0
+        } else if now < first {
+            i64::from(now - first)
+        } else if now > last {
+            1
+        } else {
+            (i64::from(now - first + 1) << 32) | i64::from(last - first + 1)
+        }
+    }
+);
+
+// The host compares its native instants with now. Two means no end.
+// Stay check-in stops being the next event as soon as check-in passes.
+export!(tupa_next, Java_one_tupa_records_RustCore_next,
+    (anytime: i32, stay: i32, start: i32, end: i32) -> i32 {
+        let until = if stay == 1 || end == 2 { start } else { end };
+        i32::from(anytime == 0 && (0..=1).contains(&until))
+    }
+);
+
+export!(tupa_greeting, Java_one_tupa_records_RustCore_greeting,
+    (hour: i32) -> i32 {
+        match hour {
+            5..=11 => 1,
+            12..=16 => 2,
+            17..=21 => 3,
+            _ => 0,
+        }
+    }
+);
+
+// Pick one optional detail. Messages, temperatures and clocks stay local.
+export!(tupa_preview, Java_one_tupa_records_RustCore_preview,
+    (days: i32, flight: i32, weather: i32, offset: i32, stay: i32) -> i32 {
+        if flight == 1 && (1..=2).contains(&days) { 1 }
+        else if weather == 1 { 2 }
+        else if offset != 0 { 3 }
+        else if stay == 1 { 4 }
+        else { 0 }
+    }
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -256,6 +318,29 @@ mod tests {
         assert_eq!(tupa_writable(0, 1, 0, 0), 0);
         assert_eq!(tupa_writable(0, 1, 0, 1), 1);
         assert_eq!(tupa_writable(0, 1, 1, 0), 1);
+    }
+
+    #[test]
+    fn plans_use_inclusive_civil_days_and_local_clock_boundaries() {
+        assert_eq!(tupa_span(20240228, 20240301, 20240229), (2 << 32) + 3);
+        assert_eq!(tupa_span(20260307, 20260309, 20260309), (3 << 32) + 3);
+        assert_eq!(tupa_span(20270101, 0, 20261230), -2);
+        assert_eq!(tupa_span(20270101, 0, 20270101), (1 << 32) + 1);
+        assert_eq!(tupa_span(20270101, 0, 20270102), 1);
+        assert_eq!(tupa_span(20260229, 0, 20260228), 0);
+        assert_eq!(tupa_span(20270102, 20270101, 20270101), 0);
+        assert_eq!(tupa_span(0, 0, 20270101), 0);
+        assert_eq!(tupa_next(1, 0, 1, 2), 0);
+        assert_eq!(tupa_next(0, 1, -1, 1), 0);
+        assert_eq!(tupa_next(0, 0, -1, 0), 1);
+        assert_eq!(tupa_next(0, 0, -1, 2), 0);
+        assert_eq!(tupa_next(0, 0, 0, 2), 1);
+        assert_eq!([4, 5, 12, 17, 22].map(|h| tupa_greeting(h)), [0, 1, 2, 3, 0]);
+        assert_eq!(tupa_preview(2, 1, 1, 1, 1), 1);
+        assert_eq!(tupa_preview(3, 1, 1, 1, 1), 2);
+        assert_eq!(tupa_preview(1, 0, 0, -1, 1), 3);
+        assert_eq!(tupa_preview(1, 0, 0, 0, 1), 4);
+        assert_eq!(tupa_preview(3, 1, 0, 0, 0), 0);
     }
 
     #[test]

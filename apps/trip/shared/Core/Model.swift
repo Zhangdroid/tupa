@@ -585,11 +585,13 @@ extension Trip {
   }
 
   private static func phase(_ details: TripDetails, today: Day) -> Phase {
-    guard let start = details.startDay else { return .undated }
-    let last = details.endDay ?? start
-    if today < start { return .upcoming(days: today.days(until: start)) }
-    if today > last { return .past }
-    return .now(day: start.days(until: today) + 1, of: start.days(until: last) + 1)
+    let value = Schedule.span(details.startDay, details.endDay, today)
+    switch value {
+    case 0: return .undated
+    case 1: return .past
+    case ..<0: return .upcoming(days: Int(-value))
+    default: return .now(day: Int(value >> 32), of: Int(value & 0xffffffff))
+    }
   }
 
   /// Current trip first, then the nearest one ahead, then those without dates, then the most recent.
@@ -631,7 +633,7 @@ extension TripPlan {
     }
     // Someone is on a flight until it lands, but does not wait for a hotel to end.
     next = stops.first {
-      !$0.anytime && ($0.kind == .stay ? $0.start : $0.end ?? $0.start) >= now
+      Schedule.next(anytime: $0.anytime, stay: $0.kind == .stay, start: $0.start, end: $0.end, now: now)
     }
 
     ideas = of("tupa.place").map {

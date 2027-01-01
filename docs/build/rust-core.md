@@ -12,6 +12,12 @@ A successful attachment PUT can be followed by a failed record POST, a lost resp
 
 [History SQL](../../packages/shared/sync-core/history.sql) runs on all three platforms. Web stores the replica in SQLite. Apple and Android still store zones in atomic files and attachment bytes separately. The [staging SQL](../../packages/shared/sync-core/stage.sql) is a rehearsal on copies with a [disk-backed test](../../packages/web/core/records/storage.test.ts). It separates confirmed records, queued edits and upload references. It discards stale authority and cached base records from held files, including files left intact by a crash. It requires SQLite JSON functions. It never runs when opening an app.
 
+## Client presentation logic
+
+Home's Web overview and the three Trip apps use one inclusive date range calculation. The platform supplies today's calendar day in the destination time zone. A missing end means one day. Impossible and reversed ranges are undated. Trip also uses the same eligibility rule for the next timed stop, greeting period and priority of the departure detail. A stay stops being next after check-in, while a flight remains current through landing.
+
+Keep portable choices about screen state, validation and actions in Rust. Return a decision or compact data to a view model. The host resolves time zones, formats the result, selects localized resources, draws the view and handles gestures and accessibility. Avoid moving UI objects, large record graphs or localized strings across the boundary. Compare real workflows on each platform when replacing existing logic.
+
 ## Personal apps
 
 [One catalog](../../packages/shared/sync-core/personal.json) describes the local record types for Book, Clip, Habits, Money, Note, People, Photos and To-do. Edit it and regenerate the bindings with the build command below. All eight Web apps use it. Note also uses the generated Swift declaration. Trip has its own zones and is currently the Android client. The server CLI and Web clients use the same [schema parser](../../packages/shared/schemas/src/apps.ts) for each app's custom field declarations in `shared/types.json`.

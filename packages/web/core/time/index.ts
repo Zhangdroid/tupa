@@ -52,3 +52,41 @@ export function monthDay(month: string, anchor: number, offset = 0) {
 
 export const addMonths = (month: string, count: number) => monthDay(month, 1, count).slice(0, 7);
 export const lastDay = (month: string) => monthDay(month, 31);
+
+const civil = (date: string | undefined) =>
+  date === undefined ? 0 : /^\d{4}-\d{2}-\d{2}$/.test(date) ? Number(date.replaceAll('-', '')) : -1;
+
+/** Interpret civil dates after the caller has resolved the local time zone. */
+export function dateSpan(start: string | undefined, end: string | undefined, now: string) {
+  const value = core().tupa_span(civil(start), civil(end), civil(now));
+  if (value === 0n) return { kind: 'undated' } as const;
+  if (value === 1n) return { kind: 'past' } as const;
+  if (value < 0n) return { kind: 'upcoming', days: Number(-value) } as const;
+  return { kind: 'now', day: Number(value >> 32n), of: Number(value & 0xffffffffn) } as const;
+}
+
+export function nextEvent(
+  anytime: boolean,
+  stay: boolean,
+  start: string,
+  end: string | undefined,
+  now: Date,
+) {
+  const order = (instant: string) => Math.sign(Date.parse(instant) - now.getTime());
+  return core().tupa_next(Number(anytime), Number(stay), order(start), end ? order(end) : 2) === 1;
+}
+
+export const greetingPeriod = (hour: number) =>
+  ['night', 'morning', 'afternoon', 'evening'][core().tupa_greeting(hour)]!;
+
+export function upcomingDetail(
+  days: number,
+  timedFlight: boolean,
+  weather: boolean,
+  offset: number,
+  stay: boolean,
+) {
+  return (['none', 'flight', 'arrival', 'offset', 'stay'] as const)[
+    core().tupa_preview(days, Number(timedFlight), Number(weather), offset, Number(stay))
+  ]!;
+}

@@ -63,6 +63,10 @@ emit(
   `// src/lib.rs sha256 ${hash}
 const binary = '${moduleBytes()}';
 interface Core {
+  tupa_span(start: number, end: number, today: number): bigint;
+  tupa_next(anytime: number, stay: number, start: number, end: number): number;
+  tupa_greeting(hour: number): number;
+  tupa_preview(days: number, flight: number, weather: number, offset: number, stay: number): number;
   tupa_date(year: number, month: number, day: number, months: number): number;
   tupa_entry(previous: bigint, seq: bigint, watermark: bigint, clocksValid: number, selected: number, added: number): number;
   tupa_page(last: bigint, cursor: bigint, watermark: bigint, count: number, limit: number, more: number): number;

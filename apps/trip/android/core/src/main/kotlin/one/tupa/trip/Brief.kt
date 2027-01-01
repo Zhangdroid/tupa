@@ -8,6 +8,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import one.tupa.time.daysUntil
+import one.tupa.time.Schedule
 import one.tupa.time.clock
 import one.tupa.time.day
 import one.tupa.world.WeatherCondition
@@ -39,14 +40,6 @@ fun defaultTitle(
   val first = destinations.firstOrNull()?.name.orEmpty().trim()
   return if (first.isEmpty()) "" else "$first ${(startDay ?: now.day(zone)).year}"
 }
-
-private fun hello(hour: Int) =
-  when (hour) {
-    in 5..11 -> "morning"
-    in 12..16 -> "afternoon"
-    in 17..21 -> "evening"
-    else -> "night"
-  }
 
 /** Where the person is: the only destination, or the one closest to the last plan with a place. */
 fun TripPlan.whereabouts(now: Instant = Instant.now()): TripDestination? {
@@ -156,26 +149,27 @@ fun TripPlan.brief(
       val flight = stops.find { it.kind == StopKind.Flight && it.start > now }
       val arrival = weather?.days?.find { it.day == trip.details.startDay }
       val stay = stops.find { it.kind == StopKind.Stay }
+      val detail = Schedule.detail(left, flight?.anytime == false, arrival != null, ahead, stay != null)
       val last =
         when {
-          left <= 2 && flight != null && !flight.anytime ->
+          detail == Schedule.Detail.Flight && flight != null ->
             BriefLine(
               "flight",
               mapOf("time" to flight.start.clock(flight.timeZone)),
               stop = flight,
             )
-          arrival != null ->
+          detail == Schedule.Detail.Arrival && arrival != null ->
             BriefLine(
               "arrival",
               mapOf("condition" to word(arrival.condition)),
               celsius = arrival.high,
               sky = BriefLine.Sky(arrival.condition, daylight = true),
             )
-          ahead != 0 -> {
+          detail == Schedule.Detail.Offset -> {
             val hours = (abs(ahead) / 360.0).roundToInt() / 10.0
             BriefLine(if (ahead > 0) "ahead" else "behind", mapOf("hours" to hours))
           }
-          stay != null ->
+          detail == Schedule.Detail.Stay && stay != null ->
             BriefLine("stay", mapOf("title" to (stay.place ?: stay.title)), stop = stay)
           else -> null
         }
@@ -188,7 +182,7 @@ fun TripPlan.brief(
         whereabouts(now)?.name ?: trip.title.takeIf { trip.destinations.isEmpty() }
       val greeting =
         if (here == null) BriefLine("hello.plain")
-        else BriefLine("hello." + hello(time.hour), mapOf("place" to here))
+        else BriefLine("hello." + Schedule.greeting(time.hour), mapOf("place" to here))
       if (next == null) {
         val free = BriefLine("free").takeIf { stops.isNotEmpty() }
         return listOfNotNull(greeting, clock("timeNow"), free)

@@ -8,6 +8,7 @@ import {
   type TripDetails,
 } from '@tupa/schemas/trip';
 import type { WorldPhoto } from '@tupa/schemas/world';
+import { dateSpan, nextEvent } from '@tupa/app-web/time';
 import { guessPlace } from './places';
 import { addDays, dayRange, daysBetween, deviceZone, today } from './time';
 
@@ -198,14 +199,6 @@ export function otherStay(trip: Pick<TripView, 'days'>, day: string, nights: num
 export const kindOf = (kind: string | undefined): StopKind =>
   stopKinds.find((known) => known === kind) ?? 'activity';
 
-function phaseOf({ startDay, endDay }: TripDetails, now: string): Phase {
-  if (!startDay) return { kind: 'undated' };
-  const last = endDay ?? startDay;
-  if (now < startDay) return { kind: 'upcoming', days: daysBetween(now, startDay) };
-  if (now > last) return { kind: 'past' };
-  return { kind: 'now', day: daysBetween(startDay, now) + 1, of: daysBetween(startDay, last) + 1 };
-}
-
 const byCreation = (a: CloudRecord, b: CloudRecord) =>
   a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
 
@@ -246,7 +239,7 @@ function summarize(
     title: record.payload.title,
     details,
     timeZone,
-    phase: phaseOf(details, today(timeZone, now)),
+    phase: dateSpan(details.startDay, details.endDay, today(timeZone, now)),
     people,
     me,
     owner: access?.owner.name,
@@ -344,11 +337,15 @@ export function readTrip(
       ...record,
       reversed: reversed.has(record.id),
     })),
-    // Someone is on a flight until it lands, but does not wait for a hotel to end.
-    next: stops.find(({ record: { payload } }) => {
-      const until = payload.itineraryV1.kind === 'stay' ? payload.start : payload.end;
-      return !payload.anytime && Date.parse(until ?? payload.start) >= now.getTime();
-    }),
+    next: stops.find(({ record: { payload } }) =>
+      nextEvent(
+        !!payload.anytime,
+        payload.itineraryV1.kind === 'stay',
+        payload.start,
+        payload.end,
+        now,
+      ),
+    ),
   };
 }
 
