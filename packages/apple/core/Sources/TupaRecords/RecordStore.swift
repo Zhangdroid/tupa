@@ -147,6 +147,7 @@ public struct PersonalRecords: Sendable {
     public let id: String
     public let operations: [String]
     public let paused: Bool
+    public let revisionConflict: Bool
   }
 
   public enum Recovery: Int32, Sendable { case export, pause, retry }
@@ -156,7 +157,8 @@ public struct PersonalRecords: Sendable {
     return Dictionary(grouping: zone.queue, by: \.id).compactMap { id, edits in
       if let types = zone.types, !types.contains(zone.type(of: id) ?? "") { return nil }
       return PendingRecord(
-        id: id, operations: edits.map(\.op), paused: zone.paused?.contains(id) == true)
+        id: id, operations: edits.map(\.op), paused: zone.paused?.contains(id) == true,
+        revisionConflict: Zone.revisionConflict(edits, confirmed: zone.base[id]?.updatedAt))
     }.sorted { $0.id < $1.id }
   }
 

@@ -239,6 +239,15 @@ export!(tupa_settle, Java_one_tupa_records_RustCore_settle,
     }
 );
 
+// A lost push response may leave several committed operations in the queue.
+// Seeing any of their clocks on the same record is consistent with replay.
+// This is only a review hint: never acknowledge writes from a timestamp.
+export!(tupa_conflict, Java_one_tupa_records_RustCore_conflict,
+    (guarded: i32, expected: i32, replay: i32) -> i32 {
+        (guarded == 1 && expected != 1 && replay != 1) as i32
+    }
+);
+
 // A review is bound to one live queue and the exact operation IDs seen by
 // the caller. Never expose edits through a viewer or a narrower projection.
 // Action 0 exports the reviewed changes, 1 pauses, 2 resumes for retry.
@@ -662,6 +671,16 @@ mod tests {
         assert_eq!(tupa_date(2026, 1, 1, -1), 20251201);
         assert_eq!(tupa_date(2025, 13, 1, 0), 0);
         assert_eq!(tupa_date(9999, 12, 31, 1), 0);
+    }
+
+    #[test]
+    fn review_distinguishes_replayed_writes_from_another_revision() {
+        for expected in 0..=1 {
+            for replay in 0..=1 {
+                assert_eq!(tupa_conflict(0, expected, replay), 0);
+                assert_eq!(tupa_conflict(1, expected, replay), 1 - (expected | replay));
+            }
+        }
     }
 
     #[test]

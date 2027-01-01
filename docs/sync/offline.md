@@ -236,6 +236,8 @@ does not change or reverse any confirmed transfer.
 
 Durable Web stores expose `pendingRecords(zoneId, after?)`. Follow `next` to see subsequent pages. Pass the reviewed ID and ordered operation IDs to `recover(zoneId, { id, operations, action })`. Swift and Kotlin offer `pendingRecords` and `recover` on the record store. Review again after any change. The Rust decision rejects an obsolete review, an in-flight reconciliation or a non-writable record. A closed Web handle, a held zone or a viewer cannot export a pending change.
 
+The three stores include `revisionConflict` in the review. If the confirmed revision matches the starting revision or a queued edit on that record, a lost receipt can explain the pending operations. Rust suppresses the conflict warning in those cases. This hint never clears the queue. Sync still verifies the server response and the affected fields.
+
 - `pause` holds that record across restarts. Other records can continue, including records in the same trip. The zone remains blocked while edits are paused.
 - `retry` removes the pause without changing operation IDs or source references. Web runs sync. Native stores schedule sync when polling or the caller can run it explicitly.
 - `export` returns private JSON with version 1 and the reviewed local operations in order. Web returns text and native stores return UTF-8 bytes. Keep the result out of logs, clipboard diagnostics and automatic sharing. It can contain private edits. It omits the confirmed record, other records and file bytes. It is neither a restore package nor permission to replay writes.

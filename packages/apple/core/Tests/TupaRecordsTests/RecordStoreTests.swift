@@ -138,6 +138,11 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
       ], zoneId: "trip", account: "me", device: "phone")
       let edits = try JSONDecoder().decode(Zone.self, from: JSONEncoder().encode(zone)).queue
       #expect(edits[0].expected == nil)
+      let pending = Array(edits.dropFirst())
+      for edit in edits {
+        #expect(!Zone.revisionConflict(pending, confirmed: edit.clock))
+      }
+      #expect(Zone.revisionConflict(pending, confirmed: "elsewhere") == (type != "tupa.note"))
       for i in 1...2 {
         #expect(edits[i].expected == (type == "tupa.note" ? nil : edits[i - 1].clock))
       }

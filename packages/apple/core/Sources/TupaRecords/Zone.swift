@@ -10,7 +10,7 @@ struct Edit: Codable, Sendable {
   var unset: [String]
   var deleted: Bool?
   var clock: String
-  /// The version this edit was made on. The server requires it for money.
+  /// Previous revision for a guarded change to a shared fact.
   var expected: String?
 }
 
@@ -55,6 +55,14 @@ struct Zone: Codable, Sendable {
 
   func type(of id: String) -> String? {
     base[id]?.type ?? queue.first { $0.id == id && $0.type != nil }?.type
+  }
+
+  /// Called only with the ordered edits of one record.
+  static func revisionConflict(_ edits: [Edit], confirmed: String?) -> Bool {
+    let expected = edits.first?.expected
+    return tupa_conflict(
+      expected == nil ? 0 : 1, expected == confirmed ? 1 : 0,
+      edits.contains { $0.clock == confirmed } ? 1 : 0) == 1
   }
 
   /// Live records, with the waiting edits applied.
