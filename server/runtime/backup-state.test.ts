@@ -146,6 +146,60 @@ it('keeps overdue slots on reconfiguration and cancels queued work on disable', 
   expect(claim(dir, locations, 'tick').map((j) => j.id)).toEqual(['disk']);
 });
 
+it('keeps an overdue capture due when only limits and drill settings change', () => {
+  const dir = setup();
+  const { targets, revision } = report(dir, true);
+  const due = targets[0]!.nextBackup!;
+  vi.useFakeTimers({ toFake: ['Date'], now: due + 300000 });
+  const policy = { ...defaultBackupPolicy, uploadKiB: 500, retryMinutes: 15, drillDays: 5 };
+  const changed = requestJob(dir, { action: 'configure', revision, id: 'disk', policy });
+  expect(changed.targets[0]?.nextBackup).toBe(due);
+  configure(
+    dir,
+    locations.map((t) => ({ ...t, policy })),
+  );
+  expect(report(dir, false).targets.map((t) => t.nextBackup)).toEqual([due, due]);
+  expect(claim(dir, locations, 'tick').map((job) => job.id)).toEqual(['disk', 'away']);
+});
+
+it('rehearses a due backup even when each poll falls on a backup slot', () => {
+  const dir = setup();
+  const due = report(dir, true).targets[0]!.nextBackup!;
+  vi.useFakeTimers({ toFake: ['Date'], now: due });
+  expect(() => claim(dir, locations, 'drill')).toThrow('invalid_target');
+  expect(report(dir, false).targets.every((t) => t.drill.state === 'unknown')).toBe(true);
+  const first = claim(dir, locations, 'tick');
+  for (const t of first) finish(dir, t.id, 'backup', null, saved);
+  vi.setSystemTime(due + 86400000);
+  const both = claim(dir, locations, 'tick');
+  expect(both.map((job) => [job.id, job.job, job.drillAfter])).toEqual([
+    ['disk', 'backup', true],
+    ['away', 'backup', true],
+  ]);
+  finish(dir, 'disk', 'backup', null, saved, true);
+  finish(dir, 'away', 'backup', 'destination');
+  const [disk, away] = report(dir, true).targets;
+  expect(disk).toMatchObject({ backup: { state: 'verified' }, drill: { state: 'running' } });
+  expect(away).toMatchObject({
+    backup: { state: 'failed', success: due },
+    drill: { state: 'unknown' },
+  });
+  // A killed runner must leave the verified capture usable and only retry the interrupted drill.
+  expect(claim(dir, locations, 'tick').map((job) => [job.id, job.job])).toEqual([
+    ['away', 'drill'],
+  ]);
+  finish(dir, 'away', 'drill', null);
+  expect(report(dir, true).targets[0]).toMatchObject({
+    backup: { state: 'verified', success: due + 86400000 },
+    drill: { state: 'failed', problem: 'interrupted' },
+  });
+  vi.advanceTimersByTime(3600000);
+  expect(claim(dir, locations, 'tick').map((job) => [job.id, job.job])).toEqual([
+    ['disk', 'drill'],
+    ['away', 'backup'],
+  ]);
+});
+
 it('serializes runners and atomically rejects a mixed drill with no verified snapshot', async () => {
   const dir = setup();
   await exclusive(dir, async () => {

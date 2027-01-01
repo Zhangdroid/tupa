@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { requestJob } from '../../server/runtime/backup-state.ts';
 
 const cli = fileURLToPath(new URL('./vault.mjs', import.meta.url));
 const migrations = fileURLToPath(new URL('../../server/storage/migrations/', import.meta.url));
@@ -257,7 +258,17 @@ await test('one capture feeds independent encrypted destinations and a failed de
   assert.equal(await readFile(join(candidate, 'bootstrap'), 'utf8'), 'newer');
   await assert.rejects(readFile(join(folder, hash)), { code: 'ENOENT' });
   await writeFile(join(folder, hash), 'ticket');
-  ok('drill');
+  // The first drill is due. A fresh queued capture should also rehearse its restored copy.
+  requestJob(status, { action: 'backup', id: 'disk', revision: before.revision });
+  const collision = ok('tick', 'disk');
+  assert.deepEqual(
+    collision.results.map((item) => item.job),
+    ['backup', 'drill'],
+  );
+  assert.equal(collision.results[1].snapshot, undefined);
+  assert.equal(ok('status').targets[0].drill.state, 'verified');
+  assert.equal(ok('status').targets[1].drill.state, 'unknown');
+  ok('drill', 'away');
   assert.ok(ok('status').targets.every((t) => t.drill.state === 'verified'));
   await writeFile(remoteKey, 'wrong-password');
   const partial = run('backup');
@@ -276,7 +287,7 @@ await test('one capture feeds independent encrypted destinations and a failed de
   assert.equal(ok('backup', 'away').results.length, 1);
   assert.equal(ok('status').targets[0].backup.success, a.backup.success);
   assert.equal(ok('status').targets[1].backup.state, 'verified');
-  assert.equal(ok('list', 'disk').items.length, 2);
+  assert.equal(ok('list', 'disk').items.length, 3);
   delete vars.TUPA_BACKUP_STOPPED;
   assert.equal(run('backup').status, 1);
   await writeFile(join(source, 'cloud.sqlite-wal'), 'unsafe');

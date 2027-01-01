@@ -118,7 +118,8 @@ async function run(plan, operation, id, managed, source) {
     const results = [];
     const worker = async () => {
       while (jobs.length) {
-        const { id, job, policy, snapshot, repositoryId } = jobs.shift();
+        const { id, job, policy, snapshot, repositoryId, drillAfter } = jobs.shift();
+        let current = job;
         let problem = 'destination';
         let saved;
         try {
@@ -133,17 +134,23 @@ async function run(plan, operation, id, managed, source) {
               const key = job === 'backup' ? await repo.save(archive) : snapshot;
               problem = 'verification';
               const copy = await repo.extract(dir, key, job === 'backup' ? archive : undefined);
-              if (job === 'drill') {
-                problem = 'rehearsal';
-                ensure((await rehearsalReport(['--archive', copy])).ok);
-              } else saved = { snapshot: key, ...(await verify(copy)) };
+              if (job === 'backup') {
+                saved = { snapshot: key, ...(await verify(copy)) };
+                if (!drillAfter) return;
+                finish(status, id, job, null, saved, true);
+                current = 'drill';
+                results.push({ id, job, problem: null, ...saved });
+                saved = undefined;
+              }
+              problem = 'rehearsal';
+              ensure((await rehearsalReport(['--archive', copy])).ok);
             });
           problem = null;
         } catch {
           /* Never copy subprocess output into an administrator report. */
         }
-        finish(status, id, job, problem, saved);
-        results.push({ id, job, problem, ...saved });
+        finish(status, id, current, problem, saved);
+        results.push({ id, job: current, problem, ...saved });
       }
     };
     // Wait for both workers even if a state write fails. Neither may lose its input mid-transfer.
