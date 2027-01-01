@@ -78,7 +78,7 @@ body {
   min-height: 100dvh;
   position: relative;
   color: var(--t-ink);
-  font: 16px/1.5 var(--t-font);
+  font: var(--t-weight-body) 16px/var(--t-leading-body) var(--t-font);
   overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
 }
@@ -318,8 +318,8 @@ html:not(.t-gl) .t-droplet {
 }
 .t-card h2 {
   font-size: 17px;
-  font-weight: 680;
-  line-height: 1.3;
+  font-weight: var(--t-weight-emphasis);
+  line-height: var(--t-leading-label);
 }
 
 .t-avatar-button {
@@ -429,11 +429,11 @@ html:not(.t-gl) .t-droplet {
   position: relative;
   display: inline-grid;
   place-items: center;
-  height: 50px;
+  height: var(--t-size-control);
   padding: 0 22px;
-  border-radius: 25px;
+  border-radius: var(--t-radius-control);
   color: inherit;
-  font-weight: 640;
+  font-weight: var(--t-weight-label);
   text-decoration: none;
   white-space: nowrap;
   user-select: none;
@@ -445,6 +445,7 @@ html:not(.t-gl) .t-droplet {
   padding: 0;
 }
 .t-primary {
+  font-weight: var(--t-weight-emphasis);
   color: var(--t-on-ink);
 }
 .t-button .t-label {
@@ -526,7 +527,7 @@ html:not(.t-gl) .t-droplet {
   min-width: 0;
   height: 100%;
   border-radius: 25px;
-  font-weight: 620;
+  font-weight: var(--t-weight-label);
   font-size: 16px;
   white-space: nowrap;
 }
@@ -546,7 +547,7 @@ html:not(.t-gl) .t-droplet {
 }
 .t-segmented.t-large small {
   font-size: 13px;
-  font-weight: 560;
+  font-weight: var(--t-weight-label);
 }
 
 .t-row {
@@ -556,16 +557,17 @@ html:not(.t-gl) .t-droplet {
   gap: 14px;
   min-height: 50px;
 }
-.t-row:has(small) {
-  font-weight: 560;
+.t-row > span {
+  line-height: var(--t-leading-label);
+  font-weight: var(--t-weight-label);
 }
 .t-row small {
   display: block;
-  margin-top: 5px;
-  font-weight: 450;
+  margin-top: var(--t-space-detail);
+  font-weight: var(--t-weight-body);
   color: var(--t-muted);
   font-size: 0.875rem;
-  line-height: 1.45;
+  line-height: var(--t-leading-body);
 }
 .t-switch {
   position: relative;
@@ -797,17 +799,19 @@ html:not(.t-gl) .t-droplet {
   position: relative;
   display: inline-flex;
   align-items: center;
-  height: 44px;
+  height: var(--t-size-touch);
   padding: 0 24px;
-  border-radius: 22px;
-  font-weight: 600;
+  border-radius: var(--t-radius-chip);
+  font-weight: var(--t-weight-label);
   font-size: 15px;
   transition: color 0.15s;
 }
+/* Anchor the check to the label even when the chip stretches. The
+   check and its gap take no space until the label slides halfway over. */
 .t-chip .t-tick {
-  position: absolute;
-  left: 13px;
-  top: 13.5px;
+  display: flex;
+  flex: none;
+  margin-inline: -11px -6px;
   opacity: 0;
   scale: 0.5;
   transition:
@@ -830,12 +834,12 @@ html:not(.t-gl) .t-droplet {
   scale: 1;
 }
 .t-chip[aria-pressed='true']:not([data-icon]) .t-chip-text {
-  translate: 9px;
+  translate: 11px;
 }
 .t-chip small {
   margin-inline-start: 3px;
   font-size: 14px;
-  font-weight: 450;
+  font-weight: var(--t-weight-body);
   font-variant-numeric: tabular-nums;
   opacity: 0.72;
 }
@@ -1002,7 +1006,7 @@ html:not(.t-gl) .t-droplet {
   outline: 0;
   background: transparent;
   font-size: 16px;
-  font-weight: 520;
+  font-weight: var(--t-weight-body);
   padding: 19px 0 0;
   caret-color: var(--t-accent-text);
 }
@@ -1035,9 +1039,24 @@ html:not(.t-gl) .t-droplet {
   height: auto;
   min-height: 60px;
 }
+/* The example and the editor share a grid cell. The longest one sets the
+   height, including when a voice button narrows the line. An invisible
+   example still reserves its space while the first letters replace it. */
+.t-multiline .t-field-box:has(.t-field-example) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.t-multiline :is(textarea, .t-field-example) {
+  grid-area: 1 / 1;
+  margin-top: 27px;
+  padding: 0 0 14px;
+  line-height: var(--t-leading-body);
+  overflow-wrap: anywhere;
+}
 .t-multiline .t-field-example {
-  top: 26px;
-  bottom: auto;
+  position: static;
+  white-space: pre-wrap;
 }
 .t-field textarea {
   flex: 1;
@@ -1050,10 +1069,8 @@ html:not(.t-gl) .t-droplet {
   background: transparent;
   font: inherit;
   font-size: 16px;
-  font-weight: 520;
+  font-weight: var(--t-weight-body);
   color: inherit;
-  padding: 0 0 14px;
-  margin-top: 27px;
   caret-color: var(--t-accent-text);
 }
 .t-field input:is([type='date'], [type='time'], [type='datetime-local']) {
@@ -1068,6 +1085,7 @@ html:not(.t-gl) .t-droplet {
   position: absolute;
   left: 18px;
   top: 18px;
+  font-weight: var(--t-weight-body);
   color: var(--t-muted);
   pointer-events: none;
   transform-origin: 0 0;
@@ -1112,27 +1130,29 @@ html:not(.t-gl) .t-droplet {
   color: var(--t-danger);
 }
 .t-field .t-field-message {
-  display: block;
+  display: grid;
+  grid-template-rows: 1fr;
   /* The words keep away from their own field and from the next one. */
-  height: 37px;
-  padding: 9px 0 9px 18px;
+  min-height: 37px;
+  padding: 9px 18px;
   font-size: 14px;
   line-height: 19px;
-  font-weight: 560;
+  font-weight: var(--t-weight-label);
   color: var(--t-danger);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .t-field .t-field-message[data-opens] {
+  min-height: 0;
   transition:
-    height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    grid-template-rows 0.3s cubic-bezier(0.22, 1, 0.36, 1),
     padding 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .t-field:not([data-invalid]) .t-field-message[data-opens] {
-  height: 0;
+  grid-template-rows: 0fr;
   padding-block: 0;
 }
 .t-field .t-field-message > span {
-  display: block;
+  overflow: hidden;
   opacity: 0;
   visibility: hidden;
   translate: 0 -5px;
@@ -1184,7 +1204,7 @@ html:not(.t-gl) .t-droplet {
   align-items: center;
   white-space: pre;
   pointer-events: none;
-  font-weight: 520;
+  font-weight: var(--t-weight-body);
 }
 
 /* A field that opens a popup: a day, a choice. */
@@ -1196,7 +1216,7 @@ html:not(.t-gl) .t-droplet {
   border-radius: inherit;
   text-align: left;
   font-size: 16px;
-  font-weight: 520;
+  font-weight: var(--t-weight-body);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1318,7 +1338,7 @@ html:not(.t-gl) .t-droplet {
   padding-left: 11px;
   border-radius: 14px;
   font-size: 15px;
-  font-weight: 580;
+  font-weight: var(--t-weight-label);
   white-space: nowrap;
   background: light-dark(rgb(22 33 30/0.09), rgb(255 255 255/0.14));
   cursor: grab;
@@ -1400,7 +1420,7 @@ html:not(.t-gl) .t-droplet {
   height: 40px;
   padding: 0 14px;
   border-radius: 20px;
-  font-weight: 600;
+  font-weight: var(--t-weight-label);
   color: var(--t-ink);
   transition:
     opacity 0.2s,
@@ -1431,7 +1451,7 @@ html:not(.t-gl) .t-droplet {
   display: grid;
 }
 .t-option b {
-  font-weight: 580;
+  font-weight: var(--t-weight-label);
   line-height: 21px;
 }
 .t-option small {
@@ -1477,7 +1497,7 @@ div.t-option[aria-selected='true'] {
 }
 .t-calendar-head b {
   flex: 1;
-  font-weight: 640;
+  font-weight: var(--t-weight-emphasis);
   font-size: 17px;
 }
 .t-calendar-step {
@@ -1855,7 +1875,7 @@ div.t-option[aria-selected='true'] {
 }
 .t-add-panel p {
   font-size: 19px;
-  font-weight: 700;
+  font-weight: var(--t-weight-emphasis);
   height: 54px;
   display: grid;
   align-content: center;
@@ -1872,7 +1892,7 @@ div.t-option[aria-selected='true'] {
   height: 56px;
   padding: 0 16px;
   border-radius: 24px;
-  font-weight: 600;
+  font-weight: var(--t-weight-label);
   font-size: 17px;
   text-align: left;
 }
@@ -1892,9 +1912,9 @@ div.t-option[aria-selected='true'] {
   gap: 4px;
   padding: 8px 6px 8px 22px;
   border-radius: 27px;
-  font-weight: 620;
+  font-weight: var(--t-weight-label);
   /* A long message takes a second line. */
-  line-height: 1.3;
+  line-height: var(--t-leading-label);
   text-wrap: balance;
   visibility: hidden;
   touch-action: none;
@@ -2005,8 +2025,8 @@ html:not(.t-gl) .t-sheet-glass {
   border-radius: 28px;
   background: var(--t-ink);
   color: var(--t-on-ink);
-  font-weight: 620;
-  line-height: 1.3;
+  font-weight: var(--t-weight-label);
+  line-height: var(--t-leading-label);
   text-align: center;
   text-wrap: balance;
   opacity: 0;
@@ -2033,10 +2053,11 @@ html:not(.t-gl) .t-sheet-glass {
   flex: none;
 }
 .t-sheet h2 {
+  line-height: 1.3;
   overflow-wrap: anywhere;
   outline: none;
   font-size: 23px;
-  font-weight: 720;
+  font-weight: var(--t-weight-emphasis);
   margin-bottom: 6px;
 }
 .t-sheet .t-row {
@@ -2474,7 +2495,7 @@ html:not(:has(dialog[open])) :is([data-stays='face'], [data-stands-for='face']) 
 .t-display,
 .t-title,
 .t-heading {
-  font-weight: 700;
+  font-weight: var(--t-weight-title);
   text-wrap: balance;
   /* People name things as they like, and one word may be wider than a phone. */
   hyphens: auto;
@@ -2488,12 +2509,12 @@ html:not(:has(dialog[open])) :is([data-stays='face'], [data-stands-for='face']) 
 }
 .t-title {
   font-size: clamp(30px, 4.1vw, 56px);
-  line-height: 1.1;
+  line-height: var(--t-leading-title);
   letter-spacing: -0.03em;
 }
 .t-heading {
   font-size: 20px;
-  font-weight: 660;
+  font-weight: var(--t-weight-emphasis);
   line-height: 1.35;
 }
 .t-lead {
@@ -2505,7 +2526,7 @@ html:not(:has(dialog[open])) :is([data-stays='face'], [data-stands-for='face']) 
 .t-small {
   color: var(--t-muted);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: var(--t-leading-body);
 }
 /* The main words of a text are heavy and dark. A large line makes the rest thin and pale. The rest
    is close to the limit of 4.5:1, so never paler. :where() lets an app adjust it over a picture. */

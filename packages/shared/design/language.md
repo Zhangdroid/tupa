@@ -200,6 +200,21 @@ One font, Tupa Rounded (our smaller version of WenYuan Rounded SC), for all lang
 - Choose the main words again in each language. Do not mark the translation of the English ones by habit.
 - Put the main words between asterisks in the text, and use `<Headline of>` or `<Words of>`.
 
+### Controls and settings
+
+Use the roles from [tokens.json](tokens/tokens.json) for shared controls. A regular label has to be legible before it is touched. Emphasize the action that finishes a task once. A selected option already has a distinct surface, so keep its weight and width stable as it changes.
+
+| Role     | Weight | Use                                                                    |
+| -------- | -----: | ---------------------------------------------------------------------- |
+| Body     |    400 | Entered text, examples, descriptions and supporting lines              |
+| Label    |    500 | Row names, secondary buttons, options, filters and validation messages |
+| Emphasis |    600 | Primary action, card and sheet headings                                |
+| Title    |    700 | A single page title                                                    |
+
+For wrapping text, use 1.4 line height for row names and 1.5 for descriptions, with 4 pixels between them. A title can wrap at 1.16. Keep the platform's native text scaling. In SwiftUI use the corresponding system weights and loose leading for multiline details. On Android, line heights are relative to the scaled text size.
+
+Let a multiline field reserve the height of its examples at the available width, including space for the microphone. Keep touch targets at least 44 pixels high. Check long translations, an error on two lines, and a switch between choices without any label moving.
+
 ### Nothing cut off
 
 **Owner.** Text on a card, tile, button or poster is never cut off with “…”. Someone should not have to open a card to read it.

@@ -2,6 +2,13 @@
 :root {
   color-scheme: light dark;
   --t-font: 'Tupa Rounded', 'PingFang SC', 'Noto Sans SC', sans-serif;
+  --t-weight-body: 400;
+  --t-weight-label: 500;
+  --t-weight-emphasis: 600;
+  --t-weight-title: 700;
+  --t-leading-title: 1.16;
+  --t-leading-label: 1.4;
+  --t-leading-body: 1.5;
   --t-radius-card: 32px;
   --t-radius-sheet: 38px;
   --t-radius-field: 22px;
@@ -13,6 +20,7 @@
   --t-size-field: 60px;
   --t-size-dock: 64px;
   --t-size-checkbox: 24px;
+  --t-space-detail: 4px;
   --t-space-xs: 8px;
   --t-space-sm: 12px;
   --t-space-md: 18px;

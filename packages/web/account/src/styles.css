@@ -158,17 +158,18 @@
   flex: 1;
   min-width: 0;
   display: grid;
+  gap: var(--t-space-detail);
   overflow-wrap: anywhere;
 }
 .ta-account strong {
   font-size: 23px;
-  font-weight: 720;
+  font-weight: var(--t-weight-emphasis);
   line-height: 1.3;
 }
 .ta-account small {
   color: var(--t-muted);
   font-size: 15px;
-  line-height: 1.45;
+  line-height: var(--t-leading-body);
 }
 .ta-account > button > .t-icon {
   flex: none;
@@ -407,15 +408,17 @@
   /* A button that would squeeze the words goes below them. */
   flex: 1 1 72px;
   display: grid;
-  gap: 5px;
+  gap: var(--t-space-detail);
+  line-height: var(--t-leading-label);
   min-width: 0;
-  font-weight: 560;
+  font-weight: var(--t-weight-label);
   overflow-wrap: anywhere;
 }
 .ta-row small {
   color: var(--t-muted);
   font-size: 14px;
-  font-weight: 450;
+  line-height: var(--t-leading-body);
+  font-weight: var(--t-weight-body);
 }
 .ta-row .t-segmented {
   flex: none;
@@ -760,9 +763,10 @@
 }
 .ta-someone > div {
   display: grid;
-  gap: 5px;
+  gap: var(--t-space-detail);
+  line-height: var(--t-leading-label);
   min-width: 0;
-  font-weight: 560;
+  font-weight: var(--t-weight-label);
   overflow-wrap: anywhere;
 }
 .ta-someone > .ta-facts {
@@ -771,7 +775,8 @@
 .ta-someone small {
   color: var(--t-muted);
   font-size: 14px;
-  font-weight: 450;
+  line-height: var(--t-leading-body);
+  font-weight: var(--t-weight-body);
 }
 .ta-server-card > .ta-row:first-child {
   align-items: start;
@@ -780,7 +785,7 @@
   display: block;
   margin-top: 4px;
   color: var(--t-ink);
-  font-weight: 560;
+  font-weight: var(--t-weight-label);
 }
 /* In line with the words above it. */
 .ta-server-card > :not(:first-child) {
@@ -849,6 +854,13 @@
 .ta-demo:enabled:is(:hover, :focus-visible)::before {
   background: var(--t-raised);
 }
+/* The account pages have no floating add button to align with. Keep
+   the full hit area at the safe edge, clear of the row above it. */
+@media (max-width: 859px) {
+  body:has(.ta-page) .ta-demo {
+    bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
 @media (min-width: 860px) {
   .ta-demo {
     bottom: 12px;
@@ -909,9 +921,9 @@ body:has(.ta-demo) .ta-page {
       position: fixed;
       inset: auto 0 0;
       z-index: 10;
-      height: calc(max(18px, env(safe-area-inset-bottom)) + 82px);
+      height: calc(max(18px, env(safe-area-inset-bottom)) + 52px);
       pointer-events: none;
-      background: linear-gradient(transparent, var(--t-page) 52%);
+      background: linear-gradient(transparent, var(--t-page) 60%);
       opacity: 0;
       animation: ta-demo-edge linear both;
       animation-timeline: scroll(root);

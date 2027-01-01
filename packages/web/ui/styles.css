@@ -65,6 +65,7 @@
   margin: 0;
   padding: 0;
   border: 0;
+  container-type: inline-size;
 }
 .a-choices legend {
   padding: 0 0 12px 2px;
@@ -75,6 +76,19 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+/* Four short choices line up with the pair of fields below them. Let
+   translated labels that need an entire row keep it. */
+@container (max-width: 420px) {
+  .a-choices > div:has(> .t-chip:nth-child(4):last-child):not(:has(> :not(.t-chip))) {
+    column-gap: var(--t-space-sm);
+
+    & > .t-chip {
+      flex: 1 0 calc((100% - var(--t-space-sm)) / 2);
+      min-width: max-content;
+      justify-content: center;
+    }
+  }
 }
 /* Two or three ways fill the line, like a field. */
 .a-choices > div > .t-segmented {
@@ -605,6 +619,12 @@
   opacity: 0;
 }
 .t-chip:has(.a-face) .t-tick {
+  /* Replace the face in place instead of shifting the person's name. */
+  position: absolute;
+  inset-inline-start: 7px;
+  width: 30px;
+  justify-content: center;
+  margin: 0;
   z-index: 1;
   color: var(--t-shade);
 }
@@ -811,7 +831,6 @@
   transform: translateY(-10px) scale(0.84);
 }
 .a-line textarea:placeholder-shown ~ .t-field-example {
-  right: 18px;
   opacity: 0.9;
 }
 .a-line textarea {
@@ -823,6 +842,15 @@
 }
 .a-line[data-voice] :is(textarea, .t-field-example) {
   padding-right: 58px;
+}
+.a-examples {
+  display: grid;
+}
+.a-examples > span {
+  grid-area: 1 / 1;
+}
+.a-examples > [aria-hidden] {
+  visibility: hidden;
 }
 .a-line[data-settles] textarea {
   animation: a-settles 0.5s var(--t-ease-out);
@@ -841,16 +869,18 @@
   right: 14px;
 }
 .a-line-status {
-  min-height: 1.45em;
   /* The words keep away from their field, as below every other one. */
-  margin: 5px 0 -7px;
+  margin: var(--t-space-xs) 0 0;
   padding: 0 18px;
-  line-height: 1.45;
+  line-height: var(--t-leading-body);
   font-size: 14px;
   color: var(--t-muted);
 }
+.a-line-status:empty {
+  margin: 0;
+}
 .a-line-status[data-problem] {
-  font-weight: 560;
+  font-weight: var(--t-weight-label);
   color: var(--t-danger);
 }
 .a-took[data-on] .t-field-focus {

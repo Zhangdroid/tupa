@@ -14,7 +14,7 @@ import { Icon, type IconName } from '../icon';
 export interface FieldParts {
   label: ReactNode;
   /** An example, shown while the empty field has focus. */
-  example?: string;
+  example?: ReactNode;
   /**
    * The message under an invalid field. Pass null while there is none: that keeps its line free, so
    * the layout does not jump when it appears. Leave it out for a field that cannot be invalid.

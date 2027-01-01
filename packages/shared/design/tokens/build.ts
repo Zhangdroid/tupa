@@ -8,7 +8,10 @@ interface Spring {
   bounce: number;
   use: string;
 }
+const swiftWeights = { 400: 'regular', 500: 'medium', 600: 'semibold', 700: 'bold' } as const;
 interface Tokens {
+  weight: Record<string, keyof typeof swiftWeights>;
+  leading: Record<string, number>;
   color: Record<string, { light: string; dark: string }>;
   font: { family: string; native: string; fallback: string[] };
   radius: Record<string, number>;
@@ -36,9 +39,13 @@ const composeSpring = ({ duration, bounce }: Spring) => ({
   stiffness: Math.round(((2 * Math.PI) / duration) ** 2),
 });
 
-const css = ({ color, font, radius, size, space }: Tokens) => {
+const css = ({ color, font, weight, leading, radius, size, space }: Tokens) => {
   const colors = Object.entries(color).map(
     ([name, { light, dark }]) => `  --t-${kebab(name)}: light-dark(${light}, ${dark});`,
+  );
+  // Weight and line height are unitless. A length would not follow the user's text size.
+  const type = Object.entries({ weight, leading }).flatMap(([group, values]) =>
+    Object.entries(values).map(([name, value]) => `  --t-${group}-${kebab(name)}: ${value};`),
   );
   const lengths = Object.entries({ radius, size, space }).flatMap(([group, values]) =>
     Object.entries(values).map(([name, value]) => `  --t-${group}-${kebab(name)}: ${value}px;`),
@@ -46,7 +53,7 @@ const css = ({ color, font, radius, size, space }: Tokens) => {
   const family = [font.family, ...font.fallback]
     .map((name) => (name.includes(' ') ? `'${name}'` : name))
     .join(', ');
-  return `/* ${banner} */\n:root {\n  color-scheme: light dark;\n${[`  --t-font: ${family};`, ...lengths].join('\n')}\n}
+  return `/* ${banner} */\n:root {\n  color-scheme: light dark;\n${[`  --t-font: ${family};`, ...type, ...lengths].join('\n')}\n}
 /* The colors are set again on every element with its own scheme, such as words on a photo. */
 :root,\n[data-theme] {\n${colors.join('\n')}\n}
 /* A chosen scheme. Set it here and not inline: a build replaces light-dark() for older browsers and
@@ -58,7 +65,7 @@ const css = ({ color, font, radius, size, space }: Tokens) => {
 const ts = (tokens: Tokens) =>
   `// ${banner}\nexport const tokens = ${JSON.stringify(tokens, null, 2)} as const;\n`;
 
-const swift = ({ color, font, radius, size, space, spring }: Tokens) => {
+const swift = ({ color, font, weight, leading, radius, size, space, spring }: Tokens) => {
   const group = (name: string, values: Record<string, number>) =>
     `  public enum ${name} {\n${Object.entries(values)
       .map(([key, value]) => `    public static let ${key}: CGFloat = ${value}`)
@@ -87,6 +94,17 @@ ${Object.entries(color)
 
 ${[group('Radius', radius), group('Size', size), group('Space', space)].join('\n\n')}
 
+  public enum Weight {
+${Object.entries(weight)
+  .map(([name, value]) => {
+    if (!swiftWeights[value]) throw Error(`No SwiftUI weight for ${name}: ${value}`);
+    return `    public static let ${name}: Font.Weight = .${swiftWeights[value]}`;
+  })
+  .join('\n')}
+  }
+
+${group('Leading', leading)}
+
   public enum Motion {
 ${Object.entries(spring)
   .map(
@@ -99,7 +117,7 @@ ${Object.entries(spring)
 `;
 };
 
-const kotlin = ({ color, font, radius, size, space, spring }: Tokens) => {
+const kotlin = ({ color, font, weight, leading, radius, size, space, spring }: Tokens) => {
   const group = (name: string, values: Record<string, number>) =>
     `  object ${name} {\n${Object.entries(values)
       .map(([key, value]) => `    val ${pascal(key)} = ${value}.dp`)
@@ -127,6 +145,18 @@ ${Object.entries(color)
   }
 
 ${[group('Radius', radius), group('Size', size), group('Space', space)].join('\n\n')}
+
+  object Weight {
+${Object.entries(weight)
+  .map(([name, value]) => `    const val ${pascal(name)} = ${value}`)
+  .join('\n')}
+  }
+
+  object Leading {
+${Object.entries(leading)
+  .map(([name, value]) => `    const val ${pascal(name)} = ${value}f`)
+  .join('\n')}
+  }
 
   object Motion {
 ${Object.entries(spring)
