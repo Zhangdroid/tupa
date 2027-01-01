@@ -143,6 +143,29 @@ Keep clients disconnected while you test a candidate. Point `TUPA_DATA` at it wi
 
 If verification fails, stop the candidate, keep it for diagnosis and switch back to the untouched original directory with its original server version. A rollback loses writes accepted only by the candidate. Preserve such writes and reconcile them before cutover. Failed commands clean up their own staging directory. A process interruption can leave a private `.tupa-stage-*` sibling. Treat it as incomplete and retry with a fresh name.
 
+## Recover missing files without rolling back records
+
+When the current local database is intact, an older archive may contain the exact files it needs. Stop all writers and keep an independent copy of the original installation. Use a trusted, unpacked Tupa archive with \`manifest.json\` and \`data/\`. For an encrypted repository, use the selected target and full snapshot ID directly as shown below. Allow space for a full second installation. This command reads the stopped installation and archive and publishes a new directory only after verification.
+
+\`\`\`sh
+node scripts/ops/recovery.mjs repair /private/stopped-data /private/archive /private/repaired
+\`\`\`
+
+For a local installation with a [backup plan](#prepare-the-repositories), use either target after stopping writers and the timer. The command extracts the encrypted archive privately and removes it after verification. Keep the private scratch directory outside the source and destination.
+
+```sh
+TUPA_DATA=/private/stopped-data TUPA_BACKUP_STOPPED=1 \
+  node scripts/tupa.mjs backups repair offsite FULL_SNAPSHOT_ID /private/repaired
+```
+
+The candidate retains the current database, sync history, settings, secrets and healthy files. Only a missing or corrupt blob or unfinished upload part can be replaced. Each must have the same storage key and digest in the verified archive, with the same size where recorded. The output counts the files recovered from each condition. The command cannot repair SQLite damage or a remote bucket in place.
+
+- \`no_damaged_objects\` means the current database references no missing or damaged objects. Investigate connectivity, permissions or untracked files separately.
+- \`repair_source_incomplete\` means the archive lacks an exact match. Try another verified snapshot. No partial candidate is published.
+- \`archive_mismatch\` or \`archive_changed\` means the donor cannot be trusted. Check another copy before proceeding.
+
+Follow the same isolated checks as [a full restore](#restore-and-rehearse-an-upgrade). Check recent records, attachments and access with clients disconnected. Cut over only after approval and keep the original for rollback.
+
 ## Opt-in startup backup
 
 Set `TUPA_BACKUP_DIR` to a private existing directory outside `TUPA_DATA`. For containers, mount a separate persistent writable volume for this path. On Node startup, an existing local installation with pending migrations gets a new `pre-migration-*` archive. The server verifies it before opening writable storage, and startup stops on failure. This option requires the built-in local storage and no extensions. A fresh install or one already up to date gets no new snapshot.

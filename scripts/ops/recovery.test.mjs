@@ -18,7 +18,7 @@ import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { backup, restore, upgrade, verify } from './recovery-core.mjs';
+import { backup, repair, restore, upgrade, verify } from './recovery-core.mjs';
 
 const migrations = fileURLToPath(new URL('../../server/storage/migrations/', import.meta.url));
 const cli = fileURLToPath(new URL('./recovery.mjs', import.meta.url));
@@ -69,6 +69,67 @@ async function fixture(t, old = false) {
   }
   return { source, root, archive, target, object };
 }
+
+for (const missing of [true, false]) {
+  await test(
+    'repairs a ' + (missing ? 'missing' : 'damaged') + ' object without rolling records back',
+    async (t) => {
+      const { source, archive, target, object } = await fixture(t);
+      await backup(source, archive);
+      const db = new DatabaseSync(join(source, 'cloud.sqlite'));
+      db.exec("UPDATE records SET op='newer',stamp='2',doc='{}'");
+      db.close();
+      await writeFile(join(source, 'bootstrap'), 'new-secret');
+      if (missing) await rm(join(source, 'files'), { recursive: true });
+      else await writeFile(object, Buffer.from('oops'));
+      const before = await readFile(join(source, 'cloud.sqlite'));
+      const run = spawnSync(process.execPath, [cli, 'repair', source, archive, target], {
+        encoding: 'utf8',
+      });
+      assert.equal(run.status, 0, run.stderr);
+      const result = JSON.parse(run.stdout);
+      assert.equal(result.missing, Number(missing));
+      assert.equal(result.corrupt, Number(!missing));
+      for (const value of [source, archive, target, zone, hash, 'new-secret'])
+        assert.ok(!run.stdout.includes(value));
+      assert.deepEqual(await readFile(join(target, 'cloud.sqlite')), before);
+      assert.deepEqual(await readFile(join(source, 'cloud.sqlite')), before);
+      assert.equal(await readFile(join(target, 'bootstrap'), 'utf8'), 'new-secret');
+      assert.deepEqual(await readFile(join(target, 'files', key)), bytes);
+      if (missing) await assert.rejects(lstat(object), { code: 'ENOENT' });
+      else assert.equal(await readFile(object, 'utf8'), 'oops');
+      await verify(archive);
+      await assert.rejects(repair(source, target, archive), /destination_exists/);
+      await assert.rejects(repair(source, join(archive, 'copy'), archive), /nested_destination/);
+    },
+  );
+}
+
+await test('publishes nothing for a mismatched, incomplete or damaged donor', async (t) => {
+  const { source, archive, target, object } = await fixture(t);
+  await backup(source, archive);
+  await assert.rejects(repair(source, target, archive), /no_damaged_objects/);
+  await rm(object);
+  const db = new DatabaseSync(join(source, 'cloud.sqlite'));
+  const another = key.slice(0, -1) + '2';
+  db.prepare('INSERT INTO asset_objects VALUES(?,?,0,0)').run(another, zone);
+  db.prepare('UPDATE blobs SET storage_key=?').run(another);
+  db.close();
+  await assert.rejects(repair(source, target, archive), /repair_source_incomplete/);
+  await assert.rejects(lstat(target), { code: 'ENOENT' });
+  await writeFile(join(archive, 'data', 'files', key), 'oops');
+  await assert.rejects(repair(source, target, archive), /archive_mismatch/);
+  await assert.rejects(lstat(target), { code: 'ENOENT' });
+});
+
+await test('refuses to certify a database with a missing checkpoint trigger', async (t) => {
+  const { source, archive } = await fixture(t);
+  const db = new DatabaseSync(join(source, 'cloud.sqlite'));
+  db.exec('DROP TRIGGER change_mark');
+  db.close();
+  await assert.rejects(backup(source, archive), /incompatible_migrations/);
+  await assert.rejects(lstat(archive), { code: 'ENOENT' });
+});
 
 function query(root, sql) {
   const db = new DatabaseSync(join(root, 'cloud.sqlite'), { readOnly: true });

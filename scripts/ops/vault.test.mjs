@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -214,6 +215,22 @@ await test('one capture feeds independent encrypted destinations and a failed de
     { mode: 0o700 },
   );
   vars.PATH = root + ':' + env.PATH;
+  const zone = '01900000-0000-7000-8000-000000000001';
+  const hash = createHash('sha256').update('ticket').digest('hex');
+  const db = new DatabaseSync(join(source, 'cloud.sqlite'));
+  try {
+    db.exec(`
+      INSERT INTO users(id,email,pass,name,quota,created) VALUES('user','a@example.test','x','A',0,0);
+      INSERT INTO spaces VALUES('space','user');
+      INSERT INTO zones VALUES('${zone}','space','Personal');
+    `);
+    db.prepare('INSERT INTO blobs(zone,hash,size,created) VALUES(?,?,6,0)').run(zone, hash);
+  } finally {
+    db.close();
+  }
+  const folder = join(source, 'files', zone);
+  await mkdir(folder, { recursive: true });
+  await writeFile(join(folder, hash), 'ticket');
   const saved = ok('backup', '--systemd-user');
   assert.equal((await readFile(state, 'utf8')).trim(), 'active');
   assert.equal(saved.results.length, 2);
@@ -227,6 +244,19 @@ await test('one capture feeds independent encrypted destinations and a failed de
     assert.equal(await readFile(join(target, 'bootstrap'), 'utf8'), 'restore-me');
     assert.notEqual(run('restore', id, snapshot, target).status, 0);
   }
+  await rm(join(folder, hash));
+  await writeFile(join(source, 'bootstrap'), 'newer');
+  const candidate = join(root, 'repaired');
+  const away = saved.results.find((result) => result.id === 'away');
+  const args = ['repair', 'away', away.snapshot, candidate];
+  vars.TUPA_BACKUP_STOPPED = '0';
+  assert.notEqual(run(...args).status, 0);
+  vars.TUPA_BACKUP_STOPPED = '1';
+  assert.equal(ok(...args).missing, 1);
+  assert.equal(await readFile(join(candidate, 'files', zone, hash), 'utf8'), 'ticket');
+  assert.equal(await readFile(join(candidate, 'bootstrap'), 'utf8'), 'newer');
+  await assert.rejects(readFile(join(folder, hash)), { code: 'ENOENT' });
+  await writeFile(join(folder, hash), 'ticket');
   ok('drill');
   assert.ok(ok('status').targets.every((t) => t.drill.state === 'verified'));
   await writeFile(remoteKey, 'wrong-password');

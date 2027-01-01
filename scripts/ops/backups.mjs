@@ -7,7 +7,7 @@ import { parseEnv, promisify } from 'node:util';
 import { claim, configure, exclusive, finish, report } from '../../server/runtime/backup-state.ts';
 import { contains, credentials, parsePlan } from '../../server/runtime/backup-plan.ts';
 import { repository } from './vault-repository.mjs';
-import { backup, restore, verify } from './recovery-core.mjs';
+import { backup, repair, restore, verify } from './recovery-core.mjs';
 import { backupRemote } from './recovery-store.mjs';
 import { backupD1 } from './recovery-d1.mjs';
 import { rehearsalReport } from './rehearse.mjs';
@@ -164,11 +164,21 @@ async function main() {
   const plan = parsePlan(JSON.parse(await privateFile(planFile)), env);
   const t = plan.targets.find((t) => t.id === id);
   // A disaster recovery host need not have the original database, server or status directory.
-  if (action === 'list' || action === 'restore') {
+  if (action === 'list' || action === 'restore' || action === 'repair') {
     ensure(
       t && (action === 'list' ? args.length === 2 : args.length === 4 && isAbsolute(destination)),
     );
-    const repo = await open(t);
+    const source = action === 'repair' ? env.TUPA_DATA : undefined;
+    if (action === 'repair') {
+      ensure(
+        plan.source === 'local' &&
+          source &&
+          isAbsolute(source) &&
+          env.TUPA_BACKUP_STOPPED === '1' &&
+          (!env.TUPA_OBJECTS || env.TUPA_OBJECTS === 'default'),
+      );
+    }
+    const repo = await open(t, source);
     if (action === 'list') return { items: await repo.snapshots(tmpdir()) };
     for (const root of [
       status,
@@ -178,7 +188,10 @@ async function main() {
       if (root)
         ensure(!contains(await realpath(root).catch(() => resolve(root)), resolve(destination)));
     }
-    return scratch(async (dir) => restore(await repo.extract(dir, key), destination));
+    return scratch(async (dir) => {
+      const archive = await repo.extract(dir, key);
+      return source ? repair(source, destination, archive) : restore(archive, destination);
+    });
   }
   const source = plan.source === 'd1' ? undefined : env.TUPA_DATA;
   if (plan.source !== 'd1') {
@@ -244,6 +257,10 @@ try {
     'invalid_target',
     'duplicate_destination',
     'not_configured',
+    'no_damaged_objects',
+    'repair_source_incomplete',
+    'archive_mismatch',
+    'archive_changed',
     'unsafe_status',
     'restic_failed',
   ].includes(error.message)

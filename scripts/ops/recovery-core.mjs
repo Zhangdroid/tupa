@@ -177,9 +177,28 @@ function validateMetadata(db, expected) {
     ['0034_thumbnails.sql', ['thumbnails']],
     ['0039_assistant_agreements.sql', ['assistant_agreements']],
     ['0040_problems.sql', ['problems']],
+    ['0044_change_marks.sql', ['change_marks']],
   ]) {
     if (applied.includes(migration))
       for (const name of tables) check(table.get(name), 'missing_table');
+  }
+  if (applied.includes('0044_change_marks.sql')) {
+    check(
+      db
+        .prepare(
+          "SELECT 1 FROM sqlite_schema WHERE type='trigger' AND name='change_mark' AND tbl_name='changes'",
+        )
+        .get(),
+      'incompatible_migrations',
+    );
+    check(
+      !db
+        .prepare(
+          "SELECT 1 FROM change_marks WHERE length(mark) <> 32 OR mark GLOB '*[^0-9a-f]*' LIMIT 1",
+        )
+        .get(),
+      'database_corrupt',
+    );
   }
   if (applied.includes('0028_app_memory.sql')) {
     check(
@@ -213,18 +232,19 @@ function validateMetadata(db, expected) {
   return applied;
 }
 
-function validateDatabase(db, files, expected, objects) {
-  validateFiles(db, files, validateMetadata(db, expected), objects);
+function validateDatabase(db, files, expected, objects, damage) {
+  validateFiles(db, files, validateMetadata(db, expected), objects, damage);
 }
 
-function validateFiles(db, files, applied, objects) {
+function validateFiles(db, files, applied, objects, damage) {
   const byPath = new Map(files.map((f) => [f.path, f]));
   function asset(key, hash, size) {
     const file = byPath.get('files/' + key);
-    check(
-      file && file.sha256 === hash && (size === undefined || file.bytes === size),
-      'missing_or_corrupt_object',
-    );
+    if (!file || file.sha256 !== hash || (size !== undefined && file.bytes !== size)) {
+      check(damage, 'missing_or_corrupt_object');
+      damage.set(key, { hash, size, exists: !!file });
+      return;
+    }
     objects?.set(key, { bytes: file.bytes, sha256: file.sha256 });
   }
   for (const row of db.prepare('SELECT * FROM blobs').iterate()) {
@@ -238,7 +258,7 @@ function validateFiles(db, files, applied, objects) {
 }
 
 // Even read-only SQLite opens can create WAL sidecars. Inspect only an isolated copy.
-async function validate(root, files, expected, objects) {
+async function validate(root, files, expected, objects, damage) {
   check(
     files.some((f) => f.path === database && f.bytes > 0),
     'missing_database',
@@ -249,7 +269,7 @@ async function validate(root, files, expected, objects) {
     await copyFile(join(root, database), path, constants.COPYFILE_EXCL);
     const db = new DatabaseSync(path, { readOnly: true });
     try {
-      validateDatabase(db, files, expected, objects);
+      validateDatabase(db, files, expected, objects, damage);
     } finally {
       db.close();
     }
@@ -373,6 +393,41 @@ export async function verifiedObjects(archive) {
 
 export async function verify(archive) {
   return checkedArchive(await directory(archive));
+}
+
+// Preserve newer records and secrets from a stopped installation. Only
+// verified objects at the exact same storage key may fill gaps in the copy.
+export async function repair(source, destination, archive) {
+  const donor = await directory(archive);
+  await directory(dirname(resolve(destination)), await lstat(donor));
+  return fresh(source, destination, async (root, stage) => {
+    await snapshot(root, stage);
+    const damage = new Map();
+    await validate(stage, await inventory(stage), undefined, undefined, damage);
+    check(damage.size, 'no_damaged_objects');
+    const before = await tree(donor);
+    const verified = await verifiedObjects(donor);
+    let missing = 0;
+    for (const [key, { hash, size, exists }] of damage) {
+      const file = verified.get(key);
+      check(
+        file && file.sha256 === hash && (size === undefined || size === file.bytes),
+        'repair_source_incomplete',
+      );
+      // A manifest entry alone is insufficient. verifiedObjects checked the
+      // actual archive tree, donor database and file digest for this key.
+      const path = join(stage, 'files', key);
+      if (exists) await rm(path);
+      else missing++;
+      await mkdir(dirname(path), { recursive: true, mode: 0o700 });
+      await copyFile(join(donor, 'data', 'files', key), path, constants.COPYFILE_EXCL);
+      await chmod(path, 0o600);
+    }
+    check(isDeepStrictEqual(before, await tree(donor)), 'archive_changed');
+    const files = await inventory(stage);
+    await validate(stage, files);
+    return { ...summary(files), missing, corrupt: damage.size - missing };
+  });
 }
 
 export async function restore(archive, destination) {
