@@ -92,6 +92,8 @@ function useSaving(note: Note | undefined, read: () => Draft, show: (draft: Draf
   const t = useTranslations('common');
   const store = useRecords();
   const navigate = useNavigate();
+  const { history } = useRouter();
+  const openedAt = useRef(history.location.pathname);
   const known = useRef<{ id: string; zoneId: string } | undefined>(note);
   const own = useRef(new Set<string>());
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -116,7 +118,9 @@ function useSaving(note: Note | undefined, read: () => Draft, show: (draft: Draf
         known.current = saved;
         begun.set(saved.id, `new-${next++}`);
         setMade(saved.id);
-        if (isOpen.current)
+        // Back changes the address before the departing editor unmounts.
+        // Finish saving, but never replace the page the person just returned to.
+        if (isOpen.current && history.location.pathname === openedAt.current)
           void navigate({
             to: '/$noteId',
             params: { noteId: saved.id },
@@ -131,7 +135,7 @@ function useSaving(note: Note | undefined, read: () => Draft, show: (draft: Draf
       },
     );
     await running.current;
-  }, [navigate, read, store, t]);
+  }, [history, navigate, read, store, t]);
 
   const touch = useCallback(() => {
     const now = Date.now();
