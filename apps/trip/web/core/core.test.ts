@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { equalShares, type Purchase } from '@tupa/schemas/finance';
+import { weightedShares } from '@tupa/app-web/money';
+import {
+  equalShares,
+  weightedShares as referenceShares,
+  type Purchase,
+} from '@tupa/schemas/finance';
 import { memoryStore } from '@tupa/app-web/records';
 import { uuid7 } from '@tupa/sdk/uuid';
 import type { WorldPhoto } from '@tupa/schemas/world';
@@ -254,6 +259,20 @@ describe('a split', () => {
     return [Object.fromEntries(shares.map((one) => [one.participant, one.minor])), left];
   };
   const [a, b, c] = [uuid7(), uuid7(), uuid7()].sort() as [string, string, string];
+  it('breaks exact remainder ties by participant across the entire safe integer range', () => {
+    const inputs = [
+      { participant: c, weight: 10 },
+      { participant: b, weight: 3 },
+      { participant: a, weight: 1 },
+    ];
+    expect(weightedShares(2, inputs).map((row) => row.minor)).toEqual([0, 1, 1]);
+    for (const total of [2, 101, Number.MAX_SAFE_INTEGER]) {
+      for (const multiplier of [1, 1e12]) {
+        const rows = inputs.map((row) => ({ ...row, weight: row.weight * multiplier }));
+        expect(weightedShares(total, rows)).toEqual(referenceShares(total, rows));
+      }
+    }
+  });
   it('keeps empty drafts and divides the largest safe total by stable ID', () => {
     expect(minors(42, [])).toEqual([{}, 42]);
     expect(isUneven([])).toBe(false);
@@ -615,6 +634,13 @@ describe('money', () => {
       expect(parseAmount(bad, 'EUR')).toBeUndefined();
     }
     expect(parseAmount('9.5', 'JPY')).toBeUndefined();
+    expect(parseAmount('1,234,567.89', 'USD')).toBe(123456789);
+    expect(parseAmount('1’280,5', 'EUR')).toBe(128050);
+    expect(parseAmount('0.009', 'KWD')).toBe(9);
+    expect(parseAmount('90071992547409.91', 'USD')).toBe(9007199254740991);
+    expect(parseAmount('90071992547409.92', 'USD')).toBeUndefined();
+    expect(parseAmount('1234,567', 'EUR')).toBeUndefined();
+    expect(parseAmount('1.2.3', 'EUR')).toBeUndefined();
     expect(amountText(5, 'EUR')).toBe('0.05');
     expect([undefined, 1.1, 0.9, 0.0064, 0.0007].map((rate) => exampleAmount(rate))).toEqual([
       '1',

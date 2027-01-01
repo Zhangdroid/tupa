@@ -6,7 +6,7 @@
  * from outside, so every field is read on its own. A fact that makes no sense is left out, and the
  * rest still arrives.
  */
-import { weightedShares } from '@tupa/schemas/finance';
+import { weightedShares } from '@tupa/app-web/money';
 import type { TripDestination } from '@tupa/schemas/trip';
 import type { RecordStore, Write } from '@tupa/app-web/records';
 import {

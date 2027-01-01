@@ -369,10 +369,10 @@ private func cost(_ item: JSON) -> LinkContent.Cost? {
 func weightedShares(_ total: Int, _ weights: [(participant: String, weight: Int)]) -> [Share] {
   let sum = weights.reduce(0) { $0 + $1.weight }
   guard sum > 0 else { return [] }
-  let exact = weights.map { Double(total) * Double($0.weight) / Double(sum) }
-  var minor = exact.map { Int($0) }
+  let exact = weights.map { BillSplit.portion(total: total, weight: $0.weight, sum: sum) }
+  var minor = exact.map { $0.minor }
   let order = weights.indices.sorted {
-    let (a, b) = (exact[$0] - Double(minor[$0]), exact[$1] - Double(minor[$1]))
+    let (a, b) = (exact[$0].remainder, exact[$1].remainder)
     return a == b ? weights[$0].participant < weights[$1].participant : a > b
   }
   for index in order.prefix(max(0, total - minor.reduce(0, +))) { minor[index] += 1 }

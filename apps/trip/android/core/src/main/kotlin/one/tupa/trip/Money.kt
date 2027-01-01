@@ -118,25 +118,22 @@ fun splitShares(total: Long, among: List<String>, own: Map<String, Long> = empty
 fun isUneven(shares: List<Share>) = BillSplit.uneven(shares.map { it.minor })
 
 /** What someone typed for one person. Nothing is a part too. Null while it is empty or wrong. */
-fun parseShare(text: String, currency: String): Long? {
-  val digits = text.filterNot { it.isWhitespace() || it in ".," }
-  return if (digits.isNotEmpty() && digits.all { it == '0' }) 0 else parseAmount(text, currency)
-}
+fun parseShare(text: String, currency: String): Long? =
+  BillSplit.parse(text, fractionDigits(currency), share = true)
 
 /** Splits by [weights]. Whoever loses most by rounding down gets a unit that is left over. */
 internal fun weightedShares(total: Long, weights: Map<String, Long>): List<Share> {
   val sum = weights.values.sum()
   if (sum <= 0) return emptyList()
-  val exact = weights.mapValues { total.toBigInteger() * it.value.toBigInteger() }
-  val whole = sum.toBigInteger()
-  val left = total - exact.values.sumOf { (it / whole).toLong() }
+  val exact = weights.mapValues { BillSplit.portion(total, it.value, sum) }
+  val left = total - exact.values.sumOf { it.minor }
   val first =
-    exact.entries.sortedWith(compareByDescending<Map.Entry<String, java.math.BigInteger>> { it.value % whole }.thenBy { it.key })
+    exact.entries.sortedWith(compareByDescending<Map.Entry<String, BillSplit.Portion>> { it.value.remainder }.thenBy { it.key })
       .take(left.toInt())
       .map { it.key }
       .toSet()
   return exact
-    .map { (person, part) -> Share(person, (part / whole).toLong() + if (person in first) 1 else 0) }
+    .map { (person, part) -> Share(person, part.minor + if (person in first) 1 else 0) }
     .filter { it.minor > 0 }
 }
 
@@ -146,24 +143,8 @@ fun fractionDigits(currency: String): Int =
     ?: 2
 
 /** Reads what someone typed, such as `1,280.5` or `12,50`. Null if it is not an amount. */
-fun parseAmount(text: String, currency: String): Long? {
-  val digits = fractionDigits(currency)
-  val clean = text.filterNot { it.isWhitespace() || it in "'’" }
-  val mark = clean.indexOfLast { it in ".," }
-  val tail = if (mark < 0) "" else clean.substring(mark + 1)
-  // One separator followed by three digits groups thousands, unless the currency has three decimals.
-  val decimal = mark >= 0 && (tail.length != 3 || digits == 3)
-  val fraction = if (decimal) tail else ""
-  val groups = (if (decimal) clean.take(mark) else clean).split('.', ',')
-  fun plain(part: String) = part.all { it in '0'..'9' }
-  if (fraction.length > digits || !plain(fraction)) return null
-  if (groups.any { it.isEmpty() || !plain(it) }) return null
-  if (groups.size > 1 && (groups[0].length > 3 || groups.drop(1).any { it.length != 3 })) return null
-  // The largest whole number that the web app can hold.
-  return (groups.joinToString("") + fraction.padEnd(digits, '0')).toLongOrNull()?.takeIf {
-    it in 1 until (1L shl 53)
-  }
-}
+fun parseAmount(text: String, currency: String): Long? =
+  BillSplit.parse(text, fractionDigits(currency))
 
 /** The amount as someone would type it. */
 fun amountText(minor: Long, currency: String): String =
