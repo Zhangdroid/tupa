@@ -1,0 +1,142 @@
+{
+  "intro": {
+    "one": {
+      "title": "*Guarda* con solo pegar,\nlee con calma",
+      "body": "Pega la dirección de una página. Su texto y sus imágenes vienen con ella, sin nada alrededor."
+    },
+    "two": {
+      "title": "Sigue aquí cuando\nla página *ya no está*",
+      "body": "Todo lo que guardas está en tu propio servidor. Puedes leerlo sin conexión y encontrar cada palabra."
+    }
+  },
+  "nav": {
+    "label": "Principal",
+    "add": "Guardar página"
+  },
+  "home": {
+    "title": "Páginas",
+    "empty": "¿Algo para leer después?",
+    "emptyBody": "Pega la dirección de una página y te esperará aquí con su texto y sus imágenes.",
+    "read": "Leer",
+    "goOn": "Seguir leyendo",
+    "look": "Echar un vistazo",
+    "other": "Mostrar otra"
+  },
+  "greeting": {
+    "left": "Aquí solo {minutes, plural, one {queda *un minuto*} other {quedan *# minutos*}}",
+    "shorts": "{count, plural, =2 {*Dos cortas*} =3 {*Tres cortas*} other {*# cortas*}} para tu café ☕️",
+    "short": "{minutes, plural, one {*Un minuto*} other {*# minutos*}}, justo para un café ☕️",
+    "long": "*{minutes} minutos* para una noche tranquila 🌙",
+    "waited": "Te espera *desde {month}*",
+    "minutes": "{minutes, plural, one {*Un minuto*} other {*# minutos*}} para algo nuevo",
+    "look": "Algo *que mirar*",
+    "coming": "{count, plural, one {*Tu página* llegará} other {*Tus páginas* llegarán}} enseguida",
+    "done": "*Todo leído.* {count, plural, one {Una página} other {# páginas}} esta semana 🎉",
+    "clear": "*Todo leído.* Es hora de algo nuevo"
+  },
+  "list": {
+    "search": "Buscar",
+    "clear": "Borrar",
+    "show": "Mostrar",
+    "unread": "Por leer",
+    "read": "Leídas",
+    "loved": "Favoritas",
+    "marked": "Citas",
+    "upTo": "Hasta {minutes} min",
+    "min": "min",
+    "link": "Enlace",
+    "coming": "En camino",
+    "begun": "Leído hasta ahora",
+    "nothing": "No se encontró nada",
+    "allRead": "Eso es todo",
+    "none": "Aquí no hay nada",
+    "more": "{count} más",
+    "all": "Cualquiera",
+    "length": "Duración",
+    "away": "{count, plural, one {# página} other {# páginas}} sin buscar por falta de conexión"
+  },
+  "keep": {
+    "title": "Guardar página",
+    "address": "Dirección",
+    "keep": "Guardar",
+    "paste": "Pegar",
+    "invalid": "Esto no es la dirección de una página",
+    "nothing": "Copia primero la dirección de una página",
+    "fromAnywhere": "Un botón para tu navegador",
+    "several": "{count, plural, one {¿Guardar # página?} other {¿Guardar # páginas?}}",
+    "leave": "Quitar",
+    "fromFile": "Desde un archivo",
+    "emptyFile": "No hay direcciones en este archivo"
+  },
+  "button": {
+    "title": "Guarda desde cualquier página",
+    "drag": "Arrastra esto a la barra de marcadores de tu navegador.",
+    "then": "Púlsalo mientras miras una página. También trae lo que solo tú ves, como un artículo de tu suscripción.",
+    "done": "Listo"
+  },
+  "save": {
+    "ask": "¿Guardar esta página?",
+    "keep": "Guardar",
+    "busy": "Guardando",
+    "kept": "Guardada",
+    "known": "Ya la tienes",
+    "open": "Abrir",
+    "undo": "Deshacer",
+    "nothing": "Aquí no hay ninguna dirección",
+    "home": "A tus páginas",
+    "leave": "Ahora no",
+    "whole": "Ahora con el texto completo"
+  },
+  "said": {
+    "kept": "{count, plural, one {Guardada} other {# páginas guardadas}}",
+    "known": "Ya la tienes",
+    "read": "Ahora en Leídas",
+    "back": "De vuelta en tu lista"
+  },
+  "read": {
+    "left": "{minutes, plural, one {Queda # minuto} other {Quedan # minutos}}",
+    "minutes": "{minutes, plural, one {# minuto} other {# minutos}}",
+    "parts": "Índice",
+    "love": "Me encanta",
+    "coming": "El texto está en camino",
+    "away": "El texto aún no está en este dispositivo. Necesita conexión una vez.",
+    "again": "Intentar de nuevo",
+    "gone": "Esta página ya no está aquí",
+    "original": "Abrir el original",
+    "getButton": "Obtener el botón",
+    "finish": "Ya la leí",
+    "done": "Leída: {day}",
+    "back": "Leer otra vez",
+    "next": "Después",
+    "why": {
+      "private": "Esta dirección lleva a una red privada, así que tu servidor no va allí.",
+      "missing": "El sitio dice que esta página no existe.",
+      "closed": "El sitio solo muestra esta página a sus lectores. El botón del navegador puede traerla.",
+      "unreachable": "El sitio no responde.",
+      "large": "Esta página es demasiado grande.",
+      "type": "Es un archivo y no una página. La dirección queda guardada.",
+      "off": "Este servidor no busca páginas. La dirección queda guardada.",
+      "empty": "El servidor no encontró texto aquí. Si tú lo ves, el botón del navegador puede traerlo."
+    },
+    "share": "Compartir",
+    "copied": "Enlace copiado"
+  },
+  "mark": {
+    "mark": "Marcar",
+    "think": "Añadir una idea",
+    "said": "Marcado",
+    "gone": "Marca quitada",
+    "title": "Frase marcada",
+    "thought": "Lo que piensas",
+    "lines": "Lo que marcaste"
+  },
+  "edit": {
+    "title": "Editar",
+    "name": "Título",
+    "missing": "Ponle un título"
+  },
+  "type": {
+    "title": "Letras",
+    "sign": "Aa"
+  }
+}

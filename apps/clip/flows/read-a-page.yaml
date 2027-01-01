@@ -1,0 +1,46 @@
+appId: one.tupa.clip
+name: Read a page as it suits the eyes
+---
+- launchApp:
+    clearState: true
+    label: Open Clip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Loomings, the first chapter.*'
+    label: Open something long
+- assertVisible:
+    text: 'Call me Ishmael.*'
+    label: Only the text, nothing around it
+- tapOn:
+    text: 'Aa'
+    label: The letters are too small
+- tapOn:
+    text: 'Larger'
+    label: Make them larger
+- tapOn:
+    text: Serif
+    label: Choose the typeface of a book
+- tapOn:
+    text: Night
+    label: It is night
+- pressKey:
+    text: Escape
+    label: Close the sheet
+- assertVisible:
+    text: 'Call me Ishmael.*'
+    label: It is still the same place
+- tapOn:
+    text: 'Love it'
+    label: This one is worth keeping
+- tapOn:
+    text: 'I have read it'
+    label: Read it to the end
+- assertVisible:
+    text: 'Read today'
+    label: It is done
+- tapOn:
+    text: 'Read it again'
+    label: That was too early
+- assertVisible:
+    text: 'I have read it'
+    label: It is back on the list

@@ -1,0 +1,41 @@
+appId: one.tupa.clip
+name: Give a page a better title, delete it and bring it back
+---
+- launchApp:
+    clearState: true
+    label: Open Clip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'earth: a map of the wind, right now.*'
+    label: A page without any text to read
+- assertVisible:
+    text: 'Open the original'
+    label: It still leads to the place
+- tapOn:
+    text: 'Edit'
+    label: Its title could be clearer
+- tapOn:
+    text: 'Title'
+- eraseText: 60
+- inputText: 'The wind, live'
+- tapOn:
+    text: 'Save'
+    label: Save
+- assertVisible:
+    text: 'The wind, live'
+    label: That is better
+- tapOn:
+    text: 'Edit'
+    label: Open it once more
+- longPressOn:
+    text: 'Hold to delete'
+    label: Hold the wrong button
+- assertVisible:
+    text: 'Deleted'
+    label: The page is gone, with a way back
+- tapOn:
+    text: 'Undo'
+    label: Take it
+- assertVisible:
+    text: 'The wind, live'
+    label: It is in the list again

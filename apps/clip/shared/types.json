@@ -1,0 +1,23 @@
+{
+  "app.clip.picture": {
+    "attachments": true,
+    "fields": {
+      "pageId": { "type": "uuid", "required": true },
+      "from": { "type": "text", "required": true },
+      "width": { "type": "integer" },
+      "height": { "type": "integer" }
+    }
+  },
+  "app.clip.mark": {
+    "title": "quote",
+    "memory": "quote",
+    "fields": {
+      "pageId": { "type": "uuid", "required": true },
+      "day": { "type": "date", "required": true },
+      "quote": { "type": "text", "required": true },
+      "thought": { "type": "text" },
+      "place": { "type": "integer" },
+      "until": { "type": "integer" }
+    }
+  }
+}

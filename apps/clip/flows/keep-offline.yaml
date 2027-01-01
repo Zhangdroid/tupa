@@ -1,0 +1,33 @@
+appId: one.tupa.clip
+name: Keep a page without a connection
+---
+- launchApp:
+    clearState: true
+    label: Open Clip with the examples
+- runFlow: parts/samples.yaml
+- setAirplaneMode: Enabled
+- tapOn:
+    text: 'Keep a page'
+    label: The train is in a tunnel. Keep a page all the same
+- tapOn:
+    text: 'Address'
+- inputText: 'news.example.com/night-train'
+- tapOn:
+    text: 'Keep'
+    label: Keep it
+- assertVisible:
+    text: 'On its way'
+    label: It waits for the connection
+- setAirplaneMode: Disabled
+- assertVisible:
+    text: 'Night train'
+    label: The tunnel ends
+- assertNotVisible:
+    text: 'On its way'
+    label: Its text has come by itself
+- tapOn:
+    text: 'Night train.*'
+    label: Open it
+- assertVisible:
+    text: 'On a server of your own.*'
+    label: And it can be read

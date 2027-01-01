@@ -1,0 +1,52 @@
+appId: one.tupa.clip
+name: Keep a page from its address
+---
+- launchApp:
+    clearState: true
+    label: Open Clip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Keep a page'
+    label: Something worth reading
+- tapOn:
+    text: 'Address'
+    label: Type something that is no address
+- inputText: 'last ferry'
+- tapOn:
+    text: 'Keep'
+    label: Try to keep it
+- assertVisible:
+    text: 'This is not the address of a page'
+    label: It says so
+- tapOn:
+    text: 'Address'
+    label: Write the address of the page
+- eraseText: 20
+- inputText: 'news.example.com/the-last-ferry'
+- tapOn:
+    text: 'Keep'
+    label: Keep it
+- assertVisible:
+    text: 'Kept'
+    label: One word is enough
+- tapOn:
+    text: 'The last ferry.*'
+    label: It stands first in the list. Open it
+- assertVisible:
+    text: 'On a server of your own.*'
+    label: Its text is here
+- tapOn:
+    text: 'Back'
+    label: Go back
+- tapOn:
+    text: 'Keep a page'
+    label: Keep the same page again
+- tapOn:
+    text: 'Address'
+- inputText: 'https://news.example.com/the-last-ferry?utm_source=mail'
+- tapOn:
+    text: 'Keep'
+    label: The address came from a newsletter this time
+- assertVisible:
+    text: 'You have this one already'
+    label: It is not kept twice

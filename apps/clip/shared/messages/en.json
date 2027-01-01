@@ -1,0 +1,142 @@
+{
+  "intro": {
+    "one": {
+      "title": "*Kept* in one paste,\nread in peace",
+      "body": "Paste the address of a page. Its words and pictures come along, without anything around them."
+    },
+    "two": {
+      "title": "Still there\nwhen the page *is gone*",
+      "body": "Everything you keep lies on your own server. You can read it without a connection and find every word of it."
+    }
+  },
+  "nav": {
+    "label": "Main",
+    "add": "Keep a page"
+  },
+  "home": {
+    "title": "Pages",
+    "empty": "Something to read later?",
+    "emptyBody": "Paste the address of a page, and it waits here with its text and pictures.",
+    "read": "Start reading",
+    "goOn": "Go on reading",
+    "look": "Have a look",
+    "other": "Show another"
+  },
+  "greeting": {
+    "left": "{minutes, plural, one {*# minute*} other {*# minutes*}} left to read",
+    "shorts": "{count, plural, =2 {*Two short ones*} =3 {*Three short ones*} other {*# short ones*}} for your coffee ☕️",
+    "short": "{minutes, plural, one {*One minute*} other {*# minutes*}}, just right for a coffee ☕️",
+    "long": "*{minutes} minutes* for a quiet evening 🌙",
+    "waited": "This one has waited *since {month}*",
+    "minutes": "{minutes, plural, one {*One minute*} other {*# minutes*}} for something new",
+    "look": "Something *to look at*",
+    "coming": "{count, plural, one {*Your page*} other {*Your pages*}} will be here soon",
+    "done": "*All read.* {count, plural, one {One page} other {# pages}} this week 🎉",
+    "clear": "*All read.* Time for something new"
+  },
+  "list": {
+    "search": "Search",
+    "clear": "Clear",
+    "show": "Show",
+    "unread": "To read",
+    "read": "Read",
+    "loved": "Loved",
+    "marked": "Marked",
+    "upTo": "Up to {minutes} min",
+    "min": "min",
+    "link": "Link",
+    "coming": "On its way",
+    "begun": "Read so far",
+    "nothing": "Nothing found",
+    "allRead": "That is everything",
+    "none": "Nothing here",
+    "more": "{count} more",
+    "all": "Any length",
+    "length": "Length",
+    "away": "{count, plural, one {# page} other {# pages}} could not be searched without a connection"
+  },
+  "keep": {
+    "title": "Keep a page",
+    "address": "Address",
+    "keep": "Keep",
+    "paste": "Paste",
+    "invalid": "This is not the address of a page",
+    "nothing": "Copy the address of a page first",
+    "fromAnywhere": "A button for your browser",
+    "several": "{count, plural, one {Keep # page?} other {Keep # pages?}}",
+    "leave": "Leave out",
+    "fromFile": "From a file",
+    "emptyFile": "No addresses in this file"
+  },
+  "button": {
+    "title": "Keep from any page",
+    "drag": "Drag this into the bookmarks bar of your browser.",
+    "then": "Press it there while you look at a page. It also brings along what only you can see, such as an article you subscribe to.",
+    "done": "Done"
+  },
+  "save": {
+    "ask": "Keep this page?",
+    "keep": "Keep",
+    "busy": "Keeping",
+    "kept": "Kept",
+    "known": "You have this one already",
+    "open": "Open",
+    "undo": "Undo",
+    "nothing": "There is no address here",
+    "home": "To your pages",
+    "leave": "Not now",
+    "whole": "Now with the whole text"
+  },
+  "said": {
+    "kept": "{count, plural, one {Kept} other {# pages kept}}",
+    "known": "You have this one already",
+    "read": "Moved to Read",
+    "back": "Back on your list"
+  },
+  "read": {
+    "left": "{minutes, plural, one {# minute} other {# minutes}} left",
+    "minutes": "{minutes, plural, one {# minute} other {# minutes}}",
+    "parts": "Parts",
+    "love": "Love it",
+    "coming": "The text is on its way",
+    "away": "The text is not on this device yet. It needs a connection once.",
+    "again": "Try again",
+    "gone": "This page is not here any more",
+    "original": "Open the original",
+    "getButton": "Get the button",
+    "finish": "I have read it",
+    "done": "Read {day}",
+    "back": "Read it again",
+    "next": "Next",
+    "why": {
+      "private": "This address leads into a private network, so your server does not go there.",
+      "missing": "The site says that this page does not exist.",
+      "closed": "The site shows this page to its own readers only. The button for your browser can bring it along.",
+      "unreachable": "The site does not answer.",
+      "large": "This page is too large to keep.",
+      "type": "This is a file and no page. Its address is kept.",
+      "off": "Fetching pages is switched off on this server. The address is kept.",
+      "empty": "The server found no text here. If you see some, the button for your browser can bring it along."
+    },
+    "share": "Share",
+    "copied": "Link copied"
+  },
+  "mark": {
+    "mark": "Mark",
+    "think": "Add a thought",
+    "said": "Marked",
+    "gone": "Mark removed",
+    "title": "Marked line",
+    "thought": "What you think",
+    "lines": "What you marked"
+  },
+  "edit": {
+    "title": "Edit",
+    "name": "Title",
+    "missing": "Give it a title"
+  },
+  "type": {
+    "title": "Letters",
+    "sign": "Aa"
+  }
+}
