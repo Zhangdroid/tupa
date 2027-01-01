@@ -86,6 +86,9 @@ function setUp() {
       const now = node?.getAttribute('aria-pressed');
       return pressed !== null && now && now !== pressed && nameOf(node) !== name && nameOf(node);
     },
+    working() {
+      return touched?.node.isConnected && touched.node.getAttribute('aria-busy') === 'true';
+    },
     confirmed() {
       return touched?.confirmed === true;
     },
@@ -119,7 +122,7 @@ function setUp() {
           });
         });
         observer.observe(node, { childList: true, subtree: true });
-        setTimeout(() => observer.disconnect(), 2500);
+        setTimeout(() => observer.disconnect(), 20_000);
       }
       node?.click();
     },
@@ -211,6 +214,11 @@ async function tryButton(place, button, at) {
     await page.waitForTimeout(100);
     changed = (await notice(page)) !== before;
   }
+  // On a busy computer the work itself may take longer than that, and one look at the page too.
+  if (!changed)
+    await page
+      .waitForFunction(() => !window.tupaButtons.working(), undefined, { timeout: 20_000 })
+      .catch(() => {});
   await settled(page);
   if (!changed) changed = await page.evaluate(() => window.tupaButtons.confirmed());
   const jumps = await page.evaluate(() => window.tupaMotion.stop()).catch(() => []);

@@ -1,0 +1,34 @@
+appId: one.tupa.todo
+name: Write a to-do without a connection
+tags:
+  - server
+---
+- launchApp:
+    label: Open To-do on your own server
+- setAirplaneMode: Enabled
+- tapOn:
+    text: New to-do
+    label: The connection is gone. Press the plus
+- tapOn:
+    text: What and when
+    label: Write what there is to do
+- inputText: Call the plumber
+- tapOn:
+    text: Save
+    label: Save it
+- assertVisible:
+    text: .*Call the plumber
+    label: It stands in the list
+- assertVisible:
+    text: Offline.*saved on this device
+    label: The page says that it is kept here for now
+- setAirplaneMode: Disabled
+- assertNotVisible:
+    text: Offline.*saved on this device
+    label: The connection is back, and the line goes away
+- launchApp:
+    clearState: true
+    label: Open To-do on another phone
+- assertVisible:
+    text: .*Call the plumber
+    label: What was written without a connection has arrived

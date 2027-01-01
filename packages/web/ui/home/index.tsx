@@ -1,8 +1,9 @@
 import { Brand, PageFooter } from '@tupa/account/react';
-import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import type { OpenSheet } from '../forms';
 import { useDays, useLocale, useTranslations, type Language } from '../../core/i18n';
 import { SyncNote } from '../components';
+import { useSettling } from '../moment';
 import { useAppName } from '../session';
 import { Avatar, useOpenSettings } from '../settings';
 import { today } from '../../core/time';
@@ -33,8 +34,11 @@ export function HomePage({
   const days = useDays();
   const openSettings = useOpenSettings(settings);
   const language = useLocale() as Language;
+  const page = useRef<HTMLDivElement>(null);
+  // The first thing someone adds, or a line about the connection, changes how tall the page is.
+  useSettling(page, '.a-home > footer');
   return (
-    <div className="a-home" data-door={door || undefined}>
+    <div className="a-home" ref={page} data-door={door || undefined}>
       <Brand app={useAppName()} note={days.long(today())}>
         <Avatar onClick={onSettings ?? openSettings} />
       </Brand>

@@ -203,6 +203,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Paste a list, move between a trip and the own list             | none, unit tests |
 | Put one thing off with the mouse                               | none, looked at  |
 | Find a line, put lines in an own order                         | find-and-order   |
+| Write one without a connection, and send it later              | offline          |
 
 ## People
 
