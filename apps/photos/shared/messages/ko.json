@@ -1,0 +1,143 @@
+{
+  "intro": {
+    "one": {
+      "title": "사진이\n*알아서 정리됩니다*",
+      "body": "여행마다, 달마다 한 장이 됩니다. 사진을 넣기만 하세요."
+    },
+    "two": {
+      "title": "*내 사진*을\n모든 기기에서",
+      "body": "연결이 없어도 볼 수 있고, 연결되면 알아서 따라잡습니다."
+    }
+  },
+  "nav": {
+    "label": "기본",
+    "add": "사진 추가"
+  },
+  "home": {
+    "title": "사진",
+    "empty": "아직 사진이 없습니다",
+    "emptyBody": "몇 장 골라 보세요. 여행과 달에 따라 알아서 정리됩니다.",
+    "place": "<b>{place}</b>에서 {day}일째입니다. 지금까지 {count, plural, other {<b>사진 #장</b>}}.",
+    "trip": "<b>{trip}</b> {day}일째입니다. 지금까지 {count, plural, other {<b>사진 #장</b>}}.",
+    "count": "{year}년부터 {count, plural, other {<b>사진 #장</b>}}.",
+    "years": "{years, plural, other {#년 전 오늘}}",
+    "week": "{years, plural, other {#년 전 이맘때}}",
+    "last": "지난 여행",
+    "others": "사진도 동영상도 아닙니다. Tupa 홈에는 어떤 파일이든 넣을 수 있습니다.",
+    "arriving": "사진을 이 기기로 가져오고 있어요"
+  },
+  "wall": {
+    "show": "보기",
+    "all": "전체",
+    "favorites": "즐겨찾기",
+    "films": "동영상",
+    "places": "장소",
+    "chapters": "달과 여행",
+    "search": "검색",
+    "clear": "지우기",
+    "new": "방금 추가됨",
+    "photos": "{count, plural, other {사진 #장}}",
+    "filmCount": "{count, plural, other {동영상 #개}}",
+    "nothing": "찾지 못했습니다",
+    "nothingBody": "장소, 여행, 달 또는 설명에 있는 단어로 찾아 보세요.",
+    "noFavorites": "아직 즐겨찾기가 없습니다",
+    "noFavoritesBody": "사진을 열고 별을 누르세요.",
+    "noFilms": "아직 동영상이 없습니다",
+    "unplaced": "장소 없음",
+    "allPlaced": "모든 사진에 장소가 있습니다",
+    "albums": "앨범",
+    "albumGone": "이 앨범은 여기 없어요"
+  },
+  "photo": {
+    "photo": "사진",
+    "film": "동영상",
+    "back": "뒤로",
+    "previous": "이전",
+    "next": "다음",
+    "favorite": "즐겨찾기",
+    "edit": "편집",
+    "save": "원본 저장",
+    "delete": "삭제",
+    "added": "{day}에 추가",
+    "away": "이 사진을 보려면 연결이 필요합니다.",
+    "gone": "이 사진은 여기 없습니다",
+    "goneBody": "삭제되었거나 다른 사람의 사진입니다.",
+    "all": "모든 사진",
+    "album": "앨범에 추가"
+  },
+  "form": {
+    "edit": "사진 편집",
+    "caption": "설명",
+    "captionExample": "겨우 시간에 맞췄다",
+    "day": "날짜",
+    "time": "시간",
+    "place": "장소",
+    "placeExample": "교토",
+    "clear": "지우기"
+  },
+  "map": {
+    "title": "장소",
+    "without": "{count, plural, other {장소가 없는 사진 #장}}",
+    "empty": "아직 장소가 있는 사진이 없습니다",
+    "emptyBody": "휴대폰 사진에는 보통 장소가 들어 있습니다. 편집할 때도 추가할 수 있습니다."
+  },
+  "choose": {
+    "start": "선택",
+    "title": "사진 선택",
+    "count": "{count}장 선택함",
+    "stop": "선택 끝내기",
+    "all": "모두 선택",
+    "none": "선택 해제",
+    "allOf": "{chapter}의 모든 사진",
+    "favorite": "즐겨찾기",
+    "unfavorite": "별 빼기",
+    "album": "앨범",
+    "take": "빼기",
+    "place": "장소",
+    "share": "공유",
+    "save": "저장",
+    "delete": "삭제",
+    "taken": "앨범에서 뺐어요",
+    "deleted": "{count, plural, other {사진 #장을 삭제했어요}}",
+    "placeOf": "{count, plural, =1 {이 사진은 어디서 찍었나요?} other {이 사진 #장은 어디서 찍었나요?}}",
+    "placed": "{count, plural, other {사진 #장의 장소를 {place}(으)로 바꿨어요}}",
+    "noPlace": "목록에서 장소를 고르세요",
+    "away": "{count, plural, other {#장은 가져오지 못했어요}}",
+    "failed": "잘 안됐어요. 다시 해 보세요.",
+    "ready": "{count, plural, other {사진 #장이 준비됐어요}}"
+  },
+  "album": {
+    "all": "모든 앨범",
+    "add": "{count, plural, other {사진 #장을 앨범에 추가}}",
+    "added": "사진 {count}장을 “{album}”에 넣었어요",
+    "new": "새 앨범",
+    "example": "할머니께 보여 드릴 사진",
+    "create": "만들어서 넣기",
+    "noName": "이름을 지어 주세요",
+    "name": "이름",
+    "edit": "앨범 편집",
+    "removed": "앨범을 삭제했어요. 사진은 그대로예요.",
+    "fill": "사진 추가",
+    "addTo": "“{album}”에 추가",
+    "none": "아직 앨범이 없어요",
+    "noneBody": "여행과 달은 알아서 정리돼요. 앨범에는 함께 두고 싶은 사진을 넣으세요.",
+    "first": "사진 선택",
+    "nothing": "앨범 이름에 있는 단어로 찾아보세요."
+  },
+  "cut": {
+    "title": "회전 및 자르기",
+    "turn": "회전",
+    "all": "전체 사진으로 되돌리기",
+    "shape": "모양",
+    "shapes": {
+      "own": "원래 비율",
+      "square": "정사각형",
+      "wide": "가로",
+      "tall": "세로",
+      "film": "16:9"
+    },
+    "move": "사진을 끌거나 화살표 키로 움직이세요",
+    "zoom": "크기",
+    "away": "이 사진은 연결이 필요합니다."
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "intro": {
+    "one": {
+      "title": "Fotos, die sich\n*selbst sortieren*",
+      "body": "Jede Reise und jeder Monat wird ein Kapitel. Du fügst sie nur hinzu."
+    },
+    "two": {
+      "title": "*Deine Fotos*\nauf jedem Gerät",
+      "body": "Es geht auch ohne Verbindung und holt später alles nach."
+    }
+  },
+  "nav": {
+    "label": "Hauptmenü",
+    "add": "Fotos hinzufügen"
+  },
+  "home": {
+    "title": "Fotos",
+    "empty": "Noch keine Fotos",
+    "emptyBody": "Wähle ein paar aus. Sie sortieren sich nach Reise und Monat.",
+    "place": "Tag {day} in <b>{place}</b>. Bisher {count, plural, one {<b># Foto</b>} other {<b># Fotos</b>}}.",
+    "trip": "<b>{trip}</b>, Tag {day}. Bisher {count, plural, one {<b># Foto</b>} other {<b># Fotos</b>}}.",
+    "count": "{count, plural, one {<b># Foto</b>} other {<b># Fotos</b>}} seit {year}.",
+    "years": "{years, plural, one {Heute vor einem Jahr} other {Heute vor # Jahren}}",
+    "week": "{years, plural, one {Vor einem Jahr um diese Zeit} other {Vor # Jahren um diese Zeit}}",
+    "last": "Deine letzte Reise",
+    "others": "Weder ein Bild noch ein Video. Die Startseite von Tupa nimmt jede Datei.",
+    "arriving": "Deine Fotos kommen auf dieses Gerät"
+  },
+  "wall": {
+    "show": "Zeigen",
+    "all": "Alle",
+    "favorites": "Favoriten",
+    "films": "Videos",
+    "places": "Orte",
+    "chapters": "Monate und Reisen",
+    "search": "Suchen",
+    "clear": "Löschen",
+    "new": "Gerade hinzugefügt",
+    "photos": "{count, plural, one {# Foto} other {# Fotos}}",
+    "filmCount": "{count, plural, one {# Film} other {# Filme}}",
+    "nothing": "Nichts gefunden",
+    "nothingBody": "Versuche einen Ort, eine Reise, einen Monat oder ein Wort aus einer Beschreibung.",
+    "noFavorites": "Noch keine Favoriten",
+    "noFavoritesBody": "Öffne ein Foto und drücke den Stern.",
+    "noFilms": "Noch keine Videos",
+    "unplaced": "Ohne Ort",
+    "allPlaced": "Jedes Foto hat einen Ort",
+    "albums": "Alben",
+    "albumGone": "Dieses Album ist nicht hier"
+  },
+  "photo": {
+    "photo": "Foto",
+    "film": "Video",
+    "back": "Zurück",
+    "previous": "Vorheriges",
+    "next": "Nächstes",
+    "favorite": "Favorit",
+    "edit": "Bearbeiten",
+    "save": "Original sichern",
+    "delete": "Löschen",
+    "added": "Hinzugefügt am {day}",
+    "away": "Dieses braucht eine Verbindung.",
+    "gone": "Dieses Foto ist nicht hier",
+    "goneBody": "Es wurde gelöscht oder gehört jemand anderem.",
+    "all": "Alle Fotos",
+    "album": "Zu einem Album hinzufügen"
+  },
+  "form": {
+    "edit": "Foto bearbeiten",
+    "caption": "Beschreibung",
+    "captionExample": "Gerade noch geschafft",
+    "day": "Tag",
+    "time": "Uhrzeit",
+    "place": "Ort",
+    "placeExample": "Kyoto",
+    "clear": "Löschen"
+  },
+  "map": {
+    "title": "Orte",
+    "without": "{count, plural, one {# Foto ohne Ort} other {# Fotos ohne Ort}}",
+    "empty": "Noch kein Foto hat einen Ort",
+    "emptyBody": "Fotos vom Handy bringen ihn oft mit. Du kannst ihn auch beim Bearbeiten ergänzen."
+  },
+  "choose": {
+    "start": "Auswählen",
+    "title": "Fotos auswählen",
+    "count": "{count} ausgewählt",
+    "stop": "Auswahl beenden",
+    "all": "Alle auswählen",
+    "none": "Keine auswählen",
+    "allOf": "Alle Fotos: {chapter}",
+    "favorite": "Favorit",
+    "unfavorite": "Ohne Stern",
+    "album": "Album",
+    "take": "Entfernen",
+    "place": "Ort",
+    "share": "Teilen",
+    "save": "Laden",
+    "delete": "Löschen",
+    "taken": "Aus dem Album entfernt",
+    "deleted": "{count, plural, one {# Foto gelöscht} other {# Fotos gelöscht}}",
+    "placeOf": "{count, plural, one {Wo ist dieses Foto entstanden?} other {Wo sind diese # Fotos entstanden?}}",
+    "placed": "{count, plural, one {# Foto ist jetzt in {place}} other {# Fotos sind jetzt in {place}}}",
+    "noPlace": "Wähle einen Ort aus der Liste",
+    "away": "{count, plural, one {# war nicht erreichbar} other {# waren nicht erreichbar}}",
+    "failed": "Das hat nicht geklappt. Versuch es noch einmal.",
+    "ready": "{count, plural, one {Dein Foto ist bereit} other {# Fotos sind bereit}}"
+  },
+  "album": {
+    "all": "Alle Alben",
+    "add": "{count, plural, one {Dieses Foto zu einem Album hinzufügen} other {# Fotos zu einem Album hinzufügen}}",
+    "added": "{count, plural, one {# Foto ist jetzt} other {# Fotos sind jetzt}} in „{album}“",
+    "new": "Neues Album",
+    "example": "Für Oma",
+    "create": "Anlegen und hinzufügen",
+    "noName": "Gib ihm einen Namen",
+    "name": "Name",
+    "edit": "Album bearbeiten",
+    "removed": "Album gelöscht. Die Fotos bleiben.",
+    "fill": "Fotos hinzufügen",
+    "addTo": "Zu „{album}“ hinzufügen",
+    "none": "Noch keine Alben",
+    "noneBody": "Reisen und Monate sortieren sich selbst. In ein Album kommt, was für dich zusammengehört.",
+    "first": "Fotos auswählen",
+    "nothing": "Versuch ein Wort aus dem Namen eines Albums."
+  },
+  "cut": {
+    "title": "Drehen und zuschneiden",
+    "turn": "Drehen",
+    "all": "Wieder das ganze Foto zeigen",
+    "shape": "Form",
+    "shapes": {
+      "own": "Wie das Foto",
+      "square": "Quadrat",
+      "wide": "Breit",
+      "tall": "Hoch",
+      "film": "16:9"
+    },
+    "move": "Zieh das Foto oder nimm die Pfeiltasten",
+    "zoom": "Größe",
+    "away": "Dieses hier braucht eine Verbindung."
+  }
+}

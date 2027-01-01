@@ -1,0 +1,43 @@
+appId: one.tupa.photos
+name: Look and change without a connection
+tags:
+  - server
+---
+- launchApp:
+    clearState: true
+    label: Open Photos on your own server
+- addMedia:
+    files:
+      - media/Morning walk.jpg
+    label: Have a photo at hand
+- tapOn:
+    text: Add photos
+    label: Add it
+- assertVisible:
+    text: 1 added
+- tapOn:
+    text: Photo, .*
+    label: Open it
+- setAirplaneMode: Enabled
+- tapOn:
+    text: Favorite
+    label: The connection is gone. Give it a star all the same
+- tapOn:
+    text: Close
+    label: Go back
+- tapOn:
+    text: Favorites
+    label: Show only the favorites
+- assertVisible:
+    text: Photo, .*
+    label: It is there, still without a connection
+- setAirplaneMode: Disabled
+- launchApp:
+    clearState: true
+    label: The connection is back. Open Photos on another phone
+- tapOn:
+    text: Favorites
+    label: Show the favorites there
+- assertVisible:
+    text: Photo, .*
+    label: The star has arrived

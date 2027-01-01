@@ -1,0 +1,26 @@
+appId: one.tupa.photos
+name: See where the photos were taken
+---
+- launchApp:
+    clearState: true
+    label: Open Photos with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Places
+    label: Open the map
+- assertVisible:
+    text: .*no place.*
+    label: It says how many photos have no place
+- tapOn:
+    text: .*no place
+    label: Look at those
+- assertVisible:
+    text: Not that tower
+    label: They are on the wall, ready to be completed
+- assertNotVisible:
+    text: Coffee with Mia
+- tapOn:
+    text: All
+    label: Show all photos again
+- assertVisible:
+    text: Coffee with Mia

@@ -1,0 +1,143 @@
+{
+  "intro": {
+    "one": {
+      "title": "Des photos qui\n*se rangent seules*",
+      "body": "Chaque voyage et chaque mois devient un chapitre. Il suffit de les ajouter."
+    },
+    "two": {
+      "title": "*Les vôtres*\nsur chaque appareil",
+      "body": "Tout marche sans connexion et se met à jour plus tard."
+    }
+  },
+  "nav": {
+    "label": "Principal",
+    "add": "Ajouter des photos"
+  },
+  "home": {
+    "title": "Photos",
+    "empty": "Pas encore de photos",
+    "emptyBody": "Choisissez-en quelques-unes. Elles se rangent par voyage et par mois.",
+    "place": "Jour {day} à <b>{place}</b>. {count, plural, one {<b># photo</b>} other {<b># photos</b>}} pour l’instant.",
+    "trip": "Jour {day} de <b>{trip}</b>. {count, plural, one {<b># photo</b>} other {<b># photos</b>}} pour l’instant.",
+    "count": "{count, plural, one {<b># photo</b>} other {<b># photos</b>}} depuis {year}.",
+    "years": "{years, plural, one {Il y a un an aujourd’hui} other {Il y a # ans aujourd’hui}}",
+    "week": "{years, plural, one {Il y a un an cette semaine} other {Il y a # ans cette semaine}}",
+    "last": "Votre dernier voyage",
+    "others": "Ni une image ni une vidéo. L’accueil de Tupa accepte tous les fichiers.",
+    "arriving": "Vos photos arrivent sur cet appareil"
+  },
+  "wall": {
+    "show": "Afficher",
+    "all": "Tout",
+    "favorites": "Favoris",
+    "films": "Vidéos",
+    "places": "Lieux",
+    "chapters": "Mois et voyages",
+    "search": "Chercher",
+    "clear": "Effacer",
+    "new": "Ajoutées à l’instant",
+    "photos": "{count, plural, one {# photo} other {# photos}}",
+    "filmCount": "{count, plural, one {# film} other {# films}}",
+    "nothing": "Rien trouvé",
+    "nothingBody": "Essayez un lieu, un voyage, un mois ou un mot d’une légende.",
+    "noFavorites": "Pas encore de favoris",
+    "noFavoritesBody": "Ouvrez une photo et touchez l’étoile.",
+    "noFilms": "Pas encore de vidéos",
+    "unplaced": "Sans lieu",
+    "allPlaced": "Toutes les photos ont un lieu",
+    "albums": "Albums",
+    "albumGone": "Cet album n’est pas ici"
+  },
+  "photo": {
+    "photo": "Photo",
+    "film": "Vidéo",
+    "back": "Retour",
+    "previous": "Précédente",
+    "next": "Suivante",
+    "favorite": "Favori",
+    "edit": "Modifier",
+    "save": "Enregistrer l’original",
+    "delete": "Supprimer",
+    "added": "Ajoutée le {day}",
+    "away": "Celle-ci a besoin d’une connexion.",
+    "gone": "Cette photo n’est pas ici",
+    "goneBody": "Elle a été supprimée ou appartient à quelqu’un d’autre.",
+    "all": "Toutes les photos",
+    "album": "Ajouter à un album"
+  },
+  "form": {
+    "edit": "Modifier la photo",
+    "caption": "Légende",
+    "captionExample": "Juste à temps",
+    "day": "Jour",
+    "time": "Heure",
+    "place": "Lieu",
+    "placeExample": "Kyoto",
+    "clear": "Effacer"
+  },
+  "map": {
+    "title": "Lieux",
+    "without": "{count, plural, one {# photo sans lieu} other {# photos sans lieu}}",
+    "empty": "Aucune photo n’a encore de lieu",
+    "emptyBody": "Les photos d’un téléphone apportent souvent le leur. Vous pouvez aussi l’ajouter en modifiant une photo."
+  },
+  "choose": {
+    "start": "Choisir",
+    "title": "Choisir des photos",
+    "count": "{count, plural, one {# choisie} other {# choisies}}",
+    "stop": "Arrêter de choisir",
+    "all": "Tout choisir",
+    "none": "Ne rien choisir",
+    "allOf": "Toutes les photos de {chapter}",
+    "favorite": "Favori",
+    "unfavorite": "Sans étoile",
+    "album": "Album",
+    "take": "Retirer",
+    "place": "Lieu",
+    "share": "Partager",
+    "save": "Garder",
+    "delete": "Effacer",
+    "taken": "Retiré de l’album",
+    "deleted": "{count, plural, one {# photo supprimée} other {# photos supprimées}}",
+    "placeOf": "{count, plural, one {Où a été prise cette photo ?} other {Où ont été prises ces # photos ?}}",
+    "placed": "{count, plural, one {# photo est maintenant à {place}} other {# photos sont maintenant à {place}}}",
+    "noPlace": "Choisissez un lieu dans la liste",
+    "away": "{count, plural, one {# est hors d’atteinte} other {# sont hors d’atteinte}}",
+    "failed": "Cela n’a pas marché. Réessayez.",
+    "ready": "{count, plural, one {Votre photo est prête} other {# photos sont prêtes}}"
+  },
+  "album": {
+    "all": "Tous les albums",
+    "add": "{count, plural, one {Ajouter cette photo à un album} other {Ajouter # photos à un album}}",
+    "added": "{count, plural, one {# photo ajoutée} other {# photos ajoutées}} à « {album} »",
+    "new": "Nouvel album",
+    "example": "Pour Mamie",
+    "create": "Créer et ajouter",
+    "noName": "Donnez-lui un nom",
+    "name": "Nom",
+    "edit": "Modifier l’album",
+    "removed": "Album supprimé. Ses photos restent.",
+    "fill": "Ajouter des photos",
+    "addTo": "Ajouter à « {album} »",
+    "none": "Pas encore d’album",
+    "noneBody": "Voyages et mois se rangent seuls. Un album réunit ce qui va ensemble pour vous.",
+    "first": "Choisir des photos",
+    "nothing": "Essayez un mot du nom d’un album."
+  },
+  "cut": {
+    "title": "Pivoter et recadrer",
+    "turn": "Pivoter",
+    "all": "Revoir la photo entière",
+    "shape": "Forme",
+    "shapes": {
+      "own": "D’origine",
+      "square": "Carré",
+      "wide": "Large",
+      "tall": "Haut",
+      "film": "16:9"
+    },
+    "move": "Faites glisser la photo, ou utilisez les flèches",
+    "zoom": "Taille",
+    "away": "Celle-ci a besoin d’une connexion."
+  }
+}

@@ -1,0 +1,71 @@
+appId: one.tupa.photos
+name: Put a few photos into an album of their own
+---
+- launchApp:
+    clearState: true
+    label: Open Photos with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Select
+    label: Begin to choose
+- tapOn:
+    text: The long way back to the hotel
+    label: Choose a photo. It gets a tick
+- tapOn:
+    text: Coffee with Mia
+    label: And another one
+- assertVisible:
+    text: 2 selected
+    label: It says how many
+- tapOn:
+    text: Album
+    label: Put them into an album
+- tapOn:
+    text: New album
+    label: Give it a name
+- inputText:
+    text: Walks
+    label: Write “Walks”
+- tapOn:
+    text: Create and add
+    label: Create it
+- assertVisible:
+    text: 2 photos added to “Walks”
+    label: It says where they are now
+- tapOn:
+    text: Albums
+    label: Look at the albums
+- tapOn:
+    text: Walks.*
+    label: Open the new one
+- assertVisible:
+    text: Coffee with Mia
+    label: The photos are in it
+- tapOn:
+    text: Add photos
+    label: Something is missing
+- tapOn:
+    text: Just made it
+    label: Choose it on the wall
+- tapOn:
+    text: Add to “Walks”
+    label: Add it
+- assertVisible:
+    text: Just made it
+    label: The album shows it too
+- tapOn:
+    text: Select
+    label: One does not belong here
+- tapOn:
+    text: Coffee with Mia
+- tapOn:
+    text: Remove
+    label: Take it out of the album
+- assertNotVisible:
+    text: Coffee with Mia
+- tapOn:
+    text: All
+    label: Go back to all photos
+- assertVisible:
+    text: Coffee with Mia
+    label: It is still there

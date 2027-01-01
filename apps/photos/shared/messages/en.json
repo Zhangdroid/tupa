@@ -1,0 +1,143 @@
+{
+  "intro": {
+    "one": {
+      "title": "Photos that\n*sort themselves*",
+      "body": "Each trip and each month becomes a chapter. You only add them."
+    },
+    "two": {
+      "title": "*Yours*\non every device",
+      "body": "It works without a connection and catches up later."
+    }
+  },
+  "nav": {
+    "label": "Main",
+    "add": "Add photos"
+  },
+  "home": {
+    "title": "Photos",
+    "empty": "No photos yet",
+    "emptyBody": "Choose a few. They sort themselves by trip and by month.",
+    "place": "Day {day} in <b>{place}</b>. {count, plural, one {<b># photo</b>} other {<b># photos</b>}} so far.",
+    "trip": "Day {day} of <b>{trip}</b>. {count, plural, one {<b># photo</b>} other {<b># photos</b>}} so far.",
+    "count": "{count, plural, one {<b># photo</b>} other {<b># photos</b>}} since {year}.",
+    "years": "{years, plural, one {A year ago today} other {# years ago today}}",
+    "week": "{years, plural, one {A year ago this week} other {# years ago this week}}",
+    "last": "Your last trip",
+    "others": "Not a picture or a film. The home page of Tupa takes any file.",
+    "arriving": "Getting your photos onto this device"
+  },
+  "wall": {
+    "show": "Show",
+    "all": "All",
+    "favorites": "Favorites",
+    "films": "Videos",
+    "places": "Places",
+    "chapters": "Months and trips",
+    "search": "Search",
+    "clear": "Clear",
+    "new": "Just added",
+    "photos": "{count, plural, one {# photo} other {# photos}}",
+    "filmCount": "{count, plural, one {# video} other {# videos}}",
+    "nothing": "Nothing found",
+    "nothingBody": "Try a place, a trip, a month or a word from a caption.",
+    "noFavorites": "No favorites yet",
+    "noFavoritesBody": "Open a photo and press the star.",
+    "noFilms": "No videos yet",
+    "unplaced": "No place",
+    "allPlaced": "Every photo has a place",
+    "albums": "Albums",
+    "albumGone": "This album is not here"
+  },
+  "photo": {
+    "photo": "Photo",
+    "film": "Video",
+    "back": "Back",
+    "previous": "Previous",
+    "next": "Next",
+    "favorite": "Favorite",
+    "edit": "Edit",
+    "save": "Download the original",
+    "delete": "Delete",
+    "added": "Added {day}",
+    "away": "This one needs a connection.",
+    "gone": "This photo is not here",
+    "goneBody": "It was deleted, or it belongs to someone else.",
+    "all": "All photos",
+    "album": "Add to an album"
+  },
+  "form": {
+    "edit": "Edit photo",
+    "caption": "Caption",
+    "captionExample": "Just made it",
+    "day": "Day",
+    "time": "Time",
+    "place": "Place",
+    "placeExample": "Kyoto",
+    "clear": "Clear"
+  },
+  "map": {
+    "title": "Places",
+    "without": "{count, plural, one {# photo has} other {# photos have}} no place",
+    "empty": "No photo has a place yet",
+    "emptyBody": "Photos from a phone often bring theirs. You can also add one when you edit a photo."
+  },
+  "choose": {
+    "start": "Select",
+    "title": "Select photos",
+    "count": "{count} selected",
+    "stop": "Stop selecting",
+    "all": "Select all",
+    "none": "Select none",
+    "allOf": "All of {chapter}",
+    "favorite": "Favorite",
+    "unfavorite": "Unstar",
+    "album": "Album",
+    "take": "Remove",
+    "place": "Place",
+    "share": "Share",
+    "save": "Download",
+    "delete": "Delete",
+    "taken": "Taken out of the album",
+    "deleted": "{count, plural, one {# photo deleted} other {# photos deleted}}",
+    "placeOf": "{count, plural, one {Where was this photo taken?} other {Where were these # photos taken?}}",
+    "placed": "{count, plural, one {# photo is now in {place}} other {# photos are now in {place}}}",
+    "noPlace": "Choose a place from the list",
+    "away": "{count, plural, one {# could not be reached} other {# could not be reached}}",
+    "failed": "That did not work. Try again.",
+    "ready": "{count, plural, one {Your photo is ready} other {# photos are ready}}"
+  },
+  "album": {
+    "all": "All albums",
+    "add": "{count, plural, one {Add this photo to an album} other {Add # photos to an album}}",
+    "added": "{count, plural, one {# photo} other {# photos}} added to “{album}”",
+    "new": "New album",
+    "example": "For Grandma",
+    "create": "Create and add",
+    "noName": "Give it a name",
+    "name": "Name",
+    "edit": "Edit album",
+    "removed": "Album deleted. Its photos stay.",
+    "fill": "Add photos",
+    "addTo": "Add to “{album}”",
+    "none": "No albums yet",
+    "noneBody": "Trips and months sort themselves. An album is for what belongs together for you.",
+    "first": "Select photos",
+    "nothing": "Try a word from the name of an album."
+  },
+  "cut": {
+    "title": "Turn and crop",
+    "turn": "Turn",
+    "all": "Show all of it again",
+    "shape": "Shape",
+    "shapes": {
+      "own": "As it is",
+      "square": "Square",
+      "wide": "Wide",
+      "tall": "Tall",
+      "film": "16:9"
+    },
+    "move": "Drag the photo, or use the arrow keys",
+    "zoom": "Size",
+    "away": "This one needs a connection."
+  }
+}
