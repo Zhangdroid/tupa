@@ -418,7 +418,10 @@ export const reference: ReferenceGroup[] = [
     guides: ['data/inventory'],
     requests: {
       'GET /v1/me/data': 'Count everything you keep',
-      'POST /v1/me/data/records': 'List it, from all zones',
+      'POST /v1/me/data/records': [
+        'List it, from all zones',
+        'Use `duplicates` with `records` for repeated file content or `zones` for copies in distinct owned zones. Matches are counted after filters and before pagination.',
+      ],
       'POST /v1/me/data/bin': 'List what was deleted',
       'POST /v1/me/data/erase': [
         'Erase deleted things for good',

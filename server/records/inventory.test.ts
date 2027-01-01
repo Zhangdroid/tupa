@@ -195,6 +195,33 @@ it('lists what takes the most room first, page by page', async () => {
   expect(seen).toEqual(['5', '5', '3', 'Booking.pdf']);
 });
 
+it('finds repeated file content in the selected records before pagination', async () => {
+  const { client, personal, trip, header, pdf } = await filled();
+  const assetId = await hash(file);
+  const second = await client.create('tupa.file', { title: 'Another receipt', assetId });
+  const query = { view: 'entries', duplicates: 'records', by: 'size', limit: 1 } as const;
+  const first = await client.inventoryRecords(query);
+  const next = await client.inventoryRecords({ ...query, after: first.next! });
+  expect(new Set([first, next].map((p) => p.items[0]?.record.id))).toEqual(
+    new Set([pdf.id, second.id]),
+  );
+  expect(next.next).toBeNull();
+  const across = { ...query, duplicates: 'zones', limit: 50 } as const;
+  expect((await client.inventoryRecords(across)).items).toHaveLength(0);
+  client.credentials.zoneId = trip.id;
+  await client.upload(assetId, file.buffer);
+  const ticket = await client.create('tupa.file', { title: 'Booking copy', assetId });
+  const copies = await client.inventoryRecords({ ...across, q: 'booking', by: 'name' });
+  expect(new Set(copies.items.map((i) => i.record.id))).toEqual(new Set([ticket.id, pdf.id]));
+  expect(
+    (await client.inventoryRecords({ ...across, within: [{ zoneId: personal }] })).items,
+  ).toHaveLength(0);
+  expect((await client.inventoryRecords({ ...across, view: 'things' })).items).toHaveLength(0);
+  expect((await client.inventoryRecords({ ...query, q: 'another' })).items).toHaveLength(0);
+  await client.delete(header.id);
+  expect((await client.inventoryRecords(across)).items).toHaveLength(0);
+});
+
 it('answers only the owner, and only about their own zones', async () => {
   const { client, app, trip, post } = await filled();
   const { token } = await post('me/tokens', { label: 'Script', scope: 'read' });

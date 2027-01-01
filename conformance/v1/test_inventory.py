@@ -168,6 +168,39 @@ class Inventory(Case):
         user.post(RECORDS, {"view": "everything"}, 400)
         self.assertNotIn(share["invitation"], str(user.get(DATA)))
 
+    def test_repeated_files_are_scoped_before_counting_and_paging(self):
+        user, home = self.account("copies")
+        other, _ = self.account("other-copies")
+        data = b"an original"
+        key = hashlib.sha256(data).hexdigest()
+        path = "assets/" + key
+        for account in (user, other):
+            account.call("PUT", path, data, 201)
+            account.create("tupa.file", {"assetId": key, "title": "First"})
+        query = {"view": "entries", "duplicates": "records", "by": "size", "limit": 1}
+        self.assertEqual(user.post(RECORDS, query)["items"], [])
+        second = user.create("tupa.file", {"assetId": key, "title": "Second"})
+        first = user.post(RECORDS, query)
+        last = user.post(RECORDS, {**query, "after": first["next"]})
+        self.assertIsNone(last["next"])
+        self.assertEqual({p["items"][0]["record"]["payload"]["title"] for p in (first, last)},
+                         {"First", "Second"})
+        zones = {**query, "duplicates": "zones", "limit": 10}
+        self.assertEqual(user.post(RECORDS, zones)["items"], [])
+        trip = user.post("zones", {"name": "Porto"}, 201)["id"]
+        away = user.in_zone(trip)
+        away.create("tupa.trip", {"title": "Porto"})
+        away.call("PUT", path, data, 201)
+        ticket = away.create("tupa.file", {"assetId": key, "title": "Ticket"})
+        self.assertEqual(len(user.post(RECORDS, zones)["items"]), 3)
+        self.assertEqual(user.post(RECORDS, {**zones, "within": [{"zoneId": home}]})["items"], [])
+        self.assertEqual(user.post(RECORDS, {**query, "q": "Ticket"})["items"], [])
+        away.delete("records/" + ticket["id"], 200)
+        self.assertEqual(user.post(RECORDS, zones)["items"], [])
+        user.delete("records/" + second["id"], 200)
+        self.assertEqual(user.post(RECORDS, query)["items"], [])
+        user.post(RECORDS, {"duplicates": True}, 400)
+
     def test_small_copies_stay_beside_their_original(self):
         user, home = self.account("thumbnails")
         original = b"original " * 1000

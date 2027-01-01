@@ -63,6 +63,8 @@ export const inventoryQuery = z.strictObject({
   within: z.array(scope).max(1000).optional(),
   /** Only records in zones that someone else can open. */
   shared: z.literal(true).optional(),
+  /** Matching records that share file content, optionally across distinct owned zones. */
+  duplicates: z.enum(['records', 'zones']).optional(),
   /** Only photos that still need a small copy. */
   thumbnail: z.literal(false).optional(),
   /** Every word must be somewhere in the record. */
