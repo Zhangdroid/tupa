@@ -29,7 +29,9 @@ function needsKey() {
     return !JSON.parse(list).some((secret) => secret.name === 'RELAY_KEY');
   } catch (error) {
     // There is no such Worker yet. Any other failure must not replace a key that is in use.
-    if (/\b10007\b/.test(`${error.stdout}${error.stderr}`)) return true;
+    // Wrangler says so in words or with the code of Cloudflare.
+    const answer = `${error.stdout}${error.stderr}`;
+    if (/\b10007\b/.test(answer) || answer.includes(`Worker "${name}" not found`)) return true;
     throw error;
   }
 }
