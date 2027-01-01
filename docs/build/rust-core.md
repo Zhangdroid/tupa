@@ -2,9 +2,19 @@
 
 The first P0 is moving portable client behavior into [Rust](../../packages/shared/sync-core/src/lib.rs). Prove it in Home and Trip. Keep app APIs stable. Keep UI, credential storage, platform file and SQLite handles, HTTP transport and background wakeups in adapters. The self-hosted server still authorizes every request and decides which writes it accepts. Its API stays compatible with older clients.
 
+## Source layout
+
+[lib.rs](../../packages/shared/sync-core/src/lib.rs) holds the export macro and module declarations. Keep rules and their tests together in the owning module. All clients compile the same crate.
+
+- [Sync](../../packages/shared/sync-core/src/sync/mod.rs) coordinates directory decisions, permissions and hybrid clocks. [Feed](../../packages/shared/sync-core/src/sync/feed.rs) validates ordered history and replay. [Outbox](../../packages/shared/sync-core/src/sync/outbox.rs) decides when a batch and its sources may retire. [Conflict](../../packages/shared/sync-core/src/sync/conflict.rs) covers revision guards and recovery.
+- [Storage](../../packages/shared/sync-core/src/storage.rs) owns import, access generations and SQLite effects. [Home](../../packages/shared/sync-core/src/home.rs) covers private answers and capacity.
+- [Calendar](../../packages/shared/sync-core/src/calendar.rs), [itinerary](../../packages/shared/sync-core/src/itinerary.rs) and [money](../../packages/shared/sync-core/src/money.rs) hold portable app rules.
+
+The Web fingerprint includes the relative paths and contents of all Rust sources under `src/`. The Android host and device builds track the same directory. Rebuild the Apple library after changing any module.
+
 ## What runs today
 
-The Web SDK instantiates a small embedded WebAssembly module on first use, including in offline workers. Swift imports a C module from a locally built static XCFramework. Kotlin calls the same functions through JNI on Android and the test JVM. The compiler generates all three from the same Rust file. No client needs to install Rust or contact a service to use it.
+The Web SDK instantiates a small embedded WebAssembly module on first use, including in offline workers. Swift imports a C module from a locally built static XCFramework. Kotlin calls the same functions through JNI on Android and the test JVM. The compiler generates all three from one Rust crate. No client needs to install Rust or contact a service to use it.
 
 The core decides whether a locked replica may reopen, what action a directory and cursor allow, how to advance the hybrid logical clock, how many bytes and edits fit a push, how to classify a failure, whether a batch may retire and when to persist a successful pass. Bindings marshal integer values. The hybrid clock keeps its existing wire format. One [set of fixtures](../../packages/shared/sync-core/cases.json) runs through all three adapters.
 

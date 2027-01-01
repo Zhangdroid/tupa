@@ -1,7 +1,7 @@
-// The adapters only marshal scalars. All policy lives in src/lib.rs.
+// The adapters only marshal scalars. The shared rules live in the Rust modules under src/.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,7 +26,21 @@ const emit = (file: string, body: string) => {
 // A normal Web checkout needs no Rust compiler. CI also recompiles and compares the module.
 const wasm = 'shared/sdk/src/generated/core.ts';
 const rust = fileURLToPath(new URL('src/lib.rs', import.meta.url));
-const hash = createHash('sha256').update(readFileSync(rust)).digest('hex');
+const sourceDir = fileURLToPath(new URL('src/', import.meta.url));
+const digest = createHash('sha256');
+const files = readdirSync(sourceDir, { recursive: true, encoding: 'utf8' }).map((name) =>
+  name.replaceAll('\\', '/'),
+);
+for (const path of files.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
+  if (path.endsWith('.rs')) {
+    digest
+      .update(path)
+      .update('\0')
+      .update(readFileSync(join(sourceDir, path)))
+      .update('\0');
+  }
+}
+const hash = digest.digest('hex');
 function moduleBytes() {
   if (check && !process.argv.includes('--compile')) {
     const previous = readFileSync(new URL('../../' + wasm, import.meta.url), 'utf8');
@@ -60,7 +74,7 @@ function moduleBytes() {
 
 emit(
   wasm,
-  `// src/lib.rs sha256 ${hash}
+  `// Rust sources sha256 ${hash}
 const binary = '${moduleBytes()}';
 interface Core {
   tupa_migrate(version: number, marker: number, empty: number): number;
@@ -430,10 +444,9 @@ const steps: [string, string, ...string[]][] = [
   ['WRITE', 'writeUploads'],
 ];
 const effects = new Map(
-  [...readFileSync(rust, 'utf8').matchAll(/^const (\w+): i32 = (\d+);/gm)].map(([, name, n]) => [
-    name,
-    Number(n),
-  ]),
+  [
+    ...readFileSync(join(sourceDir, 'storage.rs'), 'utf8').matchAll(/^const (\w+): i32 = (\d+);/gm),
+  ].map(([, name, n]) => [name, Number(n)]),
 );
 function commands(swift: boolean) {
   return steps
