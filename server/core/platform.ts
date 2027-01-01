@@ -1,3 +1,4 @@
+import type { BackupCommand, BackupReport } from '@tupa/schemas/backups';
 import type { AppCredential } from '@tupa/schemas/apps';
 import type { VectorLookup } from '../memory/search';
 import type { MemoryConfig } from '../memory/engine';
@@ -14,6 +15,8 @@ export interface Host {
   /** `local`, `cloudflare`, `aws` or another short name. */
   place: string;
   /** The disk that holds the data, where there is one that can fill up. */
+  backups?(): Promise<BackupReport>;
+  requestBackup?(command: BackupCommand): Promise<BackupReport>;
   receipt?(name: 'backup' | 'drill'): Promise<unknown>;
   disk?(): Promise<{ free: number; total: number }>;
 }

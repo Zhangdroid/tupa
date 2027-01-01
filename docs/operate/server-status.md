@@ -38,3 +38,40 @@ On Cloudflare the page names what the free plan covers: 500 MB for one [D1 datab
 `client.serverStatus()` reads `GET /v1/me/server`. It needs the administrator's own sign-in. Everyone else gets `403`. The answer holds sizes, counts, names of services and a list of `issues`, and never a name of a file or person, an address, a path or a key.
 
 Two separate administrator endpoints keep the original response compatible. `client.recoveryStatus()` reads `GET /v1/me/server/recovery`. A user action calls `client.checkServer()` via `POST /v1/me/server/check` with an empty JSON object. Neither endpoint can start a backup or a restore.
+
+## Manage backup targets
+
+Use an administrator session with `client.backups()` (`GET /v1/me/server/backups`). The [operator plan](recovery.md#back-up-to-local-storage-and-cloudflare-r2) defines all destinations. Keep paths, bucket names, keys, repository and snapshot IDs, raw logs and restores outside Home.
+
+- `unsupported`, `unconfigured` and `unreadable` distinguish a missing adapter, a missing plan and an invalid or inaccessible report. `readOnly` supports inspection. Only `managed` accepts changes. On Node set `TUPA_RECOVERY_STATUS` for inspection. Opt in to control with `TUPA_BACKUP_CONTROL=1` and write access to the private status directory. Only opt in if the administrator may schedule service pauses and provider traffic.
+- Show `lastPoll`, each target's ID, kind, policy, next backup and drill, queued action, verified archive bytes and file count. Times are Unix milliseconds. Each backup, drill and check has a state, start, last success and problem category. Preserve the previous success when an attempt fails. A stopped timer can leave an action queued indefinitely. A successful check proves that the repository identity was readable.
+- Backup results expire after 1.5 times the interval, drills after their interval plus one day, checks after a day and running attempts after six hours. The older recovery endpoint summarizes enabled targets using the oldest common success and surfaces any failed copy. Without a plan the original receipt rules still apply.
+- `client.manageBackups(command)` sends `POST /v1/me/server/backups` and returns the updated report. Send the current revision. On HTTP 409 reload before asking for another change. A job response acknowledges the queue. Poll for completion. Use `check`, `backup` or `drill` with an optional target ID. Omission selects all enabled targets atomically. A drill requires a verified snapshot on each selected target. A configuration change requires one ID and the complete policy. A busy target rejects a conflicting edit.
+
+For example, adjust the remote upload rate, then queue both copies on the next poll.
+
+```ts
+const plan = await client.backups();
+const away = plan.targets.find((t) => t.id === 'offsite');
+if (plan.mode === 'managed' && away) {
+  const updated = await client.manageBackups({
+    action: 'configure',
+    id: away.id,
+    revision: plan.revision,
+    policy: { ...away.policy, uploadKiB: 2048 },
+  });
+  await client.manageBackups({ action: 'backup', revision: updated.revision });
+}
+```
+
+For Workers, optionally bind a separate private R2 bucket as `TUPA_BACKUP_REPORT`. Only the external operator should publish reports. After each poll, including failures, publish the redacted report using the configured Wrangler account and your report bucket. Keep this separate from backup repositories and live files.
+
+```sh
+umask 077
+report=$(mktemp)
+trap 'rm -f "$report"' EXIT
+node scripts/tupa.mjs backups status > "$report" &&
+  pnpm exec wrangler r2 object put my-report-bucket/tupa-backups-v1.json --file "$report" --remote
+```
+
+The Worker reads only this object (up to 1 MiB), validates the fields and ages the results at read time. It cannot accept management commands. Monitor publication failures separately.

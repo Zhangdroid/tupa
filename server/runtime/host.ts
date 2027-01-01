@@ -1,12 +1,19 @@
 import { isAbsolute, join } from 'node:path';
 import { lstat, readFile, statfs } from 'node:fs/promises';
+import { emptyBackupReport, type BackupCommand } from '@tupa/schemas/backups';
+import { report, requestJob } from './backup-state';
 import type { Host } from '../core/platform';
 
 /** A server on a machine of its own. `TUPA_PLACE` names the kind of place, such as `aws`. */
-export function machine(root: string, place = 'local', status?: string): Host {
+export function machine(root: string, place = 'local', status?: string, control = false): Host {
   if (!/^[a-z][a-z0-9-]{0,31}$/.test(place)) throw Error('invalid_place');
   return {
     place,
+    async backups() {
+      return status ? report(status, control) : emptyBackupReport('unconfigured');
+    },
+    ...(control &&
+      status && { requestBackup: async (command: BackupCommand) => requestJob(status, command) }),
     async receipt(name) {
       if (!status) return undefined;
       if (!isAbsolute(status)) throw Error('invalid_status_directory');

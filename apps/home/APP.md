@@ -192,3 +192,10 @@
 The first review found that the page promised everything worked even when no backup had reported. The second preferred the narrower online statement, separate storage check, explicit empty sample and personal export label. The recovery result was still too far down on both phone and laptop. Surface overdue, failed, unreadable and missing reports next to free space. Prefer an actual failure over an unknown status. The Web flow checks the missing report at the top.
 
 The recordings cover the missing report and an empty sample. Verified, stale and failed receipts need visual review with real dates, as do large accessibility sizes and the native screens. The operational guide is still needed to configure missing jobs.
+
+### Keep local and off-site copies
+
+- **Someone wants to** know which copy can recover the installation after losing the server.
+- **Ways** include one success time for the whole server or separate results for each destination. The former hides an off-site failure after a successful local save.
+- **Chosen** Keep schedules, checks, verified backups and trial restores per destination. Let an administrator manage only destinations the operator has prepared. Credentials and restore paths stay with the operator. A job request can wait until the operator's next timer tick.
+- **Ten times more** Capture the source once per run. Verify each destination independently and limit concurrent transfers so a slow destination cannot consume all the staging space.

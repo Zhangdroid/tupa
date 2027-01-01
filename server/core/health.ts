@@ -1,3 +1,4 @@
+import { backupReport, emptyBackupReport, type BackupReport } from '@tupa/schemas/backups';
 import {
   jobReceipt,
   type RecoveryStatus,
@@ -9,7 +10,32 @@ import { measure } from './measurement';
 
 const hour = 3600000;
 type Job = RecoveryStatus['backup'];
+export async function backups({ host }: Platform): Promise<BackupReport> {
+  if (!host?.backups) return emptyBackupReport('unsupported');
+  const result = backupReport.safeParse(await measure(() => host.backups!()));
+  return result.success ? result.data : emptyBackupReport('unreadable');
+}
+
 export async function recovery(platform: Platform): Promise<RecoveryStatus> {
+  // Older Home clients only understand one receipt. A healthy disk cannot mask a failed remote job.
+  const plan = await backups(platform);
+  if (plan.mode === 'managed' || plan.mode === 'readOnly' || plan.mode === 'unreadable') {
+    const summary = (name: 'backup' | 'drill'): Job => {
+      const jobs = plan.targets.filter((t) => t.policy.enabled).map((t) => t[name]);
+      const state =
+        plan.mode === 'unreadable'
+          ? 'unreadable'
+          : ((['failed', 'stale', 'unknown', 'running'] as const).find((s) =>
+              jobs.some((j) => j.state === s),
+            ) ?? (jobs.length ? 'verified' : 'unknown'));
+      const times = jobs.flatMap((j) => (j.success === null ? [] : [j.success]));
+      return {
+        state,
+        success: times.length && times.length === jobs.length ? Math.min(...times) : null,
+      };
+    };
+    return { backup: summary('backup'), drill: summary('drill') };
+  }
   const read = platform.host?.receipt?.bind(platform.host);
   const status = async (name: 'backup' | 'drill', max: number): Promise<Job> => {
     if (!read) return { state: 'unknown', success: null };

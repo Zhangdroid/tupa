@@ -10,6 +10,10 @@ Authorship correction for [cafc49c7](https://github.com/Zhangdroid/tupa/commit/c
 - Home on Web and iOS separates a personal download from an installation backup. The administrator can see backup and restore drill results, run a bounded storage check and copy a redacted report. See [what the checks prove](../operate/server-status.md).
 - The operator can publish private job receipts with `TUPA_RECOVERY_STATUS`. The repository provides tools for encrypted snapshots, verification, test restores and recovery to a fresh destination. No user installation, timer or backup destination was configured by this change.
 
+## Server management and recovery
+
+P0 includes [local and R2 backups](../operate/recovery.md#back-up-to-local-storage-and-cloudflare-r2). Use the [admin SDK](../operate/server-status.md#manage-backup-targets) for Home. The operator defines repositories and controls when writers stop. Keep restore and secret management off the web. Test a missing destination, a stale report, a failed rehearsal and a conflicting edit. Exercise both copies on a disposable host before enabling a production timer. The local tests use real restic and can use a loopback S3 service. A live Cloudflare round trip and the UI remain separate work.
+
 ## One client sync core
 
 The [personal app catalog](rust-core.md#personal-apps) now drives type selection in eight Web apps and Apple Note. Extend it when changing which records an app keeps. Cover a narrower selection with pending edits and a wider selection after a restart. Shared Rust checks the feed and Gregorian calendar rules. Server grants and the native storage format remain unchanged.

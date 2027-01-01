@@ -10,6 +10,7 @@ import {
   type ZoneInviteInput,
 } from '@tupa/schemas/members';
 import { serverPeople } from '@tupa/schemas/people';
+import { backupCommand, backupReport, type BackupCommand } from '@tupa/schemas/backups';
 import { recoveryStatus, serverCheck, serverStatus } from '@tupa/schemas/server-status';
 import { type ProblemReport, problemReports, problems } from '@tupa/schemas/problems';
 import { userSettings, type UserSettingsChange } from '@tupa/schemas/profile';
@@ -804,6 +805,15 @@ export class TupaClient implements SyncProvider {
   /** How the server is doing: space, storage and services. Only its administrator may ask. */
   async serverStatus() {
     return serverStatus.parse(await this.json('me/server'));
+  }
+  async backups() {
+    return backupReport.parse(await this.json('me/server/backups'));
+  }
+  /** A queued job runs on the operator's next poll. */
+  async manageBackups(input: BackupCommand) {
+    return backupReport.parse(
+      await this.json('me/server/backups', 'POST', backupCommand.parse(input)),
+    );
   }
   async recoveryStatus() {
     return recoveryStatus.parse(await this.json('me/server/recovery'));

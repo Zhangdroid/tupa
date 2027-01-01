@@ -6,11 +6,13 @@ import {
 } from '@tupa/schemas/server-status';
 import type { CloudApp } from '../api/types';
 import { administratorQuota } from '../assets/quota';
-import { check, recovery } from './health';
+import { backupCommand, backupReport } from '@tupa/schemas/backups';
+import { json, session } from '../api/request';
+import { backups, check, recovery } from './health';
 import { rateLimit, recheckPrincipal } from '../auth/credentials';
 import { measure } from './measurement';
 import { localModel } from '../assistant/understand';
-import { digest, requireThat, type Platform } from './platform';
+import { digest, Failure, requireThat, type Platform } from './platform';
 
 /** Said while there is still room to act. The last 2 GB of a disk take no files. */
 const lowDisk = 4e9;
@@ -59,6 +61,33 @@ function services({ world = {}, smallModel, connectPage, origin, models }: Platf
 /** How the server is doing, for its administrator. The host says what only it can know. */
 export function serverStatusRoutes(me: CloudApp, platform: Platform) {
   const { db } = platform;
+  me.get('/server/backups', async (c) => {
+    const p = c.get('principal');
+    session(p);
+    requireThat(p.admin, 403, 'admin_required');
+    const result = await backups(platform);
+    await recheckPrincipal(platform, p);
+    return c.json(result);
+  });
+  me.post('/server/backups', async (c) => {
+    const p = c.get('principal');
+    session(p);
+    requireThat(p.admin, 403, 'admin_required');
+    const input = backupCommand.parse(await json(c));
+    const host = platform.host;
+    requireThat(typeof host?.requestBackup === 'function', 409, 'backup_control_unavailable');
+    await rateLimit(platform, 'backup-control', p.user, 12);
+    await recheckPrincipal(platform, p);
+    const report = await host.requestBackup(input).catch((error: unknown) => {
+      if (error instanceof Error && error.message === 'backup_conflict')
+        throw new Failure(409, 'backup_conflict');
+      if (error instanceof Error && error.message === 'not_configured')
+        throw new Failure(409, 'backup_control_unavailable');
+      throw error;
+    });
+    await recheckPrincipal(platform, p);
+    return c.json(backupReport.parse(report));
+  });
   me.get('/server/recovery', async (c) => {
     const p = c.get('principal');
     requireThat(p.admin, 403, 'admin_required');
