@@ -17,6 +17,7 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import one.tupa.messages.Messages
+import one.tupa.time.Schedule
 import one.tupa.records.JoinedZone
 import one.tupa.records.RecordStore
 import one.tupa.records.Write
@@ -113,6 +114,12 @@ class TripTest {
     assertEquals(timed[0].id, plan.cameFrom(timed[1])?.id)
     assertEquals(null, plan.cameFrom(timed[0]))
     assertEquals(listOf(0, 10, 35, null), listOf(0.05, 0.5, 2.0, 5.0).map(::onFoot))
+    assertTrue(Schedule.gap(-1, false, false).clash)
+    assertEquals(0, Schedule.gap(59, false, false).free)
+    assertEquals(LocalTime.of(18, 30), Schedule.evening(LocalTime.of(18, 5), null))
+    assertEquals(LocalTime.of(18, 30), Schedule.evening(LocalTime.NOON, LocalTime.of(18, 5)))
+    assertEquals(20, onFoot(1.0))
+    assertNull(onFoot(5.0))
     assertEquals(null, freeEvening(emptyList(), day, trip.timeZone, Instant.EPOCH))
 
     store.addStop(trip, StopInput("Somewhere", StopKind.Activity))

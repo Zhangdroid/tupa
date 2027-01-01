@@ -1,12 +1,7 @@
+import { eveningClock, scheduleAllowance, scheduleGap, walkingMinutes } from '@tupa/app-web/time';
 import type { IdeaRecord, Stop, TripView } from './model';
 import { kindOf } from './model';
 import { localClock, today } from './time';
-
-const MINUTE = 60_000;
-/** Whoever flies is at the airport this long before, so that time is not free. */
-const AIRPORT = 120;
-/** A plan that ends later leaves no evening. */
-const [EVENING, LATE, OVER] = ['18:00', '18:30', '20:00'];
 
 const startOf = ({ record }: Stop) => Date.parse(record.payload.start);
 /** Nobody waits for a hotel to end. */
@@ -32,34 +27,33 @@ export function pauses(timed: readonly Stop[]): (Pause | undefined)[] {
     if (!before || endOf(stop) >= endOf(before)) last = stop;
     if (!before) return undefined;
     const kind = kindOf(stop.record.payload.itineraryV1.kind);
-    const minutes = Math.round((startOf(stop) - endOf(before)) / MINUTE);
-    return {
-      free: minutes - (kind === 'flight' ? AIRPORT : 0),
-      from: endOf(before),
-      clash: minutes < 0 && kind !== 'stay' ? before : undefined,
-    };
+    const from = endOf(before);
+    const gap = scheduleGap(startOf(stop) - from, kind === 'flight', kind === 'stay');
+    return { free: gap.free, from, clash: gap.clash ? before : undefined };
   });
 }
 
 /** When the free evening of a day begins, such as '18:00'. Not every day has one. */
 export function freeEvening(timed: readonly Stop[], day: string, timeZone: string, now: number) {
-  const last = [...timed].sort((a, b) => endOf(a) - endOf(b)).at(-1);
+  let last: Stop | undefined;
+  for (const stop of timed) if (!last || endOf(stop) >= endOf(last)) last = stop;
   if (!last) return undefined;
   const { itineraryV1, end } = last.record.payload;
   const kind = kindOf(itineraryV1.kind);
-  if (kind === 'flight' || kind === 'train') return undefined;
-  // Without an end, a plan may well take two hours.
-  const over = endOf(last) + (end || kind === 'stay' ? 0 : 120 * MINUTE);
-  if (today(timeZone, new Date(over)) !== day) return undefined;
-  if (localClock(new Date(over).toISOString(), timeZone) > LATE) return undefined;
-  const present = new Date(now).toISOString();
-  if (today(timeZone, new Date(now)) !== day) return EVENING;
-  const clock = localClock(present, timeZone);
-  if (clock >= OVER) return undefined;
-  if (clock <= EVENING) return EVENING;
-  // The next half hour.
-  const half = new Date(Math.ceil(now / (30 * MINUTE)) * 30 * MINUTE);
-  return localClock(half.toISOString(), timeZone);
+  const allowance = scheduleAllowance(
+    kind === 'flight' || kind === 'train',
+    kind === 'stay',
+    !!end,
+  );
+  if (allowance < 0) return undefined;
+  const over = new Date(endOf(last) + allowance * 60_000);
+  const present = new Date(now);
+  const current = today(timeZone, present);
+  if (current > day || today(timeZone, over) !== day) return undefined;
+  return eveningClock(
+    localClock(over.toISOString(), timeZone),
+    current === day ? localClock(present.toISOString(), timeZone) : undefined,
+  );
 }
 
 const far = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) =>
@@ -115,15 +109,4 @@ export function cameFrom(trip: TripView, stop: Stop): Stop | undefined {
     );
 }
 
-/** A street is longer than the line through the air. People walk 4.8 km in an hour. */
-const [DETOUR, PACE] = [1.3, 60 / 4.8];
-
-/**
- * Minutes on foot between two places this many kilometers apart, in steps of five, as nobody walks
- * by the minute. Undefined where most people would not walk, and 0 at the same place.
- */
-export function onFoot(kilometers: number): number | undefined {
-  const minutes = kilometers * DETOUR * PACE;
-  if (minutes < 2) return 0;
-  return minutes > 45 ? undefined : Math.ceil(minutes / 5) * 5;
-}
+export const onFoot = walkingMinutes;

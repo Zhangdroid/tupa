@@ -103,6 +103,13 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(plan.cameFrom(timed[1])?.id == timed[0].id)
     #expect(plan.cameFrom(timed[0]) == nil)
     #expect([0.05, 0.5, 2, 5].map(onFoot) == [0, 10, 35, nil])
+    #expect(Schedule.gap(-1, flight: false, stay: false).clash)
+    #expect(Schedule.gap(59, flight: false, stay: false).free == 0)
+    let nepali = try #require(TimeZone(identifier: "Asia/Kathmandu"))
+    let before = try #require(Date(day: "2027-04-06", clock: "18:05", in: nepali))
+    #expect(Schedule.evening(end: before, now: nil, in: nepali) == "18:30")
+    #expect(Schedule.evening(end: before - 3600, now: before, in: nepali) == "18:30")
+    #expect(onFoot(1) == 20 && onFoot(5) == nil)
     #expect(freeEvening([], day: "2027-04-06", in: zone, now: .distantPast) == nil)
   }
 

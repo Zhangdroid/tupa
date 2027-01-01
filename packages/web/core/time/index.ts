@@ -76,6 +76,28 @@ export function nextEvent(
   return core().tupa_next(Number(anytime), Number(stay), order(start), end ? order(end) : 2) === 1;
 }
 
+export function scheduleGap(deltaMs: number, flight: boolean, stay: boolean) {
+  const seconds = Math.max(-2147483648, Math.min(2147483647, Math.floor(deltaMs / 1000)));
+  const gap = core().tupa_gap(seconds, Number(flight), Number(stay));
+  return { free: gap >> 1, clash: Boolean(gap & 1) };
+}
+
+export const scheduleAllowance = (transit: boolean, stay: boolean, hasEnd: boolean) =>
+  core().tupa_allowance(Number(transit), Number(stay), Number(hasEnd));
+
+export function eveningClock(end: string, now?: string) {
+  const minutes = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
+  const start = core().tupa_evening(minutes(end), now ? minutes(now) : 0);
+  if (start < 0) return undefined;
+  return [Math.floor(start / 60), start % 60].map((n) => String(n).padStart(2, '0')).join(':');
+}
+
+export function walkingMinutes(kilometers: number) {
+  if (!Number.isFinite(kilometers) || kilometers < 0) return undefined;
+  const result = core().tupa_walk(Math.min(2147483647, Math.round(kilometers * 100000)));
+  return result < 0 ? undefined : result;
+}
+
 export const greetingPeriod = (hour: number) =>
   ['night', 'morning', 'afternoon', 'evening'][core().tupa_greeting(hour)]!;
 

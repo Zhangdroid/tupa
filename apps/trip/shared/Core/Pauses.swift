@@ -10,9 +10,6 @@ public struct Pause: Sendable {
   public let clash: Stop?
 }
 
-/// Whoever flies is at the airport this many minutes before, so that time is not free.
-private let airport = 120
-
 extension Stop {
   /// Nobody waits for a hotel to end.
   fileprivate var over: Date { kind == .stay ? start : end ?? start }
@@ -25,26 +22,22 @@ public func pauses(_ timed: [Stop]) -> [Pause?] {
     let before = last
     if before.map({ stop.over >= $0.over }) ?? true { last = stop }
     guard let before else { return nil }
-    let minutes = Int((stop.start.timeIntervalSince(before.over) / 60).rounded())
-    return Pause(
-      free: minutes - (stop.kind == .flight ? airport : 0), from: before.over,
-      clash: minutes < 0 && stop.kind != .stay ? before : nil)
+    let gap = Schedule.gap(
+      stop.start.timeIntervalSince(before.over), flight: stop.kind == .flight, stay: stop.kind == .stay)
+    return Pause(free: gap.free, from: before.over, clash: gap.clash ? before : nil)
   }
 }
 
 /// When the free evening of a day begins, such as "18:00". Not every day has one.
 public func freeEvening(_ timed: [Stop], day: Day, in zone: TimeZone, now: Date) -> String? {
-  guard let last = timed.max(by: { $0.over < $1.over }), last.kind != .flight, last.kind != .train
+  guard let last = timed.reversed().max(by: { $0.over < $1.over }),
+    let allowance = Schedule.allowance(
+      transit: last.kind == .flight || last.kind == .train, stay: last.kind == .stay, hasEnd: last.end != nil)
   else { return nil }
-  // Without an end, a plan may well take two hours.
-  let over = last.over + (last.end == nil && last.kind != .stay ? 120 * 60 : 0)
-  guard over.day(in: zone) == day, over.clock(in: zone) <= "18:30" else { return nil }
-  let clock = now.clock(in: zone)
-  if now.day(in: zone) != day || clock <= "18:00" { return "18:00" }
-  if clock >= "20:00" { return nil }
-  // The next half hour.
-  let half = (now.timeIntervalSince1970 / 1800).rounded(.up) * 1800
-  return Date(timeIntervalSince1970: half).clock(in: zone)
+  let over = last.over + allowance
+  let current = now.day(in: zone)
+  guard current <= day, over.day(in: zone) == day else { return nil }
+  return Schedule.evening(end: over, now: current == day ? now : nil, in: zone)
 }
 
 extension TripPlan {
@@ -87,10 +80,7 @@ extension TripPlan {
 /// Minutes on foot between two places this many kilometers apart, in steps of five, as nobody walks
 /// by the minute. Nil where most people would not walk, and 0 at the same place.
 public func onFoot(_ kilometers: Double) -> Int? {
-  // A street is longer than the line through the air. People walk 4.8 km in an hour.
-  let minutes = kilometers * 1.3 * 60 / 4.8
-  if minutes < 2 { return 0 }
-  return minutes > 45 ? nil : Int((minutes / 5).rounded(.up)) * 5
+  Schedule.walkingMinutes(kilometers)
 }
 
 /// The distance through the air, in kilometers.

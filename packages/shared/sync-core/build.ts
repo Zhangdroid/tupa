@@ -68,6 +68,10 @@ interface Core {
   tupa_uneven(least: bigint, most: bigint): number;
   tupa_span(start: number, end: number, today: number): bigint;
   tupa_next(anytime: number, stay: number, start: number, end: number): number;
+  tupa_gap(seconds: number, flight: number, stay: number): number;
+  tupa_allowance(transit: number, stay: number, hasEnd: number): number;
+  tupa_evening(end: number, now: number): number;
+  tupa_walk(centimeters: number): number;
   tupa_greeting(hour: number): number;
   tupa_preview(days: number, flight: number, weather: number, offset: number, stay: number): number;
   tupa_date(year: number, month: number, day: number, months: number): number;

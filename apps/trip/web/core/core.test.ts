@@ -28,6 +28,7 @@ import {
   usualNights,
 } from './model';
 import { find } from './find';
+import { scheduleGap } from '@tupa/app-web/time';
 import { cameFrom, freeEvening, ideasFor, onFoot, pauses } from './pauses';
 import { guessPlace, isZone } from './places';
 import {
@@ -183,6 +184,11 @@ describe('free time', () => {
       [-60, undefined],
     ]);
   });
+  it('keeps short overlaps distinct from the airport buffer', () => {
+    expect(scheduleGap(-1, false, false)).toEqual({ free: -1, clash: true });
+    expect(scheduleGap(59_999, false, false)).toEqual({ free: 0, clash: false });
+    expect(scheduleGap(60_000, true, false)).toEqual({ free: -119, clash: false });
+  });
   it('knows a free evening', async () => {
     const evening = async (clock: string, ...plans: Parameters<typeof plan>) =>
       freeEvening(
@@ -195,6 +201,14 @@ describe('free time', () => {
     expect(await evening('18:40', ['meal', '12:30', '14:00'])).toBe('19:00');
     expect(await evening('20:10', ['meal', '12:30', '14:00'])).toBeUndefined();
     expect(await evening('09:00', ['meal', '18:30'])).toBeUndefined();
+    expect(await evening('09:00', ['meal', '16:15'])).toBe('18:30');
+    expect(await evening('09:00', ['meal', '16:15', '18:15'])).toBe('18:30');
+    expect(await evening('09:00', ['meal', '16:15', '18:31'])).toBeUndefined();
+    const trip = await plan(['meal', '09:00', '10:00']);
+    const kathmandu = 'Asia/Kathmandu';
+    const now = Date.parse(toInstant(lunch.day, '18:05', kathmandu));
+    expect(freeEvening(trip.stops, lunch.day, kathmandu, now)).toBe('18:30');
+    expect(freeEvening(trip.stops, lunch.day, kathmandu, now + 86_400_000)).toBeUndefined();
     expect(await evening('09:00', ['flight', '12:30', '14:00'])).toBeUndefined();
     expect(await evening('09:00')).toBeUndefined();
   });

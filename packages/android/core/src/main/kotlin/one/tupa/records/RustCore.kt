@@ -22,6 +22,10 @@ internal object RustCore {
   external fun uneven(least: Long, most: Long): Int
   external fun span(start: Int, end: Int, today: Int): Long
   external fun next(anytime: Int, stay: Int, start: Int, end: Int): Int
+  external fun gap(seconds: Int, flight: Int, stay: Int): Int
+  external fun allowance(transit: Int, stay: Int, hasEnd: Int): Int
+  external fun evening(end: Int, now: Int): Int
+  external fun walk(centimeters: Int): Int
   external fun greeting(hour: Int): Int
   external fun preview(days: Int, flight: Int, weather: Int, offset: Int, stay: Int): Int
   external fun date(year: Int, month: Int, day: Int, months: Int): Int

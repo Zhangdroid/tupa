@@ -17,6 +17,34 @@ public enum Schedule {
     return tupa_next(anytime ? 1 : 0, stay ? 1 : 0, order(start), end.map(order) ?? 2) == 1
   }
 
+  public static func gap(_ seconds: TimeInterval, flight: Bool, stay: Bool) -> (free: Int, clash: Bool) {
+    let age = Int32(min(Double(Int32.max), max(Double(Int32.min), seconds.rounded(.down))))
+    let result = tupa_gap(age, flight ? 1 : 0, stay ? 1 : 0)
+    return (Int(result >> 1), result & 1 != 0)
+  }
+
+  public static func allowance(transit: Bool, stay: Bool, hasEnd: Bool) -> TimeInterval? {
+    let minutes = tupa_allowance(transit ? 1 : 0, stay ? 1 : 0, hasEnd ? 1 : 0)
+    return minutes < 0 ? nil : TimeInterval(minutes) * 60
+  }
+
+  public static func evening(end: Date, now: Date?, in zone: TimeZone) -> String? {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = zone
+    func minutes(_ date: Date) -> Int32 {
+      let parts = calendar.dateComponents([.hour, .minute], from: date)
+      return Int32(parts.hour! * 60 + parts.minute!)
+    }
+    let start = tupa_evening(minutes(end), now.map(minutes) ?? 0)
+    return start < 0 ? nil : String(format: "%02d:%02d", start / 60, start % 60)
+  }
+
+  public static func walkingMinutes(_ kilometers: Double) -> Int? {
+    guard kilometers.isFinite, kilometers >= 0 else { return nil }
+    let result = tupa_walk(Int32(min(Double(Int32.max), (kilometers * 100_000).rounded())))
+    return result < 0 ? nil : Int(result)
+  }
+
   public static func greeting(_ hour: Int) -> String {
     ["night", "morning", "afternoon", "evening"][Int(tupa_greeting(Int32(hour)))]
   }
