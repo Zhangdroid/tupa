@@ -152,8 +152,11 @@ a {
 .ph-tools > .t-segmented {
   grid-column: 1 / -1;
 }
+/* The shared grid distributes the spare width around each label. Fixed
+   phone gutters squeezed the longest translation against the next tab. */
 .ph-tools > .t-segmented > button {
-  padding: 0 14px;
+  min-width: var(--t-size-touch);
+  padding-inline: var(--t-space-detail);
 }
 /* On a narrow screen the photos matter more than the words on these two. */
 .ph-tools > .t-button {
@@ -166,7 +169,6 @@ a {
 /* On the smallest phones the search keeps a line for itself. */
 @media (max-width: 359px) {
   .ph-tools > .t-segmented > button {
-    padding: 0 6px;
     font-size: 15px;
   }
   .ph-tools {
