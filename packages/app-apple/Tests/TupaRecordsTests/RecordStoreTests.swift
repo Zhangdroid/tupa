@@ -9,6 +9,9 @@ private actor FakeServer: RecordServer {
   private var failure: ServerFailure?
   private(set) var assets: [String: Data] = [:]
   /// Zones that belong to someone else.
+  private var rejectPost = false
+  func interruptAfterUpload() { rejectPost = true }
+  func loseUploadedBytes() { assets = [:] }
   private var omitRoles = false
   func hideRoles(_ hide: Bool) { omitRoles = hide }
   private var joined: [String: JoinedZone] = [:]
@@ -55,6 +58,10 @@ private actor FakeServer: RecordServer {
       let last = items.last?.seq ?? cursor
       return try encoder.encode(
         Page(zoneId: zone, cursor: last, hasMore: last < log.count, items: Array(items)))
+    }
+    if rejectPost {
+      rejectPost = false
+      throw ServerFailure.refused(status: 503)
     }
     let sent = try JSONDecoder().decode([String: [Edit]].self, from: body!)["operations"]!
     var state = Zone()
@@ -304,6 +311,11 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     #expect(guest.pending == 1 && guest.state == .blocked)
     #expect(await fixture.server.asked.allSatisfy { $0.hasPrefix("GET ") })
     await fixture.server.hideRoles(false)
+    await fixture.server.interruptAfterUpload()
+    await guest.sync()
+    #expect(guest.pending == 1)
+    #expect(await fixture.server.assets[sha256(bytes)] == bytes)
+    await fixture.server.loseUploadedBytes()
     await fixture.server.join(zone, nil)
     let log = await fixture.server.take(zone)
     await guest.sync()

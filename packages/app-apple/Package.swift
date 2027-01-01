@@ -1,6 +1,12 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
+#if os(Linux)
+let core = Target.systemLibrary(name: "TupaCore", path: "TupaCoreLinux")
+#else
+let core = Target.binaryTarget(name: "TupaCore", path: "TupaCore.xcframework")
+#endif
+
 let package = Package(
   name: "TupaApp",
   platforms: [.iOS(.v26), .macOS(.v26)],
@@ -15,7 +21,8 @@ let package = Package(
   ],
   dependencies: [.package(name: "TupaMessages", path: "../messages")],
   targets: [
-    .target(name: "TupaRecords"),
+    core,
+    .target(name: "TupaRecords", dependencies: ["TupaCore"]),
     .target(
       name: "TupaUploads", dependencies: ["TupaRecords"], resources: [.copy("formats.json")]),
     .target(name: "TupaTime", dependencies: ["TupaMessages"]),

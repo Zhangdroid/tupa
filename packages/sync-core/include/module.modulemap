@@ -1,0 +1,4 @@
+module TupaCore {
+  header "tupa_core.h"
+  export *
+}

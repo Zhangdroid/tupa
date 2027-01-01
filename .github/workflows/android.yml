@@ -27,6 +27,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - run: packages/sync-core/ci.sh android
       - env:
           APP: ${{ inputs.app }}
         run: |

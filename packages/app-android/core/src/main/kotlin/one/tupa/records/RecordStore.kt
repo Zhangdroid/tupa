@@ -339,7 +339,9 @@ private constructor(
       result = SyncState.Offline
     }
     val success =
-      if (result == SyncState.Synced && shown.value.pending == 0) System.currentTimeMillis() else null
+      RustCore.success(
+        if (result == SyncState.Synced) 1 else 0, shown.value.pending, System.currentTimeMillis()
+      ).takeIf { it > 0 }
     shown.update {
       it.copy(
         sync = result,
@@ -350,14 +352,19 @@ private constructor(
     if (success != null) history?.save(success)
   }
 
-  private fun explain(error: ServerFailure) =
-    when {
-      error is ServerFailure.MissingAttachment -> SyncState.Blocked
-      error is ServerFailure.SignedOut -> SyncState.SignedOut
-      error is ServerFailure.Refused && error.status < 500 && error.status != 429 ->
-        SyncState.Blocked
-      else -> SyncState.Offline
+  private fun explain(error: ServerFailure): SyncState {
+    val status = when (error) {
+      is ServerFailure.MissingAttachment -> -1
+      is ServerFailure.SignedOut -> 401
+      is ServerFailure.Refused -> error.status
+      else -> 0
     }
+    return when (RustCore.failure(status)) {
+      1 -> SyncState.SignedOut
+      2 -> SyncState.Offline
+      else -> SyncState.Blocked
+    }
+  }
 
   @Serializable
   private class Page(
@@ -440,7 +447,9 @@ private constructor(
         }
         synchronized(lock) {
           if (item.zoneId in zones) continue
-          if (page.zones?.get(item.zoneId) == null && files?.isHeld(item.zoneId) == true) continue
+          val held = if (files?.isHeld(item.zoneId) == true) 1 else 0
+          val member = if (page.zones?.get(item.zoneId) != null) 1 else 0
+          if (RustCore.admit(held, member) == 0) continue
           zones[item.zoneId] = Zone()
         }
       }
@@ -533,34 +542,44 @@ private constructor(
     // Edits made from now on wait for the next pass, so a busy editor cannot keep this one going.
     val start = zone(id)
     var left = start.queue.size
-    // A record may only name a file that the server has.
-    for (hash in start.uploads) {
-      val data = files?.file(hash, id)
-      if (data == null || sha256(data) != hash) throw ServerFailure.MissingAttachment()
-      server!!.send("assets/$hash", "PUT", id, data)
-      change(id) { it.copy(uploads = it.uploads - hash) }
-    }
+    val sent = mutableSetOf<String>()
     while (left > 0) {
-      val batch = batch(zone(id).queue.take(left))
+      val current = zone(id)
+      val batch = batch(current.queue.take(left))
+      if (batch.isEmpty()) throw ServerFailure.Invalid()
+      val sources = batch.mapNotNull { it.patch["assetId"].text }.intersect(current.uploads.toSet())
+      for (hash in sources) {
+        if (!sent.add(hash)) continue
+        val data = files?.file(hash, id)
+        if (data == null || sha256(data) != hash) throw ServerFailure.MissingAttachment()
+        server!!.send("assets/$hash", "PUT", id, data)
+      }
       val body = tupaJson.encodeToString(Operations.serializer(), Operations(batch))
       val receipts: Receipts = request("sync", "POST", id, body)
       if (receipts.items.map { it.id } != batch.map { it.id }) throw ServerFailure.Invalid()
       // A receipt can predate edits from another device. Wait for the feed before letting go.
       pull(id)
       change(id) { zone ->
-        if (!batch.all(zone::confirms)) throw ServerFailure.Invalid()
-        zone.copy(queue = zone.queue.drop(batch.size))
+        val confirmed = batch.count(zone::confirms)
+        if (RustCore.settle(batch.size, confirmed, 0) != 2) throw ServerFailure.Invalid()
+        val remaining = zone.queue.drop(batch.size)
+        // Include edits made during the request. Save both lists atomically.
+        val needed = remaining.mapNotNull { it.patch["assetId"].text }.toSet()
+        val retained = zone.uploads.filter {
+          it !in sources || RustCore.settle(batch.size, confirmed, if (it in needed) 1 else 0) != 2
+        }
+        zone.copy(queue = remaining, uploads = retained)
       }
       left -= batch.size
     }
   }
 
-  /** The server takes ten edits and one megabyte at a time. */
   private fun batch(queue: List<Edit>): List<Edit> {
     var size = 0
-    return queue.take(10).takeWhile {
+    var count = 0
+    return queue.takeWhile {
       size += tupaJson.encodeToString(Edit.serializer(), it).toByteArray().size
-      size < 900_000 || it === queue.first()
+      RustCore.fits(++count, size) == 1
     }
   }
 

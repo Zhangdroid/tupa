@@ -5,6 +5,7 @@ These guides are for people who run or change Tupa. To learn how to use it, read
 New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.md).
 
 - [Work by priority](build/priorities.md)
+- [Shared Rust core and duplication inventory](build/rust-core.md)
 - [Remaining P0 engineering work](build/p0-handoff.md)
 - [UI discussion handoff](build/ui-handoff.md)
 

@@ -1,3 +1,4 @@
+import { core } from './generated/core';
 import { selectedRecord } from '@tupa/schemas/app-projections';
 import { activeGeneration, lockSchema, scopeKey } from './access-lock';
 import { invalidAppFields, type AppDeclarationInput } from '@tupa/schemas/apps';
@@ -108,14 +109,15 @@ CREATE INDEX IF NOT EXISTS tupa_queue_by_doc ON tupa_outbox_v1(scope,id,seq);
 `;
 
 function tick(previous: string, device: string) {
-  const last = Number(previous.slice(0, 13));
-  const ms = Math.max(Date.now(), last);
-  const counter = ms === last ? Number(previous.slice(14, 20)) + 1 : 0;
-  return [
-    ms + Math.floor(counter / 1000000),
-    String(counter % 1000000).padStart(6, '0'),
-    device,
-  ].join('-');
+  const next = BigInt.asUintN(
+    64,
+    core().tupa_tick(
+      BigInt(previous.slice(0, 13)),
+      Number(previous.slice(14, 20)),
+      BigInt(Date.now()),
+    ),
+  );
+  return [next >> 20n, String(next & 0xfffffn).padStart(6, '0'), device].join('-');
 }
 
 type Edit = ReturnType<typeof mutation.parse> & { clock: string };
@@ -1069,7 +1071,7 @@ export class OfflineReplica {
       let size = 0;
       for (const row of batch) {
         size += new TextEncoder().encode(String(row.data)).length;
-        if (size > 1000000) break;
+        if (!core().tupa_fits(sent.length + 1, size)) break;
         sent.push(queued(row));
       }
       if (!sent.length) throw Error('operation_too_large');
@@ -1132,8 +1134,8 @@ export class OfflineReplica {
       // Wait for the authoritative feed before removing any local operations.
       await this.pull();
       this.atomic(() => {
-        for (const m of sent)
-          this.db.run('DELETE FROM tupa_outbox_v1 WHERE scope=? AND op=?', this.scope, m.op);
+        const bases: CloudRecord[] = [];
+        let confirmed = 0;
         for (const id of new Set(sent.map((m) => m.id))) {
           const [row] = this.rows('SELECT base FROM tupa_docs_v1 WHERE scope=? AND id=?', id);
           if (!row?.base) throw Error('unconfirmed_write');
@@ -1145,13 +1147,18 @@ export class OfflineReplica {
             const keys = [...Object.keys(change.patch), ...change.unset].map((k) => 'p:' + k);
             if (change.deleted !== undefined) keys.push('deleted');
             if (
-              base.updatedAt < change.clock ||
-              keys.some((key) => (base.clocks[key] ?? '') < change.clock)
+              base.updatedAt >= change.clock &&
+              keys.every((key) => (base.clocks[key] ?? '') >= change.clock)
             )
-              throw Error('unconfirmed_write');
+              confirmed++;
           }
-          this.project(base);
+          bases.push(base);
         }
+        // The SQLite trigger releases only this operation's source, even for shared hashes.
+        if (core().tupa_settle(sent.length, confirmed, 0) !== 2) throw Error('unconfirmed_write');
+        for (const m of sent)
+          this.db.run('DELETE FROM tupa_outbox_v1 WHERE scope=? AND op=?', this.scope, m.op);
+        for (const base of bases) this.project(base);
       });
     }
   }

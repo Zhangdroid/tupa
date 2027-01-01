@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import TupaCore
 
 /// `blocked` means the server refused an edit. The edit stays on the device.
 public enum SyncState: String, Sendable {
@@ -307,19 +308,24 @@ public struct PersonalRecords: Sendable {
     }
     blockedBy = result == .blocked ? reason : nil
     if state != result { state = result }
-    if result == .synced && pending == 0 {
-      let time = Int64(Date().timeIntervalSince1970 * 1000)
+    let time = tupa_success(result == .synced ? 1 : 0, Int32(clamping: pending),
+      Int64(Date().timeIntervalSince1970 * 1000))
+    if time > 0 {
       lastSync = Date(timeIntervalSince1970: Double(time) / 1000)
       if let history { await Task.detached { history.save(time) }.value }
     }
   }
 
   private static func explain(_ error: any Error) -> SyncState {
-    if error as? RecordError == .missingAttachment { return .blocked }
-    return switch error as? ServerFailure {
-    case .signedOut: .signedOut
-    case .refused(let status) where status < 500 && status != 429: .blocked
-    default: .offline
+    let status: Int32 = switch error as? ServerFailure {
+    case .signedOut: 401
+    case .refused(let code): Int32(clamping: code)
+    default: error as? RecordError == .missingAttachment ? -1 : 0
+    }
+    return switch tupa_failure(status) {
+    case 1: .signedOut
+    case 2: .offline
+    default: .blocked
     }
   }
 
@@ -368,7 +374,9 @@ public struct PersonalRecords: Sendable {
       for item in page.items where zones[item.zoneId] == nil {
         // The id becomes a file name.
         guard UUID(uuidString: item.zoneId) != nil else { throw ServerFailure.invalid }
-        if page.zones?[item.zoneId] == nil && files?.isHeld(item.zoneId) == true { continue }
+        let held = files?.isHeld(item.zoneId) == true
+        let member = page.zones?[item.zoneId] != nil
+        if tupa_admit(held ? 1 : 0, member ? 1 : 0) == 0 { continue }
         zones[item.zoneId] = Zone()
       }
       guard page.next == nil || page.next != after else { throw ServerFailure.invalid }
@@ -490,18 +498,19 @@ public struct PersonalRecords: Sendable {
     try await pull(id)
     // Edits made from now on wait for the next pass, so a busy editor cannot keep this one going.
     var left = zones[id]!.queue.count
-    // A record may only name a file that the server has.
-    for hash in zones[id]!.uploads ?? [] {
-      guard let data = files?.file(hash, zone: id), sha256(data) == hash else {
-        throw RecordError.missingAttachment
-      }
-      _ = try await server!.send("assets/" + hash, method: "PUT", zone: id, body: data)
-      var zone = zones[id]!
-      zone.uploads = zone.uploads?.filter { $0 != hash }
-      try save(zone, id)
-    }
+    var sent = Set<String>()
     while left > 0 {
-      let batch = Self.batch(zones[id]!.queue.prefix(left))
+      let current = zones[id]!
+      let batch = try Self.batch(current.queue.prefix(left))
+      guard !batch.isEmpty else { throw ServerFailure.invalid }
+      let sources = Set(batch.compactMap { $0.patch["assetId"]?.string })
+        .intersection(current.uploads ?? [])
+      for hash in sources where sent.insert(hash).inserted {
+        guard let data = files?.file(hash, zone: id), sha256(data) == hash else {
+          throw RecordError.missingAttachment
+        }
+        _ = try await server!.send("assets/" + hash, method: "PUT", zone: id, body: data)
+      }
       struct Receipts: Decodable {
         struct Item: Decodable { let id: String }
         let items: [Item]
@@ -512,20 +521,30 @@ public struct PersonalRecords: Sendable {
       // A receipt can predate edits from another device. Wait for the feed before letting go.
       try await pull(id)
       var zone = zones[id]!
-      guard batch.allSatisfy(zone.confirms) else { throw ServerFailure.invalid }
+      let count = Int32(batch.count)
+      let confirmed = Int32(batch.filter(zone.confirms).count)
+      guard tupa_settle(count, confirmed, 0) == 2 else { throw ServerFailure.invalid }
       zone.queue.removeFirst(batch.count)
+      // Include edits made while waiting for the server. Save both lists atomically.
+      if !sources.isEmpty {
+        let needed = Set(zone.queue.compactMap { $0.patch["assetId"]?.string })
+        zone.uploads = zone.uploads?.filter {
+          !sources.contains($0) || tupa_settle(count, confirmed, needed.contains($0) ? 1 : 0) != 2
+        }
+      }
       try save(zone, id)
       left -= batch.count
     }
   }
 
-  /// The server takes ten edits and one megabyte at a time.
-  private static func batch(_ queue: ArraySlice<Edit>) -> [Edit] {
+  private static func batch(_ queue: ArraySlice<Edit>) throws -> [Edit] {
     var size = 0
-    return Array(
-      queue.prefix(10).prefix { change in
-        size += (try? JSONEncoder().encode(change).count) ?? 0
-        return size < 900_000 || change.op == queue.first?.op
-      })
+    var result: [Edit] = []
+    for edit in queue {
+      size += try JSONEncoder().encode(edit).count
+      if tupa_fits(Int32(result.count + 1), Int32(clamping: size)) == 0 { break }
+      result.append(edit)
+    }
+    return result
   }
 }

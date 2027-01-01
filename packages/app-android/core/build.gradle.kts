@@ -35,3 +35,18 @@ val texts = tasks.register<Sync>("texts") {
 }
 
 sourceSets.main { resources.srcDir(texts) }
+
+// The JVM and emulator run the same Rust source as the APK.
+val hostLibrary = layout.buildDirectory.file("rust/" + System.mapLibraryName("tupa_core")).get().asFile
+val hostCore = tasks.register<Exec>("hostCore") {
+  val core = file("../../sync-core")
+  inputs.files(core.resolve("native.sh"), core.resolve("src/lib.rs"))
+  outputs.file(hostLibrary)
+  commandLine("bash", core.resolve("native.sh"), "host", hostLibrary)
+}
+rootProject.allprojects {
+  tasks.withType<Test>().configureEach {
+    dependsOn(hostCore)
+    systemProperty("tupa.test.core", hostLibrary.absolutePath)
+  }
+}

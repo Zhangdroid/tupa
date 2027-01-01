@@ -29,3 +29,13 @@ dependencies {
   testImplementation(platform(libs.compose.bom))
   testImplementation(libs.compose.test)
 }
+
+val nativeLibraries = layout.buildDirectory.dir("rust/jniLibs")
+val androidCore = tasks.register<Exec>("androidCore") {
+  val core = file("../../sync-core")
+  inputs.files(core.resolve("native.sh"), core.resolve("src/lib.rs"))
+  outputs.dir(nativeLibraries)
+  commandLine("bash", core.resolve("native.sh"), "android", nativeLibraries.get().asFile)
+}
+android.sourceSets["main"].jniLibs.srcDir(nativeLibraries.get().asFile)
+tasks.named("preBuild") { dependsOn(androidCore) }

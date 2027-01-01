@@ -255,12 +255,17 @@ async function companions() {
   let online = true;
   const sent: string[] = [];
   let omitRoles = false;
+  let rejectPost = false;
   const device = async (client: TupaClient, db = sqliteDriver(new DatabaseSync(':memory:'))) =>
     replicaStore({
       db,
       client: new TupaClient(platform.origin, client.credentials, (url, init) => {
         const method = init?.method ?? (url instanceof Request ? url.method : 'GET');
         if (method !== 'GET') sent.push(method);
+        if (rejectPost && method === 'POST') {
+          rejectPost = false;
+          return Promise.reject(new TypeError('Interrupted after upload'));
+        }
         if (!online) return Promise.reject(new TypeError('Failed to fetch'));
         const result = transport(url, init);
         if (
@@ -299,6 +304,7 @@ async function companions() {
     join,
     userId,
     sent,
+    interruptAfterUpload: () => (rejectPost = true),
     omitRoles: (omit: boolean) => (omitRoles = omit),
     connect: (on: boolean) => (online = on),
   };
@@ -371,7 +377,18 @@ describe('a zone of someone else', () => {
   });
 
   it('recovers after access loss without sending a viewer’s queued file', async () => {
-    const { owner, lin, device, mine, zoneId, join, userId, sent, omitRoles } = await companions();
+    const {
+      owner,
+      lin,
+      device,
+      mine,
+      zoneId,
+      join,
+      userId,
+      sent,
+      omitRoles,
+      interruptAfterUpload,
+    } = await companions();
     const db = sqliteDriver(new DatabaseSync(':memory:'));
     await join();
     const guest = await device(lin, db);
@@ -386,6 +403,14 @@ describe('a zone of someone else', () => {
     ]);
     const hash = guest.getSnapshot().records.find((r) => r.type === 'tupa.file')!.payload
       .assetId as string;
+    sent.length = 0;
+    interruptAfterUpload();
+    await guest.sync();
+    expect(sent).toEqual(['PUT', 'POST']);
+    expect(guest.getSnapshot().pending).toBe(1);
+    const ops = () => db.all('SELECT op FROM tupa_pending_files_v1');
+    const before = ops();
+    expect(before).toHaveLength(1);
     await owner.removeMember(zoneId, userId);
     await guest.sync();
     const again = await device(lin, db);
@@ -401,8 +426,10 @@ describe('a zone of someone else', () => {
     await again.sync();
     expect(again.getSnapshot()).toMatchObject({ pending: 1, sync: 'blocked' });
     expect(sent).toEqual([]);
+    expect(ops()).toEqual(before);
     await owner.setRole(zoneId, userId, 'edit');
     await again.sync();
+    expect(ops()).toEqual([]);
     expect(again.getSnapshot().pending).toBe(0);
     await mine.sync();
     expect(titles(mine)).toEqual(['Kyoto', 'Ticket']);

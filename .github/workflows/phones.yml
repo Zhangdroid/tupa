@@ -43,7 +43,7 @@ jobs:
           persist-credentials: false
       - id: key
         run: |
-          made=$(git ls-files -s apps/*/ios apps/*/shared packages/*apple* packages/messages packages/spoken-language design .nvmrc | sha256sum | cut -c1-20)
+          made=$(git ls-files -s apps/*/ios apps/*/shared packages/*apple* packages/sync-core packages/messages packages/spoken-language design .nvmrc | sha256sum | cut -c1-20)
           echo "key=iphone-apps-$made" >> "$GITHUB_OUTPUT"
       - id: app
         uses: actions/cache/restore@v5
@@ -73,6 +73,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: true
+      - run: packages/sync-core/ci.sh apple
       - name: Build Trip
         run: |
           xcodebuild build -quiet -project apps/trip/ios/Trip.xcodeproj -scheme Trip -configuration Debug \
@@ -192,6 +193,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - if: steps.app.outputs.cache-hit != 'true'
+        run: packages/sync-core/ci.sh android
       - name: Build Trip
         if: steps.app.outputs.cache-hit != 'true'
         working-directory: apps/trip/android

@@ -70,7 +70,7 @@ sips -s format jpeg -s formatOptions 100 -z 1024 1024 public/icon.svg --out /tmp
 sips -s format png /tmp/icon.jpg --out ios/Reading/Assets.xcassets/AppIcon.appiconset/icon.png
 ```
 
-Swift logic can be tested on Linux with `docker run -v "$PWD:/repo" -w /repo/apps/reading/shared swift:6.2 swift test`. Screens need a Mac.
+Build the [shared Rust core](rust-core.md#build-and-verify) before testing Swift logic on macOS or Linux. Screens need a Mac.
 
 ## Small surprises
 

@@ -41,7 +41,7 @@ internal data class Zone(
   val clock: String = "",
   /** Set in a zone of someone else. */
   val joined: JoinedZone? = null,
-  /** Files that the server does not have yet, by their SHA-256. */
+  /** Sources retained until the feed confirms the edits, by their SHA-256. */
   val uploads: List<String> = emptyList(),
 ) {
   /** Live records, with the waiting edits applied. */
@@ -141,10 +141,10 @@ internal data class Zone(
     /** A clock that never runs backwards: milliseconds, a counter and the device. */
     fun tick(previous: String, device: String): String {
       val last = previous.take(13).toLongOrNull() ?: 0
-      val now = maxOf(last, System.currentTimeMillis())
-      val count = if (now == last) (previous.drop(14).take(6).toLongOrNull() ?: 0) + 1 else 0
-      val padded = (count % 1_000_000).toString().padStart(6, '0')
-      return "${now + count / 1_000_000}-$padded-$device"
+      val counter = previous.drop(14).take(6).toIntOrNull() ?: 0
+      val next = RustCore.tick(last, counter, System.currentTimeMillis())
+      val padded = (next and 0xfffffL).toString().padStart(6, '0')
+      return "${next ushr 20}-$padded-$device"
     }
   }
 }

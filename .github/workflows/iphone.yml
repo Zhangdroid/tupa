@@ -66,6 +66,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
+      - run: packages/sync-core/ci.sh apple
       - id: build
         run: node scripts/release/ios.mjs build "$TAG"
         env:

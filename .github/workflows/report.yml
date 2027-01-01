@@ -82,6 +82,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: true
+      - if: matrix.part == 'code'
+        run: packages/sync-core/ci.sh code
       # A mirror that never answers once held up all later runs for 45 minutes, and a slow one took more
       # than 8 for this. After the first try only Ubuntu's own is asked.
       - name: Install the backup, PDF and film tools

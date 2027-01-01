@@ -2,6 +2,7 @@ import type { CloudRecord } from '@tupa/schemas';
 import type { AppDeclarationInput } from '@tupa/schemas/apps';
 import { joinedZones, type JoinedZones } from '@tupa/schemas/members';
 import { CloudError, type TupaClient } from '@tupa/sdk';
+import { core } from '@tupa/sdk/core';
 import { OfflineReplica, type OfflineSQLite } from '@tupa/sdk/offline';
 import { replicaAccess, restoreReplicaAccess, revokeReplica } from '@tupa/sdk/revocation';
 import { historySQL } from './generated/history';
@@ -306,7 +307,8 @@ export function replicaStore({
       for (const { zoneId } of page.items) {
         const scope = { ...account, zoneId };
         // Only fresh membership may reopen a previously revoked queue.
-        if (!page.zones?.[zoneId] && replicaAccess(db, scope) !== 'active') continue;
+        const held = replicaAccess(db, scope) !== 'active';
+        if (!core().tupa_admit(Number(held), Number(!!page.zones?.[zoneId]))) continue;
         // They were removed and joined again.
         if (replicaAccess(db, scope) === 'cleanup')
           await revokeReplica(db, scope, async () => {
@@ -342,10 +344,20 @@ export function replicaStore({
     });
   };
   const failure = (error: unknown): SyncState => {
-    if (error instanceof Error && error.message === 'asset_corrupt') return 'blocked';
-    if (!(error instanceof CloudError)) return 'offline';
-    if (error.status === 401) return 'signed-out';
-    return error.status >= 500 || error.status === 429 ? 'offline' : 'blocked';
+    const status =
+      error instanceof CloudError
+        ? error.status
+        : error instanceof Error && error.message === 'asset_corrupt'
+          ? -1
+          : 0;
+    switch (core().tupa_failure(status)) {
+      case 1:
+        return 'signed-out';
+      case 2:
+        return 'offline';
+      default:
+        return 'blocked';
+    }
   };
   /** Whether the person may still open a zone, as one of this app or as one beside it. */
   const opened = (zoneId: string) => {
@@ -417,11 +429,15 @@ export function replicaStore({
     } catch (error) {
       state = failure(error);
     }
-    if (
-      state === 'synced' &&
-      [...zones.values()].every((replica) => replica.status().pending === 0)
-    ) {
-      lastSync = Date.now();
+    const success = Number(
+      core().tupa_success(
+        Number(state === 'synced'),
+        Number([...zones.values()].some((replica) => replica.status().pending !== 0)),
+        BigInt(Date.now()),
+      ),
+    );
+    if (success > 0) {
+      lastSync = success;
       try {
         db.run(historySQL.save, profile, lastSync);
       } catch {
