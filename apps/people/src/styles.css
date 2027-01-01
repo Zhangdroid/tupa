@@ -1,0 +1,900 @@
+/* Screens of People. Controls, settings and forms bring their own styles. */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+.none {
+  display: flow-root;
+  margin-bottom: 32px;
+}
+/* The first visit on a new device waits for the server, mostly shorter than this. */
+.p-wait {
+  animation: p-arrive 0.4s 0.8s ease-out backwards;
+}
+/* The picture stands between the title and the words, with the same room above and below. */
+.none > :first-child {
+  height: min(46svh, 480px);
+  margin: 28px calc(-1 * var(--a-side));
+}
+.none > :last-child {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.none p {
+  color: var(--t-muted);
+}
+.none .p-actions {
+  margin-top: 14px;
+}
+@keyframes p-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- the next day, and the house with everyone ---------- */
+.p-home {
+  position: relative;
+  display: grid;
+  gap: 36px;
+  margin-bottom: 24px;
+}
+.p-home > header {
+  display: grid;
+  grid-template-areas: 'words' 'house' 'ready';
+  gap: 20px;
+}
+.p-greeting {
+  grid-area: words;
+  align-self: end;
+  margin: 4px 0 0;
+  max-width: 15em;
+  font-size: clamp(28px, 1.5vw + 20px, 42px);
+  font-weight: 370;
+  color: color-mix(in oklab, var(--t-ink) 68%, var(--t-page));
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.p-greeting a {
+  border-radius: 6px;
+}
+.p-greeting b {
+  font-weight: 800;
+  color: var(--t-ink);
+}
+.p-house {
+  /* The picture gives way to the names. */
+  --tall: clamp(74px, 12svh, 104px);
+  grid-area: house;
+  position: relative;
+  align-self: end;
+  /* On a small screen the wall is a band from edge to edge, so only its upper edge crumbles. */
+  margin-inline: calc(-1 * var(--a-side));
+  padding: 16px var(--a-side) 6px;
+}
+.p-house [data-rows='2'] {
+  --tall: clamp(50px, 7.4svh, 72px);
+  row-gap: 4px;
+}
+.p-house .t-arches > * {
+  gap: 0;
+}
+.p-who {
+  display: block;
+  max-width: 100%;
+  padding: 3px 2px 6px;
+  font-size: 13px;
+  font-weight: 620;
+  line-height: 1.4;
+}
+/* One window, as large as the face that it takes the place of. */
+.p-lit {
+  --tall: 104px;
+  position: relative;
+  width: 116px;
+  margin-top: 8px;
+  /* The stones crumble beyond the edge, so the name keeps away. */
+  margin-right: 10px;
+  padding: 14px 4px 0;
+}
+.p-ready {
+  grid-area: ready;
+  display: grid;
+  align-content: start;
+  gap: 24px;
+}
+.p-ready:empty {
+  display: none;
+}
+.p-ready section > h3 {
+  margin: 10px 0 0;
+  font-size: 14px;
+  font-weight: 640;
+  color: var(--t-muted);
+}
+.p-name {
+  margin: 0;
+}
+.p-name a {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-size: 20px;
+  font-weight: 700;
+  border-radius: 24px;
+  overflow-wrap: anywhere;
+}
+.p-name .a-face {
+  width: 40px;
+  height: 40px;
+  font-size: 23px;
+}
+.p-name .t-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: -4px;
+  color: var(--t-muted);
+}
+.p-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.p-actions:empty {
+  display: none;
+}
+.p-ready .p-actions,
+.p-lines + .t-button,
+.t-grow + .t-button {
+  margin-top: 12px;
+}
+.t-button .t-label > .t-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.p-actions .t-label,
+.p-found .t-label,
+.p-chooser .t-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* ---------- everyone, one line for each ---------- */
+.p-ahead * + section {
+  margin-top: 26px;
+}
+.p-ahead h2 {
+  margin: 0 0 4px;
+}
+.p-rows,
+.p-lines,
+.p-photos,
+.p-trips,
+.p-bring ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.p-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 12px;
+  margin-inline: -12px;
+  width: calc(100% + 24px);
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+}
+.p-row[data-dated] {
+  grid-template-columns: var(--p-date, 62px) auto minmax(0, 1fr) auto;
+}
+.p-row > span:not([class]) {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.p-row b {
+  font-weight: 640;
+  line-height: 1.4;
+}
+.p-row small i {
+  font-style: normal;
+}
+.p-row small {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--t-muted);
+}
+/* What people look for first stands at the start. */
+.p-row time {
+  display: grid;
+  gap: 1px;
+  white-space: nowrap;
+}
+.p-row time b {
+  font-weight: 740;
+}
+/* 12月24日 is longer than Dec 24. */
+:is(:lang(zh), :lang(ja), :lang(ko)) .p-row {
+  --p-date: 76px;
+}
+.p-row .p-left {
+  text-align: right;
+  text-wrap: balance;
+}
+.p-row > .t-icon {
+  width: 24px;
+  height: 24px;
+  margin: 0 8px;
+}
+.p-row .a-face {
+  width: 40px;
+  height: 40px;
+  font-size: 23px;
+}
+/* Two on one day take the room of one. */
+.p-faces {
+  display: grid;
+  width: 40px;
+  height: 40px;
+}
+.p-faces .a-face {
+  grid-area: 1 / 1;
+  width: 27px;
+  height: 27px;
+  font-size: 16px;
+}
+.p-faces .a-face + .a-face {
+  align-self: end;
+  justify-self: end;
+}
+.p-faces .a-face:nth-child(3) {
+  justify-self: start;
+}
+.p-faces .a-face:only-child {
+  width: 40px;
+  height: 40px;
+  font-size: 23px;
+}
+.p-others > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+}
+.p-others h2 {
+  margin: 0;
+}
+.p-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 18px 8px 14px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--t-surface-soft);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  color: inherit;
+}
+.p-suggestion .t-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.p-suggestion small {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.p-found {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+}
+.p-found > p,
+.p-found h3 {
+  margin: 0;
+}
+.p-found ul {
+  width: 100%;
+}
+.p-found > p,
+.p-chooser > p,
+.p-bring > p {
+  color: var(--t-muted);
+}
+
+/* ---------- lines about someone ---------- */
+.p-lines li {
+  display: grid;
+  align-items: start;
+}
+.p-lines[data-boxes] li {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.p-lines .t-choice {
+  gap: 0;
+  height: 48px;
+}
+.p-words {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-height: 48px;
+  margin-inline: -12px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  font: inherit;
+  line-height: 1.45;
+  text-align: left;
+  color: inherit;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+[data-boxes] .p-words {
+  margin-left: 2px;
+}
+.p-words small {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+/* What must not be forgotten. */
+.p-lines [data-first] .p-words {
+  font-weight: 700;
+}
+.p-reminded {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  margin: 0;
+  font-size: 15px;
+  color: var(--t-muted);
+}
+.p-reminded .t-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.p-fold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 640;
+  color: inherit;
+}
+.p-fold .t-icon {
+  width: 18px;
+  height: 18px;
+  transition: rotate 0.3s var(--t-ease-out);
+}
+.p-fold[aria-expanded='true'] .t-icon {
+  rotate: 180deg;
+}
+.p-more {
+  min-height: 48px;
+  margin-left: 8px;
+  overflow-wrap: anywhere;
+}
+.p-first {
+  min-height: 48px;
+  margin-inline: -12px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--t-muted);
+}
+.p-note {
+  margin: 6px 0;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+:is(
+  .p-row,
+  .p-words,
+  .p-fold,
+  .p-first,
+  .p-suggestion,
+  .p-name a,
+  .p-not,
+  .p-round,
+  .p-photos button
+):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.p-row,
+.p-words,
+.p-first,
+.p-not {
+  transition: background 0.2s;
+}
+@media (hover: hover) {
+  :is(a.p-row, button.p-row, .p-words, .p-first, .p-not):hover {
+    background: color-mix(in srgb, var(--t-ink) 6%, transparent);
+  }
+}
+
+/* ---------- the page of someone ---------- */
+.p-round {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--t-page) 70%, transparent);
+  backdrop-filter: blur(22px) saturate(1.5);
+  color: inherit;
+  transition: scale 0.3s var(--t-ease-pop);
+}
+.p-round:active {
+  scale: 0.92;
+}
+.p-round .t-icon {
+  width: 22px;
+  height: 22px;
+}
+.p-bar {
+  position: fixed;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px
+    max(16px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+/* What scrolls below fades out before it reaches the top. */
+.p-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -20px;
+  z-index: -1;
+  background: color-mix(in srgb, var(--t-page) 84%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4);
+  mask: linear-gradient(#000 calc(100% - 26px), transparent);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.p-bar[data-scrolled]::before {
+  opacity: 1;
+}
+.p-bar > * {
+  pointer-events: auto;
+}
+.p-bar > b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 660;
+  line-height: 19px;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 8px;
+  transition:
+    opacity 0.2s,
+    translate 0.35s var(--t-ease-out);
+}
+.p-bar[data-scrolled] > b {
+  opacity: 1;
+  translate: 0;
+}
+.p-page > .a-main {
+  position: relative;
+  max-width: 1120px;
+  min-height: 100svh;
+  margin: 0 auto;
+  padding: calc(76px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-left))
+    calc(120px + env(safe-area-inset-bottom));
+}
+.p-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+}
+.p-big .a-face {
+  width: 84px;
+  height: 84px;
+  font-size: 50px;
+}
+.p-head h1 {
+  margin: 0;
+  font-size: clamp(28px, 1.2vw + 22px, 42px);
+  overflow-wrap: anywhere;
+}
+.p-head p {
+  margin: 0;
+  line-height: 1.5;
+}
+.p-head h1 + p {
+  margin-top: 4px;
+  color: var(--t-muted);
+}
+.p-head h1 + p:empty {
+  display: none;
+}
+.p-day {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.p-day .t-lead {
+  color: var(--t-muted);
+}
+.p-day .t-lead b {
+  font-weight: 700;
+  color: var(--t-ink);
+}
+.p-day small {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+}
+.p-day p a {
+  font-weight: 640;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.p-day .p-actions {
+  gap: 8px;
+  margin-top: 6px;
+}
+/* Three short ones stand in one line on a phone. */
+@media (max-width: 480px) {
+  .p-row {
+    --p-date: 54px;
+  }
+  .p-ready .p-words {
+    min-height: 44px;
+    padding-block: 5px;
+  }
+  .p-ready .t-choice {
+    height: 44px;
+  }
+  .p-home {
+    gap: 26px;
+  }
+  .p-row[data-dated] {
+    gap: 11px;
+  }
+  .p-row [data-extra] {
+    display: none;
+  }
+  /* A short month and two digits stand beside the arrow. */
+  .p-date .t-field-box:has(> .t-field-chevron) {
+    padding-inline: 14px 10px;
+  }
+  .p-date .t-field-box:has(> .t-field-chevron) .t-field-button {
+    margin-right: -30px;
+    padding-right: 30px;
+  }
+  .p-day .t-button {
+    padding-inline: 15px;
+  }
+}
+.p-columns {
+  display: grid;
+  gap: 34px;
+  margin-top: 34px;
+}
+.p-columns > div:not(.p-offers) {
+  display: grid;
+  align-content: start;
+  gap: 34px;
+  min-width: 0;
+}
+.p-part {
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+.p-columns h2 {
+  margin: 0;
+}
+.p-photos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.p-photos button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  background: var(--t-surface-soft);
+  color: inherit;
+}
+.p-photos img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.p-photos button > i {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--t-ink);
+  color: var(--t-on-ink);
+  opacity: 0;
+  scale: 0.6;
+  transition:
+    opacity 0.2s,
+    scale 0.3s var(--t-ease-pop);
+}
+.p-photos button > i .t-icon {
+  width: 16px;
+  height: 16px;
+}
+.p-photos [aria-pressed='true'] > i {
+  opacity: 1;
+  scale: 1;
+}
+.p-photos [aria-pressed='true'] > img {
+  opacity: 0.72;
+}
+.p-chooser {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+.p-chooser ul {
+  width: 100%;
+}
+.p-large {
+  max-width: 100%;
+  max-height: 68svh;
+  margin: 0 auto;
+}
+.p-large img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 14px;
+}
+.p-trips li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+}
+.p-shot {
+  width: 76px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--t-surface-soft);
+}
+.p-shot > :is(img, i) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.p-not {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--t-muted);
+}
+.p-not .t-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- forms ---------- */
+.a-choices.p-birthday > .p-date {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1.3fr;
+  gap: 10px;
+}
+.p-birthday > [data-order^='year'] {
+  grid-template-columns: 1.3fr 1fr 1fr;
+}
+.p-birthday > [data-order^='day'] {
+  grid-template-columns: 1fr 1.3fr 1.3fr;
+}
+.p-birthday > * + .p-date {
+  margin-top: 0;
+}
+.a-choices.p-birthday > .p-calendar {
+  display: block;
+  margin-bottom: 12px;
+}
+.p-birthday > p {
+  min-height: 21px;
+  margin: 8px 2px 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--t-muted);
+}
+.p-birthday > p[data-error] {
+  font-weight: 640;
+  color: var(--t-ink);
+}
+.p-face-choice {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+.p-own-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--t-surface-soft);
+  color: inherit;
+}
+.p-own-photo img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.p-own-photo img + .t-icon {
+  position: absolute;
+  right: -2px;
+  top: -2px;
+  width: 24px;
+  height: 24px;
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--t-ink);
+  color: var(--t-on-ink);
+}
+.p-bring {
+  display: grid;
+  gap: 14px;
+}
+.p-bring .t-choice {
+  width: 100%;
+  min-height: 52px;
+}
+.p-bring .t-text {
+  display: grid;
+}
+.p-bring b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.p-bring small {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+
+/* Two columns, the words and the house side by side. */
+@media (min-width: 960px) {
+  .p-home > header {
+    grid-template-areas: 'words house' 'ready house';
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(48px, 6vw, 96px);
+  }
+  .p-house {
+    --tall: clamp(104px, 18vh, 170px);
+    margin-inline: 0;
+    padding: 20px 16px 6px;
+  }
+  .p-house [data-rows='2'] {
+    --tall: clamp(84px, 16vh, 146px);
+  }
+  .p-who {
+    font-size: 14px;
+  }
+  .p-ahead {
+    columns: 2;
+    column-gap: clamp(48px, 6vw, 96px);
+  }
+  .p-ahead h2 {
+    break-after: avoid;
+  }
+  .p-ahead li {
+    break-inside: avoid;
+  }
+  .p-head {
+    /* The day begins where the second column below does. */
+    --half: calc((100% - clamp(48px, 6vw, 96px)) / 2);
+    grid-template-columns: auto minmax(0, 1fr) var(--half);
+    column-gap: 28px;
+  }
+  .p-day {
+    grid-column: auto;
+  }
+  .p-lit {
+    --tall: 142px;
+    width: 158px;
+  }
+  .p-big .a-face {
+    width: 112px;
+    height: 112px;
+    font-size: 66px;
+  }
+  .p-columns {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: clamp(48px, 6vw, 96px);
+    margin-top: 44px;
+  }
+}
+@media (min-width: 960px) {
+  .p-columns > :nth-child(2):not(.p-offers) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .p-columns > .p-offers {
+    grid-column: 1;
+    align-content: start;
+    display: flex;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .p-bar > b,
+  .p-fold .t-icon,
+  .p-photos i {
+    transition: none;
+  }
+}

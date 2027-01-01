@@ -1,0 +1,192 @@
+{
+  "intro": {
+    "one": {
+      "title": "*下一个生日*\n是谁的",
+      "body": "家人和朋友的生日，提前让你知道，还来得及准备。"
+    },
+    "two": {
+      "title": "*他们说过的话*\n替你记着",
+      "body": "对核桃过敏，想学陶艺。听到时记一笔，用得上时就能找到。"
+    }
+  },
+  "nav": {
+    "label": "主要",
+    "add": "添加"
+  },
+  "words": {
+    "today": "今天",
+    "tomorrow": "明天",
+    "weekday": "{day}",
+    "date": "{day}",
+    "lunar": "农历{month}{day}",
+    "rest": "，还有 {days} 天"
+  },
+  "lead": {
+    "turns": "<a>{name}</a>{when}满 <b>{years} 岁</b>{rest}。",
+    "birthday": "<a>{name}</a>{when}<b>过生日</b>{rest}。",
+    "birthdays": "<b>{names}</b>{when}<b>过生日</b>{rest}。",
+    "day": "{names}的<b>{text}</b>是{when}{rest}{years, plural, =0 {。} other {，# 周年。}}",
+    "none": "这里有 <b>{count} 个人</b>。加上生日，到时候会提前告诉你。"
+  },
+  "home": {
+    "title": "亲友",
+    "search": "搜索",
+    "clear": "清除搜索",
+    "nothing": "没有找到“{q}”。",
+    "turns": "满 {years} 岁",
+    "years": "{years} 周年",
+    "without": "还不知道生日",
+    "empty": "还没有添加亲友",
+    "emptyBody": "先加一个你在乎的人，写个名字就行。"
+  },
+  "person": {
+    "missing": "这个人已经不在这里了",
+    "know": "要记得的事",
+    "memories": "回忆",
+    "gifts": "礼物想法",
+    "days": "纪念日",
+    "turns": "{when}满 <b>{years} 岁</b>{rest}。",
+    "birthday": "{when}<b>过生日</b>{rest}。",
+    "theirDay": "{when}是 <b>TA 的生日</b>{rest}。",
+    "round": "{when}满 {count, number} 天",
+    "addBirthday": "加上生日",
+    "clock": "{place}现在 {time}",
+    "visit": "{when}你会去{place}：<a>{trip}</a>。",
+    "visiting": "你正在{place}：<a>{trip}</a>。",
+    "call": "打电话",
+    "write": "发短信",
+    "email": "写邮件"
+  },
+  "form": {
+    "new": "添加亲友",
+    "edit": "编辑",
+    "name": "名字",
+    "nameExample": "小满",
+    "double": "{name}已经在这里了。",
+    "relationship": "关系",
+    "relationshipExample": "表姐",
+    "birthday": "生日",
+    "face": "头像",
+    "withoutPhoto": "拿掉照片",
+    "livesIn": "住在",
+    "livesInExample": "杭州",
+    "phone": "电话",
+    "email": "邮箱",
+    "aliases": "也叫",
+    "aliasesExample": "满满，Mia",
+    "remembered": "已经离开我们了"
+  },
+  "birthday": {
+    "calendar": "历法",
+    "solar": "公历",
+    "lunar": "农历",
+    "month": "月",
+    "day": "日",
+    "year": "年",
+    "turns": "{when}满 {years} 岁。",
+    "next": "下一次是{day}。",
+    "born": "公历{day}出生。",
+    "error": {
+      "day": "选好月和日",
+      "year": "年份不对，不知道可以不填"
+    },
+    "yearExample": "不知道可以不填"
+  },
+  "line": {
+    "edit": "编辑",
+    "kind": "类型",
+    "open": "编辑“{text}”",
+    "more": "还有 {count} 条",
+    "less": "收起",
+    "new": {
+      "know": "记一件事",
+      "gift": "礼物想法",
+      "day": "纪念日"
+    },
+    "first": {
+      "know": "有什么千万不能忘的？",
+      "gift": "TA 说过想要什么？",
+      "day": "结婚的日子，或者认识的那天"
+    },
+    "text": {
+      "know": "要记住什么",
+      "gift": "想送什么",
+      "day": "什么日子"
+    },
+    "example": {
+      "know": "对核桃过敏",
+      "gift": "陶艺课用的围裙",
+      "day": "结婚纪念日"
+    },
+    "when": "每年的",
+    "years": "{when}满 {years} 周年。",
+    "who": "和谁有关",
+    "without": "去掉{name}",
+    "pin": "总是放在最前面"
+  },
+  "gift": {
+    "given": "已收进送过的礼物",
+    "before": "以前送过 {count} 件",
+    "remind": "在待办里提醒我",
+    "reminded": "已记到待办里",
+    "onList": "待办里{when}会提醒",
+    "task": "给{name}准备礼物"
+  },
+  "found": {
+    "title": "一起旅行过的人",
+    "on": "一起去过“{trip}”。",
+    "add": "添加{name}",
+    "known": "还是已经在这里的谁？",
+    "same": "{name}就是{person}",
+    "ignore": "不再建议",
+    "quiet": "不再建议{name}"
+  },
+  "together": {
+    "photos": "照片",
+    "trips": "一起的旅行",
+    "notes": "笔记里提到",
+    "choose": "选照片",
+    "open": "{day}的照片",
+    "notThis": "“{trip}”不是和{name}去的",
+    "left": "“{trip}”不是和{name}去的",
+    "notIn": "照片里没有{name}",
+    "without": "这张照片里不再有{name}",
+    "who": "有{name}的照片",
+    "device": "从这台设备选",
+    "noPhotos": "这里还没有照片。",
+    "unreadable": "这张图打不开，换成 JPEG 或 PNG 试试。",
+    "wrong": "有{name}没去的？"
+  },
+  "bring": {
+    "title": "手机通讯录",
+    "body": "选一个通讯录文件（.vcf），再挑要添加的人。",
+    "choose": "选文件",
+    "contacts": "从通讯录导入",
+    "unreadable": "这个文件里没有联系人，应该是 .vcf 文件。",
+    "who": "要添加哪些人？",
+    "search": "搜索联系人",
+    "clear": "清除搜索",
+    "known": "已经在这里",
+    "nothing": "没有找到“{q}”。",
+    "rest": "还有 {count} 人，可以搜索。",
+    "add": "{count, plural, =0 {添加} other {添加 # 人}}",
+    "busy": "正在添加",
+    "added": "已添加",
+    "done": "已添加 {count} 人",
+    "failed": "没有成功，请再试一次。"
+  },
+  "calendar": {
+    "title": "放进手机日历",
+    "body": "把所有生日存成日历文件，当天早上 9 点会响。它只记得今天的样子，以后有改动要再存一次。",
+    "save": "存文件",
+    "file": "生日",
+    "birthday": "{name}的生日"
+  },
+  "error": {
+    "name": "写个名字",
+    "know": "先写点什么",
+    "gift": "先写下想法",
+    "day": "写下是什么日子",
+    "who": "选一个人"
+  }
+}

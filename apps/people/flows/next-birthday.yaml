@@ -1,0 +1,37 @@
+appId: one.tupa.people
+name: See whose day comes next
+---
+- launchApp:
+    clearState: true
+    label: Open People with the examples
+- runFlow: parts/samples.yaml
+- assertVisible:
+    text: .*Grandma.*turns.*80.*in.*5.*days.*
+    label: The first sentence says whose birthday is next
+- assertVisible:
+    text: Her knees hurt, so meet where there is a lift
+    label: What must not be forgotten stands below
+- assertVisible:
+    text: .*Wedding anniversary.*35 years.*
+    label: Other days of the year are on the same list
+- tapOn:
+    text: Priya Raman.*
+    label: Open someone who lives far away
+- assertVisible:
+    text: .*Turns.*36.*
+    label: Her page says how old she turns
+- assertVisible:
+    text: .*in Toronto.*
+    label: And what time it is where she is
+- tapOn:
+    text: Back
+    label: Go back
+- tapOn:
+    text: Mia Lindqvist.*
+    label: Open Mia
+- assertVisible:
+    text: Call
+    label: Call her, or write, with one tap
+- assertVisible:
+    text: Seven days in Kyoto.*
+    label: The trips you were on together are here too

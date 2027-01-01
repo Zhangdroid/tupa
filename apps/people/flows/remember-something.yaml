@@ -1,0 +1,35 @@
+appId: one.tupa.people
+name: Write down what someone said
+---
+- launchApp:
+    clearState: true
+    label: Open People with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Theo Brandt.*
+    label: Open Theo
+- tapOn:
+    text: Something to know
+    label: Add something to know
+- inputText: Afraid of heights
+- tapOn:
+    text: Always show it first
+    label: It must never be forgotten
+- tapOn:
+    text: Save
+    label: Save
+- assertVisible:
+    text: Edit “Afraid of heights”
+    label: It stands first
+- tapOn:
+    text: Edit “Takes his coffee black”
+    label: Open another one
+- tapOn:
+    text: Gift ideas
+    label: It was rather an idea for a gift
+- tapOn:
+    text: Save
+    label: Save
+- assertVisible:
+    text: Remind me in To-do
+    label: Now it is among the gifts

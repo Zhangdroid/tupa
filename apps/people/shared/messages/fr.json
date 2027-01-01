@@ -1,0 +1,192 @@
+{
+  "intro": {
+    "one": {
+      "title": "*À qui le tour*\nde souffler ses bougies ?",
+      "body": "Les anniversaires de vos proches, assez tôt pour préparer quelque chose."
+    },
+    "two": {
+      "title": "Ce qu’ils *vous ont dit*\nreste avec vous",
+      "body": "Allergique aux noix. Aimerait apprendre la poterie. Notez-le sur le moment, retrouvez-le quand ça compte."
+    }
+  },
+  "nav": {
+    "label": "Principal",
+    "add": "Ajouter"
+  },
+  "words": {
+    "today": "aujourd’hui",
+    "tomorrow": "demain",
+    "weekday": "{day}",
+    "date": "le {day}",
+    "lunar": "Jour {day} du mois lunaire {month}",
+    "rest": ", dans {days, plural, one {# jour} other {# jours}}"
+  },
+  "lead": {
+    "turns": "<a>{name}</a> fête ses <b>{years} ans</b> {when}{rest}.",
+    "birthday": "C’est l’<b>anniversaire</b> de <a>{name}</a> {when}{rest}.",
+    "birthdays": "C’est l’<b>anniversaire de {names}</b> {when}{rest}.",
+    "day": "{names} : <b>{text}</b> {when}{rest}{years, plural, =0 {.} one {, # an.} other {, # ans.}}",
+    "none": "{count, plural, one {<b># personne</b> est ici.} other {<b># personnes</b> sont ici.}} Ajoutez un anniversaire, il s’affichera ici à temps."
+  },
+  "home": {
+    "title": "Proches",
+    "search": "Chercher quelqu’un",
+    "clear": "Effacer la recherche",
+    "nothing": "Personne ne correspond à « {q} ».",
+    "turns": "aura {years, plural, one {# an} other {# ans}}",
+    "years": "{years, plural, one {# an} other {# ans}}",
+    "without": "Anniversaire inconnu",
+    "empty": "Encore personne ici",
+    "emptyBody": "Commencez par quelqu’un qui compte pour vous. Son nom suffit."
+  },
+  "person": {
+    "missing": "Cette personne n’est plus ici",
+    "know": "À savoir",
+    "memories": "Souvenirs",
+    "gifts": "Idées de cadeaux",
+    "days": "Jours à retenir",
+    "turns": "Fête ses <b>{years} ans</b> {when}{rest}.",
+    "birthday": "Son <b>anniversaire</b> est {when}{rest}.",
+    "theirDay": "Son <b>anniversaire</b> est {when}{rest}.",
+    "round": "{count, number} jours de vie {when}",
+    "addBirthday": "Ajouter l’anniversaire",
+    "clock": "Il est {time} à {place}.",
+    "visit": "Vous allez à {place} {when} : <a>{trip}</a>.",
+    "visiting": "Vous êtes à {place} : <a>{trip}</a>.",
+    "call": "Appeler",
+    "write": "Message",
+    "email": "E-mail"
+  },
+  "form": {
+    "new": "Nouvelle personne",
+    "edit": "Modifier",
+    "name": "Nom",
+    "nameExample": "Mia",
+    "double": "{name} est déjà ici.",
+    "relationship": "Qui est-ce pour vous",
+    "relationshipExample": "Cousine",
+    "birthday": "Anniversaire",
+    "face": "Visage",
+    "withoutPhoto": "Retirer la photo",
+    "livesIn": "Habite à",
+    "livesInExample": "Lisbonne",
+    "phone": "Téléphone",
+    "email": "E-mail",
+    "aliases": "Autres noms",
+    "aliasesExample": "Mimi, Mia L.",
+    "remembered": "N’est plus parmi nous"
+  },
+  "birthday": {
+    "calendar": "Calendrier",
+    "solar": "Usuel",
+    "lunar": "Lunaire",
+    "month": "Mois",
+    "day": "Jour",
+    "year": "Année",
+    "turns": "Fêtera ses {years} ans {when}.",
+    "next": "Prochaine fois le {day}.",
+    "born": "Naissance le {day}.",
+    "error": {
+      "day": "Choisissez un mois et un jour",
+      "year": "Vérifiez l’année, ou laissez-la vide"
+    },
+    "yearExample": "Si connue"
+  },
+  "line": {
+    "edit": "Modifier",
+    "kind": "De quoi s’agit-il",
+    "open": "Modifier « {text} »",
+    "more": "{count} de plus",
+    "less": "Réduire",
+    "new": {
+      "know": "À savoir",
+      "gift": "Idée de cadeau",
+      "day": "Jour à retenir"
+    },
+    "first": {
+      "know": "Que faut-il ne jamais oublier ?",
+      "gift": "De quoi rêve cette personne ?",
+      "day": "Un mariage, ou votre rencontre"
+    },
+    "text": {
+      "know": "Ce qu’il faut retenir",
+      "gift": "Le cadeau",
+      "day": "Quel jour est-ce"
+    },
+    "example": {
+      "know": "Allergique aux noix",
+      "gift": "Un tablier pour la poterie",
+      "day": "Anniversaire de mariage"
+    },
+    "when": "Chaque année le",
+    "years": "{years, plural, one {# an} other {# ans}} {when}.",
+    "who": "Qui",
+    "without": "Sans {name}",
+    "pin": "Toujours en premier"
+  },
+  "gift": {
+    "given": "Rangé avec les cadeaux offerts",
+    "before": "Déjà offerts ({count})",
+    "remind": "Me le rappeler dans À faire",
+    "reminded": "C’est sur votre liste dans À faire",
+    "onList": "Sur votre liste dans À faire {when}",
+    "task": "Un cadeau pour {name}"
+  },
+  "found": {
+    "title": "De vos voyages",
+    "on": "Était du voyage « {trip} ».",
+    "add": "Ajouter {name}",
+    "known": "Ou est-ce quelqu’un d’ici ?",
+    "same": "{name}, c’est {person}",
+    "ignore": "Ne plus proposer",
+    "quiet": "{name} n’est plus proposé"
+  },
+  "together": {
+    "photos": "Photos",
+    "trips": "Voyages ensemble",
+    "notes": "Dans vos notes",
+    "choose": "Choisir des photos",
+    "open": "Photo du {day}",
+    "notThis": "« {trip} » était sans {name}",
+    "left": "« {trip} » était sans {name}",
+    "notIn": "{name} n’y est pas",
+    "without": "{name} n’est plus sur cette photo",
+    "who": "Photos avec {name}",
+    "device": "Depuis cet appareil",
+    "noPhotos": "Pas encore de photos ici.",
+    "unreadable": "Cette image ne s’ouvre pas. Essayez un JPEG ou un PNG.",
+    "wrong": "Un voyage sans {name} ?"
+  },
+  "bring": {
+    "title": "Contacts du téléphone",
+    "body": "Un fichier de contacts (.vcf). Vous choisissez qui entre.",
+    "choose": "Choisir un fichier",
+    "contacts": "Importer des contacts",
+    "unreadable": "Aucun contact dans ce fichier. Il doit finir par .vcf.",
+    "who": "Qui ajouter ?",
+    "search": "Chercher un contact",
+    "clear": "Effacer la recherche",
+    "known": "Déjà ici",
+    "nothing": "Personne ne correspond à « {q} ».",
+    "rest": "{count, plural, one {Encore #. La recherche le trouve.} other {Encore #. La recherche les trouve.}}",
+    "add": "{count, plural, =0 {Ajouter} one {Ajouter # personne} other {Ajouter # personnes}}",
+    "busy": "Ajout en cours",
+    "added": "Ajouté",
+    "done": "{count, plural, one {# personne ajoutée} other {# personnes ajoutées}}",
+    "failed": "Ça n’a pas marché. Réessayez."
+  },
+  "calendar": {
+    "title": "Anniversaires dans l’agenda",
+    "body": "Un fichier pour l’agenda du téléphone, qui sonne à 9 h. Il contient l’état d’aujourd’hui : enregistrez-le de nouveau après un changement.",
+    "save": "Enregistrer",
+    "file": "Anniversaires",
+    "birthday": "Anniversaire de {name}"
+  },
+  "error": {
+    "name": "Donnez un nom",
+    "know": "Écrivez d’abord quelque chose",
+    "gift": "Écrivez d’abord l’idée",
+    "day": "Dites quel jour c’est",
+    "who": "Choisissez de qui il s’agit"
+  }
+}

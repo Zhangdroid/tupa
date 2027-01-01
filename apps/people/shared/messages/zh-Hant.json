@@ -1,0 +1,192 @@
+{
+  "intro": {
+    "one": {
+      "title": "*下一個生日*\n是誰的",
+      "body": "家人和朋友的生日，提早讓你知道，還來得及準備。"
+    },
+    "two": {
+      "title": "*他們說過的話*\n替你記著",
+      "body": "對核桃過敏，想學陶藝。聽到時記一筆，用得上時就能找到。"
+    }
+  },
+  "nav": {
+    "label": "主要",
+    "add": "新增"
+  },
+  "words": {
+    "today": "今天",
+    "tomorrow": "明天",
+    "weekday": "{day}",
+    "date": "{day}",
+    "lunar": "農曆{month}{day}",
+    "rest": "，還有 {days} 天"
+  },
+  "lead": {
+    "turns": "<a>{name}</a>{when}滿 <b>{years} 歲</b>{rest}。",
+    "birthday": "<a>{name}</a>{when}<b>過生日</b>{rest}。",
+    "birthdays": "<b>{names}</b>{when}<b>過生日</b>{rest}。",
+    "day": "{names}的<b>{text}</b>是{when}{rest}{years, plural, =0 {。} other {，# 週年。}}",
+    "none": "這裡有 <b>{count} 個人</b>。加上生日，到時候會提早告訴你。"
+  },
+  "home": {
+    "title": "親友",
+    "search": "搜尋",
+    "clear": "清除搜尋",
+    "nothing": "沒有找到「{q}」。",
+    "turns": "滿 {years} 歲",
+    "years": "{years} 週年",
+    "without": "還不知道生日",
+    "empty": "還沒有加入親友",
+    "emptyBody": "先加一個你在乎的人，寫個名字就行。"
+  },
+  "person": {
+    "missing": "這個人已經不在這裡了",
+    "know": "要記得的事",
+    "memories": "回憶",
+    "gifts": "禮物想法",
+    "days": "紀念日",
+    "turns": "{when}滿 <b>{years} 歲</b>{rest}。",
+    "birthday": "{when}<b>過生日</b>{rest}。",
+    "theirDay": "{when}是 <b>TA 的生日</b>{rest}。",
+    "round": "{when}滿 {count, number} 天",
+    "addBirthday": "加上生日",
+    "clock": "{place}現在 {time}",
+    "visit": "{when}你會去{place}：<a>{trip}</a>。",
+    "visiting": "你正在{place}：<a>{trip}</a>。",
+    "call": "打電話",
+    "write": "傳簡訊",
+    "email": "寫郵件"
+  },
+  "form": {
+    "new": "加入親友",
+    "edit": "編輯",
+    "name": "名字",
+    "nameExample": "小滿",
+    "double": "{name}已經在這裡了。",
+    "relationship": "關係",
+    "relationshipExample": "表姊",
+    "birthday": "生日",
+    "face": "頭像",
+    "withoutPhoto": "拿掉照片",
+    "livesIn": "住在",
+    "livesInExample": "台北",
+    "phone": "電話",
+    "email": "電子郵件",
+    "aliases": "也叫",
+    "aliasesExample": "滿滿，Mia",
+    "remembered": "已經離開我們了"
+  },
+  "birthday": {
+    "calendar": "曆法",
+    "solar": "國曆",
+    "lunar": "農曆",
+    "month": "月",
+    "day": "日",
+    "year": "年",
+    "turns": "{when}滿 {years} 歲。",
+    "next": "下一次是{day}。",
+    "born": "國曆{day}出生。",
+    "error": {
+      "day": "選好月和日",
+      "year": "年份不對，不知道可以不填"
+    },
+    "yearExample": "不知道可以不填"
+  },
+  "line": {
+    "edit": "編輯",
+    "kind": "類型",
+    "open": "編輯「{text}」",
+    "more": "還有 {count} 則",
+    "less": "收起",
+    "new": {
+      "know": "記一件事",
+      "gift": "禮物想法",
+      "day": "紀念日"
+    },
+    "first": {
+      "know": "有什麼千萬不能忘的？",
+      "gift": "TA 說過想要什麼？",
+      "day": "結婚的日子，或者認識的那天"
+    },
+    "text": {
+      "know": "要記住什麼",
+      "gift": "想送什麼",
+      "day": "什麼日子"
+    },
+    "example": {
+      "know": "對核桃過敏",
+      "gift": "陶藝課用的圍裙",
+      "day": "結婚紀念日"
+    },
+    "when": "每年的",
+    "years": "{when}滿 {years} 週年。",
+    "who": "和誰有關",
+    "without": "去掉{name}",
+    "pin": "總是放在最前面"
+  },
+  "gift": {
+    "given": "已收進送過的禮物",
+    "before": "以前送過 {count} 件",
+    "remind": "在待辦裡提醒我",
+    "reminded": "已記到待辦裡",
+    "onList": "待辦裡{when}會提醒",
+    "task": "給{name}準備禮物"
+  },
+  "found": {
+    "title": "一起旅行過的人",
+    "on": "一起去過「{trip}」。",
+    "add": "新增{name}",
+    "known": "還是已經在這裡的誰？",
+    "same": "{name}就是{person}",
+    "ignore": "不再建議",
+    "quiet": "不再建議{name}"
+  },
+  "together": {
+    "photos": "照片",
+    "trips": "一起的旅行",
+    "notes": "筆記裡提到",
+    "choose": "選照片",
+    "open": "{day}的照片",
+    "notThis": "「{trip}」不是和{name}去的",
+    "left": "「{trip}」不是和{name}去的",
+    "notIn": "照片裡沒有{name}",
+    "without": "這張照片裡不再有{name}",
+    "who": "有{name}的照片",
+    "device": "從這台裝置選",
+    "noPhotos": "這裡還沒有照片。",
+    "unreadable": "這張圖打不開，換成 JPEG 或 PNG 試試。",
+    "wrong": "有{name}沒去的？"
+  },
+  "bring": {
+    "title": "手機聯絡人",
+    "body": "選一個聯絡人檔案（.vcf），再挑要加入的人。",
+    "choose": "選檔案",
+    "contacts": "從通訊錄匯入",
+    "unreadable": "這個檔案裡沒有聯絡人，應該是 .vcf 檔。",
+    "who": "要加入哪些人？",
+    "search": "搜尋聯絡人",
+    "clear": "清除搜尋",
+    "known": "已經在這裡",
+    "nothing": "沒有找到「{q}」。",
+    "rest": "還有 {count} 人，可以搜尋。",
+    "add": "{count, plural, =0 {新增} other {新增 # 人}}",
+    "busy": "正在新增",
+    "added": "已新增",
+    "done": "已新增 {count} 人",
+    "failed": "沒有成功，請再試一次。"
+  },
+  "calendar": {
+    "title": "放進手機行事曆",
+    "body": "把所有生日存成行事曆檔案，當天早上 9 點會響。它只記得今天的樣子，之後有改動要再存一次。",
+    "save": "存檔案",
+    "file": "生日",
+    "birthday": "{name}的生日"
+  },
+  "error": {
+    "name": "寫個名字",
+    "know": "先寫點什麼",
+    "gift": "先寫下想法",
+    "day": "寫下是什麼日子",
+    "who": "選一個人"
+  }
+}

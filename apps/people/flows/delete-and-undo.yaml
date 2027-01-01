@@ -1,0 +1,25 @@
+appId: one.tupa.people
+name: Delete someone and bring them back
+---
+- launchApp:
+    clearState: true
+    label: Open People with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Priya Raman.*turns.*
+    label: Open someone
+- tapOn:
+    text: Edit
+    label: Edit
+- longPressOn:
+    text: Hold to delete
+    label: Hold to delete them
+- assertNotVisible:
+    text: Priya Raman.*
+    label: They are gone from the list
+- tapOn:
+    text: Undo
+    label: Bring them back
+- assertVisible:
+    text: Priya Raman.*turns.*
+    label: They are there again

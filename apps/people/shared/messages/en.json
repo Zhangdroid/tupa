@@ -1,0 +1,192 @@
+{
+  "intro": {
+    "one": {
+      "title": "*Whose day*\ncomes next",
+      "body": "The birthdays of your family and friends, early enough to do something about them."
+    },
+    "two": {
+      "title": "What they *told you*\nstays with you",
+      "body": "Allergic to walnuts. Wants to learn pottery. Write it down when they say it, and find it when it counts."
+    }
+  },
+  "nav": {
+    "label": "Main",
+    "add": "Add"
+  },
+  "words": {
+    "today": "today",
+    "tomorrow": "tomorrow",
+    "weekday": "on {day}",
+    "date": "on {day}",
+    "lunar": "Day {day} of lunar month {month}",
+    "rest": ", {days, plural, one {in # day} other {in # days}}"
+  },
+  "lead": {
+    "turns": "<a>{name}</a> turns <b>{years}</b> {when}{rest}.",
+    "birthday": "<a>{name}</a> has a <b>birthday</b> {when}{rest}.",
+    "birthdays": "<b>{names}</b> have a birthday {when}{rest}.",
+    "day": "{names}: <b>{text}</b> {when}{rest}{years, plural, =0 {.} one {, # year.} other {, # years.}}",
+    "none": "{count, plural, one {<b># person</b> is here.} other {<b># people</b> are here.}} Add a birthday, and it shows up here in time."
+  },
+  "home": {
+    "title": "People",
+    "search": "Search people",
+    "clear": "Clear search",
+    "nothing": "Nobody fits “{q}”.",
+    "turns": "turns {years}",
+    "years": "{years, plural, one {# year} other {# years}}",
+    "without": "Birthday not known",
+    "empty": "Nobody here yet",
+    "emptyBody": "Begin with one person who matters to you. Their name is enough."
+  },
+  "person": {
+    "missing": "This person is not here anymore",
+    "know": "Good to know",
+    "memories": "Memories",
+    "gifts": "Gift ideas",
+    "days": "Days to remember",
+    "turns": "Turns <b>{years}</b> {when}{rest}.",
+    "birthday": "Has a <b>birthday</b> {when}{rest}.",
+    "theirDay": "Their <b>birthday</b> is {when}{rest}.",
+    "round": "{count, number} days old {when}",
+    "addBirthday": "Add birthday",
+    "clock": "It’s {time} in {place}.",
+    "visit": "You go to {place} {when}: <a>{trip}</a>.",
+    "visiting": "You are in {place} now: <a>{trip}</a>.",
+    "call": "Call",
+    "write": "Message",
+    "email": "Email"
+  },
+  "form": {
+    "new": "New person",
+    "edit": "Edit person",
+    "name": "Name",
+    "nameExample": "Mia",
+    "double": "{name} is here already.",
+    "relationship": "Who they are to you",
+    "relationshipExample": "Cousin",
+    "birthday": "Birthday",
+    "face": "Face",
+    "withoutPhoto": "Take the photo away",
+    "livesIn": "Lives in",
+    "livesInExample": "Lisbon",
+    "phone": "Phone",
+    "email": "Email",
+    "aliases": "Also called",
+    "aliasesExample": "Mimi, Mia L.",
+    "remembered": "No longer with us"
+  },
+  "birthday": {
+    "calendar": "Calendar",
+    "solar": "Standard calendar",
+    "lunar": "Lunar calendar",
+    "month": "Month",
+    "day": "Day",
+    "year": "Year",
+    "turns": "Turns {years} {when}.",
+    "next": "Next on {day}.",
+    "born": "Born on {day}.",
+    "error": {
+      "day": "Choose a month and a day",
+      "year": "Check the year, or leave it empty"
+    },
+    "yearExample": "If known"
+  },
+  "line": {
+    "edit": "Edit",
+    "kind": "What it is",
+    "open": "Edit “{text}”",
+    "more": "{count} more",
+    "less": "Show less",
+    "new": {
+      "know": "Something to know",
+      "gift": "Gift idea",
+      "day": "Day to remember"
+    },
+    "first": {
+      "know": "What should you never forget about them?",
+      "gift": "What did they wish for?",
+      "day": "A wedding, or the day you met"
+    },
+    "text": {
+      "know": "What to remember",
+      "gift": "What to give",
+      "day": "What happened"
+    },
+    "example": {
+      "know": "Allergic to walnuts",
+      "gift": "An apron for the pottery class",
+      "day": "Wedding anniversary"
+    },
+    "when": "Every year on",
+    "years": "{years, plural, one {# year} other {# years}} {when}.",
+    "who": "Who",
+    "without": "Without {name}",
+    "pin": "Always show it first"
+  },
+  "gift": {
+    "given": "Kept under gifts you gave",
+    "before": "Given before ({count})",
+    "remind": "Remind me in To-do",
+    "reminded": "It’s on your list in To-do",
+    "onList": "On your list in To-do {when}",
+    "task": "A gift for {name}"
+  },
+  "found": {
+    "title": "From your trips",
+    "on": "Came along on “{trip}”.",
+    "add": "Add {name}",
+    "known": "Or is it someone who is here?",
+    "same": "{name} is {person}",
+    "ignore": "Don’t suggest",
+    "quiet": "{name} is no longer suggested"
+  },
+  "together": {
+    "photos": "Photos",
+    "trips": "Trips together",
+    "notes": "In your notes",
+    "choose": "Choose photos",
+    "open": "Photo of {day}",
+    "notThis": "{trip} was not with {name}",
+    "left": "“{trip}” was not with {name}",
+    "notIn": "{name} is not in it",
+    "without": "{name} is no longer in this photo",
+    "who": "Photos with {name}",
+    "device": "From this device",
+    "noPhotos": "No photos here yet.",
+    "unreadable": "This picture can’t be opened. Try a JPEG or PNG.",
+    "wrong": "Not with {name}?"
+  },
+  "bring": {
+    "title": "Contacts of your phone",
+    "body": "A file with contacts (.vcf). You choose who to add.",
+    "choose": "Choose file",
+    "contacts": "Import contacts",
+    "unreadable": "No contacts in this file. It should end with .vcf.",
+    "who": "Who do you want to add?",
+    "search": "Search contacts",
+    "clear": "Clear search",
+    "known": "Here already",
+    "nothing": "Nobody fits “{q}”.",
+    "rest": "{count, plural, one {# more. Search finds them.} other {# more. Search finds them.}}",
+    "add": "{count, plural, =0 {Add} one {Add # person} other {Add # people}}",
+    "busy": "Adding",
+    "added": "Added",
+    "done": "{count, plural, one {# person added} other {# people added}}",
+    "failed": "That didn’t work. Please try again."
+  },
+  "calendar": {
+    "title": "Birthdays in your calendar",
+    "body": "A file for the calendar of your phone, which rings at 9 in the morning. It holds what is here today, so save it again after changes.",
+    "save": "Save file",
+    "file": "Birthdays",
+    "birthday": "{name}’s birthday"
+  },
+  "error": {
+    "name": "Give them a name",
+    "know": "Write something first",
+    "gift": "Write the idea first",
+    "day": "Say what day it is",
+    "who": "Choose who it is about"
+  }
+}

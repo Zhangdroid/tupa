@@ -1,0 +1,192 @@
+{
+  "intro": {
+    "one": {
+      "title": "*次は誰の*\n誕生日？",
+      "body": "家族や友だちの誕生日を、準備が間に合うように知らせます。"
+    },
+    "two": {
+      "title": "*聞いたこと*を\n覚えておく",
+      "body": "くるみアレルギー、陶芸を習いたい。聞いたときに書いておけば、必要なときに見つかります。"
+    }
+  },
+  "nav": {
+    "label": "メイン",
+    "add": "追加"
+  },
+  "words": {
+    "today": "今日",
+    "tomorrow": "明日",
+    "weekday": "{day}",
+    "date": "{day}",
+    "lunar": "旧暦{month}月{day}日",
+    "rest": "（あと{days}日）"
+  },
+  "lead": {
+    "turns": "<a>{name}</a>は{when}に<b>{years}歳</b>になります{rest}。",
+    "birthday": "<a>{name}</a>は{when}が<b>誕生日</b>です{rest}。",
+    "birthdays": "<b>{names}</b>は{when}が<b>誕生日</b>です{rest}。",
+    "day": "{names}の<b>{text}</b>は{when}{rest}{years, plural, =0 {です。} other {、#年です。}}",
+    "none": "<b>{count}人</b>います。誕生日を入れると、近づいたときにここに出ます。"
+  },
+  "home": {
+    "title": "大切な人",
+    "search": "人を検索",
+    "clear": "検索を消す",
+    "nothing": "「{q}」は見つかりません。",
+    "turns": "{years}歳になる",
+    "years": "{years}年",
+    "without": "誕生日がまだ",
+    "empty": "まだ誰もいません",
+    "emptyBody": "大切な人をひとり、名前だけで始められます。"
+  },
+  "person": {
+    "missing": "この人はもうここにいません",
+    "know": "覚えておくこと",
+    "memories": "思い出",
+    "gifts": "プレゼント案",
+    "days": "記念日",
+    "turns": "{when}に<b>{years}歳</b>になります{rest}。",
+    "birthday": "{when}が<b>誕生日</b>です{rest}。",
+    "theirDay": "{when}が<b>誕生日</b>です{rest}。",
+    "round": "{when}で生後{count, number}日",
+    "addBirthday": "誕生日を入れる",
+    "clock": "{place}はいま{time}",
+    "visit": "{when}から{place}へ：<a>{trip}</a>。",
+    "visiting": "いま{place}にいます：<a>{trip}</a>。",
+    "call": "電話",
+    "write": "メッセージ",
+    "email": "メール"
+  },
+  "form": {
+    "new": "人を追加",
+    "edit": "編集",
+    "name": "名前",
+    "nameExample": "美咲",
+    "double": "{name}はもういます。",
+    "relationship": "あなたとの関係",
+    "relationshipExample": "いとこ",
+    "birthday": "誕生日",
+    "face": "顔",
+    "withoutPhoto": "写真を外す",
+    "livesIn": "住んでいる所",
+    "livesInExample": "京都",
+    "phone": "電話番号",
+    "email": "メール",
+    "aliases": "ほかの呼び名",
+    "aliasesExample": "みーちゃん、Mia",
+    "remembered": "もう亡くなった人"
+  },
+  "birthday": {
+    "calendar": "暦",
+    "solar": "新暦",
+    "lunar": "旧暦",
+    "month": "月",
+    "day": "日",
+    "year": "年",
+    "turns": "{when}に{years}歳になります。",
+    "next": "次は{day}です。",
+    "born": "新暦では{day}生まれ。",
+    "error": {
+      "day": "月と日を選んでください",
+      "year": "年を確かめるか、空けておいてください"
+    },
+    "yearExample": "わかれば"
+  },
+  "line": {
+    "edit": "編集",
+    "kind": "種類",
+    "open": "「{text}」を編集",
+    "more": "あと{count}件",
+    "less": "閉じる",
+    "new": {
+      "know": "覚えておくこと",
+      "gift": "プレゼント案",
+      "day": "記念日"
+    },
+    "first": {
+      "know": "絶対に忘れたくないことは？",
+      "gift": "欲しいと言っていたものは？",
+      "day": "結婚した日や、出会った日"
+    },
+    "text": {
+      "know": "内容",
+      "gift": "贈るもの",
+      "day": "何の日"
+    },
+    "example": {
+      "know": "くるみアレルギー",
+      "gift": "陶芸教室のエプロン",
+      "day": "結婚記念日"
+    },
+    "when": "毎年の日",
+    "years": "{when}で{years}年です。",
+    "who": "誰のこと",
+    "without": "{name}を外す",
+    "pin": "いつも最初に出す"
+  },
+  "gift": {
+    "given": "贈ったものに移しました",
+    "before": "前に贈ったもの（{count}）",
+    "remind": "やることで知らせる",
+    "reminded": "やることに入れました",
+    "onList": "やることに{when}で入っています",
+    "task": "{name}へのプレゼント"
+  },
+  "found": {
+    "title": "旅の仲間から",
+    "on": "「{trip}」に一緒に行きました。",
+    "add": "{name}を追加",
+    "known": "もういる人の別の呼び名？",
+    "same": "{name}は{person}です",
+    "ignore": "今後すすめない",
+    "quiet": "{name}はもうすすめません"
+  },
+  "together": {
+    "photos": "写真",
+    "trips": "一緒の旅",
+    "notes": "ノートに登場",
+    "choose": "写真を選ぶ",
+    "open": "{day}の写真",
+    "notThis": "「{trip}」は{name}との旅ではない",
+    "left": "「{trip}」は{name}との旅ではありません",
+    "notIn": "{name}は写っていない",
+    "without": "{name}をこの写真から外しました",
+    "who": "{name}の写真",
+    "device": "この端末から",
+    "noPhotos": "まだ写真がありません。",
+    "unreadable": "この画像は開けません。JPEGかPNGをお試しください。",
+    "wrong": "{name}がいない旅行は？"
+  },
+  "bring": {
+    "title": "スマホの連絡先",
+    "body": "連絡先のファイル（.vcf）を選び、入れる人を決めます。",
+    "choose": "ファイルを選ぶ",
+    "contacts": "連絡先から読み込む",
+    "unreadable": "このファイルに連絡先がありません。.vcfのファイルを選んでください。",
+    "who": "誰を追加しますか？",
+    "search": "連絡先を検索",
+    "clear": "検索を消す",
+    "known": "もういます",
+    "nothing": "「{q}」は見つかりません。",
+    "rest": "あと{count}人は検索で見つかります。",
+    "add": "{count, plural, =0 {追加} other {#人を追加}}",
+    "busy": "追加中",
+    "added": "追加しました",
+    "done": "{count}人を追加しました",
+    "failed": "うまくいきませんでした。もう一度お試しください。"
+  },
+  "calendar": {
+    "title": "誕生日をカレンダーへ",
+    "body": "スマホのカレンダー用のファイルで、当日の朝9時に鳴ります。中身は今日の時点のものなので、変えたら保存し直してください。",
+    "save": "保存",
+    "file": "誕生日",
+    "birthday": "{name}の誕生日"
+  },
+  "error": {
+    "name": "名前を入れてください",
+    "know": "何か書いてください",
+    "gift": "案を書いてください",
+    "day": "何の日か書いてください",
+    "who": "誰のことか選んでください"
+  }
+}

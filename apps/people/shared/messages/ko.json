@@ -1,0 +1,192 @@
+{
+  "intro": {
+    "one": {
+      "title": "*다음 생일*은\n누구일까요",
+      "body": "가족과 친구의 생일을 미리 알려 드려요. 준비할 시간이 있도록요."
+    },
+    "two": {
+      "title": "*들은 이야기*를\n기억해 둬요",
+      "body": "호두 알레르기, 도예를 배우고 싶다는 말. 들었을 때 적어 두면 필요할 때 찾을 수 있어요."
+    }
+  },
+  "nav": {
+    "label": "메인",
+    "add": "추가"
+  },
+  "words": {
+    "today": "오늘",
+    "tomorrow": "내일",
+    "weekday": "{day}",
+    "date": "{day}",
+    "lunar": "음력 {month}월 {day}일",
+    "rest": " ({days}일 남음)"
+  },
+  "lead": {
+    "turns": "<a>{name}</a> 님이 {when}에 <b>{years}세</b>가 돼요{rest}.",
+    "birthday": "<a>{name}</a> 님의 <b>생일</b>은 {when}이에요{rest}.",
+    "birthdays": "<b>{names}</b> 님의 <b>생일</b>은 {when}이에요{rest}.",
+    "day": "{names}: <b>{text}</b>, {when}{rest}{years, plural, =0 {.} other {, #주년.}}",
+    "none": "<b>{count}명</b>이 있어요. 생일을 넣으면 때맞춰 여기에 나와요."
+  },
+  "home": {
+    "title": "소중한 사람",
+    "search": "사람 검색",
+    "clear": "검색 지우기",
+    "nothing": "“{q}”에 맞는 사람이 없어요.",
+    "turns": "{years}세가 됨",
+    "years": "{years}주년",
+    "without": "생일을 아직 몰라요",
+    "empty": "아직 아무도 없어요",
+    "emptyBody": "소중한 한 사람부터 시작하세요. 이름만 있으면 돼요."
+  },
+  "person": {
+    "missing": "이 사람은 이제 여기에 없어요",
+    "know": "기억할 것",
+    "memories": "추억",
+    "gifts": "선물 아이디어",
+    "days": "기념일",
+    "turns": "{when}에 <b>{years}세</b>가 돼요{rest}.",
+    "birthday": "<b>생일</b>은 {when}이에요{rest}.",
+    "theirDay": "<b>생일</b>은 {when}이에요{rest}.",
+    "round": "{when}에 태어난 지 {count, number}일",
+    "addBirthday": "생일 넣기",
+    "clock": "{place}은(는) 지금 {time}",
+    "visit": "{when}에 {place}에 가요: <a>{trip}</a>.",
+    "visiting": "지금 {place}에 있어요: <a>{trip}</a>.",
+    "call": "전화",
+    "write": "문자",
+    "email": "이메일"
+  },
+  "form": {
+    "new": "사람 추가",
+    "edit": "편집",
+    "name": "이름",
+    "nameExample": "미아",
+    "double": "{name} 님은 이미 있어요.",
+    "relationship": "나와의 관계",
+    "relationshipExample": "사촌",
+    "birthday": "생일",
+    "face": "얼굴",
+    "withoutPhoto": "사진 빼기",
+    "livesIn": "사는 곳",
+    "livesInExample": "부산",
+    "phone": "전화번호",
+    "email": "이메일",
+    "aliases": "다른 이름",
+    "aliasesExample": "미미, Mia",
+    "remembered": "세상을 떠난 분"
+  },
+  "birthday": {
+    "calendar": "달력",
+    "solar": "양력",
+    "lunar": "음력",
+    "month": "월",
+    "day": "일",
+    "year": "연도",
+    "turns": "{when}에 {years}세가 돼요.",
+    "next": "다음은 {day}이에요.",
+    "born": "양력 {day}에 태어남.",
+    "error": {
+      "day": "월과 일을 고르세요",
+      "year": "연도를 확인하거나 비워 두세요"
+    },
+    "yearExample": "아는 경우만"
+  },
+  "line": {
+    "edit": "편집",
+    "kind": "종류",
+    "open": "“{text}” 편집",
+    "more": "{count}개 더",
+    "less": "접기",
+    "new": {
+      "know": "기억할 것",
+      "gift": "선물 아이디어",
+      "day": "기념일"
+    },
+    "first": {
+      "know": "절대 잊으면 안 되는 것은?",
+      "gift": "갖고 싶다고 한 것은?",
+      "day": "결혼한 날이나 처음 만난 날"
+    },
+    "text": {
+      "know": "내용",
+      "gift": "선물",
+      "day": "어떤 날"
+    },
+    "example": {
+      "know": "호두 알레르기",
+      "gift": "도예 수업용 앞치마",
+      "day": "결혼기념일"
+    },
+    "when": "매년",
+    "years": "{when}, {years}주년이에요.",
+    "who": "누구",
+    "without": "{name} 빼기",
+    "pin": "항상 맨 앞에 보기"
+  },
+  "gift": {
+    "given": "준 선물로 옮겼어요",
+    "before": "전에 준 선물 {count}개",
+    "remind": "할 일에서 알림 받기",
+    "reminded": "할 일에 넣었어요",
+    "onList": "할 일에 있어요: {when}",
+    "task": "{name} 님 선물"
+  },
+  "found": {
+    "title": "함께 여행한 사람",
+    "on": "“{trip}”에 함께 갔어요.",
+    "add": "{name} 추가",
+    "known": "이미 있는 사람인가요?",
+    "same": "{name} 님은 {person} 님이에요",
+    "ignore": "추천하지 않기",
+    "quiet": "{name} 님은 더 추천하지 않아요"
+  },
+  "together": {
+    "photos": "사진",
+    "trips": "함께한 여행",
+    "notes": "노트에 나온 곳",
+    "choose": "사진 고르기",
+    "open": "{day} 사진",
+    "notThis": "“{trip}”은 {name} 님과 간 여행이 아님",
+    "left": "“{trip}”은 {name} 님과 간 여행이 아니에요",
+    "notIn": "{name} 님이 없어요",
+    "without": "이 사진에서 {name} 님을 뺐어요",
+    "who": "{name} 님이 있는 사진",
+    "device": "이 기기에서",
+    "noPhotos": "아직 사진이 없어요.",
+    "unreadable": "이 사진은 열 수 없어요. JPEG나 PNG로 해 보세요.",
+    "wrong": "{name} 님이 없던 여행이 있나요?"
+  },
+  "bring": {
+    "title": "휴대폰 연락처",
+    "body": "연락처 파일(.vcf)에서 가져올 사람을 골라요.",
+    "choose": "파일 고르기",
+    "contacts": "연락처에서 가져오기",
+    "unreadable": "이 파일에는 연락처가 없어요. .vcf 파일이어야 해요.",
+    "who": "누구를 가져올까요?",
+    "search": "연락처 검색",
+    "clear": "검색 지우기",
+    "known": "이미 있음",
+    "nothing": "“{q}”에 맞는 사람이 없어요.",
+    "rest": "{count}명 더 있어요. 검색으로 찾으세요.",
+    "add": "{count, plural, =0 {추가} other {#명 추가}}",
+    "busy": "추가 중",
+    "added": "추가됨",
+    "done": "{count}명을 추가했어요",
+    "failed": "잘되지 않았어요. 다시 해 보세요."
+  },
+  "calendar": {
+    "title": "생일을 캘린더에",
+    "body": "휴대폰 캘린더용 파일이고, 당일 아침 9시에 울려요. 오늘 있는 내용이라서 바뀌면 다시 저장하세요.",
+    "save": "파일 저장",
+    "file": "생일",
+    "birthday": "{name} 님 생일"
+  },
+  "error": {
+    "name": "이름을 적어 주세요",
+    "know": "먼저 내용을 적어 주세요",
+    "gift": "먼저 아이디어를 적어 주세요",
+    "day": "어떤 날인지 적어 주세요",
+    "who": "누구인지 골라 주세요"
+  }
+}

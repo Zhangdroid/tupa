@@ -1,0 +1,33 @@
+appId: one.tupa.people
+name: Bring people from a phone
+---
+- launchApp:
+    clearState: true
+    label: Open People with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Settings
+    label: Open the settings
+- addMedia:
+    - media/contacts.vcf
+- tapOn:
+    text: Choose file
+    label: Choose the file with the contacts
+- assertVisible:
+    text: Who do you want to add\?
+    label: Everyone in it is listed
+- assertVisible:
+    text: Mia Lindqvist.*Here already.*
+    label: Who is here already can’t come in twice
+- tapOn:
+    text: Add 2 people
+    label: Those with a birthday are chosen already
+- assertVisible:
+    text: .*2 people added.*
+    label: They are in
+- tapOn:
+    text: Undo
+    label: That was the wrong file
+- assertNotVisible:
+    text: Ines Carvalho.*
+    label: They are gone again

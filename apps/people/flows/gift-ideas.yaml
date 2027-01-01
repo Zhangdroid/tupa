@@ -1,0 +1,38 @@
+appId: one.tupa.people
+name: Think of a gift in time
+---
+- launchApp:
+    clearState: true
+    label: Open People with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Mia Lindqvist.*turns.*
+    label: Open Mia
+- tapOn:
+    text: Gift idea
+    label: Add an idea for a gift
+- inputText: A set of glazes
+- tapOn:
+    text: Save
+    label: Save
+- assertVisible:
+    text: Edit “A set of glazes”
+    label: It stands among the ideas
+- tapOn:
+    text: Remind me in To-do
+    label: Get reminded in time
+- assertVisible:
+    text: On your list in To-do .*
+    label: It is on the list of To-do
+- tapOn:
+    text: A set of glazes
+    label: Later, the gift was given
+- assertVisible:
+    text: Given before \(3\)
+    label: It moves to those that were given
+- tapOn:
+    text: Given before \(3\)
+    label: Look what they got before
+- assertVisible:
+    text: Edit “An old record”
+    label: So nobody gives the same twice
