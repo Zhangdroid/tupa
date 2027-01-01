@@ -1,4 +1,4 @@
--- Copy rehearsal only. The driver binds a TEMP table named source(profile, zone, held, body).
+-- Native import and copy rehearsal. The driver binds a TEMP table named source(profile, zone, held, body).
 -- Run in one transaction against an empty destination. Never edit the original files.
 -- Fail the transaction rather than silently treating missing containers as empty.
 CREATE TEMP TABLE valid_source (

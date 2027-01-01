@@ -17,6 +17,9 @@ internal object RustCore {
     }
   }
 
+  external fun migrate(version: Int, marker: Int, empty: Int): Int
+  external fun legacy(copies: Int, archived: Int, matches: Int): Int
+  external fun storage(request: Int, state: Int, current: Int, approved: Int): Int
   external fun revision(kind: Int, selected: Int): Int
   external fun answer(current: Int, status: Int): Int
   external fun room(quota: Long, used: Long, free: Long): Long

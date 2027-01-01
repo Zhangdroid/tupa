@@ -1,4 +1,4 @@
-import { canonicalScope, lockRow, lockSchema, scopeKey } from './access-lock';
+import { canonicalScope, lockRow, lockSchema, scopeKey, storageAllowed } from './access-lock';
 import { BackgroundSync } from './background-sync';
 import type { TupaClient } from './index';
 import type { OfflineSQLite, ReplicaScope } from './offline';
@@ -24,6 +24,7 @@ export async function revokeReplica(
   const scope = Object.freeze(canonicalScope(input));
   const key = scopeKey(scope);
   db.exec(lockSchema);
+  if (!storageAllowed(lockRow(db, key), 'revoke')) throw Error('cleanup_incomplete');
   const generation = uuid7();
   db.run(
     `INSERT INTO tupa_replica_access_v1 VALUES(?,?,'cleanup')
@@ -66,7 +67,8 @@ export async function restoreReplicaAccess(
   const key = scopeKey(scope);
   db.exec(lockSchema);
   const row = lockRow(db, key);
-  if (row?.state !== 'locked' || decision?.confirm !== true) throw Error('restore_unavailable');
+  if (!row || !storageAllowed(row, 'release', undefined, decision?.confirm === true))
+    throw Error('restore_unavailable');
   const generation = uuid7();
   const credentials = client.credentials;
   const token = credentials.accessToken;
@@ -77,6 +79,8 @@ export async function restoreReplicaAccess(
     credentials.accessToken !== token
   )
     throw Error('scope_changed');
+  if (!storageAllowed(lockRow(db, key), 'release', String(row.generation), true))
+    throw Error('restore_unavailable');
   db.run(
     `UPDATE tupa_replica_access_v1 SET generation=?,state='active'
     WHERE scope=? AND generation=? AND state='locked'`,

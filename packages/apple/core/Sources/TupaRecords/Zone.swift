@@ -22,7 +22,7 @@ enum RecordError: Error, Equatable {
 }
 
 /// Everything this device knows about one zone: what the server confirmed, and the edits on top.
-/// It is stored as one file, so a set of edits is saved completely or not at all.
+/// SQLite commits edits, clocks, the cursor and upload references together.
 struct Zone: Codable, Sendable {
   var base: [String: Record] = [:]
   var queue: [Edit] = []

@@ -1,6 +1,9 @@
 #pragma once
 #include <stdint.h>
 
+int32_t tupa_migrate(int32_t version, int32_t marker, int32_t empty);
+int32_t tupa_legacy(int32_t copies, int32_t archived, int32_t matches);
+int32_t tupa_storage(int32_t request, int32_t state, int32_t current, int32_t approved);
 int32_t tupa_revision(int32_t kind, int32_t selected);
 int32_t tupa_answer(int32_t current, int32_t status);
 int64_t tupa_room(int64_t quota, int64_t used, int64_t free);

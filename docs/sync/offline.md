@@ -244,14 +244,14 @@ The three stores include `revisionConflict` in the review. If the confirmed revi
 
 ## How the three app clients handle interruptions
 
-The Web app uses the SDK's SQLite replica. Apple and Android currently replace a zone file atomically, with separate attachment files under the app's account directory. The following behavior is covered in the Web records tests and both native RecordStore suites.
+The Web app uses the SDK's SQLite replica. Apple and Android use a [shared SQLite schema](../build/rust-core.md#native-cutover-and-rollback) with separate attachment files under the app's account directory. The following behavior is covered in the Web records tests and both native RecordStore suites.
 
-| Event                                              | Required behavior                                                                                                                                                                              |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A shared zone confirms loss of read access         | Hide the zone. Keep pending operations and their source files through a restart. Web locks the replica. Native clients move the active file to a private `.held` file and trim cached content. |
-| Fresh membership for the same zone                 | Reopen under the same account. Native clients rebuild their base from the server. A viewer may pull but must never push pending edits or upload bytes.                                         |
-| The server requests attachment bytes again         | Retry from the local source. Keep the operation queued when the bytes are missing or corrupt.                                                                                                  |
-| The server advertises a cursor below the local one | Pause that zone and retain both the local base and pending edits. Check the server restore and compare histories on isolated copies before reopening writes. Other zones can still sync.       |
+| Event                                              | Required behavior                                                                                                                                                                        |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A shared zone confirms loss of read access         | Hide the zone. Keep pending operations and their source files through a restart. Web locks the replica. Native clients mark the zone held and clear the cached base in one transaction.  |
+| Fresh membership for the same zone                 | Reopen under the same account. Native clients rebuild their base from the server. A viewer may pull but must never push pending edits or upload bytes.                                   |
+| The server requests attachment bytes again         | Retry from the local source. Keep the operation queued when the bytes are missing or corrupt.                                                                                            |
+| The server advertises a cursor below the local one | Pause that zone and retain both the local base and pending edits. Check the server restore and compare histories on isolated copies before reopening writes. Other zones can still sync. |
 
 The Web SDK exposes an opaque `sessionKey` symbol for in-memory caches. It stays stable during a token refresh and changes on a new login. Do not persist it. Bind previews and queued work to that identity, check it after decoding a file and discard stale responses. Home also releases object URLs when leaving the data page.
 

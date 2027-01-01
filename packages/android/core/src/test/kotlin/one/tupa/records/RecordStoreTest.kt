@@ -294,6 +294,25 @@ class RecordStoreTest {
   }
 
   @Test
+  fun aSecondStoreCanStopAnOlderUpload() = runBlocking {
+    val writer = open()
+    val (zone) = writer.createZone("Trip", header)
+    writer.sync()
+    writer.write(zone, listOf(Write.Create("tupa.file", fields("title" to "Private"), file = "pass".toByteArray())))
+    val review = writer.pendingRecords(zone).single()
+    val current = open()
+    current.recover(RecordStore.Recovery.Pause, review, zone)
+    server.asked.clear()
+    writer.sync()
+    assertTrue(server.asked.all { it.startsWith("GET ") })
+    assertFailsWith<java.io.IOException> { writer.recover(RecordStore.Recovery.Export, review, zone) }
+    assertTrue(open().pendingRecords(zone).single().paused)
+    current.recover(RecordStore.Recovery.Retry, review, zone)
+    current.sync()
+    assertEquals(0, current.content.value.pending)
+  }
+
+  @Test
   fun reviewsOneRecordAtATime() = runBlocking {
     val store = open()
     val (zone, id) = store.createZone("Trip", header)
@@ -395,15 +414,19 @@ class RecordStoreTest {
 
   @Test
   fun neverChoosesBetweenTwoRestoredQueues() = runBlocking {
-    val phone = open()
+    val phone = open("source")
+    fun snapshot(id: String) = tupaJson.encodeToString(
+      Zone.serializer(), ZoneFiles(File(folder, "source"), "a/tupa.trip").load().getValue(id),
+    ).toByteArray()
     val (zone, id) = phone.createZone("Trip", header)
     phone.sync()
     val current = File(folder, "phone/$zone.json")
     val held = File(folder, "phone/$zone.held")
-    val original = current.readBytes()
+    current.parentFile!!.mkdirs()
+    val original = snapshot(zone)
     phone.write(zone, listOf(Write.Update(id, fields("title" to "Private edit"))))
     phone.close()
-    val pending = current.readBytes()
+    val pending = snapshot(zone)
     held.writeBytes(pending)
     current.writeBytes(original)
     server.joined[zone] = JoinedZone(JoinedZone.Role.Edit, JoinedZone.Owner("Zoe"))

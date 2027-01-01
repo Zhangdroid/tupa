@@ -24,64 +24,34 @@ internal fun File.replaceWith(bytes: ByteArray) {
   }
 }
 
-/** One file for each zone, in a folder for each person and server. */
-internal class ZoneFiles(private val folder: File) {
+/** SQLite owns record state. Large attachment bodies remain in the profile folder. */
+internal class ZoneFiles(private val folder: File, profile: String) {
   val device: String
-  val conflicts: Set<String>
+  private val records: ZoneDatabase
+  val conflicts get() = records.conflicts
 
   init {
     if (!folder.isDirectory && !folder.mkdirs()) throw java.io.IOException("no_folder")
-    val names = folder.list()?.toSet() ?: throw java.io.IOException("unreadable_folder")
-    conflicts = names.filter { it.endsWith(".held") }.map { it.dropLast(5) }
-      .filter { "$it.json" in names }.toSet()
     val name = File(folder, "device")
     device =
       name.takeIf { it.exists() }?.readText()?.ifEmpty { null }
         ?: uuid7().also { name.replaceWith(it.toByteArray()) }
+    records = ZoneDatabase(folder, profile, device)
   }
 
-  fun load(): Map<String, Zone> =
-    folder
-      .listFiles { file -> file.extension == "json" && file.nameWithoutExtension !in conflicts }
-      .orEmpty()
-      .associate { it.nameWithoutExtension to tupaJson.decodeFromString<Zone>(it.readText()) }
+  fun load() = records.load()
 
-  fun save(id: String, zone: Zone) {
-    if (isHeld(id)) throw java.io.IOException("held_zone")
-    File(folder, "$id.json")
-      .replaceWith(tupaJson.encodeToString(Zone.serializer(), zone).toByteArray())
-  }
+  fun save(id: String, zone: Zone, changed: Map<String, Record>) = records.save(id, zone, changed)
 
-  /** Keep unacknowledged writes outside the startup scan, even through a crash. */
   fun lock(id: String, zone: Zone) {
-    val held = File(folder, "$id.held")
-    if (held.exists()) throw java.io.IOException("held_zone")
-    Files.move(File(folder, "$id.json").toPath(), held.toPath(), StandardCopyOption.ATOMIC_MOVE)
+    records.lock(id)
     val keep = zone.uploads.toSet()
-    if (zone.queue.isEmpty() && keep.isEmpty()) {
-      held.delete()
-    } else {
-      val pending = Zone(queue = zone.queue, clock = zone.clock, uploads = zone.uploads, paused = zone.paused)
-      // A failed compaction still leaves the original queue locked.
-      val _ = runCatching { held.replaceWith(tupaJson.encodeToString(Zone.serializer(), pending).toByteArray()) }
-    }
     place(id).listFiles()?.filter { it.name !in keep }?.forEach { it.delete() }
   }
 
-  fun isHeld(id: String) = File(folder, "$id.held").exists()
+  fun isHeld(id: String) = records.isHeld(id)
 
-  /** Restore only pending work after membership is verified. Fetch a fresh base. */
-  fun resume(id: String, access: JoinedZone): Zone? {
-    val held = File(folder, "$id.held")
-    if (!held.exists()) return null
-    if (File(folder, "$id.json").exists()) throw java.io.IOException("active_zone")
-    val saved = tupaJson.decodeFromString<Zone>(held.readText())
-    val next =
-      Zone(queue = saved.queue, clock = saved.clock, joined = access, uploads = saved.uploads, paused = saved.paused)
-    held.replaceWith(tupaJson.encodeToString(Zone.serializer(), next).toByteArray())
-    Files.move(held.toPath(), File(folder, "$id.json").toPath(), StandardCopyOption.ATOMIC_MOVE)
-    return next
-  }
+  fun resume(id: String, access: JoinedZone) = records.resume(id, access)
 
   /** Files of records stay on the device once they were seen, so a photo is there offline. */
   private fun place(zone: String) = File(folder, "files/$zone")

@@ -10,7 +10,7 @@ Agreed on 2026-12-31. Prove the common foundation in Home and Trip before adding
 
 - Reproduce lost offline edits after removal and missed attachment retries. Hide a revoked zone and stop sending immediately on confirmation. Keep unsent operations and their source files private across restarts. Restore them only for the same account, host and zone with fresh authority. Viewers never push.
 - Keep the original operation IDs through interrupted uploads, missed receipts, process death, full disks and token refreshes. Check bytes before sending and keep the queue until confirmed. Make rejected writes recoverable without losing other trips.
-- Test the same scenarios across clients. Include concurrent changes to the same and different fields, delete versus edit, sign-out and account switches, restored servers with older cursors, and large libraries. Measure native whole-zone persistence against SQLite before migrating. Preserve old data and a rollback path.
+- Test the same scenarios across clients. Include concurrent changes to the same and different fields, delete versus edit, sign-out and account switches, restored servers with older cursors, and large libraries. Measure the native SQLite cutover, cold start and pending writes on hardware. Preserve old data and a rollback path.
 - Give users a quiet state when current, and counts, last success, failing records, reasons, retry and safe recovery of their own edits when needed. No private data in diagnostics.
 
 ### Home and server operations
@@ -27,7 +27,7 @@ Agreed on 2026-12-31. Prove the common foundation in Home and Trip before adding
 Start with the [P0 engineering handoff](p0-handoff.md) for test scenarios and acceptance criteria.
 
 - Implemented and exercised locally — [sync interruption handling](../sync/offline.md#how-the-three-app-clients-handle-interruptions) on Web, Swift and Kotlin, persistent last-sync feedback, [administrator checks](../operate/server-status.md), and [operator backup and drill receipts](../operate/recovery.md#show-backup-and-drill-results-in-home) in Home on Web and iOS. The recovery tests use disposable data and a real encrypted repository. No live installation has been configured.
-- Remaining sync work — device tests for process death, disk exhaustion, sign-out and account changes, recovery UI for the per-record retry and export APIs, divergent legacy histories without checkpoints, and a measured migration of native zone files to SQLite. The clients share Rust sync decisions, clock advancement, batch limits, settlement policy and sync history SQL. Queue handling and record storage still differ.
+- Remaining sync work — device tests for process death, disk exhaustion, sign-out and account changes, recovery UI for the per-record retry and export APIs, divergent legacy histories without checkpoints, and device verification of the [native SQLite migration and rollback](rust-core.md#native-cutover-and-rollback). The clients share Rust sync decisions, storage guards, clock advancement, batch limits, settlement policy and sync history SQL. Web retains its scoped outbox layout. Native clients still load all active zones at startup.
 - Remaining operations work — enable the jobs on the chosen host, rehearse a real host migration, test the Workers report binding and dual backups on live R2 and broaden service diagnostics. A storage sample cannot prove a complete backup or validate a model key. Test the full Android app and native UI on devices before release.
 
 ## P1 · Make two apps excellent

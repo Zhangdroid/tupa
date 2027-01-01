@@ -33,7 +33,7 @@ export function sqliteAssetCache(connection: OfflineSQLite, input: ReplicaScope)
   connection.exec(lockSchema);
   const generation = activeGeneration(connection, replica);
   function check() {
-    if (activeGeneration(connection, replica) !== generation) throw Error('replica_locked');
+    activeGeneration(connection, replica, generation);
   }
   // Include the space controls and stale handles held by another screen.
   const db: OfflineSQLite = {

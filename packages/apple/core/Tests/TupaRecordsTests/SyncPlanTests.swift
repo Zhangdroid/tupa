@@ -3,8 +3,10 @@ import Foundation
 import Testing
 @testable import TupaRecords
 
+let zoneFixture = #"{"base":{"ticket":{"id":"ticket","zoneId":"trip","type":"tupa.note","schemaVersion":1,"createdAt":"2023-11-14T22:13:20.000Z","updatedAt":"1700000000000-000002-phone","updatedBy":"me","deleted":true,"clocks":{"p:assetId":"1700000000000-000001-phone","p:tag":"1700000000000-000002-phone","deleted":"1700000000000-000002-phone"},"payload":{"assetId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","title":"Gate 2"}}},"queue":[{"op":"one","id":"ticket","patch":{"assetId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"unset":["tag"],"clock":"1700000000000-000001-phone"},{"op":"two","id":"ticket","deleted":true,"patch":{},"unset":[],"clock":"1700000000000-000002-phone"}],"clock":"1700000000000-000002-phone","cursor":51,"joined":{"role":"edit","owner":{"name":"Alex"}},"uploads":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}"#
+
 @Test func zoneRoundTripAndConfirmation() throws {
-  let bytes = Data(#"{"base":{"ticket":{"id":"ticket","zoneId":"trip","type":"tupa.note","schemaVersion":1,"createdAt":"2023-11-14T22:13:20.000Z","updatedAt":"1700000000000-000002-phone","updatedBy":"me","deleted":true,"clocks":{"p:assetId":"1700000000000-000001-phone","p:tag":"1700000000000-000002-phone","deleted":"1700000000000-000002-phone"},"payload":{"assetId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","title":"Gate 2"}}},"queue":[{"op":"one","id":"ticket","patch":{"assetId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"unset":["tag"],"clock":"1700000000000-000001-phone"},{"op":"two","id":"ticket","deleted":true,"patch":{},"unset":[],"clock":"1700000000000-000002-phone"}],"clock":"1700000000000-000002-phone","cursor":51,"joined":{"role":"edit","owner":{"name":"Alex"}},"uploads":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}"#.utf8)
+  let bytes = Data(zoneFixture.utf8)
   var zone = try JSONDecoder().decode(Zone.self, from: bytes)
   let restored = try JSONDecoder().decode(JSON.self, from: JSONEncoder().encode(zone))
   let original = try JSONDecoder().decode(JSON.self, from: bytes)

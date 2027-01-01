@@ -1,8 +1,19 @@
 // Run only on a private, stopped copy of one native account directory.
 // The SQLite database is temporary. No record, key, file path or ID is printed.
 import { createHash } from 'node:crypto';
-import { constants, createReadStream, lstatSync, readFileSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import {
+  constants,
+  copyFileSync,
+  createReadStream,
+  lstatSync,
+  mkdirSync,
+  realpathSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { basename, dirname, join, resolve, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -89,13 +100,91 @@ export async function rehearse(folder) {
   }
 }
 
+// Export current rows, never the stale originals kept at cutover. The
+// destination must be new and outside the stopped, private profile copy.
+export async function rollback(folder, destination) {
+  inspect(folder, true);
+  const root = realpathSync(folder);
+  const output = join(realpathSync(dirname(destination)), basename(destination));
+  check(output !== root && !output.startsWith(root + sep));
+  const archive = join(root, 'legacy-v1');
+  inspect(archive, true);
+  inspect(join(archive, 'ready'));
+  check(!readdirSync(archive).some((name) => name.endsWith('.revoking')));
+  const database = join(root, 'records.sqlite');
+  const identity = join(root, 'device');
+  const before = [inspect(root, true), inspect(database), inspect(identity)];
+  check(!readdirSync(root).some((name) => /\.(held|json)$|^records\.sqlite-/.test(name)));
+  const device = readFileSync(identity, { flag: flags, encoding: 'utf8' });
+  check(device.length > 0);
+  const db = new DatabaseSync(database, { readOnly: true });
+  let created = false;
+  try {
+    db.exec('PRAGMA trusted_schema=OFF; BEGIN');
+    check(db.prepare('PRAGMA user_version').get().user_version === 1);
+    check(db.prepare('PRAGMA integrity_check').get().integrity_check === 'ok');
+    check(!db.prepare('PRAGMA foreign_key_check').get());
+    const owners = db.prepare('SELECT profile, device FROM owner').all();
+    check(owners.length === 1 && owners[0].device === device);
+    const { profile } = owners[0];
+    check(!db.prepare('SELECT 1 FROM replica WHERE profile IS NOT ?').get(profile));
+    mkdirSync(output, { mode: 0o700 });
+    created = true;
+    const write = (name, body) =>
+      writeFileSync(join(output, name), body, { flag: 'wx', mode: 0o600 });
+    write('device', device);
+    for (const { zone, held, body } of db
+      .prepare('SELECT zone,held,body FROM rollback_copy WHERE profile=?')
+      .iterate(profile)) {
+      check(/^[a-zA-Z0-9_-]+$/.test(zone) && (held === 0 || held === 1));
+      write(zone + (held ? '.held' : '.json'), body);
+    }
+    // Only queued upload sources are irreplaceable. Do not export revoked
+    // downloads, borrowed headers or files left by interrupted cache writes.
+    for (const { zone, hash } of db
+      .prepare('SELECT zone,hash FROM uploads WHERE profile=?')
+      .iterate(profile)) {
+      check(/^[a-zA-Z0-9_-]+$/.test(zone) && /^[0-9a-f]{64}$/.test(hash));
+      const files = join(root, 'files');
+      const source = join(files, zone, hash);
+      inspect(files, true);
+      inspect(join(files, zone), true);
+      const info = inspect(source);
+      const target = join(output, 'files', zone);
+      mkdirSync(target, { recursive: true, mode: 0o700 });
+      copyFileSync(source, join(target, hash), constants.COPYFILE_EXCL);
+      check(isDeepStrictEqual(info, inspect(source)));
+    }
+    const result = await rehearse(output);
+    for (const [table, count] of [
+      ['replica', result.active + result.held],
+      ['confirmed', result.records],
+      ['pending', result.edits],
+      ['uploads', result.sources],
+    ]) {
+      check(db.prepare('SELECT count(*) AS n FROM ' + table).get().n === count);
+    }
+    check(isDeepStrictEqual(before, [inspect(root, true), inspect(database), inspect(identity)]));
+    return result;
+  } catch (error) {
+    if (created) rmSync(output, { recursive: true, force: true });
+    throw error;
+  } finally {
+    db.close();
+  }
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    check(process.argv.length === 3);
-    console.log(JSON.stringify(await rehearse(process.argv[2])));
+    if (process.argv.length === 5 && process.argv[2] === '--rollback') {
+      console.log(JSON.stringify(await rollback(process.argv[3], process.argv[4])));
+    } else {
+      check(process.argv.length === 3);
+      console.log(JSON.stringify(await rehearse(process.argv[2])));
+    }
   } catch {
     console.error(
-      'Migration rehearsal failed. Check the isolated copy, pending files and available disk space.',
+      'Migration check or export failed. Check the isolated copy, pending files and available disk space.',
     );
     process.exitCode = 1;
   }

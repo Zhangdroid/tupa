@@ -233,3 +233,66 @@ it('fails closed on damaged native copies instead of losing work in the import',
     }
   }
 });
+
+it('exports the current SQLite queue to a fresh private directory and verifies held sources', () => {
+  const root = mkdtempSync(join(tmpdir(), 'tupa-rollback-'));
+  const source = join(root, 'copy');
+  const output = join(root, 'export');
+  const script = fileURLToPath(new URL('../../../shared/sync-core/rehearse.mjs', import.meta.url));
+  const run = (to = output) =>
+    spawnSync(process.execPath, [script, '--rollback', source, to], { encoding: 'utf8' });
+  const hash = createHash('sha256').update('ticket').digest('hex');
+  const uploads = join(source, 'files', 'trip');
+  try {
+    mkdirSync(uploads, { recursive: true });
+    mkdirSync(join(source, 'legacy-v1'));
+    writeFileSync(join(source, 'legacy-v1', 'ready'), '1');
+    writeFileSync(join(source, 'device'), 'phone');
+    writeFileSync(join(uploads, hash), 'broken');
+    const db = new DatabaseSync(join(source, 'records.sqlite'));
+    try {
+      db.exec(`CREATE TABLE owner(profile TEXT,device TEXT);
+        INSERT INTO owner VALUES ('copy','phone');
+        PRAGMA user_version=1;
+        CREATE TEMP TABLE source(profile TEXT,zone TEXT PRIMARY KEY,held INTEGER,body TEXT);`);
+      db.prepare("INSERT INTO source VALUES ('copy','trip',1,?)").run(
+        JSON.stringify(fixture).replaceAll('a'.repeat(64), hash),
+      );
+      db.prepare("INSERT INTO source VALUES ('copy','home',0,?)").run(
+        JSON.stringify({ base: {}, queue: [], cursor: 0, clock: '' }),
+      );
+      db.exec(stage);
+      db.exec(
+        `INSERT INTO pending SELECT profile,zone,2,'later',json_set(edit,'$.op','later') FROM pending WHERE position=0`,
+      );
+    } finally {
+      db.close();
+    }
+    expect(run(join(source, 'invalid')).status).toBe(1);
+    const failed = run();
+    expect(failed.status).toBe(1);
+    expect(failed.stderr).not.toContain(root);
+    writeFileSync(join(uploads, hash), 'ticket');
+    writeFileSync(join(source, 'trip.json'), 'conflict');
+    expect(run().status).toBe(1);
+    unlinkSync(join(source, 'trip.json'));
+    const result = run();
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout)).toEqual({
+      active: 1,
+      held: 1,
+      records: 0,
+      edits: 3,
+      sources: 1,
+    });
+    expect(run().status).toBe(1);
+    expect(readFileSync(join(output, 'device'), 'utf8')).toBe('phone');
+    const held = JSON.parse(readFileSync(join(output, 'trip.held'), 'utf8'));
+    expect(held.queue.map((edit: { op: string }) => edit.op)).toEqual(['one', 'two', 'later']);
+    expect(held.joined).toBeUndefined();
+    expect(held.base).toEqual({});
+    expect(readFileSync(join(output, 'files', 'trip', hash), 'utf8')).toBe('ticket');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

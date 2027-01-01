@@ -236,6 +236,25 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     }
   #endif
 
+  @Test func aSecondStoreCanStopAnOlderUpload() async throws {
+    let fixture = Fixture()
+    let writer = try fixture.open()
+    let (zone, _) = try writer.createZone("Trip", header: header)
+    await writer.sync()
+    try writer.write(zone, [.create(type: "tupa.file", ["title": "Private"], file: Data("pass".utf8))])
+    let review = try #require(writer.pendingRecords(zone).first)
+    let current = try fixture.open()
+    try current.recover(.pause, review, in: zone)
+    await fixture.server.forget()
+    await writer.sync()
+    #expect(await fixture.server.asked.allSatisfy { $0.hasPrefix("GET ") })
+    #expect(throws: RecordError.notFound) { try writer.recover(.export, review, in: zone) }
+    #expect(try fixture.open().pendingRecords(zone).first?.paused == true)
+    try current.recover(.retry, review, in: zone)
+    await current.sync()
+    #expect(current.pending == 0)
+  }
+
   @Test func reviewsOneRecordAtATime() async throws {
     let fixture = Fixture()
     let store = try fixture.open()
@@ -345,7 +364,7 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
       try narrow.write(home, [.create(type: "tupa.task", [:])])
     }
     try narrow.write(home, [.create(type: "tupa.note", ["title": "Local"])])
-    let files = try ZoneFiles(folder: folder)
+    let files = try ZoneFiles(folder: folder, profile: "a/tupa.note")
     let before = try #require(files.load()[home])
     #expect(before.base.count == 1 && before.cursor == 2)
     let expanded = try open(["tupa.task", "tupa.note"])
@@ -409,15 +428,20 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
 
   @Test func neverChoosesBetweenTwoRestoredQueues() async throws {
     let fixture = Fixture()
-    let phone = try fixture.open()
+    let phone = try fixture.open("source")
+    func snapshot(_ id: String) throws -> Data {
+      let source = try ZoneFiles(folder: fixture.folder.appending(path: "source"), profile: "a/tupa.trip")
+      return try JSONEncoder().encode(#require(source.load()[id]))
+    }
     let (zone, id) = try phone.createZone("Trip", header: header)
     await phone.sync()
     let folder = fixture.folder.appending(path: "phone")
     let current = folder.appending(path: zone + ".json")
     let held = folder.appending(path: zone + ".held")
-    let original = try Data(contentsOf: current)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let original = try snapshot(zone)
     try phone.write(zone, [.update(id: id, ["title": "Private edit"])])
-    let pending = try Data(contentsOf: current)
+    let pending = try snapshot(zone)
     try pending.write(to: held)
     try original.write(to: current)
     await fixture.server.join(zone, JoinedZone(role: .edit, owner: "Zoe"))
@@ -444,7 +468,7 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     let editor = JoinedZone(role: .edit, owner: "Zoe")
     await server.join(zone, editor)
     await guest.sync()
-    let files = try ZoneFiles(folder: fixture.folder.appending(path: "guest"))
+    let files = try ZoneFiles(folder: fixture.folder.appending(path: "guest"), profile: "a/tupa.trip")
     for small in [false, true] {
       if small { await owner.keepThumbnail(bytes, of: hash, in: zone) }
       await server.delayNextFile {
@@ -520,7 +544,7 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
   @Test func staleCachePublicationPreservesPendingFiles() async throws {
     let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: folder) }
-    let files = try ZoneFiles(folder: folder)
+    let files = try ZoneFiles(folder: folder, profile: "a/tupa.trip")
     let zone = uuid7()
     let bytes = Data("ticket".utf8)
     let hash = sha256(bytes)
@@ -545,7 +569,7 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
   @Test func cachePressureCannotEvictPendingSources() async throws {
     let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: folder) }
-    let files = try ZoneFiles(folder: folder)
+    let files = try ZoneFiles(folder: folder, profile: "a/tupa.trip")
     let source = Data("draft".utf8)
     let hash = sha256(source)
     try files.keep(source, as: hash, zone: "trip")
