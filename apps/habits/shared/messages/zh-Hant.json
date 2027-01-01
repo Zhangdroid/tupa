@@ -1,0 +1,167 @@
+{
+  "intro": {
+    "one": {
+      "title": "*點一下*\n就記住今天",
+      "body": "想一直做的事，做了就點一下，看看自己堅持得怎麼樣。"
+    },
+    "two": {
+      "title": "漏了一天\n*什麼也不會斷*",
+      "body": "看的是最近四週。出門旅行和休息的日子不算在內。"
+    }
+  },
+  "nav": {
+    "label": "主要",
+    "add": "新增",
+    "item": "新習慣"
+  },
+  "home": {
+    "title": "習慣",
+    "days": "最近七天",
+    "lately": "最近四週",
+    "nothing": "這一天沒有安排。",
+    "others": "其他日子的 {count} 個習慣",
+    "resting": "{count} 個習慣在休息",
+    "empty": "你想養成什麼習慣？",
+    "emptyBody": "先從一兩件開始，每天點一下就行。",
+    "ready": "從這些裡挑一個開始",
+    "week": "本週哪天都行",
+    "extra": "也做了",
+    "byTime": "依一天裡的時間排"
+  },
+  "ready": {
+    "read": "每天讀書",
+    "run": "每週跑步 3 次",
+    "water": "每天喝水 8 杯",
+    "stretch": "每天早上伸展"
+  },
+  "brief": {
+    "open": "今天還有 <b>{count} 件</b>沒做。",
+    "allDone": "{count, plural, one {今天的<b>做完了</b>。} other {今天的 <b>{count} 件都做完了</b>。}}",
+    "free": "今天<b>沒有安排</b>。",
+    "trip": "<b>{title}</b>的這幾天不算在內。",
+    "week": "最近七天做到了 <b>{done}/{of}</b>。",
+    "first": "<b>做完了</b>就點一下。",
+    "resting": "所有習慣都<b>在休息</b>。"
+  },
+  "line": {
+    "open": "{title}：堅持得怎麼樣",
+    "kept": "<b></b> / {of}",
+    "more": "{title}，加一次：{done}/{count}"
+  },
+  "words": {
+    "daily": "每天",
+    "workdays": "週一到週五",
+    "weekend": "週末",
+    "days": "{days}",
+    "week": "每週 {times} 次",
+    "count": "每天 {count} 次",
+    "of": "{done}/{count} 次",
+    "thisWeek": "本週 {done}/{of} 次",
+    "row": "連續 {count} {on, select, all {天} other {次}}",
+    "weeks": "連續 {count} 週",
+    "by": {
+      "book": "在 Book 裡讀了《{title}》",
+      "photo": "Photos 裡有這天的照片"
+    },
+    "next": "今天做了就連續 {count} 天"
+  },
+  "trip": {
+    "left": "{title}：這幾天習慣不計數",
+    "counts": "{title}：這幾天習慣照常計數",
+    "countToo": "這幾天要計數",
+    "leaveOut": "這幾天不計數"
+  },
+  "rest": {
+    "take": "休息一陣",
+    "start": "重新開始",
+    "startAll": "這 {count} 個重新開始",
+    "since": "從 {day}開始休息",
+    "from": "從哪天開始休息",
+    "today": "從今天開始",
+    "sinceMissed": "從 {day}開始，那是漏掉的第一天",
+    "all": "其他習慣也一起休息",
+    "body": "休息的日子不算漏掉，想什麼時候重新開始都可以。",
+    "taken": "{count, plural, one {{title}：開始休息} other {{count} 個習慣開始休息}}",
+    "started": "{count, plural, one {{title}：重新開始了} other {{count} 個習慣重新開始了}}"
+  },
+  "habit": {
+    "missing": "這個習慣已經不在了",
+    "since": "從 {day}開始",
+    "kept": "最近四週做到了 <b><n></n>/{of} 天</b>。",
+    "begins": "<b>今天開始</b>。",
+    "row": "現在<b>連續 <n></n> {on, select, all {天} other {次}}</b>。",
+    "weeks": "現在<b>連續 <n></n> 週</b>。",
+    "longest": "最長一次是 {count} {on, select, all {天} other {次}}。",
+    "longestWeeks": "最長一次是 {count} 週。",
+    "rests": "從 {day}開始休息",
+    "doneToday": "今天做了",
+    "today": "今天",
+    "ofToday": "次，目標 {count} 次",
+    "less": "減一次",
+    "more": "加一次",
+    "year": "最近一年",
+    "yearKept": "最近一年 {of} 天裡做到了 {done} 天",
+    "usual": "大多在 <b>{time}</b> 左右。",
+    "hardest": "<b>{day}</b>最難堅持：{done}/{of}。",
+    "away": "旅行的 <b>{count} 天</b>不算在內。",
+    "source": {
+      "book": "在 <b>Book</b> 裡讀了書，就自動記上。",
+      "photo": "<b>拍了照片</b>，就自動記上。"
+    },
+    "keptTimes": "最近四週做到了 <b><n></n>/{of} 次</b>。",
+    "whole": "從開始到現在"
+  },
+  "calendar": {
+    "before": "上個月",
+    "after": "下個月"
+  },
+  "form": {
+    "new": "新習慣",
+    "edit": "修改習慣",
+    "title": "想做什麼？",
+    "titleExample": "每週跑步 3 次",
+    "name": "名稱",
+    "often": "多久一次",
+    "daily": "每天",
+    "days": "固定幾天",
+    "times": "每週幾次",
+    "timesLabel": "每週幾次",
+    "count": "每天幾次",
+    "less": "減少",
+    "more": "增加",
+    "icon": "圖示",
+    "source": "自動記上",
+    "byHand": "不用，我自己點",
+    "from": {
+      "book": "在 Book 裡讀書時",
+      "photo": "拍照片時"
+    },
+    "rare": "比一週一次還少的事，記在待辦裡、定個日子更合適。",
+    "added": "已加上「{title}」"
+  },
+  "icons": {
+    "books": "書",
+    "shoe": "鞋",
+    "kettlebell": "壺鈴",
+    "bicycle": "腳踏車",
+    "cup": "杯子",
+    "bed": "床",
+    "medicine": "藥",
+    "piano": "鋼琴",
+    "music": "音樂",
+    "notebook": "筆記本",
+    "talk": "對話",
+    "camera": "相機",
+    "palette": "顏料",
+    "bowl": "碗",
+    "wine": "酒杯",
+    "phone": "電話",
+    "coin": "硬幣",
+    "plant": "植物",
+    "cat": "貓",
+    "spark": "閃光"
+  },
+  "error": {
+    "title": "寫下是什麼事"
+  }
+}

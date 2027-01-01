@@ -1,0 +1,779 @@
+/* Screens of Habits. Controls, settings and forms bring their own styles. */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+.none {
+  display: flow-root;
+  margin-bottom: 32px;
+}
+/* The first visit on a new device waits for the server, mostly shorter than this. */
+.h-wait {
+  animation: h-arrive 0.4s 0.8s ease-out backwards;
+}
+/* The picture stands between the title and the words, with the same room above and below. */
+.none > :first-child {
+  height: min(46svh, 480px);
+  margin: 28px calc(-1 * var(--a-side));
+}
+.none > :last-child {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.none p {
+  color: var(--t-muted);
+}
+.none .t-button {
+  margin-top: 14px;
+}
+@keyframes h-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- the first words, and the house of the last seven days ---------- */
+.h-home {
+  /* The places of the groups are counted from here, and those of the lines from their group. */
+  position: relative;
+  display: grid;
+  gap: 30px;
+  margin-bottom: 28px;
+  section {
+    position: relative;
+  }
+}
+.h-home > header {
+  display: grid;
+  gap: 26px;
+}
+.h-greeting {
+  align-self: center;
+  margin: 4px 0 0;
+  max-width: 15em;
+  font-size: clamp(28px, 1.5vw + 20px, 42px);
+  font-weight: 370;
+  color: color-mix(in oklab, var(--t-ink) 68%, var(--t-page));
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.h-greeting > span {
+  display: inline-block;
+}
+.h-greeting b {
+  font-weight: 800;
+  color: var(--t-ink);
+}
+.h-week {
+  display: grid;
+  gap: 10px;
+  align-self: end;
+  min-width: 0;
+}
+/* Each window stands above its day. */
+.h-week .t-segmented {
+  grid-auto-columns: 1fr;
+}
+.h-house {
+  /* The picture gives way to the lines. */
+  --tall: clamp(62px, 10svh, 88px);
+  position: relative;
+  /* On a small screen the wall is a band from edge to edge, so only its upper edge crumbles. */
+  margin-inline: calc(-1 * var(--a-side));
+  padding: 16px var(--a-side) 0;
+}
+
+/* ---------- the habits of a day, one line for each ---------- */
+.h-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+}
+.h-lines + .h-top {
+  margin-top: 14px;
+}
+.h-top h2 {
+  margin: 0;
+}
+.h-top small,
+.h-nothing {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.h-nothing {
+  margin: 0;
+  padding: 10px 0;
+  font-size: 16px;
+}
+.h-lines,
+.h-resting,
+.h-known {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.h-lines li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 64px;
+  padding: 8px 0;
+}
+/* The box is ticked, and everything else opens the page of the habit. */
+.h-lines li > :first-child {
+  z-index: 1;
+}
+.h-lines .t-choice {
+  gap: 0;
+  height: 48px;
+}
+.h-words {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.h-words a {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.h-words a::after {
+  content: '';
+  position: absolute;
+  inset: 0 -12px;
+  border-radius: 18px;
+  transition: background 0.2s;
+}
+.h-words a:focus-visible {
+  outline: none;
+}
+.h-words a:focus-visible::after {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.h-words b {
+  font-weight: 640;
+}
+.h-words small > span {
+  display: inline-block;
+}
+.h-words small {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.h-kept {
+  white-space: nowrap;
+  text-align: right;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--t-muted);
+}
+.h-kept b {
+  font-size: 18px;
+  font-weight: 740;
+  color: var(--t-ink);
+}
+.h-lately {
+  grid-area: 2 / 2 / auto / -1;
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  margin-top: 5px;
+}
+:is(.h-lately, .h-year) {
+  overflow: visible;
+  fill: var(--t-ink);
+  [data-state='missed'] {
+    fill: color-mix(in srgb, var(--t-ink) 15%, transparent);
+  }
+  [data-state='open'] {
+    fill: none;
+    stroke: var(--t-ink);
+    stroke-width: 1;
+  }
+  [data-state='free'] {
+    fill: color-mix(in srgb, var(--t-ink) 40%, transparent);
+  }
+  [data-state='left-out'] {
+    fill: color-mix(in srgb, var(--t-ink) 28%, transparent);
+  }
+  path {
+    transition: fill 0.3s;
+  }
+}
+/* One more with each touch: the box fills like a glass. */
+.h-count {
+  display: grid;
+  place-items: center;
+  justify-self: start;
+  width: 44px;
+  height: 48px;
+  margin-left: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: inherit;
+}
+.h-count > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background:
+    linear-gradient(color-mix(in srgb, var(--t-ink) 26%, transparent) 0 0) 0 100% / 100%
+      calc(var(--part) * 100%) no-repeat,
+    var(--t-recess);
+  box-shadow: inset 0 0 0 1.5px var(--t-outline);
+  transition:
+    background-size 0.4s var(--t-ease-out),
+    scale 0.3s var(--t-ease-pop);
+}
+.h-count:active > span {
+  scale: 0.9;
+}
+.h-count .t-icon {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.6;
+}
+.h-count[data-full] > span {
+  background: var(--t-accent);
+  color: var(--t-on-accent);
+}
+.h-fold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 640;
+  color: inherit;
+}
+.h-fold .t-icon {
+  width: 18px;
+  height: 18px;
+  transition: rotate 0.3s var(--t-ease-out);
+}
+.h-fold[aria-expanded='true'] .t-icon {
+  rotate: 180deg;
+}
+.h-trip {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 32px;
+  margin: 12px 0;
+  font-size: 15px;
+}
+.h-trip > span {
+  line-height: 1.45;
+  color: var(--t-muted);
+}
+.h-trip > .t-icon {
+  width: 22px;
+  height: 22px;
+}
+.h-trip > .t-button {
+  grid-column: 2;
+  justify-self: start;
+}
+.h-resting li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 60px;
+}
+.h-resting span:first-child {
+  display: grid;
+  gap: 1px;
+  overflow-wrap: anywhere;
+}
+.h-resting small {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.h-ready {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.h-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 18px 8px 14px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--t-surface-soft);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  color: inherit;
+}
+.h-suggestion .t-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.h-suggestion small {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+:is(.h-fold, .h-count, .h-suggestion, .h-round, .h-days button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .h-words a:hover::after {
+    background: color-mix(in srgb, var(--t-ink) 6%, transparent);
+  }
+}
+
+/* ---------- the page of a habit ---------- */
+.h-round {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--t-page) 70%, transparent);
+  backdrop-filter: blur(22px) saturate(1.5);
+  color: inherit;
+  transition: scale 0.3s var(--t-ease-pop);
+}
+.h-round:active {
+  scale: 0.92;
+}
+.h-round .t-icon {
+  width: 22px;
+  height: 22px;
+}
+.h-bar {
+  position: fixed;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px
+    max(16px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+/* What scrolls below fades out before it reaches the top. */
+.h-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -20px;
+  z-index: -1;
+  background: color-mix(in srgb, var(--t-page) 84%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4);
+  mask: linear-gradient(#000 calc(100% - 26px), transparent);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.h-bar[data-scrolled]::before {
+  opacity: 1;
+}
+.h-bar > * {
+  pointer-events: auto;
+}
+.h-bar > b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 660;
+  line-height: 19px;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 8px;
+  transition:
+    opacity 0.2s,
+    translate 0.35s var(--t-ease-out);
+}
+.h-bar[data-scrolled] > b {
+  opacity: 1;
+  translate: 0;
+}
+.h-page > .a-main {
+  max-width: 1120px;
+  min-height: 100svh;
+  margin: 0 auto;
+  padding: calc(76px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-left))
+    calc(120px + env(safe-area-inset-bottom));
+}
+.h-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+}
+/* One window with the last four weeks behind it. */
+.h-own {
+  --tall: 108px;
+  position: relative;
+  width: 122px;
+  margin: 8px 8px 0 0;
+  padding: 14px 4px 0;
+}
+.h-head h1 {
+  margin: 0;
+  font-size: clamp(28px, 1.2vw + 22px, 42px);
+  overflow-wrap: anywhere;
+}
+.h-head p {
+  margin: 0;
+  line-height: 1.5;
+}
+.h-head h1 + p {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 9px;
+  margin-top: 6px;
+  color: var(--t-muted);
+}
+.h-head h1 + p span > span {
+  display: inline-block;
+}
+.h-head h1 + p .t-icon {
+  translate: 0 1px;
+  width: 22px;
+  height: 22px;
+  color: var(--t-ink);
+}
+.h-now {
+  grid-column: 1 / -1;
+}
+.h-now .t-grow > div > div {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.h-now .t-lead {
+  color: var(--t-muted);
+}
+.h-now .t-lead b {
+  font-weight: 700;
+  color: var(--t-ink);
+}
+.h-today {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.h-columns {
+  display: grid;
+  gap: 36px;
+  margin-top: 34px;
+}
+.h-columns > div {
+  display: grid;
+  align-content: start;
+  gap: 24px;
+  min-width: 0;
+}
+.h-columns h2 {
+  display: flex;
+  align-items: center;
+  min-height: 50px;
+  margin: 0;
+}
+.h-year {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+.h-known {
+  display: grid;
+  gap: 8px;
+  line-height: 1.5;
+  color: var(--t-muted);
+}
+.h-known b {
+  font-weight: 700;
+  color: var(--t-ink);
+}
+.h-calendar > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.h-calendar h2 {
+  flex: 1;
+}
+.h-weekdays,
+.h-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.h-weekdays {
+  margin: 14px 0 8px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--t-muted);
+}
+.h-days > * {
+  height: 48px;
+}
+.h-days button {
+  display: grid;
+  place-items: center;
+  width: min(100%, 52px);
+  justify-self: center;
+  padding: 6px 0 0;
+  border: 0;
+  border-radius: 26px 26px 8px 8px;
+  background:
+    linear-gradient(color-mix(in srgb, var(--t-ink) 22%, transparent) 0 0) 0 100% / 100%
+      calc(var(--part) * 100%) no-repeat,
+    color-mix(in srgb, var(--t-ink) 9%, transparent);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    scale 0.3s var(--t-ease-pop);
+}
+.h-days button:not(:disabled):active {
+  scale: 0.93;
+}
+.h-days [data-state='free'],
+.h-days [data-state='left-out'] {
+  background-color: transparent;
+  font-weight: 450;
+  color: var(--t-muted);
+}
+.h-days [data-state='done'] {
+  background: var(--t-ink);
+  color: var(--t-on-ink);
+}
+/* Done where nothing is counted, such as on a trip. */
+.h-days [data-state='done'][data-out] {
+  background: color-mix(in srgb, var(--t-ink) 22%, transparent);
+  color: inherit;
+}
+.h-days [data-today]:not([data-state='done']) {
+  box-shadow: inset 0 0 0 1.5px var(--t-ink);
+}
+@media (hover: hover) {
+  .h-days button:not(:disabled, [data-state='done']):hover {
+    background-color: color-mix(in srgb, var(--t-ink) 15%, transparent);
+  }
+}
+
+/* ---------- nothing yet ---------- */
+.h-begin {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  gap: 28px;
+  min-height: calc(100svh - 210px);
+  margin-bottom: 32px;
+}
+.h-begin > :last-child {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.h-begin h1,
+.h-begin p {
+  margin: 0;
+}
+.h-begin h1 {
+  font-size: clamp(30px, 1.5vw + 24px, 50px);
+}
+
+.h-begin p {
+  color: var(--t-muted);
+}
+.h-begin .t-button {
+  margin-top: 12px;
+}
+
+/* ---------- forms ---------- */
+/* The picture follows the words. */
+.h-what {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+.h-what > .t-icon {
+  width: 32px;
+  height: 32px;
+}
+.h-note {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--t-muted);
+}
+.a-choices > div > .h-often {
+  flex: 1;
+  min-width: 0;
+}
+.h-weekday-chips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.h-weekday-chips .t-chip {
+  justify-content: center;
+  padding: 0 8px;
+}
+.h-weekday-chips .t-tick {
+  left: 9px;
+}
+.h-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+  gap: 4px;
+  width: 100%;
+}
+.h-icons label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 46px;
+  border-radius: 16px;
+  transition: background 0.2s;
+}
+.h-icons input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.h-icons label:has(:checked) {
+  background: var(--t-surface-soft);
+  box-shadow: inset 0 0 0 1.5px var(--t-ink);
+}
+.h-icons label:has(:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.h-icons .t-icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* On a phone the first habits are in view with the house. */
+@media (max-width: 480px) {
+  .h-begin .h-house {
+    --tall: 118px;
+  }
+  .h-home {
+    gap: 14px;
+  }
+  .h-home > header {
+    gap: 18px;
+  }
+  .h-greeting {
+    font-size: 26px;
+  }
+  .h-week .t-segmented {
+    height: 62px;
+  }
+  .h-week .t-segmented button {
+    font-size: 19px;
+  }
+}
+
+/* Two columns, the words and the house side by side. */
+@media (min-width: 960px) {
+  .h-home > header,
+  .h-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: clamp(48px, 6vw, 96px);
+  }
+  .h-begin {
+    grid-template: none / minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: clamp(48px, 6vw, 96px);
+    min-height: 58svh;
+  }
+  .h-begin > :last-child {
+    order: -1;
+  }
+  .h-house {
+    --tall: clamp(84px, 15vh, 140px);
+    margin: 12px 0 0;
+    padding: 18px 0 0;
+  }
+  /* What a habit is stands on the left, how it is going on the right. */
+  .h-lines li {
+    grid-template-columns: 44px minmax(0, 1fr) 340px 76px;
+    column-gap: 12px;
+  }
+  .h-lines .h-kept {
+    padding-left: 8px;
+  }
+  .h-lately {
+    grid-area: auto;
+    margin: 0;
+  }
+  .h-trip {
+    grid-template-columns: 24px auto auto 1fr;
+  }
+  .h-trip > .t-button {
+    grid-column: auto;
+  }
+  .h-head {
+    /* The words begin where the second column below does. */
+    --half: calc((100% - clamp(48px, 6vw, 96px)) / 2);
+    grid-template-columns: auto minmax(0, 1fr) var(--half);
+    column-gap: 28px;
+  }
+  .h-now {
+    grid-column: auto;
+  }
+  .h-own {
+    --tall: 138px;
+    width: 152px;
+  }
+  .h-columns {
+    margin-top: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .h-bar > b,
+  .h-fold .t-icon,
+  .h-count > span,
+  .h-lately path,
+  .h-days button {
+    transition: none;
+  }
+}
+
+/* Its words stand under the heading. */
+.h-order {
+  margin-left: -20px;
+  padding-inline: 20px;
+}

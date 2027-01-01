@@ -1,0 +1,40 @@
+appId: one.tupa.habits
+name: Take a break and start again
+---
+- launchApp:
+    clearState: true
+    label: Open Habits with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Vitamins: how it’s going'
+    label: Open a habit
+- tapOn:
+    text: Take a break
+    label: The flu has come
+- assertVisible:
+    text: No day of a break counts as missed.*
+    label: What it means
+- tapOn:
+    text: All other habits too
+    label: Nothing works now
+- tapOn:
+    text: Take a break
+    label: Take a break from everything
+- assertVisible:
+    text: On a break since .*
+    label: It rests
+- tapOn:
+    text: Back
+    label: Go back
+- assertVisible:
+    text: 'All habits are on a break\..*'
+    label: The first sentence says so
+- tapOn:
+    text: '.*habits are on a break'
+    label: Look at those that rest
+- tapOn:
+    text: Start these 7 again
+    label: Well again
+- assertVisible:
+    text: '.*left today\..*'
+    label: They are back

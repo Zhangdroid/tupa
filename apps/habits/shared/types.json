@@ -1,0 +1,17 @@
+{
+  "app.habits.habit": {
+    "title": "title",
+    "fields": {
+      "title": { "type": "text", "required": true },
+      "icon": { "type": "text" },
+      "from": { "type": "date", "required": true },
+      "source": { "type": "text" }
+    }
+  },
+  "app.habits.month": {
+    "fields": {
+      "habitId": { "type": "uuid", "required": true },
+      "month": { "type": "text", "required": true }
+    }
+  }
+}

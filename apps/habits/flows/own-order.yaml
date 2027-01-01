@@ -1,0 +1,29 @@
+appId: one.tupa.habits
+name: Put the habits in your own order, and back
+---
+- launchApp:
+    clearState: true
+    label: Open Habits with the examples
+- runFlow: parts/samples.yaml
+- scrollUntilVisible:
+    element: Change the order
+    label: Below the last habit
+- tapOn:
+    text: Change the order
+    label: The run matters most
+- tapOn:
+    text: Move “Run” up
+    label: It goes to the top
+- tapOn:
+    text: Save
+    label: Keep it so
+- assertNotVisible:
+    text: Your order
+- tapOn:
+    text: Change the order
+    label: Open it once more
+- tapOn:
+    text: Order them by the time of day
+    label: The day decides again
+- assertNotVisible:
+    text: Your order

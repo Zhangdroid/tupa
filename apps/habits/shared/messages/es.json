@@ -1,0 +1,167 @@
+{
+  "intro": {
+    "one": {
+      "title": "*Un toque*\nal día",
+      "body": "Marca lo que quieres hacer una y otra vez, y mira qué tal lo mantienes."
+    },
+    "two": {
+      "title": "Un mal día\n*no rompe nada*",
+      "body": "Cuentan las últimas cuatro semanas, sin los viajes ni los descansos."
+    }
+  },
+  "nav": {
+    "label": "Principal",
+    "add": "Añadir",
+    "item": "Nuevo hábito"
+  },
+  "home": {
+    "title": "Hábitos",
+    "days": "Los últimos siete días",
+    "lately": "Últimas cuatro semanas",
+    "nothing": "No había nada previsto para ese día.",
+    "others": "{count, plural, one {# hábito} other {# hábitos}} para otros días",
+    "resting": "{count, plural, one {# hábito} other {# hábitos}} en descanso",
+    "empty": "¿Qué quieres convertir en hábito?",
+    "emptyBody": "Empieza con uno o dos. Basta un toque al día.",
+    "ready": "Empezar con uno de estos",
+    "week": "Cualquier día de la semana",
+    "extra": "También hecho",
+    "byTime": "Ordenar por la hora del día"
+  },
+  "ready": {
+    "read": "Leer cada día",
+    "run": "Correr 3 veces por semana",
+    "water": "Beber 8 vasos de agua al día",
+    "stretch": "Estirar cada mañana"
+  },
+  "brief": {
+    "open": "Hoy {count, plural, one {queda} other {quedan}} <b>{count, plural, one {# hábito} other {# hábitos}}</b>.",
+    "allDone": "{count, plural, one {<b>Hecho</b> por hoy.} other {<b>Los {count}</b>, hechos por hoy.}}",
+    "free": "Hoy no hay <b>nada</b> previsto.",
+    "trip": "Los días de <b>{title}</b> no cuentan.",
+    "week": "<b>{done} de {of}</b> en los últimos siete días.",
+    "first": "Márcalo <b>cuando esté hecho</b>.",
+    "resting": "Todos los hábitos están <b>en descanso</b>."
+  },
+  "line": {
+    "open": "{title}: cómo va",
+    "kept": "<b></b> de {of}",
+    "more": "{title}, uno más: {done} de {count}"
+  },
+  "words": {
+    "daily": "Cada día",
+    "workdays": "De lunes a viernes",
+    "weekend": "Los fines de semana",
+    "days": "{days}",
+    "week": "{times, plural, one {# vez} other {# veces}} por semana",
+    "count": "{count} veces al día",
+    "of": "{done} de {count}",
+    "thisWeek": "{done} de {of} esta semana",
+    "row": "{count} {on, select, all {días seguidos} other {seguidos}}",
+    "weeks": "{count} semanas seguidas",
+    "by": {
+      "book": "«{title}» en Book",
+      "photo": "Una foto en Fotos"
+    },
+    "next": "Hoy serán {count} días seguidos"
+  },
+  "trip": {
+    "left": "{title}: los hábitos no cuentan",
+    "counts": "{title}: los hábitos siguen contando",
+    "countToo": "Contar estos días",
+    "leaveOut": "No contar estos días"
+  },
+  "rest": {
+    "take": "Tomar un descanso",
+    "start": "Volver a empezar",
+    "startAll": "Retomar estos {count}",
+    "since": "En descanso desde el {day}",
+    "from": "Cuándo empieza el descanso",
+    "today": "Desde hoy",
+    "sinceMissed": "Desde el {day}, el primer día perdido",
+    "all": "Todos los demás hábitos también",
+    "body": "Ningún día de descanso cuenta como perdido. Vuelves a empezar cuando quieras.",
+    "taken": "{count, plural, one {{title}: en descanso} other {# hábitos en descanso}}",
+    "started": "{count, plural, one {{title}: de nuevo en marcha} other {# hábitos de nuevo en marcha}}"
+  },
+  "habit": {
+    "missing": "Este hábito ya no está",
+    "since": "desde el {day}",
+    "kept": "<b><n></n> de {of} días</b> en las últimas cuatro semanas.",
+    "begins": "<b>Empieza hoy</b>.",
+    "row": "Ahora <b><n></n> {on, select, all {días seguidos} other {seguidos}}</b>.",
+    "weeks": "Ahora <b><n></n> semanas seguidas</b>.",
+    "longest": "Lo máximo fueron {count} {on, select, all {días} other {veces}}.",
+    "longestWeeks": "Lo máximo fueron {count} semanas.",
+    "rests": "En descanso desde el {day}",
+    "doneToday": "Hecho hoy",
+    "today": "Hoy",
+    "ofToday": "de {count} hoy",
+    "less": "Uno menos",
+    "more": "Uno más",
+    "year": "El último año",
+    "yearKept": "{done} de {of} días en el último año",
+    "usual": "Casi siempre hacia las <b>{time}</b>.",
+    "hardest": "El <b>{day}</b> es el más difícil: {done} de {of}.",
+    "away": "<b>{count, plural, one {# día} other {# días}}</b> de viaje sin contar.",
+    "source": {
+      "book": "Se marca solo cuando lees en <b>Book</b>.",
+      "photo": "Se marca solo cuando haces una <b>foto</b>."
+    },
+    "keptTimes": "<b><n></n> de {of} veces</b> en las últimas cuatro semanas.",
+    "whole": "Desde el principio"
+  },
+  "calendar": {
+    "before": "Mes anterior",
+    "after": "Mes siguiente"
+  },
+  "form": {
+    "new": "Nuevo hábito",
+    "edit": "Editar hábito",
+    "title": "¿Qué quieres hacer?",
+    "titleExample": "Correr 3 veces por semana",
+    "name": "Nombre",
+    "often": "Cada cuánto",
+    "daily": "Cada día",
+    "days": "Días fijos",
+    "times": "Por semana",
+    "timesLabel": "Veces por semana",
+    "count": "Veces al día",
+    "less": "Menos",
+    "more": "Más",
+    "icon": "Icono",
+    "source": "Se marca solo",
+    "byHand": "No, lo marco yo",
+    "from": {
+      "book": "Cuando leo en Book",
+      "photo": "Cuando hago una foto"
+    },
+    "rare": "Menos de una vez por semana va mejor en Tareas, con una fecha.",
+    "added": "{title}: añadido"
+  },
+  "icons": {
+    "books": "Libros",
+    "shoe": "Zapatilla",
+    "kettlebell": "Pesa rusa",
+    "bicycle": "Bicicleta",
+    "cup": "Taza",
+    "bed": "Cama",
+    "medicine": "Medicina",
+    "piano": "Piano",
+    "music": "Música",
+    "notebook": "Cuaderno",
+    "talk": "Bocadillo",
+    "camera": "Cámara",
+    "palette": "Pintura",
+    "bowl": "Cuenco",
+    "wine": "Copa",
+    "phone": "Teléfono",
+    "coin": "Moneda",
+    "plant": "Planta",
+    "cat": "Gato",
+    "spark": "Chispa"
+  },
+  "error": {
+    "title": "Di qué es"
+  }
+}

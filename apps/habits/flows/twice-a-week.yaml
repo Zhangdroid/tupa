@@ -1,0 +1,35 @@
+appId: one.tupa.habits
+name: Add a habit in one line
+---
+- launchApp:
+    clearState: true
+    label: Open Habits with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: New habit
+    label: Add a habit
+- tapOn:
+    text: Save
+    label: Save too early, without a word
+- assertVisible:
+    text: Say what it is
+    label: The form says what is missing
+- tapOn:
+    text: 'What do you want to do\?'
+    label: Write what it is
+- inputText: Swim twice a week
+- assertVisible:
+    text: Times a week
+    label: The form has understood how often
+- tapOn:
+    text: Save
+    label: Save
+- assertVisible:
+    text: Swim.*0 of 2.*
+    label: It stands on the list, without the words about the rhythm
+- tapOn:
+    text: Swim
+    label: The first time
+- assertVisible:
+    text: Swim.*1 of 2.*
+    label: One of two

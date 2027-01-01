@@ -1,0 +1,23 @@
+appId: one.tupa.habits
+name: It counts by itself
+---
+- launchApp:
+    clearState: true
+    label: Open Habits with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: New habit
+    label: Add a habit
+- tapOn:
+    text: 'What do you want to do\?'
+    label: Write what it is
+- inputText: Read before bed
+- assertVisible:
+    text: '.*When I read in Book.*'
+    label: It knows Book, and offers to count by itself
+- tapOn:
+    text: Save
+    label: Save
+- assertVisible:
+    text: Read before bed.*
+    label: It is on the list
