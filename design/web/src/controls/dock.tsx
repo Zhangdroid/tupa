@@ -2,7 +2,7 @@ import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'rea
 import { type GlassItem, grow, materials, scheme, type Shape } from '../engine/materials';
 import { calm, clamp, mix, smooth, type Spring } from '../engine/motion';
 import { drawLens, setDock, shapeOf, wake } from '../engine/stage';
-import { useLatest, useSpring } from '../hooks';
+import { useBrowserLayoutEffect, useLatest, useSpring } from '../hooks';
 import { Icon, type IconName } from '../icon';
 import { type Choice, useSegments } from './segmented';
 import { setDockToast, type ShowToast, toastTime } from './toast';
@@ -179,9 +179,11 @@ export const Dock = <T extends string>({
     return () => controller.abort();
   }, [close, expanded, open]);
 
+  // A language switch can detach the dock before passive cleanup runs. Unregister
+  // frame and toast callbacks in the same commit that removes their DOM refs.
   /* Highlight. DOM backgrounds are covered by glass here, so it is drawn as glass. */
   const highlight = useSpring(0, 'lead');
-  useEffect(() => {
+  useBrowserLayoutEffect(() => {
     let highlighted: Element | null = null;
     const isItem = (element: Element) => element.classList.contains('t-add-item');
     return drawLens(rootRef.current!, () => {
@@ -213,7 +215,7 @@ export const Dock = <T extends string>({
   const stands = useRef<{ hasAdd: boolean; right: number | undefined; from: number; top: number }>(
     undefined,
   );
-  useEffect(() => {
+  useBrowserLayoutEffect(() => {
     const box = toastRef.current!;
     const action = undoRef.current!;
     const controller = new AbortController();
@@ -289,7 +291,7 @@ export const Dock = <T extends string>({
   }, [pulled, shown, labels.undo]);
 
   /* The glass, which also places the elements on it */
-  useEffect(() => {
+  useBrowserLayoutEffect(() => {
     const place = (element: HTMLElement, [x, y, width, height]: Shape) => {
       element.style.left = `${x}px`;
       element.style.top = `${y}px`;
