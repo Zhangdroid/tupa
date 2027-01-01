@@ -2,30 +2,46 @@
 import { createHash } from 'node:crypto';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { checkApps } from '../verify/apps.mjs';
 
-const gradle = 'apps/trip/android/app/build.gradle.kts';
-const packageName = 'one.tupa.trip';
-
-export function plan(tag) {
+export function plan(tag, check = checkApps) {
   const part = '(0|[1-9][0-9]{0,2})';
-  const match = new RegExp('^trip-android-v' + [part, part, part].join('\\.') + '(-test)?$').exec(
-    tag,
-  );
-  if (!match) throw Error('Use trip-android-v1.2.3 or trip-android-v1.2.3-test');
-  const code = Number(match[1]) * 1_000_000 + Number(match[2]) * 1000 + Number(match[3]);
-  if (code <= 9001) throw Error('Choose a newer version than the original 0.9.1 APK');
-  return { version: match.slice(1, 4).join('.'), code, test: !!match[4] };
+  const match = new RegExp(
+    '^([a-z][a-z0-9-]*)-android-v' + [part, part, part].join('\\.') + '(-test)?$',
+  ).exec(tag);
+  if (!match) throw Error('Use <app>-android-v1.2.3 or <app>-android-v1.2.3-test');
+  const app = match[1];
+  const product = check({ app, release: 'android' }).find((item) => item.id === app);
+  if (!product?.android) throw Error('No Android release for ' + app);
+  const code = Number(match[2]) * 1_000_000 + Number(match[3]) * 1000 + Number(match[4]);
+  // Trip already shipped 0.9.1 before the tag-based version codes.
+  if (code === 0 || (app === 'trip' && code <= 9001)) throw Error('Choose a newer Android version');
+  return {
+    app,
+    packageName: product.android,
+    version: match.slice(2, 5).join('.'),
+    code,
+    test: !!match[5],
+  };
+}
+
+export function trackFor(app, tracks) {
+  const configured = JSON.parse(tracks || '{}');
+  const track = configured?.[app];
+  if (!['alpha', 'production'].includes(track))
+    throw Error('Set an explicit alpha or production track in PLAY_TRACKS for ' + app);
+  return track;
 }
 
 export function versioned(source, release) {
   const code = /^(\s*)versionCode = (\d+)$/gm;
   const version = /^(\s*)versionName = "[^"]+"$/gm;
   if (
-    !source.includes('applicationId = "one.tupa.trip"') ||
+    !source.includes('applicationId = "' + release.packageName + '"') ||
     source.match(code)?.length !== 1 ||
     source.match(version)?.length !== 1
   )
-    throw Error('Check the Trip Android project before releasing');
+    throw Error('Check the Android project for ' + release.app + ' before releasing');
   if (Number(code.exec(source)[2]) > release.code) throw Error('Cannot decrease versionCode');
   return source
     .replace(code, '$1versionCode = ' + release.code)
@@ -34,8 +50,8 @@ export function versioned(source, release) {
 
 export async function publish(release, track, file, token, request = fetch) {
   if (release.test || !['alpha', 'production'].includes(track) || !token)
-    throw Error('Expected a release tag, PLAY_TRACK (alpha or production) and Google access');
-  const api = '/androidpublisher/v3/applications/' + packageName + '/edits';
+    throw Error('Expected a release tag, an alpha or production track and Google access');
+  const api = '/androidpublisher/v3/applications/' + release.packageName + '/edits';
   async function call(method, suffix, data) {
     const upload = Buffer.isBuffer(data);
     const path = (upload ? '/upload' : '') + api + suffix;
@@ -100,7 +116,9 @@ export async function publish(release, track, file, token, request = fetch) {
     committing = true;
     await call('POST', edit + ':commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW');
     console.log(
-      'Google Play accepted Trip ' +
+      'Google Play accepted ' +
+        release.app +
+        ' ' +
         release.version +
         ' for ' +
         track +
@@ -117,10 +135,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const [, , command, tag, file] = process.argv;
   const release = plan(tag);
   if (command === 'prepare') {
+    const gradle = 'apps/' + release.app + '/android/app/build.gradle.kts';
     writeFileSync(gradle, versioned(readFileSync(gradle, 'utf8'), release));
-    appendFileSync(process.env.GITHUB_OUTPUT, 'test=' + release.test + '\n');
-    console.log('Trip ' + release.version + ' (' + release.code + ')');
-  } else if (command === 'publish') {
-    await publish(release, process.env.PLAY_TRACK, readFileSync(file), process.env.PLAY_TOKEN);
-  } else throw Error('Expected prepare or publish');
+    appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      'app=' + release.app + '\ntest=' + release.test + '\n',
+    );
+    console.log(release.packageName + ' ' + release.version + ' (' + release.code + ')');
+  } else if (command === 'track' || command === 'publish') {
+    const track = trackFor(release.app, process.env.PLAY_TRACKS);
+    console.log(release.packageName + ' targets ' + track);
+    if (command === 'publish')
+      await publish(release, track, readFileSync(file), process.env.PLAY_TOKEN);
+  } else throw Error('Expected prepare, track or publish');
 }

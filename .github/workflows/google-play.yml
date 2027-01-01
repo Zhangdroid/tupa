@@ -3,14 +3,10 @@ name: Google Play
 
 on:
   push:
-    tags: ['trip-android-v*']
+    tags: ['*-android-v*']
 
 permissions:
   contents: read
-
-concurrency:
-  group: trip-google-play
-  cancel-in-progress: false
 
 env:
   TAG: ${{ github.ref_name }}
@@ -24,6 +20,7 @@ jobs:
       actions: read
       contents: read
     outputs:
+      app: ${{ steps.plan.outputs.app }}
       test: ${{ steps.plan.outputs.test }}
     steps:
       - uses: actions/checkout@v7
@@ -33,31 +30,32 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
+      - id: plan
+        run: node scripts/release/play.mjs prepare "$TAG"
       - name: Require a checked commit of main
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          node scripts/verify/apps.mjs --release trip android
-          node scripts/release/checked.mjs
-      - id: plan
-        run: node scripts/release/play.mjs prepare "$TAG"
+        run: node scripts/release/checked.mjs
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
       - run: packages/shared/sync-core/ci.sh android
       - name: Build without signing credentials
-        working-directory: apps/trip/android
+        working-directory: apps/${{ steps.plan.outputs.app }}/android
         run: ./gradlew --no-daemon :app:bundleRelease
       - uses: actions/upload-artifact@v7
         with:
-          name: trip-bundle
-          path: apps/trip/android/app/build/outputs/bundle/release/app-release.aab
+          name: android-bundle
+          path: apps/${{ steps.plan.outputs.app }}/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 7
 
   release:
     needs: build
+    concurrency:
+      group: google-play-${{ needs.build.outputs.app }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
@@ -80,13 +78,19 @@ jobs:
           java-version: 21
       - uses: actions/download-artifact@v8
         with:
-          name: trip-bundle
+          name: android-bundle
           path: ${{ runner.temp }}/bundle
-      - name: Sign and verify Trip with the upload certificate
-        run: bash scripts/release/sign-play.sh "$RUNNER_TEMP/bundle/app-release.aab" "$RUNNER_TEMP/trip.aab"
+      - name: Check the Play track for this app
+        if: needs.build.outputs.test == 'false'
+        run: node scripts/release/play.mjs track "$TAG"
         env:
-          TRIP_UPLOAD_P12: ${{ secrets.TRIP_UPLOAD_P12 }}
-          TRIP_UPLOAD_PASSWORD: ${{ secrets.TRIP_UPLOAD_PASSWORD }}
+          PLAY_TRACKS: ${{ vars.PLAY_TRACKS }}
+      - name: Sign and verify with the shared upload certificate
+        run: bash scripts/release/sign-play.sh "$RUNNER_TEMP/bundle/app-release.aab" "$RUNNER_TEMP/signed.aab"
+        env:
+          PLAY_UPLOAD_ALIAS: ${{ vars.PLAY_UPLOAD_ALIAS }}
+          PLAY_UPLOAD_P12: ${{ secrets.PLAY_UPLOAD_P12 }}
+          PLAY_UPLOAD_PASSWORD: ${{ secrets.PLAY_UPLOAD_PASSWORD }}
       - name: Get short-lived Play access
         id: auth
         if: needs.build.outputs.test == 'false'
@@ -100,7 +104,7 @@ jobs:
           export_environment_variables: false
       - name: Upload and submit for review
         if: needs.build.outputs.test == 'false'
-        run: node scripts/release/play.mjs publish "$TAG" "$RUNNER_TEMP/trip.aab"
+        run: node scripts/release/play.mjs publish "$TAG" "$RUNNER_TEMP/signed.aab"
         env:
-          PLAY_TRACK: ${{ vars.PLAY_TRACK }}
+          PLAY_TRACKS: ${{ vars.PLAY_TRACKS }}
           PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
