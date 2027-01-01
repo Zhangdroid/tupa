@@ -29,8 +29,8 @@ const share = (name, count, each, most) => {
   return Array.from({ length: of }, (_, at) => `${name}:${at + 1}/${of}`);
 };
 export const partsOf = ({ web, demo, site, dev }) => ({
-  // One computer opens the pages of two apps in a quarter of an hour.
-  checks: ['code', ...share('pages', Math.max(demo.length, site || dev ? 1 : 0), 2, 10)],
+  // Each app has a computer of its own. Trip and Home together took longer than the 45 minutes of a job.
+  checks: ['code', ...share('pages', Math.max(demo.length, site || dev ? 1 : 0), 1, 12)],
   films: share('films', flowsOf(web).length, 11, 12),
 });
 
