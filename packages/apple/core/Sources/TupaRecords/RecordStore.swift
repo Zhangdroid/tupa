@@ -140,6 +140,50 @@ public struct PersonalRecords: Sendable {
     return (zoneId, created[0])
   }
 
+  public struct PendingRecord: Sendable {
+    public let id: String
+    public let operations: [String]
+    public let paused: Bool
+  }
+
+  public enum Recovery: Int32, Sendable { case export, pause, retry }
+
+  public func pendingRecords(_ zoneID: String) -> [PendingRecord] {
+    guard let zone = zones[zoneID], zone.joined?.role != .view else { return [] }
+    return Dictionary(grouping: zone.queue, by: \.id).compactMap { id, edits in
+      if let types = zone.types, !types.contains(zone.type(of: id) ?? "") { return nil }
+      return PendingRecord(
+        id: id, operations: edits.map(\.op), paused: zone.paused?.contains(id) == true)
+    }.sorted { $0.id < $1.id }
+  }
+
+  /// Only export local operations. Never include the confirmed record or cached files.
+  @discardableResult
+  public func recover(_ action: Recovery, _ review: PendingRecord, in zoneID: String) throws -> Data? {
+    guard var zone = zones[zoneID] else { throw RecordError.notFound }
+    let edits = zone.queue.filter { $0.id == review.id }
+    let same = !edits.isEmpty && edits.map(\.op) == review.operations
+    let selected = zone.types?.contains(zone.type(of: review.id) ?? "") ?? true
+    let writable = tupa_writable(zone.joined?.role == .view ? 1 : 0, selected ? 1 : 0,
+      personal == nil || home == zoneID ? 1 : 0, 0)
+    switch tupa_recovery(action.rawValue, writable, same ? 1 : 0, running == nil ? 0 : 1) {
+    case 1:
+      struct Copy: Encodable { let version = 1; let operations: [Edit] }
+      let own = edits.map { change in
+        var edit = change
+        edit.expected = nil
+        return edit
+      }
+      return try JSONEncoder().encode(Copy(operations: own))
+    case 2: zone.paused = (zone.paused ?? []).union([review.id])
+    case 3: zone.paused?.remove(review.id)
+    default: throw RecordError.notFound
+    }
+    try save(zone, zoneID)
+    edited()
+    return nil
+  }
+
   /// Applies all writes, or none. Returns the ids of the created records.
   @discardableResult
   public func write(_ zoneId: String, _ writes: [Write]) throws -> [String] {
@@ -546,6 +590,9 @@ public struct PersonalRecords: Sendable {
       ready = start.queue.filter {
         created.contains($0.id) || types.contains(start.base[$0.id]?.type ?? "")
       }[...]
+    }
+    if let paused = start.paused, !paused.isEmpty {
+      ready = ready.filter { !paused.contains($0.id) }[...]
     }
     let held = ready.count < start.queue.count
     var sent = Set<String>()

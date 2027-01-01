@@ -19,7 +19,8 @@ it('rehearses native SQLite import on copies, including a crash before held-file
     uploads: [hash],
     joined,
   } = fixture;
-  const source = JSON.stringify(fixture);
+  const paused = ['ticket'];
+  const source = JSON.stringify({ ...fixture, paused });
   writeFileSync(file, source);
   let db = new DatabaseSync(target);
   const prepare = () => {
@@ -51,11 +52,12 @@ it('rehearses native SQLite import on copies, including a crash before held-file
       expect(core().tupa_admit(held, 0)).toBe(1 - held);
       expect(JSON.parse(String(row.metadata))).toEqual(
         held
-          ? { clock }
+          ? { clock, paused }
           : {
               clock,
               cursor: 51,
               joined,
+              paused,
             },
       );
       expect(db.prepare('SELECT hash FROM uploads WHERE profile=?').all(row.profile!)).toEqual([
@@ -73,9 +75,9 @@ it('rehearses native SQLite import on copies, including a crash before held-file
         .prepare('SELECT held,body FROM rollback_copy ORDER BY profile')
         .all()
         .map(({ held, body }) => ({ held, body: JSON.parse(String(body)) }));
-    const locked = { clock, cursor: 0, queue, uploads: [hash], base: {} };
+    const locked = { clock, paused, cursor: 0, queue, uploads: [hash], base: {} };
     expect(rollback()).toEqual([
-      { held: 0, body: fixture },
+      { held: 0, body: { ...fixture, paused } },
       { held: 1, body: locked },
     ]);
 
@@ -103,10 +105,10 @@ it('rehearses native SQLite import on copies, including a crash before held-file
     );
     db.close();
     db = new DatabaseSync(target);
-    expect(rollback()[0]!.body).toEqual(fixture);
+    expect(rollback()[0]!.body).toEqual({ ...fixture, paused });
     append(JSON.stringify(next));
     expect(rollback()).toEqual([
-      { held: 0, body: { ...fixture, clock: next.clock, queue: [...queue, next] } },
+      { held: 0, body: { ...fixture, paused, clock: next.clock, queue: [...queue, next] } },
       { held: 1, body: locked },
     ]);
     expect(readFileSync(file, 'utf8')).toBe(source);

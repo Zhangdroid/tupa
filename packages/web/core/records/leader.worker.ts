@@ -15,7 +15,15 @@ export type Request =
       kind: 'call';
       tab: string;
       id: string;
-      method: 'createZone' | 'write' | 'file' | 'thumbnail' | 'keepThumbnail' | 'sync';
+      method:
+        | 'createZone'
+        | 'write'
+        | 'file'
+        | 'thumbnail'
+        | 'keepThumbnail'
+        | 'sync'
+        | 'pendingRecords'
+        | 'recover';
       args: unknown[];
     };
 export type Reply =

@@ -43,6 +43,7 @@ internal data class Zone(
   val joined: JoinedZone? = null,
   /** Sources retained until the feed confirms the edits, by their SHA-256. */
   val uploads: List<String> = emptyList(),
+  val paused: Set<String>? = null,
 ) {
   /** Live records, with the waiting edits applied. */
   fun records(zoneId: String, account: String): MutableMap<String, Record> {

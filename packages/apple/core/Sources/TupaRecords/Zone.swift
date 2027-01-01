@@ -34,6 +34,8 @@ struct Zone: Codable, Sendable {
   var joined: JoinedZone?
   /// Sources retained until the feed confirms the edits, by their SHA-256.
   var uploads: [String]?
+  /// Held record IDs survive restarts and temporary loss of membership.
+  var paused: Set<String>?
   /// In a zone that holds things of many apps, the only types that this device keeps.
   var types: Set<String>?
   /// Backfill a wider projection without lowering the last confirmed server cursor.

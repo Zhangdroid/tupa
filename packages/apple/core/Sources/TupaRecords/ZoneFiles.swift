@@ -38,7 +38,7 @@ struct ZoneFiles: Sendable {
     if zone.queue.isEmpty && keep.isEmpty {
       try? manager.removeItem(at: held)
     } else {
-      let pending = Zone(queue: zone.queue, clock: zone.clock, uploads: zone.uploads)
+      let pending = Zone(queue: zone.queue, clock: zone.clock, uploads: zone.uploads, paused: zone.paused)
       try? JSONEncoder().encode(pending).write(to: held, options: .atomic)
     }
     for file in (try? manager.contentsOfDirectory(at: place(id), includingPropertiesForKeys: nil)) ?? []
@@ -58,7 +58,7 @@ struct ZoneFiles: Sendable {
     let held = folder.appending(path: id + ".held")
     guard FileManager.default.fileExists(atPath: held.path) else { return nil }
     let saved = try JSONDecoder().decode(Zone.self, from: Data(contentsOf: held))
-    let next = Zone(queue: saved.queue, clock: saved.clock, joined: access, uploads: saved.uploads)
+    let next = Zone(queue: saved.queue, clock: saved.clock, joined: access, uploads: saved.uploads, paused: saved.paused)
     try JSONEncoder().encode(next).write(to: held, options: .atomic)
     try FileManager.default.moveItem(at: held, to: folder.appending(path: id + ".json"))
     return next

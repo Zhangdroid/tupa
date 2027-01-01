@@ -259,6 +259,36 @@ class RecordStoreTest {
   }
 
   @Test
+  fun reviewsOneRecordAtATime() = runBlocking {
+    val store = open()
+    val (zone, id) = store.createZone("Trip", header)
+    store.sync()
+    store.write(zone, listOf(Write.Update(id, fields("title" to "Private"))))
+    val stale = store.pendingRecords(zone).single()
+    store.write(zone, listOf(Write.Update(id, fields("title" to "Later"))))
+    assertFailsWith<RecordProblem.NotFound> { store.recover(RecordStore.Recovery.Export, stale, zone) }
+    val review = store.pendingRecords(zone).single()
+    store.recover(RecordStore.Recovery.Pause, review, zone)
+    store.close()
+    assertTrue(store.pendingRecords(zone).isEmpty())
+    assertFailsWith<RecordProblem.NotFound> {
+      store.recover(RecordStore.Recovery.Export, review, zone)
+    }
+    val copy = open()
+    copy.write(zone, listOf(Write.Create("tupa.task", fields("title" to "Pack"))))
+    copy.sync()
+    assertEquals(SyncState.Blocked to 2, copy.content.value.let { it.sync to it.pending })
+    assertTrue(copy.pendingRecords(zone).single().paused)
+    val text = copy.recover(RecordStore.Recovery.Export, review, zone)!!.decodeToString()
+    assertTrue("Private" in text && "Later" in text)
+    assertTrue("Kyoto" !in text && "Pack" !in text)
+    assertTrue(review.operations.all { it in text })
+    copy.recover(RecordStore.Recovery.Retry, review, zone)
+    copy.sync()
+    assertEquals(SyncState.Synced to 0, copy.content.value.let { it.sync to it.pending })
+  }
+
+  @Test
   fun keepsARefusedEdit() = runBlocking {
     val store = open()
     val (zone) = store.createZone("Trip", header)
@@ -349,6 +379,7 @@ class RecordStoreTest {
     guest.sync()
     assertEquals(1, guest.content.value.pending)
     assertTrue(server.asked.contains("PUT assets/" + sha256(bytes)))
+    val review = guest.pendingRecords(zone).single()
     server.loseUploadedBytes()
     server.joined -= zone
     val log = server.take(zone)!!
@@ -356,6 +387,10 @@ class RecordStoreTest {
     val again = open("guest")
     assertTrue(again.records.isEmpty())
     assertEquals(null, again.file(sha256(bytes), zone))
+    assertTrue(again.pendingRecords(zone).isEmpty())
+    assertFailsWith<RecordProblem.NotFound> {
+      again.recover(RecordStore.Recovery.Export, review, zone)
+    }
     server.returnZone(zone, log)
     server.joined[zone] = editor.copy(role = JoinedZone.Role.View)
     server.omitRoles = true
@@ -365,6 +400,10 @@ class RecordStoreTest {
     server.omitRoles = false
     again.sync()
     assertEquals(SyncState.Blocked to 1, again.content.value.let { it.sync to it.pending })
+    assertTrue(again.pendingRecords(zone).isEmpty())
+    assertFailsWith<RecordProblem.NotFound> {
+      again.recover(RecordStore.Recovery.Export, review, zone)
+    }
     assertFailsWith<RecordProblem.NotFound> {
       again.write(zone, listOf(Write.Create("tupa.task", fields("title" to "No"))))
     }

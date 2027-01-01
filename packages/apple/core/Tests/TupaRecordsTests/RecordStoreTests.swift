@@ -198,6 +198,32 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     }
   #endif
 
+  @Test func reviewsOneRecordAtATime() async throws {
+    let fixture = Fixture()
+    let store = try fixture.open()
+    let (zone, id) = try store.createZone("Trip", header: header)
+    await store.sync()
+    try store.write(zone, [.update(id: id, ["title": "Private"])])
+    let stale = try #require(store.pendingRecords(zone).first)
+    try store.write(zone, [.update(id: id, ["title": "Later"])])
+    #expect(throws: RecordError.notFound) { try store.recover(.export, stale, in: zone) }
+    let review = try #require(store.pendingRecords(zone).first)
+    try store.recover(.pause, review, in: zone)
+    let copy = try fixture.open()
+    try copy.write(zone, [.create(type: "tupa.task", ["title": "Pack"])])
+    await copy.sync()
+    #expect(copy.pending == 2 && copy.state == .blocked)
+    #expect(copy.pendingRecords(zone).first?.paused == true)
+    let data = try #require(try copy.recover(.export, review, in: zone))
+    let text = String(decoding: data, as: UTF8.self)
+    #expect(text.contains("Private") && text.contains("Later"))
+    #expect(!text.contains("Kyoto") && !text.contains("Pack"))
+    for op in review.operations { #expect(text.contains(op)) }
+    try copy.recover(.retry, review, in: zone)
+    await copy.sync()
+    #expect(copy.pending == 0 && copy.state == .synced)
+  }
+
   @Test func keepsARefusedEdit() async throws {
     let fixture = Fixture()
     let store = try fixture.open()
@@ -362,6 +388,7 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     await guest.sync()
     #expect(guest.pending == 1)
     #expect(await fixture.server.assets[sha256(bytes)] == bytes)
+    let review = try #require(guest.pendingRecords(zone).first)
     await fixture.server.loseUploadedBytes()
     await fixture.server.join(zone, nil)
     let log = await fixture.server.take(zone)
@@ -369,6 +396,8 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     let reopened = try fixture.open("guest")
     #expect(reopened.records.isEmpty)
     #expect(await reopened.file(sha256(bytes), in: zone) == nil)
+    #expect(reopened.pendingRecords(zone).isEmpty)
+    #expect(throws: RecordError.notFound) { try reopened.recover(.export, review, in: zone) }
     await fixture.server.returnZone(zone, log)
     await fixture.server.join(zone, JoinedZone(role: .view, owner: "Zoe"))
     await fixture.server.hideRoles(true)
@@ -378,6 +407,8 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     await fixture.server.hideRoles(false)
     await reopened.sync()
     #expect(reopened.pending == 1 && reopened.state == .blocked)
+    #expect(reopened.pendingRecords(zone).isEmpty)
+    #expect(throws: RecordError.notFound) { try reopened.recover(.export, review, in: zone) }
     #expect(throws: RecordError.notFound) {
       try reopened.write(zone, [.create(type: "tupa.task", ["title": "No"])])
     }

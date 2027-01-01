@@ -410,8 +410,10 @@ export function replicaStore({
               continue;
             }
             await arrive(replica, latest[zoneId]);
-            if (plan === 'reconcile') await replica.sync();
-            else {
+            if (plan === 'reconcile') {
+              await replica.sync();
+              if (replica.paused().length && state === 'synced') state = 'blocked';
+            } else {
               // A read-only pass must not pick up writes made while the pull is in flight.
               let page = await replica.catchUp();
               while (page.more && !closed) page = await replica.catchUp();
@@ -481,6 +483,12 @@ export function replicaStore({
     return running;
   };
 
+  const repairable = (zoneId: string) => {
+    const replica = zones.get(zoneId);
+    if (closed || !replica || joined.zones[zoneId]?.role === 'view') throw Error('zone_not_found');
+    return replica;
+  };
+
   if (personal) open(personal.home);
   for (const { zoneId } of OfflineReplica.localZones(db, account)) open(zoneId);
   publish('syncing');
@@ -498,6 +506,14 @@ export function replicaStore({
       return () => listeners.delete(listener);
     },
     getSnapshot: () => snapshot,
+    async pendingRecords(zoneId, after) {
+      return repairable(zoneId).pendingReviews(after);
+    },
+    async recover(zoneId, { id, operations, action }) {
+      const result = repairable(zoneId).recoverPending(id, operations, action);
+      if (action !== 'export') await sync();
+      return result;
+    },
     async createZone(label, header, more = []) {
       if (personal) throw Error('not_writable');
       const { scope, replica, record } = OfflineReplica.newZone(

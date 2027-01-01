@@ -100,7 +100,26 @@ export type Write =
  * What a screen needs from storage. The same interface is served by memory (samples and tests)
  * and by the offline replica, so a screen never knows which one it has.
  */
+export interface PendingRecord {
+  id: string;
+  operations: string[];
+  paused: boolean;
+  failed: boolean;
+}
+
+export type RecoveryRequest = {
+  id: string;
+  operations: readonly string[];
+  action: 'pause' | 'retry' | 'export';
+};
+
 export interface RecordStore {
+  /** Only durable stores have a recovery queue. Never put the export in a diagnostic report. */
+  pendingRecords?(
+    zoneId: string,
+    after?: string,
+  ): Promise<{ items: PendingRecord[]; next?: string }>;
+  recover?(zoneId: string, request: RecoveryRequest): Promise<string | undefined>;
   subscribe: (listener: () => void) => () => void;
   getSnapshot: () => Snapshot;
   /** Start a private zone whose first record is `header`. Returns once it is saved on the device. */

@@ -31,6 +31,7 @@ internal object RustCore {
   external fun tick(last: Long, counter: Int, now: Long): Long
   external fun fits(count: Int, bytes: Int): Int
   external fun confirm(mask: Int, slot: Int, queued: Int, record: Int, fields: Int, deletion: Int): Int
+  external fun recovery(action: Int, writable: Int, same: Int, busy: Int): Int
   external fun settle(sent: Int, confirmed: Int, referenced: Int): Int
   external fun success(synced: Int, pending: Int, now: Long): Long
 }

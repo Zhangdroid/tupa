@@ -39,6 +39,44 @@ async function replica(types?: AppDeclarationInput['types']) {
   return { device, asked, platform, connect: (value: boolean) => (online = value) };
 }
 
+it('keeps one reviewed edit private and paused across restart while the rest of a trip syncs', async () => {
+  const { device } = await replica();
+  const db = sqliteDriver(new DatabaseSync(':memory:'));
+  const store = device(db);
+  const { zoneId, id } = await store.createZone('Trip', header);
+  await store.sync();
+  await store.write(zoneId, [{ kind: 'update', id, patch: { title: 'Local' } }]);
+  const first = (await store.pendingRecords!(zoneId)).items[0]!;
+  await store.write(zoneId, [{ kind: 'update', id, patch: { title: 'Newer' } }]);
+  await expect(store.recover!(zoneId, { ...first, action: 'export' })).rejects.toThrow(
+    'review_changed',
+  );
+  const review = (await store.pendingRecords!(zoneId)).items[0]!;
+  await store.recover!(zoneId, { ...review, action: 'pause' });
+  await store.close();
+  await expect(store.recover!(zoneId, { ...review, action: 'export' })).rejects.toThrow(
+    'zone_not_found',
+  );
+  const copy = device(db);
+  await copy.write(zoneId, [{ kind: 'create', type: 'tupa.task', payload: { title: 'Other' } }]);
+  await copy.sync();
+  expect(copy.getSnapshot()).toMatchObject({ pending: 2, sync: 'blocked' });
+  expect((await copy.pendingRecords!(zoneId)).items).toEqual([{ ...review, paused: true }]);
+  const data = (await copy.recover!(zoneId, { ...review, action: 'export' }))!;
+  expect(data).not.toContain('Kyoto');
+  expect(data).not.toContain('Other');
+  expect(JSON.parse(data)).toMatchObject({
+    version: 1,
+    operations: [
+      { op: review.operations[0], patch: { title: 'Local' } },
+      { op: review.operations[1], patch: { title: 'Newer' } },
+    ],
+  });
+  await copy.recover!(zoneId, { ...review, action: 'retry' });
+  expect(copy.getSnapshot()).toMatchObject({ pending: 0, sync: 'synced' });
+  expect(titles(copy)).toEqual(['Newer', 'Other']);
+});
+
 describe.each([
   ['memory', async () => memoryStore()],
   ['replica', async () => (await replica()).device()],
@@ -411,11 +449,15 @@ describe('a zone of someone else', () => {
     const ops = () => db.all('SELECT op FROM tupa_pending_files_v1');
     const before = ops();
     expect(before).toHaveLength(1);
+    const review = (await guest.pendingRecords!(zoneId)).items[0]!;
     await owner.removeMember(zoneId, userId);
     await guest.sync();
     const again = await device(lin, db);
     expect(titles(again)).toEqual([]);
     expect(await again.file(zoneId, hash)).toBeUndefined();
+    await expect(again.recover!(zoneId, { ...review, action: 'export' })).rejects.toThrow(
+      'zone_not_found',
+    );
     await join('view');
     omitRoles(true);
     sent.length = 0;
@@ -427,6 +469,9 @@ describe('a zone of someone else', () => {
     expect(again.getSnapshot()).toMatchObject({ pending: 1, sync: 'blocked' });
     expect(sent).toEqual([]);
     expect(ops()).toEqual(before);
+    await expect(again.recover!(zoneId, { ...review, action: 'export' })).rejects.toThrow(
+      'zone_not_found',
+    );
     await owner.setRole(zoneId, userId, 'edit');
     await again.sync();
     expect(ops()).toEqual([]);

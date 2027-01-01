@@ -159,6 +159,21 @@ export!(tupa_settle, Java_one_tupa_records_RustCore_settle,
     }
 );
 
+// A review is bound to one live queue and the exact operation IDs seen by
+// the caller. Never expose edits through a viewer or a narrower projection.
+// Action 0 exports the reviewed changes, 1 pauses, 2 resumes for retry.
+export!(tupa_recovery, Java_one_tupa_records_RustCore_recovery,
+    (action: i32, writable: i32, same: i32, busy: i32) -> i32 {
+        if writable != 1 || same != 1 || busy != 0 { return 0; }
+        match action {
+            0 => 1,
+            1 => 2,
+            2 => 3,
+            _ => 0,
+        }
+    }
+);
+
 // A failed or unfinished pass must leave the previous SQLite row intact.
 export!(tupa_success, Java_one_tupa_records_RustCore_success,
     (synced: i32, pending: i32, now: i64) -> i64 {
@@ -352,6 +367,17 @@ mod tests {
         assert_eq!(tupa_date(2026, 1, 1, -1), 20251201);
         assert_eq!(tupa_date(2025, 13, 1, 0), 0);
         assert_eq!(tupa_date(9999, 12, 31, 1), 0);
+    }
+
+    #[test]
+    fn recovery_requires_a_current_writable_review() {
+        for action in 0..=2 {
+            assert_eq!(tupa_recovery(action, 1, 1, 0), action + 1);
+            assert_eq!(tupa_recovery(action, 0, 1, 0), 0);
+            assert_eq!(tupa_recovery(action, 1, 0, 0), 0);
+            assert_eq!(tupa_recovery(action, 1, 1, 1), 0);
+        }
+        assert_eq!(tupa_recovery(3, 1, 1, 0), 0);
     }
 
     #[test]

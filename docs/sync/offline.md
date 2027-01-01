@@ -232,6 +232,14 @@ A transaction failure leaves the previous edit intact. Unpause separately
 when ready. The server still validates the corrected write. This workflow
 does not change or reverse any confirmed transfer.
 
+## Review a pending record
+
+Durable Web stores expose `pendingRecords(zoneId, after?)`. Follow `next` to see subsequent pages. Pass the reviewed ID and ordered operation IDs to `recover(zoneId, { id, operations, action })`. Swift and Kotlin offer `pendingRecords` and `recover` on the record store. Review again after any change. The Rust decision rejects an obsolete review, an in-flight reconciliation or a non-writable record. A closed Web handle, a held zone or a viewer cannot export a pending change.
+
+- `pause` holds that record across restarts. Other records can continue, including records in the same trip. The zone remains blocked while edits are paused.
+- `retry` removes the pause without changing operation IDs or source references. Web runs sync. Native stores schedule sync when polling or the caller can run it explicitly.
+- `export` returns private JSON with version 1 and the reviewed local operations in order. Web returns text and native stores return UTF-8 bytes. Keep the result out of logs, clipboard diagnostics and automatic sharing. It can contain private edits. It omits the confirmed record, other records and file bytes. It is neither a restore package nor permission to replay writes.
+
 ## How the three app clients handle interruptions
 
 The Web app uses the SDK's SQLite replica. Apple and Android currently replace a zone file atomically, with separate attachment files under the app's account directory. The following behavior is covered in the Web records tests and both native RecordStore suites.

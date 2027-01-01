@@ -469,6 +469,68 @@ export class OfflineReplica {
     return { items, ...(rows.length > limit ? { next: items.at(-1)!.id } : {}) };
   }
 
+  /** A review contains local operation IDs only, including edits hidden by a tombstone. */
+  pendingReviews(after = '') {
+    return this.atomic(() => {
+      const page = this.recoveryPage({ after });
+      const items = page.items.flatMap(({ id, paused, failed }) => {
+        const record = this.get(id);
+        if (!record || (this.writable && !this.writable.has(record.type))) return [];
+        const operations = this.rows(
+          'SELECT op FROM tupa_outbox_v1 WHERE scope=? AND id=? ORDER BY seq',
+          id,
+        ).map((row) => String(row.op));
+        return [{ id, paused, failed, operations }];
+      });
+      return { ...page, items };
+    });
+  }
+
+  /** A private copy of local changes. No confirmed snapshot, paths, tokens or attachment bytes. */
+  recoverPending(id: string, operations: readonly string[], action: 'export' | 'pause' | 'retry') {
+    return this.atomic(() => {
+      const record = this.get(id);
+      const edits = this.rows(
+        'SELECT data FROM tupa_outbox_v1 WHERE scope=? AND id=? ORDER BY seq',
+        id,
+      ).map(queued);
+      const same =
+        edits.length > 0 &&
+        edits.length === operations.length &&
+        edits.every((edit, i) => edit.id === id && edit.op === operations[i]);
+      const writable = !!record && (!this.writable || this.writable.has(record.type));
+      const decision = core().tupa_recovery(
+        ['export', 'pause', 'retry'].indexOf(action),
+        Number(writable),
+        Number(same),
+        Number(!!this.running),
+      );
+      switch (decision) {
+        case 1:
+          return JSON.stringify({
+            version: 1,
+            operations: edits.map(({ op, id, type, clock, patch, unset, deleted }) => ({
+              op,
+              id,
+              type,
+              clock,
+              patch,
+              unset,
+              deleted,
+            })),
+          });
+        case 2:
+          this.db.run('INSERT OR IGNORE INTO tupa_paused_v1(scope,id) VALUES(?,?)', this.scope, id);
+          return;
+        case 3:
+          this.db.run('DELETE FROM tupa_paused_v1 WHERE scope=? AND id=?', this.scope, id);
+          return;
+        default:
+          throw Error('review_changed');
+      }
+    });
+  }
+
   private inspect(id: string): RecoveryReview {
     const edits = this.rows(
       'SELECT data FROM tupa_outbox_v1 WHERE scope=? AND id=? ORDER BY seq',

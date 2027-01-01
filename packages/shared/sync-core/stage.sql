@@ -12,6 +12,8 @@ SELECT length(profile) > 0 AND length(zone) > 0
   AND json_type(body, '$.clock') IS 'text'
   AND json_type(body, '$.cursor') IS 'integer' AND json_extract(body, '$.cursor') >= 0
   AND coalesce(json_type(body, '$.uploads'), 'array') = 'array'
+  AND coalesce(json_type(body, '$.paused'), 'array') = 'array'
+  AND NOT EXISTS (SELECT 1 FROM json_each(body, '$.paused') WHERE type <> 'text')
   AND NOT EXISTS (
     SELECT 1 FROM json_tree(body) WHERE typeof(key) = 'text'
     GROUP BY parent, key HAVING count(*) > 1
@@ -69,7 +71,8 @@ CREATE TABLE uploads (
 -- Never import that base, its cursor, its role or the name as active data.
 INSERT INTO replica
 SELECT profile, zone, held,
-  CASE WHEN held THEN json_object('clock', json_extract(body, '$.clock'))
+  CASE WHEN held THEN json_patch(json_object('clock', json_extract(body, '$.clock')),
+       json_object('paused', json_extract(body, '$.paused')))
        ELSE json_remove(body, '$.queue', '$.base', '$.uploads') END
 FROM source;
 
@@ -90,7 +93,7 @@ FROM source AS s, json_each(s.body, '$.uploads') AS item;
 CREATE VIEW rollback_copy AS
 SELECT r.profile, r.zone, r.held,
   json_set(
-    CASE WHEN r.held THEN json_object('clock', json_extract(r.metadata, '$.clock'), 'cursor', 0)
+    CASE WHEN r.held THEN json_set(r.metadata, '$.cursor', 0)
          ELSE r.metadata END,
     '$.base', json((SELECT json_group_object(id, json(record)) FROM confirmed
       WHERE profile = r.profile AND zone = r.zone AND r.held = 0)),

@@ -102,6 +102,8 @@ export function browserStore(options: {
     file: (...args) => call('file', ...args),
     thumbnail: (...args) => call('thumbnail', ...args),
     keepThumbnail: (...args) => call('keepThumbnail', ...args),
+    pendingRecords: (...args) => call('pendingRecords', ...args),
+    recover: (...args) => call('recover', ...args),
     sync: () => call('sync'),
     async close() {
       clearInterval(watcher);

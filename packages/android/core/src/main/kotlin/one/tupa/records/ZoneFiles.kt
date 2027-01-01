@@ -54,7 +54,7 @@ internal class ZoneFiles(private val folder: File) {
     if (zone.queue.isEmpty() && keep.isEmpty()) {
       held.delete()
     } else {
-      val pending = Zone(queue = zone.queue, clock = zone.clock, uploads = zone.uploads)
+      val pending = Zone(queue = zone.queue, clock = zone.clock, uploads = zone.uploads, paused = zone.paused)
       // A failed compaction still leaves the original queue locked.
       val _ = runCatching { held.replaceWith(tupaJson.encodeToString(Zone.serializer(), pending).toByteArray()) }
     }
@@ -69,7 +69,7 @@ internal class ZoneFiles(private val folder: File) {
     if (!held.exists()) return null
     val saved = tupaJson.decodeFromString<Zone>(held.readText())
     val next =
-      Zone(queue = saved.queue, clock = saved.clock, joined = access, uploads = saved.uploads)
+      Zone(queue = saved.queue, clock = saved.clock, joined = access, uploads = saved.uploads, paused = saved.paused)
     held.replaceWith(tupaJson.encodeToString(Zone.serializer(), next).toByteArray())
     Files.move(held.toPath(), File(folder, "$id.json").toPath(), StandardCopyOption.ATOMIC_MOVE)
     return next

@@ -163,6 +163,44 @@ private constructor(
 
   data class Created(val zoneId: String, val id: String)
 
+  data class PendingRecord(val id: String, val operations: List<String>, val paused: Boolean)
+
+  enum class Recovery { Export, Pause, Retry }
+
+  @Serializable private data class PendingCopy(val operations: List<Edit>, val version: Int = 1)
+
+  fun pendingRecords(zoneId: String): List<PendingRecord> = synchronized(lock) {
+    if (!scope.isActive) return emptyList()
+    val zone = zones[zoneId] ?: return emptyList()
+    if (zone.joined?.role == JoinedZone.Role.View) return emptyList()
+    zone.queue.groupBy { it.id }.map { (id, edits) ->
+      PendingRecord(id, edits.map { it.op }, id in zone.paused.orEmpty())
+    }.sortedBy { it.id }
+  }
+
+  /** A private copy contains only the reviewed changes. Files and server snapshots stay here. */
+  fun recover(action: Recovery, review: PendingRecord, zoneId: String): ByteArray? {
+    synchronized(lock) {
+      if (!scope.isActive) throw RecordProblem.NotFound()
+      val zone = zones[zoneId] ?: throw RecordProblem.NotFound()
+      val edits = zone.queue.filter { it.id == review.id }
+      val same = edits.isNotEmpty() && edits.map { it.op } == review.operations
+      val writable = if (zone.joined?.role == JoinedZone.Role.View) 0 else 1
+      val paused = zone.paused.orEmpty()
+      when (RustCore.recovery(action.ordinal, writable, if (same) 1 else 0, if (running == null) 0 else 1)) {
+        1 -> {
+          val copy = PendingCopy(edits.map { it.copy(expected = null) })
+          return tupaJson.encodeToString(PendingCopy.serializer(), copy).toByteArray()
+        }
+        2 -> save(zoneId, zone.copy(paused = paused + review.id))
+        3 -> save(zoneId, zone.copy(paused = paused - review.id))
+        else -> throw RecordProblem.NotFound()
+      }
+    }
+    edited()
+    return null
+  }
+
   /** Applies all writes, or none. Returns the ids of the created records. */
   fun write(zoneId: String, writes: List<Write>): List<String> {
     val created =
@@ -546,11 +584,12 @@ private constructor(
     pull(id)
     // Edits made from now on wait for the next pass, so a busy editor cannot keep this one going.
     val start = zone(id)
-    var left = start.queue.size
+    val ready = start.queue.filterNot { it.id in start.paused.orEmpty() }
+    var offset = 0
     val sent = mutableSetOf<String>()
-    while (left > 0) {
+    while (offset < ready.size) {
       val current = zone(id)
-      val batch = batch(current.queue.take(left))
+      val batch = batch(ready.subList(offset, ready.size))
       if (batch.isEmpty()) throw ServerFailure.Invalid()
       val sources = batch.mapNotNull { it.patch["assetId"].text }.intersect(current.uploads.toSet())
       for (hash in sources) {
@@ -579,8 +618,9 @@ private constructor(
         }
         zone.copy(queue = remaining, uploads = retained)
       }
-      left -= batch.size
+      offset += batch.size
     }
+    if (ready.size < start.queue.size) throw ServerFailure.Refused(403)
   }
 
   private fun batch(queue: List<Edit>): List<Edit> {
