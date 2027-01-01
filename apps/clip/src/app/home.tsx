@@ -1,9 +1,8 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useSheets } from '@tupa/app-web/form';
-import { HomePage } from '@tupa/app-web/home';
+import { HomePage, WaitingForRecords } from '@tupa/app-web/home';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Empty } from '@tupa/app-web/parts';
-import { SettingsSheet } from '@tupa/app-web/settings';
 import { today } from '@tupa/app-web/time';
 import {
   Button,
@@ -58,15 +57,11 @@ export function Home({ look }: { look: Look }) {
   const show = useSheets();
   const { pages, known } = useLibrary();
   return (
-    <HomePage
-      title={pages.length ? t('home.title') : undefined}
-      door={known && !pages.length}
-      onSettings={() => show((sheet) => <SettingsSheet {...sheet} />)}
-    >
+    <HomePage title={pages.length ? t('home.title') : undefined} door={known && !pages.length}>
       {pages.length ? (
         <Pages look={look} />
       ) : !known ? (
-        <div aria-busy="true" />
+        <WaitingForRecords />
       ) : (
         <div className="none">
           <LitWindow />

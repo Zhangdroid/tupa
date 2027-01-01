@@ -1,9 +1,8 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useSheets } from '@tupa/app-web/form';
-import { HomePage } from '@tupa/app-web/home';
+import { HomePage, WaitingForRecords } from '@tupa/app-web/home';
 import { useLocale, useTranslations } from '@tupa/app-web/i18n';
 import { deviceSettings, known as knownOf } from '@tupa/app-web/reading';
-import { SettingsSheet } from '@tupa/app-web/settings';
 import {
   Button,
   Chip,
@@ -53,7 +52,6 @@ const shelfSettings = deviceSettings<{ order: Order }>('tupa.book.shelf', ({ ord
 
 export function Home({ query, only }: { query: string; only: State | undefined }) {
   const t = useTranslations('home');
-  const show = useSheets();
   const { books, known } = useLibrary();
   /** Pressing a book changes it instead of opening it. */
   const [isTidying, setTidying] = useState(false);
@@ -64,18 +62,14 @@ export function Home({ query, only }: { query: string; only: State | undefined }
   const isEmpty = known && (!books.length || (isAdding && wasEmpty.current));
   wasEmpty.current = isEmpty;
   return (
-    <HomePage
-      title={books.length && !isEmpty ? t('title') : undefined}
-      door={isEmpty}
-      onSettings={() => show((sheet) => <SettingsSheet {...sheet} />)}
-    >
+    <HomePage title={books.length && !isEmpty ? t('title') : undefined} door={isEmpty}>
       {books.length && !isEmpty ? (
         <>
           <Grow>{isFront && <Top />}</Grow>
           <Shelf {...{ query, only, isTidying }} onTidy={setTidying} />
         </>
       ) : !known ? (
-        <div aria-busy="true" />
+        <WaitingForRecords />
       ) : (
         <div className="none">
           <BooksWindow />

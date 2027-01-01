@@ -6,7 +6,6 @@ import { Empty } from '@tupa/app-web/parts';
 import { useSmall, useOriginal } from '@tupa/app-web/photo/small';
 import { useSnapshot } from '@tupa/app-web/records';
 import { SceneSlot } from '@tupa/app-web/scene';
-import { SettingsSheet } from '@tupa/app-web/settings';
 import { daysBetween, today } from '@tupa/app-web/time';
 import { UploadPanel } from '@tupa/app-web/uploads/panel';
 import { useUploadWords } from '@tupa/app-web/uploads/words';
@@ -113,7 +112,6 @@ export function Home({ look }: { look: Look }) {
         <HomePage
           title={photos.length && !isOpen ? t('home.title') : undefined}
           door={known && !photos.length}
-          onSettings={() => show((sheet) => <SettingsSheet {...sheet} />)}
         >
           {photos.length ? (
             <>

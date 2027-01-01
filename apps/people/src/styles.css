@@ -7,10 +7,6 @@ a {
   display: flow-root;
   margin-bottom: 32px;
 }
-/* The first visit on a new device waits for the server, mostly shorter than this. */
-.p-wait {
-  animation: p-arrive 0.4s 0.8s ease-out backwards;
-}
 /* The picture stands between the title and the words, with the same room above and below. */
 .none > :first-child {
   height: min(46svh, 480px);
@@ -26,11 +22,6 @@ a {
 }
 .none .p-actions {
   margin-top: 14px;
-}
-@keyframes p-arrive {
-  from {
-    opacity: 0;
-  }
 }
 
 /* ---------- the next day, and the house with everyone ---------- */

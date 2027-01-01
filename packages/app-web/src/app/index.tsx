@@ -95,7 +95,7 @@ function Frame({
   // Screens show only once the first read has finished, so an empty list is never a false one.
   const page = phase === 'open' ? (failed ? 'failed' : ready ? 'open' : null) : phase;
   return (
-    <Stage dock={phase === 'open' && dock} {...photo}>
+    <Stage dock={page === 'open' && dock} {...photo}>
       <SceneCanvas hidden={Boolean(photo.photo)} />
       <PageSwitch id={page === 'loading' ? null : page}>
         {page === 'welcome' && welcome}
@@ -110,12 +110,14 @@ function Frame({
 function Failed() {
   const t = useTranslations('session');
   return (
-    <Empty
-      title={t('storage')}
-      body={t('storageBody')}
-      action={t('reload')}
-      onAction={() => location.reload()}
-    />
+    <div role="alert">
+      <Empty
+        title={t('storage')}
+        body={t('storageBody')}
+        action={t('reload')}
+        onAction={() => location.reload()}
+      />
+    </div>
   );
 }
 

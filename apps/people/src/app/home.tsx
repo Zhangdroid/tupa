@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router';
 import { useSheets } from '@tupa/app-web/form';
-import { HomePage } from '@tupa/app-web/home';
+import { HomePage, WaitingForRecords } from '@tupa/app-web/home';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Living, useSettling } from '@tupa/app-web/moment';
-import { useSnapshot } from '@tupa/app-web/records';
+import { useArrived } from '@tupa/app-web/records';
 import { SceneSlot } from '@tupa/app-web/scene';
 import { Button, Grow, Icon, SearchField } from '@tupa/controls';
 import { useDeferredValue, useRef, useState, type ReactNode } from 'react';
@@ -25,10 +25,7 @@ export function Home() {
   const show = useSheets();
   const { library, days, quiet } = useLibrary();
   const { people } = library;
-  const { sync } = useSnapshot();
-  // Before the first answer of the server nobody knows whether there is nothing.
-  const [isKnown, setKnown] = useState(sync !== 'syncing');
-  if (!isKnown && sync !== 'syncing') setKnown(true);
+  const isKnown = useArrived(people.length > 0);
   const [q, setQ] = useState('');
   const late = useDeferredValue(q.trim());
   const lead = leading(days);
@@ -41,7 +38,7 @@ export function Home() {
     <HomePage
       title={people.length ? t('home.title') : undefined}
       door={!people.length && isKnown}
-      onSettings={() => show((sheet) => <PeopleSettings {...sheet} />)}
+      settings={PeopleSettings}
     >
       {people.length ? (
         <div className="p-home" ref={page}>
@@ -90,10 +87,7 @@ export function Home() {
           )}
         </div>
       ) : !isKnown ? (
-        // Only a slow server shows it.
-        <div className="none p-wait" aria-busy="true">
-          <SceneSlot scene="arch" />
-        </div>
+        <WaitingForRecords />
       ) : (
         <div className="none">
           <SceneSlot scene="arch" />

@@ -1,6 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useSheets } from '@tupa/app-web/form';
-import { HomePage } from '@tupa/app-web/home';
+import { useArrived } from '@tupa/app-web/records';
+import { HomePage, WaitingForRecords } from '@tupa/app-web/home';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Empty } from '@tupa/app-web/parts';
 import { SceneSlot } from '@tupa/app-web/scene';
@@ -33,10 +33,10 @@ const step = 60;
 
 export function Home({ look }: { look: Look }) {
   const t = useTranslations();
-  const show = useSheets();
   const navigate = useNavigate();
   const words = useWords();
   const { notes, trips, things } = useLibrary();
+  const known = useArrived(notes.length > 0);
   // Typing stays quick with thousands of notes.
   const late = useDeferredValue(look);
   const day = today();
@@ -89,8 +89,8 @@ export function Home({ look }: { look: Look }) {
   return (
     <HomePage
       title={notes.length ? t('home.title') : undefined}
-      door={!notes.length}
-      onSettings={() => show((sheet) => <NoteSettings {...sheet} />)}
+      door={!notes.length && known}
+      settings={NoteSettings}
     >
       {notes.length ? (
         <>
@@ -137,6 +137,8 @@ export function Home({ look }: { look: Look }) {
             <div ref={end} />
           </div>
         </>
+      ) : !known ? (
+        <WaitingForRecords />
       ) : (
         <div className="none">
           <SceneSlot scene="arch" />

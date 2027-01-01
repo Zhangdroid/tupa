@@ -1,11 +1,9 @@
 import { useSheets } from '@tupa/app-web/form';
 import { OrderSheet } from '@tupa/app-web/form/order';
-import { HomePage } from '@tupa/app-web/home';
+import { HomePage, WaitingForRecords } from '@tupa/app-web/home';
 import { useLocale, useTranslations } from '@tupa/app-web/i18n';
 import { Living } from '@tupa/app-web/moment';
-import { useRecords, useSnapshot } from '@tupa/app-web/records';
-import { SceneSlot } from '@tupa/app-web/scene';
-import { SettingsSheet } from '@tupa/app-web/settings';
+import { useRecords, useArrived } from '@tupa/app-web/records';
 import { Button, Icon, Segmented, toast } from '@tupa/controls';
 import { useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { addHabit, countTrip, endBreak, orderHabits } from '../core/actions';
@@ -21,28 +19,12 @@ import { useWords } from './words';
 
 export function Home() {
   const t = useTranslations();
-  const show = useSheets();
   const { house } = useKept();
-  const { sync } = useSnapshot();
-  // Before the first answer of the server nobody knows whether there is nothing.
-  const [isKnown, setKnown] = useState(sync !== 'syncing');
-  if (!isKnown && sync !== 'syncing') setKnown(true);
   const hasHabits = house.habits.length > 0;
+  const isKnown = useArrived(hasHabits);
   return (
-    <HomePage
-      title={hasHabits ? t('home.title') : undefined}
-      onSettings={() => show((sheet) => <SettingsSheet {...sheet} />)}
-    >
-      {hasHabits ? (
-        <Week />
-      ) : !isKnown ? (
-        // Only a slow server shows it.
-        <div className="none h-wait" aria-busy="true">
-          <SceneSlot scene="arch" />
-        </div>
-      ) : (
-        <Beginning />
-      )}
+    <HomePage title={hasHabits ? t('home.title') : undefined}>
+      {hasHabits ? <Week /> : !isKnown ? <WaitingForRecords /> : <Beginning />}
     </HomePage>
   );
 }

@@ -1,12 +1,11 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useSheets } from '@tupa/app-web/form';
 import { OrderSheet } from '@tupa/app-web/form/order';
-import { HomePage } from '@tupa/app-web/home';
+import { HomePage, WaitingForRecords } from '@tupa/app-web/home';
 import { useLocale, useRegion, useTranslations } from '@tupa/app-web/i18n';
 import { Living } from '@tupa/app-web/moment';
-import { useRecords, useSnapshot } from '@tupa/app-web/records';
+import { useRecords, useArrived } from '@tupa/app-web/records';
 import { SceneSlot } from '@tupa/app-web/scene';
-import { SettingsSheet } from '@tupa/app-web/settings';
 import { Button, Icon, SearchField, toast } from '@tupa/controls';
 import { useReducer, useState, type ReactNode } from 'react';
 import { addTasks, canMove, canOrder, moveTo, orderLines, tomorrow } from '../core/actions';
@@ -30,12 +29,9 @@ export function Home({ query }: { query: string }) {
   const words = useWords(day);
   const root = useGlide();
   const [, settle] = useReducer((times: number) => times + 1, 0);
-  const { sync } = useSnapshot();
-  // Before the first answer of the server nobody knows whether there is nothing.
-  const [isKnown, setKnown] = useState(sync !== 'syncing');
-  if (!isKnown && sync !== 'syncing') setKnown(true);
   const { today, done, ahead, trips, notes, any, before } = board;
   const hasLines = board.lines.length > 0 || trips.length > 0;
+  const isKnown = useArrived(hasLines);
   const near = trips.filter(({ of }) => isNear(of, day));
   const later = trips.filter(({ of }) => !isNear(of, day));
   const days = ahead.length > 0 && (
@@ -75,11 +71,7 @@ export function Home({ query }: { query: string }) {
   const isBeside = !days && !places.length;
 
   return (
-    <HomePage
-      title={hasLines ? t('home.title') : undefined}
-      door={!hasLines && isKnown}
-      onSettings={() => show((sheet) => <SettingsSheet {...sheet} />)}
-    >
+    <HomePage title={hasLines ? t('home.title') : undefined} door={!hasLines && isKnown}>
       <SettleProvider value={settle}>
         {hasLines ? (
           <div className="d-home" ref={root}>
@@ -128,10 +120,7 @@ export function Home({ query }: { query: string }) {
             )}
           </div>
         ) : !isKnown ? (
-          // Only a slow server shows it.
-          <div className="none d-wait" aria-busy="true">
-            <SceneSlot scene="arch" />
-          </div>
+          <WaitingForRecords />
         ) : (
           <div className="none">
             <SceneSlot scene="arch" />

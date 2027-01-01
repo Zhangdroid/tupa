@@ -1,7 +1,7 @@
 import { getRouteApi, Link, Navigate, useLocation, useNavigate } from '@tanstack/react-router';
 import { Button, Grow, Icon } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
-import { HomePage } from '@tupa/app-web/home';
+import { HomePage, WaitingForRecords } from '@tupa/app-web/home';
 import { photoAddress } from '@tupa/app-web/photo';
 import { useSnapshot } from '@tupa/app-web/records';
 import { coverOf, sceneOf, SceneSlot } from '@tupa/app-web/scene';
@@ -61,7 +61,7 @@ function Trips() {
   return (
     <HomePage
       title={ahead.length ? t('home.title') : undefined}
-      door={isNew}
+      door={isNew && known}
       onSettings={() => open({ kind: 'settings' })}
     >
       {ahead.length > 0 ? (
@@ -86,9 +86,7 @@ function Trips() {
           {past[0] && <Poster trip={past[0]} />}
         </div>
       ) : (
-        <p className="t-lead later" role="status">
-          {t('home.opening')}
-        </p>
+        <WaitingForRecords message={t('home.opening')} />
       )}
       {past.length > 1 && !ahead.length && (
         <div className="memories">

@@ -1,5 +1,5 @@
 import { useLocale } from '@tupa/app-web/i18n';
-import { useSnapshot } from '@tupa/app-web/records';
+import { useFirstRead, useSnapshot } from '@tupa/app-web/records';
 import { useUploads } from '@tupa/app-web/uploads';
 import { countryName, distance, loadCities, type Cities } from '@tupa/app-web/world';
 import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -62,7 +62,8 @@ const Added = createContext<(ids: readonly string[]) => void>(() => {});
 export const useAdded = () => use(Added);
 
 export function LibraryProvider({ children }: { children: ReactNode }) {
-  const { records, ready, sync } = useSnapshot();
+  const snapshot = useSnapshot();
+  const { records } = snapshot;
   const { uploads } = useUploads();
   const [own, setOwn] = useState<readonly string[]>([]);
   const photos = useMemo(() => readPhotos(records), [records]);
@@ -75,7 +76,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   }, [uploads.fresh]);
   const fresh = useMemo(() => new Set([...seen, ...own]), [seen, own]);
   const placeOf = usePlaces(photos.some(({ place }) => place));
-  const known = photos.length > 0 || (ready && sync !== 'syncing');
+  const known = useFirstRead(snapshot, photos.length > 0);
   const value = useMemo(
     () => ({ photos, trips, albums, known, fresh, placeOf }),
     [photos, trips, albums, known, fresh, placeOf],

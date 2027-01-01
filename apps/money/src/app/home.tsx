@@ -1,14 +1,13 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useSheets } from '@tupa/app-web/form';
 import { useSettling } from '@tupa/app-web/moment';
-import { HomePage } from '@tupa/app-web/home';
+import { HomePage, WaitingForRecords } from '@tupa/app-web/home';
 import { useDays, useRegion, useTranslations } from '@tupa/app-web/i18n';
 import { fractionDigits } from '@tupa/app-web/money';
 import { Empty } from '@tupa/app-web/parts';
-import { useSnapshot } from '@tupa/app-web/records';
+import { useArrived } from '@tupa/app-web/records';
 import { saveFile } from '@tupa/app-web/save-file';
 import { SceneSlot } from '@tupa/app-web/scene';
-import { SettingsSheet } from '@tupa/app-web/settings';
 import {
   Button,
   enterPart,
@@ -65,16 +64,9 @@ export function Home({ look }: { look: Look }) {
   const show = useSheets();
   const book = useBook();
   const has = book.lines.length > 0;
-  // On a new device everything is still on the server. Only after asking it is an empty page true.
-  const { sync } = useSnapshot();
-  const [asked, setAsked] = useState(false);
-  if (!asked && (has || sync !== 'syncing')) setAsked(true);
+  const asked = useArrived(has);
   return (
-    <HomePage
-      title={has ? t('title') : undefined}
-      door={asked && !has}
-      onSettings={() => show((sheet) => <SettingsSheet {...sheet} />)}
-    >
+    <HomePage title={has ? t('title') : undefined} door={asked && !has}>
       {has ? (
         <Months book={book} look={look} />
       ) : asked ? (
@@ -88,7 +80,9 @@ export function Home({ look }: { look: Look }) {
             </Button>
           </div>
         </div>
-      ) : null}
+      ) : (
+        <WaitingForRecords />
+      )}
     </HomePage>
   );
 }

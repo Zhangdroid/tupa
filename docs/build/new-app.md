@@ -93,6 +93,13 @@ Follow the [design language](../../design/language.md). It is the only place for
 - A list whose entries come and go stands in `Grow`, as in the template. `Card` and `Sheet` do the same by themselves.
 - Pages change as described under [Change pages](../../design/README.md#change-pages). Put `data-page` on the words of each screen, and use `useArrival` for content that changes inside one. The picture keeps moving by itself.
 
+## Shared Web states and settings
+
+- Keep the account, storage error and retry action in `AppFrame`. The dock opens only when the store is usable. Route errors use `BrokenPage`. Keep recoverable field errors with the draft in `FormActions`.
+- Show cached items immediately. Use `useArrived(hasContent)` or, if already reading a snapshot, `useFirstRead(snapshot, hasContent)`. Show `WaitingForRecords` until the first read settles. It waits 800 ms before announcing a slow sync. Keep real progress when available, as Photos does. An empty screen may invite creation only once the list is known. Later syncs leave that screen in place.
+- `HomePage` and the `SettingsLink` route open the same `SettingsSheet`. To add rows, pass the same panel to both (`settings` and `panel` respectively). See Note and People. Keep the account, preferences, sync and sign-out in the shared sheet.
+- Check with a slow first sync, a cached list offline, a storage failure followed by reload and a change of account. Open settings by avatar and by direct link. Closing either should reveal the same app home.
+
 ## Pitfalls
 
 - A photo behind a page can be white. Test with a pale one, in light and dark. Words lie on it only inside `data-on-photo`, everything else on a `Card`.
