@@ -1,10 +1,29 @@
 @import '@tupa/voice/styles.css';
 
 .ts-open {
+  --ts-rest: color-mix(in srgb, var(--t-page) 68%, var(--t-stone));
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+
   flex: none;
   border-radius: 14px;
   transition: scale 0.3s var(--t-ease-out);
   animation: ts-arrive 0.5s var(--t-ease-out);
+}
+.ts-open .ts-face {
+  width: 30px;
+  height: 30px;
+}
+.ts-open:not(:hover, :focus-visible) .ts-face {
+  --t-stone: var(--ts-rest);
+}
+.ts-open:not(:hover, :focus-visible) .ts-eyes path {
+  fill: var(--t-muted);
+}
+.ts-open:not(:hover, :focus-visible) .ts-light {
+  opacity: 0;
 }
 .ts-room {
   flex: none;

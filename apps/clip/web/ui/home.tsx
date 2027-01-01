@@ -1,3 +1,4 @@
+import { SceneSlot } from '@tupa/app-web/scene';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useSheets } from '@tupa/app-web/form';
 import { HomePage, WaitingForRecords } from '@tupa/app-web/home';
@@ -8,15 +9,12 @@ import {
   Button,
   Chip,
   ChipSelect,
-  Ground,
   Grow,
   Headline,
   Icon,
   Progress,
   SearchField,
-  usePrefersDark,
 } from '@tupa/controls';
-import { Wall } from '@tupa/scenes/wall';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useRecords } from '@tupa/app-web/records';
 import { putOff } from '../core/actions';
@@ -64,7 +62,7 @@ export function Home({ look }: { look: Look }) {
         <WaitingForRecords />
       ) : (
         <div className="none">
-          <LitWindow />
+          <SceneSlot scene="arch" />
           <div data-quiet>
             <h1 className="t-title">{t('home.empty')}</h1>
             <p>{t('home.emptyBody')}</p>
@@ -75,22 +73,6 @@ export function Home({ look }: { look: Look }) {
         </div>
       )}
     </HomePage>
-  );
-}
-
-const lit = [1];
-/** The wall draws what stands in its window from the shared scene of that name. */
-function LitWindow() {
-  const dark = usePrefersDark();
-  return (
-    <div className="cl-window" aria-hidden="true">
-      <Wall dark={dark} lamps={lit} rim={24}>
-        <div data-opening>
-          <Icon name="notebook" />
-        </div>
-      </Wall>
-      <Ground light="50%" />
-    </div>
   );
 }
 
@@ -221,7 +203,7 @@ function Front({ text, values, page }: ReturnType<typeof greet>) {
     return (
       <div className="cl-front" data-alone="">
         <div>
-          <Headline as="h2" of={said} lit />
+          <Headline as="h2" of={said} />
         </div>
       </div>
     );
@@ -229,7 +211,7 @@ function Front({ text, values, page }: ReturnType<typeof greet>) {
   return (
     <div className="cl-front" data-picture={page.cover ? '' : undefined}>
       <div>
-        <Headline as="h2" of={said} lit />
+        <Headline as="h2" of={said} />
         <Link to="/$pageId" params={{ pageId: page.id }} className="cl-first">
           <b className="t-heading">{page.title}</b>
           <span>{origin}</span>

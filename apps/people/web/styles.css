@@ -24,7 +24,7 @@ a {
   margin-top: 14px;
 }
 
-/* ---------- the next day, and the house with everyone ---------- */
+/* ---------- the next day, and the contacts with everyone ---------- */
 .p-home {
   position: relative;
   display: grid;
@@ -33,7 +33,7 @@ a {
 }
 .p-home > header {
   display: grid;
-  grid-template-areas: 'words' 'house' 'ready';
+  grid-template-areas: 'words' 'ready' 'contacts';
   gap: 20px;
 }
 .p-greeting {
@@ -54,40 +54,28 @@ a {
   font-weight: 800;
   color: var(--t-ink);
 }
-.p-house {
-  /* The picture gives way to the names. */
-  --tall: clamp(74px, 12svh, 104px);
-  grid-area: house;
-  position: relative;
-  align-self: end;
-  /* On a small screen the wall is a band from edge to edge, so only its upper edge crumbles. */
-  margin-inline: calc(-1 * var(--a-side));
-  padding: 16px var(--a-side) 6px;
+.p-contacts {
+  grid-area: contacts;
+  align-content: center;
+  align-self: center;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 152px), 1fr));
+  gap: 8px 16px;
 }
-.p-house [data-rows='2'] {
-  --tall: clamp(50px, 7.4svh, 72px);
-  row-gap: 4px;
+.p-contacts a {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  color: var(--t-ink);
 }
-.p-house .t-arches > * {
-  gap: 0;
+.p-contacts a:hover {
+  text-decoration: underline;
 }
-.p-who {
-  display: block;
-  max-width: 100%;
-  padding: 3px 2px 6px;
-  font-size: 13px;
-  font-weight: 620;
-  line-height: 1.4;
-}
-/* One window, as large as the face that it takes the place of. */
-.p-lit {
-  --tall: 104px;
-  position: relative;
-  width: 116px;
-  margin-top: 8px;
-  /* The stones crumble beyond the edge, so the name keeps away. */
-  margin-right: 10px;
-  padding: 14px 4px 0;
+.p-contacts a > :last-child {
+  overflow-wrap: anywhere;
+  line-height: 1.35;
 }
 .p-ready {
   grid-area: ready;
@@ -817,24 +805,12 @@ a {
   color: var(--t-muted);
 }
 
-/* Two columns, the words and the house side by side. */
 @media (min-width: 960px) {
   .p-home > header {
-    grid-template-areas: 'words house' 'ready house';
+    grid-template-areas: 'words contacts' 'ready contacts';
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     column-gap: clamp(48px, 6vw, 96px);
-  }
-  .p-house {
-    --tall: clamp(104px, 18vh, 170px);
-    margin-inline: 0;
-    padding: 20px 16px 6px;
-  }
-  .p-house [data-rows='2'] {
-    --tall: clamp(84px, 16vh, 146px);
-  }
-  .p-who {
-    font-size: 14px;
   }
   .p-ahead {
     columns: 2;
@@ -854,10 +830,6 @@ a {
   }
   .p-day {
     grid-column: auto;
-  }
-  .p-lit {
-    --tall: 142px;
-    width: 158px;
   }
   .p-big .a-face {
     width: 112px;

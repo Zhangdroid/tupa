@@ -213,37 +213,6 @@ const EditPerson = ({
   );
 };
 
-/** The person at the window of the house, for a wall. A press opens `EditAccount`. */
-export const AccountWindow = ({ onEdit }: { onEdit: () => void }) => {
-  const { account, state } = useAccount();
-  const shown = useLastSignedIn(state);
-  const text = accountMessages(useAccountContext().language);
-  const look = useLook(shown?.user);
-  if (!account || !shown) return null;
-  const { name } = shown.user;
-  return (
-    <button
-      type="button"
-      className="ta-resident"
-      data-first=""
-      aria-label={text.editPerson}
-      tabIndex={-1}
-      onClick={onEdit}
-    >
-      {/* The face looks over the sill, so its lower end is out of sight. */}
-      <span className="t-opening" data-opening data-may-cut="">
-        <Avatar name={name} {...look} />
-      </span>
-      <span className="t-band" data-band>
-        <span>
-          {name}
-          <Icon name="edit" />
-        </span>
-      </span>
-    </button>
-  );
-};
-
 /** The sheet for the face, the photo and the name. */
 export const EditAccount = ({
   open,

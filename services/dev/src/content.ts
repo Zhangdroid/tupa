@@ -39,8 +39,9 @@ export const en = {
   },
   search: {
     open: 'Search',
-    title: 'Find anything',
-    label: 'A request, guide, type or tool',
+    title: 'Search',
+    close: 'Close search',
+    label: 'Search the docs',
     clear: 'Clear',
     none: 'Nothing has these words.',
     kinds: {
@@ -443,8 +444,9 @@ export const zh: Copy = {
   },
   search: {
     open: '搜索',
-    title: '找点什么',
-    label: '接口、指南、类型或工具',
+    title: '搜索',
+    close: '关闭搜索',
+    label: '搜索开发文档',
     clear: '清空',
     none: '没有找到。',
     kinds: { request: '接口', guide: '指南', type: '类型', tool: 'AI 工具', feature: '录像' },

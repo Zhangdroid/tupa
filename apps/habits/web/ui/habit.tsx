@@ -24,7 +24,6 @@ import {
 import { BreakSheet } from './break-sheet';
 import { Calendar } from './calendar';
 import { HabitForm } from './habit-form';
-import { OwnWindow } from './house';
 import { iconFor } from './icons';
 import { useKept } from './keep';
 import { Year } from './marks';
@@ -164,7 +163,6 @@ function Head({ habit }: { habit: Habit }) {
   const roll = (value: number) => () => <RollingNumber value={value} />;
   return (
     <header className="h-head">
-      <OwnWindow {...kept} lit={isDone(habit, now)} />
       <div>
         <h1 className="t-title">{habit.title}</h1>
         <p>

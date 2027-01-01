@@ -340,7 +340,7 @@ const describe = (root: HTMLElement, scenes: ReturnType<typeof visibleScenes>): 
     lx: Math.cos(angle),
     ly: Math.sin(angle),
     main: root,
-    dockRoot: dock?.root,
+    dockRoot: dock?.root.hasAttribute('data-native-labels') ? undefined : dock?.root,
     photo: Boolean(photo),
     plain: collectElements('page', (kind, element) => kind === 'panel' && isPlain(element)),
     panels: [

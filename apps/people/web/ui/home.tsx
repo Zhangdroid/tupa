@@ -10,7 +10,6 @@ import { useDeferredValue, useRef, useState, type ReactNode } from 'react';
 import { findPeople, leading, linesOf, newFaces, type Coming, type Person } from '../core/model';
 import { BringButton, PeopleSettings } from './bring';
 import { FaceOf, FacesOf } from './face';
-import { House } from './house';
 import { useLibrary } from './library';
 import { GiftLines, KnowLines, Reach, Remind, useLineForm } from './lines';
 import { NewFaceSheet } from './new-face';
@@ -30,6 +29,8 @@ export function Home() {
   const late = useDeferredValue(q.trim());
   const lead = leading(days);
   const births = lead.filter(({ line }) => !line);
+  // Put the next birthdays first. Keep people without a day within reach, too.
+  const contacts = new Set([...days.flatMap((day) => day.people), ...people]);
   const others = newFaces(library, quiet).slice(0, 4);
   const page = useRef<HTMLDivElement>(null);
   useSettling(page, 'section, button, .t-search', people.length > 0);
@@ -44,11 +45,20 @@ export function Home() {
         <div className="p-home" ref={page}>
           <header>
             <Greeting lead={lead} />
-            <House people={people} days={days} />
             <div className="p-ready">
               {births.slice(0, 3).map((coming) => (
                 <Ready key={coming.key} coming={coming} isNamed={births.length > 1} />
               ))}
+            </div>
+            <div className="p-contacts">
+              {Array.from(contacts)
+                .slice(0, many)
+                .map((person) => (
+                  <Link key={person.id} to="/$personId" params={{ personId: person.id }}>
+                    <FaceOf person={person} />
+                    <span>{person.name}</span>
+                  </Link>
+                ))}
             </div>
           </header>
           {people.length > many && (

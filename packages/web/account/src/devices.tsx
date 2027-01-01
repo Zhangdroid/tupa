@@ -60,7 +60,6 @@ export const DevicesSection = ({ children }: { children?: ReactNode }) => {
   return (
     <Fold
       name="devices"
-      count={logins?.length}
       icon={isPhone(here) ? 'phone' : 'computer'}
       lit
       title={text.devices}

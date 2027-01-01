@@ -1,4 +1,4 @@
-import { SearchField, Sheet } from '@tupa/controls';
+import { IconButton, SearchField, Sheet } from '@tupa/controls';
 import { useRouter } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, repository } from '../built';
@@ -13,12 +13,24 @@ export const Search = ({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) => {
-  const { search: words } = useCopy();
+  const { search: words, nav } = useCopy();
   const router = useRouter();
   const [asked, setAsked] = useState('');
   const field = useRef<HTMLInputElement>(null);
   const entries = useMemo(() => entriesOf(api, repository), []);
-  const found = find(entries, asked);
+  const searching = Boolean(asked.trim());
+  const found = searching ? find(entries, asked) : [];
+  const links = searching
+    ? found.map(({ kind, title, about, href }) => ({
+        href,
+        title,
+        detail: kind === 'request' ? about : words.kinds[kind],
+      }))
+    : (['start', 'api', 'guides'] as const).map((key) => ({
+        href: `/${key}`,
+        title: nav[key],
+        detail: undefined,
+      }));
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const writing = (event.target as Element).closest?.('input, textarea');
@@ -34,7 +46,7 @@ export const Search = ({
     return () => removeEventListener('keydown', onKey);
   }, [setOpen]);
   useEffect(() => {
-    if (open) field.current?.focus();
+    if (open) field.current?.focus({ preventScroll: true });
   }, [open]);
   const leave = (href: string) => {
     setOpen(false);
@@ -42,7 +54,22 @@ export const Search = ({
   };
   return (
     <>
-      <Sheet open={open} onOpenChange={setOpen} title={words.title}>
+      <Sheet
+        id="dev-search"
+        open={open}
+        onOpenChange={setOpen}
+        title={
+          <span className="find-title">
+            {words.title}
+            <IconButton
+              icon="close"
+              variant="ghost"
+              label={words.close}
+              onClick={() => setOpen(false)}
+            />
+          </span>
+        }
+      >
         <form
           className="found"
           onSubmit={(event) => {
@@ -51,25 +78,27 @@ export const Search = ({
           }}
         >
           <SearchField
+            autoComplete="off"
+            spellCheck={false}
             ref={field}
             label={words.label}
             clearLabel={words.clear}
             value={asked}
             onValueChange={setAsked}
           />
-          <ul className="board">
-            {found.map(({ kind, title, about, href }) => (
+          <ul className="find-links">
+            {links.map(({ title, detail, href }) => (
               <li key={href}>
                 <a
                   href={href}
                   onClick={(event) => {
-                    if (event.metaKey || event.ctrlKey) return;
+                    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
                     event.preventDefault();
                     leave(href);
                   }}
                 >
                   <b>{title}</b>
-                  <small>{kind === 'request' ? about : words.kinds[kind]}</small>
+                  {detail && <small>{detail}</small>}
                 </a>
               </li>
             ))}

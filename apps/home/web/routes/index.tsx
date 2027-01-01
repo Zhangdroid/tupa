@@ -369,7 +369,9 @@ const Glance = ({
 }) =>
   now ? (
     <p key="value">
-      <strong>{now[0]}</strong>{' '}
+      <strong title={now[1] ? now[0] : undefined} data-may-cut={now[1] ? '' : undefined}>
+        {now[0]}
+      </strong>{' '}
       <span className="th-fact">
         {now[1]}
         {progress !== undefined && now[1] && (

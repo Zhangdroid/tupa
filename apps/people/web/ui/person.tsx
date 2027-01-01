@@ -13,14 +13,12 @@ import {
   linesOf,
   notesAbout,
   photosOf,
-  soon,
   tripsWith,
   visitTo,
   type LineKind,
   type Person,
 } from '../core/model';
 import { FaceOf } from './face';
-import { LitWindow } from './house';
 import { useLibrary } from './library';
 import { Fold, GiftLines, KnowLines, Long, Reach, Remind, useLineForm } from './lines';
 import { PersonForm } from './person-form';
@@ -160,13 +158,9 @@ function Head({ person, onEdit }: { person: Person; onEdit: () => void }) {
   const b = (text: ReactNode) => <b>{text}</b>;
   return (
     <header className="p-head">
-      {coming && coming.left <= soon && !remembered ? (
-        <LitWindow person={person} />
-      ) : (
-        <span className="p-big">
-          <FaceOf person={person} />
-        </span>
-      )}
+      <span className="p-big">
+        <FaceOf person={person} />
+      </span>
       <div>
         <h1 className="t-title">{person.name}</h1>
         <p>

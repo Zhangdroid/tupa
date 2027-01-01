@@ -1,3 +1,4 @@
+import { SceneSlot } from '@tupa/app-web/scene';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useSheets } from '@tupa/app-web/form';
 import { HomePage, WaitingForRecords } from '@tupa/app-web/home';
@@ -13,9 +14,7 @@ import {
   Menu,
   Progress,
   SearchField,
-  usePrefersDark,
 } from '@tupa/controls';
-import { Wall } from '@tupa/scenes/wall';
 import { useMemo, useRef, useState } from 'react';
 import { scriptOf } from '../core/look';
 import { greet } from '../core/greeting';
@@ -72,7 +71,7 @@ export function Home({ query, only }: { query: string; only: State | undefined }
         <WaitingForRecords />
       ) : (
         <div className="none">
-          <BooksWindow />
+          <SceneSlot scene="arch" />
           <div data-quiet>
             <h1 className="t-title">{t('empty')}</h1>
             <p>{t('emptyBody')}</p>
@@ -81,22 +80,6 @@ export function Home({ query, only }: { query: string; only: State | undefined }
         </div>
       )}
     </HomePage>
-  );
-}
-
-const lit = [1];
-/** Books in a lit window of the house. The wall draws them from the shared scene of that name. */
-function BooksWindow() {
-  const dark = usePrefersDark();
-  return (
-    <div className="bk-window" aria-hidden="true">
-      <Wall dark={dark} lamps={lit} rim={24}>
-        <div data-opening>
-          <Icon name="books" />
-        </div>
-      </Wall>
-      <Ground light="50%" />
-    </div>
   );
 }
 
@@ -110,7 +93,7 @@ function Top() {
   return (
     <div className="bk-top">
       <div>
-        <Headline as="h2" of={t(`greeting.${text}`, { ...values, title })} lit />
+        <Headline as="h2" of={t(`greeting.${text}`, { ...values, title })} />
         {book ? (
           <ReadLink book={book} />
         ) : (

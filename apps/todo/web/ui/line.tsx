@@ -91,10 +91,11 @@ function Later({ line }: { line: Line }) {
     <button
       type="button"
       className="d-later"
+      title={t('line.put')}
       aria-label={t('line.later', { title: line.title })}
       onClick={() => void move()}
     >
-      {t('line.put')}
+      <Icon name="calendar" />
     </button>
   );
 }

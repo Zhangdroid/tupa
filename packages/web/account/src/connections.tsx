@@ -2,7 +2,7 @@ import { Button, HoldButton } from '@tupa/controls';
 import type { Authorizations } from '@tupa/schemas/authorizations';
 import { type ReactNode, useContext, useEffect, useState } from 'react';
 import { useAccount, useAccountContext, useLastSignedIn } from './context';
-import { Fold, FoldWindowsContext } from './fold';
+import { Fold, FoldSelectionContext } from './fold';
 import { accountMessages } from './messages';
 import { useRegion } from './use-preferences';
 import { Row } from './row';
@@ -59,7 +59,7 @@ export const ConnectionsSection = ({ children }: { children?: ReactNode }) => {
   const [connections, setConnections] = useState<Connection[]>([]);
   const [had, setHad] = useState(false);
   const [failed, setFailed] = useState(false);
-  const isWindow = useContext(FoldWindowsContext) !== null;
+  const inSettings = useContext(FoldSelectionContext) !== null;
   const online = state.status === 'signed-in' && !state.offline;
   useEffect(() => {
     if (!account || !online) return;
@@ -78,7 +78,7 @@ export const ConnectionsSection = ({ children }: { children?: ReactNode }) => {
     };
   }, [account, online]);
   // After the last one ends, the card stays and says so.
-  if (!account || !shown || !(had || isWindow)) return null;
+  if (!account || !shown || !(had || inSettings)) return null;
   const end = async ({ appId }: Connection) => {
     setFailed(false);
     try {
@@ -93,7 +93,6 @@ export const ConnectionsSection = ({ children }: { children?: ReactNode }) => {
   return (
     <Fold
       name="connections"
-      count={connections.length}
       icon="assistant"
       lit={connections.length > 0}
       title={text.connections}

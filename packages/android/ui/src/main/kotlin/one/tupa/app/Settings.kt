@@ -1,8 +1,10 @@
 package one.tupa.app
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
@@ -15,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
@@ -90,19 +93,37 @@ private fun PersonCard(user: AccountUser) {
   val words = LocalSpeech.current.account
   var isOpen by rememberSaveable { mutableStateOf(false) }
   Card(Modifier.pressable(label = words("About you")) { isOpen = true }) {
-    Row(
-      horizontalArrangement = Arrangement.spacedBy(16.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      AccountAvatar(size = 68.dp)
-      Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-        Text(user.name, style = tupaText(23, 700))
-        Text(user.email, style = tupaText(15, color = Tupa.colors.muted))
+    BoxWithConstraints {
+      // Keep the full name and address readable at large font scales and in split screen.
+      if (maxWidth < 196.dp * LocalDensity.current.fontScale) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+          Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            AccountAvatar(size = 68.dp)
+            Icon(TupaIcon.Edit, size = 22.dp, color = Tupa.colors.muted)
+          }
+          PersonDetails(user)
+        }
+      } else {
+        Row(
+          horizontalArrangement = Arrangement.spacedBy(16.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          AccountAvatar(size = 68.dp)
+          PersonDetails(user, Modifier.weight(1f))
+          Icon(TupaIcon.Edit, size = 22.dp, color = Tupa.colors.muted)
+        }
       }
-      Icon(TupaIcon.Edit, size = 22.dp, color = Tupa.colors.muted)
     }
   }
   if (isOpen) PersonSheet { isOpen = false }
+}
+
+@Composable
+private fun PersonDetails(user: AccountUser, modifier: Modifier = Modifier) {
+  Column(modifier, Arrangement.spacedBy(4.dp)) {
+    Text(user.name, style = tupaText(23, 700))
+    Text(user.email, style = tupaText(15, color = Tupa.colors.muted))
+  }
 }
 
 /** Who reads the sentences that fill a form. Nothing while nobody does. */

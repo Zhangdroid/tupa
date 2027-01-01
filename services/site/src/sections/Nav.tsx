@@ -41,6 +41,7 @@ export const Nav = ({ value, onHome }: { value?: Place | undefined; onHome?: () 
   return (
     <>
       <Dock
+        nativeLabels
         pages={PLACES.map((place) => ({
           value: place,
           label: labels[place],

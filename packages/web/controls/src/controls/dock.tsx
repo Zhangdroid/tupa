@@ -35,6 +35,8 @@ export interface DockProps<T extends string> {
   add?: { title: ReactNode; items: readonly AddItem[]; onSelect: (id: string) => void };
   /** Sits in front of the pages, on the same glass. The app sets its size and may animate it. */
   brand?: ReactNode;
+  /** Websites keep links in the DOM at display resolution above the glass. */
+  nativeLabels?: boolean;
   labels: { navigation: string; add: string; close: string; undo: string };
 }
 
@@ -112,6 +114,7 @@ export const Dock = <T extends string>({
   onValueChange,
   add,
   brand,
+  nativeLabels,
   labels,
 }: DockProps<T>) => {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -415,7 +418,12 @@ export const Dock = <T extends string>({
   }, [expanded, lifted, pulled, shown]);
 
   return (
-    <div ref={rootRef} className="t-dock" data-corner={hasPages ? undefined : ''}>
+    <div
+      ref={rootRef}
+      className="t-dock"
+      data-native-labels={nativeLabels ? '' : undefined}
+      data-corner={hasPages ? undefined : ''}
+    >
       {brand && (
         <div ref={brandRef} className="t-dock-brand">
           {brand}

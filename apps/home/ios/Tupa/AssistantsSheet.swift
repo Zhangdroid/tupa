@@ -8,8 +8,7 @@ import TupaUI
 /// Here an assistant is one that was let in, not the one that TupaAppUI brings along.
 typealias Assistant = HomeCore.Assistant
 
-/// What ChatGPT, Claude and the like can open, as windows with the lamp on, how to end it, and how to
-/// let another one in.
+/// The access of each connected assistant, how to end it and how to connect another.
 struct AssistantsSheet: View {
   @Environment(AccountStore.self) private var account
   @Environment(Library.self) private var library
@@ -22,16 +21,16 @@ struct AssistantsSheet: View {
   @State private var guide = "chatgpt"
   @State private var problem: String?
 
-  private struct Window: Identifiable {
+  private struct Permission: Identifiable {
     let id: String
     let icon: TupaIcon
     let name: String
     let place: Assistant.Place
   }
-  private let windows: [Window] =
-    [Window(id: "trips", icon: .suitcase, name: t("kind.trips"), place: .trips)]
+  private let permissions: [Permission] =
+    [Permission(id: "trips", icon: .suitcase, name: t("kind.trips"), place: .trips)]
     + Topic.allCases.map { topic in
-      Window(
+      Permission(
         id: topic.rawValue, icon: topic.icon, name: t("topics.\(topic.rawValue).title"),
         place: .topic(topic))
     }
@@ -55,7 +54,8 @@ struct AssistantsSheet: View {
           if all.count > 1 { names(all, one) }
         }
         .padding(.horizontal, 12)
-        wall(one).padding(.top, 40).padding(.bottom, 22)
+        if let one { accessList(one).padding(.vertical, 22) }
+        else { Spacer().frame(height: 22) }
         if let one { end(one).padding(.bottom, 14) }
         if canConnect == true { connect(isFirst: all.isEmpty) }
       }
@@ -104,26 +104,19 @@ struct AssistantsSheet: View {
     .padding(.top, 4)
   }
 
-  private func wall(_ one: Assistant?) -> some View {
-    let lamps = windows.map { one?.can[$0.place] == nil ? 0.0 : 1.0 }
-    return Wall(
-      lamps: lamps, things: windows.map { library.overview?.count($0.place) ?? 0 }, bright: lamps
-    ) {
-      WindowRows(windows) { window, tall in
-        let can = one?.can[window.place]
-        WallWindow(
-          window.icon, window.name,
-          detail: can.map { t($0 == .edit ? "connect.modes.write" : "connect.modes.read") } ?? "–",
-          tall: tall
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(window.name)
-        .accessibilityValue(
-          t("connect.modes." + (can == nil ? "none" : can == .edit ? "write" : "read")))
+  private func accessList(_ assistant: Assistant) -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+      ForEach(permissions) { permission in
+        let mode = assistant.can[permission.place]
+        let access = mode == nil ? "none" : mode == .edit ? "write" : "read"
+        SettingRow(Text(permission.name), icon: permission.icon, lit: mode != nil) {
+          Text(t("connect.modes." + access))
+            .foregroundStyle(mode == nil ? Color.muted : Color.ink)
+        }
+        .accessibilityElement(children: .combine)
       }
     }
-    // A band that ends just beyond the edges of the sheet, so only its upper edge crumbles.
-    .padding(.horizontal, -16)
+    .card()
   }
 
   @ViewBuilder private func end(_ one: Assistant) -> some View {

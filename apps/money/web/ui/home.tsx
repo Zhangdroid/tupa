@@ -11,7 +11,6 @@ import { SceneSlot } from '@tupa/app-web/scene';
 import {
   Button,
   enterPart,
-  Ground,
   Grow,
   Icon,
   IconButton,
@@ -21,18 +20,9 @@ import {
   toast,
   Words,
 } from '@tupa/controls';
-import { Heap } from '@tupa/scenes/heap';
 import { numberFormat } from '@tupa/schemas/formats';
 import { useDeferredValue, useMemo, type ReactNode, useRef, useState } from 'react';
-import {
-  type Brief,
-  briefOf,
-  briefOfKind,
-  lastMonths,
-  monthIn,
-  monthsOfKind,
-  roomOf,
-} from '../core/brief';
+import { type Brief, briefOf, briefOfKind, lastMonths, monthIn, monthsOfKind } from '../core/brief';
 import {
   addMonths,
   byDay,
@@ -142,19 +132,15 @@ function Top({
   const seen = useMemo(() => {
     const all = monthIn(lines, month, today);
     const sums = { today, limit, currency, rateOf };
-    const coming = sumOf(all.coming, currency, rateOf).minor;
     const months = lastMonths(lines, month, sums);
-    const next = sumOf(monthIn(lines, now, today).coming, currency, rateOf).minor;
     return {
-      ...{ coming, months, room: roomOf(months, next, sums) },
+      months,
       spent: sumOf(all.spent, currency, rateOf),
       brief: briefOf(lines, all, sums),
       before: sumOf(monthIn(lines, addMonths(now, -1), today).spent, currency, rateOf).minor,
     };
   }, [lines, month, now, today, limit, currency, rateOf]);
-  const { spent, coming, brief, room, months } = seen;
-  const [grains, setGrains] = useState(0);
-  const share = (minor: number) => Math.min(1, minor / room);
+  const { spent, brief, months } = seen;
   const written = words.money(spent.minor, currency);
   // The digits are large, and the sign of the currency and the cents step back.
   const parts = useMemo(() => {
@@ -215,20 +201,6 @@ function Top({
         </Grow>
       </div>
       <Bars months={months} month={month} currency={currency} onMonth={onMonth} />
-      <Heap
-        className="m-arch"
-        real={share(spent.minor)}
-        shown={share(spent.minor + coming)}
-        onGrains={setGrains}
-      />
-      <Ground light="var(--m-door)" />
-      <p className="m-grain t-small">
-        {grains > 0 &&
-          t(limit ? 'grainLimit' : 'grain', {
-            room: words.money(room, currency),
-            amount: words.money(Math.max(1, Math.round(room / grains)), currency),
-          })}
-      </p>
     </section>
   );
 }

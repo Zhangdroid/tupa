@@ -1,5 +1,4 @@
-import { Face, useFace } from '@tupa/app-web/parts';
-import { Avatar } from '@tupa/controls';
+import { Face } from '@tupa/app-web/parts';
 import type { Person } from '../core/model';
 
 const seenAs = ({ name, emoji, face, zoneId, assetId, index }: Person) => ({
@@ -14,10 +13,3 @@ export const FacesOf = ({ people }: { people: readonly Person[] }) => (
     ))}
   </span>
 );
-
-const tints = ['sky', 'leaf', 'warm', 'lilac'] as const;
-/** Someone at a window of the house. The wall draws them. */
-export function AtWindow({ person }: { person: Person }) {
-  const { photo, face } = useFace(seenAs(person), person.index);
-  return <Avatar photo={photo} face={face} tint={tints[person.index % tints.length]} />;
-}

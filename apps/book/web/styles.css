@@ -26,23 +26,8 @@
 .none .t-button {
   margin-top: 14px;
 }
-.bk-window .t-wall {
-  position: relative;
-  display: grid;
-  place-items: end center;
+.none > :first-child {
   height: min(46svh, 420px);
-  margin-inline: calc(-1 * var(--a-side));
-}
-.bk-window [data-opening] {
-  display: grid;
-  place-items: center;
-  height: 82%;
-  aspect-ratio: 2 / 3;
-  font-size: 64px;
-}
-/* The wall draws them in its own grain. Without WebGL they are there as usual. */
-.bk-window [data-seen] .t-icon {
-  visibility: hidden;
 }
 @media (min-width: 820px) {
   .none {
@@ -53,10 +38,6 @@
   .none > :first-child {
     align-self: center;
     order: 1;
-  }
-  .bk-window .t-wall {
-    height: min(56svh, 560px);
-    margin-inline: 0;
   }
 }
 
@@ -135,6 +116,18 @@
   position: relative;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--gap);
+}
+/* Let the longest title set the baseline for every reading position. */
+.bk-front > li,
+.bk-front .bk-one {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  row-gap: 14px;
+}
+.bk-front .bk-one-words {
+  grid-row: span 3;
+  grid-template-rows: subgrid;
 }
 .bk-one {
   display: grid;

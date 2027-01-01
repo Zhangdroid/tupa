@@ -35,6 +35,7 @@ const Nav = ({ path }: { path: string }) => {
   return (
     <>
       <Dock
+        nativeLabels
         pages={[
           ...PLACES.map((place) => ({ value: place, label: nav[place], href: `/${place}` })),
           {

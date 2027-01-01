@@ -179,10 +179,34 @@ const signedIn = (requests) =>
   );
 
 const chosen = apps.filter(({ path }) => !only.length || only.includes(path || 'home'));
+// Test the narrowest three-column layout. A wrapped preview used to push every row down
+// after the entrance. Compare the actual card boxes without the entrance transforms.
+async function checkCardHeights() {
+  const original = page.viewportSize();
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.locator('.th-apps [data-waits]').first().waitFor({ state: 'detached' });
+  const { ready, waiting } = await page.locator('.th-apps').evaluate(async (grid) => {
+    await document.fonts.ready;
+    const heights = () =>
+      Array.from(grid.querySelectorAll(':scope > a'), (link) => link.offsetHeight);
+    const ready = heights();
+    const paragraphs = Array.from(grid.querySelectorAll('p'));
+    const saved = paragraphs.map((p) => Array.from(p.childNodes));
+    for (const p of paragraphs) p.replaceChildren();
+    const waiting = heights();
+    paragraphs.forEach((p, index) => p.replaceChildren(...saved[index]));
+    return { ready, waiting };
+  });
+  if (!ready.length || ready.some((value, index) => value !== ready[0] || value !== waiting[index]))
+    problems.add('Home cards change height as their previews arrive at 1024px.');
+  if (original) await page.setViewportSize(original);
+}
+
 const full = new Map();
 for (const { path } of chosen) {
   const start = path ? `/${path}/` : '/';
   await open(start);
+  if (!path) await checkCardHeights();
   if (!(await page.locator('.ta-demo').isVisible()))
     problems.add(`${start} does not say that it is a demo.`);
 }

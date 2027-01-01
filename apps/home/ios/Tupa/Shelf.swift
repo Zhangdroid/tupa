@@ -19,10 +19,8 @@ struct Shelf: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var listing: Listing?
   /// Every kind that was here since the page opened.
-  @State private var windows: [Kind] = []
+  @State private var knownKinds: [Kind] = []
   @State private var chosen: String?
-  /// How many kinds fit in one line besides everything.
-  @State private var fits = KindRow.most
   @State private var who = Who.all
   @State private var search = ""
   @FocusState private var isSearching: Bool
@@ -44,7 +42,7 @@ struct Shelf: View {
 
   var body: some View {
     let found = kinds(in: inside?.contents ?? overview.zones.flatMap(\.types))
-    let kinds = keep(windows, beside: found)
+    let kinds = keep(knownKinds, beside: found)
     let kind = kinds.first { $0.id == chosen }
     let meaning = meaning(
       of: search, kinds: found.map { ($0, words.kind($0)) }, locale: words.locale)
@@ -57,10 +55,7 @@ struct Shelf: View {
     VStack(alignment: .leading, spacing: 18) {
       if !finds {
         let choices = choices(of: kinds, in: inside.map { [$0] } ?? overview.zones)
-        KindWall(choices: choices, fits: fits, chosen: $chosen)
-          .padding(.top, 20)
-          .transition(.opacity)
-        KindRow(choices: choices, chosen: $chosen, fits: $fits)
+        KindRow(choices: choices, chosen: $chosen)
           .transition(.opacity)
       }
       tools
@@ -84,7 +79,7 @@ struct Shelf: View {
         photos: kinds.first { $0.id == "photos" }?.types, question: question,
         above: Set(arrived.map(\.id)))
     }
-    .onChange(of: found, initial: true) { windows = kinds }
+    .onChange(of: found, initial: true) { knownKinds = kinds }
     .onChange(of: only.wrappedValue) { _, reader in
       guard let reader else { return }
       (who, chosen) = (reader.via == nil ? .apps : .people, nil)
@@ -329,7 +324,6 @@ private struct KindRow: View {
   static let most = 5
   let choices: [KindChoice]
   @Binding var chosen: String?
-  @Binding var fits: Int
   @Environment(\.words) private var words
 
   private var on: String { choices.contains { $0.id == chosen } ? chosen ?? "" : "" }
@@ -337,7 +331,7 @@ private struct KindRow: View {
   var body: some View {
     ViewThatFits(in: .horizontal) {
       ForEach(Array((1...Self.most).reversed()), id: \.self) { room in
-        row(room).onAppear { fits = room }
+        row(room)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -389,60 +383,6 @@ private struct RestPicker: View {
           .tag(String?.some(choice.id))
       }
     }
-  }
-}
-
-/// A picture of the row below it: one window for each button there, with the lamp on in the chosen
-/// one, and a small light on its sill for each thing. It says nothing in words, because the row
-/// does. It is a second way to choose.
-private struct KindWall: View {
-  let choices: [KindChoice]
-  let fits: Int
-  @Binding var chosen: String?
-
-  /// The last one stands for the list: what was chosen there, or a parcel with all of it.
-  private var windows: [KindChoice] {
-    let rest = choices.dropFirst(fits + 1)
-    guard let next = rest.first else { return choices }
-    let last =
-      rest.first { $0.id == chosen }
-      ?? KindChoice(
-        id: next.id, icon: .parcel, name: "", things: rest.reduce(0) { $0 + $1.things },
-        shown: rest.reduce(0) { $0 + $1.shown })
-    return choices.prefix(fits + 1) + [last]
-  }
-
-  var body: some View {
-    let windows = windows
-    let on = windows.contains { $0.id == chosen } ? chosen : ""
-    Wall(
-      lamps: windows.map { $0.id == on ? 1 : 0 }, things: windows.map(\.things),
-      bright: windows.map { Double($0.shown) / Double(max(1, $0.things)) }
-    ) {
-      WindowRows(windows, most: windows.count) { window, tall in
-        let picture = WallWindow(.scene(window.icon.rawValue), tall: tall)
-        if choices.prefix(fits + 1).contains(where: { $0.id == window.id }) {
-          Button {
-            chosen = window.id == on || window.id.isEmpty ? nil : window.id
-          } label: {
-            picture
-          }
-          .buttonStyle(WindowButton())
-        } else {
-          Menu {
-            RestPicker(choices: choices.dropFirst(fits + 1), chosen: $chosen)
-          } label: {
-            picture
-          }
-          .menuOrder(.fixed)
-        }
-      }
-    }
-    .frame(maxWidth: 600).frame(maxWidth: .infinity)
-    // A band that ends just beyond the edges of the screen, so only its upper edge crumbles.
-    .padding(.horizontal, -22)
-    .animation(.easeOut(duration: 0.2), value: windows.map(\.shown))
-    .accessibilityHidden(true)
   }
 }
 

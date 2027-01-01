@@ -4,7 +4,6 @@ import {
   calm,
   Chip,
   ChipSelect,
-  Ground,
   Grow,
   Headline,
   HoldButton,
@@ -14,13 +13,11 @@ import {
   SearchField,
   Sheet,
   toast,
-  usePrefersDark,
   Words as Emphasis,
 } from '@tupa/controls';
 import type { InventoryItem, InventoryQuery, InventoryZone } from '@tupa/schemas/inventory';
 import {
   Fragment,
-  type CSSProperties,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -31,7 +28,6 @@ import {
 } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useAccount } from '@tupa/account/react';
-import { Wall } from '@tupa/scenes/wall';
 import { emptyBin, moveToBin, takeOut } from '../../core/data/bin';
 import { Detail, endAccess, Narrow, readerIcons } from './detail';
 import { fillThumbnails } from '../../core/data/files';
@@ -142,12 +138,16 @@ export const DataPage = ({
     [overview, place],
   );
   const found = useMemo(() => kindsIn(shown), [shown]);
-  const [wall, setWall] = useState({ found, inside: place?.id, kinds: found as readonly Kind[] });
-  if (wall.found !== found) {
-    const before = wall.inside === place?.id ? wall.kinds : [];
-    setWall({ found, inside: place?.id, kinds: keepKinds(found, before) });
+  const [previous, setPrevious] = useState({
+    found,
+    inside: place?.id,
+    kinds: found as readonly Kind[],
+  });
+  if (previous.found !== found) {
+    const before = previous.inside === place?.id ? previous.kinds : [];
+    setPrevious({ found, inside: place?.id, kinds: keepKinds(found, before) });
   }
-  const { kinds } = wall;
+  const { kinds } = previous;
   const kind = kinds.find(({ id }) => id === filter.kind);
   const who = filter.who ?? 'all';
   const reader = useMemo(
@@ -195,63 +195,42 @@ export const DataPage = ({
   // What was just added is counted a moment later. Nothing moves under a finger until the list closes.
   if (!isMoreOpen && row !== next) setRow(next);
   const more = { isOpen: isMoreOpen, onOpen: setMoreOpen };
-  // Who comes to throw things away needs the list, not the wall.
-  const isPlain = filter.bin || Boolean(filter.by) || undefined;
   return (
     <div className="thd" data-page>
-      <section className="thd-top" data-plain={isPlain}>
-        <header className="thd-head">
-          <Headline as="h1" of={text.title} lit />
-          <Grow>
-            <p className="t-lead" role="status">
-              {overview ? (
-                isEmpty ? (
-                  <>
-                    <b>{text.empty}</b>
-                    <br />
-                    {text.emptyHint}
-                  </>
-                ) : (
-                  <Summary
-                    overview={overview}
-                    keptAt={keptAt}
-                    words={words}
-                    onEnded={onChange}
-                    onFilter={onFilter}
-                  />
-                )
+      <header className="thd-head">
+        <Headline as="h1" of={text.title} />
+        <Grow>
+          <p className="t-lead" role="status">
+            {overview ? (
+              isEmpty ? (
+                <>
+                  <b>{text.empty}</b>
+                  <br />
+                  {text.emptyHint}
+                </>
               ) : (
-                '\u00a0'
-              )}
-            </p>
-          </Grow>
-          {overview && isEmpty && !filter.bin && (
-            <div className="thd-ask">
-              <Button
-                variant="primary"
-                onClick={() => pickFiles((files) => void queue?.add(files))}
-              >
-                {text.add}
-              </Button>
-              <Button onClick={() => onFilter({ bin: true })}>{text.bin}</Button>
-            </div>
-          )}
-        </header>
-        {!isPlain &&
-          (overview && !isEmpty ? (
-            <Kinds
-              row={row}
-              more={more}
-              chosen={kind?.id}
-              access={accessOf(filter)}
-              onChoose={(next) => onFilter({ ...filter, kind: next })}
-              words={words}
-            />
-          ) : (
-            <Waiting isEmpty={isEmpty} />
-          ))}
-        {!isPlain && <Ground />}
-      </section>
+                <Summary
+                  overview={overview}
+                  keptAt={keptAt}
+                  words={words}
+                  onEnded={onChange}
+                  onFilter={onFilter}
+                />
+              )
+            ) : (
+              '\u00a0'
+            )}
+          </p>
+        </Grow>
+        {overview && isEmpty && !filter.bin && (
+          <div className="thd-ask">
+            <Button variant="primary" onClick={() => pickFiles((files) => void queue?.add(files))}>
+              {text.add}
+            </Button>
+            <Button onClick={() => onFilter({ bin: true })}>{text.bin}</Button>
+          </div>
+        )}
+      </header>
       <UploadPanel
         text={words.text}
         bytes={words.bytes}
@@ -681,115 +660,6 @@ const Filters = ({
 };
 /** Between two chips, as in the styles. */
 const gap = 8;
-
-/**
- * The wall of the house, a picture of the row below it: one opening for each button there, and in it
- * a small light for each thing. It says nothing in words, because the row does. A window is a second
- * way to choose: `Filters` has the same choice as an ordinary control.
- */
-const Kinds = ({
-  row: { first, rest },
-  more,
-  chosen,
-  access,
-  onChoose,
-  words: { text },
-}: {
-  row: Row;
-  more: MoreKinds;
-  chosen: string | undefined;
-  /** Whose things are shown. Another one has other windows. */
-  access: string;
-  onChoose: (kind: string | undefined) => void;
-  words: Words;
-}) => {
-  const dark = usePrefersDark();
-  const [near, setNear] = useState<number>();
-  const inMore = rest.find(({ id }) => id === chosen);
-  const sum = (key: 'count' | 'shown') => rest.reduce((sum, choice) => sum + choice[key], 0);
-  const items = [
-    ...first,
-    ...(rest.length
-      ? [
-          inMore ?? {
-            ...{ id: 'more', icon: 'parcel' as const, name: text.moreKinds },
-            ...{ count: sum('count'), shown: sum('shown') },
-          },
-        ]
-      : []),
-  ];
-  const at = Math.max(
-    0,
-    items.findIndex(({ id }) => id === chosen),
-  );
-  const things = items.map(({ count }) => count).join();
-  const shares = items.map(({ count, shown }) => (count ? shown / count : 0)).join();
-  return (
-    <Wall
-      className="thd-wall"
-      dark={dark}
-      lamps={useMemo(
-        () => Array.from({ length: items.length }, (_, i) => (i === at ? 1 : i === near ? 0.3 : 0)),
-        [at, items.length, near],
-      )}
-      things={useMemo(() => things.split(',').map(Number), [things])}
-      bright={useMemo(() => shares.split(',').map(Number), [shares])}
-    >
-      <div
-        key={access}
-        className="t-arches thd-arrive"
-        aria-hidden="true"
-        style={{ '--across': items.length } as CSSProperties}
-        onPointerLeave={() => setNear(undefined)}
-      >
-        {items.map(({ id, icon, name }, index) => (
-          <button
-            key={index < first.length ? (id ?? '') : 'more'}
-            type="button"
-            tabIndex={-1}
-            aria-label={name}
-            data-first={index === at ? '' : undefined}
-            onClick={() => (index < first.length ? onChoose(id) : more.onOpen(true))}
-            onPointerEnter={({ pointerType }) => pointerType === 'mouse' && setNear(index)}
-          >
-            <span className="t-opening" data-opening>
-              <Icon name={icon} />
-            </span>
-          </button>
-        ))}
-      </div>
-    </Wall>
-  );
-};
-
-/** The wall before anything is there: its openings are dark, and the first one waits with a light. */
-const Waiting = ({ isEmpty }: { isEmpty: boolean | undefined }) => {
-  const dark = usePrefersDark();
-  return (
-    <Wall className="thd-wall" dark={dark} lamps={isEmpty ? firstLamp : noApps}>
-      <div
-        className="t-arches"
-        aria-hidden="true"
-        style={{ '--across': firstKinds.length } as CSSProperties}
-      >
-        {firstKinds.map(([id, icon], index) => (
-          <div key={id} data-first={isEmpty && index === 0 ? '' : undefined}>
-            <span className="t-opening" data-opening>
-              {isEmpty && <Icon name={icon} />}
-            </span>
-          </div>
-        ))}
-      </div>
-    </Wall>
-  );
-};
-const firstKinds = [
-  ['photos', 'photo'],
-  ['documents', 'receipt'],
-  ['trips', 'suitcase'],
-  ['notes', 'notebook'],
-] as const;
-const firstLamp = [1];
 
 const Shelf = ({
   overview: { inventory, doors, assistant, apps },

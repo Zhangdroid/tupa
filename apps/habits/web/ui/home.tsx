@@ -1,3 +1,4 @@
+import { SceneSlot } from '@tupa/app-web/scene';
 import { useSheets } from '@tupa/app-web/form';
 import { OrderSheet } from '@tupa/app-web/form/order';
 import { HomePage, WaitingForRecords } from '@tupa/app-web/home';
@@ -12,7 +13,6 @@ import { dayOf, type Day, type Habit } from '../core/model';
 import { iconOf, readSentence } from '../core/sentence';
 import { SettleProvider, useGlide } from './glide';
 import { HabitForm } from './habit-form';
-import { EmptyHouse, House } from './house';
 import { useKept } from './keep';
 import { Fold, Lines } from './line';
 import { useWords } from './words';
@@ -31,6 +31,7 @@ export function Home() {
 
 function Week() {
   const t = useTranslations('home');
+  const counts = useTranslations('words');
   const { house, now, weekStart } = useKept();
   const words = useWords();
   const root = useGlide();
@@ -50,18 +51,27 @@ function Week() {
         <header>
           <Greeting today={days.at(-1)!} />
           <div className="h-week">
-            <House days={days} onChoose={choose} />
             <Segmented
               aria-label={t('days')}
               size="large"
               value={day.day}
               onValueChange={choose}
-              items={days.map(({ day }) => ({
+              items={days.map(({ day, done, of }) => ({
                 value: day,
                 label: (
                   <>
                     <small>{words.weekdayOf(day)}</small>
                     <span>{Number(day.slice(8))}</span>
+                    <span className="h-count">
+                      {of > 0 && (
+                        <>
+                          <span className="a-unseen">{counts('of', { done, count: of })}</span>
+                          <span aria-hidden="true">
+                            {done}/{of}
+                          </span>
+                        </>
+                      )}
+                    </span>
                   </>
                 ),
               }))}
@@ -249,7 +259,7 @@ function Beginning() {
   const words = useWords();
   return (
     <div className="h-begin">
-      <EmptyHouse days={lastDays(now)} />
+      <SceneSlot scene="arch" />
       <div>
         <h1 className="t-title">{t('home.empty')}</h1>
         <p>{t('home.emptyBody')}</p>

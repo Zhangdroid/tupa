@@ -5,42 +5,39 @@ import TupaAppUI
 import TupaTokens
 import TupaUI
 
-/// The top of the settings: the person at their window, and who or what else can come in. The wall
-/// shows how each of them stands, and below it the same stand as ordinary rows. Both open the same.
-struct HouseWall: View {
-  private enum Window: String, Identifiable {
-    case person, devices, assistants, server, people
+/// The profile card owns the avatar and editing. The rows below open each settings section.
+struct AccountSettings: View {
+  private enum Destination: String, Identifiable {
+    case devices, assistants, server, people
     var id: String { rawValue }
   }
   @Environment(AccountStore.self) private var account
-  @Environment(Preferences.self) private var preferences: Preferences?
   @Environment(Library.self) private var library
   @Environment(ServerWatch.self) private var watch
   @Environment(\.words) private var words
-  @State private var open: Window?
+  @State private var open: Destination?
   @State private var devices: [AccountDevice] = []
   @State private var people: [ServerPerson]?
   /// Which answers have come, or will not come because the server is away.
-  @State private var asked: Set<Window> = []
+  @State private var asked: Set<Destination> = []
 
   private var isAdmin: Bool { account.user?.admin == true }
-  private var windows: [Window] {
+  private var destinations: [Destination] {
     isAdmin ? [.devices, .assistants, .server, .people] : [.devices, .assistants]
   }
 
   var body: some View {
     let assistants = library.overview?.assistants ?? []
     VStack(spacing: 14) {
-      wall(assistants)
       AccountSection()
       VStack(alignment: .leading, spacing: 4) {
-        ForEach(windows) { window in
+        ForEach(destinations) { destination in
           Button {
-            open = window
+            open = destination
           } label: {
             SettingRow(
-              Text(t("house.\(window.rawValue)")), detail: detail(window, assistants).map { Text($0) },
-              icon: icon(window)
+              Text(t("house.\(destination.rawValue)")), detail: detail(destination, assistants).map { Text($0) },
+              icon: icon(destination)
             ) {
               TupaIconView(.right).frame(width: 20, height: 20).foregroundStyle(.muted)
             }
@@ -63,87 +60,40 @@ struct HouseWall: View {
       asked.insert(.people)
     }
     .task { if isAdmin { await watch.look() } }
-    .sheet(item: $open) { window in
-      switch window {
-      case .person: PersonSheet()
-      case .devices: list(window) { DevicesList($devices) }
-      case .people: list(window) { PeopleList($people) }
+    .sheet(item: $open) { destination in
+      switch destination {
+      case .devices: list(destination) { DevicesList($devices) }
+      case .people: list(destination) { PeopleList($people) }
       case .assistants: AssistantsSheet()
       case .server: ServerSheet()
       }
     }
   }
 
-  private let tall: CGFloat = 84
-  private func wall(_ assistants: [Assistant]) -> some View {
-    Wall(
-      lamps: [1] + windows.map { _ in 0 },
-      things: [0] + windows.map { things($0, assistants.count) }
-    ) {
-      // The names stand once, in the lines below the wall.
-      HStack(alignment: .top, spacing: 2) {
-        button(.person) {
-          WallWindow(account.figure(preferences), tall: tall)
-        }
-        ForEach(windows) { window in
-          button(window) { WallWindow(.scene(icon(window).rawValue), tall: tall) }
-        }
-      }
-      // Some stone below the windows too, so that nobody in them is cut off.
-      .padding(.top, 18).padding(.horizontal, 18).padding(.bottom, 12)
-      .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-    }
-    // A band that ends just beyond the edges of the sheet, so only its upper edge crumbles.
-    .padding(.horizontal, -16)
-    .padding(.top, 26).padding(.bottom, 6)
-    .accessibilityHidden(true)
-  }
-
-  private func button(_ window: Window, @ViewBuilder label: () -> some View) -> some View {
-    Button {
-      open = window
-    } label: {
-      label()
-    }
-    .buttonStyle(WindowButton())
-  }
-
-  private func list(_ window: Window, @ViewBuilder content: () -> some View) -> some View {
+  private func list(_ destination: Destination, @ViewBuilder content: () -> some View) -> some View {
     ScrollView {
       content().card()
         .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, TupaTokens.Space.lg)
         .frame(maxWidth: 640).frame(maxWidth: .infinity)
     }
-    .scrolls(below: SheetTitle(t("house.\(window.rawValue)"), close: t("common.close")))
+    .scrolls(below: SheetTitle(t("house.\(destination.rawValue)"), close: t("common.close")))
     .font(tupaFont(17)).foregroundStyle(.ink).tint(.ink)
     .glassSheet()
   }
 
-  private func icon(_ window: Window) -> TupaIcon {
-    switch window {
-    case .person, .people: .person
+  private func icon(_ destination: Destination) -> TupaIcon {
+    switch destination {
+    case .people: .person
     case .devices: .phone
     case .assistants: .assistant
     case .server: .server
     }
   }
 
-  private func things(_ window: Window, _ assistants: Int) -> Int {
-    switch window {
-    case .person: 0
-    case .devices: devices.count
-    case .assistants: assistants
-    // What it has besides its own disk, such as weather.
-    case .server: watch.status?.services.count(where: \.on) ?? 0
-    case .people: max(0, (people?.count ?? 0) - 1)
-    }
-  }
-
   /// A space keeps the line until it is known. Without an answer there is no line, only the name.
-  private func detail(_ window: Window, _ assistants: [Assistant]) -> String? {
-    let unknown = asked.contains(window) ? nil : " "
-    switch window {
-    case .person: return nil
+  private func detail(_ destination: Destination, _ assistants: [Assistant]) -> String? {
+    let unknown = asked.contains(destination) ? nil : " "
+    switch destination {
     case .devices:
       return devices.isEmpty ? unknown : t("house.signedIn", ["count": devices.count])
     case .assistants:

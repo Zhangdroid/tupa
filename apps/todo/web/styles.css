@@ -24,10 +24,10 @@ a {
   margin-top: 14px;
 }
 
-/* ---------- the first words, and the house of today ---------- */
+/* ---------- today ---------- */
 .d-home > header {
   display: grid;
-  gap: 32px;
+  margin-top: 32px;
 }
 .d-greeting {
   align-self: center;
@@ -42,20 +42,6 @@ a {
   font-weight: 800;
   color: var(--t-ink);
 }
-.d-house {
-  /* The picture gives way to the lines. */
-  --tall: clamp(68px, 11svh, 92px);
-  position: relative;
-  align-self: end;
-  /* On a small screen the wall is a band from edge to edge, so only its upper edge crumbles. */
-  margin-inline: calc(-1 * var(--a-side));
-  padding: 18px var(--a-side) 0;
-}
-.d-house [data-rows='2'] {
-  --tall: clamp(48px, 7.6svh, 72px);
-  row-gap: 14px;
-}
-
 .d-home {
   /* The places of the groups are counted from here, and those of the lines from their group. */
   position: relative;
@@ -131,8 +117,9 @@ a {
   .d-later {
     display: block;
     align-self: center;
-    min-height: 40px;
-    padding: 0 0 0 14px;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
     border: 0;
     background: none;
     font: inherit;
@@ -370,20 +357,10 @@ a {
   }
 }
 
-/* Two columns, the words and the house side by side. */
 @media (min-width: 960px) {
-  .d-home > header,
   .d-columns {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: clamp(48px, 6vw, 96px);
-  }
-  .d-house {
-    --tall: clamp(104px, 17vh, 160px);
-    margin-inline: 0;
-    padding: 22px 16px 0;
-  }
-  .d-house [data-rows='2'] {
-    --tall: clamp(70px, 11vh, 104px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -125,7 +125,6 @@
 .th-home {
   --th-quiet: color-mix(in srgb, var(--t-ink) 67%, var(--t-page));
   --ta-door: 50%;
-  --th-stone: color-mix(in srgb, var(--t-page) 68%, var(--t-stone));
 }
 .th-home .ta-brand > a {
   gap: 10px;
@@ -152,25 +151,6 @@
   align-items: center;
   font-size: 16px;
   font-weight: 640;
-}
-.th-corner .ts-open {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-}
-.th-corner .ts-face {
-  width: 30px;
-  height: 30px;
-}
-.th-corner .ts-open:not(:hover, :focus-visible) .ts-face {
-  --t-stone: var(--th-stone);
-}
-.th-corner .ts-open:not(:hover, :focus-visible) .ts-eyes path {
-  fill: var(--t-muted);
-}
-.th-corner .ts-open:not(:hover, :focus-visible) .ts-light {
-  opacity: 0;
 }
 .th-hero {
   position: relative;
@@ -219,6 +199,7 @@
   gap: 16px;
 }
 .th-apps a {
+  container: glance / inline-size;
   display: grid;
   color: inherit;
   text-decoration: none;
@@ -292,17 +273,24 @@
   align-self: start;
   color: var(--th-quiet);
   font-size: 14px;
-  line-height: 1.45;
+  line-height: 1.5em;
   text-wrap: pretty;
   overflow-wrap: anywhere;
+  /* The placeholder and the two lines of a live preview share the same metrics. */
+  min-block-size: calc(2lh + 2px);
 }
 .th-apps p strong {
   display: block;
   font-size: 15.5px;
-  line-height: 1.45;
+  line-height: inherit;
   font-weight: 510;
   color: color-mix(in srgb, var(--t-ink) 86%, var(--t-page));
   margin-bottom: 2px;
+}
+.th-apps p strong[title] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .th-apps p[data-waits] {
   position: relative;
@@ -671,48 +659,16 @@
   gap: 2px;
 }
 .th-choices,
-.th-house {
+.th-account {
   display: grid;
   align-content: start;
   gap: 20px;
 }
-/* One row of lights: the person at the first window, and beside them who else can come in. */
-.th-facade {
-  position: relative;
-  margin-top: 20px;
-  padding: 16px 8px 0;
-}
-.th-facade .t-arches {
-  --across: 5;
-  --tall: clamp(76px, 11vh, 104px);
-}
-.th-facade .ta-resident .t-opening {
-  align-items: end;
-  padding-bottom: 0;
-}
-/* The names stand once, in the lines below the wall. */
-.th-facade .t-band {
-  height: 10px;
-  min-height: 0;
-  padding: 0;
-  overflow: hidden;
-  font-size: 0;
-}
-.th-facade .t-band :is(small, .t-icon) {
-  display: none;
-}
-/* On a phone the house and the choices are one list, and what is rarely needed comes last. */
 @media (max-width: 899px) {
-  .th-house {
+  .th-account {
     display: contents;
   }
-  /* On a small screen the wall is a band from edge to edge, so only its upper edge crumbles. */
-  .th-facade,
-  .th-windows {
-    margin-inline: calc(-1 * var(--ta-side));
-    padding-inline: 20px;
-  }
-  .th-house > :is(.ta-server-card, .ta-sign-out) {
+  .th-account > :is(.ta-server-card, .ta-sign-out) {
     order: 1;
   }
 }
@@ -720,12 +676,14 @@
   .th-settings {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
-    /* The wall comes first for a phone. The Tab key goes the way the eyes go here. */
     reading-flow: grid-columns;
     gap: 24px clamp(40px, 5vw, 72px);
   }
-  .th-settings > .th-house {
-    grid-area: 1 / 2 / -1 / 3;
+  .th-settings > header {
+    grid-column: 1 / -1;
+  }
+  .th-settings > .th-account {
+    grid-area: 2 / 1;
   }
 }
 .th-empty {
@@ -981,4 +939,19 @@
   width: 56px;
   height: 56px;
   margin-left: -6px;
+}
+
+/* A laptop can have less room per card than a phone. Keep the facts before the meter. */
+@container glance (width < 340px) {
+  .th-apps .t-card {
+    grid-template-columns: 46px minmax(0, 1fr) 18px;
+    column-gap: 12px;
+    padding-inline: 14px;
+  }
+  .th-apps p strong {
+    font-size: 15px;
+  }
+  .th-meter {
+    display: none;
+  }
 }

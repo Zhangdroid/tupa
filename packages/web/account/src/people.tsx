@@ -67,7 +67,6 @@ export const PeopleSection = () => {
   return (
     <Fold
       name="people"
-      count={count}
       icon="person"
       lit={count > 1}
       title={text.people}

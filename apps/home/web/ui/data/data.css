@@ -9,6 +9,7 @@
   padding: 28px var(--ta-side) 48px;
 }
 .thd-head {
+  margin-bottom: 24px;
   text-autospace: normal;
   display: grid;
   gap: 12px;
@@ -79,39 +80,11 @@
   overflow-wrap: anywhere;
 }
 
-/* ---------- the wall of kinds ---------- */
-.thd-top {
-  position: relative;
-  display: grid;
-  gap: 40px;
-  margin-bottom: 28px;
-}
-.thd-top[data-plain] {
-  margin-bottom: 0;
-}
-.thd-top > .t-ground {
-  position: absolute;
-  bottom: 0;
-  left: calc(50% - 50vw);
-  width: 100vw;
-}
 .thd-ask {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 10px;
-}
-.thd-wall {
-  position: relative;
-  align-self: end;
-  padding: 18px 10px 0;
-}
-/* On a small screen the wall is a band from edge to edge, so only its upper edge crumbles. */
-@media (max-width: 959px) {
-  .thd-wall {
-    margin-inline: calc(-1 * var(--ta-side));
-    padding-inline: 20px;
-  }
 }
 .thd-list button:focus-visible,
 .thd-photos button:focus-visible,
@@ -241,27 +214,6 @@
 @keyframes thd-arrive {
   from {
     opacity: 0.16;
-  }
-}
-
-@media (min-width: 960px) {
-  .thd-top:not([data-plain]) {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
-    gap: 72px;
-    align-items: center;
-    min-height: min(44vh, 440px);
-  }
-  .thd-wall {
-    --tall: clamp(120px, 19vh, 176px);
-    margin-top: 24px;
-    padding: 24px 16px 0;
-  }
-  .thd-wall .t-opening {
-    width: min(86%, calc(var(--tall) * 0.8));
-  }
-  .thd-wall .t-opening .t-icon {
-    width: 40px;
-    height: 40px;
   }
 }
 

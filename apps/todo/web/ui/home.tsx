@@ -7,13 +7,12 @@ import { Living } from '@tupa/app-web/moment';
 import { useRecords, useArrived } from '@tupa/app-web/records';
 import { SceneSlot } from '@tupa/app-web/scene';
 import { Button, Icon, SearchField, toast } from '@tupa/controls';
-import { useReducer, useState, type ReactNode } from 'react';
+import { useReducer, type ReactNode } from 'react';
 import { addTasks, canMove, canOrder, moveTo, orderLines, tomorrow } from '../core/actions';
 import { briefOf, suggest } from '../core/brief';
 import { findLines, isNear, type Group, type Line, type Trip } from '../core/model';
 import { useBoard } from './board';
 import { SettleProvider, useGlide } from './glide';
-import { House } from './house';
 import { Finished, Lines } from './line';
 import { TaskForm } from './task-form';
 import { useWords } from './words';
@@ -77,7 +76,6 @@ export function Home({ query }: { query: string }) {
           <div className="d-home" ref={root}>
             <header>
               <Greeting />
-              <House before={done} lines={today} />
             </header>
             {(query || board.lines.length >= many) && (
               <SearchField

@@ -2,16 +2,13 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import {
   AccessSection,
   AccountSection,
-  AccountWindow,
   Brand,
   ConnectionsSection,
   DataSection,
   DevicesSection,
-  EditAccount,
   type FoldName,
-  type FoldState,
-  type FoldWindows,
-  FoldWindowsContext,
+  type FoldSelection,
+  FoldSelectionContext,
   PeopleSection,
   PreferencesSection,
   ServerSection,
@@ -19,9 +16,8 @@ import {
   useAccount,
 } from '@tupa/account/react';
 import { AssistantSection } from '@tupa/assistant';
-import { Button, Card, Grow, HoldButton, Icon, PageSwitch, usePrefersDark } from '@tupa/controls';
-import { Wall } from '@tupa/scenes/wall';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Button, Card, HoldButton, PageSwitch } from '@tupa/controls';
+import { useEffect, useMemo, useState } from 'react';
 import { useDataMessages } from '../core/data/messages';
 import { Footer } from '../ui/frame';
 import { useMessages } from '../core/messages';
@@ -54,7 +50,7 @@ function Settings() {
             <header>
               <h1 className="t-title">{text.settings}</h1>
             </header>
-            <House user={state.user.id} admin={state.user.admin ?? false} />
+            <SettingsAccount user={state.user.id} admin={state.user.admin ?? false} />
             <div className="th-choices">
               <PreferencesSection />
               <AssistantSection />
@@ -70,66 +66,16 @@ function Settings() {
 
 const beside: readonly FoldName[] = ['devices', 'access', 'connections', 'people'];
 
-/**
- * The house, with the person at its window. Around them is who else can come in: their devices, the
- * keys, the assistants and the other people. Each thing is one small lit window. The list below has
- * the same as ordinary lines, and a window opens its line.
- */
-const House = ({ user, admin }: { user: string; admin: boolean }) => {
-  const dark = usePrefersDark();
+const SettingsAccount = ({ user, admin }: { user: string; admin: boolean }) => {
   const [chosen, setChosen] = useState<FoldName | null>(
     // The home page leads to one line of the settings.
     () => beside.find((name) => location.hash === `#${name}`) ?? null,
   );
-  const [editing, setEditing] = useState(false);
-  const [states, setStates] = useState<Partial<Record<FoldName, FoldState | undefined>>>({});
-  const onState = useCallback((name: FoldName, state: FoldState | undefined) => {
-    setStates((all) => ({ ...all, [name]: state }));
-  }, []);
-  const windows = useMemo<FoldWindows>(
-    () => ({ chosen, onChoose: setChosen, onState }),
-    [chosen, onState],
-  );
-  const lamps = useMemo(() => [1, ...beside.map((name) => (name === chosen ? 1 : 0))], [chosen]);
-  const things = useMemo(() => [0, ...beside.map((name) => states[name]?.count ?? 0)], [states]);
+  const sections = useMemo<FoldSelection>(() => ({ chosen, onChoose: setChosen }), [chosen]);
   return (
-    <div className="th-house">
-      <Wall className="th-facade" dark={dark} lamps={lamps} things={things}>
-        <div className="t-arches" aria-hidden="true">
-          <AccountWindow onEdit={() => setEditing(true)} />
-          {beside.map((name) => {
-            const state = states[name];
-            if (!state)
-              return (
-                <div key={name}>
-                  <span className="t-opening" data-opening />
-                </div>
-              );
-            return (
-              <button
-                key={name}
-                type="button"
-                tabIndex={-1}
-                data-first={chosen === name ? '' : undefined}
-                onClick={() => setChosen(chosen === name ? null : name)}
-              >
-                <span className="t-opening" data-opening>
-                  <Icon name={state.icon} />
-                </span>
-                <span className="t-band" data-band>
-                  {state.title}
-                  <small>
-                    {/* Longer words make the wall higher, and it follows. */}
-                    <Grow>{state.summary}</Grow>
-                  </small>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </Wall>
+    <div className="th-account">
       <AccountSection />
-      <FoldWindowsContext value={windows}>
+      <FoldSelectionContext value={sections}>
         <Card as="section" className="ta-details">
           <DevicesSection>
             <AddDevice />
@@ -142,13 +88,12 @@ const House = ({ user, admin }: { user: string; admin: boolean }) => {
           </ConnectionsSection>
           {admin && <PeopleSection />}
         </Card>
-      </FoldWindowsContext>
+      </FoldSelectionContext>
       <ServerSection>
         <RoomLine user={user} />
         <DataSection />
       </ServerSection>
       <SignOut />
-      <EditAccount open={editing} onOpenChange={setEditing} />
     </div>
   );
 };

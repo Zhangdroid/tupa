@@ -13,7 +13,6 @@ export { RecoveryCodes } from './recovery-codes';
 export {
   AccountAvatar,
   AccountSection,
-  AccountWindow,
   EditAccount,
   useLookSaved,
   useOwnLook,
@@ -28,7 +27,7 @@ export { connectionsOf, ConnectionsSection } from './connections';
 export { CopyOfAll, DataSection } from './data';
 export { DevicesSection } from './devices';
 export { PeopleSection } from './people';
-export { type FoldName, type FoldState, type FoldWindows, FoldWindowsContext } from './fold';
+export { type FoldName, type FoldSelection, FoldSelectionContext } from './fold';
 export { ServerSection } from './server';
 export { PreferencesSection } from './choices';
 export { Row as SettingLine } from './row';

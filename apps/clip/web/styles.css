@@ -25,23 +25,8 @@
 .none .t-button {
   margin-top: 14px;
 }
-.cl-window .t-wall {
-  position: relative;
-  display: grid;
-  place-items: end center;
-  height: min(40svh, 420px);
-  margin-inline: calc(-1 * var(--a-side));
-}
-.cl-window [data-opening] {
-  display: grid;
-  place-items: center;
-  height: 82%;
-  aspect-ratio: 2 / 3;
-  font-size: 64px;
-}
-/* The wall draws it in its own grain. Without WebGL it is there as usual. */
-.cl-window [data-seen] .t-icon {
-  visibility: hidden;
+.none > :first-child {
+  height: min(46svh, 420px);
 }
 @media (min-width: 820px) {
   .none {
@@ -52,10 +37,6 @@
   .none > :first-child {
     align-self: center;
     order: 1;
-  }
-  .cl-window .t-wall {
-    height: min(56svh, 560px);
-    margin-inline: 0;
   }
 }
 

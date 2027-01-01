@@ -1,14 +1,8 @@
 /* Screens of Money. Controls, settings and forms bring their own styles. */
 
-/* The month: how much, whether that is a lot, and the arch that holds it. The months before stand
-   as bars on the same ground. */
 .m-top {
-  /* The middle of the arch, where its light falls. */
-  --m-door: calc(100% - 64px);
-  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 128px;
-  column-gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
 }
 .m-month {
   grid-column: 1 / -1;
@@ -54,39 +48,13 @@
   margin-top: 6px;
   text-wrap: pretty;
 }
-.m-arch {
-  grid-area: 3 / 2;
-  align-self: end;
-  width: 104px;
-  height: 128px;
-  margin: 30px 12px 0;
-}
-.m-top > .t-ground {
-  grid-area: 4 / 1 / auto / -1;
-  justify-self: center;
-  width: 100vw;
-}
-.m-top > .t-ground i {
-  width: 240px;
-}
-.m-grain {
-  grid-column: 1 / -1;
-  /* The light falls beside it. */
-  max-width: calc(100% - 140px);
-  min-height: 2.9em;
-  margin-top: 34px;
-  color: var(--t-muted);
-  text-wrap: pretty;
-}
-
-/* Each bar is a button. Its name stands below the ground. */
 .m-bars {
   grid-area: 3 / 1;
   align-self: end;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 72px);
-  margin: 24px 0 -28px;
+  margin: 24px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -400,9 +368,7 @@
 
 @media (min-width: 860px) {
   .m-top {
-    --m-door: calc(50% + min(var(--ta-width), 100vw) / 4 - var(--ta-side) / 2 + 28px);
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
     column-gap: 56px;
   }
   .m-month {
@@ -418,21 +384,10 @@
   .m-spent .t-lead {
     max-width: 30em;
   }
-  .m-arch {
-    grid-area: 1 / 2 / 4 / 3;
-    width: auto;
-    /* The largest categories below stand in the window of a laptop. */
-    height: clamp(300px, calc(100svh - 450px), 480px);
-    aspect-ratio: 384 / 470;
-    margin: 40px auto 0;
-  }
-  .m-top > .t-ground i {
-    width: 420px;
-  }
-  .m-grain {
-    max-width: 50%;
-    min-height: 1.45em;
-    margin-top: 38px;
+  .m-top > .m-bars {
+    grid-area: 1 / 2 / 3;
+    margin: 0;
+    justify-content: space-between;
   }
   .m-bars small {
     font-size: 12px;

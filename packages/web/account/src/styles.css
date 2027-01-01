@@ -744,39 +744,6 @@
 .ta-broken .t-button {
   margin-top: 14px;
 }
-/* The person looks out of the window: the head stands on its sill. */
-.ta-resident .t-avatar {
-  width: min(84%, 132px);
-  height: auto;
-  aspect-ratio: 1;
-  margin-bottom: 10px;
-}
-.ta-resident .t-avatar[data-shows='face'] {
-  margin-bottom: -6px;
-  border-radius: 0;
-  background: none;
-}
-.ta-resident .t-avatar[data-shows='face'] > span {
-  font-size: 82cqw;
-}
-.ta-resident .t-band .t-icon {
-  width: 16px;
-  height: 16px;
-}
-.ta-resident .t-band {
-  font-size: 18px;
-}
-.ta-resident .t-band > span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-}
-@media (hover: hover) {
-  .ta-resident:hover .t-avatar > span {
-    animation: t-face-nod 0.7s ease-in-out;
-  }
-}
 /* In line with the words above it. */
 .ta-fold-body {
   display: grid;

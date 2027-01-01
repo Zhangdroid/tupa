@@ -58,12 +58,6 @@
   }
 
   extension AccountStore {
-    /// The signed-in person for a window of a `Wall`.
-    public func figure(_ preferences: Preferences?) -> WallView? {
-      let look = look(face: preferences?[.face])
-      if let photo = look.photo, let view = WallView.photo(photo) { return view }
-      return .face(look.face)
-    }
     fileprivate func look(face chosen: String?) -> (face: String, photo: Data?) {
       (chosen ?? PersonFace.first(for: user?.id ?? ""), chosen == nil ? photo : nil)
     }

@@ -1,6 +1,6 @@
 import { AsyncButton, Button, Sheet, TextField, useField } from '@tupa/controls';
 import { CloudError } from '@tupa/sdk';
-import { useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   dismissed,
   explain,
@@ -11,20 +11,13 @@ import {
 } from './context';
 import type { Account } from './index';
 import { type AccountMessages, accountMessages } from './messages';
-import { Fold, FoldWindowsContext } from './fold';
+import { Fold } from './fold';
 import { Row } from './row';
 import { RecoveryCodes } from './recovery-codes';
 
 type Access = Awaited<ReturnType<Account['client']['passkeys']>>;
 
 type Task = 'passkey' | 'password' | 'codes';
-
-/** One line under a window, where each way in is a light already. What is missing comes first. */
-const inShort = ({ recoveryCodes }: Access, text: AccountMessages) => {
-  if (recoveryCodes) return text.isSet;
-  const missing = text.accessSummary(false, 0, 0);
-  return missing.charAt(0).toLocaleUpperCase() + missing.slice(1);
-};
 
 /** Adds passkeys, changes the password and makes recovery codes. Part of `AccountDetails`. */
 export const AccessSection = () => {
@@ -65,7 +58,6 @@ export const AccessSection = () => {
   return (
     <Fold
       name="access"
-      count={access ? Number(access.hasPassword) + access.keys.length : undefined}
       icon="key"
       lit
       title={text.access}
@@ -74,7 +66,6 @@ export const AccessSection = () => {
           ? text.accessSummary(access.hasPassword, access.keys.length, access.recoveryCodes)
           : waiting
       }
-      inShort={access ? inShort(access, text) : waiting}
     >
       <Row label={text.passkeys} detail={access ? text.passkeyCount(access.keys.length) : waiting}>
         <Button disabled={!access} aria-label={text.addPasskey} onClick={() => start('passkey')}>

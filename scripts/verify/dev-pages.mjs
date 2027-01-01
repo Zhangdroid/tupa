@@ -244,6 +244,37 @@ await page
   )
   .catch(() => problems.push('The logo does not move into the navigation.'));
 
+// A phone keyboard leaves only the top of the viewport available. The fixed brand
+// must disappear behind the search sheet and the input and dismiss button must fit.
+await page.setViewportSize({ width: 390, height: 844 });
+await page.keyboard.press('/');
+await page.waitForSelector('#dev-search .found input');
+await page.evaluate(() => {
+  Object.defineProperty(visualViewport, 'height', { configurable: true, value: 350 });
+  visualViewport.dispatchEvent(new Event('resize'));
+});
+await settle();
+const visible = await page.evaluate(() => {
+  const fits = (element) => {
+    const { top, bottom, right } = element.getBoundingClientRect();
+    return top >= 0 && bottom <= visualViewport.height && right <= innerWidth;
+  };
+  return (
+    getComputedStyle(document.querySelector('.logo')).visibility === 'hidden' &&
+    document.activeElement.matches('.found input') &&
+    ['.find-title button', '.found input', '.find-links'].every((selector) =>
+      fits(document.querySelector(selector)),
+    )
+  );
+});
+if (!visible) problems.push('The keyboard or logo covers the search sheet.');
+await page.fill('.found input', 'record');
+await page.waitForSelector('.find-links a');
+await page.click('.find-title button');
+await page.waitForSelector('#dev-search[open]', { state: 'hidden' });
+if (!(await page.locator('.logo').isVisible()))
+  problems.push('The logo did not return after search.');
+
 await browser.close();
 server.close();
 if (problems.length) {

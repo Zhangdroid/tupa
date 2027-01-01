@@ -561,21 +561,76 @@ code {
 }
 
 /* ---------- finding something ---------- */
+#dev-search .t-sheet {
+  max-width: 600px;
+}
+.find-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
 .found {
   display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  min-height: min(420px, 50svh);
-  align-content: start;
 }
-.found a {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 20px;
+.find-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: min(42svh, 380px, max(64px, 100svh - var(--covered, 0px) - 224px));
+  overflow: auto;
+  overscroll-behavior: none;
+}
+.find-links:empty {
+  display: none;
+}
+.find-links a {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 12px;
+  min-height: 46px;
+  padding: 8px 10px;
+  border-radius: 12px;
   color: inherit;
   text-decoration: none;
-}
-.found small {
   overflow-wrap: anywhere;
+}
+.find-links a:is(:hover, :focus-visible) {
+  background: var(--t-recess);
+}
+.find-links a b {
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.find-links small,
+.found p {
+  color: var(--t-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+@media (max-width: 600px) {
+  #dev-search .t-grabber {
+    height: 24px;
+  }
+  #dev-search .t-sheet {
+    border-radius: 26px;
+    padding: 4px 18px 16px;
+  }
+  #dev-search .t-sheet h2 {
+    font-size: 20px;
+  }
+  #dev-search .t-sheet-body {
+    margin-inline: -18px;
+    padding-inline: 18px;
+  }
+  .find-links a {
+    padding-inline: 4px;
+  }
 }
 
 /* ---------- the pages about tests ---------- */

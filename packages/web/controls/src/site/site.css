@@ -31,6 +31,13 @@ html[data-logo='inside'] {
   bottom: auto;
   height: 50px;
 }
+/* Glass stays on the canvas. Readable type stays on the browser's own text layer. */
+.t-dock[data-native-labels] {
+  z-index: 13;
+}
+body:has(.t-dialog[open]) :is(.logo, .t-dock[data-native-labels]) {
+  visibility: hidden;
+}
 .t-dock-nav,
 .t-dock-brand {
   height: 50px;
@@ -48,7 +55,7 @@ html[data-logo='inside'] {
 .logo {
   --size: calc(40px - 4px * var(--join));
   position: fixed;
-  z-index: 13;
+  z-index: 14;
   left: calc(
     (1 - var(--join)) * var(--side) + var(--join) * (50vw - (var(--nav) + var(--berth)) / 2 + 11px)
   );

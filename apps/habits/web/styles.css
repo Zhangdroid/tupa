@@ -4,7 +4,7 @@ a {
   text-decoration: none;
 }
 
-/* ---------- the first words, and the house of the last seven days ---------- */
+/* ---------- the last seven days ---------- */
 .h-home {
   /* The places of the groups are counted from here, and those of the lines from their group. */
   position: relative;
@@ -39,20 +39,19 @@ a {
 .h-week {
   display: grid;
   gap: 10px;
-  align-self: end;
+  align-self: center;
   min-width: 0;
 }
-/* Each window stands above its day. */
+.h-count {
+  font-size: 12px;
+  line-height: 16px;
+  min-height: 16px;
+  font-weight: 520;
+  font-variant-numeric: tabular-nums;
+  color: var(--t-muted);
+}
 .h-week .t-segmented {
   grid-auto-columns: 1fr;
-}
-.h-house {
-  /* The picture gives way to the lines. */
-  --tall: clamp(62px, 10svh, 88px);
-  position: relative;
-  /* On a small screen the wall is a band from edge to edge, so only its upper edge crumbles. */
-  margin-inline: calc(-1 * var(--a-side));
-  padding: 16px var(--a-side) 0;
 }
 
 /* ---------- the habits of a day, one line for each ---------- */
@@ -401,17 +400,8 @@ a {
 }
 .h-head {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 20px;
-}
-/* One window with the last four weeks behind it. */
-.h-own {
-  --tall: 108px;
-  position: relative;
-  width: 122px;
-  margin: 8px 8px 0 0;
-  padding: 14px 4px 0;
 }
 .h-head h1 {
   margin: 0;
@@ -571,6 +561,9 @@ a {
   min-height: calc(100svh - 210px);
   margin-bottom: 32px;
 }
+.h-begin > :first-child {
+  height: min(46svh, 420px);
+}
 .h-begin > :last-child {
   display: grid;
   gap: 12px;
@@ -656,11 +649,7 @@ a {
   height: 24px;
 }
 
-/* On a phone the first habits are in view with the house. */
 @media (max-width: 480px) {
-  .h-begin .h-house {
-    --tall: 118px;
-  }
   .h-home {
     gap: 14px;
   }
@@ -671,14 +660,13 @@ a {
     font-size: 26px;
   }
   .h-week .t-segmented {
-    height: 62px;
+    height: 68px;
   }
   .h-week .t-segmented button {
     font-size: 19px;
   }
 }
 
-/* Two columns, the words and the house side by side. */
 @media (min-width: 960px) {
   .h-home > header,
   .h-columns {
@@ -692,11 +680,6 @@ a {
   }
   .h-begin > :last-child {
     order: -1;
-  }
-  .h-house {
-    --tall: clamp(84px, 15vh, 140px);
-    margin: 12px 0 0;
-    padding: 18px 0 0;
   }
   /* What a habit is stands on the left, how it is going on the right. */
   .h-lines li {
@@ -719,15 +702,11 @@ a {
   .h-head {
     /* The words begin where the second column below does. */
     --half: calc((100% - clamp(48px, 6vw, 96px)) / 2);
-    grid-template-columns: auto minmax(0, 1fr) var(--half);
+    grid-template-columns: minmax(0, 1fr) var(--half);
     column-gap: 28px;
   }
   .h-now {
     grid-column: auto;
-  }
-  .h-own {
-    --tall: 138px;
-    width: 152px;
   }
   .h-columns {
     margin-top: 44px;

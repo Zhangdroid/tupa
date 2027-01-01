@@ -178,7 +178,11 @@ export function wordsFor(
       return [
         one.title,
         one.share
-          ? text.read(numberFormat(region, { style: 'percent' }).format(one.share))
+          ? text.read(
+              numberFormat(region, { style: 'percent' }).format(
+                Math.max(0.01, Math.floor(one.share * 100) / 100),
+              ),
+            )
           : text.begin,
       ];
     case 'toRead':
