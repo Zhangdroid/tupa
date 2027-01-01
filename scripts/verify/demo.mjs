@@ -237,11 +237,40 @@ async function checkCardHeights() {
   if (original) await page.setViewportSize(original);
 }
 
+// A time before a task used to push its name to a different column on every line.
+async function checkTaskAlignment() {
+  const original = page.viewportSize();
+  const tasks = page.locator('[data-group="today"] .d-lines').first();
+  await tasks.waitFor();
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const aligned = await tasks.evaluate(async (list) => {
+      await document.fonts.ready;
+      const box = (element) => element.getBoundingClientRect();
+      const rows = Array.from(list.querySelectorAll('.d-words'));
+      const start = box(rows[0].querySelector('.d-title')).left;
+      const demo = box(document.querySelector('.ta-demo'));
+      return (
+        (innerWidth < 1280 || demo.right <= box(list).left) &&
+        rows.every((row) => {
+          const title = box(row.querySelector('.d-title'));
+          const detail = row.querySelector('small');
+          return Math.abs(title.left - start) < 1 && (!detail || box(detail).top >= title.bottom);
+        })
+      );
+    });
+    if (!aligned)
+      problems.add(`Task names, times or the demo label overlap or drift at ${width}px.`);
+  }
+  if (original) await page.setViewportSize(original);
+}
+
 const full = new Map();
 for (const { path } of chosen) {
   const start = path ? `/${path}/` : '/';
   await open(start);
   if (!path) await checkCardHeights();
+  if (path === 'todo') await checkTaskAlignment();
   if (!(await page.locator('.ta-demo').isVisible()))
     problems.add(`${start} does not say that it is a demo.`);
 }

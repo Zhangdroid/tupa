@@ -44,8 +44,16 @@ export const DemoNote = ({ language }: { language: string }) => {
   const { situation, connected } = state ?? { situation: undefined, connected: true };
   return (
     <>
-      <button type="button" className="ta-demo" disabled={!state} onClick={() => setIsOpen(true)}>
-        {text.open}
+      <button
+        type="button"
+        className="ta-demo"
+        aria-label={text.open}
+        title={text.open}
+        disabled={!state}
+        onClick={() => setIsOpen(true)}
+      >
+        <span>{text.open}</span>
+        <span>{text.short}</span>
       </button>
       <Sheet open={isOpen} onOpenChange={setIsOpen} title={text.title}>
         <div className="ta-demo-sheet">

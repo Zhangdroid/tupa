@@ -224,7 +224,7 @@ h1 {
   background: linear-gradient(color-mix(in srgb, var(--t-shade) 34%, transparent), transparent 32%);
 }
 .poster[data-feature] {
-  min-height: min(560px, calc(100svh - 200px));
+  min-height: clamp(360px, 56svh, 480px);
 }
 .poster:active {
   scale: 0.985;
@@ -294,10 +294,19 @@ h1 {
     color-mix(in srgb, var(--t-shade) 74%, transparent)
   );
 }
+/* Keep a date range together. Wrap between the date, places and owner first. */
 .poster-words p {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  margin-bottom: 4px;
   font-size: 14px;
-  font-weight: 600;
-  text-wrap: balance;
+  line-height: 1.45;
+  font-weight: 540;
+}
+.poster-words p span {
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 .poster-words h2 {
   font-size: 28px;
@@ -307,7 +316,7 @@ h1 {
   text-wrap: balance;
 }
 .poster[data-feature] h2 {
-  font-size: clamp(38px, 3vw + 14px, 54px);
+  font-size: clamp(32px, 3vw + 14px, 54px);
 }
 .next {
   display: grid;

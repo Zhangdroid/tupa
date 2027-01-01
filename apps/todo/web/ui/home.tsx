@@ -76,20 +76,20 @@ export function Home({ query }: { query: string }) {
           <div className="d-home" ref={root}>
             <header>
               <Greeting />
+              {(query || board.lines.length >= many) && (
+                <SearchField
+                  label={t('home.search')}
+                  clearLabel={t('home.clear')}
+                  value={query}
+                  onValueChange={(q) =>
+                    void navigate({
+                      ...{ to: '/', search: { q: q || undefined } },
+                      ...{ replace: true, resetScroll: false, viewTransition: false },
+                    })
+                  }
+                />
+              )}
             </header>
-            {(query || board.lines.length >= many) && (
-              <SearchField
-                label={t('home.search')}
-                clearLabel={t('home.clear')}
-                value={query}
-                onValueChange={(q) =>
-                  void navigate({
-                    ...{ to: '/', search: { q: q || undefined } },
-                    ...{ replace: true, resetScroll: false, viewTransition: false },
-                  })
-                }
-              />
-            )}
             {query.trim() ? (
               <Found query={query} />
             ) : (

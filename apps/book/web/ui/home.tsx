@@ -93,7 +93,17 @@ function Top() {
   return (
     <div className="bk-top">
       <div>
-        <Headline as="h2" of={t(`greeting.${text}`, { ...values, title })} />
+        {book && text === 'at' ? (
+          <div className="a-reading-intro">
+            <p className="t-small">{t('book.pageOf', { page: book.page, pages: book.pages })}</p>
+            <h2 className="t-title" lang={scriptOf(book.short)}>
+              {book.short}
+            </h2>
+            {book.author && <p className="t-lead">{book.author}</p>}
+          </div>
+        ) : (
+          <Headline as="h2" of={t(`greeting.${text}`, { ...values, title })} />
+        )}
         {book ? (
           <ReadLink book={book} />
         ) : (

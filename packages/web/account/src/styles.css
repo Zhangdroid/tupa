@@ -821,6 +821,20 @@
   isolation: isolate;
   cursor: pointer;
 }
+/* A full sentence can cover the first words of a row on a laptop. Keep the
+   label inside the gutter where it fits. The full name is always available. */
+.ta-demo > :last-child {
+  display: none;
+}
+@media (min-width: 860px) and (max-width: 1479px),
+  (min-width: 1800px) and (max-width: 1879px) and (min-height: 1000px) {
+  .ta-demo > :first-child {
+    display: none;
+  }
+  .ta-demo > :last-child {
+    display: inline;
+  }
+}
 .ta-demo::before {
   content: '';
   position: absolute;
@@ -889,8 +903,8 @@ body:has(.ta-demo) .ta-page {
 /* On a narrow screen the page fades out behind it, as it does behind the plus. The first screen of an
    app has that already. At the end of the page the band goes. */
 @supports (animation-timeline: scroll()) {
-  @media (max-width: 859px) {
-    body:has(.ta-demo):not(:has(.a-home))::before {
+  @media (max-width: 1249px) {
+    body:has(.ta-demo)::before {
       content: '';
       position: fixed;
       inset: auto 0 0;
@@ -902,6 +916,12 @@ body:has(.ta-demo) .ta-page {
       animation: ta-demo-edge linear both;
       animation-timeline: scroll(root);
       animation-range: calc(100% - 48px) 100%;
+    }
+    /* The floating add button already fades the screen on phones. */
+    @media (max-width: 959px) {
+      body:has(.ta-demo):has(.t-dock[data-corner])::before {
+        content: none;
+      }
     }
   }
 }

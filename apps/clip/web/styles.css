@@ -87,28 +87,18 @@
   max-width: 15em;
 }
 .cl-first {
-  display: grid;
-  gap: 8px;
-  justify-items: start;
   max-width: 34em;
-}
-.cl-first b {
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-.cl-first > :is(span, q) {
-  color: var(--t-muted);
 }
 .cl-first q {
   quotes: none;
-  overflow-wrap: anywhere;
+  margin-top: 6px;
+  color: var(--t-muted);
 }
 .cl-do {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 18px;
 }
 .cl-front > a > span {
   display: block;
@@ -123,7 +113,7 @@
     padding-bottom: 22px;
   }
   .cl-front > :first-child {
-    gap: 14px;
+    gap: 18px;
   }
   .cl-front > a {
     order: -1;
@@ -236,6 +226,7 @@
 .cl-words .t-progress {
   max-width: 200px;
   margin-top: 6px;
+  height: 6px;
 }
 .cl-star {
   display: inline-flex;

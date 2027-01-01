@@ -78,31 +78,31 @@ A single thing goes to tomorrow with one press where a mouse points at it, and o
 
 ## At a glance
 
-| Screen | The question people come with | What answers it in three seconds                                                                                      | What carries the answer besides words                            |
-| ------ | ----------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Home   | What do I have to do today?   | The sentence with how many there are and how many are late, then the next thing on a card with the time that is left  | The house: a window for each thing of today, lit when it is done |
-| Form   | Did it understand me?         | The day and the time, which follow the words while they are written. After saving, a message says where the line went | The choices that light up                                        |
+| Screen | The question people come with | What answers it in three seconds                                                                                      | What carries the answer besides words                             |
+| ------ | ----------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Home   | What do I have to do today?   | The sentence with how many there are and how many are late, then the next thing on a card with the time that is left  | The next timed task has a quiet surface, with the countdown first |
+| Form   | Did it understand me?         | The day and the time, which follow the words while they are written. After saving, a message says where the line went | The choices that light up                                         |
 
 ## States
 
-| Screen | One entry  | Many entries                                                        | A fact is missing                                      | Very long words | Nothing yet                      |
-| ------ | ---------- | ------------------------------------------------------------------- | ------------------------------------------------------ | --------------- | -------------------------------- |
-| Home   | One window | The house has two rows of windows, the groups below today fold      | A trip without dates has no days and stands at the end | The line wraps  | The arch, a sentence, the button |
-| Form   | A line     | What was just added stands above the field, the last one next to it | Without a day it is for any time                       | The field grows | Save waits for words             |
+| Screen | One entry | Many entries                                                        | A fact is missing                                      | Very long words | Nothing yet                      |
+| ------ | --------- | ------------------------------------------------------------------- | ------------------------------------------------------ | --------------- | -------------------------------- |
+| Home   | One task  | The groups below today fold                                         | A trip without dates has no days and stands at the end | The line wraps  | The arch, a sentence, the button |
+| Form   | A line    | What was just added stands above the field, the last one next to it | Without a day it is for any time                       | The field grows | Save waits for words             |
 
 ## What moves
 
-| When someone             | What moves                                                                                      |
-| ------------------------ | ----------------------------------------------------------------------------------------------- |
-| Ticks something off      | The tick is drawn, the line is crossed out, the light in its window goes on, the number changes |
-| Adds or deletes          | The others glide to their places, then the new line fades in                                    |
-| Writes “tomorrow”        | The choice moves to tomorrow                                                                    |
-| Moves the rest           | The lines leave today, and tomorrow makes room for them                                         |
-| Opens “More” in the form | The trip, the repetition and the notes appear below                                             |
+| When someone             | What moves                                                     |
+| ------------------------ | -------------------------------------------------------------- |
+| Ticks something off      | The tick is drawn, the line is crossed out, the number changes |
+| Adds or deletes          | The others glide to their places, then the new line fades in   |
+| Writes “tomorrow”        | The choice moves to tomorrow                                   |
+| Moves the rest           | The lines leave today, and tomorrow makes room for them        |
+| Opens “More” in the form | The trip, the repetition and the notes appear below            |
 
 ## The small surprise
 
-Every window shows what was done, in our own pictures: a phone for a call, a suitcase for packing, a book for reading. When everything is done the whole house is lit, and the sentence says so once.
+When everything is done the sentence says so once. Keep the illustration for the empty list. On a busy day the names line up, with the times and repetitions below. Tasks stay in their chosen order, so an overdue task without a time can follow a timed one.
 
 ## What must not get lost
 

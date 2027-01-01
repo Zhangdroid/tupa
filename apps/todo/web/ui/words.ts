@@ -79,14 +79,14 @@ export function useWords(today: string) {
       },
       /** What stands below the words: where a line comes from, since when it waits and how it comes again. */
       about(line: Line, inTrip = false) {
-        const isLate = line.day && line.day < today && !line.done;
-        return [
+        const overdue = line.day && line.day < today && !line.done ? since(line.day) : undefined;
+        const details = [
           !inTrip && line.trip?.title,
           !inTrip && line.box?.note.title,
           line.lead !== undefined && lead(line.lead),
-          isLate && since(line.day!),
           line.repeat && repeat(line.repeat),
         ].filter(Boolean) as string[];
+        return { overdue, details };
       },
     };
   }, [t, locale, region, days, today]);

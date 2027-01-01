@@ -40,5 +40,5 @@ name: Read a book and find the place again
     text: 'Close book'
     label: Close the book
 - assertVisible:
-    text: 'You are on page 67 of Moby-Dick.'
+    text: 'Page 67 of 697'
     label: The first screen knows the place

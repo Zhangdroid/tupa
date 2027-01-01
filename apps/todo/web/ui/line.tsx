@@ -19,19 +19,24 @@ function Row({ line, inTrip }: { line: Line; inTrip: boolean }) {
   const words = useWords(day);
   const isNext = line.key === next?.key;
   const late = isLate(line, { day, clock });
-  // How long until the next thing, and how long ago the time of a thing of today went by.
-  const isCounted = line.time && (isNext || (late && line.day === day));
-  const about = [
-    ...(isCounted ? [words.until(line.time!, clock)] : []),
-    ...words.about(line, inTrip),
-  ];
+  const when =
+    line.time && (isNext || (late && line.day === day)) ? words.until(line.time, clock) : undefined;
+  const { overdue, details } = words.about(line, inTrip);
+  const status = when ?? overdue;
   const inner = (
     <>
       <span>
-        {line.time && <time>{words.clock(line.time)}</time>}
         <span className="d-title">{line.title}</span>
       </span>
-      {about.length > 0 && <small>{about.join(' · ')}</small>}
+      {(status || line.time || details.length > 0) && (
+        <small>
+          {status && <strong>{status}</strong>}
+          {status && (line.time || details.length > 0) && ' · '}
+          {line.time && <time dateTime={line.time}>{words.clock(line.time)}</time>}
+          {line.time && details.length > 0 && ' · '}
+          {details.join(' · ')}
+        </small>
+      )}
     </>
   );
   const note = line.box?.note;

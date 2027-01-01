@@ -13,7 +13,7 @@ name: See today and tick it off
     label: Tick one off
 - assertVisible:
     text: .*4 things.*for today.*
-    label: Four are left, and a window in the house is lit
+    label: Four are left, and the completed line stays in place
 - tapOn:
     text: Water the plants
     label: Tick off what comes every week

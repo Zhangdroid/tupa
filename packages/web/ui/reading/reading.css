@@ -148,3 +148,19 @@ body:has(.a-pill) .ta-demo:not(:focus-visible) {
     animation: none;
   }
 }
+
+/* For a return to a book or an article, the title leads. Keep the place and source close. */
+.a-reading-intro {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.a-reading-intro .t-title {
+  font-size: clamp(30px, 3vw, 42px);
+  line-height: 1.15;
+}
+.a-reading-intro > .t-small:first-child {
+  font-weight: 540;
+}

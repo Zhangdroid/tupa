@@ -176,7 +176,12 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
 }
+.bk-front .bk-one-words b {
+  font-size: 14px;
+  text-wrap: pretty;
+}
 .bk-one-words .t-progress {
+  height: 6px;
   margin-top: 4px;
 }
 /* The place where the next book will stand. */

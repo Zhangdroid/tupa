@@ -67,7 +67,10 @@ export function BoardProvider({ children }: { children: ReactNode }) {
   );
   const words = useWords(day);
   const about = useCallback(
-    (line: Line) => [words.clock(line.time!), ...words.about(line)].join(' · '),
+    (line: Line) => {
+      const { overdue, details } = words.about(line);
+      return [words.clock(line.time!), overdue, ...details].filter(Boolean).join(' · ');
+    },
     [words],
   );
   useReminders(board.today, day, clock, about);

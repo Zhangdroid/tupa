@@ -14,6 +14,7 @@ import {
   Icon,
   Progress,
   SearchField,
+  Words,
 } from '@tupa/controls';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useRecords } from '@tupa/app-web/records';
@@ -211,10 +212,12 @@ function Front({ text, values, page }: ReturnType<typeof greet>) {
   return (
     <div className="cl-front" data-picture={page.cover ? '' : undefined}>
       <div>
-        <Headline as="h2" of={said} />
-        <Link to="/$pageId" params={{ pageId: page.id }} className="cl-first">
-          <b className="t-heading">{page.title}</b>
-          <span>{origin}</span>
+        <Link to="/$pageId" params={{ pageId: page.id }} className="cl-first a-reading-intro">
+          <p className="t-small">
+            <Words of={said} />
+          </p>
+          <h2 className="t-title">{page.title}</h2>
+          {origin && <span className="t-small">{origin}</span>}
           {page.excerpt && <q>{page.excerpt}</q>}
         </Link>
         <div className="cl-do">

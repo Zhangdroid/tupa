@@ -84,14 +84,9 @@ export function Poster({ trip, feature = false }: { trip: TripSummary; feature?:
       </div>
       <div className="poster-words">
         <p>
-          {[
-            startDay && formats.range(startDay, endDay ?? startDay),
-            places,
-            trip.owner && t('trip.by', { name: trip.owner }),
-          ]
-            .filter(Boolean)
-            // The dot stays at the end of a line and never begins one.
-            .join('\u00a0· ')}
+          {startDay && <span>{formats.range(startDay, endDay ?? startDay)}</span>}
+          {places && <span>{places}</span>}
+          {trip.owner && <span>{t('trip.by', { name: trip.owner })}</span>}
         </p>
         <h2 className={feature ? 't-title' : ''}>{trip.title}</h2>
         {feature && <Next id={trip.record.id} />}

@@ -76,11 +76,11 @@ How, and when not to, is in [the guide](../../docs/build/reasons.md).
 
 ## At a glance
 
-| Screen | The question people come with | What answers it in three seconds                                        | What carries the answer besides words           |
-| ------ | ----------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------- |
-| Home   | Where was I?                  | One sentence with the page, one button, and the three books opened last | The covers, each with how far it is             |
-| Reader | What comes next?              | The words, the chapter above and the page below                         | The line along the lower bar: where in the book |
-| Book   | What did I keep of it?        | How far it is, and every marked line with its thought                   | The cover, and the way through the book         |
+| Screen | The question people come with | What answers it in three seconds                                | What carries the answer besides words           |
+| ------ | ----------------------------- | --------------------------------------------------------------- | ----------------------------------------------- |
+| Home   | Where was I?                  | The title and page, one button, and the three books opened last | The covers, each with how far it is             |
+| Reader | What comes next?              | The words, the chapter above and the page below                 | The line along the lower bar: where in the book |
+| Book   | What did I keep of it?        | How far it is, and every marked line with its thought           | The cover, and the way through the book         |
 
 ## States
 
