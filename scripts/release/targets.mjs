@@ -2,7 +2,18 @@
 const SHARED = ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.nvmrc'];
 /** What the website and the demo count with. */
 const COUNTING = 'apps/counts/src/client.ts';
-const WEB_APPS = ['design/', 'packages/', 'server/web/', 'scripts/build-web.mjs'];
+const WEB_APPS = [
+  'design/',
+  'packages/',
+  'server/web/',
+  'scripts/build-web.mjs',
+  'scripts/release.mjs',
+  'scripts/release/guards.mjs',
+  'scripts/release/targets.mjs',
+  'scripts/release/request.mjs',
+  'scripts/release/web.mjs',
+  'scripts/web-assets.mjs',
+];
 
 /** Files that never reach a site: tests, guides, the apps for phones and tools of the design. */
 const ELSEWHERE =
@@ -123,7 +134,7 @@ export const targets = {
   review: {
     worker: 'tupa-review',
     origin: 'https://review.tupa.one',
-    byName: true,
+    guard: 'apple',
     run: ['scripts/deploy.mjs'],
     env: { TUPA_CLOUD_NAME: 'tupa-review', TUPA_BUCKET: 'tupa-review' },
     from: [...SHARED, ...WEB_APPS],
@@ -135,13 +146,18 @@ export const targets = {
       ['/health', 200, 'tupa-cloud'],
     ],
   },
-  /** Zhuo's own server holds real records. It goes out only when it is named. */
+  /** The personal server requires a healthy sandbox and a D1 recovery point. */
   my: {
     worker: 'tupa-cloud-dev',
     origin: 'https://my.tupa.one',
-    byName: true,
+    guard: 'recovery',
     run: ['scripts/deploy.mjs'],
-    env: { TUPA_CLOUDFLARE_AI: 'on', TUPA_CONNECT_PAGE: 'https://my.tupa.one/connect' },
+    env: {
+      TUPA_CLOUD_NAME: 'tupa-cloud-dev',
+      TUPA_BUCKET: 'tupa-cloud-assets-dev',
+      TUPA_CLOUDFLARE_AI: 'on',
+      TUPA_CONNECT_PAGE: 'https://my.tupa.one/connect',
+    },
     from: [...SHARED, ...WEB_APPS],
     alsoFrom: (path) => isWebApp(path) || server(path),
     build: ['node', 'scripts/build-web.mjs'],

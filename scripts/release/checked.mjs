@@ -1,4 +1,4 @@
-// The live branch can skip intermediate commits. Only the Report job which advanced it for this
+// Web deployments can skip intermediate commits. Only the Report job for this
 // exact revision is evidence. Films and publishing the report may still fail independently.
 import { execFileSync } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';

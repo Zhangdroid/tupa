@@ -1,0 +1,145 @@
+name: Web releases
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # A frozen reviewer installation can catch up without a new commit.
+    - cron: '23 */2 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: web-releases-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.repository == 'Zhangdroid/tupa' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      needed: ${{ steps.plan.outputs.needed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - id: plan
+        run: node scripts/release/needed.mjs
+
+  demo:
+    name: Check the demo
+    needs: plan
+    if: needs.plan.outputs.needed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - &checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - &setup
+        uses: voidzero-dev/setup-vp@5ef9acc4995a418c8dec961f84c08261e79c1012
+        with:
+          node-version-file: .nvmrc
+          cache: true
+      - run: node scripts/verify/app.mjs
+      - run: pnpm build
+      - run: pnpm test apps/demo/ packages/app-web/
+      - run: pnpm build:web --demo
+      - run: pnpm check:demo
+      - run: pnpm check:demo --in-app
+
+  server:
+    name: Check hosted apps and storage
+    needs: plan
+    if: needs.plan.outputs.needed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - *checkout
+      - *setup
+      - run: pnpm check
+      - run: pnpm build
+      - run: pnpm build:web
+      - run: |
+          mapfile -t apps < <(node --input-type=module -e "import {checkApps} from './scripts/verify/apps.mjs'; for (const {id} of checkApps()) console.log('apps/' + id + '/')")
+          test "${#apps[@]}" -gt 0
+          pnpm test server/ packages/schemas/ packages/sdk/ packages/app-web/ "${apps[@]}"
+      - run: pnpm test:contract
+      - run: node scripts/verify/roundtrip.mjs --s3
+
+  services:
+    name: Check supporting services
+    needs: plan
+    if: needs.plan.outputs.needed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - *checkout
+      - *setup
+      - run: pnpm check
+      - run: pnpm test apps/counts/ apps/relay/ apps/dev/
+      - run: node --test scripts/release/*.test.mjs
+
+  review:
+    needs: server
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      actions: write
+    outputs:
+      proof: ${{ steps.apple.outputs.proof }}
+    steps:
+      - *checkout
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - id: apple
+        run: node scripts/release/query.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  promote:
+    # A failure in one lane must not block the others. No checkout or secrets here.
+    if: >-
+      !cancelled() && github.repository == 'Zhangdroid/tupa' && github.ref == 'refs/heads/main' &&
+      (needs.demo.result == 'success' || needs.server.result == 'success' || needs.services.result == 'success')
+    needs: [demo, server, services, review]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      API: repos/${{ github.repository }}/git
+      DEMO: ${{ needs.demo.result }}
+      SERVER: ${{ needs.server.result }}
+      SERVICES: ${{ needs.services.result }}
+      PROOF: ${{ needs.review.outputs.proof || '0' }}
+    steps:
+      - name: Send checked targets to Cloudflare
+        run: |
+          set -euo pipefail
+          current=$(gh api "$API/ref/heads/main" --jq .object.sha)
+          if [ "$current" != "$GITHUB_SHA" ]; then
+            echo "A newer main is queued."
+            exit 0
+          fi
+          previous=$(gh api "$API/ref/heads/live" --jq .object.sha)
+          source=$(gh api "$API/commits/$GITHUB_SHA")
+          request=$(jq -c --arg demo "$DEMO" --arg server "$SERVER" --arg services "$SERVICES" \
+            --arg request "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --argjson id "$PROOF" \
+            '{source:.sha,date:.committer.date[:10],$demo,$server,$services,$request,$id}' <<<"$source")
+          # Only the request changes. Its tree is byte-for-byte the tree checked on main.
+          next=$(jq --arg previous "$previous" --arg message "deploy: $request" \
+            '{tree:.tree.sha,parents:([$previous,.sha]|unique),$message}' <<<"$source" |
+            gh api -X POST "$API/commits" --input - --jq .sha)
+          gh api -X PATCH "$API/refs/heads/live" -f sha="$next" -F force=false --silent
+          echo "Requested $request."

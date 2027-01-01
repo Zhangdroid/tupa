@@ -38,3 +38,17 @@ void test('the main ruleset can check both direct candidates and pull requests',
   assert.equal(jobs.apps.name, 'App structure and store metadata');
   assert.ok(jobs.apps.steps.some(({ run }) => run === 'node scripts/verify/app.mjs'));
 });
+
+void test('the website, hosted deployments and mobile release gate stay independent', () => {
+  const { jobs } = workflow('web-release');
+  assert.deepEqual(jobs.demo.needs, 'plan');
+  assert.deepEqual(jobs.server.needs, 'plan');
+  assert.equal(jobs.review.needs, 'server');
+  assert.equal(jobs.promote.permissions.contents, 'write');
+  assert.ok(jobs.promote.steps.every((step) => !step.uses));
+  assert.match(jobs.promote.steps[0].run, /force=false/);
+  assert.ok(!JSON.stringify(workflow('report').jobs.release).includes('heads/live'));
+  assert.equal(workflow('review-query').jobs.check.environment.name, 'app-store');
+  assert.match(workflow('review-query').jobs.check.if, /refs\/tags\/review-query-v1/);
+  assert.ok(!JSON.stringify(jobs).includes('ASC_KEY'));
+});
