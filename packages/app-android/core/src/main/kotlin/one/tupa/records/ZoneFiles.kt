@@ -61,6 +61,8 @@ internal class ZoneFiles(private val folder: File) {
     place(id).listFiles()?.filter { it.name !in keep }?.forEach { it.delete() }
   }
 
+  fun isHeld(id: String) = File(folder, "$id.held").exists()
+
   /** Restore only pending work after membership is verified. Fetch a fresh base. */
   fun resume(id: String, access: JoinedZone): Zone? {
     val held = File(folder, "$id.held")

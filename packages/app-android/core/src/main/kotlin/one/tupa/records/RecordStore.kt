@@ -296,23 +296,27 @@ private constructor(
     var result = SyncState.Synced
     var reason: Blocker? = null
     try {
-      val latest = discover()
-      for (id in synchronized(lock) { zones.keys.filter { hasNews(it, latest) }.sorted() }) {
+      for ((id, plan) in discover()) {
         try {
           troubled += id
-          val remote = latest[id]
-          if (remote != null && remote < zone(id).cursor) {
-            result = SyncState.Blocked
-            reason = Blocker.Behind
-            continue
+          when (plan) {
+            SyncPlan.Behind -> {
+              result = SyncState.Blocked
+              reason = Blocker.Behind
+              continue
+            }
+            SyncPlan.ViewOnly, SyncPlan.Unverified -> {
+              pull(id)
+              result = SyncState.Blocked
+              if (plan == SyncPlan.ViewOnly && reason == null) reason = Blocker.ViewOnly
+            }
+            SyncPlan.Pull -> pull(id)
+            SyncPlan.Reconcile -> reconcile(id)
+            SyncPlan.Idle, SyncPlan.Revoke -> continue
           }
-          reconcile(id)
           troubled -= id
         } catch (error: ServerFailure) {
           if (reason == null && error is ServerFailure.MissingAttachment) reason = Blocker.Attachment
-          if (reason == null && content.value.joined[id]?.role == JoinedZone.Role.View) {
-            reason = Blocker.ViewOnly
-          }
           result = explain(error)
           // One refused zone must not stop the others. No connection or no session stops them all.
           if (result != SyncState.Blocked) break
@@ -331,16 +335,6 @@ private constructor(
         lastSync = if (result == SyncState.Synced && it.pending == 0) System.currentTimeMillis() else it.lastSync,
       )
     }
-  }
-
-  /** A zone that the server does not name was taken away, or is not there yet. */
-  private fun hasNews(id: String, latest: Map<String, Long>): Boolean {
-    val zone = zones.getValue(id)
-    return zone.queue.isNotEmpty() ||
-      zone.name != null ||
-      zone.uploads.isNotEmpty() ||
-      id in troubled ||
-      latest[id] != zone.cursor
   }
 
   private fun explain(error: ServerFailure) =
@@ -414,15 +408,16 @@ private constructor(
    * Finds zones made on other devices, and those of other people that this person joined. Says where
    * the server has got to in each.
    */
-  private suspend fun discover(): Map<String, Long> {
+  private suspend fun discover(): List<Pair<String, SyncPlan>> {
     val latest = mutableMapOf<String, Long>()
-    var others: Map<String, JoinedZone>? = null
+    val known = mutableMapOf<String, JoinedZone>()
+    var complete = true
     var after: String? = null
     do {
       val start = after?.let { "&after=$it" } ?: ""
       val page: Listing = request("me/records?type=$directory&limit=30&shared=1$start")
       latest += page.latest
-      page.zones?.let { others = others.orEmpty() + it }
+      if (page.zones == null) complete = false else known += page.zones
       for (item in page.items) {
         // The id becomes a file name.
         try {
@@ -430,12 +425,15 @@ private constructor(
         } catch (_: IllegalArgumentException) {
           throw ServerFailure.Invalid()
         }
-        synchronized(lock) { if (item.zoneId !in zones) zones[item.zoneId] = Zone() }
+        synchronized(lock) {
+          if (item.zoneId in zones) continue
+          if (page.zones?.get(item.zoneId) == null && files?.isHeld(item.zoneId) == true) continue
+          zones[item.zoneId] = Zone()
+        }
       }
       if (page.next != null && page.next == after) throw ServerFailure.Invalid()
       after = page.next
     } while (after != null)
-    val known = others ?: return latest
     for ((id, access) in known) {
       synchronized(lock) {
         val current = zones[id] ?: continue
@@ -449,9 +447,23 @@ private constructor(
         }
       }
     }
-    val lost = synchronized(lock) { zones.filter { it.value.joined != null }.keys - known.keys }
-    lost.forEach(::lose)
-    return latest
+    val plans =
+      synchronized(lock) {
+        zones.toSortedMap().map { (id, zone) ->
+          id to syncPlan(
+            shared = zone.joined != null,
+            listed = id in known,
+            complete = complete,
+            viewer = zone.joined?.role == JoinedZone.Role.View,
+            pending = zone.queue.isNotEmpty() || zone.name != null || zone.uploads.isNotEmpty(),
+            retry = id in troubled,
+            cursor = zone.cursor,
+            latest = latest[id],
+          )
+        }
+      }
+    for ((id, plan) in plans) if (plan == SyncPlan.Revoke) lose(id)
+    return plans.filter { it.second != SyncPlan.Revoke && it.second != SyncPlan.Idle }
   }
 
   /** This person left a zone. It goes at once, and [onLost] is not told. */
@@ -508,10 +520,6 @@ private constructor(
     // Edits made from now on wait for the next pass, so a busy editor cannot keep this one going.
     val start = zone(id)
     var left = start.queue.size
-    if (start.joined?.role == JoinedZone.Role.View) {
-      if (left > 0) throw ServerFailure.Refused(403)
-      return
-    }
     // A record may only name a file that the server has.
     for (hash in start.uploads) {
       val data = files?.file(hash, id)

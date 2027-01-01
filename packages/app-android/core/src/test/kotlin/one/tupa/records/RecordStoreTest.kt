@@ -23,6 +23,7 @@ import kotlinx.serialization.json.putJsonObject
 /** Follows the server's protocol closely enough for two devices to meet. */
 private class FakeServer : RecordServer {
   private val zones = mutableMapOf<String, MutableList<Record>>()
+  var omitRoles = false
   val joined = mutableMapOf<String, JoinedZone>()
   private val assets = mutableMapOf<String, ByteArray>()
   var failure: ServerFailure? = null
@@ -45,7 +46,7 @@ private class FakeServer : RecordServer {
               if (log.any { it.type == "tupa.trip" }) add(buildJsonObject { put("zoneId", id) })
             }
           }
-          put("zones", tupaJson.encodeToJsonElement(joined.toMap()))
+          if (!omitRoles) put("zones", tupaJson.encodeToJsonElement(joined.toMap()))
           put("latest", tupaJson.encodeToJsonElement(zones.mapValues { it.value.size }))
         }
         .bytes
@@ -302,6 +303,12 @@ class RecordStoreTest {
     guest.sync()
     val bytes = "ticket".toByteArray()
     guest.write(zone, listOf(Write.Create("tupa.file", fields("title" to "Ticket"), file = bytes)))
+    server.omitRoles = true
+    server.asked.clear()
+    guest.sync()
+    assertEquals(SyncState.Blocked to 1, guest.content.value.let { it.sync to it.pending })
+    assertTrue(server.asked.all { it.startsWith("GET ") })
+    server.omitRoles = false
     server.joined -= zone
     val log = server.take(zone)!!
     guest.sync()
@@ -310,7 +317,11 @@ class RecordStoreTest {
     assertEquals(null, again.file(sha256(bytes), zone))
     server.returnZone(zone, log)
     server.joined[zone] = editor.copy(role = JoinedZone.Role.View)
+    server.omitRoles = true
     server.asked.clear()
+    again.sync()
+    assertTrue(again.records.isEmpty())
+    server.omitRoles = false
     again.sync()
     assertEquals(SyncState.Blocked to 1, again.content.value.let { it.sync to it.pending })
     assertFailsWith<RecordProblem.NotFound> {

@@ -4,6 +4,7 @@ import { joinedZones, type JoinedZones } from '@tupa/schemas/members';
 import { CloudError, type TupaClient } from '@tupa/sdk';
 import { OfflineReplica, type OfflineSQLite } from '@tupa/sdk/offline';
 import { replicaAccess, restoreReplicaAccess, revokeReplica } from '@tupa/sdk/revocation';
+import { syncPlan } from './generated/sync';
 import {
   emptySnapshot,
   type NewRecord,
@@ -160,6 +161,8 @@ export function replicaStore({
   const discover = async () => {
     let after: string | undefined;
     let latest: Record<string, number> = {};
+    const listed = new Set<string>();
+    let complete = true;
     do {
       const page = await client.ownedRecords(directory, {
         limit: 30,
@@ -167,30 +170,33 @@ export function replicaStore({
         ...(after === undefined ? {} : { after }),
       });
       // Kept before the first record arrives, so that it never looks like a zone of this person.
+      if (!page.zones) complete = false;
+      for (const id of Object.keys(page.zones ?? {})) listed.add(id);
       joined.add(page.zones ?? {});
       latest = { ...latest, ...page.latest };
       for (const { zoneId } of page.items) {
         const scope = { ...account, zoneId };
+        // Only fresh membership may reopen a previously revoked queue.
+        if (!page.zones?.[zoneId] && replicaAccess(db, scope) !== 'active') continue;
         // They were removed and joined again.
-        if (replicaAccess(db, scope) === 'cleanup') await revokeReplica(db, scope, async () => {});
+        if (replicaAccess(db, scope) === 'cleanup')
+          await revokeReplica(db, scope, async () => {
+            db.run('DELETE FROM tupa_app_files_v1 WHERE zone=?', zoneId);
+          });
         if (replicaAccess(db, scope) === 'locked')
           await restoreReplicaAccess(db, scope, client, { confirm: true });
         open(zoneId);
       }
       after = page.next ?? undefined;
     } while (after !== undefined);
-    return latest;
-  };
-  /** A zone that the server does not name was taken away, or is not there yet. */
-  const hasNews = (zoneId: string, replica: OfflineReplica, latest: Record<string, number>) => {
-    const { cursor, pending } = replica.status();
-    return pending > 0 || troubled.has(zoneId) || latest[zoneId] !== cursor;
+    return { latest, listed, complete };
   };
   /** The copy leaves the screen, with its photos. Edits that were not sent stay in the database, locked. */
   const lose = async (zoneId: string) => {
     zones.delete(zoneId);
-    joined.remove(zoneId);
+    troubled.delete(zoneId);
     await revokeReplica(db, { ...account, zoneId }, async () => {
+      joined.remove(zoneId);
       db.run('DELETE FROM tupa_app_files_v1 WHERE zone=?', zoneId);
     });
   };
@@ -204,31 +210,47 @@ export function replicaStore({
     let state: SyncState = 'synced';
     let reason: Snapshot['blockedBy'];
     try {
-      const latest = await discover();
-      const waiting = [...zones].filter(([zoneId, replica]) => hasNews(zoneId, replica, latest));
+      const { latest, listed, complete } = await discover();
+      const waiting: [string, OfflineReplica, ReturnType<typeof syncPlan>][] = [];
+      // Hide every confirmed loss before any network work can stall or fail.
+      for (const [id, replica] of zones) {
+        const { cursor, pending } = replica.status();
+        const plan = syncPlan({
+          shared: joined.has(id),
+          listed: listed.has(id),
+          complete,
+          viewer: joined.zones[id]?.role === 'view',
+          pending: pending > 0,
+          retry: troubled.has(id),
+          cursor,
+          latest: latest[id],
+        });
+        if (plan === 'revoke') await lose(id);
+        else if (plan !== 'idle') waiting.push([id, replica, plan]);
+      }
       const work = async () => {
         // One refused trip must not stop the others. No connection or no session stops them all.
         while (!closed && (state === 'synced' || state === 'blocked')) {
           const next = waiting.shift();
           if (!next) return;
-          const [zoneId, replica] = next;
+          const [zoneId, replica, plan] = next;
           try {
             troubled.add(zoneId);
-            // A restored server may have forgotten acknowledged edits. Never push on top
-            // of an older feed or reset the local base automatically.
-            const remote = latest[zoneId];
-            if (remote !== undefined && remote < replica.status().cursor) {
+            if (plan === 'behind') {
               if (state === 'synced') state = 'blocked';
               reason = 'behind';
               continue;
             }
-            // A viewer may pull the latest state, but even an attempted upload
-            // would send private offline bytes before the server rejects it.
-            if (joined.zones[zoneId]?.role === 'view' && replica.status().pending) {
-              await replica.catchUp();
-              if (state === 'synced') state = 'blocked';
-              reason ??= 'viewOnly';
-            } else await replica.sync();
+            if (plan === 'reconcile') await replica.sync();
+            else {
+              // A read-only pass must not pick up writes made while the pull is in flight.
+              let page = await replica.catchUp();
+              while (page.more && !closed) page = await replica.catchUp();
+              if (plan !== 'pull') {
+                if (state === 'synced') state = 'blocked';
+                if (plan === 'viewOnly') reason ??= 'viewOnly';
+              }
+            }
             troubled.delete(zoneId);
           } catch (error) {
             if (error instanceof Error && error.message === 'asset_corrupt')

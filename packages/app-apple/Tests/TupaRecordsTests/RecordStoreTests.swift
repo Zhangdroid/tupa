@@ -9,6 +9,8 @@ private actor FakeServer: RecordServer {
   private var failure: ServerFailure?
   private(set) var assets: [String: Data] = [:]
   /// Zones that belong to someone else.
+  private var omitRoles = false
+  func hideRoles(_ hide: Bool) { omitRoles = hide }
   private var joined: [String: JoinedZone] = [:]
   private(set) var asked: [String] = []
   func forget() { asked = [] }
@@ -26,7 +28,7 @@ private actor FakeServer: RecordServer {
       return try encoder.encode(
         JSON.object([
           "items": .array(ids.map { .object(["zoneId": .string($0)]) }),
-          "zones": try JSON(encoding: joined),
+          "zones": omitRoles ? .null : try JSON(encoding: joined),
           "latest": try JSON(encoding: zones.mapValues(\.count)),
         ]))
     }
@@ -231,6 +233,12 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     await guest.sync()
     let bytes = Data("ticket".utf8)
     try guest.write(zone, [.create(type: "tupa.file", ["title": "Ticket"], file: bytes)])
+    await fixture.server.hideRoles(true)
+    await fixture.server.forget()
+    await guest.sync()
+    #expect(guest.pending == 1 && guest.state == .blocked)
+    #expect(await fixture.server.asked.allSatisfy { $0.hasPrefix("GET ") })
+    await fixture.server.hideRoles(false)
     await fixture.server.join(zone, nil)
     let log = await fixture.server.take(zone)
     await guest.sync()
@@ -239,7 +247,11 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     #expect(await reopened.file(sha256(bytes), in: zone) == nil)
     await fixture.server.returnZone(zone, log)
     await fixture.server.join(zone, JoinedZone(role: .view, owner: "Zoe"))
+    await fixture.server.hideRoles(true)
     await fixture.server.forget()
+    await reopened.sync()
+    #expect(reopened.records.isEmpty)
+    await fixture.server.hideRoles(false)
     await reopened.sync()
     #expect(reopened.pending == 1 && reopened.state == .blocked)
     #expect(throws: RecordError.notFound) {

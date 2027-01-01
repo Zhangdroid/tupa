@@ -224,13 +224,24 @@ async function companions() {
   await lin.register('lin@example.test', 'only a disposable fixture');
   let online = true;
   const sent: string[] = [];
+  let omitRoles = false;
   const device = async (client: TupaClient, db = sqliteDriver(new DatabaseSync(':memory:'))) =>
     replicaStore({
       db,
       client: new TupaClient(platform.origin, client.credentials, (url, init) => {
         const method = init?.method ?? (url instanceof Request ? url.method : 'GET');
         if (method !== 'GET') sent.push(method);
-        return online ? transport(url, init) : Promise.reject(new TypeError('Failed to fetch'));
+        if (!online) return Promise.reject(new TypeError('Failed to fetch'));
+        const result = transport(url, init);
+        if (
+          !omitRoles ||
+          new URL(url instanceof Request ? url.url : url).pathname !== '/v1/me/records'
+        )
+          return result;
+        return result.then(async (response) => {
+          const { zones: _, ...page } = (await response.json()) as Record<string, unknown>;
+          return Response.json(page);
+        });
       }),
       account: { origin: platform.origin, accountId: (await client.account()).id },
       directory: 'tupa.trip',
@@ -258,6 +269,7 @@ async function companions() {
     join,
     userId,
     sent,
+    omitRoles: (omit: boolean) => (omitRoles = omit),
     connect: (on: boolean) => (online = on),
   };
 }
@@ -329,7 +341,7 @@ describe('a zone of someone else', () => {
   });
 
   it('recovers after access loss without sending a viewer’s queued file', async () => {
-    const { owner, lin, device, mine, zoneId, join, userId, sent } = await companions();
+    const { owner, lin, device, mine, zoneId, join, userId, sent, omitRoles } = await companions();
     const db = sqliteDriver(new DatabaseSync(':memory:'));
     await join();
     const guest = await device(lin, db);
@@ -350,7 +362,12 @@ describe('a zone of someone else', () => {
     expect(titles(again)).toEqual([]);
     expect(await again.file(zoneId, hash)).toBeUndefined();
     await join('view');
+    omitRoles(true);
     sent.length = 0;
+    await again.sync();
+    expect(titles(again)).toEqual([]);
+    expect(sent).toEqual([]);
+    omitRoles(false);
     await again.sync();
     expect(again.getSnapshot()).toMatchObject({ pending: 1, sync: 'blocked' });
     expect(sent).toEqual([]);
@@ -360,6 +377,35 @@ describe('a zone of someone else', () => {
     await mine.sync();
     expect(titles(mine)).toEqual(['Kyoto', 'Ticket']);
     expect(await (await mine.file(zoneId, hash))?.text()).toBe('ticket');
+  });
+
+  it('does not use cached edit access when the directory omits roles', async () => {
+    const { lin, device, zoneId, join, sent, omitRoles, mine } = await companions();
+    await join();
+    const db = sqliteDriver(new DatabaseSync(':memory:'));
+    const guest = await device(lin, db);
+    await guest.sync();
+    await guest.write(zoneId, [
+      {
+        kind: 'create',
+        type: 'tupa.file',
+        payload: { title: 'Ticket' },
+        file: new Blob(['ticket']),
+      },
+    ]);
+    await guest.close();
+    const again = await device(lin, db);
+    omitRoles(true);
+    sent.length = 0;
+    await again.sync();
+    expect(sent).toEqual([]);
+    expect(again.getSnapshot()).toMatchObject({ sync: 'blocked', pending: 1 });
+    expect(titles(again)).toEqual(['Kyoto', 'Ticket']);
+    omitRoles(false);
+    await again.sync();
+    expect(again.getSnapshot().pending).toBe(0);
+    await mine.sync();
+    expect(titles(mine)).toEqual(['Kyoto', 'Ticket']);
   });
 
   it('refuses edits of a viewer at once and follows a change of role', async () => {

@@ -85,6 +85,7 @@ const RULES = [
   [/^(apps\/[^/]+)\//, (app) => ({ web: [app] })],
   [/^scripts\/new-app\//, { web: [TEMPLATE] }],
 
+  [/^packages\/sync-core\//, { uses: 'packages/app-web', android: 'all', ios: 'all' }],
   [/^(packages\/app-android|design\/android)\//, { android: 'all' }],
   [/^(packages\/(app|account)-apple[^/]*|design\/apple)\//, { ios: 'all' }],
   [/^design\/scenes\/native\//, { android: 'all', ios: 'all' }],

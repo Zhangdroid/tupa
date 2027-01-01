@@ -1,0 +1,26 @@
+[
+  ["revoked with unsent file", true, false, true, false, true, false, 10, null, "revoke"],
+  [
+    "deleted header with a known cursor",
+    true,
+    false,
+    true,
+    false,
+    true,
+    false,
+    10,
+    11,
+    "unverified"
+  ],
+  ["missing membership page", true, false, false, false, true, false, 10, 10, "unverified"],
+  ["viewer with file", true, true, true, true, true, false, 10, 11, "viewOnly"],
+  ["editor restored", true, true, true, false, true, false, 10, 11, "reconcile"],
+  ["rollback before upload", false, false, true, false, true, false, 10, 9, "behind"],
+  ["rollback before viewer pull", true, true, true, true, true, false, 10, 9, "behind"],
+  ["legacy server without cursors", false, false, false, false, false, false, 10, null, "pull"],
+  ["new offline zone", false, false, true, false, true, false, 0, null, "reconcile"],
+  ["unchanged viewer", true, true, true, true, false, false, 10, 10, "idle"],
+  ["retry interrupted pull", true, true, true, true, false, true, 10, 10, "pull"],
+  ["another device wrote", false, false, true, false, false, false, 10, 12, "pull"],
+  ["owner at head", false, false, true, false, false, false, 10, 10, "idle"]
+]

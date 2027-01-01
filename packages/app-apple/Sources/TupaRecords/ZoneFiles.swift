@@ -48,6 +48,10 @@ struct ZoneFiles: Sendable {
     }
   }
 
+  func isHeld(_ id: String) -> Bool {
+    FileManager.default.fileExists(atPath: folder.appending(path: id + ".held").path)
+  }
+
   /// Use only after a fresh membership listing. Never reuse an old role or cached base.
   func resume(_ id: String, as access: JoinedZone) throws -> Zone? {
     let held = folder.appending(path: id + ".held")
