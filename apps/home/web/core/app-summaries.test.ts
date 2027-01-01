@@ -46,13 +46,20 @@ it('adds up the month in the currency of the person, with the own part of a trip
   const trip = [
     record(20, 'tupa.trip', { title: 'Kyoto', tripV1: { startDay: '2026-12-23' } }, 2),
     record(21, 'tupa.participant', { name: 'Me' }, 2),
+    record(23, 'tupa.participant', { name: 'Mia' }, 2),
     record(
       22,
       'tupa.purchase',
       {
         purchase: {
-          ...{ version: 1, day: '2026-12-23', currency: 'JPY', totalMinor: 4000 },
-          ...{ payer: id(21), shares: [{ participant: id(21), minor: 2000 }] },
+          day: '2026-12-23',
+          currency: 'JPY',
+          totalMinor: 4000,
+          payer: id(21),
+          shares: [
+            { participant: id(21), minor: 2000 },
+            { participant: id(23), minor: 2000 },
+          ],
         },
       },
       2,
@@ -61,6 +68,12 @@ it('adds up the month in the currency of the person, with the own part of a trip
   expect(await say('money', spent(1, '2026-12-02', 4), spent(2, '2026-11-02', 9), ...trip)).toEqual(
     { say: 'spent', minor: 1400, currency: 'EUR' },
   );
+  const unreadable = record(24, 'tupa.purchase', { purchase: null }, 2);
+  expect(await say('money', ...trip, unreadable)).toEqual({
+    say: 'spent',
+    minor: 1000,
+    currency: 'EUR',
+  });
 });
 
 it('names the next birthday, the note written last and the pictures', async () => {

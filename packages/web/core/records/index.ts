@@ -1,3 +1,4 @@
+export { currentZone, isPurchase } from './current';
 export { ownParticipant } from './participant';
 export { personalRecords } from './generated/personal';
 export * from './types';

@@ -300,6 +300,30 @@ describe('a split', () => {
       undefined,
     ]);
   });
+  it('reads each current expense once even when a page repeats or a bill cannot decode', async () => {
+    const { store, read } = await kyoto();
+    const { record, zoneId, people } = read();
+    await savePurchase(store, zoneId, {
+      title: 'Dinner',
+      minor: 9000,
+      currency: 'JPY',
+      day: '2027-04-06',
+      payer: people[0]!.id,
+      sharedBy: people.map(({ id }) => id),
+    });
+    const { records } = store.getSnapshot();
+    const bill = records.find(({ type }) => type === 'tupa.purchase')!;
+    const damaged = { ...bill, id: uuid7(), payload: {} };
+    const replay = readTrip([...records, damaged, bill], record.id, now)!;
+    expect(replay.purchases).toEqual(read().purchases);
+    const removed = {
+      ...bill,
+      updatedAt: '9999999999999' + bill.updatedAt.slice(13),
+      deleted: true,
+    };
+    expect(readTrip([removed, ...records], record.id, now)!.purchases).toEqual([]);
+  });
+
   it('is saved, and can become equal again', async () => {
     const { store, read } = await kyoto();
     const [lin, mia] = read().people.map(({ id }) => id) as [string, string];

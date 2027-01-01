@@ -44,10 +44,14 @@ internal class ZoneDatabase(
   private fun SQLiteConnection.current() = number(NativeSQL.generation, profile, device) ?: invalid()
 
   @Synchronized
-  private fun <T> transaction(opening: Boolean = false, body: SQLiteConnection.() -> T): T {
+  private fun <T> transaction(
+    opening: Boolean = false,
+    observing: Boolean = false,
+    body: SQLiteConnection.() -> T,
+  ): T {
     if ((!opening || archive.exists()) && !database.isFile) invalid()
     return try {
-      runTransaction(body)
+      runTransaction(observing, body)
     } catch (error: RuntimeException) {
       // The Android and JVM drivers expose different SQLite exception classes.
       // A failed transaction must follow the record store's I/O recovery path.
@@ -55,7 +59,7 @@ internal class ZoneDatabase(
     }
   }
 
-  private fun <T> runTransaction(body: SQLiteConnection.() -> T): T =
+  private fun <T> runTransaction(observing: Boolean, body: SQLiteConnection.() -> T): T =
     BundledSQLiteDriver().open(database.path).use { db ->
       db.execute(NativeSQL.configure)
       db.execute(NativeSQL.beginWrite)
@@ -63,7 +67,7 @@ internal class ZoneDatabase(
         val result = db.body()
         val next = db.current()
         db.execute(NativeSQL.commit)
-        generation = next
+        if (!observing) generation = next
         result
       } catch (error: Throwable) {
         runCatching { db.execute(NativeSQL.rollback) }
@@ -136,11 +140,19 @@ internal class ZoneDatabase(
     }
   }
 
-  fun load(): Map<String, Zone> = transaction {
+  // A snapshot can observe another writer without adopting its generation.
+  // Read all outstanding intents once under the same lock as the active rows.
+  fun load(): Map<String, Zone> = transaction(observing = true) {
+    val markers = archive.list { _, name -> name.endsWith(".revoking") }?.toSet() ?: invalid()
     val zones = mutableMapOf<String, Zone>()
     query(NativeSQL.active, profile) {
       val id = it.getText(0)
-      if (id !in blocked) zones[id] = tupaJson.decodeFromString<Zone>(it.getText(1))
+      val state = when {
+        "$id.revoking" in markers -> 3
+        id in blocked -> 2
+        else -> 0
+      }
+      if (RustCore.storage(4, state, 1, 0) != 0) zones[id] = tupaJson.decodeFromString<Zone>(it.getText(1))
     }
     zones
   }
