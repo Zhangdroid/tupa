@@ -1,0 +1,27 @@
+appId: 'one.tupa.money'
+name: See the expenses of trips without writing them again
+tags:
+  - on-2026-12-18
+---
+- launchApp:
+    clearState: true
+    label: Open the app with the examples
+- runFlow: parts/samples.yaml
+- scrollUntilVisible:
+    element: '.*Cave house.*'
+    label: An expense of a trip stands among the others
+- tapOn:
+    text: '.*Cave house.*'
+    label: Open it
+- assertVisible:
+    text: 'Your part'
+    label: Only the own part counts
+- assertVisible:
+    text: '.*shared by.*'
+    label: And what it cost in all
+- tapOn:
+    text: 'Open in Trip'
+    label: Change it where it belongs
+- assertVisible:
+    text: '.*Santorini and Naxos.*'
+    label: Trip shows the money of that trip

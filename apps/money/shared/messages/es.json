@@ -1,0 +1,135 @@
+{
+  "intro": {
+    "one": {
+      "title": "*¿Cuánto costó?*\nBasta una línea",
+      "body": "Escribe o di «Café 1,80». Tus viajes ya están contados, solo con tu parte."
+    },
+    "two": {
+      "title": "*Tuyo*\nen cada dispositivo",
+      "body": "Ningún banco ni empresa lo mira. También funciona sin conexión."
+    }
+  },
+  "nav": {
+    "label": "Principal",
+    "add": "Añadir un gasto"
+  },
+  "home": {
+    "title": "Gastos",
+    "empty": "¿En qué has gastado hoy?",
+    "emptyBody": "Una línea, como «Café 1,80», y ves cómo va el mes.",
+    "first": "Anotar el primero",
+    "before": "Mes anterior",
+    "after": "Mes siguiente",
+    "spent": "{amount} gastados",
+    "plus": "y {amount}",
+    "setLimit": "Poner un límite",
+    "limit": "Límite {amount}",
+    "grain": "El arco lleno serían {room}. Cada grano de luz es {amount}.",
+    "grainLimit": "El arco es tan grande como tu límite. Cada grano de luz es {amount}."
+  },
+  "brief": {
+    "left": "*Quedan {amount}*, unos *{day} al día*.",
+    "leftToday": "*Quedan {amount}* para el último día.",
+    "over": "*{amount} por encima* de tu límite.",
+    "under": "Cumpliste tu límite y *sobraron {amount}*.",
+    "less": "*{amount} menos* que en {month} a estas alturas.",
+    "more": "*{amount} más* que en {month} a estas alturas.",
+    "same": "*Lo mismo* que en {month} a estas alturas.",
+    "lessPast": "*{amount} menos* que en {month}.",
+    "morePast": "*{amount} más* que en {month}.",
+    "samePast": "*Lo mismo* que en {month}.",
+    "apart": "Sin viajes ni gastos fijos:",
+    "count": "{count, plural, one {*# gasto* hasta ahora.} other {*# gastos* hasta ahora.}}",
+    "nothing": "*Nada gastado* este mes."
+  },
+  "list": {
+    "title": "Gastos",
+    "where": "En qué se fue",
+    "more": "{count} más",
+    "less": "Ver menos",
+    "search": "Buscar en todos los meses",
+    "clear": "Borrar",
+    "found": "{count, plural, one {# gasto} other {# gastos}}",
+    "all": "Todas las categorías",
+    "coming": "Por venir",
+    "nothing": "No se encontró nada",
+    "nothingBody": "Prueba otra palabra o una categoría, como «Comidas».",
+    "quiet": "Nada todavía este mes",
+    "further": "Ver más",
+    "back": "{amount} reembolsados",
+    "save": "Guardar esta lista como tabla"
+  },
+  "kind": {
+    "groceries": "Súper",
+    "food": "Comidas",
+    "home": "Casa",
+    "transport": "Moverse",
+    "shopping": "Compras",
+    "health": "Salud",
+    "fun": "Ocio",
+    "plans": "Facturas",
+    "gifts": "Regalos",
+    "other": "Otros",
+    "trip": "Viajes"
+  },
+  "form": {
+    "new": "Gasto nuevo",
+    "edit": "Editar el gasto",
+    "line": "¿En qué has gastado?",
+    "examples": "Café 1,80|Café 1,80, comida 13|Supermercado ayer 48 €|Alquiler 780 cada mes|Cine el viernes 18",
+    "name": "Nombre",
+    "amount": "Importe",
+    "currency": "Moneda",
+    "kind": "Categoría",
+    "day": "Día",
+    "repeat": "Se repite",
+    "back": "Reembolso",
+    "hasBack": "Anotar un reembolso",
+    "trip": "¿Compartido en <b>{trip}</b>? Añádelo allí",
+    "added": "{name}, {amount}",
+    "scope": "Qué cambiar",
+    "on": "Desde aquí",
+    "once": "Solo esta vez",
+    "onNote": "Todo cambia o se borra desde el {day}. Lo anterior queda igual.",
+    "ended": "Ya no se repetirá",
+    "onceNote": "Las demás veces quedan igual.",
+    "usual": "Apuntados a menudo",
+    "addMany": "Añadir {count}",
+    "addedMany": "{count} gastos añadidos"
+  },
+  "repeat": {
+    "never": "Nunca",
+    "week": "Semanal",
+    "month": "Mensual",
+    "year": "Anual"
+  },
+  "limit": {
+    "title": "Límite del mes",
+    "amount": "Importe en {currency}",
+    "usual": "El mes pasado: {amount}.",
+    "note": "Los viajes y gastos fijos también cuentan.",
+    "gone": "Ya no hay límite"
+  },
+  "trip": {
+    "part": "Tu parte",
+    "cost": "Importe",
+    "total": "En total",
+    "shared": "{amount}, entre {count}",
+    "payer": "Pagó",
+    "day": "Día",
+    "trip": "Viaje",
+    "open": "Abrir en Trip"
+  },
+  "error": {
+    "amount": "Escribe un importe",
+    "back": "No más de lo que costó"
+  },
+  "receipt": {
+    "add": "Añadir el recibo",
+    "open": "Abrir el recibo",
+    "remove": "Quitar el recibo",
+    "has": "Con recibo",
+    "refused": "Aquí solo caben PDF y fotos de hasta 32 MB.",
+    "away": "Aún no está en este dispositivo. Conéctate una vez para abrirlo."
+  }
+}

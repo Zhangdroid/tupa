@@ -1,0 +1,24 @@
+appId: 'one.tupa.money'
+name: Compare with the months before
+tags:
+  - on-2026-12-18
+---
+- launchApp:
+    clearState: true
+    label: Open the app with the examples
+- runFlow: parts/samples.yaml
+- assertVisible:
+    text: '.*than by this day in.*|.*As much.*'
+    label: The sentence compares with the last month up to today
+- tapOn:
+    text: 'Month before'
+    label: Go back one month
+- assertVisible:
+    text: '.*(more|less) than in .*|.*As much as in .*'
+    label: That month was over, so it is compared as a whole
+- assertVisible:
+    text: '.*Rent.*1,450.*'
+    label: Its rent was there too
+- tapOn:
+    text: 'Month after'
+    label: Come back to this month

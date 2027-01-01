@@ -1,0 +1,135 @@
+{
+  "intro": {
+    "one": {
+      "title": "*Combien ?*\nUne ligne suffit",
+      "body": "Écrivez ou dites « Café 2,50 ». Vos voyages sont déjà comptés, avec votre part seulement."
+    },
+    "two": {
+      "title": "*À vous*\nsur chaque appareil",
+      "body": "Aucune banque ni entreprise ne regarde. Et cela marche sans connexion."
+    }
+  },
+  "nav": {
+    "label": "Principal",
+    "add": "Ajouter une dépense"
+  },
+  "home": {
+    "title": "Dépenses",
+    "empty": "Qu’avez-vous dépensé aujourd’hui ?",
+    "emptyBody": "Une ligne, comme « Café 2,50 », et vous voyez où en est le mois.",
+    "first": "Noter la première",
+    "before": "Mois précédent",
+    "after": "Mois suivant",
+    "spent": "{amount} dépensés",
+    "plus": "et {amount}",
+    "setLimit": "Fixer une limite",
+    "limit": "Limite {amount}",
+    "grain": "L’arche pleine, c’est {room}. Chaque grain de lumière vaut {amount}.",
+    "grainLimit": "L’arche est aussi grande que votre limite. Chaque grain de lumière vaut {amount}."
+  },
+  "brief": {
+    "left": "*Il reste {amount}*, environ *{day} par jour*.",
+    "leftToday": "*Il reste {amount}* pour le dernier jour.",
+    "over": "*{amount} de trop* par rapport à votre limite.",
+    "under": "Limite respectée, avec *{amount} de marge*.",
+    "less": "*{amount} de moins* qu’à cette date en {month}.",
+    "more": "*{amount} de plus* qu’à cette date en {month}.",
+    "same": "*Autant* qu’à cette date en {month}.",
+    "lessPast": "*{amount} de moins* qu’en {month}.",
+    "morePast": "*{amount} de plus* qu’en {month}.",
+    "samePast": "*Autant* qu’en {month}.",
+    "apart": "Hors voyages et frais réguliers :",
+    "count": "{count, plural, one {*# dépense* pour l’instant.} other {*# dépenses* pour l’instant.}}",
+    "nothing": "*Rien dépensé* ce mois-là."
+  },
+  "list": {
+    "title": "Dépenses",
+    "where": "Où c’est passé",
+    "more": "{count} de plus",
+    "less": "Voir moins",
+    "search": "Chercher dans tous les mois",
+    "clear": "Effacer",
+    "found": "{count, plural, one {# dépense} other {# dépenses}}",
+    "all": "Toutes les catégories",
+    "coming": "Encore à venir",
+    "nothing": "Rien trouvé",
+    "nothingBody": "Essayez un autre mot, ou une catégorie comme « Restos ».",
+    "quiet": "Rien encore ce mois-ci",
+    "further": "Voir plus",
+    "back": "{amount} remboursés",
+    "save": "Enregistrer cette liste en tableau"
+  },
+  "kind": {
+    "groceries": "Courses",
+    "food": "Restos",
+    "home": "Maison",
+    "transport": "Trajets",
+    "shopping": "Achats",
+    "health": "Santé",
+    "fun": "Loisirs",
+    "plans": "Factures",
+    "gifts": "Cadeaux",
+    "other": "Autre",
+    "trip": "Voyages"
+  },
+  "form": {
+    "new": "Nouvelle dépense",
+    "edit": "Modifier la dépense",
+    "line": "Qu’avez-vous dépensé ?",
+    "examples": "Café 2,50|Café 2,50, déjeuner 14|Courses hier 48 €|Loyer 820 chaque mois|Cinéma vendredi 22",
+    "name": "Nom",
+    "amount": "Montant",
+    "currency": "Devise",
+    "kind": "Catégorie",
+    "day": "Jour",
+    "repeat": "Revient",
+    "back": "Remboursement",
+    "hasBack": "Noter un remboursement",
+    "trip": "Partagée pendant <b>{trip}</b> ? L’ajouter là-bas",
+    "added": "{name}, {amount}",
+    "scope": "Que modifier",
+    "on": "À partir d’ici",
+    "once": "Cette fois",
+    "onNote": "Tout change ou disparaît à partir du {day}. Ce qui précède reste.",
+    "ended": "Ne reviendra plus",
+    "onceNote": "Toutes les autres fois restent.",
+    "usual": "Souvent notées",
+    "addMany": "Ajouter les {count}",
+    "addedMany": "{count} dépenses ajoutées"
+  },
+  "repeat": {
+    "never": "Jamais",
+    "week": "Hebdo",
+    "month": "Mensuel",
+    "year": "Annuel"
+  },
+  "limit": {
+    "title": "Limite du mois",
+    "amount": "Montant en {currency}",
+    "usual": "Le mois dernier : {amount}.",
+    "note": "Les voyages et ce qui revient comptent aussi.",
+    "gone": "Plus de limite"
+  },
+  "trip": {
+    "part": "Votre part",
+    "cost": "Montant",
+    "total": "En tout",
+    "shared": "{amount}, à {count}",
+    "payer": "Payé par",
+    "day": "Jour",
+    "trip": "Voyage",
+    "open": "Ouvrir dans Trip"
+  },
+  "error": {
+    "amount": "Entrez un montant",
+    "back": "Pas plus que le montant"
+  },
+  "receipt": {
+    "add": "Ajouter le reçu",
+    "open": "Ouvrir le reçu",
+    "remove": "Retirer le reçu",
+    "has": "Avec un reçu",
+    "refused": "Seuls les PDF et les photos jusqu’à 32 Mo vont ici.",
+    "away": "Pas encore sur cet appareil. Connectez-vous une fois pour l’ouvrir."
+  }
+}

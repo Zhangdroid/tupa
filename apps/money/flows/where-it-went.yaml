@@ -1,0 +1,30 @@
+appId: 'one.tupa.money'
+name: See what the month went on
+tags:
+  - on-2026-12-18
+---
+- launchApp:
+    clearState: true
+    label: Open the app with the examples
+- runFlow: parts/samples.yaml
+- scrollUntilVisible:
+    element: 'Groceries.*'
+    label: The categories, the largest first
+- tapOn:
+    text: 'Groceries.*'
+    label: Choose the groceries
+- scrollUntilVisible:
+    element: '.*Farmers market.*'
+    label: Only they are in the list
+- assertNotVisible:
+    text: '.*Rent.*Monthly.*'
+    label: The rent is not
+- assertVisible:
+    text: '.*(more|less) than by this day in.*|.*As much as by this day.*'
+    label: Is it more than last month
+- tapOn:
+    text: 'All categories'
+    label: Go back to all of them
+- scrollUntilVisible:
+    element: '.*Rent.*Monthly.*'
+    label: Everything is back

@@ -1,0 +1,614 @@
+/* Screens of Money. Controls, settings and forms bring their own styles. */
+
+/* The month: how much, whether that is a lot, and the arch that holds it. The months before stand
+   as bars on the same ground. */
+.m-top {
+  /* The middle of the arch, where its light falls. */
+  --m-door: calc(100% - 64px);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 128px;
+  column-gap: 16px;
+}
+.m-month {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0 -10px;
+}
+.m-month h2 {
+  min-width: 5.2em;
+  text-align: center;
+}
+.m-month > :last-child {
+  margin-left: auto;
+}
+.m-spent {
+  grid-column: 1 / -1;
+}
+.m-number strong {
+  display: block;
+  margin-left: -0.035em;
+  /* As large as the digits of this month allow. */
+  font-size: clamp(44px, calc((100vw - 48px) / var(--n) / 0.6), 96px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  color: var(--t-ink);
+}
+.m-number em {
+  font-size: 0.42em;
+  font-style: normal;
+  letter-spacing: -0.02em;
+}
+.m-other {
+  display: block;
+  font-weight: 640;
+}
+.m-spent .t-lead {
+  max-width: 26em;
+  /* Two lines, so that a shorter sentence of another month moves nothing. */
+  min-height: 2lh;
+  margin-top: 6px;
+  text-wrap: pretty;
+}
+.m-arch {
+  grid-area: 3 / 2;
+  align-self: end;
+  width: 104px;
+  height: 128px;
+  margin: 30px 12px 0;
+}
+.m-top > .t-ground {
+  grid-area: 4 / 1 / auto / -1;
+  justify-self: center;
+  width: 100vw;
+}
+.m-top > .t-ground i {
+  width: 240px;
+}
+.m-grain {
+  grid-column: 1 / -1;
+  /* The light falls beside it. */
+  max-width: calc(100% - 140px);
+  min-height: 2.9em;
+  margin-top: 34px;
+  color: var(--t-muted);
+  text-wrap: pretty;
+}
+
+/* Each bar is a button. Its name stands below the ground. */
+.m-bars {
+  grid-area: 3 / 1;
+  align-self: end;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 72px);
+  margin: 24px 0 -28px;
+  padding: 0;
+  list-style: none;
+}
+.m-bars button {
+  display: grid;
+  grid-template-rows: 1fr auto 28px;
+  align-items: end;
+  width: 100%;
+  height: 138px;
+  padding: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 13px;
+  text-align: center;
+  color: var(--t-muted);
+}
+.m-bars small {
+  margin-bottom: 4px;
+  font-size: 11px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.m-bars i,
+.m-where i {
+  background: var(--t-ink);
+  opacity: 0.16;
+  transition:
+    height 0.5s var(--t-ease-out),
+    width 0.5s var(--t-ease-out),
+    opacity 0.25s ease-out;
+}
+.m-bars i {
+  height: max(3px, calc(var(--share) * 84px));
+  margin-inline: 4px;
+  border-radius: 7px 7px 0 0;
+}
+.m-bars span {
+  line-height: 24px;
+  white-space: nowrap;
+}
+.m-bars [aria-pressed='true'] {
+  font-weight: 660;
+  color: var(--t-ink);
+}
+.m-bars [aria-pressed='true'] i {
+  opacity: 0.85;
+}
+/* A phone has room for five. */
+@media (max-width: 859px) {
+  .m-bars li:nth-last-child(n + 6) {
+    display: none;
+  }
+}
+
+.m-below {
+  display: grid;
+  gap: 40px;
+  margin-top: 22px;
+}
+.m-below ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.m-below li > button {
+  display: grid;
+  align-items: center;
+  gap: 0 14px;
+  width: 100%;
+  font: inherit;
+  text-align: start;
+  color: inherit;
+  border-radius: 14px;
+}
+.m-below li > button > .t-icon {
+  width: 28px;
+  height: 28px;
+}
+.m-below button > b {
+  font-weight: 640;
+  color: var(--t-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.m-where ul {
+  position: relative;
+  margin-top: 10px;
+}
+.m-where li > button {
+  grid-template: auto auto / 28px minmax(0, 1fr) auto;
+  min-height: 60px;
+  padding: 8px 0;
+}
+.m-where button > .t-icon {
+  grid-row: 1 / 3;
+}
+.m-where i {
+  grid-column: 2 / 4;
+  width: max(6px, calc(var(--share) * 100%));
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 3px;
+}
+.m-where [aria-pressed='true'] {
+  font-weight: 660;
+  color: var(--t-ink);
+}
+.m-where [aria-pressed='true'] i {
+  opacity: 0.85;
+}
+/* The light is on in the one that was chosen. Until then, in all of them. */
+.m-where ul:has([aria-pressed='true']) [aria-pressed='false'] > .t-icon {
+  --t-lamp: 0;
+}
+.m-quiet {
+  justify-self: start;
+  margin-top: 6px;
+}
+.m-below button > b .t-icon {
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  vertical-align: -3px;
+  color: var(--t-muted);
+}
+/* The receipt, or the way to add it. */
+.m-receipt {
+  display: flex;
+  align-items: center;
+  border-radius: 20px;
+}
+.m-receipt:has(.m-receipt-off) {
+  background: var(--t-surface-soft);
+}
+.m-receipt > button:first-child {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px;
+  text-align: left;
+}
+.m-receipt b {
+  font-weight: 600;
+}
+.m-receipt svg {
+  width: 24px;
+  height: 24px;
+}
+.m-receipt span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--t-surface);
+}
+.m-receipt img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.m-receipt-off {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: var(--t-muted);
+}
+/* Its words stand under the names above them. */
+.m-more {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  min-height: 48px;
+  margin-left: 42px;
+  font: inherit;
+  font-weight: 640;
+  color: var(--t-ink);
+}
+.m-more .t-icon {
+  width: 16px;
+  height: 16px;
+  transition: rotate 0.42s var(--t-ease-out);
+}
+.m-more[aria-expanded='true'] .t-icon {
+  rotate: 180deg;
+}
+
+.m-list {
+  min-width: 0;
+  scroll-margin-top: 20px;
+}
+.m-found {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin-top: 26px;
+}
+.m-found b {
+  font-size: 20px;
+  color: var(--t-ink);
+  font-variant-numeric: tabular-nums;
+}
+.m-found small {
+  margin-left: 10px;
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--t-muted);
+}
+.m-found .t-button {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin: 0 0 14px;
+}
+.m-found .t-button .t-icon {
+  width: 16px;
+  height: 16px;
+}
+/* Whether that is a lot, under the sum of one category. */
+.m-found p {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+}
+.m-found p strong,
+.m-found p b {
+  font-size: inherit;
+}
+.m-found .m-bars {
+  grid-area: auto / 1 / auto / -1;
+  margin: 12px 0 0;
+}
+.m-found .m-bars button {
+  gap: 0;
+  align-items: end;
+  height: 104px;
+  font-size: 13px;
+  text-align: center;
+}
+.m-found .m-bars i {
+  height: max(3px, calc(var(--share) * 50px));
+}
+/* What had been spent by this day in an older month, so that it can be compared with this one. */
+.m-bars i[data-then] {
+  background: linear-gradient(
+    to top,
+    var(--t-ink) calc(var(--then) * 100%),
+    color-mix(in srgb, var(--t-ink) 45%, transparent) 0
+  );
+  opacity: 0.34;
+}
+.m-found .m-bars small {
+  margin-left: 0;
+  font-size: 11px;
+  font-weight: inherit;
+  color: inherit;
+}
+.m-part {
+  margin-top: 26px;
+}
+.m-part h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 2px;
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--t-muted);
+  font-variant-numeric: tabular-nums;
+}
+:is(.m-part, .m-flat) li > button {
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  min-height: 56px;
+  padding: 8px 0;
+}
+:is(.m-part, .m-flat) strong {
+  display: block;
+  font-weight: 560;
+  color: var(--t-ink);
+  overflow-wrap: anywhere;
+}
+:is(.m-part, .m-flat) small {
+  display: block;
+  margin-top: 1px;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.m-below .m-flat {
+  margin-top: 20px;
+}
+/* It is not spent yet. */
+.m-part[data-quiet] b {
+  color: var(--t-muted);
+}
+.m-list .a-empty {
+  margin-top: 34px;
+}
+.m-below button:not(.t-button):focus-visible,
+.m-bars button:focus-visible,
+.m-trip:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (min-width: 860px) {
+  .m-top {
+    --m-door: calc(50% + min(var(--ta-width), 100vw) / 4 - var(--ta-side) / 2 + 28px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 56px;
+  }
+  .m-month {
+    grid-column: 1;
+    margin-top: 0;
+  }
+  .m-spent {
+    grid-column: 1;
+  }
+  .m-number strong {
+    font-size: clamp(64px, calc(46vw / var(--n) / 0.6), 124px);
+  }
+  .m-spent .t-lead {
+    max-width: 30em;
+  }
+  .m-arch {
+    grid-area: 1 / 2 / 4 / 3;
+    width: auto;
+    /* The largest categories below stand in the window of a laptop. */
+    height: clamp(300px, calc(100svh - 450px), 480px);
+    aspect-ratio: 384 / 470;
+    margin: 40px auto 0;
+  }
+  .m-top > .t-ground i {
+    width: 420px;
+  }
+  .m-grain {
+    max-width: 50%;
+    min-height: 1.45em;
+    margin-top: 38px;
+  }
+  .m-bars small {
+    font-size: 12px;
+  }
+  .m-below {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 56px;
+    margin-top: 28px;
+  }
+  /* The days go by beside it. */
+  .m-where {
+    position: sticky;
+    top: 24px;
+  }
+  .m-below:not(:has(.m-where)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* It would be taller than the window. */
+@media (max-height: 779px) {
+  .m-where {
+    position: static;
+  }
+}
+
+/* The forms. */
+.m-usual {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  /* The line above keeps room for what the voice says. While it says nothing, they stand there. */
+  margin: -26px 0 8px;
+}
+/* A name gives way only when it is longer than the form. */
+.m-usual .t-button {
+  max-width: 100%;
+  padding-inline: 14px;
+}
+.m-usual .t-label {
+  min-width: 0;
+  max-width: 100%;
+}
+.m-usual .t-label > :not(span) {
+  flex: none;
+}
+.m-usual .t-label > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-usual b {
+  font-weight: 560;
+  color: var(--t-muted);
+}
+.m-many {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.m-many li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 14px;
+  min-height: 60px;
+}
+.m-many .t-icon {
+  width: 28px;
+  height: 28px;
+}
+.m-many strong,
+.m-many b {
+  font-weight: 600;
+  color: var(--t-ink);
+  overflow-wrap: anywhere;
+}
+.m-many small {
+  display: block;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.m-scope {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.m-scope p {
+  color: var(--t-muted);
+  font-size: 14px;
+}
+/* Ten names stand whole in two rows, also on the smallest phone. */
+.m-kinds .t-icon-choice > div {
+  grid-template-columns: repeat(5, 1fr);
+}
+@media (max-width: 859px) {
+  .m-kinds .t-icon-choice > div {
+    column-gap: 0;
+  }
+  .m-kinds label {
+    padding: 0;
+    font-size: 12px;
+    letter-spacing: -0.01em;
+  }
+}
+.m-trip {
+  display: grid;
+  grid-template-columns: 24px 1fr 16px;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 18px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 14px;
+}
+.m-trip b {
+  font-weight: 640;
+  color: var(--t-ink);
+}
+.m-trip .t-icon {
+  width: 24px;
+  height: 24px;
+}
+.m-trip .t-icon:last-child {
+  width: 16px;
+  height: 16px;
+}
+.m-facts {
+  display: grid;
+  padding-top: 8px;
+  gap: 16px;
+  margin: 0;
+}
+.m-facts dt {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.m-facts dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+.m-facts dd span {
+  display: block;
+  color: var(--t-muted);
+}
+.m-facts b {
+  font-size: 28px;
+  color: var(--t-ink);
+}
+
+.none {
+  display: flow-root;
+  margin-bottom: 32px;
+}
+/* The picture stands between the title and the words, with the same room above and below. */
+.none > :first-child {
+  height: min(46svh, 480px);
+  margin: 28px calc(-1 * var(--a-side));
+}
+.none > :last-child {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.none p {
+  color: var(--t-muted);
+}
+.none .t-button {
+  margin-top: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-bars i,
+  .m-where i {
+    transition: none;
+  }
+}

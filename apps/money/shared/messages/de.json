@@ -1,0 +1,135 @@
+{
+  "intro": {
+    "one": {
+      "title": "*Was hat es gekostet?*\nEine Zeile reicht",
+      "body": "Schreib oder sag „Kaffee 3,50“. Deine Reisen sind schon dabei, mit deinem Anteil."
+    },
+    "two": {
+      "title": "*Deins*\nauf jedem Gerät",
+      "body": "Keine Bank und keine Firma schaut zu. Es geht auch ohne Verbindung."
+    }
+  },
+  "nav": {
+    "label": "Hauptmenü",
+    "add": "Ausgabe eintragen"
+  },
+  "home": {
+    "title": "Ausgaben",
+    "empty": "Was hast du heute ausgegeben?",
+    "emptyBody": "Eine Zeile wie „Kaffee 3,50“, und du siehst, wie der Monat läuft.",
+    "first": "Die erste eintragen",
+    "before": "Monat davor",
+    "after": "Monat danach",
+    "spent": "{amount} ausgegeben",
+    "plus": "und {amount}",
+    "setLimit": "Grenze setzen",
+    "limit": "Grenze {amount}",
+    "grain": "Ein voller Bogen wären {room}. Jedes Lichtkorn sind {amount}.",
+    "grainLimit": "Der Bogen ist so groß wie deine Grenze. Jedes Lichtkorn sind {amount}."
+  },
+  "brief": {
+    "left": "*Noch {amount}*, etwa *{day} am Tag*.",
+    "leftToday": "*Noch {amount}* am letzten Tag.",
+    "over": "*{amount} über* deiner Grenze.",
+    "under": "Grenze eingehalten, *{amount} blieben übrig*.",
+    "less": "*{amount} weniger* als im {month} bis zu diesem Tag.",
+    "more": "*{amount} mehr* als im {month} bis zu diesem Tag.",
+    "same": "*So viel* wie im {month} bis zu diesem Tag.",
+    "lessPast": "*{amount} weniger* als im {month}.",
+    "morePast": "*{amount} mehr* als im {month}.",
+    "samePast": "*So viel* wie im {month}.",
+    "apart": "Ohne Reisen und laufende Kosten:",
+    "count": "{count, plural, one {Bisher *# Ausgabe*.} other {Bisher *# Ausgaben*.}}",
+    "nothing": "In diesem Monat *nichts ausgegeben*."
+  },
+  "list": {
+    "title": "Ausgaben",
+    "where": "Wohin es ging",
+    "more": "{count} weitere",
+    "less": "Weniger zeigen",
+    "search": "Alle Monate durchsuchen",
+    "clear": "Leeren",
+    "found": "{count, plural, one {# Ausgabe} other {# Ausgaben}}",
+    "all": "Alle Kategorien",
+    "coming": "Kommt noch",
+    "nothing": "Nichts gefunden",
+    "nothingBody": "Versuch ein anderes Wort oder eine Kategorie wie „Essen“.",
+    "quiet": "Diesen Monat noch nichts",
+    "further": "Mehr zeigen",
+    "back": "{amount} erstattet",
+    "save": "Diese Liste als Tabelle sichern"
+  },
+  "kind": {
+    "groceries": "Einkauf",
+    "food": "Essen",
+    "home": "Wohnen",
+    "transport": "Verkehr",
+    "shopping": "Shopping",
+    "health": "Medizin",
+    "fun": "Freizeit",
+    "plans": "Verträge",
+    "gifts": "Präsente",
+    "other": "Anderes",
+    "trip": "Reisen"
+  },
+  "form": {
+    "new": "Neue Ausgabe",
+    "edit": "Ausgabe ändern",
+    "line": "Was hast du ausgegeben?",
+    "examples": "Kaffee 3,50|Kaffee 3,50, Mittagessen 12|Supermarkt gestern 48 €|Miete 850 jeden Monat|Kino am Freitag 24",
+    "name": "Name",
+    "amount": "Betrag",
+    "currency": "Währung",
+    "kind": "Wofür",
+    "day": "Tag",
+    "repeat": "Wiederholt",
+    "back": "Erstattung",
+    "hasBack": "Erstattung eintragen",
+    "trip": "Geteilt auf <b>{trip}</b>? Dort eintragen",
+    "added": "{name}, {amount}",
+    "scope": "Was sich ändert",
+    "on": "Ab jetzt",
+    "once": "Nur diesmal",
+    "onNote": "Ab {day} ändert sich alles oder verschwindet. Was davor war, bleibt.",
+    "ended": "Kommt nicht mehr wieder",
+    "onceNote": "Alle anderen Male bleiben, wie sie sind.",
+    "usual": "Oft eingetragen",
+    "addMany": "{count} hinzufügen",
+    "addedMany": "{count} Ausgaben hinzugefügt"
+  },
+  "repeat": {
+    "never": "Nie",
+    "week": "Wöchentlich",
+    "month": "Monatlich",
+    "year": "Jährlich"
+  },
+  "limit": {
+    "title": "Grenze für den Monat",
+    "amount": "Betrag in {currency}",
+    "usual": "Letzter Monat: {amount}.",
+    "note": "Reisen und was wiederkommt zählen mit.",
+    "gone": "Keine Grenze mehr"
+  },
+  "trip": {
+    "part": "Dein Anteil",
+    "cost": "Betrag",
+    "total": "Insgesamt",
+    "shared": "{amount}, geteilt durch {count}",
+    "payer": "Bezahlt von",
+    "day": "Tag",
+    "trip": "Reise",
+    "open": "In Trip öffnen"
+  },
+  "error": {
+    "amount": "Gib einen Betrag ein",
+    "back": "Nicht mehr als der Betrag"
+  },
+  "receipt": {
+    "add": "Beleg hinzufügen",
+    "open": "Beleg öffnen",
+    "remove": "Beleg entfernen",
+    "has": "Mit Beleg",
+    "refused": "Hier passen nur PDFs und Fotos bis 32 MB.",
+    "away": "Noch nicht auf diesem Gerät. Verbinde dich einmal, um es zu öffnen."
+  }
+}

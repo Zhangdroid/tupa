@@ -1,0 +1,40 @@
+appId: 'one.tupa.money'
+name: Change an expense, note money that came back, delete and undo
+tags:
+  - on-2026-12-18
+---
+- launchApp:
+    clearState: true
+    label: Open the app with the examples
+- runFlow: parts/samples.yaml
+- scrollUntilVisible:
+    element: '.*Trader Joe.s.*'
+    label: Find the last groceries
+- tapOn:
+    text: '.*Trader Joe.s.*'
+    label: Open them
+- tapOn:
+    text: 'Add a refund'
+    label: Something was returned
+- tapOn:
+    text: 'Refund'
+    label: Say how much
+- inputText: '8.20'
+- tapOn:
+    text: 'Save'
+    label: Save it
+- scrollUntilVisible:
+    element: '.*Trader Joe.s.*8.20 refunded.*'
+    label: What is left counts
+- tapOn:
+    text: '.*Trader Joe.s.*8.20 refunded.*'
+    label: Open it again
+- longPressOn:
+    text: Hold to delete
+    label: Hold to delete it
+- tapOn:
+    text: Undo
+    label: It was a mistake
+- scrollUntilVisible:
+    element: .*Trader Joe.s.*8.20 refunded.*
+    label: It is back

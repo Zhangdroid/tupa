@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024" role="img" aria-label="Tupa Money">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F8F3EA"/><stop offset="1" stop-color="#F0E7D8"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="16" x2="0" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2F5FC4"/><stop offset="0.55" stop-color="#82A6EA"/><stop offset="1" stop-color="#F6B583"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50" cy="60" r="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFE3AE" stop-opacity="0.7"/><stop offset="1" stop-color="#FFE3AE" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="arch"><path d="M25 41A25 25 0 0 1 75 41V79Q75 82 72 82H28Q25 82 25 79Z"/></clipPath>
+    <clipPath id="jar"><path d="M40 43H60Q66 45.5 66 51V70Q66 74.5 61.5 74.5H38.5Q34 74.5 34 70V51Q34 45.5 40 43Z"/></clipPath>
+  </defs>
+  <rect width="100" height="100" fill="url(#wall)"/>
+  <g clip-path="url(#arch)">
+    <rect width="100" height="100" fill="url(#sky)"/>
+    <rect width="100" height="100" fill="url(#glow)"/>
+    <path d="M20 73.5H80V86H20Z" fill="#1A2850"/>
+    <g clip-path="url(#jar)">
+      <rect x="30" y="40" width="40" height="36" fill="#1A2850"/>
+      <path d="M34 76V61.5Q42 57 50 60T66 57.5V76Z" fill="#EF8A3C"/>
+      <g fill="#FFD38A"><circle cx="41" cy="61" r="4.6"/><circle cx="59" cy="59.5" r="4.6"/><circle cx="50" cy="64.5" r="4.6"/><circle cx="40" cy="70.5" r="4.2"/><circle cx="60" cy="69.5" r="4.2"/></g>
+      <path d="M37.5 49V69" stroke="#FFF1D6" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+    </g>
+    <path d="M40 43H60Q66 45.5 66 51V70Q66 74.5 61.5 74.5H38.5Q34 74.5 34 70V51Q34 45.5 40 43Z" fill="none" stroke="#FFF1D6" stroke-width="2.4"/>
+    <rect x="37.5" y="39.5" width="25" height="4.6" rx="2.3" fill="#FFF1D6"/>
+    <circle cx="50" cy="28.5" r="6.2" fill="#FFD38A"/>
+    <path d="M47.7 31.8V28.2a2.3 2.3 0 0 1 4.6 0V31.8Z" fill="#EF8A3C"/>
+  </g>
+</svg>

@@ -1,0 +1,36 @@
+appId: 'one.tupa.money'
+name: Set a limit for the month
+tags:
+  - on-2026-12-18
+---
+- launchApp:
+    clearState: true
+    label: Open the app with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Set a limit'
+    label: Press the button
+- tapOn:
+    text: 'Amount in USD'
+    label: Say how much a month may cost
+- inputText: '6000'
+- tapOn:
+    text: 'Save'
+    label: Save it
+- assertVisible:
+    text: '.*left.*(a day|on the last day).*'
+    label: The sentence says what is left
+- tapOn:
+    text: 'Limit .6,000'
+    label: Open it again
+- tapOn:
+    text: Amount in USD
+    label: Think again
+- eraseText
+- inputText: '100'
+- tapOn:
+    text: 'Save'
+    label: Make it far too low
+- assertVisible:
+    text: '.*over your limit.*'
+    label: It says so

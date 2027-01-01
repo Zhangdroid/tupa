@@ -1,0 +1,48 @@
+appId: 'one.tupa.money'
+name: Keep the receipt with an expense, find it again, and save the month as a table
+tags:
+  - on-2026-12-18
+---
+- launchApp:
+    clearState: true
+    label: Open the app with the examples
+- runFlow: parts/samples.yaml
+- addMedia:
+    files:
+      - ../../home/flows/media/Morning walk.jpg
+    label: Have a photo of the receipt at hand
+- scrollUntilVisible:
+    element: '.*Trader Joe.s.*'
+    label: Find the last groceries
+- tapOn:
+    text: '.*Trader Joe.s.*'
+    label: Open them
+- tapOn:
+    text: 'Add the receipt'
+    label: Take the photo
+- assertVisible:
+    text: 'Open the receipt'
+    label: It stands with the expense
+- tapOn:
+    text: 'Save'
+    label: Save it
+- scrollUntilVisible:
+    element: '.*Trader Joe.s.*With a receipt.*'
+    label: The list says that there is one
+- tapOn:
+    text: '.*Trader Joe.s.*With a receipt.*'
+    label: Open it again
+- tapOn:
+    text: 'Remove the receipt'
+    label: It was the wrong one
+- tapOn:
+    text: 'Save'
+    label: Save it without
+- scrollUntilVisible:
+    element: 'Save these as a table'
+    label: The end of the list
+- tapOn:
+    text: 'Save these as a table'
+    label: Take the month along as a table
+- assertVisible:
+    text: 'Saved'

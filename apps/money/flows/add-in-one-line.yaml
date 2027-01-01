@@ -1,0 +1,31 @@
+appId: 'one.tupa.money'
+name: Write down what something cost in one line
+tags:
+  - on-2026-12-18
+---
+- launchApp:
+    clearState: true
+    label: Open the app with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Add an expense'
+    label: Press the plus
+- tapOn:
+    text: 'Add'
+    label: Try to save an empty form
+- assertVisible:
+    text: 'Enter an amount'
+    label: The form says what is missing
+- tapOn:
+    text: 'What did you spend.*'
+    label: Write it in one line
+- inputText: 'Pancakes with Theo yesterday 23.50'
+- assertVisible:
+    text: 'Wed.*|Mon.*|Tue.*|Thu.*|Fri.*|Sat.*|Sun.*'
+    label: The day arrives in its field
+- tapOn:
+    text: 'Add'
+    label: Save it
+- scrollUntilVisible:
+    element: '.*Pancakes with Theo.*23.50.*'
+    label: The list shows it, on its day
