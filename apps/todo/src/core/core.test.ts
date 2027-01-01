@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
 import { noteType } from '@tupa/app-web/notes';
 import { memoryStore, type RecordStore } from '@tupa/app-web/records';
-import { serverStore } from '@tupa/app-web/records/testing';
+import { serverDevices } from '@tupa/app-web/records/testing';
 import { addDays, today } from '@tupa/app-web/time';
 import {
   addTasks,
@@ -309,9 +309,15 @@ it.each(['en', 'zh-Hans'])('takes its examples out again: %s', async (locale) =>
 });
 
 it('is accepted by a server', async () => {
-  const real = await serverStore({ directory: app.directory, personal: app.personal });
+  const { device } = await serverDevices({ directory: app.directory, personal: app.personal });
+  const real = device();
+  const trips = device({ directory: tripType });
   store = real;
-  await addSampleTrip(store, 'en');
+  // Trip creates the zone. To-do may only change its tasks.
+  await addSampleTrip({ ...real, createZone: (...args) => trips.createZone(...args) }, 'en');
+  await trips.sync();
+  await trips.close();
+  await real.sync();
   await addSamples(store, 'en');
   const { any } = board();
   await orderLines(store, any, any.map(({ key }) => key).toReversed());

@@ -1,20 +1,16 @@
 import type { CloudRecord } from '@tupa/schemas';
 import type { Purchase } from '@tupa/schemas/finance';
 import type { JoinedZones } from '@tupa/schemas/members';
-import { appDeclaration } from '@tupa/schemas/apps';
+import { localAppDeclaration } from '@tupa/schemas/apps';
 import { convert, fractionDigits, type RateOf } from '@tupa/app-web/money';
-import { addDays } from '@tupa/app-web/time';
+import { isDay, addMonths, lastDay, monthDay as dateOfMonth, addDays } from '@tupa/app-web/time';
 import declared from '../../shared/types.json';
 
 export const entryType = 'app.money.entry';
 export const limitType = 'app.money.limit';
 export const tripType = 'tupa.trip';
 /** Which fields mean something to search and to an assistant. */
-export const types = appDeclaration.parse({
-  version: 2,
-  appId: 'app.money',
-  types: declared,
-}).types;
+export const { types } = localAppDeclaration('money', declared);
 
 export const kinds = [
   ...(['groceries', 'food', 'home', 'transport', 'shopping'] as const),
@@ -76,8 +72,6 @@ export interface Line {
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
 const number = (value: unknown) => (typeof value === 'number' && value > 0 ? value : 0);
-const isDay = (value: unknown): value is string =>
-  typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value);
 const isCurrency = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-Z]{3}$/.test(value);
 
@@ -104,7 +98,10 @@ export const readEntries = (records: readonly CloudRecord[]): Entry[] =>
         ...(again && { repeat: again }),
         ...(isDay(until) && { until }),
         except: Array.isArray(except) ? except.filter(isDay) : [],
-        ...(typeof monthDay === 'number' && { monthDay }),
+        ...(typeof monthDay === 'number' &&
+          Number.isInteger(monthDay) &&
+          monthDay >= 1 &&
+          monthDay <= 31 && { monthDay }),
         ...(text(payload.assetId) && {
           receipt: { assetId: text(payload.assetId), mime: text(payload.mime) },
         }),
@@ -201,15 +198,7 @@ export function tripNow(records: readonly CloudRecord[], day: string) {
 }
 
 export const monthOf = (day: string) => day.slice(0, 7);
-export function addMonths(month: string, count: number) {
-  const [year, index] = month.split('-').map(Number) as [number, number];
-  const at = new Date(Date.UTC(year, index - 1 + count, 1));
-  return at.toISOString().slice(0, 7);
-}
-const lengthOf = (month: string) =>
-  new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
-export const lastDay = (month: string) => `${month}-${String(lengthOf(month)).padStart(2, '0')}`;
-const pad = (value: number) => String(value).padStart(2, '0');
+export { addMonths, lastDay };
 
 /** The days on which an entry comes, from its first day to `to`. */
 export function daysOf(entry: Entry, to: string): string[] {
@@ -222,8 +211,10 @@ export function daysOf(entry: Entry, to: string): string[] {
       days.push(new Date(at).toISOString().slice(0, 10));
   else
     for (let month = monthOf(day); month <= monthOf(end);) {
-      const next = `${month}-${pad(Math.min(monthDay, lengthOf(month)))}`;
+      const next = dateOfMonth(month, monthDay);
       if (next >= day && next <= end) days.push(next);
+      if (month >= monthOf(end) || (repeat === 'year' && month.slice(0, 4) === end.slice(0, 4)))
+        break;
       month = addMonths(month, repeat === 'month' ? 1 : 12);
     }
   return days.filter((one) => !except.includes(one));

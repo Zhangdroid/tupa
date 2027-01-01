@@ -1,8 +1,8 @@
 import type { CloudRecord } from '@tupa/schemas';
-import { appDeclaration } from '@tupa/schemas/apps';
+import { localAppDeclaration } from '@tupa/schemas/apps';
 import { localDay } from '@tupa/schemas/trip';
 import type { IconName } from '@tupa/controls';
-import { addDays, dayRange, daysBetween, deviceZone } from '@tupa/app-web/time';
+import { isDay, addDays, dayRange, daysBetween, deviceZone } from '@tupa/app-web/time';
 import declared from '../../shared/types.json';
 
 export const habitType = 'app.habits.habit';
@@ -14,7 +14,7 @@ export const bookType = 'tupa.book';
 export const bookFileType = 'app.book.file';
 export const bookEntryType = 'app.book.entry';
 /** Which fields mean something to search and to an assistant. */
-export const { types } = appDeclaration.parse({ version: 2, appId: 'app.habits', types: declared });
+export const { types } = localAppDeclaration('habits', declared);
 
 /** How often: on these weekdays, where 0 is Sunday, or so many times a week on any of them. */
 export interface Rhythm {
@@ -84,8 +84,6 @@ const object = (value: unknown) =>
     ? (value as Record<string, unknown>)
     : {};
 const list = (value: unknown) => (Array.isArray(value) ? value : []);
-const isDay = (value: unknown): value is string =>
-  typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value) && !Number.isNaN(Date.parse(value));
 const whole = (value: unknown, from: number, to: number) =>
   Number.isInteger(value) && (value as number) >= from && (value as number) <= to
     ? (value as number)

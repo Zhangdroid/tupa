@@ -8,6 +8,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import one.tupa.records.RustCore
 
 private val instants =
   DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC)
@@ -59,3 +60,10 @@ fun LocalDate.daysUntil(other: LocalDate): Int = ChronoUnit.DAYS.between(this, o
 
 fun LocalDate.through(last: LocalDate): List<LocalDate> =
   (0..maxOf(0, daysUntil(last))).map { plusDays(it.toLong()) }
+
+/** A typed date must be exact, even though a monthly recurrence may clamp to month end. */
+fun calendarDay(year: Int, month: Int, day: Int): LocalDate? {
+  val value = RustCore.date(year, month, day, 0)
+  if (value == 0 || value % 100 != day) return null
+  return LocalDate.of(year, month, day)
+}

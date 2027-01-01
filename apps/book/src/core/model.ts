@@ -1,6 +1,6 @@
 import type { CloudRecord } from '@tupa/schemas';
-import { appDeclaration } from '@tupa/schemas/apps';
-import { isDay } from './day';
+import { localAppDeclaration } from '@tupa/schemas/apps';
+import { isDay } from '@tupa/app-web/time';
 import declared from '../../shared/types.json';
 
 /** Books are the ones that every app knows, so a note can show one and a trip can take one along. */
@@ -12,11 +12,7 @@ export const passageType = 'tupa.highlight';
 /** The file of a book. It is kept as it was, beside the place where someone is. */
 export const fileType = 'app.book.file';
 /** Which fields mean something to search and to an assistant. */
-export const { types } = appDeclaration.parse({
-  version: 2,
-  appId: 'app.book',
-  types: declared,
-});
+export const { types } = localAppDeclaration('book', declared);
 
 export interface CoverPicture {
   assetId: string;

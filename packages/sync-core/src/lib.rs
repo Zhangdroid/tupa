@@ -81,6 +81,33 @@ export!(tupa_failure, Java_one_tupa_records_RustCore_failure,
     }
 );
 
+// Sequence numbers can have gaps. A skipped record still advances the scan and clock.
+// During a projection expansion only newly selected types may replace historical rows.
+export!(tupa_entry, Java_one_tupa_records_RustCore_entry,
+    (previous: i64, seq: i64, watermark: i64, clocks_valid: i32, selected: i32, added: i32) -> i32 {
+        if seq <= previous || previous < 0 || clocks_valid != 1 {
+            -1
+        } else {
+            i32::from(selected == 1 && (seq > watermark || added == 1))
+        }
+    }
+);
+
+// A replay may start below the committed cursor. Never accept an early end as a new base.
+export!(tupa_page, Java_one_tupa_records_RustCore_page,
+    (last: i64, cursor: i64, watermark: i64, count: i32, limit: i32, more: i32) -> i32 {
+        i32::from(last == cursor && count >= 0 && count <= limit &&
+            if more == 1 { count > 0 } else { cursor >= watermark })
+    }
+);
+
+// App projections can only narrow the locally writable set. Server grants are independent.
+export!(tupa_writable, Java_one_tupa_records_RustCore_writable,
+    (viewer: i32, selected: i32, home: i32, explicit_write: i32) -> i32 {
+        i32::from(viewer == 0 && selected == 1 && (home == 1 || explicit_write == 1))
+    }
+);
+
 // 44 bits hold a 13-digit Unix millisecond stamp. The low 20 hold
 // the six-digit logical counter. The wire format remains unchanged.
 export!(tupa_tick, Java_one_tupa_records_RustCore_tick,
@@ -124,6 +151,31 @@ export!(tupa_success, Java_one_tupa_records_RustCore_success,
     }
 );
 
+// Gregorian calendar arithmetic on civil dates, independent of locale, time zone and DST.
+// Use day 31 for month end. Keep the original day as anchor for every recurrence.
+// The result is YYYYMMDD. Zero means malformed input or outside four-digit years.
+export!(tupa_date, Java_one_tupa_records_RustCore_date,
+    (year: i32, month: i32, day: i32, months: i32) -> i32 {
+        if !(0..=9999).contains(&year) || !(1..=12).contains(&month)
+            || !(1..=31).contains(&day) || !(-119999..=119999).contains(&months) {
+            return 0;
+        }
+        let index = year * 12 + month - 1 + months;
+        if !(0..120000).contains(&index) {
+            return 0;
+        }
+        let year = index / 12;
+        let month = index % 12 + 1;
+        let last = match month {
+            2 if year % 400 == 0 || (year % 4 == 0 && year % 100 != 0) => 29,
+            2 => 28,
+            4 | 6 | 9 | 11 => 30,
+            _ => 31,
+        };
+        year * 10000 + month * 100 + day.min(last)
+    }
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -164,6 +216,42 @@ mod tests {
         for status in [-1, 403, 409] {
             assert_eq!(tupa_failure(status), 3);
         }
+    }
+
+    #[test]
+    fn filtered_feeds_preserve_the_watermark() {
+        assert_eq!(tupa_entry(3, 3, 3, 1, 1, 1), -1);
+        assert_eq!(tupa_entry(3, 9, 3, 0, 0, 0), -1);
+        assert_eq!(tupa_entry(3, 9, 3, 1, 0, 0), 0);
+        assert_eq!(tupa_entry(3, 9, 12, 1, 1, 0), 0);
+        assert_eq!(tupa_entry(3, 9, 12, 1, 1, 1), 1);
+        assert_eq!(tupa_entry(3, 9, 3, 1, 1, 0), 1);
+        assert_eq!(tupa_page(9, 9, 12, 3, 30, 1), 1);
+        assert_eq!(tupa_page(9, 9, 12, 3, 30, 0), 0);
+        assert_eq!(tupa_page(9, 10, 9, 3, 30, 0), 0);
+        assert_eq!(tupa_page(9, 9, 9, 0, 30, 1), 0);
+        assert_eq!(tupa_page(9, 9, 9, 31, 30, 1), 0);
+        assert_eq!(tupa_page(9, 9, 9, 0, 30, 0), 1);
+    }
+
+    #[test]
+    fn projections_never_override_read_only_access() {
+        assert_eq!(tupa_writable(1, 1, 1, 1), 0);
+        assert_eq!(tupa_writable(0, 0, 1, 1), 0);
+        assert_eq!(tupa_writable(0, 1, 0, 0), 0);
+        assert_eq!(tupa_writable(0, 1, 0, 1), 1);
+        assert_eq!(tupa_writable(0, 1, 1, 0), 1);
+    }
+
+    #[test]
+    fn dates_have_no_time_zone() {
+        assert_eq!(tupa_date(2024, 1, 31, 1), 20240229);
+        assert_eq!(tupa_date(2024, 1, 31, 2), 20240331);
+        assert_eq!(tupa_date(1900, 2, 29, 0), 19000228);
+        assert_eq!(tupa_date(2000, 2, 29, 0), 20000229);
+        assert_eq!(tupa_date(2026, 1, 1, -1), 20251201);
+        assert_eq!(tupa_date(2025, 13, 1, 0), 0);
+        assert_eq!(tupa_date(9999, 12, 31, 1), 0);
     }
 
     #[test]

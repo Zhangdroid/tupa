@@ -1,5 +1,5 @@
 import type { CloudRecord } from '@tupa/schemas';
-import { appDeclaration } from '@tupa/schemas/apps';
+import { localAppDeclaration } from '@tupa/schemas/apps';
 import { hostOf } from '../page/article';
 import { keyOf } from './address';
 import declared from '../../shared/types.json';
@@ -10,11 +10,7 @@ export const pageType = 'tupa.bookmark';
 export const pictureType = 'app.clip.picture';
 export const markType = 'app.clip.mark';
 /** Which fields mean something to search and to an assistant. */
-export const { types } = appDeclaration.parse({
-  version: 2,
-  appId: 'app.clip',
-  types: declared,
-});
+export const { types } = localAppDeclaration('clip', declared);
 
 /** `waiting` for its text, `kept` with it, or `none`: only the address is there. */
 export type PageState = 'waiting' | 'kept' | 'none';

@@ -308,3 +308,90 @@ it('rolls back an attachment failure and never uploads paused or damaged bytes',
   expect(upload).not.toHaveBeenCalled();
   expect(replica.status().pending).toBe(1);
 });
+
+it('backfills new types across restarts without rewinding the committed cursor or replacing newer edits', async () => {
+  const { provider, records } = feed();
+  const upstream = new OfflineReplica(sqliteDriver(open()), scope, provider);
+  const task = upstream.create('tupa.task', { title: 'before' });
+  records.push(task);
+  for (let i = 0; i < 102; i++)
+    records.push(upstream.create('tupa.note', { title: 'note ' + i, content: '' }));
+  records.push(upstream.update(task.id, { title: 'after' }));
+  const db = sqliteDriver(open());
+  const project = (...read: string[]) =>
+    new OfflineReplica(db, scope, provider, undefined, { read, write: read });
+  const narrow = project('tupa.task');
+  await narrow.sync();
+  expect(narrow.list().map((row) => row.payload.title)).toEqual(['after']);
+  expect(db.all('SELECT type FROM tupa_docs_v1')).toEqual([{ type: 'tupa.task' }]);
+  expect(narrow.status().cursor).toBe(208);
+  const local = narrow.create('tupa.task', { title: 'draft' });
+  const queued = narrow.pending();
+  const expanded = project('tupa.note', 'tupa.task');
+  expect(expanded.needsBackfill()).toBe(true);
+  expect(() => narrow.update(local.id, { title: 'stale' })).toThrow('projection_changed');
+  expect(await expanded.catchUp(1)).toMatchObject({ more: true, cursor: 208, pending: 1 });
+  expect(expanded.get(task.id)?.payload.title).toBe('after');
+  const again = project('tupa.task', 'tupa.note');
+  const after = records.splice(100);
+  await expect(again.catchUp()).rejects.toThrow('invalid_feed');
+  expect(again.status().cursor).toBe(208);
+  records.push(...after);
+  expect(await again.catchUp()).toMatchObject({ more: false, cursor: 208, pending: 1 });
+  expect(again.list({ type: 'tupa.note', limit: 200 })).toHaveLength(102);
+  expect(again.pending()).toEqual(queued);
+  expect(again.needsBackfill()).toBe(false);
+});
+
+it('narrows an old full cache atomically and never uploads excluded drafts or their bytes', async () => {
+  const { provider, records, pushes } = feed();
+  const upload = vi.fn(async () => {});
+  provider.upload = upload;
+  const upstream = new OfflineReplica(sqliteDriver(open()), scope, provider);
+  records.push(upstream.create('tupa.note', { title: 'private', content: '' }));
+  const db = sqliteDriver(open());
+  const full = new OfflineReplica(db, scope, provider);
+  await full.sync();
+  await full.createWithAsset(
+    'tupa.file',
+    { title: 'source' },
+    new TextEncoder().encode('ticket').buffer,
+  );
+  const pending = full.pending();
+  const narrow = () =>
+    new OfflineReplica(db, scope, provider, undefined, {
+      read: ['tupa.task'],
+      write: ['tupa.task'],
+    });
+  db.exec(
+    "CREATE TRIGGER fail BEFORE DELETE ON tupa_docs_v1 BEGIN SELECT RAISE(ABORT,'disk full'); END;",
+  );
+  expect(narrow).toThrow('disk full');
+  expect(db.all('SELECT * FROM tupa_selection_v1')).toEqual([]);
+  expect(full.list()).toHaveLength(2);
+  db.exec('DROP TRIGGER fail');
+  const tasks = narrow();
+  expect(() => full.list()).toThrow('projection_changed');
+  expect(tasks.list()).toEqual([]);
+  expect(tasks.get(pending[0]!.id)).toBeUndefined();
+  const readOnly = new OfflineReplica(db, scope, provider, undefined, {
+    read: ['tupa.task'],
+    write: [],
+  });
+  expect(() => tasks.create('tupa.task', { title: 'old handle' })).toThrow('projection_changed');
+  expect(() => readOnly.create('tupa.task', { title: 'blocked' })).toThrow('not_writable');
+  narrow();
+  await expect(tasks.sync()).rejects.toThrow('not_writable');
+  expect(pushes).toHaveLength(0);
+  expect(upload).not.toHaveBeenCalled();
+  expect(tasks.pending()).toEqual(pending);
+  expect(db.all('SELECT type FROM tupa_docs_v1')).toEqual([{ type: 'tupa.file' }]);
+  expect(db.all('SELECT op FROM tupa_pending_files_v1')).toEqual([{ op: pending[0]!.op }]);
+  const restored = new OfflineReplica(db, scope, provider, undefined, {
+    read: ['tupa.file'],
+    write: ['tupa.file'],
+  });
+  await expect(restored.sync()).rejects.toThrow('offline');
+  expect(pushes[0]).toEqual(pending);
+  expect(upload).toHaveBeenCalledTimes(1);
+});

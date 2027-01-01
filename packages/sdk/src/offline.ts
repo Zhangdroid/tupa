@@ -60,6 +60,10 @@ ${lockSchema}
 CREATE TABLE IF NOT EXISTS tupa_replica_v1 (
   scope TEXT PRIMARY KEY, device TEXT NOT NULL, clock TEXT NOT NULL DEFAULT '', cursor INTEGER NOT NULL DEFAULT 0
 );
+-- A personal app has its own database. Keep its committed cursor through a type expansion.
+CREATE TABLE IF NOT EXISTS tupa_selection_v1 (
+  scope TEXT PRIMARY KEY, types TEXT NOT NULL, writable TEXT NOT NULL, added TEXT NOT NULL, scan INTEGER
+);
 CREATE TABLE IF NOT EXISTS tupa_sync_health_v1 (
   scope TEXT PRIMARY KEY, success INTEGER, failure INTEGER, action TEXT, problem TEXT
 );
@@ -203,6 +207,10 @@ export class OfflineReplica {
   private readonly generation: string;
   private readonly zoneId: string;
   private readonly accountId: string;
+  private readonly selected?: Set<string>;
+  private readonly selectionKey?: string;
+  private readonly writable?: Set<string>;
+  private readonly writeKey?: string;
   private running: Promise<void> | undefined;
   private catchingUp = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -213,6 +221,8 @@ export class OfflineReplica {
     scope: ReplicaScope,
     private readonly provider: LargeAssetProvider,
     private readonly types?: AppDeclarationInput['types'],
+    /** Only for a dedicated app database. This local filter cannot grant server access. */
+    projection?: { read: readonly string[]; write: readonly string[] },
   ) {
     this.scope = scopeKey(scope);
     this.zoneId = scope.zoneId;
@@ -222,6 +232,67 @@ export class OfflineReplica {
     db.exec(schema);
     this.generation = activeGeneration(db, this.scope);
     db.run('INSERT OR IGNORE INTO tupa_replica_v1(scope,device) VALUES(?,?)', this.scope, uuid7());
+    if (projection) {
+      this.selected = new Set(projection.read);
+      this.writable = new Set(projection.write.filter((t) => this.selected!.has(t)));
+      this.selectionKey = JSON.stringify([...this.selected].sort());
+      this.writeKey = JSON.stringify([...this.writable].sort());
+      this.configureSelection(this.selected, this.selectionKey, this.writeKey);
+    }
+  }
+
+  private configureSelection(selected: Set<string>, key: string, writable: string) {
+    this.atomic(() => {
+      const [prior] = this.rows('SELECT * FROM tupa_selection_v1 WHERE scope=?');
+      if (prior?.types === key) {
+        if (prior.writable !== writable)
+          this.db.run(
+            'UPDATE tupa_selection_v1 SET writable=? WHERE scope=?',
+            writable,
+            this.scope,
+          );
+        return;
+      }
+      // Earlier builds retained all types. Only a previously filtered replica needs a backfill.
+      const old = new Set<string>(prior ? JSON.parse(String(prior.types)) : selected);
+      const incomplete = new Set<string>(prior ? JSON.parse(String(prior.added)) : []);
+      const added = [...selected].filter((type) => !old.has(type) || incomplete.has(type));
+      const scan = added.length && this.status().cursor > 0;
+      this.db.run(
+        `INSERT OR REPLACE INTO tupa_selection_v1(scope,types,writable,added,scan)
+         VALUES(?,?,?,?,CASE WHEN ? THEN 0 ELSE NULL END)`,
+        this.scope,
+        key,
+        writable,
+        JSON.stringify(scan ? added : []),
+        Number(scan),
+      );
+      // Keep pending operations, their bases and their files intact, even if no longer visible.
+      this.db.run(
+        `DELETE FROM tupa_docs_v1 WHERE scope=? AND type NOT IN (SELECT value FROM json_each(?))
+         AND NOT EXISTS (SELECT 1 FROM tupa_outbox_v1 o WHERE o.scope=tupa_docs_v1.scope AND o.id=tupa_docs_v1.id)
+         AND NOT EXISTS (SELECT 1 FROM tupa_corrections_v1 c WHERE c.scope=tupa_docs_v1.scope AND c.id=tupa_docs_v1.id)`,
+        this.scope,
+        key,
+      );
+    }, true);
+  }
+
+  /** The last full cursor still detects rollback while the scan catches up. */
+  needsBackfill() {
+    return (
+      !!this.selected &&
+      this.rows('SELECT 1 FROM tupa_selection_v1 WHERE scope=? AND scan IS NOT NULL').length !== 0
+    );
+  }
+
+  private checkSelection() {
+    const [row] = this.db.all(
+      'SELECT types,writable FROM tupa_selection_v1 WHERE scope=?',
+      this.scope,
+    );
+    if (row?.types !== this.selectionKey || row?.writable !== this.writeKey)
+      throw Error('projection_changed');
   }
 
   private validateFields(type: string, payload: Payload, previous?: Payload) {
@@ -293,10 +364,11 @@ export class OfflineReplica {
       }));
   }
 
-  private atomic<T>(work: () => T) {
+  private atomic<T>(work: () => T, configuring = false) {
     this.db.exec('BEGIN IMMEDIATE');
     try {
       this.checkAccess();
+      if (!configuring) this.checkSelection();
       const result = work();
       this.db.exec('COMMIT');
       return result;
@@ -319,18 +391,24 @@ export class OfflineReplica {
   }
 
   get(id: string) {
-    const [row] = this.rows('SELECT view FROM tupa_docs_v1 WHERE scope=? AND id=?', id);
-    return row ? decode(row.view) : undefined;
+    this.checkSelection();
+    const [row] = this.rows('SELECT type,view FROM tupa_docs_v1 WHERE scope=? AND id=?', id);
+    return row && (!this.selected || this.selected.has(String(row.type)))
+      ? decode(row.view)
+      : undefined;
   }
 
   list({ type, after = '', limit = 50 }: { type?: string; after?: string; limit?: number } = {}) {
     if (!Number.isSafeInteger(limit) || limit < 1) throw Error('invalid_limit');
+    this.checkSelection();
     return this.rows(
       'SELECT view FROM tupa_docs_v1 WHERE scope=? AND deleted=0 AND id>?' +
         (type ? ' AND type=?' : '') +
+        (this.selectionKey ? ' AND type IN (SELECT value FROM json_each(?))' : '') +
         ' ORDER BY id LIMIT ?',
       after,
       ...(type ? [type] : []),
+      ...(this.selectionKey ? [this.selectionKey] : []),
       limit,
     ).map((r) => decode(r.view));
   }
@@ -481,8 +559,11 @@ export class OfflineReplica {
 
   /** Last server snapshot, without the local overlay. Compare it with get() after a conflict. */
   confirmed(id: string) {
-    const [row] = this.rows('SELECT base FROM tupa_docs_v1 WHERE scope=? AND id=?', id);
-    return row?.base ? decode(row.base) : undefined;
+    this.checkSelection();
+    const [row] = this.rows('SELECT type,base FROM tupa_docs_v1 WHERE scope=? AND id=?', id);
+    return row?.base && (!this.selected || this.selected.has(String(row.type)))
+      ? decode(row.base)
+      : undefined;
   }
 
   private resetReviewed(id: string, revision: string, reviewedOps: readonly string[]) {
@@ -843,6 +924,7 @@ export class OfflineReplica {
       const view = overlay(base, change);
       view.updatedBy = this.accountId;
       validate(view.type, view.payload);
+      if (this.writable && !this.writable.has(view.type)) throw Error('not_writable');
       this.validateFields(view.type, view.payload, current?.payload);
       const value = JSON.stringify(view);
       if (new TextEncoder().encode(value).length > 128 * 1024) throw Error('record_too_large');
@@ -908,35 +990,73 @@ export class OfflineReplica {
   /** Applies what the server has after the cursor, one page after the other. */
   private async pull(maxPages = Number.MAX_SAFE_INTEGER) {
     for (let pageNumber = 0; pageNumber < maxPages; pageNumber++) {
-      const cursor = this.status().cursor;
+      const watermark = this.status().cursor;
+      const saved = this.selected
+        ? this.rows('SELECT types,writable,scan,added FROM tupa_selection_v1 WHERE scope=?')[0]
+        : undefined;
+      if (saved?.types !== this.selectionKey || saved?.writable !== this.writeKey)
+        throw Error('projection_changed');
+      const cursor = Number(saved?.scan ?? watermark);
+      const added =
+        saved?.scan == null ? undefined : new Set<string>(JSON.parse(String(saved.added)));
       const page = await this.provider.pull(cursor, PAGE);
       if (page.zoneId !== this.zoneId) throw Error('zone_mismatch');
       if (
         typeof page.hasMore !== 'boolean' ||
         !Array.isArray(page.items) ||
         page.items.length > PAGE ||
-        (!page.items.length && page.hasMore)
+        !Number.isSafeInteger(page.cursor)
       )
         throw Error('invalid_feed');
       this.atomic(() => {
         const [state] = this.rows('SELECT clock,cursor FROM tupa_replica_v1 WHERE scope=?');
-        if (state!.cursor !== cursor) throw Error('concurrent_sync');
+        if (
+          state!.cursor !== watermark ||
+          (this.selected &&
+            this.rows('SELECT scan FROM tupa_selection_v1 WHERE scope=?')[0]?.scan !== saved?.scan)
+        )
+          throw Error('concurrent_sync');
         let clock = String(state!.clock),
           seq = cursor;
         for (const item of page.items) {
-          if (!Number.isSafeInteger(item.seq) || item.seq <= seq) throw Error('invalid_feed');
+          if (!Number.isSafeInteger(item.seq)) throw Error('invalid_feed');
           const base = recordEnvelope.parse(item.record);
           if (base.zoneId !== this.zoneId) throw Error('zone_mismatch');
-          if (Object.values(base.clocks).some((clock) => clock > base.updatedAt))
-            throw Error('invalid_feed');
-          this.project(base);
+          const action = core().tupa_entry(
+            BigInt(seq),
+            BigInt(item.seq),
+            BigInt(watermark),
+            Number(Object.values(base.clocks).every((value) => value <= base.updatedAt)),
+            Number(!this.selected || this.selected.has(base.type)),
+            Number(added?.has(base.type) ?? false),
+          );
+          if (action < 0) throw Error('invalid_feed');
+          if (action === 1) this.project(base);
           if (base.updatedAt > clock) clock = base.updatedAt;
           seq = item.seq;
         }
-        if (seq !== page.cursor) throw Error('invalid_feed');
+        if (
+          !core().tupa_page(
+            BigInt(seq),
+            BigInt(page.cursor),
+            BigInt(watermark),
+            page.items.length,
+            PAGE,
+            Number(page.hasMore),
+          )
+        )
+          throw Error('invalid_feed');
+        if (added) {
+          if (seq >= watermark)
+            this.db.run(
+              "UPDATE tupa_selection_v1 SET scan=NULL,added='[]' WHERE scope=?",
+              this.scope,
+            );
+          else this.db.run('UPDATE tupa_selection_v1 SET scan=? WHERE scope=?', seq, this.scope);
+        }
         this.db.run(
           'UPDATE tupa_replica_v1 SET cursor=?,clock=? WHERE scope=?',
-          seq,
+          Math.max(watermark, seq),
           clock,
           this.scope,
         );
@@ -1018,6 +1138,7 @@ export class OfflineReplica {
         const manifest = assetManifest(JSON.parse(String(row.manifest)));
         if (manifest.hash !== hash) throw Error('asset_corrupt');
         const check = () => {
+          this.checkSelection();
           if (
             !this.rows(
               `SELECT 1 FROM tupa_pending_large_files_v1 f WHERE f.scope=? AND f.op=? AND f.generation=?
@@ -1039,12 +1160,14 @@ export class OfflineReplica {
       const data = new Uint8Array(file.body as Uint8Array).buffer;
       if (file.hash !== hash || (await assetHash(data)) !== hash) throw Error('asset_corrupt');
       this.checkAccess();
+      this.checkSelection();
       await this.provider.upload(hash, data);
       uploaded.add(hash);
     }
   }
 
   private async reconcile(maxBatches = Number.MAX_SAFE_INTEGER) {
+    this.checkSelection();
     // A finite cut keeps a busy editor from blocking completion indefinitely.
     const [last] = this.rows('SELECT max(seq) AS seq FROM tupa_outbox_v1 WHERE scope=?');
     const end = Number(last!.seq);
@@ -1059,13 +1182,30 @@ export class OfflineReplica {
     }
     await this.pull();
     for (let batchIndex = 0; batchIndex < maxBatches; batchIndex++) {
+      this.checkSelection();
       const batch = this.rows(
         `SELECT data FROM tupa_outbox_v1 o WHERE o.scope=? AND o.seq<=?
+         AND (?=0 OR EXISTS (SELECT 1 FROM tupa_docs_v1 d WHERE d.scope=o.scope AND d.id=o.id
+           AND d.type IN (SELECT value FROM json_each(?))))
          AND NOT EXISTS(SELECT 1 FROM tupa_paused_v1 p WHERE p.scope=o.scope AND p.id=o.id)
          ORDER BY o.seq LIMIT 10`,
         end,
+        Number(!!this.writable),
+        this.writeKey ?? '[]',
       );
-      if (!batch.length) return;
+      if (!batch.length) {
+        if (
+          this.writeKey &&
+          this.rows(
+            `SELECT 1 FROM tupa_outbox_v1 o JOIN tupa_docs_v1 d ON d.scope=o.scope AND d.id=o.id
+           WHERE o.scope=? AND o.seq<=? AND d.type NOT IN (SELECT value FROM json_each(?)) LIMIT 1`,
+            end,
+            this.writeKey,
+          ).length
+        )
+          throw Error('not_writable');
+        return;
+      }
       // Leave room for request framing under the server's 1 MiB limit.
       const sent: Edit[] = [];
       let size = 0;
@@ -1076,6 +1216,7 @@ export class OfflineReplica {
       }
       if (!sent.length) throw Error('operation_too_large');
       await this.uploadPending(sent);
+      this.checkSelection();
       // A second foreground or background worker may have paused this record
       // while a later attachment in the same batch was still uploading.
       if (

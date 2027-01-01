@@ -1,3 +1,4 @@
+import { personalRecords } from '@tupa/app-web/records';
 import type { CloudRecord } from '@tupa/schemas';
 import type { TripDestination } from '@tupa/schemas/trip';
 import type { WorldPhoto } from '@tupa/schemas/world';
@@ -41,7 +42,7 @@ export const describe = (type: string): { kind: Kind; icon: IconName } => {
   return { kind, icon: kind === 'other' ? 'parcel' : kinds[kind][0] };
 };
 /** What lies in the zone of the person and is worth a card. Trips come from zones of their own. */
-export const thingTypes = [...kindOf.keys()].filter((type) => type !== tripType);
+export const thingTypes: readonly string[] = personalRecords.note.types;
 
 export type Fact =
   | { day: string; to?: string }

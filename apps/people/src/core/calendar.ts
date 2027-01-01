@@ -1,4 +1,4 @@
-import { addDays, daysBetween } from '@tupa/app-web/time';
+import { addDays, daysBetween, monthDay } from '@tupa/app-web/time';
 
 /**
  * A day that comes back every year: month and day, and the year of the first one where somebody knows
@@ -12,7 +12,7 @@ export interface Yearly {
 }
 
 const two = (value: number) => String(value).padStart(2, '0');
-const isLeap = (year: number) => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+const isLeap = (year: number) => monthDay(`${year}-02`, 29).endsWith('-29');
 /** The longest that a month gets. */
 export const longestMonth = (month: number, lunar = false) =>
   lunar ? 30 : month === 2 ? 29 : [4, 6, 9, 11].includes(month) ? 30 : 31;
@@ -98,8 +98,7 @@ function fromLunar(year: number, month: number, day: number) {
 /** The day in this year of its own calendar. February 29 is kept on the 28th in other years. */
 export function dayIn({ month, day, lunar }: Yearly, year: number) {
   if (lunar) return fromLunar(year, month, day);
-  const last = month === 2 && !isLeap(year) ? 28 : longestMonth(month);
-  return `${year}-${two(month)}-${two(Math.min(day, last))}`;
+  return monthDay(`${year}-${two(month)}`, day);
 }
 
 export interface Occurrence {

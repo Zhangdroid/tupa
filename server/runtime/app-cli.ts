@@ -5,7 +5,7 @@ import { appUpgrade, read } from './app-upgrade';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { appDeclaration } from '@tupa/schemas/apps';
+import { localAppDeclaration } from '@tupa/schemas/apps';
 import { appManifest, type AppManifest } from '@tupa/schemas/app-manifests';
 import { defaultCatalog } from '@tupa/schemas/catalog';
 import { payload, type Payload } from '@tupa/schemas';
@@ -80,12 +80,11 @@ async function testTypes(folder: string) {
   };
   const path = info?.tupa?.path;
   if (typeof path !== 'string' || !/^[a-z][a-z0-9-]*$/.test(path)) throw Error('invalid_path');
-  const manifest = appDeclaration.parse({
-    version: 2,
-    appId: 'app.' + path,
-    revision: info?.tupa?.revision,
-    types: await read(join(folder, 'shared'), 'types.json'),
-  });
+  const manifest = localAppDeclaration(
+    path,
+    await read(join(folder, 'shared'), 'types.json'),
+    info?.tupa?.revision,
+  );
   const examples: Record<string, Payload> = {};
   const sample = {
     text: 'Cadenza',

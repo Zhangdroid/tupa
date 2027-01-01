@@ -23,13 +23,10 @@ public enum ThingKind: String, CaseIterable, Sendable {
   private static let known: [String: ThingKind] = Dictionary(
     uniqueKeysWithValues: allCases.flatMap { kind in kind.names.map { ("tupa." + $0, kind) } })
   public init(type: String) { self = Self.known[type] ?? .other }
-
-  /// What lies in the zone of the person and is worth a card. Trips come from zones of their own.
-  static var types: Set<String> { Set(known.keys).subtracting([tripType]) }
 }
 
 /// Everything of the person that a note can hold. The trips lie beside it.
-public let personal = PersonalRecords(types: ThingKind.types, beside: tripType)
+public let personal = PersonalRecords.note
 
 public enum Fact: Hashable, Sendable {
   case days(Day, Day?)

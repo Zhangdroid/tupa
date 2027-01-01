@@ -36,6 +36,23 @@ struct Zone: Codable, Sendable {
   var uploads: [String]?
   /// In a zone that holds things of many apps, the only types that this device keeps.
   var types: Set<String>?
+  /// Backfill a wider projection without lowering the last confirmed server cursor.
+  var scan: Int?
+  var added: Set<String>?
+
+  mutating func select(_ next: Set<String>) {
+    guard types != next else { return }
+    let more = next.subtracting(types ?? next).union((added ?? []).intersection(next))
+    added = cursor > 0 && !more.isEmpty ? more : nil
+    scan = added == nil ? nil : 0
+    types = next
+    let pending = Set(queue.map(\.id))
+    base = base.filter { next.contains($0.value.type) || pending.contains($0.key) }
+  }
+
+  func type(of id: String) -> String? {
+    base[id]?.type ?? queue.first { $0.id == id && $0.type != nil }?.type
+  }
 
   /// Live records, with the waiting edits applied.
   func records(_ zoneId: String, account: String) -> [String: Record] {

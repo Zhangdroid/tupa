@@ -262,6 +262,50 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     #expect(throws: RecordError.notFound) { try phone.write(trip.zoneId, [.remove(id: trip.id)]) }
   }
 
+  @Test func aWiderProjectionPreservesOfflineWorkAndBackfillsOnlyMissingTypes() async throws {
+    let fixture = Fixture()
+    let source = try fixture.open("source")
+    let (home, _) = try source.createZone("Mine",
+      header: NewRecord(type: "tupa.note", payload: ["title": "Note"]),
+      more: [NewRecord(type: "tupa.task", payload: ["title": "Task"])])
+    await source.sync()
+    let folder = fixture.folder.appending(path: "viewer")
+    func open(_ types: Set<String>) throws -> RecordStore {
+      try RecordStore(folder: folder, account: "a", directory: "tupa.note", server: fixture.server,
+        personal: PersonalRecords(types: types), home: home)
+    }
+    let narrow = try open(["tupa.note"])
+    await narrow.sync()
+    #expect(await titles(narrow) == ["Note"])
+    #expect(throws: RecordError.notFound) {
+      try narrow.write(home, [.create(type: "tupa.task", [:])])
+    }
+    try narrow.write(home, [.create(type: "tupa.note", ["title": "Local"])])
+    let files = try ZoneFiles(folder: folder)
+    let before = try #require(files.load()[home])
+    #expect(before.base.count == 1 && before.cursor == 2)
+    let expanded = try open(["tupa.task", "tupa.note"])
+    let during = try #require(files.load()[home])
+    #expect(during.queue.first?.op == before.queue.first?.op)
+    #expect(during.cursor == 2 && during.scan == 0)
+    #expect(await titles(expanded) == ["Local", "Note"])
+    await expanded.sync()
+    #expect(await titles(expanded) == ["Local", "Note", "Task"])
+    #expect(expanded.pending == 0)
+    try expanded.write(home, [.create(type: "tupa.task", ["title": "Held"])])
+    let again = try open(["tupa.note"])
+    #expect(await titles(again) == ["Local", "Note"])
+    #expect(try files.load()[home]?.base.count == 2)
+    try again.write(home, [.create(type: "tupa.note", ["title": "Visible"])])
+    await again.sync()
+    #expect(again.pending == 1)
+    #expect(try files.load()[home]?.queue.first?.type == "tupa.task")
+    let restored = try open(["tupa.note", "tupa.task"])
+    await restored.sync()
+    #expect(restored.pending == 0)
+    #expect(await titles(restored) == ["Held", "Local", "Note", "Task", "Visible"])
+  }
+
   @Test func keepsSmallCopies() async throws {
     let fixture = Fixture()
     let store = try fixture.open()
@@ -271,7 +315,10 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     let hash = try #require(store.records.first?.payload["assetId"]?.string)
     #expect(await store.thumbnail(hash, in: zone) == nil)
     await store.keepThumbnail(Data("small".utf8), of: hash, in: zone)
-    #expect(await (try fixture.open("laptop")).thumbnail(hash, in: zone) == Data("small".utf8))
+    let laptop = try fixture.open("laptop")
+    #expect(await laptop.thumbnail(hash, in: zone) == nil)
+    await laptop.sync()
+    #expect(await laptop.thumbnail(hash, in: zone) == Data("small".utf8))
     await fixture.server.fail(.unreachable)
     #expect(await store.thumbnail(hash, in: zone) == Data("small".utf8))
     #expect(await store.thumbnail("../device", in: zone) == nil)

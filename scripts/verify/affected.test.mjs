@@ -73,6 +73,8 @@ void test('a package checks the apps that are built from it', () => {
 void test('changes to the common policy and generated bindings check all clients', () => {
   for (const file of [
     'packages/sync-core/src/lib.rs',
+    'packages/sync-core/personal.json',
+    'packages/app-apple/Sources/TupaRecords/PersonalTypes.swift',
     'packages/sync-core/history.sql',
     'packages/app-apple/Sources/TupaRecords/SyncPlan.swift',
     'packages/app-android/core/src/test/kotlin/one/tupa/records/SyncPlanTest.kt',

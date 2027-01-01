@@ -96,9 +96,11 @@ public struct PersonalRecords: Sendable {
     zones = try files.load()
     if let personal = self.personal, let home {
       others = files.others()
-      // Another choice of types has to read everything again.
-      if zones[home]?.types != personal.types, zones[home]?.queue.isEmpty != false {
-        zones[home] = Zone(types: personal.types)
+      if zones[home]?.types != personal.types {
+        var zone = zones[home] ?? Zone()
+        zone.select(personal.types)
+        try files.save(zone, id: home)
+        zones[home] = zone
       }
     }
     refresh(Array(zones.keys))
@@ -123,6 +125,7 @@ public struct PersonalRecords: Sendable {
   public func createZone(_ label: String, header: NewRecord, more: [NewRecord] = []) throws
     -> (zoneId: String, id: String)
   {
+    guard personal == nil else { throw RecordError.notFound }
     let zoneId = uuid7()
     var zone = Zone()
     // The server requires a unique name. Apps show the title of the header.
@@ -140,7 +143,22 @@ public struct PersonalRecords: Sendable {
   /// Applies all writes, or none. Returns the ids of the created records.
   @discardableResult
   public func write(_ zoneId: String, _ writes: [Write]) throws -> [String] {
-    guard var zone = zones[zoneId], zone.joined?.role != .view else { throw RecordError.notFound }
+    guard var zone = zones[zoneId] else { throw RecordError.notFound }
+    // Check every edit before shelving any attachment.
+    var newTypes: [String: String] = [:]
+    for write in writes {
+      let type: String?
+      switch write {
+      case .create(let kind, _, let id, _):
+        type = kind
+        if let id { newTypes[id] = kind }
+      case .update(let id, _, _, _), .remove(let id), .restore(let id):
+        type = newTypes[id] ?? zone.type(of: id)
+      }
+      let selected = personal?.types.contains(type ?? "") ?? true
+      guard tupa_writable(zone.joined?.role == .view ? 1 : 0, selected ? 1 : 0,
+        personal == nil || home == zoneId ? 1 : 0, 0) == 1 else { throw RecordError.notFound }
+    }
     let created = try zone.append(
       shelve(writes, in: &zone, zoneId), zoneId: zoneId, account: account, device: device)
     try save(zone, zoneId)
@@ -203,19 +221,25 @@ public struct PersonalRecords: Sendable {
   /// The small copy of a photo. Nil when there is none yet, or when it cannot be reached.
   public func thumbnail(_ hash: String, in zone: String) async -> Data? {
     if let known = memory["small " + hash] { return known }
-    guard Self.isName(hash) else { return nil }
-    if let known = await files?.small(hash, zone: zone) { return known }
+    guard isOpen(zone), Self.isName(hash) else { return nil }
+    if let known = await files?.small(hash, zone: zone) {
+      return isOpen(zone) ? known : nil
+    }
+    guard isOpen(zone) else { return nil }
     guard let server,
       let data = try? await server.send(
         "assets/\(hash)/thumbnail", method: "GET", zone: zone, body: nil)
     else { return nil }
+    guard isOpen(zone) else { return nil }
     await files?.keep(small: data, of: hash, zone: zone)
-    return data
+    return isOpen(zone) ? data : nil
   }
   /// Keeps a small copy that this device has made, for this one and all others.
   public func keepThumbnail(_ data: Data, of hash: String, in zone: String) async {
-    guard server != nil, Self.isName(hash) else { return memory["small " + hash] = data }
+    guard server != nil else { return memory["small " + hash] = data }
+    guard isOpen(zone), Self.isName(hash) else { return }
     await files?.keep(small: data, of: hash, zone: zone)
+    guard isOpen(zone), zones[zone]?.joined?.role != .view, personal == nil || home == zone else { return }
     // Only other devices gain from it, so a failure here costs nothing now.
     _ = try? await server?.send("assets/\(hash)/thumbnail", method: "PUT", zone: zone, body: data)
   }
@@ -228,7 +252,10 @@ public struct PersonalRecords: Sendable {
 
   private func refresh(_ ids: [String]) {
     for id in ids {
-      views[id] = zones[id]!.records(id, account: account).values.filter { !$0.deleted }
+      let allowed = zones[id]!.types
+      views[id] = zones[id]!.records(id, account: account).values.filter {
+        !$0.deleted && (allowed?.contains($0.type) ?? true)
+      }
         .sorted { $0.id < $1.id }
     }
     let shared = zones.compactMapValues(\.joined)
@@ -410,7 +437,7 @@ public struct PersonalRecords: Sendable {
         shared: zone.joined != nil, listed: joined[id] != nil, complete: complete,
         viewer: zone.joined?.role == .view,
         pending: !zone.queue.isEmpty || zone.name != nil || !(zone.uploads ?? []).isEmpty,
-        retry: troubled.contains(id), cursor: zone.cursor, latest: latest[id])
+        retry: zone.scan != nil || troubled.contains(id), cursor: zone.cursor, latest: latest[id])
       if plan == .revoke { try lose(id) }
       else if plan != .idle { plans.append((id, plan)) }
     }
@@ -463,24 +490,33 @@ public struct PersonalRecords: Sendable {
     var isUnsaved = false
     defer { if isUnsaved { try? save(zones[id]!, id) } }
     while true {
-      let cursor = zones[id]!.cursor
+      let watermark = zones[id]!.cursor
+      let cursor = zones[id]!.scan ?? watermark
       let page: Page = try await request("sync?cursor=\(cursor)&limit=30", zone: id)
-      guard page.zoneId == id, !page.hasMore || !page.items.isEmpty else {
-        throw ServerFailure.invalid
-      }
+      guard page.zoneId == id else { throw ServerFailure.invalid }
       // An edit may have been made while waiting, so start from the zone as it is now.
       var zone = zones[id]!
+      var last = cursor
       for entry in page.items {
-        guard entry.seq > zone.cursor, entry.record.zoneId == id else {
-          throw ServerFailure.invalid
-        }
-        zone.cursor = entry.seq
-        if let types = zone.types, !types.contains(entry.record.type) { continue }
-        zone.base[entry.record.id] = entry.record
-        zone.clock = max(zone.clock, entry.record.updatedAt)
+        let record = entry.record
+        guard record.zoneId == id else { throw ServerFailure.invalid }
+        let action = tupa_entry(
+          Int64(last), Int64(entry.seq), Int64(watermark),
+          record.clocks.values.allSatisfy { $0 <= record.updatedAt } ? 1 : 0,
+          zone.types?.contains(record.type) == false ? 0 : 1,
+          zone.added?.contains(record.type) == true ? 1 : 0)
+        guard action >= 0 else { throw ServerFailure.invalid }
+        if action == 1 { zone.base[record.id] = record }
+        last = entry.seq
+        zone.clock = max(zone.clock, record.updatedAt)
       }
-      guard page.cursor == zone.cursor else { throw ServerFailure.invalid }
-      if zone.cursor != cursor { (zones[id], isUnsaved) = (zone, true) }
+      guard tupa_page(Int64(last), Int64(page.cursor), Int64(watermark),
+        Int32(clamping: page.items.count), 30, page.hasMore ? 1 : 0) == 1
+      else { throw ServerFailure.invalid }
+      zone.cursor = max(last, watermark)
+      zone.scan = last < watermark ? last : nil
+      if zone.scan == nil { zone.added = nil }
+      if last != cursor { (zones[id], isUnsaved) = (zone, true) }
       if isUnsaved, !page.hasMore || saved.duration(to: .now) > .seconds(1.5) {
         try save(zone, id)
         (saved, isUnsaved) = (.now, false)
@@ -501,11 +537,21 @@ public struct PersonalRecords: Sendable {
     }
     try await pull(id)
     // Edits made from now on wait for the next pass, so a busy editor cannot keep this one going.
-    var left = zones[id]!.queue.count
+    let start = zones[id]!
+    var ready = start.queue[...]
+    if let types = start.types {
+      let created = Set(start.queue.compactMap { edit in
+        edit.type.map { types.contains($0) } == true ? edit.id : nil
+      })
+      ready = start.queue.filter {
+        created.contains($0.id) || types.contains(start.base[$0.id]?.type ?? "")
+      }[...]
+    }
+    let held = ready.count < start.queue.count
     var sent = Set<String>()
-    while left > 0 {
+    while !ready.isEmpty {
       let current = zones[id]!
-      let batch = try Self.batch(current.queue.prefix(left))
+      let batch = try Self.batch(ready)
       guard !batch.isEmpty else { throw ServerFailure.invalid }
       let sources = Set(batch.compactMap { $0.patch["assetId"]?.string })
         .intersection(current.uploads ?? [])
@@ -528,7 +574,8 @@ public struct PersonalRecords: Sendable {
       let count = Int32(batch.count)
       let confirmed = Int32(batch.filter(zone.confirms).count)
       guard tupa_settle(count, confirmed, 0) == 2 else { throw ServerFailure.invalid }
-      zone.queue.removeFirst(batch.count)
+      let retired = Set(batch.map(\.op))
+      zone.queue.removeAll { retired.contains($0.op) }
       // Include edits made while waiting for the server. Save both lists atomically.
       if !sources.isEmpty {
         let needed = Set(zone.queue.compactMap { $0.patch["assetId"]?.string })
@@ -537,8 +584,9 @@ public struct PersonalRecords: Sendable {
         }
       }
       try save(zone, id)
-      left -= batch.count
+      ready = ready.dropFirst(batch.count)
     }
+    if held { throw ServerFailure.refused(status: 403) }
   }
 
   private static func batch(_ queue: ArraySlice<Edit>) throws -> [Edit] {

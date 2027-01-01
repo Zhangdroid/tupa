@@ -37,7 +37,7 @@ export function memoryStore(
   const records = new Map(start.map((record) => [record.id, record]));
   const listeners = new Set<() => void>();
   let snapshot: Snapshot = {
-    records: start,
+    records: start.filter((r) => !r.deleted && isSeen(r)),
     zones: {},
     home,
     pending: 0,
@@ -135,7 +135,7 @@ export function memoryStore(
       });
     },
     async write(zoneId, asked) {
-      if (personal && zoneId !== home) checkWrites(personal, asked, (id) => records.get(id)?.type);
+      if (personal) checkWrites(personal, asked, (id) => records.get(id)?.type, zoneId === home);
       const writes = await shelve(asked as readonly (Write & { file?: Blob })[]);
       return atomic(() =>
         writes.map((write) => apply(zoneId, write)).filter((id): id is string => id !== undefined),

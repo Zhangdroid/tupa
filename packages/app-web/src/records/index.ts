@@ -1,3 +1,4 @@
+export { personalRecords } from './generated/personal';
 export * from './types';
 export { memoryStore } from './memory';
 export { homeZone } from './home-zone';

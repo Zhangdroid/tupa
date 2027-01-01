@@ -12,7 +12,7 @@ interface Options {
   directory: string;
   /** The path of the app. With it, `types` are declared as they are for a person who signs in. */
   app?: string;
-  types?: AppDeclarationInput['types'];
+  types?: AppDeclarationInput['types'] | undefined;
   personal?: PersonalRecords | undefined;
 }
 
@@ -21,14 +21,16 @@ export async function serverDevices({ directory, app, types, personal }: Options
   const { platform, client, transport } = await fixture();
   if (app && types) await client.installApp({ version: 2, appId: `app.${app}`, types });
   const me = await client.account();
-  const device = () =>
+  const device = (options: Options = { directory, types, personal }) =>
     replicaStore({
       db: sqliteDriver(new DatabaseSync(':memory:')),
       client: new TupaClient(platform.origin, client.credentials, transport),
       account: { origin: platform.origin, accountId: me.id },
-      directory,
-      types,
-      ...(personal && { personal: { ...personal, home: client.credentials.zoneId! } }),
+      directory: options.directory,
+      types: options.types,
+      ...(options.personal && {
+        personal: { ...options.personal, home: client.credentials.zoneId! },
+      }),
       interval: 0,
     });
   return { device, client };

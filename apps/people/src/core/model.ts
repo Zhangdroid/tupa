@@ -1,4 +1,4 @@
-import type { AppDeclarationInput } from '@tupa/schemas/apps';
+import { localAppDeclaration } from '@tupa/schemas/apps';
 import type { CloudRecord } from '@tupa/schemas';
 import type { WorldPhoto } from '@tupa/schemas/world';
 import { noteType, readNote, type Note } from '@tupa/app-web/notes';
@@ -16,7 +16,7 @@ export const taskType = 'tupa.task';
 export const tripType = 'tupa.trip';
 export const travelerType = 'tupa.participant';
 export { noteType };
-export const types = declared as NonNullable<AppDeclarationInput['types']>;
+export const { types } = localAppDeclaration('people', declared);
 /** Whoever is in a photo is mentioned by it, as by any other record. */
 export const mentions = 'tupa.entity.v1.mentions';
 

@@ -12,6 +12,8 @@ Authorship correction for [cafc49c7](https://github.com/Zhangdroid/tupa/commit/c
 
 ## One client sync core
 
+The [personal app catalog](rust-core.md#personal-apps) now drives type selection in eight Web apps and Apple Note. Extend it when changing which records an app keeps. Cover a narrower selection with pending edits and a wider selection after a restart. Shared Rust checks the feed and Gregorian calendar rules. Server grants and the native storage format remain unchanged.
+
 All three record stores now use a shared decision. [The Rust rules](../../packages/sync-core/src/lib.rs) choose whether to skip, hold, pull, reconcile or lock a zone. Follow the [shared core build guide and inventory](rust-core.md) to regenerate WebAssembly, native libraries, adapters and test vectors. The Web suite runs `--check` against committed output. The same [cases](../../packages/sync-core/cases.json) run offline. A missing role map no longer renews cached edit authority or unlocks a held queue. A missing header with a known cursor is insufficient evidence of revocation.
 
 [Shared SQL](../../packages/sync-core/history.sql) persists the last complete sync in milliseconds. Web binds the origin, account and app in the key. Native apps open a database inside the existing origin and account directory and bind the account and app. Android injects its SQLite driver so Kotlin records remain usable on the JVM. A failed metadata write leaves records usable. This is a first storage adapter, with no conversion of existing record files.

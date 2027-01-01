@@ -1,5 +1,5 @@
 import { parseAmount, fractionDigits } from '@tupa/app-web/money';
-import { addDays } from '@tupa/app-web/time';
+import { isDay, addDays } from '@tupa/app-web/time';
 import words from '../../shared/words.json';
 import { type Entry, type Kind, kinds, type Repeat, repeats } from './model';
 
@@ -64,8 +64,6 @@ class Reader {
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
-const isDay = (day: string) =>
-  !Number.isNaN(Date.parse(day)) && new Date(day).toISOString().startsWith(day);
 /** Money is written down after it was spent, so a date without a year is the last one. */
 const lastDate = (month: number, date: number, today: string) => {
   const year = Number(today.slice(0, 4));

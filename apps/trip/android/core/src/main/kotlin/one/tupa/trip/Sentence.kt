@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.pow
 import kotlin.math.roundToLong
 import kotlinx.serialization.Serializable
+import one.tupa.time.calendarDay
 import one.tupa.time.dayOf
 import one.tupa.time.daysUntil
 
@@ -465,7 +466,7 @@ private fun dated(month: Int?, date: Int?, context: SentenceContext): LocalDate?
   if (month == null || date == null) return null
   val from = context.startDay ?: context.today
   return listOf(from.year, from.year + 1)
-    .mapNotNull { runCatching { LocalDate.of(it, month, date) }.getOrNull() }
+    .mapNotNull { calendarDay(it, month, date) }
     .firstOrNull { it >= from.minusDays(31) }
 }
 

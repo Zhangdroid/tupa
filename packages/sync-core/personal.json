@@ -1,0 +1,67 @@
+{
+  "book": { "types": ["tupa.book", "app.book.entry", "app.book.file", "tupa.highlight"] },
+  "clip": { "types": ["tupa.bookmark", "app.clip.picture", "app.clip.mark"] },
+  "habits": {
+    "types": [
+      "app.habits.habit",
+      "app.habits.month",
+      "tupa.photo",
+      "tupa.book",
+      "app.book.file",
+      "app.book.entry"
+    ],
+    "beside": "tupa.trip"
+  },
+  "money": {
+    "types": ["app.money.entry", "app.money.limit"],
+    "beside": "tupa.trip",
+    "inside": { "types": ["tupa.purchase", "tupa.participant"] }
+  },
+  "note": {
+    "types": [
+      "tupa.note",
+      "tupa.photo",
+      "tupa.video",
+      "tupa.audio",
+      "tupa.document",
+      "tupa.file",
+      "tupa.book",
+      "tupa.bookmark",
+      "tupa.event",
+      "tupa.booking",
+      "tupa.task",
+      "tupa.reminder",
+      "tupa.place",
+      "tupa.person",
+      "tupa.contact",
+      "tupa.organization",
+      "tupa.expense",
+      "tupa.purchase",
+      "tupa.email",
+      "tupa.workout",
+      "tupa.collection"
+    ],
+    "beside": "tupa.trip"
+  },
+  "people": {
+    "types": [
+      "tupa.person",
+      "app.people.line",
+      "tupa.photo",
+      "tupa.relation",
+      "tupa.note",
+      "tupa.task"
+    ],
+    "beside": "tupa.trip",
+    "inside": { "types": ["tupa.participant"] }
+  },
+  "photos": {
+    "types": ["tupa.photo", "tupa.video", "tupa.collection", "tupa.relation"],
+    "beside": "tupa.trip"
+  },
+  "todo": {
+    "types": ["tupa.task", "tupa.note"],
+    "beside": "tupa.trip",
+    "inside": { "types": ["tupa.task", "tupa.participant"], "write": ["tupa.task"] }
+  }
+}

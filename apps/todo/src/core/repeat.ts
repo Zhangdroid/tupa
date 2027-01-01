@@ -1,4 +1,4 @@
-import { addDays, daysBetween } from '@tupa/app-web/time';
+import { addDays, daysBetween, isDay, monthDay } from '@tupa/app-web/time';
 
 /** How something comes again. `from` is the day that it is counted from. */
 export interface Repeat {
@@ -27,12 +27,10 @@ export function nextTime(repeat: Repeat, after: string): string {
         return day;
   }
   const step = unit === 'year' ? every * 12 : every;
-  const [year, month, date] = from.split('-').map(Number) as [number, number, number];
+  const month = from.slice(0, 7);
+  const anchor = Number(from.slice(8));
   for (let at = 0; ; at += step) {
-    const last = new Date(Date.UTC(year, month + at, 0)).getUTCDate();
-    const day = new Date(Date.UTC(year, month - 1 + at, Math.min(date, last)))
-      .toISOString()
-      .slice(0, 10);
+    const day = monthDay(month, anchor, at);
     if (day > after) return day;
   }
 }
@@ -49,6 +47,6 @@ export function readRepeat(value: unknown): Repeat | undefined {
   return {
     ...{ unit, every },
     ...(some.length && { days: some }),
-    ...(typeof from === 'string' && /^\d{4}-\d\d-\d\d$/.test(from) && { from }),
+    ...(isDay(from) && { from }),
   };
 }

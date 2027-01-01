@@ -91,7 +91,7 @@ const RULES = [
 
   // Editing generated native output alone must also run the source consistency check.
   [
-    /^packages\/(sync-core\/|app-(android|apple)\/.*\/(SyncPlan(Tests?)?|HistorySQL)\.(kt|swift)$)/,
+    /^packages\/(sync-core\/|app-(android|apple)\/.*\/(SyncPlan(Tests?)?|HistorySQL|PersonalTypes)\.(kt|swift)$)/,
     { uses: 'packages/app-web', android: 'all', ios: 'all' },
   ],
   [/^(packages\/app-android|design\/android)\//, { android: 'all' }],

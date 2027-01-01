@@ -174,7 +174,8 @@ private constructor(
   }
 
   private fun commit(zone: Zone, id: String, writes: List<Write>): List<String> {
-    if (zone.joined?.role == JoinedZone.Role.View) throw RecordProblem.NotFound()
+    val viewer = zone.joined?.role == JoinedZone.Role.View
+    if (RustCore.writable(if (viewer) 1 else 0, 1, 1, 0) != 1) throw RecordProblem.NotFound()
     val uploads = mutableListOf<String>()
     // Files are put away first. The records then only name them.
     val named = writes.map { shelve(it, id, uploads) }
@@ -511,16 +512,20 @@ private constructor(
     while (true) {
       val cursor = zone(id).cursor
       val page: Page = request("sync?cursor=$cursor&limit=30", zone = id)
-      if (page.zoneId != id || page.hasMore && page.items.isEmpty()) throw ServerFailure.Invalid()
+      if (page.zoneId != id) throw ServerFailure.Invalid()
       change(id) { zone ->
         var next = zone.cursor
         var clock = zone.clock
         for (entry in page.items) {
-          if (entry.seq <= next || entry.record.zoneId != id) throw ServerFailure.Invalid()
+          val valid = entry.record.clocks.values.all { it <= entry.record.updatedAt }
+          if (entry.record.zoneId != id ||
+            RustCore.entry(next, entry.seq, cursor, if (valid) 1 else 0, 1, 0) != 1
+          ) throw ServerFailure.Invalid()
           next = entry.seq
           clock = maxOf(clock, entry.record.updatedAt)
         }
-        if (page.cursor != next) throw ServerFailure.Invalid()
+        if (RustCore.page(next, page.cursor, cursor, page.items.size, 30, if (page.hasMore) 1 else 0) != 1)
+          throw ServerFailure.Invalid()
         zone.copy(
           base = zone.base + page.items.map { it.record.id to it.record },
           cursor = next,

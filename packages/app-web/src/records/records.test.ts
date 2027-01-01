@@ -535,11 +535,11 @@ describe('things that lie among everything else of the person', () => {
         client: new TupaClient(platform.origin, client.credentials, flaky),
         account: { origin: platform.origin, accountId },
       });
-    return { client, home, open, connect: (value: boolean) => (online = value) };
+    return { client, home, open, db, connect: (value: boolean) => (online = value) };
   };
 
   it('shows only its own types and the headers of the other app, also offline', async () => {
-    const { client, home, open, connect } = await setUp();
+    const { client, home, open, db, connect } = await setUp();
     const sea = new TextEncoder().encode('sea').buffer;
     const assetId = await assetHash(sea);
     await client.upload(assetId, sea);
@@ -555,6 +555,15 @@ describe('things that lie among everything else of the person', () => {
     const store = open();
     await store.sync();
     expect(titles(store)).toEqual(['Kyoto', 'Sea']);
+    await expect(store.createZone('Trip', header)).rejects.toThrow('not_writable');
+    expect(db.all('SELECT type FROM tupa_docs_v1')).toEqual([{ type: 'tupa.photo' }]);
+    await expect(
+      store.write(home, [
+        { kind: 'create', type: 'tupa.photo', payload: { title: 'First', assetId } },
+        { kind: 'create', type: 'tupa.note', payload: { title: 'Milk', content: 'Hidden' } },
+      ]),
+    ).rejects.toThrow('not_writable');
+    expect(store.getSnapshot().pending).toBe(0);
     expect(store.getSnapshot()).toMatchObject({ home, sync: 'synced' });
     await store.write(home, [
       { kind: 'create', type: 'tupa.photo', payload: { title: 'Snow', assetId } },
@@ -565,7 +574,7 @@ describe('things that lie among everything else of the person', () => {
     expect(titles(open())).toEqual(['Kyoto', 'Sea', 'Snow']);
   });
   it('keeps what it needs from inside the other zones, and changes only what it said', async () => {
-    const { client, home, open, connect } = await setUp({
+    const { client, home, open, db, connect } = await setUp({
       types: ['tupa.task'],
       beside: 'tupa.trip',
       inside: { types: ['tupa.task', 'tupa.participant'], write: ['tupa.task'] },
@@ -585,6 +594,9 @@ describe('things that lie among everything else of the person', () => {
     await store.sync();
     const seen = () => store.getSnapshot().records.map(({ type }) => type);
     expect(seen().sort()).toEqual(['tupa.participant', 'tupa.task', 'tupa.trip']);
+    expect(db.all('SELECT type FROM tupa_docs_v1 ORDER BY type').map((row) => row.type)).toEqual(
+      seen().sort(),
+    );
     const task = store.getSnapshot().records.find(({ type }) => type === 'tupa.task')!;
 
     connect(false);

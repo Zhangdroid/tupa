@@ -47,6 +47,7 @@ val hostCore = tasks.register<Exec>("hostCore") {
 rootProject.allprojects {
   tasks.withType<Test>().configureEach {
     dependsOn(hostCore)
+    inputs.file(hostLibrary)
     systemProperty("tupa.test.core", hostLibrary.absolutePath)
   }
 }

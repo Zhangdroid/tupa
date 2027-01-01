@@ -25,7 +25,7 @@ let package = Package(
     .target(name: "TupaRecords", dependencies: ["TupaCore"]),
     .target(
       name: "TupaUploads", dependencies: ["TupaRecords"], resources: [.copy("formats.json")]),
-    .target(name: "TupaTime", dependencies: ["TupaMessages"]),
+    .target(name: "TupaTime", dependencies: ["TupaMessages", "TupaCore"]),
     .target(name: "TupaWorld"),
     .target(name: "TupaUnderstanding", dependencies: ["TupaRecords"]),
     .target(name: "TupaAssistant"),

@@ -17,6 +17,10 @@ internal object RustCore {
     }
   }
 
+  external fun date(year: Int, month: Int, day: Int, months: Int): Int
+  external fun entry(previous: Long, seq: Long, watermark: Long, clocksValid: Int, selected: Int, added: Int): Int
+  external fun page(last: Long, cursor: Long, watermark: Long, count: Int, limit: Int, more: Int): Int
+  external fun writable(viewer: Int, selected: Int, home: Int, explicitWrite: Int): Int
   external fun admit(held: Int, member: Int): Int
   external fun failure(status: Int): Int
   external fun plan(flags: Int, cursor: Long, latest: Long): Int

@@ -1,3 +1,4 @@
+import { core } from '@tupa/sdk/core';
 import type { CloudRecord, Payload } from '@tupa/schemas';
 import type { JoinedZones } from '@tupa/schemas/members';
 
@@ -33,25 +34,35 @@ export interface PersonalRecords {
   };
 }
 
-/** Which records of a zone an app of single things gets to see. */
-export function seenBy({ types, beside, inside }: PersonalRecords, home: string) {
-  const [own, others] = [
-    new Set(types),
-    new Set([...(beside ? [beside] : []), ...(inside?.types ?? [])]),
-  ];
+/** Resolve a projection once per zone, including the read-only header of another app. */
+export function recordsForZone({ types, beside, inside }: PersonalRecords, home: boolean) {
+  const read = home ? types : [...(beside ? [beside] : []), ...(inside?.types ?? [])];
+  const write = read.filter(
+    (type) =>
+      core().tupa_writable(0, 1, Number(home), Number(inside?.write?.includes(type) ?? false)) ===
+      1,
+  );
+  return { read, write };
+}
+
+export function seenBy(personal: PersonalRecords, home: string) {
+  const own = new Set(recordsForZone(personal, true).read);
+  const others = new Set(recordsForZone(personal, false).read);
   return ({ zoneId, type }: Pick<CloudRecord, 'zoneId' | 'type'>) =>
     (zoneId === home ? own : others).has(type);
 }
 
-/** An app of single things changes nothing in the zone of another app but what it said. */
+/** Validate the whole request before storing its first file or operation. */
 export function checkWrites(
-  { inside }: PersonalRecords,
+  personal: PersonalRecords,
   writes: readonly Write[],
   typeOf: (id: string) => string | undefined,
+  home = false,
 ) {
+  const allowed = new Set(recordsForZone(personal, home).write);
   for (const write of writes) {
     const type = write.kind === 'create' ? write.type : typeOf(write.id);
-    if (!type || !inside?.write?.includes(type)) throw Error('not_writable');
+    if (!type || !allowed.has(type)) throw Error('not_writable');
   }
 }
 

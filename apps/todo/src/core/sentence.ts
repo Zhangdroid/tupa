@@ -1,5 +1,5 @@
 import words from '../../shared/words.json';
-import { addDays } from '@tupa/app-web/time';
+import { isDay, monthDay, addDays } from '@tupa/app-web/time';
 import { nextTime, weekdayOf, type Repeat } from './repeat';
 
 // One line that a person wrote becomes a thing to do, with its day, time and repetition. It runs on
@@ -58,8 +58,6 @@ function count(text: string): number | undefined {
 const number = `(\\d{1,3}|[${han}]{1,3}|${anyOf(Object.keys(words.numbers))})`;
 
 const pad = (value: number) => String(value).padStart(2, '0');
-const isDay = (day: string) =>
-  !Number.isNaN(Date.parse(day)) && new Date(day).toISOString().startsWith(day);
 
 const made = new Map<string, RegExp>();
 const pattern = (source: string) => {
@@ -234,10 +232,7 @@ function readDay(reader: Reader, context: SentenceContext): string | undefined {
   };
   const units = Object.values(words.units).map(anyOf).join('|');
   /** The last day of the month that is so many months away. */
-  const lastDay = (months: number) => {
-    const [year, month] = today.split('-').map(Number) as [number, number];
-    return new Date(Date.UTC(year, month + months, 0)).toISOString().slice(0, 10);
-  };
+  const lastDay = (months: number) => monthDay(today.slice(0, 7), 31, months);
   return (
     reader.take(
       `(?:下[个個]?月|来月|來月)の?\\s*(?:([${han}\\d]{1,3})\\s*[号號日]|(初)|[底末])`,

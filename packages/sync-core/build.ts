@@ -62,6 +62,10 @@ emit(
   `// src/lib.rs sha256 ${hash}
 const binary = '${moduleBytes()}';
 interface Core {
+  tupa_date(year: number, month: number, day: number, months: number): number;
+  tupa_entry(previous: bigint, seq: bigint, watermark: bigint, clocksValid: number, selected: number, added: number): number;
+  tupa_page(last: bigint, cursor: bigint, watermark: bigint, count: number, limit: number, more: number): number;
+  tupa_writable(viewer: number, selected: number, home: number, explicitWrite: number): number;
   tupa_admit(held: number, member: number): number;
   tupa_failure(status: number): number;
   tupa_plan(flags: number, cursor: bigint, latest: bigint): number;
@@ -221,6 +225,45 @@ emit(
 
 internal object HistorySQL {
 ${sql((name, value) => `  const val ${name} = ${value}`)}
+}
+`,
+);
+
+// A local projection is a subset of already authorized data. It grants no server access.
+type Projection = {
+  types: string[];
+  beside?: string;
+  inside?: { types: string[]; write?: string[] };
+};
+const profiles: Record<string, Projection> = JSON.parse(
+  readFileSync(new URL('personal.json', import.meta.url), 'utf8'),
+);
+for (const [app, { types, beside, inside }] of Object.entries(profiles)) {
+  if (!types.length || (inside && !beside) || inside?.write?.some((t) => !inside.types.includes(t)))
+    throw Error('Invalid projection for ' + app);
+  for (const group of [
+    types,
+    [...(beside ? [beside] : []), ...(inside?.types ?? [])],
+    inside?.write ?? [],
+  ])
+    if (new Set(group).size !== group.length || group.some((t) => !/^[a-z][\w.-]+$/.test(t)))
+      throw Error('Invalid record types for ' + app);
+}
+emit(
+  'app-web/src/records/generated/personal.ts',
+  `import type { PersonalRecords } from '../types';
+
+export const personalRecords = ${JSON.stringify(profiles, null, 2)} as const satisfies Record<string, PersonalRecords>;
+`,
+);
+// Swift currently implements home records and adjacent headers only. Never silently drop inside rules.
+const note = profiles.note!;
+if (note.inside || !note.beside) throw Error('Update the Swift adapter for the Note projection');
+emit(
+  'app-apple/Sources/TupaRecords/PersonalTypes.swift',
+  `extension PersonalRecords {
+  public static let note = PersonalRecords(
+    types: ${JSON.stringify(note.types)}, beside: ${JSON.stringify(note.beside)})
 }
 `,
 );

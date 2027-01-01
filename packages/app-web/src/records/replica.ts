@@ -13,6 +13,7 @@ import {
   type NewRecord,
   type PersonalRecords,
   type RecordStore,
+  recordsForZone,
   seenBy,
   type Snapshot,
   type SyncState,
@@ -159,7 +160,8 @@ export function replicaStore({
   const open = (zoneId: string) => {
     let replica = zones.get(zoneId);
     if (!replica) {
-      replica = new OfflineReplica(db, { ...account, zoneId }, client, types);
+      const projection = personal && recordsForZone(personal, zoneId === personal.home);
+      replica = new OfflineReplica(db, { ...account, zoneId }, client, types, projection);
       zones.set(zoneId, replica);
     }
     return replica;
@@ -313,6 +315,7 @@ export function replicaStore({
         if (replicaAccess(db, scope) === 'cleanup')
           await revokeReplica(db, scope, async () => {
             db.run('DELETE FROM tupa_app_files_v1 WHERE zone=?', zoneId);
+            db.run('DELETE FROM tupa_app_thumbnails_v1 WHERE zone=?', zoneId);
           });
         if (replicaAccess(db, scope) === 'locked')
           await restoreReplicaAccess(db, scope, client, { confirm: true });
@@ -344,6 +347,7 @@ export function replicaStore({
     });
   };
   const failure = (error: unknown): SyncState => {
+    if (error instanceof Error && error.message === 'not_writable') return 'blocked';
     const status =
       error instanceof CloudError
         ? error.status
@@ -377,13 +381,15 @@ export function replicaStore({
       // Hide every confirmed loss before any network work can stall or fail.
       for (const [id, replica] of zones) {
         const { cursor, pending } = replica.status();
+        const backfill = replica.needsBackfill();
+        if (backfill) mark = '';
         const plan = syncPlan({
           shared: joined.has(id),
           listed: listed.has(id),
           complete,
           viewer: joined.zones[id]?.role === 'view',
           pending: pending > 0,
-          retry: troubled.has(id),
+          retry: backfill || troubled.has(id),
           cursor,
           latest: latest[id],
         });
@@ -493,6 +499,7 @@ export function replicaStore({
     },
     getSnapshot: () => snapshot,
     async createZone(label, header, more = []) {
+      if (personal) throw Error('not_writable');
       const { scope, replica, record } = OfflineReplica.newZone(
         db,
         account,
@@ -516,8 +523,8 @@ export function replicaStore({
       if (!replica) throw Error('zone_not_found');
       // The server would refuse it, and it would stay on the device for good.
       if (joined.zones[zoneId]?.role === 'view') throw Error('view_only');
-      if (personal && zoneId !== personal.home)
-        checkWrites(personal, writes, (id) => replica.get(id)?.type);
+      if (personal)
+        checkWrites(personal, writes, (id) => replica.get(id)?.type, zoneId === personal.home);
       const created: string[] = [];
       try {
         for (const write of writes) {
@@ -556,6 +563,8 @@ export function replicaStore({
       }
     },
     async thumbnail(zoneId, assetId) {
+      const isOpen = opened(zoneId);
+      if (!isOpen()) return undefined;
       const [kept] = db.all(
         'SELECT body FROM tupa_app_thumbnails_v1 WHERE zone=? AND hash=?',
         zoneId,
@@ -564,14 +573,20 @@ export function replicaStore({
       if (kept) return new Blob([new Uint8Array(kept.body as Uint8Array)]);
       try {
         const small = await client.zoneThumbnail(zoneId, assetId);
-        keepSmall(zoneId, assetId, await small.arrayBuffer());
+        const bytes = await small.arrayBuffer();
+        if (!isOpen()) return undefined;
+        keepSmall(zoneId, assetId, bytes);
         return small;
       } catch {
         return undefined;
       }
     },
     async keepThumbnail(zoneId, assetId, file) {
-      keepSmall(zoneId, assetId, await file.arrayBuffer());
+      const isOpen = opened(zoneId);
+      const bytes = await file.arrayBuffer();
+      if (!isOpen()) return;
+      keepSmall(zoneId, assetId, bytes);
+      if (joined.zones[zoneId]?.role === 'view' || (personal && zoneId !== personal.home)) return;
       // Only other devices gain from it, so a failure here costs nothing now.
       await client.putThumbnail(zoneId, assetId, file).catch(() => {});
     },
