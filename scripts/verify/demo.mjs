@@ -6,9 +6,11 @@
 //
 // The list of pages comes from the routes of the apps, so a new page that no example leads to fails
 // here. docs/operate/demo.md says how to give it one.
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
+import { siteAddress, unpack } from '../../apps/demo/src/prepared.ts';
 import { harmless, withoutDrawing } from './abilities.mjs';
 import { findBrowser } from './browser.mjs';
 import { serveApps } from './serve.mjs';
@@ -38,6 +40,20 @@ const pagesOf = ({ folder, path }) => {
 const plain = (path) => path.replace(/(.)\/$/, '$1');
 const matches = (page, path) =>
   new RegExp(`^${plain(page).replace(/\/\$[^/]+/g, '/[^/]+')}$`).test(plain(path));
+
+// A partial build still serves one shared library. Check every referenced file, even when
+// the browser happens to visit only pages that do not display it.
+const assets = 'dist/demo/demo/assets';
+const checked = new Map();
+for (const file of readdirSync(assets).filter((f) => /^full-.*\.library$/.test(f))) {
+  const { about } = await unpack(new Blob([readFileSync(join(assets, file))]).stream());
+  for (const [hash, name] of Object.entries(about.files)) {
+    const path = join('dist/demo', siteAddress(name));
+    if (!checked.has(path))
+      checked.set(path, createHash('sha256').update(readFileSync(path)).digest('hex'));
+    if (checked.get(path) !== hash) throw Error(`${file} needs a different copy of ${path}.`);
+  }
+}
 
 const executablePath = findBrowser();
 if (!executablePath) throw Error('Install Chrome, or set TUPA_BROWSER to its path.');
