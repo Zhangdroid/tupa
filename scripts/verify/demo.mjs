@@ -379,6 +379,17 @@ async function checkDataFilters() {
   await page.keyboard.press('Tab');
   if (!(await sheet.locator('.thd-readers button:focus-visible').count()))
     problems.add('Tab does not show the first action in the access sheet.');
+  // At an intermediate phone width one assistant's actions used to drop
+  // below its name while the next pair stayed on the same line.
+  await page.setViewportSize({ width: 430, height: 800 });
+  const aligned = await sheet.locator('.thd-manage:has(a)').evaluateAll((groups) => {
+    const wrapped = groups.map((group) => {
+      const name = group.previousElementSibling.getBoundingClientRect();
+      return group.getBoundingClientRect().top >= name.bottom;
+    });
+    return wrapped.length >= 2 && new Set(wrapped).size === 1;
+  });
+  if (!aligned) problems.add('The assistant actions wrap inconsistently in the access sheet.');
   await page.keyboard.press('Escape');
   await sheet.waitFor({ state: 'detached' });
   if (original) await page.setViewportSize(original);

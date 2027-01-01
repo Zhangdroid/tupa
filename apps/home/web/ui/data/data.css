@@ -536,6 +536,11 @@
   font-size: 17px;
   line-height: var(--t-leading-label);
 }
+/* Give short assistant names the same room. Otherwise Edit and End wrap
+   for Claude Code while staying beside ChatGPT at the same width. */
+.thd-reader:has(+ .thd-manage a) {
+  min-inline-size: min(100%, 10rem);
+}
 .thd-reader > .t-icon {
   width: 30px;
   height: 30px;
