@@ -1,0 +1,106 @@
+# See docs/operate/release-android.md. A -test tag signs locally on the runner and stops.
+name: Google Play
+
+on:
+  push:
+    tags: ['trip-android-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trip-google-play
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  build:
+    if: github.repository == 'Zhangdroid/tupa' && github.event.created && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      test: ${{ steps.plan.outputs.test }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Require a checked commit of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/verify/apps.mjs --release trip android
+          node scripts/release/checked.mjs
+      - id: plan
+        run: node scripts/release/play.mjs prepare "$TAG"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: packages/shared/sync-core/ci.sh android
+      - name: Build without signing credentials
+        working-directory: apps/trip/android
+        run: ./gradlew --no-daemon :app:bundleRelease
+      - uses: actions/upload-artifact@v7
+        with:
+          name: trip-bundle
+          path: apps/trip/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: google-play
+      deployment: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/download-artifact@v8
+        with:
+          name: trip-bundle
+          path: ${{ runner.temp }}/bundle
+      - name: Sign and verify Trip with the upload certificate
+        run: bash scripts/release/sign-play.sh "$RUNNER_TEMP/bundle/app-release.aab" "$RUNNER_TEMP/trip.aab"
+        env:
+          TRIP_UPLOAD_P12: ${{ secrets.TRIP_UPLOAD_P12 }}
+          TRIP_UPLOAD_PASSWORD: ${{ secrets.TRIP_UPLOAD_PASSWORD }}
+      - name: Get short-lived Play access
+        id: auth
+        if: needs.build.outputs.test == 'false'
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          workload_identity_provider: ${{ vars.PLAY_PROVIDER }}
+          service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Upload and submit for review
+        if: needs.build.outputs.test == 'false'
+        run: node scripts/release/play.mjs publish "$TAG" "$RUNNER_TEMP/trip.aab"
+        env:
+          PLAY_TRACK: ${{ vars.PLAY_TRACK }}
+          PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
