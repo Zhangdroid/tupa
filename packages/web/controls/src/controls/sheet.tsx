@@ -14,6 +14,8 @@ export interface SheetProps {
   /** Called with false when the person closes the sheet. */
   onOpenChange: (open: boolean) => void;
   title: ReactNode;
+  /** For a list to read before choosing an action. Tab reaches its first control. */
+  focusTitle?: boolean;
   /** Scrolls when it is taller than the screen. */
   children: ReactNode;
   /** Stays below the scrolling part. Usually the button that finishes the form. */
@@ -35,6 +37,7 @@ export const Sheet = ({
   footer,
   id,
   dims = true,
+  focusTitle = false,
 }: SheetProps) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -81,14 +84,14 @@ export const Sheet = ({
       // The browser starts in the first field. One that is filled in already needs no keyboard yet.
       let first = document.activeElement;
       // Where the page of the sheet scrolls, the browser takes that page itself for the first one.
-      if (first?.matches('.t-sheet-body')) {
+      if (!focusTitle && first?.matches('.t-sheet-body')) {
         first =
           [...first.querySelectorAll<HTMLElement>('input, textarea, select, button, a[href]')].find(
             (one) => !(one as HTMLInputElement).disabled && one.offsetParent,
           ) ?? first;
         (first as HTMLElement).focus({ preventScroll: true });
       }
-      if (first?.matches('input, textarea') && (first as HTMLInputElement).value) {
+      if (focusTitle || (first?.matches('input, textarea') && (first as HTMLInputElement).value)) {
         const heading = headingRef.current!;
         heading.tabIndex = -1;
         heading.focus();
@@ -99,7 +102,7 @@ export const Sheet = ({
       progress.to(0);
       offset.to(0);
     }
-  }, [offset, open, progress]);
+  }, [focusTitle, offset, open, progress]);
 
   useEffect(() => {
     const dialog = dialogRef.current!;

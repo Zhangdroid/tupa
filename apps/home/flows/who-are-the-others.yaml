@@ -25,7 +25,7 @@ tags:
     text: .*Herbs.*
     label: And an app of someone else
 - tapOn:
-    text: 'Change what it may open: Claude Code'
+    text: 'Edit access: Claude Code'
     label: Change what one of them may open
 - assertVisible:
     text: What it may do

@@ -29,7 +29,7 @@ import {
 import { useNavigate } from '@tanstack/react-router';
 import { useAccount } from '@tupa/account/react';
 import { emptyBin, moveToBin, takeOut } from '../../core/data/bin';
-import { Detail, endAccess, Narrow, readerIcons } from './detail';
+import { Detail, endAccess, ReaderActions, readerIcons, ReaderLabel } from './detail';
 import { fillThumbnails, releasePictures } from '../../core/data/files';
 import {
   contentsOf,
@@ -415,36 +415,31 @@ const Summary = ({
               {text.who}
             </button>
           )}
-          <Sheet open={isOpen} onOpenChange={setOpen} title={text.who}>
+          <Sheet open={isOpen} onOpenChange={setOpen} title={text.who} focusTitle>
             <div className="thd-detail">
               <ul className="thd-readers">
                 {reach.map(({ reader, count, ids, places }) => (
                   <li key={`${reader.kind} ${reader.id}`}>
-                    <Icon name={readerIcons[reader.kind]} />
-                    <span>
-                      {words.reader(reader)}
-                      <small>
-                        {reader.waiting && text.notYet}
-                        {!reader.waiting && !count && text.kept(count)}
-                        {!reader.waiting && count > 0 && (
-                          <button
-                            type="button"
-                            className="thd-place-in"
-                            aria-label={`${words.reader(reader)}: ${text.kept(count)}`}
-                            onClick={() =>
-                              onFilter({
-                                who: ids.length ? 'apps' : 'people',
-                                reader: reader.id,
-                              })
+                    <ReaderLabel
+                      icon={readerIcons[reader.kind]}
+                      name={words.reader(reader)}
+                      filter={
+                        !reader.waiting && count > 0
+                          ? {
+                              label: `${words.reader(reader)}: ${text.kept(count)}`,
+                              open: () =>
+                                onFilter({
+                                  who: ids.length ? 'apps' : 'people',
+                                  reader: reader.id,
+                                }),
                             }
-                          >
-                            {text.kept(count)}
-                          </button>
-                        )}
-                      </small>
-                    </span>
+                          : undefined
+                      }
+                    >
+                      {reader.waiting ? text.notYet : text.kept(count)}
+                    </ReaderLabel>
                     {places.length > 0 && (
-                      <div>
+                      <div className="thd-places">
                         {places.map((zone) => (
                           <button
                             key={zone.id}
@@ -454,21 +449,20 @@ const Summary = ({
                             onClick={() => openThing(true, asItem(zone))}
                           >
                             {nameOf(zone, words)}
+                            {zone.header && <Icon name="right" />}
                           </button>
                         ))}
                       </div>
                     )}
                     {ids.length > 0 && (
-                      <HoldButton
-                        icon={false}
-                        disabled={ending}
-                        aria-label={`${text.holdToEnd}: ${words.reader(reader)}`}
-                        onConfirm={() => void end(reader, ids)}
-                      >
-                        {text.holdToEnd}
-                      </HoldButton>
+                      <ReaderActions
+                        reader={reader}
+                        words={words}
+                        grant={ids.length === 1 ? ids[0] : undefined}
+                        ending={ending}
+                        onEnd={() => void end(reader, ids)}
+                      />
                     )}
-                    {ids.length === 1 && <Narrow id={ids[0]!} reader={reader} words={words} />}
                   </li>
                 ))}
               </ul>

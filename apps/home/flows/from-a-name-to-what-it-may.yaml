@@ -23,7 +23,7 @@ tags:
     text: .*Herbs.*
     label: An app of someone else stands there as well
 - tapOn:
-    text: 'Change what it may open: ChatGPT'
+    text: 'Edit access: ChatGPT'
     label: Change what ChatGPT may open
 - scrollUntilVisible:
     element:

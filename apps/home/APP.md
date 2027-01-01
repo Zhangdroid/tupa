@@ -60,9 +60,9 @@
 - **Ways:** (A) Look at every thing, one by one. (B) All names in the sentence. Too long from the third on. (C) A list behind the sentence, with how much each of them can open.
 - **Chosen:** C. An app, an assistant or a token can end right there, because whoever finds an unknown name wants it out at once. People keep their place under each thing, since they may share several. Their line names those, and each name opens the thing, where it can end. The way back leads to the list again.
 - **Where to touch:** the names in the sentence, which are underlined. A link of its own below them, “Who can open it”, stood there before. People wondered who the “4 more” were and did not see that the line answered it. That link only stays while nobody but an invited person is in the list, because the sentence has no name then.
-- **Which things those are** opens from the number beside each name, as the list of the page with only what this one can open. A second list inside the sheet would have no search and no kinds.
+- **Which things those are** opens the same list filtered to one reader, keeping search and kinds available. On the web, the name and count share one target. A chevron beside the count distinguishes it from a pending invitation. Separate chevrons beside trip names lead to those trips.
 - **Someone who was invited** and has not joined stands in the list, but the sentence above does not count them. They open nothing yet.
-- **To take one part away** and keep the rest, a line below the name of an assistant leads to what it may do. Ending everything was the only offer before. The list of assistants in the settings leads here, because apps, links and people open things too.
+- **To take one part away** and keep the rest, choose “Edit access” beside the assistant on the web. Editing and holding to end stay separate in both the list and the detail view. The list of assistants in the settings leads here, because apps, links and people open things too.
 - **Ten times more:** the list grows, whoever opens the most stands first.
 
 ### See what changed last

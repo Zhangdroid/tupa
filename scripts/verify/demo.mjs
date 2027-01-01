@@ -368,6 +368,19 @@ async function checkDataFilters() {
     return row.scrollWidth <= row.clientWidth + 1 && label.scrollWidth <= label.clientWidth + 1;
   });
   if (!fits) problems.add('The selection in More overflows the data filters at 320px.');
+  // In WebKit the page can be legible through a sheet even with blur enabled.
+  // Without WebGL every sheet needs an opaque base below its surface.
+  await page.locator('.thd-all[aria-haspopup]').first().click();
+  const sheet = page.locator('dialog[open] > .t-sheet:has(.thd-readers)');
+  const base = await sheet.evaluate((element) => getComputedStyle(element).backgroundColor);
+  if (!base.startsWith('rgb(')) problems.add('The access sheet is translucent without WebGL.');
+  if (!(await sheet.locator('h2:focus').count()))
+    problems.add('The access sheet focuses an action before a reader has been chosen.');
+  await page.keyboard.press('Tab');
+  if (!(await sheet.locator('.thd-readers button:focus-visible').count()))
+    problems.add('Tab does not show the first action in the access sheet.');
+  await page.keyboard.press('Escape');
+  await sheet.waitFor({ state: 'detached' });
   if (original) await page.setViewportSize(original);
 }
 

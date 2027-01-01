@@ -2127,19 +2127,17 @@ html:not(.t-gl) .t-sheet-glass {
 }
 
 html:not(.t-gl)
-  :is(
-    [data-glass='panel'],
-    [data-glass='bar'],
-    .t-menu-list,
-    .t-dock-nav,
-    .t-add,
-    .t-toast,
-    .t-sheet
-  ) {
+  :is([data-glass='panel'], [data-glass='bar'], .t-menu-list, .t-dock-nav, .t-add, .t-toast) {
   background: var(--t-surface);
   -webkit-backdrop-filter: blur(22px) saturate(1.5);
   backdrop-filter: blur(22px) saturate(1.5);
   box-shadow: inset 0 1px 0 rgb(255 255 255/0.35);
+}
+/* A modal can isolate the backdrop from the blur in WebKit. Composite the
+   same surface over the page color so the words beneath never show through. */
+html:not(.t-gl) .t-sheet {
+  background: linear-gradient(var(--t-surface) 0 0), var(--t-page);
+  box-shadow: inset 0 1px 0 var(--t-line);
 }
 /* The no-WebGL surface must not paint over the selected chip. */
 :where(html:not(.t-gl)) .t-chip,

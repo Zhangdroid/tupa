@@ -172,8 +172,6 @@
     justify-self: start;
   }
 }
-/* Stands in the sentence that says how much others can open. */
-/* On a line of its own, or it would jump whenever a word before it gets longer. */
 /* A name in the sentence, which stands in its line like a word and is large enough for a finger. */
 .thd-all {
   margin: -10px -4px;
@@ -182,7 +180,7 @@
   background: none;
   color: var(--t-ink);
   font: inherit;
-  text-decoration: underline;
+  text-decoration: underline 1px;
   text-decoration-color: var(--t-muted);
   text-underline-offset: 4px;
   text-align: start;
@@ -495,66 +493,112 @@
 }
 .thd-readers {
   display: grid;
-  gap: 14px;
 }
 .thd-readers:empty {
   display: none;
 }
 .thd-readers li {
   display: flex;
-  /* A long button, as in German, goes below the words instead of squeezing them. */
-  flex-wrap: wrap;
   align-items: center;
-  gap: 14px 12px;
-  font-weight: 600;
+  flex-wrap: wrap;
+  gap: var(--t-space-detail) var(--t-space-sm);
+  padding-block: var(--t-space-sm);
 }
-.thd-readers .t-icon {
-  flex: none;
+.thd-readers li + li {
+  border-top: 1px solid var(--t-line);
+}
+.thd-readers li:first-child {
+  padding-top: var(--t-space-xs);
+}
+.thd-readers li:last-child {
+  padding-bottom: 0;
+}
+.thd-reader,
+.thd-place-in {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--t-size-touch);
+  border: 0;
+  border-radius: var(--t-radius-checkbox);
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--t-weight-label);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+/* Wrap between identity and actions before wrapping either one's words. */
+.thd-reader {
+  flex: 1 1 auto;
+  gap: var(--t-space-sm);
+  font-size: 17px;
+  line-height: var(--t-leading-label);
+}
+.thd-reader > .t-icon {
   width: 30px;
   height: 30px;
+  flex: none;
 }
-.thd-readers small {
+.thd-reader small {
   display: block;
-  margin-top: 4px;
+  margin-top: var(--t-space-detail);
   color: var(--t-muted);
   font-size: 14px;
-  font-weight: 450;
+  font-weight: var(--t-weight-body);
+  line-height: var(--t-leading-body);
 }
-.thd-readers small > span {
+.thd-reader small > span {
   display: block;
 }
-.thd-readers li > span {
-  flex: 1 0 116px;
-  min-width: 0;
-}
-/* What someone shares leads to the thing itself, where it can end. */
-.thd-readers li > div {
+button.thd-reader small,
+.thd-place-in {
   display: flex;
-  flex: 1 0 100%;
+  align-items: center;
+  gap: var(--t-space-detail);
+}
+.thd-reader small .t-icon,
+.thd-place-in .t-icon {
+  width: 1.125em;
+  height: 1.125em;
+  flex: none;
+}
+.thd-places,
+.thd-manage {
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+.thd-places {
+  display: grid;
+  justify-items: end;
+  color: var(--t-muted);
+}
+.thd-manage {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 0 18px;
-  margin: -14px 0 -10px;
-  padding-left: 42px;
+  gap: var(--t-space-detail) var(--t-space-sm);
 }
 .thd-place-in {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--t-ink);
-  font: inherit;
-  font-size: 15px;
-  text-align: start;
-  text-decoration: underline;
-  text-decoration-color: var(--t-muted);
-  text-underline-offset: 4px;
+  font-size: 14px;
+  text-decoration: none;
+}
+button.thd-reader,
+.thd-place-in:not(:disabled) {
   cursor: pointer;
+  transition: background-color 0.2s var(--t-ease-out);
+}
+@media (hover: hover) {
+  .thd-readers :is(button.thd-reader, .thd-place-in:not(:disabled)):hover {
+    background-color: var(--t-surface-soft);
+  }
 }
 .thd-readers .t-hold {
-  flex: none;
-  margin-left: auto;
+  min-height: var(--t-size-touch);
+  padding-inline: var(--t-space-sm);
+  font-size: 14px;
 }
 .thd-inside {
   display: flex;
