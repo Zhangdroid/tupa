@@ -1,5 +1,11 @@
 import { it, expect, vi } from 'vite-plus/test';
-import { compatibleModels, checkModelSelection, LocalModelUsage } from '@tupa/sdk/models';
+import { TupaClient } from '@tupa/sdk';
+import {
+  prepareModelCheck,
+  compatibleModels,
+  checkModelSelection,
+  LocalModelUsage,
+} from '@tupa/sdk/models';
 import { createModels } from './service';
 import { chatTask } from './contracts';
 import { id } from '../core/platform';
@@ -38,7 +44,7 @@ async function setup() {
     model: 'remote',
     input: { messages: [{ role: 'user', content: 'private-prompt' }], maxTokens: 12 },
   });
-  return { catalog, plan, execute, fetch };
+  return { catalog, plan, execute, fetch, models };
 }
 it('matches explicit tasks and destinations without executing inference or picking a fallback', async () => {
   const { catalog, plan, execute, fetch } = await setup();
@@ -57,6 +63,79 @@ it('matches explicit tasks and destinations without executing inference or picki
   expect(fetch).not.toHaveBeenCalled();
   expect(execute).not.toHaveBeenCalled();
 });
+it('checks only the approved model once, with a fixed synthetic prompt and a private result', async () => {
+  const { catalog, models, fetch } = await setup();
+  const selected = compatibleModels(catalog, 'chat')[0]!;
+  const client = new TupaClient(scope.origin, undefined, async (url, init) => {
+    const request = JSON.parse(init?.body as string);
+    if (url instanceof URL && url.pathname === '/v1/ai/plan')
+      return Response.json(await models.preview(request));
+    expect(request.input).toEqual({
+      messages: [{ role: 'user', content: 'Reply with OK.' }],
+      maxTokens: 8,
+    });
+    expect(request.expectedPlan).toEqual(
+      (
+        await models.preview({
+          version: 1,
+          task: 'chat',
+          model: 'remote',
+          input: request.input,
+        })
+      ).fingerprint,
+    );
+    return Response.json(await models.invoke(request));
+  });
+  const check = await prepareModelCheck(client, selected);
+  expect(check.plan.endpoint).toBe(profile.endpoint);
+  await expect(check.run({ confirmed: true })).rejects.toThrow('remote_approval_required');
+  await expect(
+    check.run({ confirmed: true, approvedEndpoint: 'https://other.example' }),
+  ).rejects.toThrow('remote_approval_required');
+  expect(fetch).not.toHaveBeenCalled();
+  fetch.mockResolvedValueOnce(
+    new Response('data: {"choices":[{"delta":{"content":"private reply"}}]}\n\ndata: [DONE]\n\n'),
+  );
+  const approval = { confirmed: true, approvedEndpoint: profile.endpoint };
+  const result = check.run(approval);
+  await expect(check.run(approval)).rejects.toThrow('model_check_used');
+  await expect(result).resolves.toEqual({ state: 'ok' });
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it('discards a prepared check on sign-out, cancellation or settings changes and hides errors', async () => {
+  const { catalog, models } = await setup();
+  const selected = compatibleModels(catalog, 'chat')[2]!;
+  const invoke = vi.fn(async () => Response.json({ error: 'private error' }, { status: 502 }));
+  const client = new TupaClient(scope.origin, undefined, async (url, init) =>
+    url instanceof URL && url.pathname === '/v1/ai/plan'
+      ? Response.json(await models.preview(JSON.parse(init?.body as string)))
+      : invoke(),
+  );
+  const prepare = () => prepareModelCheck(client, selected);
+  await expect(prepareModelCheck(client, { ...selected, runtimeModel: 'changed' })).rejects.toThrow(
+    'model_selection_changed',
+  );
+  const cancelled = await prepare();
+  // A plain JavaScript caller must confirm even an in-process check.
+  await expect(cancelled.run({ confirmed: false })).rejects.toThrow('confirmation_required');
+  await expect(cancelled.run({ confirmed: true }, AbortSignal.abort())).resolves.toEqual({
+    state: 'cancelled',
+  });
+  const expired = await prepare();
+  client.credentials = { accessToken: 'another' };
+  await expect(expired.run({ confirmed: true })).rejects.toThrow('session_changed');
+  expect(invoke).not.toHaveBeenCalled();
+  const failed = await prepare();
+  await expect(failed.run({ confirmed: true })).resolves.toEqual({ state: 'failed' });
+  expect(invoke).toHaveBeenCalledTimes(1);
+  client.credentials = { accessToken: 'old', refreshToken: 'refresh' };
+  invoke.mockResolvedValueOnce(Response.json({ error: 'expired' }, { status: 401 }));
+  const rejected = await prepare();
+  await expect(rejected.run({ confirmed: true })).resolves.toEqual({ state: 'failed' });
+  expect(invoke).toHaveBeenCalledTimes(2);
+});
+
 it('rejects ambiguous aliases, incomplete contracts and false locality claims', async () => {
   const { catalog } = await setup();
   const item = catalog.items[0]!;

@@ -596,12 +596,17 @@ export class TupaClient implements SyncProvider {
   async planInference(request: PlanInput) {
     return inferencePlan.parse(await this.json('ai/plan', 'POST', request));
   }
-  invoke(request: Invocation) {
-    return this.json<{ version: 1; model: string; task: string; output: unknown }>(
+  async invoke(request: Invocation, options: { signal?: AbortSignal; retry?: boolean } = {}) {
+    const response = await this.send(
       'ai/invoke',
       'POST',
       request,
+      options.retry,
+      undefined,
+      undefined,
+      options.signal,
     );
+    return (await response.json()) as { version: 1; model: string; task: string; output: unknown };
   }
   async register(email: string, password: string, options: Omit<Applicant, 'email'> = {}) {
     this.credentials = await this.json<Credentials>('auth/register', 'POST', {

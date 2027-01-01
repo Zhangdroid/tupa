@@ -115,6 +115,59 @@ export function checkModelSelection(selected: ModelCapability, plan: InferencePl
     throw Error('model_selection_changed');
 }
 
+/** Prepare one synthetic chat request. A preview never runs the provider. */
+export async function prepareModelCheck(client: TupaClient, selected: ModelCapability) {
+  const session = client.sessionKey;
+  const choice = { ...selected };
+  const request = {
+    version: 1 as const,
+    model: choice.model,
+    task: 'chat',
+    input: { messages: [{ role: 'user', content: 'Reply with OK.' }], maxTokens: 8 },
+  };
+  const plan = Object.freeze(await client.planInference(request));
+  checkModelSelection(choice, plan);
+  if (plan.task !== request.task) throw Error('model_selection_changed');
+  let used = false;
+  return {
+    plan,
+    async run(
+      approval: { confirmed: boolean; approvedEndpoint?: string },
+      signal?: AbortSignal,
+    ): Promise<{ state: 'ok' | 'failed' | 'cancelled' }> {
+      if (used) throw Error('model_check_used');
+      if (session !== client.sessionKey) throw Error('session_changed');
+      if (approval.confirmed !== true) throw Error('confirmation_required');
+      if (plan.requiresApproval && approval.approvedEndpoint !== plan.endpoint)
+        throw Error('remote_approval_required');
+      used = true;
+      if (signal?.aborted) return { state: 'cancelled' };
+      try {
+        const result = await client.invoke(
+          {
+            ...request,
+            expectedPlan: plan.fingerprint,
+            ...(plan.requiresApproval ? { approvedEndpoint: plan.endpoint! } : {}),
+          },
+          { retry: false, ...(signal ? { signal } : {}) },
+        );
+        if (signal?.aborted || session !== client.sessionKey) return { state: 'cancelled' };
+        const output = chatOutput.safeParse(result.output);
+        const ok =
+          result.version === 1 &&
+          result.model === plan.model &&
+          result.task === plan.task &&
+          output.success &&
+          output.data.text.trim().length > 0;
+        return { state: ok ? 'ok' : 'failed' };
+      } catch {
+        // A gateway error may include the endpoint or the provider's response.
+        return { state: signal?.aborted || session !== client.sessionKey ? 'cancelled' : 'failed' };
+      }
+    },
+  };
+}
+
 export interface UsageScope {
   origin: string;
   accountId: string;

@@ -23,6 +23,18 @@ The report includes the latest observed outcome of supported service requests in
 
 Page reads count once the response stream finishes. An unreachable page or a broken stream records a failed read. A cancellation, a missing page or a policy rejection leaves the previous observation alone. A failed read can reflect the destination site. Server model status comes from requests to understand text with the installation's model. Calls using a person's own provider, requests cancelled by the caller and attempts without consent do not change that status.
 
+Photo and place searches, current and daily weather, exchange rates, flight searches and landmark lookups record the result of a provider call. A cache hit does not refresh that result. The assistants connection reports configuration only. An unknown result can also mean that another server process handled the request.
+
+### Check one model on request
+
+An administrator can select a chat profile from `compatibleModels(await client.models(), 'chat')` and call `prepareModelCheck(client, selected)` from `@tupa/sdk/models`. The preview validates the selection without calling a provider. Show the runtime model, destination and exact endpoint from `check.plan` privately. Explain that the provider can charge for a request. A check sends only “Reply with OK.” with an output budget of eight tokens.
+
+After a separate confirmation, call `check.run({ confirmed: true }, signal)` for an in-process or loopback model. For a remote model include `approvedEndpoint` with the exact address the administrator reviewed. A changed plan requires another review. The check runs at most once with no automatic retry or fallback. Cancelling after dispatch may still incur a charge.
+
+The SDK returns only `ok` for a valid nonempty chat response, `failed` or `cancelled`. This measures reachability for that task. It does not assess accuracy or update the passive service observations. Keep the plan, endpoint and any preview errors out of copied reports. The check does not use a person's assistant settings.
+
+### Recovery and capacity
+
 The backup and recovery drill each show the start time of the last successful run when known. A failed attempt preserves the previous success. A verified backup becomes stale after 36 hours, a drill after eight days and a running job after six hours. An absent receipt or unsupported host shows unknown. Invalid receipts show unreadable. [Connect the operator jobs](recovery.md#show-backup-and-drill-results-in-home) to publish these results. A personal export cannot restore the installation.
 
 Disk space, database size and storage capacity are optional measurements. Each has a five-second timeout. A missing or invalid measurement leaves that figure unknown. If the capacity check fails, the administrator keeps the configured quota until a later check succeeds.

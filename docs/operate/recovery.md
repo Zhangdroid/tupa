@@ -209,6 +209,14 @@ node scripts/ops/recovery.mjs restore-s3 /mnt/private/complete /srv/tupa/recover
 
 The command verifies the archive before writing. It reuses matching objects, creates absent objects with `If-None-Match: *`, reads them back and refuses mismatches. An interrupted attempt may leave verified objects in the destination. Retry with the same archive, bucket and an unused local target. Recovery publishes the local directory only after all objects pass. It retains the local file copies. Protect those copies, the repository and any temporary storage. Reconfigure the host for the intended destination and verify sign-in and attachment reads before switching over. No credentials are copied from environment variables.
 
+### When an object is missing from S3 or R2
+
+Keep writers stopped and preserve the current database, bucket and configuration. A failed capture is incomplete. Check that the source credentials, bucket, prefix and permissions match the installation. A read failure alone does not establish that bytes were lost.
+
+If the storage service has an earlier object version, recover it to an isolated copy of the source bucket. Compare its key, byte length and SHA-256 with the current database reference. A verified older archive can also supply bytes for that exact reference. Never replace a newer database with the donor database to recover one file. Keep other current objects, including parts of unfinished uploads, in the copy.
+
+Point the read-only source configuration at the isolated copy. Repeat `backup-s3` against the stopped SQLite database or [capture D1](#worker-disaster-recovery-to-an-independent-host) with `backup-d1`. Verify the complete archive and rehearse a restore to a fresh destination before switching. If no matching copy exists, preserve the current installation and assess the edits and files that a full restore would lose. Do not delete a reference to make a check pass.
+
 ## Encrypted snapshots and scheduled checks
 
 Use a dedicated, initialized [restic repository](https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html) for each installation. The CLI was tested with restic 0.20.0. Set `RESTIC_REPOSITORY` to an absolute directory or remote repository and `RESTIC_PASSWORD_FILE` to an absolute, owner-only regular file. Keep both outside the data directory. Supply repository credentials separately from Tupa storage credentials. Do not set a password or password command in the environment. Escrow the repository password and original installation settings separately.
