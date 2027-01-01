@@ -451,6 +451,22 @@ async function checkMonthTargets(phone) {
       const start = performance.now();
       do {
         await new Promise((resolve) => requestAnimationFrame(resolve));
+        // A correct final amount can still paint on top of the month or the summary in flight.
+        const number = row.closest('.m-top').querySelector('.m-number .t-roll');
+        const line = number.getBoundingClientRect();
+        for (const digit of number.querySelectorAll(':scope > span > *')) {
+          if (getComputedStyle(digit).fontSize !== getComputedStyle(number).fontSize)
+            throw Error('A rolling digit took the smaller size of the currency or fraction.');
+          const box = digit.getBoundingClientRect();
+          for (const y of [line.top - 2, line.bottom + 2]) {
+            if (
+              box.top < y &&
+              box.bottom > y &&
+              document.elementsFromPoint(box.left + box.width / 2, y).includes(digit)
+            )
+              throw Error('A rolling amount escaped its line while changing month.');
+          }
+        }
         const now = boxes();
         if (
           now.length !== 2 ||
@@ -563,6 +579,24 @@ if (chosen.some(({ path }) => path === 'trip')) {
   if (await page.locator('.ta-demo').isVisible())
     problems.add('The note of the demo peeks out behind the days of a trip.');
   await page.setViewportSize({ width, height });
+  // On desktop the floating dates have their own surface. The phone toolbar
+  // used to draw a second dark rectangle behind them as soon as the trip moved.
+  await page.evaluate(() => scrollTo(0, innerHeight / 3));
+  await page.locator('.day-rail[data-shown]').waitFor();
+  const covered = await page.locator('.trip-bar').evaluate(async (bar) => {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const veil = getComputedStyle(bar, '::before');
+    return veil.content !== 'none' && veil.display !== 'none' && Number(veil.opacity) > 0;
+  });
+  if (covered) problems.add('The phone toolbar shades the desktop dates while scrolling a trip.');
+  const peeks = await page.locator('.day-rail').evaluate((rail) => {
+    if (!CSS.supports('animation-range: exit-crossing 0% exit-crossing 100%')) return false;
+    const { left, width, top } = rail.getBoundingClientRect();
+    return document
+      .elementsFromPoint(left + width / 2, top / 2)
+      .some((element) => element.closest('.day, .map-card, .behind-head, .next-card'));
+  });
+  if (peeks) problems.add('Scrolled content reappears above the desktop dates.');
 }
 // A trip that an assistant wrote comes without a photo and gets the one of its place, never the one
 // that was found for the trip before it.

@@ -376,25 +376,17 @@ function Bar({
 }) {
   const bar = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
-  /** In two columns the title stays, and only what lies on the right goes below the top. */
-  const [moved, setMoved] = useState(false);
   useEffect(() => {
     const read = () => {
       const heading = document.querySelector('.trip-title h1')?.getBoundingClientRect();
       setScrolled(Boolean(heading && heading.bottom < bar.current!.offsetHeight));
-      setMoved(scrollY > 4);
     };
     read();
     addEventListener('scroll', read, { passive: true });
     return () => removeEventListener('scroll', read);
   }, [title]);
   return (
-    <div
-      className="trip-bar"
-      ref={bar}
-      data-scrolled={scrolled || undefined}
-      data-moved={moved || undefined}
-    >
+    <div className="trip-bar" ref={bar} data-scrolled={scrolled || undefined}>
       <button type="button" className="round" aria-label={back} onClick={onBack}>
         <Icon name="left" />
       </button>
