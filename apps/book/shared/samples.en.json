@@ -1,0 +1,96 @@
+[
+  {
+    "title": "Moby-Dick; or, The Whale",
+    "author": "Herman Melville",
+    "year": 1851,
+    "book": "whale-en",
+    "opened": 0,
+    "reached": "Queequeg was a native of Rokovoko",
+    "entries": [
+      {
+        "day": -5,
+        "quote": "Whenever I find myself growing grim about the mouth; whenever it is a damp, drizzly November in my soul",
+        "place": 313,
+        "until": 416,
+        "page": 1
+      },
+      {
+        "day": -3,
+        "quote": "Better sleep with a sober cannibal than a drunken Christian.",
+        "thought": "Ishmael is better company than I expected.",
+        "place": 51332,
+        "until": 51392,
+        "page": 31
+      },
+      {
+        "day": 0,
+        "quote": "Queequeg was a native of Rokovoko, an island far away to the West and South. It is not down in any map; true places never are.",
+        "place": 112954,
+        "until": 113080,
+        "page": 67
+      }
+    ],
+    "letters": 1184597,
+    "pages": 697,
+    "place": 112954
+  },
+  {
+    "title": "Alice’s Adventures in Wonderland",
+    "author": "Lewis Carroll",
+    "year": 1865,
+    "book": "alice-en",
+    "opened": -2,
+    "reached": "The Queen of Hearts, she made some tarts",
+    "entries": [
+      {
+        "day": -8,
+        "quote": "Curiouser and curiouser!",
+        "place": 11223,
+        "until": 11247,
+        "page": 7
+      },
+      {
+        "day": -6,
+        "quote": "it’s no use going back to yesterday, because I was a different person then",
+        "thought": "I say this now whenever someone asks about last week.",
+        "place": 114536,
+        "until": 114610,
+        "page": 68
+      }
+    ],
+    "letters": 141007,
+    "pages": 83,
+    "place": 122608
+  },
+  {
+    "title": "Paradise Lost",
+    "author": "John Milton",
+    "year": 1667,
+    "book": "paradise-en",
+    "opened": -9,
+    "reached": "High on a throne of royal state",
+    "entries": [
+      {
+        "day": -11,
+        "quote": "The mind is its own place, and in itself",
+        "thought": "Slow going, but read aloud it flies.",
+        "place": 10654,
+        "until": 10694,
+        "page": 7
+      }
+    ],
+    "letters": 445348,
+    "pages": 262,
+    "place": 33588
+  },
+  {
+    "title": "As You Like It",
+    "author": "William Shakespeare",
+    "year": 1623,
+    "book": "arden-en",
+    "entries": [],
+    "letters": 115825,
+    "pages": 68,
+    "place": 0
+  }
+]

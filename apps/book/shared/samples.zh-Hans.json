@@ -1,0 +1,131 @@
+[
+  {
+    "title": "论语",
+    "author": "孔子弟子",
+    "book": "analects-zh",
+    "opened": 0,
+    "reached": "知之者不如好之者；好之者不如乐之者。",
+    "entries": [
+      {
+        "day": -4,
+        "quote": "学而时习之，不亦说乎？有朋自远方来，不亦乐乎？",
+        "place": 8,
+        "until": 31,
+        "page": 1
+      },
+      {
+        "day": -2,
+        "quote": "父母在，不远游，游必有方。",
+        "thought": "以前只记得前半句。",
+        "place": 2984,
+        "until": 2997,
+        "page": 6
+      },
+      {
+        "day": 0,
+        "quote": "知之者不如好之者；好之者不如乐之者。",
+        "place": 5066,
+        "until": 5084,
+        "page": 11
+      }
+    ],
+    "letters": 21572,
+    "pages": 43,
+    "place": 5066
+  },
+  {
+    "title": "古文观止",
+    "author": "吴楚材、吴调侯",
+    "year": 1695,
+    "book": "essays-zh",
+    "opened": -1,
+    "reached": "永和九年",
+    "entries": [
+      {
+        "day": -6,
+        "quote": "多行不义，必自毙",
+        "place": 235,
+        "until": 243,
+        "page": 1
+      },
+      {
+        "day": -1,
+        "quote": "仰观宇宙之大，俯察品类之盛",
+        "thought": "背过那么多遍，今天才真的读进去。",
+        "place": 68210,
+        "until": 68223,
+        "page": 137
+      }
+    ],
+    "letters": 141720,
+    "pages": 283,
+    "place": 68096
+  },
+  {
+    "title": "幽梦影",
+    "author": "张潮",
+    "book": "dreams-zh",
+    "opened": -3,
+    "reached": "天下有一人知己，可以不恨。",
+    "entries": [
+      {
+        "day": -9,
+        "quote": "读经宜冬，其神专也；读史宜夏，其时久也；读诸子宜秋，其致别也；读诸集宜春，其机畅也。",
+        "place": 10,
+        "until": 52,
+        "page": 1
+      },
+      {
+        "day": -3,
+        "quote": "天下有一人知己，可以不恨。",
+        "thought": "下面几个朋友的批语比正文还有意思。",
+        "place": 425,
+        "until": 438,
+        "page": 1
+      }
+    ],
+    "letters": 24951,
+    "pages": 50,
+    "place": 425
+  },
+  {
+    "title": "唐诗三百首",
+    "author": "孙洙",
+    "year": 1763,
+    "book": "tang-zh",
+    "opened": -12,
+    "reached": "end",
+    "entries": [
+      {
+        "day": -15,
+        "quote": "行到水穷处，坐看云起时。",
+        "thought": "散步走到头，就坐一会儿。",
+        "place": 3125,
+        "until": 3137,
+        "page": 7
+      }
+    ],
+    "letters": 26024,
+    "pages": 52,
+    "place": 26023
+  },
+  {
+    "title": "楚辞",
+    "author": "屈原等",
+    "book": "songs-zh",
+    "entries": [],
+    "letters": 31776,
+    "pages": 64,
+    "place": 0
+  },
+  {
+    "title": "Alice’s Adventures in Wonderland",
+    "author": "Lewis Carroll",
+    "year": 1865,
+    "book": "alice-en",
+    "entries": [],
+    "letters": 141007,
+    "pages": 83,
+    "place": 0
+  }
+]

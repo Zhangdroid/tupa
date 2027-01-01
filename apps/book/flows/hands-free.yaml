@@ -1,0 +1,32 @@
+appId: one.tupa.book
+name: Let the pages turn by themselves
+---
+- launchApp:
+    clearState: true
+    label: Open Book with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Moby-Dick; or, The Whale.*'
+    label: The book opens where it was closed
+- tapOn:
+    text: 'Auto-turn'
+    label: Both hands are busy
+- assertVisible:
+    text: 'Speed 3'
+    label: The pages turn at the speed of a reader
+- tapOn:
+    text: 'Faster'
+    label: That is too slow
+- assertVisible:
+    text: 'Speed 4'
+- tapOn:
+    text: 'Pause'
+    label: Wait a moment
+- tapOn:
+    text: 'Go on'
+    label: Go on
+- tapOn:
+    text: 'Stop'
+    label: Turn the pages by hand again
+- assertNotVisible:
+    text: 'Speed 4'

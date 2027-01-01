@@ -1,0 +1,44 @@
+appId: one.tupa.book
+name: Read a book and find the place again
+---
+- launchApp:
+    clearState: true
+    label: Open Book with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Moby-Dick; or, The Whale.*'
+    label: The book opens where it was closed
+- assertVisible:
+    text: '.*Page 67 of 697'
+- tapOn:
+    text: 'When a new-hatched savage.*'
+    label: Put the bars away and read
+- pressKey:
+    text: 'ArrowRight'
+    label: Turn the page
+- pressKey:
+    text: 'ArrowLeft'
+    label: And turn back
+- tapOn:
+    text: 'When a new-hatched savage.*'
+    label: Touch the middle to have them back
+- tapOn:
+    text: 'Contents'
+    label: Look at the chapters
+- tapOn:
+    text: '7\. The Chapel.*'
+    label: Look something up in an earlier one
+- assertVisible:
+    text: 'In this same New Bedford.*'
+    label: There it is
+- tapOn:
+    text: 'Back to page 67'
+    label: One press leads back
+- assertVisible:
+    text: '.*Page 67 of 697'
+- tapOn:
+    text: 'Close book'
+    label: Close the book
+- assertVisible:
+    text: 'You are on page 67 of Moby-Dick.'
+    label: The first screen knows the place

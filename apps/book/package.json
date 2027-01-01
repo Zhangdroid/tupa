@@ -1,0 +1,51 @@
+{
+  "name": "@tupa/book",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@tanstack/react-router": "^1.171.0",
+    "@tanstack/react-start": "^1.170.1",
+    "@tupa/account": "workspace:*",
+    "@tupa/app-web": "workspace:*",
+    "@tupa/assistant": "workspace:*",
+    "@tupa/controls": "workspace:*",
+    "@tupa/messages": "workspace:*",
+    "@tupa/scenes": "workspace:*",
+    "@tupa/schemas": "workspace:*",
+    "@tupa/sdk": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.4"
+  },
+  "tupa": {
+    "path": "book",
+    "order": 7,
+    "name": "Book",
+    "names": {
+      "zh-Hans": "图书"
+    },
+    "about": {
+      "en": "Reads your EPUB and TXT books the way you like a page to look, and keeps your place and the lines you marked.",
+      "zh-Hans": "看你自己的 EPUB 和 TXT。字体、背景、翻页方式随你选，读到哪里、划过哪些句子都记着。",
+      "zh-Hant": "看你自己的 EPUB 和 TXT。字體、背景、翻頁方式隨你選，讀到哪裡、劃過哪些句子都記著。",
+      "ja": "手元のEPUBとTXTを、好きな文字や紙の色、めくり方で読めます。読んだ場所と印をつけた文を覚えておきます。",
+      "ko": "내 EPUB과 TXT를 원하는 글꼴과 배경, 넘김 방식으로 읽고, 읽던 곳과 표시한 문장을 기억합니다.",
+      "fr": "Lit vos livres EPUB et TXT avec la page qui vous plaît, et garde votre place et les passages marqués.",
+      "de": "Liest deine EPUB- und TXT-Bücher, wie du eine Seite magst, und merkt sich die Stelle und was du markierst.",
+      "es": "Lee tus libros EPUB y TXT con la página a tu gusto y recuerda dónde ibas y las frases marcadas."
+    }
+  }
+}

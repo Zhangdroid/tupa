@@ -1,0 +1,159 @@
+{
+  "intro": {
+    "one": {
+      "title": "*Your books*\nopen here",
+      "body": "Bring an EPUB or TXT. Tupa finds the chapters and remembers the page."
+    },
+    "two": {
+      "title": "*A shelf*\nthat stays yours",
+      "body": "It works without a connection, and every note is kept on your own server."
+    }
+  },
+  "nav": {
+    "label": "Main",
+    "add": "Add a book"
+  },
+  "home": {
+    "title": "Your books",
+    "empty": "Open your first book",
+    "emptyBody": "Choose an EPUB or TXT and start reading. Tupa remembers the page for you.",
+    "open": "Open EPUB or TXT",
+    "shelf": "Shelf",
+    "search": "Title, author or note",
+    "clear": "Clear",
+    "tidy": "Edit",
+    "tidyHint": "Tap a book to change or delete it.",
+    "add": "Add a book",
+    "nothing": "No book found",
+    "more": "{count, plural, one {# more} other {# more}}",
+    "which": "Which books",
+    "order": "Order",
+    "all": "All books",
+    "reading": "Reading",
+    "unread": "Not started",
+    "done": "Read",
+    "by": {
+      "opened": "Last read",
+      "title": "Title",
+      "author": "Author"
+    }
+  },
+  "greeting": {
+    "begin": "*{title}* is waiting for its first page.",
+    "back": "Where were we? *Page {page}* of {title}.",
+    "near": "{left, plural, =0 {*{title}* is all but done.} one {*One page* left in {title}.} other {*# pages* left in {title}.}} Maybe tonight?",
+    "at": "You are on *page {page}* of {title}.",
+    "done": "You read *{title}* to the end. What comes next?"
+  },
+  "book": {
+    "page": "Page {page}",
+    "pageOf": "Page {page} of {pages}",
+    "pages": "{count, plural, one {# page} other {# pages}}",
+    "unread": "Not started",
+    "done": "Read",
+    "start": "Start reading",
+    "goOn": "Continue reading",
+    "open": "Open the book",
+    "edit": "Edit book",
+    "notes": "Notes",
+    "gone": "This book is not on your shelf",
+    "toHome": "To your books",
+    "copyNotes": "Copy all",
+    "notesCopied": "All notes copied",
+    "noFile": "To read it here, add the file of this book.",
+    "addFile": "Choose EPUB or TXT",
+    "saveFile": "Save the file",
+    "fileAway": "The file can’t be reached right now"
+  },
+  "note": {
+    "new": "Write a thought",
+    "edit": "Edit note",
+    "thought": "Your thoughts",
+    "thoughtExample": "I did not see that coming"
+  },
+  "read": {
+    "leave": "Close book",
+    "contents": "Contents",
+    "lines": "Notes",
+    "noChapters": "This book has no chapters.",
+    "noLines": "Mark some words in the book to keep them here.",
+    "search": "Search",
+    "searchFor": "Words in this book",
+    "clear": "Clear",
+    "hits": "{count, plural, =0 {Not in this book} one {# place} other {# places}}",
+    "manyHits": "More than {count} places",
+    "listen": "Listen",
+    "listenHere": "Listen",
+    "auto": "Auto-turn",
+    "settings": "Settings",
+    "typeSign": "Aa",
+    "parts": {
+      "letters": "Text",
+      "turning": "Pages",
+      "aloud": "Voice"
+    },
+    "turning": "How pages turn",
+    "turnings": {
+      "slide": "Slide",
+      "cover": "Cover",
+      "curl": "Page curl",
+      "scroll": "Scroll",
+      "none": "None"
+    },
+    "onward": "Tap left for the next page too",
+    "spread": "Two pages side by side",
+    "slower": "Slower",
+    "faster": "Faster",
+    "pace": "Speed {pace}",
+    "way": "The way through the book",
+    "page": "Page {page} of {pages}",
+    "pageShort": "{page} / {pages}",
+    "chapter": "{count, plural, =0 {End of chapter} other {# more in this chapter}}",
+    "back": "Back to page {page}",
+    "next": "Next page",
+    "previous": "Previous page",
+    "keep": "Mark",
+    "think": "Note",
+    "copy": "Copy",
+    "kept": "Kept in your notes",
+    "copied": "Copied",
+    "ended": "You finished {title}",
+    "endedBody": "It stays on your shelf, for another time.",
+    "endedKept": "{count, plural, one {You kept one line of it. It is in the notes of the book.} other {You kept # lines of it. They are in the notes of the book.}}",
+    "again": "Read again",
+    "toShelf": "To the shelf",
+    "retry": "Try again",
+    "away": "The book is not on this device yet",
+    "awayBody": "Connect once to open it. After that it opens without a connection too.",
+    "broken": "This file can’t be opened",
+    "brokenBody": "It may be damaged. Your notes are still there.",
+    "footnote": "Footnote",
+    "lost": "Part of this file is damaged",
+    "picture": "Picture",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "nextChapter": "Next chapter",
+    "previousChapter": "Previous chapter"
+  },
+  "form": {
+    "edit": "Edit book",
+    "title": "Title",
+    "noTitle": "Give it a title",
+    "author": "Author",
+    "cover": "Cover",
+    "chooseCover": "Choose a picture",
+    "otherCover": "Another picture",
+    "noCover": "Without a picture",
+    "oddCover": "This picture can’t be opened. Try a JPEG or PNG.",
+    "bookDeleted": "Deleted {title}",
+    "state": "Where you are"
+  },
+  "file": {
+    "busy": "Opening…",
+    "many": "{count, plural, one {# book is on your shelf} other {# books are on your shelf}}",
+    "locked": "{name} is copy-protected and only opens in its shop’s app.",
+    "kind": "{name} is neither EPUB nor TXT.",
+    "broken": "{name} can’t be read. It may be damaged.",
+    "large": "{name} is larger than 32 MB."
+  }
+}

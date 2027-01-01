@@ -1,0 +1,40 @@
+appId: one.tupa.book
+name: Take a photo as the cover of a book, and cut out the part that counts
+---
+- launchApp:
+    clearState: true
+    label: Open Book with the examples
+- runFlow: parts/samples.yaml
+- addMedia:
+    files:
+      - ../../home/flows/media/Morning walk.jpg
+    label: Have a photo at hand
+- tapOn:
+    text: 'Edit'
+    label: Tidy the shelf
+- tapOn:
+    text: 'Paradise Lost.*'
+    label: This one needs another cover
+- tapOn:
+    text: '(Choose a|Another) picture'
+    label: Take the photo
+- assertVisible:
+    text: 'Drag .*'
+    label: It is wider than a book, so the frame has the shape of a cover
+- tapOn:
+    text: 'Size'
+    label: Make it larger
+- pressKey:
+    text: 'ArrowRight'
+    label: Move it to the part that counts
+- tapOn:
+    text: 'Save'
+    label: Take this part
+    retryTapIfNoChange: false
+- assertNotVisible:
+    text: 'Drag .*'
+- tapOn:
+    text: 'Save'
+    label: Save the book
+- assertNotVisible:
+    text: 'Where you are'

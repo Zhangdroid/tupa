@@ -1,0 +1,60 @@
+appId: one.tupa.book
+name: Choose how the page looks and turns
+---
+- launchApp:
+    clearState: true
+    label: Open Book with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Moby-Dick; or, The Whale.*'
+    label: The book opens where it was closed
+- tapOn:
+    text: 'Settings'
+    label: The words are too small
+- tapOn:
+    text: 'Larger'
+    label: Make them larger
+- tapOn:
+    text: 'Cream'
+    label: Take a warmer paper
+- tapOn:
+    text: 'Serif'
+    label: And the letters of a printed book
+- tapOn:
+    text: 'Pages'
+    label: See how the pages turn
+- tapOn:
+    text: 'Page curl'
+    label: Let them bend like paper
+- pressKey:
+    text: 'Escape'
+    label: Close the sheet
+- assertVisible:
+    text: '.*Page 67 of 697'
+    label: It is still the same place
+- pressKey:
+    text: 'ArrowRight'
+    label: The page bends over
+- pressKey:
+    text: 'ArrowLeft'
+    label: And back again
+- tapOn:
+    text: 'When a new-hatched savage.*'
+    label: Touch the middle for the bars
+- tapOn:
+    text: 'Settings'
+    label: Try the other way
+- tapOn:
+    text: 'Pages'
+- tapOn:
+    text: 'Scroll'
+    label: Read on one long page
+- pressKey:
+    text: 'Escape'
+    label: Close the sheet
+- assertVisible:
+    text: '.*Page 67 of 697'
+    label: The place is the same here too
+- pressKey:
+    text: 'ArrowRight'
+    label: It moves on by a screen

@@ -1,0 +1,159 @@
+{
+  "intro": {
+    "one": {
+      "title": "*Vos livres*\ns’ouvrent ici",
+      "body": "Ajoutez un EPUB ou un TXT. Tupa trouve les chapitres et retient la page."
+    },
+    "two": {
+      "title": "*Une étagère*\nqui reste à vous",
+      "body": "Il marche sans connexion, et chaque note reste sur votre propre serveur."
+    }
+  },
+  "nav": {
+    "label": "Principal",
+    "add": "Ajouter un livre"
+  },
+  "home": {
+    "title": "Vos livres",
+    "empty": "Ouvrez votre premier livre",
+    "emptyBody": "Choisissez un EPUB ou un TXT et lisez. Tupa retient la page.",
+    "open": "Ouvrir un EPUB ou TXT",
+    "shelf": "Étagère",
+    "search": "Titre, auteur ou note",
+    "clear": "Effacer",
+    "tidy": "Modifier",
+    "tidyHint": "Touchez un livre pour le modifier ou le supprimer.",
+    "add": "Ajouter un livre",
+    "nothing": "Aucun livre trouvé",
+    "more": "{count, plural, one {# de plus} other {# de plus}}",
+    "which": "Quels livres",
+    "order": "Ordre",
+    "all": "Tous",
+    "reading": "En cours",
+    "unread": "Non lus",
+    "done": "Lus",
+    "by": {
+      "opened": "Récents",
+      "title": "Titre",
+      "author": "Auteur"
+    }
+  },
+  "greeting": {
+    "begin": "*{title}* attend sa première page.",
+    "back": "Où en étions-nous ? *Page {page}* de {title}.",
+    "near": "{left, plural, =0 {*{title}* est presque fini.} one {Plus qu’*une page* dans {title}.} other {Plus que *# pages* dans {title}.}} Ce soir ?",
+    "at": "Vous êtes *page {page}* de {title}.",
+    "done": "Vous avez fini *{title}*. Et ensuite ?"
+  },
+  "book": {
+    "page": "Page {page}",
+    "pageOf": "Page {page} sur {pages}",
+    "pages": "{count, plural, one {# page} other {# pages}}",
+    "unread": "Pas commencé",
+    "done": "Lu",
+    "start": "Commencer",
+    "goOn": "Reprendre",
+    "open": "Ouvrir le livre",
+    "edit": "Modifier le livre",
+    "notes": "Notes",
+    "gone": "Ce livre n’est pas sur votre étagère",
+    "toHome": "Vers vos livres",
+    "copyNotes": "Tout copier",
+    "notesCopied": "Notes copiées",
+    "noFile": "Ajoutez le fichier de ce livre pour le lire ici.",
+    "addFile": "Choisir un EPUB ou TXT",
+    "saveFile": "Enregistrer le fichier",
+    "fileAway": "Le fichier est inaccessible pour le moment"
+  },
+  "note": {
+    "new": "Écrire une pensée",
+    "edit": "Modifier la note",
+    "thought": "Vos pensées",
+    "thoughtExample": "Je ne l’avais pas vu venir"
+  },
+  "read": {
+    "leave": "Fermer le livre",
+    "contents": "Sommaire",
+    "lines": "Notes",
+    "noChapters": "Ce livre n’a pas de chapitres.",
+    "noLines": "Sélectionnez des mots dans le livre pour les garder ici.",
+    "search": "Chercher",
+    "searchFor": "Mots dans ce livre",
+    "clear": "Effacer",
+    "hits": "{count, plural, =0 {Introuvable dans ce livre} one {# passage} other {# passages}}",
+    "manyHits": "Plus de {count} passages",
+    "listen": "Écouter",
+    "listenHere": "Écouter",
+    "auto": "Défiler",
+    "settings": "Réglages",
+    "typeSign": "Aa",
+    "parts": {
+      "letters": "Texte",
+      "turning": "Pages",
+      "aloud": "Voix"
+    },
+    "turning": "Tourner les pages",
+    "turnings": {
+      "slide": "Glisser",
+      "cover": "Couvrir",
+      "curl": "Papier",
+      "scroll": "Défiler",
+      "none": "Aucun"
+    },
+    "onward": "Toucher à gauche avance aussi",
+    "spread": "Deux pages côte à côte",
+    "slower": "Plus lent",
+    "faster": "Plus vite",
+    "pace": "Vitesse {pace}",
+    "way": "Position dans le livre",
+    "page": "Page {page} sur {pages}",
+    "pageShort": "{page} / {pages}",
+    "chapter": "{count, plural, =0 {Fin du chapitre} other {Encore # dans ce chapitre}}",
+    "back": "Revenir page {page}",
+    "next": "Page suivante",
+    "previous": "Page précédente",
+    "keep": "Surligner",
+    "think": "Note",
+    "copy": "Copier",
+    "kept": "Gardé dans vos notes",
+    "copied": "Copié",
+    "ended": "Vous avez fini {title}",
+    "endedBody": "Il reste sur votre étagère, pour une autre fois.",
+    "endedKept": "{count, plural, one {Vous en avez gardé une ligne. Elle est dans les notes du livre.} other {Vous en avez gardé # lignes. Elles sont dans les notes du livre.}}",
+    "again": "Relire",
+    "toShelf": "Vers l’étagère",
+    "retry": "Réessayer",
+    "away": "Le livre n’est pas encore sur cet appareil",
+    "awayBody": "Connectez-vous une fois pour l’ouvrir. Il s’ouvrira ensuite aussi hors ligne.",
+    "broken": "Ce fichier ne s’ouvre pas",
+    "brokenBody": "Il est peut-être abîmé. Vos notes sont toujours là.",
+    "footnote": "Note de bas de page",
+    "lost": "Une partie du fichier est abîmée",
+    "picture": "Image",
+    "zoomIn": "Agrandir",
+    "zoomOut": "Réduire",
+    "nextChapter": "Chapitre suivant",
+    "previousChapter": "Chapitre précédent"
+  },
+  "form": {
+    "edit": "Modifier le livre",
+    "title": "Titre",
+    "noTitle": "Donnez-lui un titre",
+    "author": "Auteur",
+    "cover": "Couverture",
+    "chooseCover": "Choisir une image",
+    "otherCover": "Autre image",
+    "noCover": "Sans image",
+    "oddCover": "Impossible d’ouvrir cette image. Essayez un JPEG ou un PNG.",
+    "bookDeleted": "{title} supprimé",
+    "state": "Où vous en êtes"
+  },
+  "file": {
+    "busy": "Ouverture…",
+    "many": "{count, plural, one {# livre est sur votre étagère} other {# livres sont sur votre étagère}}",
+    "locked": "{name} est protégé et ne s’ouvre que dans l’application du vendeur.",
+    "kind": "{name} n’est ni un EPUB ni un TXT.",
+    "broken": "{name} est illisible. Le fichier est peut-être abîmé.",
+    "large": "{name} dépasse 32 Mo."
+  }
+}

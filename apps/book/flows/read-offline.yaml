@@ -1,0 +1,50 @@
+appId: one.tupa.book
+name: Read without a connection and go on elsewhere
+tags:
+  - server
+---
+- launchApp:
+    clearState: true
+    label: Open Book on your own server
+- addMedia:
+    files:
+      - media/The Last Ferry - Mia Berger.txt
+- tapOn:
+    text: Open EPUB or TXT
+    label: Choose a file for the empty shelf
+- assertVisible:
+    text: The bell at the landing.*
+    label: It opens on its first page
+- tapOn:
+    text: Close book
+    label: Close it
+- setAirplaneMode: Enabled
+- tapOn:
+    text: The Last Ferry.*
+    label: The connection is gone. The book opens all the same
+- tapOn:
+    text: Contents
+- tapOn:
+    text: Chapter 3. The other side.*
+    label: Read on in the last chapter
+- assertVisible:
+    text: The other bank came out of the mist.*
+- pressKey:
+    text: 'ArrowRight'
+    label: Turn the page
+- tapOn:
+    text: The ferryman held it up.*
+    label: Touch the middle for the bars
+- tapOn:
+    text: Close book
+    label: Close it
+- setAirplaneMode: Disabled
+- launchApp:
+    clearState: true
+    label: The connection is back. Open Book on another phone
+- tapOn:
+    text: The Last Ferry.*
+    label: The book has arrived
+- assertVisible:
+    text: The ferryman held it up.*
+    label: And it opens at the same place

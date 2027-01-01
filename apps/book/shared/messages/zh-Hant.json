@@ -1,0 +1,159 @@
+{
+  "intro": {
+    "one": {
+      "title": "*你的書*\n打開就能看",
+      "body": "傳一個 EPUB 或 TXT，章節會自動認出來，讀到哪一頁也會記住。"
+    },
+    "two": {
+      "title": "*一個書架*\n一直是你的",
+      "body": "沒有網路也能用，每則筆記都存在你自己的伺服器上。"
+    }
+  },
+  "nav": {
+    "label": "主導覽",
+    "add": "加入一本書"
+  },
+  "home": {
+    "title": "你的書",
+    "empty": "打開第一本書",
+    "emptyBody": "選一個 EPUB 或 TXT 就能開始讀，讀到哪一頁會替你記住。",
+    "open": "打開 EPUB 或 TXT",
+    "shelf": "書架",
+    "search": "書名、作者或筆記",
+    "clear": "清除",
+    "tidy": "整理",
+    "tidyHint": "點一本書，就能改書名、換封面或刪除。",
+    "add": "加入一本書",
+    "nothing": "沒有符合的書",
+    "more": "{count, plural, other {還有 # 本}}",
+    "which": "顯示哪些書",
+    "order": "排序",
+    "all": "全部圖書",
+    "reading": "在讀",
+    "unread": "未讀",
+    "done": "讀完",
+    "by": {
+      "opened": "最近閱讀",
+      "title": "書名",
+      "author": "作者"
+    }
+  },
+  "greeting": {
+    "begin": "*《{title}》*在等你翻開第一頁。",
+    "back": "我們讀到哪兒了？《{title}》，*第 {page} 頁*。",
+    "near": "{left, plural, =0 {*《{title}》*快讀完了。} other {《{title}》只剩*# 頁*。}}今晚讀完它？",
+    "at": "《{title}》讀到了*第 {page} 頁*。",
+    "done": "*《{title}》*讀完了，接下來讀什麼？"
+  },
+  "book": {
+    "page": "第 {page} 頁",
+    "pageOf": "第 {page} 頁，共 {pages} 頁",
+    "pages": "{count, plural, other {# 頁}}",
+    "unread": "還沒開始",
+    "done": "讀完了",
+    "start": "開始讀",
+    "goOn": "接著讀",
+    "open": "打開書",
+    "edit": "編輯圖書",
+    "notes": "筆記",
+    "gone": "書架上沒有這本書",
+    "toHome": "回到你的書",
+    "copyNotes": "全部複製",
+    "notesCopied": "筆記已全部複製",
+    "noFile": "還沒有這本書的檔案，加上就能在這裡讀。",
+    "addFile": "選 EPUB 或 TXT",
+    "saveFile": "儲存原始檔",
+    "fileAway": "暫時取不到這個檔案"
+  },
+  "note": {
+    "new": "寫想法",
+    "edit": "編輯筆記",
+    "thought": "你的想法",
+    "thoughtExample": "真沒想到會這樣"
+  },
+  "read": {
+    "leave": "合上書",
+    "contents": "目錄",
+    "lines": "筆記",
+    "noChapters": "這本書沒有分章節。",
+    "noLines": "在書裡選取一段話，就能畫線留在這裡。",
+    "search": "搜尋",
+    "searchFor": "書裡的字詞",
+    "clear": "清除",
+    "hits": "{count, plural, =0 {書裡沒有找到} other {找到 # 處}}",
+    "manyHits": "超過 {count} 處",
+    "listen": "聽書",
+    "listenHere": "從這裡聽",
+    "auto": "自動翻頁",
+    "settings": "設定",
+    "typeSign": "字",
+    "parts": {
+      "letters": "文字",
+      "turning": "翻頁",
+      "aloud": "朗讀"
+    },
+    "turning": "翻頁方式",
+    "turnings": {
+      "slide": "滑動",
+      "cover": "覆蓋",
+      "curl": "仿真",
+      "scroll": "上下捲動",
+      "none": "無動畫"
+    },
+    "onward": "點左邊也往後翻",
+    "spread": "並排顯示兩頁",
+    "slower": "慢一點",
+    "faster": "快一點",
+    "pace": "速度 {pace}",
+    "way": "全書進度",
+    "page": "第 {page} 頁，共 {pages} 頁",
+    "pageShort": "{page} / {pages}",
+    "chapter": "{count, plural, =0 {本章最後一頁} other {本章還剩 # 頁}}",
+    "back": "回到第 {page} 頁",
+    "next": "下一頁",
+    "previous": "上一頁",
+    "keep": "畫線",
+    "think": "寫想法",
+    "copy": "複製",
+    "kept": "已收進筆記",
+    "copied": "已複製",
+    "ended": "《{title}》讀完了",
+    "endedBody": "它會留在書架上，想讀的時候再翻開。",
+    "endedKept": "{count, plural, other {你留下了 # 條筆記，都在這本書的筆記裡。}}",
+    "again": "從頭再讀",
+    "toShelf": "回到書架",
+    "retry": "再試一次",
+    "away": "這本書還沒有存到這台裝置上",
+    "awayBody": "連上網路打開一次，之後沒有網路也能看。",
+    "broken": "這個檔案打不開",
+    "brokenBody": "檔案可能壞了，你的筆記還在。",
+    "footnote": "註釋",
+    "lost": "檔案有損壞，缺了一部分",
+    "picture": "圖片",
+    "zoomIn": "放大",
+    "zoomOut": "縮小",
+    "nextChapter": "下一章",
+    "previousChapter": "上一章"
+  },
+  "form": {
+    "edit": "編輯圖書",
+    "title": "書名",
+    "noTitle": "寫一個書名",
+    "author": "作者",
+    "cover": "封面",
+    "chooseCover": "選一張圖",
+    "otherCover": "換一張圖",
+    "noCover": "不用圖片",
+    "oddCover": "這張圖打不開，試試 JPEG 或 PNG。",
+    "bookDeleted": "已刪除《{title}》",
+    "state": "讀到哪裡"
+  },
+  "file": {
+    "busy": "正在打開…",
+    "many": "{count, plural, other {# 本書已放上書架}}",
+    "locked": "{name} 有版權保護，只能在購買它的 App 裡打開。",
+    "kind": "{name} 不是 EPUB 或 TXT。",
+    "broken": "{name} 讀不出來，檔案可能壞了。",
+    "large": "{name} 超過了 32 MB。"
+  }
+}

@@ -1,0 +1,77 @@
+appId: one.tupa.book
+name: Mark words and write a thought
+---
+- launchApp:
+    clearState: true
+    label: Open Book with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Moby-Dick; or, The Whale.*'
+    label: The book opens where it was closed
+- assertVisible:
+    text: '.*Page 67 of 697'
+- doubleTapOn:
+    text: 'When a new-hatched savage.*'
+    label: Mark a word
+- tapOn:
+    text: 'Mark'
+    label: Keep it
+- assertVisible:
+    text: 'Kept in your notes'
+    label: It says where the word went
+- tapOn:
+    text: 'Undo'
+    label: That was the wrong one
+- assertNotVisible:
+    text: 'Undo'
+- doubleTapOn:
+    text: 'When a new-hatched savage.*'
+    label: Send it to a friend instead
+- tapOn:
+    text: 'Copy'
+    label: Copy it
+- assertVisible:
+    text: 'Copied'
+- doubleTapOn:
+    text: 'When a new-hatched savage.*'
+    label: Take it once more
+- tapOn:
+    text: 'Note'
+    label: Write something about it
+- tapOn:
+    text: 'Your thoughts'
+- inputText: A king who left home
+- tapOn:
+    text: 'Save'
+    label: Save
+- tapOn:
+    text: 'Contents'
+    label: Look for it later
+- tapOn:
+    text: 'Notes'
+    label: See everything that was kept
+- assertVisible:
+    text: '.*A king who left home.*'
+    label: The thought is there
+- tapOn:
+    text: 'Moby-Dick; or, The Whale.*'
+    label: The page of the book has all of it too
+- tapOn:
+    text: '.*A king who left home'
+    label: Change the thought
+- tapOn:
+    text: 'Your thoughts'
+- eraseText: 30
+- inputText: He left an island behind
+- tapOn:
+    text: 'Save'
+    label: Save
+- assertVisible:
+    text: 'He left an island behind'
+    label: It is right now
+- tapOn:
+    text: 'Copy all'
+    label: Take every note along
+- assertVisible:
+    text: 'All notes copied'
+    label: They are ready to paste somewhere else

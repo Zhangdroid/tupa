@@ -1,0 +1,39 @@
+appId: one.tupa.book
+name: Find a book by its author, or by a line of it
+---
+- launchApp:
+    clearState: true
+    label: Open Book with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Title, author or note'
+    label: Look for an author
+- inputText: milton
+- assertVisible:
+    text: 'Paradise Lost.*'
+    label: The book is there
+- assertNotVisible:
+    text: 'As You Like It.*'
+- tapOn:
+    text: 'Clear'
+    label: Clear the line
+- tapOn:
+    text: 'Title, author or note'
+    label: Mistype it
+- inputText: miltn
+- assertVisible:
+    text: 'No book found'
+    label: It says that nothing fits
+- tapOn:
+    text: 'Clear'
+    label: Clear it
+- tapOn:
+    text: 'Title, author or note'
+    label: Only a line of it comes to mind
+- inputText: drunken christian
+- tapOn:
+    text: 'Moby-Dick; or, The Whale.*'
+    label: The notes are searched too
+- assertVisible:
+    text: '.*Page 67 of 697'
+    label: It opens

@@ -1,0 +1,46 @@
+appId: one.tupa.book
+name: Correct a book, delete it by mistake and bring it back
+---
+- launchApp:
+    clearState: true
+    label: Open Book with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Edit'
+    label: Tidy the shelf
+- tapOn:
+    text: 'Paradise Lost.*'
+    label: Something is wrong with this one
+- tapOn:
+    text: 'Title'
+- eraseText: 30
+- tapOn:
+    text: 'Save'
+    label: Save it without a title
+- assertVisible:
+    text: 'Give it a title'
+    label: It needs one
+- tapOn:
+    text: 'Title'
+- inputText: Paradise Lost and Found
+- tapOn:
+    text: 'Save'
+    label: Save
+- assertVisible:
+    text: 'Paradise Lost and Found.*'
+    label: It is right now
+- tapOn:
+    text: 'Paradise Lost and Found.*'
+    label: Open it once more
+- longPressOn:
+    text: 'Hold to delete'
+    label: Hold the wrong button
+- assertVisible:
+    text: 'Deleted Paradise Lost and Found'
+    label: The book is gone, with a way back
+- tapOn:
+    text: 'Undo'
+    label: Take it
+- assertVisible:
+    text: 'Paradise Lost and Found.*'
+    label: It stands on the shelf again
