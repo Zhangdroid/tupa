@@ -1,4 +1,5 @@
 import Foundation
+import TupaRecords
 
 public struct Share: Codable, Hashable, Sendable {
   public var participant: String
@@ -41,10 +42,7 @@ public struct Payment: Hashable, Sendable, Identifiable {
 
 /// Splits an amount evenly. The first people pay the units that are left over, in the order of ids.
 public func equalShares(_ total: Int, among people: [String]) -> [Share] {
-  let (each, extra) = total.quotientAndRemainder(dividingBy: people.count)
-  return people.sorted().enumerated().map { index, person in
-    Share(participant: person, minor: each + (index < extra ? 1 : 0))
-  }
+  splitShares(total, among: people).shares
 }
 
 /// Splits an amount. Whoever has an amount of their `own` gets that, and the others share the rest
@@ -54,14 +52,16 @@ public func splitShares(_ total: Int, among people: [String], own: [String: Int]
 {
   let set = people.compactMap { id in own[id].map { Share(participant: id, minor: $0) } }
   let others = people.filter { own[$0] == nil }
-  let rest = total - set.reduce(0) { $0 + $1.minor }
-  if others.isEmpty { return (set, rest) }
-  return (set + equalShares(max(rest, 0), among: others), min(rest, 0))
+  let fixed = set.reduce(0) { $1.minor > Int.max - $0 ? Int.max : $0 + $1.minor }
+  func amount(_ rank: Int) -> Int {
+    BillSplit.amount(total: total, fixed: fixed, count: others.count, rank: rank)
+  }
+  let equal = others.sorted().enumerated().map { Share(participant: $1, minor: amount($0)) }
+  return (set + equal, amount(-1))
 }
 /// Whether it is more than a unit that could not be divided.
 public func isUneven(_ shares: [Share]) -> Bool {
-  let all = shares.map(\.minor)
-  return (all.max() ?? 0) - (all.min() ?? 0) > 1
+  BillSplit.uneven(shares.map(\.minor))
 }
 /// What someone typed for one person. Nothing is a part too. Nil while it is empty or wrong.
 public func parseShare(_ text: String, _ currency: String) -> Int? {

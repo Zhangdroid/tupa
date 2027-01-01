@@ -240,6 +240,15 @@ describe('a split', () => {
     return [Object.fromEntries(shares.map((one) => [one.participant, one.minor])), left];
   };
   const [a, b, c] = [uuid7(), uuid7(), uuid7()].sort() as [string, string, string];
+  it('keeps empty drafts and divides the largest safe total by stable ID', () => {
+    expect(minors(42, [])).toEqual([{}, 42]);
+    expect(isUneven([])).toBe(false);
+    expect(minors(1000, [c, b, a], { [b]: 201 })).toEqual([{ [a]: 400, [b]: 201, [c]: 399 }, 0]);
+    expect(splitShares(Number.MAX_SAFE_INTEGER, [b, c, a]).shares).toEqual(
+      equalShares(Number.MAX_SAFE_INTEGER, [c, a, b]),
+    );
+    expect(() => splitShares(100, [a, a])).toThrow('duplicate_participant');
+  });
   it('gives the rest to those without an amount of their own', () => {
     expect(minors(1000, [a, b, c])).toEqual([{ [a]: 334, [b]: 333, [c]: 333 }, 0]);
     expect(minors(1000, [a, b, c], { [b]: 500 })).toEqual([{ [a]: 250, [b]: 500, [c]: 250 }, 0]);

@@ -75,7 +75,9 @@ export async function addSampleTrips(store: RecordStore, locale: string) {
     },
     trip.people.map((name) => ({ type: 'tupa.participant', payload: { name } })),
   );
-  const people = store.getSnapshot().records.filter(({ type }) => type === 'tupa.participant');
+  const people = store
+    .getSnapshot()
+    .records.filter(({ type, zoneId: zone }) => zone === zoneId && type === 'tupa.participant');
   await store.write(
     zoneId,
     trip.expenses.map(([title, day, totalMinor]) => ({

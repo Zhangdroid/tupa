@@ -1,7 +1,35 @@
-import { fractionDigits } from '@tupa/schemas/finance';
+import { core } from '@tupa/sdk/core';
+import { fractionDigits, shareParticipants } from '@tupa/schemas/finance';
 import { numberFormat } from '@tupa/schemas/formats';
 
 export { amountText, fractionDigits } from '@tupa/schemas/finance';
+
+/** Explicit amounts keep their input order. Remainders follow stable participant IDs. */
+export function splitShares(
+  total: number,
+  sharedBy: readonly string[],
+  own: Readonly<Record<string, number | undefined>> = {},
+) {
+  const shares = sharedBy.flatMap((participant) => {
+    const minor = own[participant];
+    return minor === undefined ? [] : [{ participant, minor }];
+  });
+  const fixed = shares.reduce((sum, { minor }) => sum + BigInt(minor), 0n);
+  // Even a draft whose explicit shares exceed the wire range must report an overage.
+  const subtotal = fixed > 0x7fff_ffff_ffff_ffffn ? 0x7fff_ffff_ffff_ffffn : fixed;
+  const others = sharedBy.filter((id) => own[id] === undefined);
+  const remaining = total - Number(fixed);
+  const ids = remaining > 0 && others.length ? shareParticipants(remaining, others) : others.sort();
+  const amount = (rank: number) =>
+    Number(core().tupa_share(BigInt(total), subtotal, ids.length, rank));
+  ids.forEach((participant, rank) => shares.push({ participant, minor: amount(rank) }));
+  return { shares, left: amount(-1) };
+}
+
+export function isUneven(shares: readonly { minor: number }[]) {
+  const all = shares.map(({ minor }) => minor);
+  return all.length > 0 && !!core().tupa_uneven(BigInt(Math.min(...all)), BigInt(Math.max(...all)));
+}
 
 /** Reads what someone typed, such as `1,280.5` or `12,50`. Returns undefined if it is not an amount. */
 export function parseAmount(text: string, currency: string): number | undefined {

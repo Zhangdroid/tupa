@@ -4,43 +4,12 @@ import { convert, parseAmount, type RateOf } from '@tupa/app-web/money';
 export const parseShare = (text: string, currency: string) =>
   /^\s*0+(?:[.,]0*)?\s*$/.test(text) ? 0 : parseAmount(text, currency);
 
-type Shares = Purchase['shares'];
-/**
- * Splits an amount. Whoever has an amount of their `own` gets that, and the others share the rest
- * equally. `left` is what nobody has yet, or below zero what is too much.
- */
-export function splitShares(
-  total: number,
-  sharedBy: readonly string[],
-  own: Readonly<Record<string, number | undefined>> = {},
-): { shares: Shares; left: number } {
-  const set = sharedBy.flatMap((participant) => {
-    const minor = own[participant];
-    return minor === undefined ? [] : [{ participant, minor }];
-  });
-  const others = sharedBy.filter((id) => own[id] === undefined);
-  const rest = total - set.reduce((sum, { minor }) => sum + minor, 0);
-  if (!others.length) return { shares: set, left: rest };
-  const equal =
-    rest > 0 ? equalShares(rest, others) : others.map((participant) => ({ participant, minor: 0 }));
-  return { shares: [...set, ...equal], left: Math.min(rest, 0) };
-}
-/** Whether it is more than a unit that could not be divided. */
-export function isUneven(shares: Shares) {
-  const all = shares.map(({ minor }) => minor);
-  return Math.max(...all) - Math.min(...all) > 1;
-}
-
-import {
-  contributions,
-  equalShares,
-  positions,
-  type Purchase,
-  type Repayment,
-} from '@tupa/schemas/finance';
+import { contributions, positions, type Purchase, type Repayment } from '@tupa/schemas/finance';
 
 export {
   amountText,
+  splitShares,
+  isUneven,
   convert,
   formatMoney,
   fractionDigits,

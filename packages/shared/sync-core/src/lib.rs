@@ -283,9 +283,77 @@ export!(tupa_preview, Java_one_tupa_records_RustCore_preview,
     }
 );
 
+// The freestanding 32-bit Android build has no 64-bit division runtime.
+// Divide by a positive participant count using shifts and subtractions.
+#[cfg(any(test, all(target_os = "android", target_pointer_width = "32")))]
+fn divide_minor(amount: u64, count: u64) -> (u64, u64) {
+    let (mut quotient, mut remainder) = (0, 0);
+    for bit in (0..64).rev() {
+        remainder = (remainder << 1) | ((amount >> bit) & 1);
+        if remainder >= count {
+            remainder -= count;
+            quotient |= 1 << bit;
+        }
+    }
+    (quotient, remainder)
+}
+
+// The adapters supply the sum of explicit shares and the rank in sorted
+// participant IDs. A negative rank asks how much the editor still has to assign.
+export!(tupa_share, Java_one_tupa_records_RustCore_share,
+    (total: i64, fixed: i64, count: i32, rank: i32) -> i64 {
+        let available = total.saturating_sub(fixed);
+        if rank < 0 {
+            return if count > 0 { available.min(0) } else { available };
+        }
+        if rank >= count || available <= 0 {
+            return 0;
+        }
+        let n = count as u64;
+        let amount = available as u64;
+        #[cfg(all(target_os = "android", target_pointer_width = "32"))]
+        let (each, extra) = divide_minor(amount, n);
+        #[cfg(not(all(target_os = "android", target_pointer_width = "32")))]
+        let (each, extra) = (amount / n, amount % n);
+        (each + u64::from((rank as u64) < extra)) as i64
+    }
+);
+
+export!(tupa_uneven, Java_one_tupa_records_RustCore_uneven,
+    (least: i64, most: i64) -> i32 {
+        i32::from(most.saturating_sub(least) > 1)
+    }
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shares_conserve_minor_units() {
+        for total in [0, 1, 99, 1000, 9_007_199_254_740_991, i64::MAX] {
+            for fixed in [0, 5, 1000, 1300] {
+                for count in [0, 1, 2, 3, 7, 199] {
+                    if count > 0 {
+                        let (amount, n) = (total as u64, count as u64);
+                        assert_eq!(divide_minor(amount, n), (amount / n, amount % n));
+                    }
+                    let left = tupa_share(total, fixed, count, -1);
+                    let shares: i64 = (0..count).map(|rank| {
+                        let value = tupa_share(total, fixed, count, rank);
+                        assert!(value >= 0);
+                        value
+                    }).sum();
+                    assert_eq!(fixed + shares + left, total);
+                    assert_eq!(tupa_share(total, fixed, count, count), 0);
+                }
+            }
+        }
+        assert_eq!(tupa_share(1000, 201, 2, 0), 400);
+        assert_eq!(tupa_share(1000, 201, 2, 1), 399);
+        assert_eq!(tupa_uneven(399, 400), 0);
+        assert_eq!(tupa_uneven(398, 400), 1);
+    }
 
     #[test]
     fn uploads_require_an_editor_and_current_authority() {

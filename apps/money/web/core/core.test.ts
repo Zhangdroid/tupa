@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { memoryStore, type RecordStore } from '@tupa/app-web/records';
-import { serverStore } from '@tupa/app-web/records/testing';
+import { serverDevices, serverStore } from '@tupa/app-web/records/testing';
 import { describe, expect, it } from 'vite-plus/test';
 import { addEntries, type EntryInput, removeEntry, saveEntry, saveLimit } from './actions';
 import { app } from './app';
@@ -203,6 +203,69 @@ describe('what comes again', () => {
 });
 
 describe('expenses in trips', () => {
+  it('projects edits and removals from Trip without copying bills or exposing private entries', async () => {
+    const { device } = await serverDevices({
+      directory: app.directory,
+      app: 'money',
+      types: app.types!,
+      personal: app.personal!,
+    });
+    const trip = device({ directory: 'tupa.trip' });
+    const money = device();
+    try {
+      await addSampleTrips(trip, 'en');
+      await trip.sync();
+      await money.sync();
+      const lines = () => {
+        const { records, zones } = money.getSnapshot();
+        return readTripLines(records, { zones });
+      };
+      expect(lines()).toHaveLength(3);
+      const bill = trip.getSnapshot().records.find(({ type }) => type === 'tupa.purchase')!;
+      const { id, zoneId } = bill;
+      const purchase = bill.payload.purchase as { title: string };
+      await addEntries(money, [input()]);
+      await money.sync();
+      await trip.sync();
+      expect(trip.getSnapshot().records.some(({ type }) => type === app.directory)).toBe(false);
+      await expect(money.write(zoneId, [{ kind: 'remove', id }])).rejects.toThrow();
+      await trip.write(zoneId, [
+        { kind: 'update', id, patch: { purchase: { ...purchase, title: 'Lunch' } } },
+      ]);
+      await trip.sync();
+      await money.sync();
+      await money.sync();
+      expect(lines()).toHaveLength(3);
+      expect(lines().filter(({ title }) => title === 'Lunch')).toHaveLength(1);
+      await trip.write(zoneId, [{ kind: 'remove', id }]);
+      await trip.sync();
+      await money.sync();
+      expect(lines()).toHaveLength(2);
+      expect(readEntries(money.getSnapshot().records)).toHaveLength(1);
+    } finally {
+      await trip.close();
+      await money.close();
+    }
+  });
+
+  it('counts a purchase once per zone even with duplicate headers and replayed records', async () => {
+    const store = memoryStore();
+    await addSampleTrips(store, 'en');
+    await addSampleTrips(store, 'en');
+    const { records } = store.getSnapshot();
+    const header = records.find(({ type }) => type === 'tupa.trip')!;
+    const bill = records.find(({ type }) => type === 'tupa.purchase')!;
+    const repeated = [...records, { ...header, id: 'another-header' }, bill];
+    const lines = readTripLines(repeated, { zones: {} });
+    expect(lines.map(({ minor }) => minor).sort()).toEqual([10500, 10500, 3200, 3200, 900, 900]);
+    expect(
+      readTripLines(
+        records.map((r) => (r === bill ? { ...r, deleted: true } : r)),
+        { zones: {} },
+      ),
+    ).toHaveLength(5);
+  });
+
   it('counts what this person owes, whoever paid, once', async () => {
     const store = memoryStore();
     await addSampleTrips(store, 'en');

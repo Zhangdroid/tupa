@@ -70,10 +70,15 @@ export function matchesReversal(original: Repayment, r: Reversal) {
   );
 }
 
-export function equalShares(totalMinor: number, participants: readonly string[]) {
+export function shareParticipants(totalMinor: number, participants: readonly string[]) {
   minor.positive().parse(totalMinor);
   const ids = z.array(participant).min(1).parse(participants).sort();
   if (new Set(ids).size !== ids.length) throw Error('duplicate_participant');
+  return ids;
+}
+
+export function equalShares(totalMinor: number, participants: readonly string[]) {
+  const ids = shareParticipants(totalMinor, participants);
   const each = BigInt(totalMinor) / BigInt(ids.length);
   const extra = BigInt(totalMinor) % BigInt(ids.length);
   return ids.map((participant, i) => ({

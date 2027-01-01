@@ -18,6 +18,8 @@ A successful attachment PUT can be followed by a failed record POST, a lost resp
 
 Home's Web overview and the three Trip apps use one inclusive date range calculation. The platform supplies today's calendar day in the destination time zone. A missing end means one day. Impossible and reversed ranges are undated. Trip also uses the same eligibility rule for the next timed stop, greeting period and priority of the departure detail. A stay stops being next after check-in, while a flight remains current through landing.
 
+Trip's three expense editors share fixed amount, remaining balance, equal allocation and uneven split decisions. Bindings supply a subtotal and participant ranks sorted by ID. Rust assigns indivisible minor units to the lowest ranks. A draft without participants keeps the entire balance unassigned. The server retains independent validation and arithmetic. Client tests compare the WebAssembly calculation with the server at the largest safe total.
+
 Keep portable choices about screen state, validation and actions in Rust. Return a decision or compact data to a view model. The host resolves time zones, formats the result, selects localized resources, draws the view and handles gestures and accessibility. Avoid moving UI objects, large record graphs or localized strings across the boundary. Compare real workflows on each platform when replacing existing logic.
 
 ## Personal apps

@@ -121,6 +121,16 @@ class TripTest {
   }
 
   @Test
+  fun preservesMinorUnitsInDrafts() {
+    assertEquals(42L, splitShares(42, emptyList()).second)
+    assertFalse(isUneven(emptyList()))
+    val (shares, _) = splitShares(1000, listOf("c", "b", "a"), mapOf("b" to 201L))
+    assertEquals(listOf(201L, 400L, 399L), shares.map { it.minor })
+    val large = equalShares(9_007_199_254_740_991, listOf("b", "c", "a"))
+    assertEquals(listOf(3_002_399_751_580_331L, 3_002_399_751_580_330L, 3_002_399_751_580_330L), large.map { it.minor })
+  }
+
+  @Test
   fun splitsByOwnAmounts() {
     fun split(among: List<String>, own: Map<String, Long>): Pair<Map<String, Long>, Long> {
       val (shares, left) = splitShares(1000, among, own)

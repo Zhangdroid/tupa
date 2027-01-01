@@ -3,7 +3,14 @@ import type { Purchase } from '@tupa/schemas/finance';
 import type { JoinedZones } from '@tupa/schemas/members';
 import { localAppDeclaration } from '@tupa/schemas/apps';
 import { convert, fractionDigits, type RateOf } from '@tupa/app-web/money';
-import { isDay, addMonths, lastDay, monthDay as dateOfMonth, addDays } from '@tupa/app-web/time';
+import {
+  dateSpan,
+  isDay,
+  addMonths,
+  lastDay,
+  monthDay as dateOfMonth,
+  addDays,
+} from '@tupa/app-web/time';
 import declared from '../../shared/types.json';
 
 export const entryType = 'app.money.entry';
@@ -133,12 +140,21 @@ export function readTripLines(
   { me, zones }: { me?: string | undefined; zones: Readonly<JoinedZones> },
 ): Line[] {
   const byZone = Map.groupBy(records, ({ zoneId }) => zoneId);
-  return records.flatMap((header) => {
-    if (header.type !== tripType) return [];
-    const zone = byZone.get(header.zoneId)!;
-    const people = zone
-      .filter(({ type }) => type === 'tupa.participant')
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  const created = (a: CloudRecord, b: CloudRecord) =>
+    a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
+  return [...byZone.values()].flatMap((rows) => {
+    // The current snapshot is keyed by zone and record, even if a page was replayed
+    // or the zone contains a second trip header. Never total each header separately.
+    if (!rows.some((row) => row.type === tripType)) return [];
+    const current = new Map<string, CloudRecord>();
+    for (const row of rows) {
+      const previous = current.get(row.id);
+      if (!previous || row.updatedAt >= previous.updatedAt) current.set(row.id, row);
+    }
+    const zone = [...current.values()].filter((row) => !row.deleted);
+    const header = zone.filter(({ type }) => type === tripType).sort(created)[0];
+    if (!header) return [];
+    const people = zone.filter(({ type }) => type === 'tupa.participant').sort(created);
     // The first one made the trip, as in Trip itself.
     const own =
       people.find(({ payload }) => me !== undefined && payload.member === me) ??
@@ -154,7 +170,7 @@ export function readTripLines(
       const other = people.find((one) => one.id === paidBy && one.id !== own.id);
       return [
         {
-          ...{ key: id, day, currency, kind: 'trip', minor: part },
+          ...{ key: header.zoneId + '/' + id, day, currency, kind: 'trip', minor: part },
           title: title ?? text(header.payload.title),
           trip: {
             ...{ tripId: header.id, tripTitle: text(header.payload.title), total: totalMinor },
@@ -188,11 +204,10 @@ export function usualOf(entries: readonly Entry[], today: string, most = 2): Usu
 
 /** A trip that is under way, to offer it when something is written down. */
 export function tripNow(records: readonly CloudRecord[], day: string) {
-  for (const { type, id, payload } of records) {
-    if (type !== tripType) continue;
+  for (const { type, id, payload, deleted } of records) {
+    if (deleted || type !== tripType) continue;
     const { startDay, endDay = startDay } = (payload.tripV1 ?? {}) as Record<string, string>;
-    if (startDay && endDay && startDay <= day && day <= endDay)
-      return { id, title: text(payload.title) };
+    if (dateSpan(startDay, endDay, day).kind === 'now') return { id, title: text(payload.title) };
   }
   return undefined;
 }

@@ -17,6 +17,8 @@ internal object RustCore {
     }
   }
 
+  external fun share(total: Long, fixed: Long, count: Int, rank: Int): Long
+  external fun uneven(least: Long, most: Long): Int
   external fun span(start: Int, end: Int, today: Int): Long
   external fun next(anytime: Int, stay: Int, start: Int, end: Int): Int
   external fun greeting(hour: Int): Int

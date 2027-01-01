@@ -6,7 +6,7 @@
  * from outside, so every field is read on its own. A fact that makes no sense is left out, and the
  * rest still arrives.
  */
-import { equalShares, weightedShares } from '@tupa/schemas/finance';
+import { weightedShares } from '@tupa/schemas/finance';
 import type { TripDestination } from '@tupa/schemas/trip';
 import type { RecordStore, Write } from '@tupa/app-web/records';
 import {
@@ -18,7 +18,7 @@ import {
   type StopInput,
 } from './actions';
 import { kindOf as kindFrom, type Stop, type StopKind, type TripView } from './model';
-import { fractionDigits } from './money';
+import { fractionDigits, splitShares } from './money';
 import { guessPlace, isCurrency, isZone } from './places';
 import { addDays, daysBetween, deviceZone, localClock, today, toInstant } from './time';
 
@@ -579,7 +579,7 @@ export async function addExpenses(
             one.minor,
             [...weights].map(([participant, weight]) => ({ participant, weight })),
           ).filter(({ minor }) => minor > 0)
-        : equalShares(one.minor, sharedBy);
+        : splitShares(one.minor, sharedBy).shares;
       return {
         ...purchase,
         payload: { purchase: { ...(purchase.payload['purchase'] as object), shares } },

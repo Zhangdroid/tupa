@@ -9,6 +9,7 @@ import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.roundToLong
 import kotlinx.serialization.Serializable
+import one.tupa.records.BillSplit
 import one.tupa.time.Day
 
 @Serializable data class Share(val participant: String, val minor: Long)
@@ -98,9 +99,7 @@ data class Transfer(
 
 /** Splits evenly. The first people pay the units that are left over, in the order of ids. */
 fun equalShares(total: Long, among: List<String>): List<Share> =
-  among.sorted().mapIndexed { index, person ->
-    Share(person, total / among.size + if (index < total % among.size) 1 else 0)
-  }
+  splitShares(total, among).first
 
 /**
  * Splits an amount. Whoever has an amount of their [own] gets that, and the others share the rest
@@ -109,13 +108,14 @@ fun equalShares(total: Long, among: List<String>): List<Share> =
 fun splitShares(total: Long, among: List<String>, own: Map<String, Long> = emptyMap()): Pair<List<Share>, Long> {
   val set = among.mapNotNull { id -> own[id]?.let { Share(id, it) } }
   val others = among.filter { it !in own }
-  val rest = total - set.sumOf { it.minor }
-  if (others.isEmpty()) return set to rest
-  return set + equalShares(maxOf(rest, 0), others) to minOf(rest, 0)
+  val fixed = set.fold(0L) { sum, share -> sum + minOf(share.minor, Long.MAX_VALUE - sum) }
+  fun amount(rank: Int) = BillSplit.amount(total, fixed, others.size, rank)
+  val equal = others.sorted().mapIndexed { index, person -> Share(person, amount(index)) }
+  return set + equal to amount(-1)
 }
 
 /** Whether it is more than a unit that could not be divided. */
-fun isUneven(shares: List<Share>) = shares.maxOf { it.minor } - shares.minOf { it.minor } > 1
+fun isUneven(shares: List<Share>) = BillSplit.uneven(shares.map { it.minor })
 
 /** What someone typed for one person. Nothing is a part too. Null while it is empty or wrong. */
 fun parseShare(text: String, currency: String): Long? {

@@ -106,6 +106,16 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(freeEvening([], day: "2027-04-06", in: zone, now: .distantPast) == nil)
   }
 
+  @Test func preservesMinorUnitsInDrafts() {
+    #expect(equalShares(42, among: []).isEmpty)
+    #expect(splitShares(42, among: []).left == 42)
+    #expect(!isUneven([]))
+    let result = splitShares(1000, among: ["c", "b", "a"], own: ["b": 201])
+    #expect(result.shares.map(\.minor) == [201, 400, 399])
+    let large = equalShares(9_007_199_254_740_991, among: ["b", "c", "a"])
+    #expect(large.map(\.minor) == [3_002_399_751_580_331, 3_002_399_751_580_330, 3_002_399_751_580_330])
+  }
+
   @Test func splitsByOwnAmounts() throws {
     func split(_ people: [String], _ own: [String: Int]) -> ([String: Int], Int) {
       let (shares, left) = splitShares(1000, among: people, own: own)
