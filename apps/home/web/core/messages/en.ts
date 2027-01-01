@@ -18,7 +18,8 @@ const en = {
     spent: 'Spent this month',
     turns: (name: string, years: number) => `${name} turns ${years}`,
     birthday: (names: string) => `Birthday: ${names}`,
-    pictures: (count: string) => `${count} photos and videos`,
+    pictures: (count: string) =>
+      count === '1' ? '1 photo or video' : `${count} photos and videos`,
     read: (share: string) => `${share} read`,
     begin: 'Not begun yet',
     minutes: (count: number) => `${count} min to read`,

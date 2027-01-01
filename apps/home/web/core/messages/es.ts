@@ -19,7 +19,7 @@ const messages: Messages = {
     spent: 'Gastos del mes',
     turns: (name, years) => `${name} cumple ${years}`,
     birthday: (names) => `Cumpleaños: ${names}`,
-    pictures: (count) => `${count} fotos y vídeos`,
+    pictures: (count) => (count === '1' ? '1 foto o vídeo' : `${count} fotos y vídeos`),
     read: (share) => `${share} leído`,
     begin: 'Sin empezar',
     minutes: (count) => `${count} min de lectura`,

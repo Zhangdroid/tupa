@@ -1,6 +1,7 @@
 import type { AppStanding, Now } from '@tupa/app-web/standing';
 import type { CloudRecord, Payload } from '@tupa/schemas';
 import { expect, it } from 'vite-plus/test';
+import type { Messages } from './messages/en';
 
 const apps = import.meta.glob<AppStanding>('../../../*/web/core/standing.ts', {
   import: 'standing',
@@ -84,4 +85,12 @@ it('says which habits are left, and how the last days went', async () => {
     done: 3,
     of: 5,
   });
+});
+
+it('counts a single picture in every language', async () => {
+  const pages = import.meta.glob<{ default: Messages }>('./messages/*.ts', { eager: true });
+  const say = (count: string) =>
+    Object.values(pages).map((page) => page.default.standing.pictures(count));
+  expect(say('1').join(' ')).not.toMatch(/photos|Fotos|fotos/);
+  expect(say('2').join(' ')).toMatch(/2 photos and videos/);
 });
