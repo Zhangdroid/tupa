@@ -62,14 +62,11 @@ function Week() {
                   <>
                     <small>{words.weekdayOf(day)}</small>
                     <span>{Number(day.slice(8))}</span>
-                    <span className="h-count">
+                    <span className="h-day-total">
                       {of > 0 && (
-                        <>
-                          <span className="a-unseen">{counts('of', { done, count: of })}</span>
-                          <span aria-hidden="true">
-                            {done}/{of}
-                          </span>
-                        </>
+                        <span role="img" aria-label={counts('of', { done, count: of })}>
+                          {done}/{of}
+                        </span>
                       )}
                     </span>
                   </>

@@ -806,6 +806,9 @@ a {
 }
 
 @media (min-width: 960px) {
+  .p-contacts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .p-home > header {
     grid-template-areas: 'words contacts' 'ready contacts';
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
