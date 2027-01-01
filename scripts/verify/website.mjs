@@ -423,8 +423,15 @@ async function phones(locale) {
     for (const width of [390, 360, 320]) {
       await page.setViewportSize({ width, height: 700 });
       await page.evaluate(async () => {
-        scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
-        for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(done));
+        // Fonts and responsive images can move the end after a resize. A word that can
+        // still scroll past the toolbar is not a test of the last visible line.
+        await document.fonts.ready;
+        for (let attempt = 0; attempt < 5; attempt++) {
+          scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+          for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(done));
+          if (document.documentElement.scrollHeight - scrollY - innerHeight <= 1) return;
+        }
+        throw Error('Could not reach the end of ' + location.pathname + ' at ' + innerWidth);
       });
       if (path === '/apps') {
         const hiddenWindows = await page
