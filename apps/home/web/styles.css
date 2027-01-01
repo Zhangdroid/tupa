@@ -387,17 +387,31 @@
 }
 .th-fact {
   display: flex;
-  gap: 14px;
   align-items: center;
   justify-content: space-between;
 }
+/* A translation can fit on one line but not beside the meter. Give the
+   words their natural width first, including after a late font swap. */
+.th-fact > :first-child {
+  flex: none;
+  max-width: 100%;
+}
 .th-meter {
-  width: 46px;
+  flex: 0 1 60px;
+  container: meter / inline-size;
+}
+.th-meter > span {
+  display: block;
+  margin-inline-start: 14px;
   height: 3px;
-  flex-shrink: 0;
   background: color-mix(in srgb, var(--t-muted) 17%, transparent);
   border-radius: 99px;
   overflow: hidden;
+}
+@container meter (width < 42px) {
+  .th-meter > span {
+    display: none;
+  }
 }
 .th-meter i {
   display: block;
@@ -508,18 +522,6 @@
     filter: opacity(0.5);
   }
 }
-/* The welcome screen and the first page share a single wordmark position. */
-:root .ta-demo-welcome .ta-brand {
-  width: 100%;
-  box-sizing: border-box;
-  height: auto;
-  max-width: var(--ta-width);
-  margin-inline: auto;
-}
-:root .ta-demo-welcome .ta-brand > a {
-  font-size: 20px;
-  gap: 10px;
-}
 @media (max-width: 700px) {
   .th-hero {
     grid-template-columns: minmax(0, 1fr);
@@ -560,7 +562,6 @@
   .th-home .ta-brand {
     padding-bottom: 8px;
   }
-  :root .ta-demo-welcome .ta-brand > a,
   .th-home .ta-brand > a {
     gap: 8px;
     font-size: 18px;
@@ -941,7 +942,7 @@
   margin-left: -6px;
 }
 
-/* A laptop can have less room per card than a phone. Keep the facts before the meter. */
+/* A laptop can have less room per card than a phone. */
 @container glance (width < 340px) {
   .th-apps .t-card {
     grid-template-columns: 46px minmax(0, 1fr) 18px;
@@ -950,8 +951,5 @@
   }
   .th-apps p strong {
     font-size: 15px;
-  }
-  .th-meter {
-    display: none;
   }
 }

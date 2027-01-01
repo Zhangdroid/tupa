@@ -41,14 +41,14 @@
       "zh-Hant": "收藏"
     },
     "about": {
-      "en": "Keeps articles with one paste, to read in peace and find again, even when the page is gone.",
-      "zh-Hans": "粘贴一下就存下文章，静下来慢慢读，原网页没了也找得到。",
-      "zh-Hant": "貼上一下就存下文章，靜下來慢慢讀，原網頁不在了也找得到。",
-      "ja": "貼り付けるだけで記事を保存。ゆっくり読めて、元のページが消えても見つかります。",
-      "ko": "붙여 넣기만 하면 글을 간직합니다. 여유롭게 읽고, 원래 페이지가 사라져도 다시 찾을 수 있어요.",
-      "fr": "Garde un article d’un simple collage, à lire tranquillement et à retrouver même si la page disparaît.",
-      "de": "Behält Artikel nach einmal Einfügen, zum ruhigen Lesen und Wiederfinden, auch wenn die Seite weg ist.",
-      "es": "Guarda artículos con solo pegar, para leerlos con calma y encontrarlos aunque la página ya no exista."
+      "en": "Save articles to read later, even offline.",
+      "zh-Hans": "收藏文章，离线也能读。",
+      "zh-Hant": "收藏文章，離線也能讀。",
+      "ja": "記事を保存してオフラインでも読めます。",
+      "ko": "글을 저장해 오프라인에서도 읽어요.",
+      "fr": "Gardez des articles à lire hors ligne.",
+      "de": "Speichere Artikel zum Offline-Lesen.",
+      "es": "Guarda artículos para leer sin conexión."
     },
     "share": "save"
   }

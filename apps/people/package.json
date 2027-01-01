@@ -38,8 +38,14 @@
       "zh-Hans": "亲友"
     },
     "about": {
-      "en": "The birthdays of family and friends, and what they told you.",
-      "zh-Hans": "家人和朋友的生日，还有他们说过的话。"
+      "en": "Keep birthdays and notes about friends.",
+      "zh-Hans": "记下朋友的生日和聊过的事。",
+      "zh-Hant": "記下朋友的生日和聊過的事。",
+      "ja": "友だちの誕生日や話したことを記録します。",
+      "ko": "친구의 생일과 나눈 이야기를 기록해요.",
+      "fr": "Notez les anniversaires de vos proches.",
+      "de": "Merke dir Geburtstage und Gespräche.",
+      "es": "Anota cumpleaños y conversaciones."
     }
   }
 }

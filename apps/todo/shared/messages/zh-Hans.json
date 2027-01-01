@@ -19,7 +19,7 @@
     "allDone": "今天的 <b>{count} 件事都做完了</b>。",
     "free": "今天<b>没有要做的事</b>。",
     "leaving": "明天就是<b>{trip}</b>。",
-    "late": "<b>{count} 件</b>已经晚了。",
+    "late": "<b>{count} 件</b>已逾期。",
     "moved": "今天<b>没有剩下的事</b>了。"
   },
   "home": {

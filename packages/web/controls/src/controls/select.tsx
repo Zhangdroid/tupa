@@ -209,7 +209,7 @@ export const ChipSelect = <T extends string>({
   const [isOpen, setOpen] = useControlled(open, false, onOpenChange);
   const button = useRef<HTMLButtonElement>(null);
   const current = value === none ? undefined : items.find((item) => item.value === value);
-  useGlass(button, current ? 'primary' : 'button');
+  useGlass(button, 'button');
   return (
     <>
       <button

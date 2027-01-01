@@ -269,7 +269,7 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
   );
 };
 
-/** Sample both edges once for the compositor. The top lifts first, the base follows by a few pixels. */
+/** Use both springs for timing, keeping the card and its contents at their final size. */
 function cardMotion() {
   const lead = new Spring(1, 'lead');
   const trail = new Spring(1, 'trail');
@@ -312,11 +312,7 @@ function useCardEntrance(ready: boolean) {
       const rise = 18 + Math.min(14, distance * 5);
       const frames = motion.map(({ top, base }) => {
         const y = (top * 0.32 + base * 0.68) * rise;
-        const stretch = (base - top) * 0.04;
-        return {
-          opacity: 1 - base,
-          transform: `translate3d(0, ${y}px, 0) scale(${1 - base * 0.012}, ${1 - base * 0.012 + stretch})`,
-        };
+        return { opacity: 1 - base, transform: `translate3d(0, ${y}px, 0)` };
       });
       return link.animate(frames, {
         duration: 555 + Math.min(90, distance * 36),
@@ -373,10 +369,12 @@ const Glance = ({
         {now[0]}
       </strong>{' '}
       <span className="th-fact">
-        {now[1]}
+        {now[1] && <span>{now[1]}</span>}
         {progress !== undefined && now[1] && (
           <span className="th-meter" aria-hidden="true">
-            <i style={{ transform: `scaleX(${Math.min(1, Math.max(0, progress))})` }} />
+            <span>
+              <i style={{ transform: `scaleX(${Math.min(1, Math.max(0, progress))})` }} />
+            </span>
           </span>
         )}
       </span>

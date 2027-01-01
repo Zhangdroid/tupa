@@ -226,7 +226,7 @@ export const Chip = ({
 }: ChipProps) => {
   const [on, setOn] = useControlled(pressed, defaultPressed, onPressedChange);
   const ref = useRef<HTMLButtonElement>(null);
-  useGlass(ref, on ? 'primary' : 'button');
+  useGlass(ref, 'button');
   return (
     <button
       ref={ref}

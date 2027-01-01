@@ -39,14 +39,14 @@
       "zh-Hans": "记账"
     },
     "about": {
-      "en": "What you spend each month, on what, and whether that is a lot. Trips are already in it.",
-      "zh-Hans": "每个月花了多少、花在哪里、算不算多，旅行的花费也已经在里面。",
-      "zh-Hant": "每個月花了多少、花在哪裡、算不算多，旅行的花費也已經在裡面。",
-      "ja": "毎月いくら、何に使ったか、多いのかどうか。旅行の費用も入っています。",
-      "ko": "매달 얼마를 어디에 썼고 많은 편인지 보여 줘요. 여행 경비도 들어 있어요.",
-      "fr": "Ce que vous dépensez chaque mois, pour quoi, et si c’est beaucoup. Les voyages sont déjà comptés.",
-      "de": "Was du jeden Monat ausgibst, wofür, und ob das viel ist. Reisen sind schon dabei.",
-      "es": "Lo que gastas cada mes, en qué, y si es mucho. Los viajes ya están incluidos."
+      "en": "Track monthly spending, including trips.",
+      "zh-Hans": "查看每月开销，旅行支出也算在内。",
+      "zh-Hant": "查看每月開銷，包含旅費。",
+      "ja": "旅費を含めて毎月の出費を確認できます。",
+      "ko": "여행 경비를 포함한 월별 지출을 봐요.",
+      "fr": "Suivez vos dépenses, voyages compris.",
+      "de": "Sieh deine Ausgaben samt Reisekosten.",
+      "es": "Revisa tus gastos, incluidos los viajes."
     }
   }
 }

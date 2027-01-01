@@ -45,8 +45,14 @@
       "es": "Tareas"
     },
     "about": {
-      "en": "What to do today, with the lists of your trips and the open boxes in your notes.",
-      "zh-Hans": "今天要做的事，连同行程的清单和笔记里没勾的方框。"
+      "en": "See what’s due today across your lists.",
+      "zh-Hans": "把各个清单里今天要做的事放在一起。",
+      "zh-Hant": "一起查看各份清單中今天的待辦事項。",
+      "ja": "各リストから今日の予定をまとめます。",
+      "ko": "여러 목록에서 오늘 할 일을 모아 봐요.",
+      "fr": "Retrouvez les tâches du jour ici.",
+      "de": "Sieh, was heute zu tun ist.",
+      "es": "Consulta las tareas de hoy."
     }
   }
 }

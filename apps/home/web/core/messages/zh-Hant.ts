@@ -11,7 +11,7 @@ const messages: Messages = {
   },
   standing: {
     open: (count) => `今天 ${count} 件事`,
-    late: (count) => `${count} 件已經晚了`,
+    late: (count) => `${count} 件已逾期`,
     allDone: '今天的都做完了',
     left: (count) => `今天還有 ${count} 件沒做`,
     kept: (done, of) => `最近七天做到 ${done}/${of}`,

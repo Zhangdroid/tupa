@@ -867,45 +867,54 @@
     left: 12px;
   }
 }
-/* What a visitor reads while the server of the demo starts. It leaves as the page arrives. */
+/* The demo starts before React. Keep the loading message on its own surface,
+   even while the app paints its first picture or installs a floating button. */
 .ta-demo-welcome {
   position: fixed;
   inset: 0;
-  z-index: 10;
+  z-index: 100;
   display: grid;
-  grid-template-rows: auto 1fr;
+  place-items: center;
+  background: var(--t-page);
   color: var(--t-ink);
-  font: 16px/1.5 var(--t-font);
+  font: var(--t-weight-label) 17px / var(--t-leading-label) var(--t-font);
+  text-align: center;
   pointer-events: none;
 }
-/* Its logo stands where the next one will, which has the height of the photo beside it. */
-.ta-demo-welcome .ta-brand {
-  height: 44px;
-  box-sizing: content-box;
-  max-width: calc(var(--ta-width) - 2 * var(--ta-side));
-  width: auto;
-  margin: 0;
-}
 .ta-demo-welcome [role] {
-  place-self: center;
-  max-width: 520px;
-  padding: 0 24px 76px;
-  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: var(--t-space-md);
+  padding: var(--t-space-lg);
+  text-wrap: balance;
 }
-.ta-demo-welcome [role] p + p {
-  margin-top: 12px;
+.ta-demo-welcome img {
+  display: block;
+  border-radius: var(--t-radius-field);
+  box-shadow: 0 2px 8px var(--t-recess);
+}
+.ta-demo-welcome .t-field-busy {
   color: var(--t-muted);
 }
-.ta-demo-welcome[data-later] {
-  animation: ta-demo-later 0.3s 0.7s both;
-}
-.ta-demo-welcome[data-over] {
-  opacity: 0;
-  transition: opacity 0.25s;
-}
-@keyframes ta-demo-later {
-  from {
+@media (prefers-reduced-motion: no-preference) {
+  .ta-demo-welcome [role] {
+    transition: opacity 0.18s ease-out;
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  .ta-demo-welcome[data-over] [role] {
     opacity: 0;
+    transition: opacity 0.1s ease-in;
+  }
+  .ta-demo-welcome[data-over] {
+    opacity: 0;
+    transition: opacity 0.14s 0.11s ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ta-demo-welcome .t-field-busy i {
+    animation: none;
   }
 }
 /* The end of a page is not behind it. */
@@ -953,9 +962,6 @@ body:has(.ta-demo) .ta-page {
   height: fit-content;
   max-width: 460px;
   margin: auto;
-}
-.ta-demo-welcome[data-failed] [role] {
-  display: none;
 }
 .ta-demo-failed > div {
   display: flex;

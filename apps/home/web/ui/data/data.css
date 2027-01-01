@@ -217,6 +217,17 @@
   }
 }
 
+/* The previous records remain while the request runs. The new records
+   are readable on their first frame, even during a quick reversal. */
+.thd-results {
+  animation: thd-results 0.2s var(--t-ease-out);
+}
+@keyframes thd-results {
+  from {
+    opacity: 0.68;
+  }
+}
+
 /* ---------- one line for each thing ---------- */
 .thd-list,
 .thd-photos,
@@ -284,6 +295,8 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.thd-thumb img:not([data-cached]) {
   animation: thd-arrive 0.3s ease-out;
 }
 .thd-name {
@@ -572,7 +585,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .thd-arrive,
-  .thd-thumb img,
+  .thd-results,
+  .thd-thumb img:not([data-cached]),
   .thd-photo img {
     animation-duration: 0.12s;
   }

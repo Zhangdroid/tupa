@@ -49,8 +49,14 @@
       "zh-Hans": "笔记"
     },
     "about": {
-      "en": "Write things down, with your trips, photos and books right inside.",
-      "zh-Hans": "随手记下来，旅行、照片和书都能直接放进去。"
+      "en": "Write notes and add photos or trips.",
+      "zh-Hans": "写笔记，插入照片或旅行。",
+      "zh-Hant": "寫筆記，加入照片或行程。",
+      "ja": "ノートに写真や旅行を追加できます。",
+      "ko": "노트에 사진과 여행을 담아 보세요.",
+      "fr": "Ajoutez vos photos et voyages aux notes.",
+      "de": "Notiere Ideen mit Fotos und Reisen.",
+      "es": "Añade fotos y viajes a tus notas."
     }
   }
 }

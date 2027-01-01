@@ -87,6 +87,42 @@ const reached = new Set();
 /** What the server says on purpose in the situation that is shown. */
 let expected = () => false;
 const page = await context.newPage();
+// Settled screenshots miss the brief flash between the welcome and the app.
+// Sample the actual painted size as well as the grid's layout size on entry.
+await page.addInitScript(() => {
+  if (location.protocol === 'about:') return;
+  const issues = new Set();
+  window.arrivalIssues = issues;
+  const until = performance.now() + 10_000;
+  let first;
+  const sample = () => {
+    const note = document.querySelector('.ta-demo-welcome');
+    const status = note?.querySelector('[role="status"]');
+    const hasPage = document.querySelector('.t-main')?.textContent.trim();
+    if (status && hasPage && Number(getComputedStyle(status).opacity) > 0.01) {
+      const cover = getComputedStyle(note);
+      if (Number(cover.opacity) < 1 || !cover.backgroundColor.startsWith('rgb('))
+        issues.add('The loading message and the app can be seen together.');
+    }
+    const card = document.querySelector('.th-apps > a');
+    if (card) {
+      first ??= card.offsetHeight;
+      if (Math.abs(card.getBoundingClientRect().height - first) > 1)
+        issues.add('An app card stretches or changes height on entry.');
+    }
+    if (
+      performance.now() < until &&
+      (note ||
+        !hasPage ||
+        (location.pathname === '/' &&
+          (!card ||
+            card.getAnimations().length ||
+            document.querySelector('.th-apps [data-waits]'))))
+    )
+      requestAnimationFrame(sample);
+  };
+  requestAnimationFrame(sample);
+});
 const here = () => new URL(page.url()).pathname;
 page.on('pageerror', ({ message }) => {
   if (!harmless(message)) problems.add(`${here()} failed: ${message}`);
@@ -117,6 +153,8 @@ async function open(address) {
     same = now === last ? same + 1 : 0;
     last = now;
   }
+  for (const issue of await page.evaluate(() => [...window.arrivalIssues]))
+    problems.add(`${address}: ${issue}`);
   const { pathname } = new URL(address, site.origin);
   if (pathname === '/server' && (await page.locator('#ths-storage').isVisible())) {
     await checkServerAlignment();
@@ -220,21 +258,85 @@ async function checkCardHeights() {
   const original = page.viewportSize();
   await page.setViewportSize({ width: 1024, height: 800 });
   await page.locator('.th-apps [data-waits]').first().waitFor({ state: 'detached' });
-  const { ready, waiting } = await page.locator('.th-apps').evaluate(async (grid) => {
-    await document.fonts.ready;
-    const heights = () =>
-      Array.from(grid.querySelectorAll(':scope > a'), (link) => link.offsetHeight);
-    const ready = heights();
-    const paragraphs = Array.from(grid.querySelectorAll('p'));
-    const saved = paragraphs.map((p) => Array.from(p.childNodes));
-    for (const p of paragraphs) p.replaceChildren();
-    const waiting = heights();
-    paragraphs.forEach((p, index) => p.replaceChildren(...saved[index]));
-    return { ready, waiting };
-  });
+  const catalog = JSON.parse(readFileSync('dist/demo/apps.json', 'utf8'));
+  const { ready, waiting, overflow } = await page
+    .locator('.th-apps')
+    .evaluate(async (grid, catalog) => {
+      await document.fonts.ready;
+      const heights = () =>
+        Array.from(grid.querySelectorAll(':scope > a'), (link) => link.offsetHeight);
+      // A translated fact may fit on its own but not beside the meter.
+      const fact = grid.querySelector('.th-fact:has(.th-meter) > :first-child');
+      if (fact) {
+        const normal = heights();
+        const space = Math.floor(fact.parentElement.clientWidth * 0.9);
+        fact.style.width = `${space}px`;
+        const long = heights();
+        const fits =
+          fact.offsetWidth === space &&
+          fact.parentElement.scrollWidth <= fact.parentElement.clientWidth + 1;
+        fact.style.removeProperty('width');
+        if (!fits || normal.some((height, i) => height !== long[i]))
+          throw Error('A meter took space away from its fact.');
+      }
+      const ready = heights();
+      const paragraphs = Array.from(grid.querySelectorAll('p'));
+      const saved = paragraphs.map((p) => Array.from(p.childNodes));
+      for (const p of paragraphs) p.replaceChildren();
+      const waiting = heights();
+      // No recent records: the app's own description replaces the same two
+      // lines. One long description used to grow every row at once.
+      const overflow = [];
+      const names = paragraphs.map((p) => p.closest('a').pathname.split('/')[1]);
+      const descriptions = names.map((path) => catalog.find((app) => app.path === path)?.about);
+      const languages = new Set(descriptions.flatMap((about) => Object.keys(about ?? {})));
+      for (const language of languages) {
+        paragraphs.forEach((p, index) => {
+          p.lang = language;
+          p.textContent = descriptions[index]?.[language] ?? '';
+        });
+        paragraphs.forEach((p, index) => {
+          if (p.offsetHeight > 2 * parseFloat(getComputedStyle(p).lineHeight) + 2)
+            overflow.push(`${names[index]} (${language})`);
+        });
+      }
+      paragraphs.forEach((p, index) => {
+        p.removeAttribute('lang');
+        p.replaceChildren(...saved[index]);
+      });
+      return { ready, waiting, overflow };
+    }, catalog);
+  if (overflow.length)
+    problems.add(`Home descriptions need more than two lines: ${overflow.join(', ')}.`);
   if (!ready.length || ready.some((value, index) => value !== ready[0] || value !== waiting[index]))
     problems.add('Home cards change height as their previews arrive at 1024px.');
   if (original) await page.setViewportSize(original);
+}
+
+// Inverting the glass before its label made the selected words disappear for a frame.
+async function checkDataFilters() {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await open('/data');
+  const visible = await page.locator('.thd-chips').evaluate(async (row) => {
+    const choices = [...row.querySelectorAll(':scope > button[aria-pressed]')];
+    if (choices.length < 3) return false;
+    const top = row.getBoundingClientRect().top;
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    for (const index of [1, 2, 1, 0]) {
+      choices[index].click();
+      for (let step = 0; step < 5; step++) {
+        await frame();
+        if (Math.abs(row.getBoundingClientRect().top - top) > 1) return false;
+        for (const chip of choices) {
+          const style = getComputedStyle(chip);
+          if (!chip.isConnected || style.color === style.backgroundColor) return false;
+        }
+      }
+    }
+    return true;
+  });
+  if (!visible) problems.add('The data filters jump or lose their labels when switching quickly.');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
 }
 
 // A time before a task used to push its name to a different column on every line.
@@ -268,8 +370,13 @@ async function checkTaskAlignment() {
 const full = new Map();
 for (const { path } of chosen) {
   const start = path ? `/${path}/` : '/';
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await open(start);
-  if (!path) await checkCardHeights();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  if (!path) {
+    await checkCardHeights();
+    await checkDataFilters();
+  }
   if (path === 'todo') await checkTaskAlignment();
   if (!(await page.locator('.ta-demo').isVisible()))
     problems.add(`${start} does not say that it is a demo.`);

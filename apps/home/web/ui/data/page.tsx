@@ -896,7 +896,7 @@ const Shelf = ({
         {list ? (
           <section
             key={list.key}
-            className="thd-arrive"
+            className="thd-results"
             aria-label={kind ? words.kind(kind) : text.all}
             aria-live="polite"
           >

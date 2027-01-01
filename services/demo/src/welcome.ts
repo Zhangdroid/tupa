@@ -9,7 +9,7 @@ import { type Count, COUNTS, SITES, startCounting } from '@tupa/counts';
  */
 
 interface Welcome {
-  texts: Record<string, { title: string; body: string }>;
+  texts: Record<string, string>;
   /** Asked for early, because the server waits for them. */
   files: string[];
   /** The library for each language. */
@@ -40,25 +40,27 @@ function show({ texts, files, libraries }: Welcome, match: typeof matchLanguage)
     } catch {}
     for (const file of [...files, libraries[language]!]) fetch(file).catch(() => {});
   }
-  const { title, body } = texts[language]!;
+  // Keep quick visits free of a flash. The full explanation stays in the demo button.
   const note = document.createElement('div');
   note.className = 'ta-demo-welcome';
   note.lang = language;
-  // From page to page the server runs already, and nobody has to read this again.
-  if (!isFirst) note.dataset.later = '';
-  // The mark of the app that is on its way. Only the main app has one for the night.
-  const icon = document.querySelector('link[rel="icon"]')?.getAttribute('href') ?? '/icon.svg';
-  const night =
-    icon === '/icon.svg'
-      ? '<source srcset="/icon-dark.svg" media="(prefers-color-scheme: dark)">'
-      : '';
-  note.innerHTML =
-    `<div class="ta-brand"><a><picture>${night}<img src="${icon}" alt="" width="40" height="40"></picture><span>` +
-    'Tupa<span> Demo</span></span></a></div><div role="status"><p class="t-title"></p><p></p></div>';
-  const [first, second] = note.querySelectorAll('[role] p');
-  first!.textContent = title;
-  second!.textContent = body;
-  root.append(note);
+  const showAfter = setTimeout(
+    () => {
+      const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.href;
+      const status = document.createElement('div');
+      status.setAttribute('role', 'status');
+      status.innerHTML =
+        '<picture><source srcset="/icon-dark.svg" media="(prefers-color-scheme: dark)"><img width="56" height="56" alt=""></picture>' +
+        '<span></span><span class="t-field-busy" data-on aria-hidden="true"><i></i><i></i><i></i></span>';
+      const image = status.querySelector('img')!;
+      image.src = icon || '/icon.svg';
+      if (new URL(image.src).pathname !== '/icon.svg') status.querySelector('source')!.remove();
+      status.querySelector('span')!.textContent = texts[language]!;
+      note.append(status);
+      root.append(note);
+    },
+    isFirst ? 240 : 700,
+  );
   let waits = false;
   const look = new MutationObserver(() => {
     if (waits) return;
@@ -69,10 +71,16 @@ function show({ texts, files, libraries }: Welcome, match: typeof matchLanguage)
       const hasFailed = document.querySelector('.ta-demo-failed');
       if (!page?.innerText.trim() && !hasFailed) return;
       look.disconnect();
-      // No page will come, so the logo stays above the words that say why.
-      if (hasFailed) return void (note.dataset.failed = '');
+      clearTimeout(showAfter);
+      if (!note.isConnected) return;
+      // Keep the cover opaque until its words are gone. A failure needs its own
+      // accessible actions immediately, without a second message on top.
+      if (hasFailed || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        note.remove();
+        return;
+      }
       note.dataset.over = '';
-      setTimeout(() => note.remove(), 400);
+      setTimeout(() => note.remove(), 260);
     });
   });
   look.observe(root, { childList: true, subtree: true });
@@ -90,10 +98,7 @@ function listen(count: Count) {
 
 export const welcomeScript = (files: string[], libraries: Record<string, string>) => {
   const texts = Object.fromEntries(
-    languages.map((language) => {
-      const { title, body } = demoMessages(language);
-      return [language, { title, body }];
-    }),
+    languages.map((language) => [language, demoMessages(language).opening]),
   );
   const words = JSON.stringify({ texts, files, libraries } satisfies Welcome);
   const counting = `(${listen})((${startCounting})(${JSON.stringify(COUNTS)},${JSON.stringify(SITES)}))`;

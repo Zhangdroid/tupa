@@ -38,8 +38,14 @@
       "zh-Hans": "习惯"
     },
     "about": {
-      "en": "One touch a day, and you see how well you keep at it.",
-      "zh-Hans": "每天点一下，看看自己坚持得怎么样。"
+      "en": "Check in daily and see your weekly progress.",
+      "zh-Hans": "每天打卡，查看每周的进展。",
+      "zh-Hant": "每天打卡，看看每週的進展。",
+      "ja": "毎日の習慣を記録し、週ごとに振り返れます。",
+      "ko": "매일 기록하고 한 주의 변화를 봐요.",
+      "fr": "Suivez vos habitudes chaque semaine.",
+      "de": "Halte fest, wie deine Woche läuft.",
+      "es": "Revisa tus hábitos cada semana."
     }
   }
 }
