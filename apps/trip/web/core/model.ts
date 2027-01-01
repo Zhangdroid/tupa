@@ -1,4 +1,4 @@
-import { ownParticipant } from '@tupa/app-web/records';
+import { currentZone, isPurchase, ownParticipant } from '@tupa/app-web/records';
 import type { CloudRecord } from '@tupa/schemas';
 import type { Purchase, Repayment, Reversal } from '@tupa/schemas/finance';
 import {
@@ -291,9 +291,11 @@ export function readTrip(
   now = new Date(),
   viewer: Viewer = {},
 ): TripView | undefined {
-  const header = records.find((record) => record.id === tripId && record.type === 'tupa.trip');
+  const zoneId = records.find((row) => row.id === tripId && row.type === 'tupa.trip')?.zoneId;
+  if (!zoneId) return undefined;
+  const zone = currentZone(records, zoneId);
+  const header = zone.find((row) => row.id === tripId && row.type === 'tupa.trip');
   if (!header) return undefined;
-  const zone = records.filter((record) => record.zoneId === header.zoneId);
   const of = <T>(type: string) =>
     zone.filter((record) => record.type === type).sort(byCreation) as unknown as T[];
   const summary = summarize(header as unknown as TripRecord, zone, now, viewer);
@@ -329,7 +331,9 @@ export function readTrip(
     ideas: of('tupa.place'),
     tasks: of('tupa.task'),
     papers: of<PaperRecord>('tupa.file').filter(({ payload }) => payload.planId),
-    purchases: of<Typed<{ purchase: Purchase }>>('tupa.purchase')
+    purchases: zone
+      .filter(isPurchase)
+      .sort(byCreation)
       .sort((a, b) => b.payload.purchase.day.localeCompare(a.payload.purchase.day))
       .map((record) => ({ ...record, locked: settled.has(record.id) })),
     repayments: repayments.map((record) => ({

@@ -1,6 +1,5 @@
-import { ownParticipant } from '@tupa/app-web/records';
+import { currentZone, isPurchase, ownParticipant } from '@tupa/app-web/records';
 import type { CloudRecord } from '@tupa/schemas';
-import type { Purchase } from '@tupa/schemas/finance';
 import type { JoinedZones } from '@tupa/schemas/members';
 import { localAppDeclaration } from '@tupa/schemas/apps';
 import { convert, fractionDigits, type RateOf } from '@tupa/app-web/money';
@@ -143,25 +142,18 @@ export function readTripLines(
   const byZone = Map.groupBy(records, ({ zoneId }) => zoneId);
   const created = (a: CloudRecord, b: CloudRecord) =>
     a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
-  return [...byZone.values()].flatMap((rows) => {
+  return [...byZone].flatMap(([zoneId, rows]) => {
     // The current snapshot is keyed by zone and record, even if a page was replayed
     // or the zone contains a second trip header. Never total each header separately.
     if (!rows.some((row) => row.type === tripType)) return [];
-    const current = new Map<string, CloudRecord>();
-    for (const row of rows) {
-      const previous = current.get(row.id);
-      if (!previous || row.updatedAt >= previous.updatedAt) current.set(row.id, row);
-    }
-    const zone = [...current.values()].filter((row) => !row.deleted);
+    const zone = currentZone(rows, zoneId);
     const header = zone.filter(({ type }) => type === tripType).sort(created)[0];
     if (!header) return [];
     const people = zone.filter(({ type }) => type === 'tupa.participant').sort(created);
     const own = ownParticipant(people, me, Object.hasOwn(zones, header.zoneId));
     if (!own) return [];
-    return zone.flatMap(({ type, id, payload }): Line[] => {
-      if (type !== 'tupa.purchase') return [];
-      const { day, title, currency, totalMinor, payer, payers, shares } =
-        payload.purchase as Purchase;
+    return zone.filter(isPurchase).flatMap(({ id, payload }): Line[] => {
+      const { day, title, currency, totalMinor, payer, payers, shares } = payload.purchase;
       const part = shares.find(({ participant }) => participant === own.id)?.minor;
       if (!part) return [];
       const paidBy = payer ?? payers?.[0]?.participant;

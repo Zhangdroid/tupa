@@ -266,6 +266,32 @@ describe('expenses in trips', () => {
     ).toHaveLength(5);
   });
 
+  it('never falls back to an older charge when its replacement is unreadable', async () => {
+    const store = memoryStore();
+    await addSampleTrips(store, 'en');
+    const { records } = store.getSnapshot();
+    const bill = records.find(({ type }) => type === 'tupa.purchase')!;
+    const expected = readTripLines(
+      records.filter((row) => row !== bill),
+      { zones: {} },
+    );
+    expect(expected).toHaveLength(2);
+    const purchase = bill.payload.purchase as { shares: { participant: string; minor: number }[] };
+    const first = purchase.shares[0]!;
+    for (const replacement of [
+      null,
+      { ...purchase, shares: [first, first] },
+      { ...purchase, shares: [{ ...first, minor: 1 }] },
+    ]) {
+      const newer = {
+        ...bill,
+        updatedAt: '9999999999999' + bill.updatedAt.slice(13),
+        payload: { purchase: replacement },
+      };
+      expect(readTripLines([newer, ...records, bill], { zones: {} })).toEqual(expected);
+    }
+  });
+
   it('counts what this person owes, whoever paid, once', async () => {
     const store = memoryStore();
     await addSampleTrips(store, 'en');
