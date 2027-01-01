@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -55,6 +56,12 @@ export async function canDeployReview(proof, ask = github) {
   );
 }
 
+// Reviewed against the 0043 schema. Only new changes receive a side-table mark.
+// The trigger never rewrites an existing change. Any edit requires fresh review.
+const reviewed = new Map([
+  ['0044_change_marks.sql', 'b0adcb39ed549dcd5d6576beb1be6e1c074c88c32d03fae6cd4750e8f3752eca'],
+]);
+
 // Auto-apply only additive migrations. Anything requiring data rewrites stays with
 // an operator. Existing migrations must still match the D1 ledger, in order.
 export function checkMigrations(applied, files) {
@@ -62,6 +69,11 @@ export function checkMigrations(applied, files) {
   if (!applied?.length || applied.some((name, i) => name !== names[i]))
     throw Error('The D1 migration history differs from the repository.');
   for (const name of names.slice(applied.length)) {
+    if (reviewed.has(name)) {
+      if (createHash('sha256').update(files[name]).digest('hex') !== reviewed.get(name))
+        throw Error('Reviewed migration changed: ' + name);
+      continue;
+    }
     const statements = files[name]
       .replace(/--[^\n]*/g, '')
       .split(';')
