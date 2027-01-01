@@ -1,4 +1,15 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import {
+  mkdirSync,
+  symlinkSync,
+  unlinkSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -7,6 +18,56 @@ import { expect, it } from 'vite-plus/test';
 import fixture from '../../../shared/sync-core/zone.json';
 
 const stage = readFileSync(new URL('../../../shared/sync-core/stage.sql', import.meta.url), 'utf8');
+
+it('checks private native copies including held upload bytes, without disclosing their paths', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'tupa-offline-copy-'));
+  const script = fileURLToPath(new URL('../../../shared/sync-core/rehearse.mjs', import.meta.url));
+  const run = () => spawnSync(process.execPath, [script, folder], { encoding: 'utf8' });
+  const data = 'private boarding pass';
+  const hash = createHash('sha256').update(data).digest('hex');
+  const file = join(folder, 'files', 'trip', hash);
+  const held = join(folder, 'trip.held');
+  const original = JSON.stringify({ ...fixture, uploads: [hash] });
+  const reject = () => {
+    const { status, stdout, stderr } = run();
+    expect(status).toBe(1);
+    expect(stdout).toBe('');
+    for (const value of [folder, hash, 'ticket', data]) expect(stderr).not.toContain(value);
+  };
+  try {
+    writeFileSync(held, original);
+    reject();
+    mkdirSync(join(folder, 'files', 'trip'), { recursive: true });
+    writeFileSync(file, 'wrong');
+    reject();
+    writeFileSync(file, data);
+    const result = run();
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout)).toEqual({
+      active: 0,
+      held: 1,
+      records: 0,
+      edits: 2,
+      sources: 1,
+    });
+    expect(readFileSync(held, 'utf8')).toBe(original);
+    writeFileSync(join(folder, 'trip.json'), original);
+    reject();
+    unlinkSync(held);
+    expect(JSON.parse(run().stdout)).toEqual({
+      active: 1,
+      held: 0,
+      records: 1,
+      edits: 2,
+      sources: 1,
+    });
+    unlinkSync(file);
+    symlinkSync(join(folder, 'trip.json'), file);
+    reject();
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
 
 it('rehearses native SQLite import on copies, including a crash before held-file cleanup', () => {
   const folder = mkdtempSync(join(tmpdir(), 'tupa-stage-'));
@@ -20,7 +81,9 @@ it('rehearses native SQLite import on copies, including a crash before held-file
     joined,
   } = fixture;
   const paused = ['ticket'];
-  const source = JSON.stringify({ ...fixture, paused });
+  const checkpoint = 'b'.repeat(32);
+  const active = { ...fixture, paused, checkpoint };
+  const source = JSON.stringify(active);
   writeFileSync(file, source);
   let db = new DatabaseSync(target);
   const prepare = () => {
@@ -56,6 +119,7 @@ it('rehearses native SQLite import on copies, including a crash before held-file
           : {
               clock,
               cursor: 51,
+              checkpoint,
               joined,
               paused,
             },
@@ -77,7 +141,7 @@ it('rehearses native SQLite import on copies, including a crash before held-file
         .map(({ held, body }) => ({ held, body: JSON.parse(String(body)) }));
     const locked = { clock, paused, cursor: 0, queue, uploads: [hash], base: {} };
     expect(rollback()).toEqual([
-      { held: 0, body: { ...fixture, paused } },
+      { held: 0, body: active },
       { held: 1, body: locked },
     ]);
 
@@ -105,10 +169,10 @@ it('rehearses native SQLite import on copies, including a crash before held-file
     );
     db.close();
     db = new DatabaseSync(target);
-    expect(rollback()[0]!.body).toEqual({ ...fixture, paused });
+    expect(rollback()[0]!.body).toEqual(active);
     append(JSON.stringify(next));
     expect(rollback()).toEqual([
-      { held: 0, body: { ...fixture, paused, clock: next.clock, queue: [...queue, next] } },
+      { held: 0, body: { ...active, clock: next.clock, queue: [...queue, next] } },
       { held: 1, body: locked },
     ]);
     expect(readFileSync(file, 'utf8')).toBe(source);
@@ -126,6 +190,11 @@ it('fails closed on damaged native copies instead of losing work in the import',
     { uploads: ['bad'] },
     { clock: null },
     { cursor: -1 },
+    { cursor: 0, checkpoint: 'b'.repeat(32) },
+    { checkpoint: 'x'.repeat(32) },
+    { checkpoint: null },
+    { scan: 52 },
+    { scan: -1 },
     { queue: [fixture.queue[0], fixture.queue[0]] },
     { queue: [{ ...fixture.queue[0], clock: null }] },
     { base: { ticket: { ...fixture.base.ticket, zoneId: 'other' } } },

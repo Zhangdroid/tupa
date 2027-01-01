@@ -67,7 +67,9 @@ export!(tupa_plan, Java_one_tupa_records_RustCore_plan,
 // The provider must have returned a current membership for this zone.
 export!(tupa_admit, Java_one_tupa_records_RustCore_admit,
     (held: i32, member: i32) -> i32 {
-        i32::from(held == 0 || member == 1)
+        // A restored active file beside a held queue is ambiguous. A fresh
+        // membership can release a single queue but cannot choose between two.
+        i32::from(held == 0 || (held == 1 && member == 1))
     }
 );
 
@@ -381,6 +383,8 @@ mod tests {
 
     #[test]
     fn opening_and_retrying() {
+        assert_eq!(tupa_admit(2, 1), 0);
+        assert_eq!(tupa_admit(2, 0), 0);
         assert_eq!(tupa_admit(1, 0), 0);
         assert_eq!(tupa_admit(1, 1), 1);
         assert_eq!(tupa_admit(0, 0), 1);

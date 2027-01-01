@@ -4,10 +4,17 @@ import Foundation
 struct ZoneFiles: Sendable {
   let folder: URL
   let device: String
+  let conflicts: Set<String>
 
   init(folder: URL) throws {
     self.folder = folder
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let names = Set(try FileManager.default.contentsOfDirectory(atPath: folder.path))
+    conflicts = Set(names.compactMap { name -> String? in
+      guard name.hasSuffix(".held") else { return nil }
+      let id = String(name.dropLast(5))
+      return names.contains(id + ".json") ? id : nil
+    })
     let name = folder.appending(path: "device")
     if let known = try? String(contentsOf: name, encoding: .utf8), !known.isEmpty {
       device = known
@@ -22,7 +29,9 @@ struct ZoneFiles: Sendable {
     for file in try FileManager.default.contentsOfDirectory(
       at: folder, includingPropertiesForKeys: nil) where file.pathExtension == "json"
     {
-      zones[file.deletingPathExtension().lastPathComponent] = try JSONDecoder().decode(
+      let id = file.deletingPathExtension().lastPathComponent
+      if conflicts.contains(id) { continue }
+      zones[id] = try JSONDecoder().decode(
         Zone.self, from: Data(contentsOf: file))
     }
     return zones
@@ -57,6 +66,8 @@ struct ZoneFiles: Sendable {
   func resume(_ id: String, as access: JoinedZone) throws -> Zone? {
     let held = folder.appending(path: id + ".held")
     guard FileManager.default.fileExists(atPath: held.path) else { return nil }
+    guard !FileManager.default.fileExists(atPath: folder.appending(path: id + ".json").path)
+    else { throw ServerFailure.invalid }
     let saved = try JSONDecoder().decode(Zone.self, from: Data(contentsOf: held))
     let next = Zone(queue: saved.queue, clock: saved.clock, joined: access, uploads: saved.uploads, paused: saved.paused)
     try JSONEncoder().encode(next).write(to: held, options: .atomic)
@@ -136,6 +147,7 @@ struct ZoneFiles: Sendable {
   }
 
   func save(_ zone: Zone, id: String) throws {
+    guard !isHeld(id) else { throw ServerFailure.invalid }
     try JSONEncoder().encode(zone).write(
       to: folder.appending(path: id + ".json"), options: .atomic)
   }

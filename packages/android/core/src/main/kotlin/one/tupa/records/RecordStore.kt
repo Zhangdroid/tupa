@@ -342,7 +342,7 @@ private constructor(
   }
 
   private suspend fun pass() {
-    var result = SyncState.Synced
+    var result = if (files?.conflicts?.isNotEmpty() == true) SyncState.Blocked else SyncState.Synced
     var reason: Blocker? = null
     try {
       for ((id, plan) in discover()) {
@@ -490,7 +490,11 @@ private constructor(
         }
         synchronized(lock) {
           if (item.zoneId in zones) continue
-          val held = if (files?.isHeld(item.zoneId) == true) 1 else 0
+          val held = when {
+            files?.conflicts?.contains(item.zoneId) == true -> 2
+            files?.isHeld(item.zoneId) == true -> 1
+            else -> 0
+          }
           val member = if (page.zones?.get(item.zoneId) != null) 1 else 0
           if (RustCore.admit(held, member) == 0) continue
           zones[item.zoneId] = Zone()

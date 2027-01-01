@@ -350,7 +350,7 @@ public struct PersonalRecords: Sendable {
   }
 
   private func pass() async {
-    var result = SyncState.synced
+    var result: SyncState = files?.conflicts.isEmpty == false ? .blocked : .synced
     var reason: Blocker?
     do {
       let plans = try await discover()
@@ -456,9 +456,10 @@ public struct PersonalRecords: Sendable {
       for item in page.items where zones[item.zoneId] == nil {
         // The id becomes a file name.
         guard UUID(uuidString: item.zoneId) != nil else { throw ServerFailure.invalid }
-        let held = files?.isHeld(item.zoneId) == true
+        let held: Int32 = files?.conflicts.contains(item.zoneId) == true ? 2
+          : (files?.isHeld(item.zoneId) == true ? 1 : 0)
         let member = page.zones?[item.zoneId] != nil
-        if tupa_admit(held ? 1 : 0, member ? 1 : 0) == 0 { continue }
+        if tupa_admit(held, member ? 1 : 0) == 0 { continue }
         zones[item.zoneId] = Zone()
       }
       guard page.next == nil || page.next != after else { throw ServerFailure.invalid }

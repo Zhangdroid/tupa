@@ -373,6 +373,30 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     #expect(try fixture.open("guest").records.isEmpty)
   }
 
+  @Test func neverChoosesBetweenTwoRestoredQueues() async throws {
+    let fixture = Fixture()
+    let phone = try fixture.open()
+    let (zone, id) = try phone.createZone("Trip", header: header)
+    await phone.sync()
+    let folder = fixture.folder.appending(path: "phone")
+    let current = folder.appending(path: zone + ".json")
+    let held = folder.appending(path: zone + ".held")
+    let original = try Data(contentsOf: current)
+    try phone.write(zone, [.update(id: id, ["title": "Private edit"])])
+    let pending = try Data(contentsOf: current)
+    try pending.write(to: held)
+    try original.write(to: current)
+    await fixture.server.join(zone, JoinedZone(role: .edit, owner: "Zoe"))
+    let reopened = try fixture.open()
+    #expect(reopened.records.isEmpty)
+    _ = try reopened.createZone("Another", header: NewRecord(type: "tupa.trip", payload: ["title": "Visible"]))
+    await reopened.sync()
+    #expect(reopened.state == .blocked && reopened.pending == 0)
+    #expect(await titles(reopened) == ["Visible"])
+    #expect(try Data(contentsOf: current) == original)
+    #expect(try Data(contentsOf: held) == pending)
+  }
+
   @Test func recoversAfterAccessLoss() async throws {
     let fixture = Fixture()
     let (owner, guest) = (try fixture.open(), try fixture.open("guest"))

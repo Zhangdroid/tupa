@@ -362,6 +362,32 @@ class RecordStoreTest {
   }
 
   @Test
+  fun neverChoosesBetweenTwoRestoredQueues() = runBlocking {
+    val phone = open()
+    val (zone, id) = phone.createZone("Trip", header)
+    phone.sync()
+    val current = File(folder, "phone/$zone.json")
+    val held = File(folder, "phone/$zone.held")
+    val original = current.readBytes()
+    phone.write(zone, listOf(Write.Update(id, fields("title" to "Private edit"))))
+    phone.close()
+    val pending = current.readBytes()
+    held.writeBytes(pending)
+    current.writeBytes(original)
+    server.joined[zone] = JoinedZone(JoinedZone.Role.Edit, JoinedZone.Owner("Zoe"))
+    val reopened = open()
+    assertTrue(reopened.records.isEmpty())
+    reopened.createZone("Another", NewRecord("tupa.trip", fields("title" to "Visible")))
+    reopened.sync()
+    assertEquals(SyncState.Blocked, reopened.content.value.sync)
+    assertEquals(0, reopened.content.value.pending)
+    assertEquals(listOf("Visible"), reopened.titles)
+    assertContentEquals(original, current.readBytes())
+    assertContentEquals(pending, held.readBytes())
+    reopened.close()
+  }
+
+  @Test
   fun recoversAfterAccessLoss() = runBlocking {
     val owner = open()
     val guest = open("guest")

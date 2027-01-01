@@ -11,6 +11,17 @@ SELECT length(profile) > 0 AND length(zone) > 0
   AND json_type(body, '$.queue') IS 'array'
   AND json_type(body, '$.clock') IS 'text'
   AND json_type(body, '$.cursor') IS 'integer' AND json_extract(body, '$.cursor') >= 0
+  AND json_extract(body, '$.cursor') <= 9007199254740991
+  AND (json_type(body, '$.checkpoint') IS NULL OR (
+    json_extract(body, '$.cursor') > 0
+    AND json_type(body, '$.checkpoint') IS 'text'
+    AND length(json_extract(body, '$.checkpoint')) = 32
+    AND json_extract(body, '$.checkpoint') NOT GLOB '*[^0-9a-f]*'
+  ))
+  AND (json_type(body, '$.scan') IS NULL OR (
+    json_type(body, '$.scan') IS 'integer'
+    AND json_extract(body, '$.scan') BETWEEN 0 AND json_extract(body, '$.cursor')
+  ))
   AND coalesce(json_type(body, '$.uploads'), 'array') = 'array'
   AND coalesce(json_type(body, '$.paused'), 'array') = 'array'
   AND NOT EXISTS (SELECT 1 FROM json_each(body, '$.paused') WHERE type <> 'text')
