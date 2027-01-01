@@ -65,9 +65,7 @@ public func isUneven(_ shares: [Share]) -> Bool {
 }
 /// What someone typed for one person. Nothing is a part too. Nil while it is empty or wrong.
 public func parseShare(_ text: String, _ currency: String) -> Int? {
-  let digits = text.filter { !$0.isWhitespace && $0 != "." && $0 != "," }
-  if !digits.isEmpty, digits.allSatisfy({ $0 == "0" }) { return 0 }
-  return parseAmount(text, currency)
+  BillSplit.parse(text, digits: fractionDigits(currency), share: true)
 }
 
 /// How many decimals a currency has. The system knows this only as part of its formats.
@@ -78,26 +76,7 @@ public func fractionDigits(_ currency: String) -> Int {
 
 /// Reads what someone typed, such as `1,280.5` or `12,50`. Returns nil if it is not an amount.
 public func parseAmount(_ text: String, _ currency: String) -> Int? {
-  let digits = fractionDigits(currency)
-  let clean = text.filter { !$0.isWhitespace && !"'’".contains($0) }
-  let isMark = { (character: Character) in character == "." || character == "," }
-  let isDigit = { (character: Character) in ("0"..."9").contains(character) }
-  let mark = clean.lastIndex(where: isMark)
-  let tail = mark.map { clean[clean.index(after: $0)...] } ?? ""
-  // One separator followed by three digits groups thousands, unless the currency has three decimals.
-  let decimal = mark != nil && (tail.count != 3 || digits == 3)
-  let whole = decimal ? clean[..<mark!] : clean[...]
-  let fraction = decimal ? tail : ""
-  let groups = whole.split(omittingEmptySubsequences: false, whereSeparator: isMark)
-  guard fraction.count <= digits, fraction.allSatisfy(isDigit),
-    groups.allSatisfy({ !$0.isEmpty && $0.allSatisfy(isDigit) }),
-    groups.count == 1 || (groups[0].count <= 3 && groups.dropFirst().allSatisfy { $0.count == 3 }),
-    let minor = Int(
-      groups.joined() + String(fraction) + String(repeating: "0", count: digits - fraction.count)),
-    // The largest whole number that the web app can hold.
-    minor > 0, minor < 1 << 53
-  else { return nil }
-  return minor
+  BillSplit.parse(text, digits: fractionDigits(currency))
 }
 
 /// The amount as someone would type it.

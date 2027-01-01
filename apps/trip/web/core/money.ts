@@ -1,9 +1,4 @@
-import { convert, parseAmount, type RateOf } from '@tupa/app-web/money';
-
-/** What someone typed for one person. Nothing is a part too. Undefined while it is empty or wrong. */
-export const parseShare = (text: string, currency: string) =>
-  /^\s*0+(?:[.,]0*)?\s*$/.test(text) ? 0 : parseAmount(text, currency);
-
+import { convert, type RateOf } from '@tupa/app-web/money';
 import { contributions, positions, type Purchase, type Repayment } from '@tupa/schemas/finance';
 
 export {
@@ -14,6 +9,7 @@ export {
   formatMoney,
   fractionDigits,
   parseAmount,
+  parseShare,
   type RateOf,
 } from '@tupa/app-web/money';
 

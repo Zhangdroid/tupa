@@ -11,6 +11,8 @@ int32_t tupa_cost(int32_t aws, int64_t free, int64_t room, int64_t files, int64_
 int64_t tupa_step(int64_t most);
 int32_t tupa_participant(int32_t linked, int32_t joined, int32_t first_claimed);
 int64_t tupa_share(int64_t total, int64_t fixed, int32_t count, int32_t rank);
+int64_t tupa_amount(int64_t state, int64_t low, int64_t high, int32_t count, int32_t scale, int32_t share);
+int64_t tupa_portion(int64_t total, int64_t weight, int64_t sum, int32_t remainder);
 int32_t tupa_uneven(int64_t least, int64_t most);
 int64_t tupa_span(int32_t start, int32_t end, int32_t today);
 int32_t tupa_next(int32_t anytime, int32_t stay, int32_t start, int32_t end);

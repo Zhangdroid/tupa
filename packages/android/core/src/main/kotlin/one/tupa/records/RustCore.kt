@@ -27,6 +27,8 @@ internal object RustCore {
   external fun step(most: Long): Long
   external fun participant(linked: Int, joined: Int, firstClaimed: Int): Int
   external fun share(total: Long, fixed: Long, count: Int, rank: Int): Long
+  external fun amount(state: Long, low: Long, high: Long, count: Int, scale: Int, share: Int): Long
+  external fun portion(total: Long, weight: Long, sum: Long, remainder: Int): Long
   external fun uneven(least: Long, most: Long): Int
   external fun span(start: Int, end: Int, today: Int): Long
   external fun next(anytime: Int, stay: Int, start: Int, end: Int): Int

@@ -1,5 +1,9 @@
 import { core } from '@tupa/sdk/core';
-import { fractionDigits, shareParticipants } from '@tupa/schemas/finance';
+import {
+  fractionDigits,
+  shareParticipants,
+  weightedShares as allocate,
+} from '@tupa/schemas/finance';
 import { numberFormat } from '@tupa/schemas/formats';
 
 export { amountText, fractionDigits } from '@tupa/schemas/finance';
@@ -26,25 +30,50 @@ export function splitShares(
   return { shares, left: amount(-1) };
 }
 
+/** Use the same exact quotients and remainder ranks as the native importers. */
+export function weightedShares(
+  total: number,
+  rows: readonly { participant: string; weight: number }[],
+) {
+  return allocate(total, rows, (amount, weight, sum) => {
+    if (sum > 0x7fff_ffff_ffff_ffffn) return undefined;
+    return {
+      base: core().tupa_portion(amount, weight, sum, 0),
+      remainder: core().tupa_portion(amount, weight, sum, 1),
+    };
+  });
+}
+
 export function isUneven(shares: readonly { minor: number }[]) {
   const all = shares.map(({ minor }) => minor);
   return all.length > 0 && !!core().tupa_uneven(BigInt(Math.min(...all)), BigInt(Math.max(...all)));
 }
 
-/** Reads what someone typed, such as `1,280.5` or `12,50`. Returns undefined if it is not an amount. */
-export function parseAmount(text: string, currency: string): number | undefined {
+// Send up to eight unmodified UTF-16 units per call. Only the last chunk
+// supplies the currency scale so groups can span any chunk boundary.
+function readMinor(text: string, currency: string, share: boolean) {
+  if (!text) return undefined;
   const digits = fractionDigits(currency);
-  const clean = text.replace(/[\s\u00a0'’]/g, '');
-  const separator = /[.,](?=\d*$)/.exec(clean);
-  const tail = separator ? clean.slice(separator.index + 1) : '';
-  // One separator followed by three digits groups thousands, unless the currency has three decimals.
-  const grouped = separator && tail.length === 3 && digits !== 3;
-  const whole = separator && !grouped ? clean.slice(0, separator.index) : clean;
-  const fraction = separator && !grouped ? tail : '';
-  if (!/^\d{1,3}([.,]\d{3})+$|^\d+$/.test(whole) || fraction.length > digits) return undefined;
-  const minor = Number(whole.replace(/[.,]/g, '') + fraction.padEnd(digits, '0'));
-  return Number.isSafeInteger(minor) && minor > 0 ? minor : undefined;
+  function word(offset: number) {
+    const lo = text.charCodeAt(offset) | (text.charCodeAt(offset + 1) << 16);
+    const hi = text.charCodeAt(offset + 2) | (text.charCodeAt(offset + 3) << 16);
+    return BigInt(lo >>> 0) | (BigInt(hi) << 32n);
+  }
+  let state = 0n;
+  for (let offset = 0; offset < text.length; offset += 8) {
+    const count = Math.min(8, text.length - offset);
+    const scale = offset + count === text.length ? digits : -1;
+    state = core().tupa_amount(state, word(offset), word(offset + 4), count, scale, Number(share));
+    if (state < 0n) return undefined;
+  }
+  return Number(state);
 }
+
+/** Read an amount such as `1,280.5` or `12,50`. A purchase must be positive. */
+export const parseAmount = (text: string, currency: string) => readMinor(text, currency, false);
+
+/** An explicit zero is a valid share. */
+export const parseShare = (text: string, currency: string) => readMinor(text, currency, true);
 
 /** Dollars, and yen and yuan, share a sign. */
 const shared = new Set(['JPY', 'CNY', 'AUD', 'CAD', 'HKD', 'MXN', 'NZD', 'SGD', 'TWD']);

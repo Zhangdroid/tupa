@@ -73,6 +73,8 @@ interface Core {
   tupa_step(most: bigint): bigint;
   tupa_participant(linked: number, joined: number, firstClaimed: number): number;
   tupa_share(total: bigint, fixed: bigint, count: number, rank: number): bigint;
+  tupa_amount(state: bigint, low: bigint, high: bigint, count: number, scale: number, share: number): bigint;
+  tupa_portion(total: bigint, weight: bigint, sum: bigint, remainder: number): bigint;
   tupa_uneven(least: bigint, most: bigint): number;
   tupa_span(start: number, end: number, today: number): bigint;
   tupa_next(anytime: number, stay: number, start: number, end: number): number;

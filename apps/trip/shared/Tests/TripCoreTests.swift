@@ -346,6 +346,11 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(tea.involves(lin.id) && !tea.involves(mia.id))
   }
 
+  @Test func importedWeightsBreakExactTiesByParticipant() {
+    let shares = weightedShares(2, [("c", 10), ("b", 3), ("a", 1)])
+    #expect(Dictionary(uniqueKeysWithValues: shares.map { ($0.participant, $0.minor) }) == ["b": 1, "c": 1])
+  }
+
   @Test func amounts() {
     #expect(parseAmount("1,280.5", "EUR") == 128_050)
     #expect(parseAmount("12,50", "EUR") == 1_250)
@@ -355,6 +360,13 @@ private let newYork = TimeZone(identifier: "America/New_York")!
       #expect(parseAmount(bad, "EUR") == nil)
     }
     #expect(parseAmount("9.5", "JPY") == nil)
+    #expect(parseAmount("1,234,567.89", "USD") == 123456789)
+    #expect(parseAmount("1’280,5", "EUR") == 128050)
+    #expect(parseAmount("0.009", "KWD") == 9)
+    #expect(parseAmount("90071992547409.91", "USD") == 9007199254740991)
+    #expect(parseAmount("90071992547409.92", "USD") == nil)
+    #expect(parseAmount("1234,567", "EUR") == nil)
+    #expect(parseAmount("1.2.3", "EUR") == nil)
     #expect(amountText(5, "EUR") == "0.05")
     let examples = [nil, 1.1, 0.9, 0.0064, 0.0007].map { exampleAmount(rate: $0) }
     #expect(examples == ["1", "1", "1", "100", "1000"])

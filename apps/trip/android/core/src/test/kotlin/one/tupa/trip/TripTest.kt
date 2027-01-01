@@ -403,6 +403,12 @@ class TripTest {
   }
 
   @Test
+  fun importedWeightsBreakExactTiesByParticipant() {
+    val shares = weightedShares(2, mapOf("c" to 10L, "b" to 3L, "a" to 1L))
+    assertEquals(mapOf("b" to 1L, "c" to 1L), shares.associate { it.participant to it.minor })
+  }
+
+  @Test
   fun amounts() {
     for ((text, currency, minor) in
       listOf(
@@ -415,6 +421,13 @@ class TripTest {
       assertNull(parseAmount(bad, "EUR"), bad)
     }
     assertNull(parseAmount("9.5", "JPY"))
+    assertEquals(123456789L, parseAmount("1,234,567.89", "USD"))
+    assertEquals(128050L, parseAmount("1’280,5", "EUR"))
+    assertEquals(9L, parseAmount("0.009", "KWD"))
+    assertEquals(9007199254740991L, parseAmount("90071992547409.91", "USD"))
+    assertNull(parseAmount("90071992547409.92", "USD"))
+    assertNull(parseAmount("1234,567", "EUR"))
+    assertNull(parseAmount("1.2.3", "EUR"))
     assertEquals("0.05", amountText(5, "EUR"))
     val examples = listOf(null, 1.1, 0.9, 0.0064, 0.0007).map(::exampleAmount)
     assertEquals(listOf("1", "1", "1", "100", "1000"), examples)

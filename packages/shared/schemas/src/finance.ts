@@ -87,11 +87,22 @@ export function equalShares(totalMinor: number, participants: readonly string[])
   }));
 }
 
+// Independent arithmetic for protocol callers and weights beyond the client ABI.
+function exactPortion(total: bigint, weight: bigint, sum: bigint) {
+  const value = total * weight;
+  return { base: value / sum, remainder: value % sum };
+}
+
 // Largest remainder apportionment. Compare integer remainders so neither
 // the size of the bill nor input order changes who gets an extra minor unit.
 export function weightedShares(
   totalMinor: number,
   rows: readonly { participant: string; weight: number }[],
+  portion?: (
+    total: bigint,
+    weight: bigint,
+    sum: bigint,
+  ) => { base: bigint; remainder: bigint } | undefined,
 ) {
   const total = BigInt(minor.positive().parse(totalMinor));
   const inputs = z
@@ -104,10 +115,10 @@ export function weightedShares(
   if (!sum) throw Error('empty_allocation');
   let left = total;
   const shares = inputs.map(({ participant, weight }) => {
-    const value = total * BigInt(weight);
-    const base = value / sum;
+    const units = BigInt(weight);
+    const { base, remainder } = portion?.(total, units, sum) ?? exactPortion(total, units, sum);
     left -= base;
-    return { participant, minor: Number(base), remainder: value % sum };
+    return { participant, minor: Number(base), remainder };
   });
   const byId = (a: { participant: string }, b: { participant: string }) =>
     a.participant < b.participant ? -1 : a.participant > b.participant ? 1 : 0;
