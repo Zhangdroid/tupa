@@ -240,6 +240,27 @@ export function findProblems({ end = false } = {}) {
       add('Example cut off', example, 'Keep every line inside the field');
   }
 
+  // A rule for longer text once made the field of a destination three lines tall while it was empty.
+  for (const field of scope.querySelectorAll('.t-field-box')) {
+    if (!field.checkVisibility() || field.querySelector('textarea, .t-token')) continue;
+    const tall = Math.round(field.getBoundingClientRect().height);
+    if (tall > 80) add('A field taller than its line', field, `${tall} pixels`);
+  }
+
+  // Every icon is a block of its own. In a line of words it then pushes them below it.
+  for (const icon of scope.querySelectorAll('.t-icon')) {
+    const line = icon.parentElement;
+    const words = [...line.childNodes].find(
+      (node) => node.nodeType === Node.TEXT_NODE && node.data.trim(),
+    );
+    if (!words || !/^(block|inline|inline-block)$/.test(style(line).display)) continue;
+    if (!icon.checkVisibility() || !/block|flex/.test(style(icon).display)) continue;
+    const range = document.createRange();
+    range.selectNodeContents(words);
+    if (icon.getBoundingClientRect().bottom <= range.getBoundingClientRect().top + 4)
+      add('An icon above its words', line, 'Put them beside each other');
+  }
+
   // Words about a field keep away from it, above and below. What is inside belongs to the field.
   const fields = [
     ...scope.querySelectorAll('.t-field-box, .t-segmented, .t-icon-choice, .t-stepper, textarea'),

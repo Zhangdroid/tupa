@@ -1050,21 +1050,27 @@ html:not(.t-gl) .t-droplet {
 /* The example and the editor share a grid cell. The longest one sets the
    height, including when a voice button narrows the line. An invisible
    example still reserves its space while the first letters replace it. */
-.t-multiline .t-field-box:has(.t-field-example) {
+.t-multiline .t-field-box:has(> textarea):has(> .t-field-example) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
 }
-.t-multiline :is(textarea, .t-field-example) {
+.t-multiline textarea,
+.t-multiline textarea ~ .t-field-example {
   grid-area: 1 / 1;
   margin-top: 27px;
   padding: 0 0 14px;
   line-height: var(--t-leading-body);
   overflow-wrap: anywhere;
 }
-.t-multiline .t-field-example {
+.t-multiline textarea ~ .t-field-example {
   position: static;
   white-space: pre-wrap;
+}
+/* A field of chips keeps its one line: the example stands where the letters begin. */
+.t-tokens ~ .t-field-example {
+  top: 26px;
+  bottom: auto;
 }
 .t-field textarea {
   flex: 1;

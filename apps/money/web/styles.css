@@ -169,6 +169,12 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* The sign of a receipt stands before the amount. */
+.m-below button > b:has(> .t-icon) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .m-where ul {
   position: relative;
   margin-top: 10px;
