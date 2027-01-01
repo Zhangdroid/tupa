@@ -4,9 +4,28 @@ Start from the latest `origin/main`. Read [the roadmap](priorities.md) and [the 
 
 ## Already in the first change
 
+Authorship correction for [cafc49c7](https://github.com/Zhangdroid/tupa/commit/cafc49c7ecaa4c3d12cc17468d6a0feff2a82f1a) — Codex wrote the change. The original commit inherited the local Git identity in error.
+
 - Web, Apple and Android preserve queued work across confirmed membership loss, block uploads for viewers, retry missing attachment bytes and pause on an explicitly older remote cursor. Settings expose pending work, the last successful sync of the current session and reasons for some blocked states.
 - Home on Web and iOS separates a personal download from an installation backup. The administrator can see backup and restore drill results, run a bounded storage check and copy a redacted report. See [what the checks prove](../operate/server-status.md).
 - The operator can publish private job receipts with `TUPA_RECOVERY_STATUS`. The repository provides tools for encrypted snapshots, verification, test restores and recovery to a fresh destination. No user installation, timer or backup destination was configured by this change.
+
+## One client sync core
+
+The server and HTTP contract are shared. Each platform still makes its own local sync decisions.
+
+| Client  | Current implementation                                                                                                | Persistence                                |
+| ------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Web     | [replicaStore](../../packages/app-web/src/records/replica.ts) and [OfflineReplica](../../packages/sdk/src/offline.ts) | SQLite                                     |
+| iOS     | [RecordStore.swift](../../packages/app-apple/Sources/TupaRecords/RecordStore.swift)                                   | Atomic zone files and separate attachments |
+| Android | [RecordStore.kt](../../packages/app-android/core/src/main/kotlin/one/tupa/records/RecordStore.kt)                     | Atomic zone files and separate attachments |
+
+Use one source of executable rules. Preserve the existing public app interfaces. Platform adapters supply storage transactions, file access, authenticated transport, lifecycle events and scheduling. The server remains authoritative for grants and accepted changes. A client must still be able to decide what to queue, hold and retry while offline.
+
+1. Capture the interruption scenarios below as common input and expected action sequences. Include a revoked zone, a viewer with pending bytes, a lower cursor and a missing listing. Check the existing clients against the same cases.
+2. Prototype one pure decision shared by all three builds. Given access, local and remote cursors, and queued work, decide whether to hold, pull or allow upload. Check that a viewer sends no bytes and an older cursor blocks writes. Compare the new decisions with the old ones on fixtures without issuing duplicate requests.
+3. Demonstrate that changing one rule in one source changes all three builds. Evaluate generated code and a portable compiled core against build complexity, offline startup cost and debugging. No runtime or language has been selected. Remove the three old branches for this decision after parity is proven.
+4. Move queue transitions, attachment retries, receipt handling, clock and merge logic, and recovery into the same core incrementally. Run the fixtures and restart tests after each step. Keep the native storage migration separate so that either change can roll back independently.
 
 ## Next session — reproduce interruption and recovery first
 
