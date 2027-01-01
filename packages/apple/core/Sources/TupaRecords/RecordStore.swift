@@ -411,6 +411,7 @@ public struct PersonalRecords: Sendable {
     }
     let zoneId: String
     let cursor: Int
+    let checkpoint: String?
     let hasMore: Bool
     let items: [Entry]
   }
@@ -427,7 +428,10 @@ public struct PersonalRecords: Sendable {
   /// Finds zones made on other devices, and those of other people that this person joined. Says
   /// where the server has got to in each.
   private func discover() async throws -> [(String, SyncPlan)] {
-    if let personal { return try plans(try await look(personal), joined: [:], complete: false) }
+    if let personal {
+      let (latest, marks) = try await look(personal)
+      return try plans(latest, marks: marks, joined: [:], complete: false)
+    }
     struct Listing: Decodable {
       struct Item: Decodable { let zoneId: String }
       let items: [Item]
@@ -436,8 +440,10 @@ public struct PersonalRecords: Sendable {
       let zones: [String: JoinedZone]?
       /// The last change of each zone. Older servers do not have it, so every zone is asked.
       let latest: [String: Int]?
+      let checkpoints: [String: String]?
     }
     var latest: [String: Int] = [:]
+    var marks: [String: String] = [:]
     var others: [String: JoinedZone] = [:]
     var complete = true
     var after: String?
@@ -445,6 +451,7 @@ public struct PersonalRecords: Sendable {
       let start = after.map { "&after=" + $0 } ?? ""
       let page: Listing = try await request("me/records?type=\(directory)&limit=30&shared=1\(start)")
       latest.merge(page.latest ?? [:]) { $1 }
+      if let checkpoints = page.checkpoints { marks = checkpoints }
       if let zones = page.zones { others.merge(zones) { $1 } } else { complete = false }
       for item in page.items where zones[item.zoneId] == nil {
         // The id becomes a file name.
@@ -467,12 +474,12 @@ public struct PersonalRecords: Sendable {
         try save(zone, id)
       }
     }
-    return try plans(latest, joined: others, complete: complete)
+    return try plans(latest, marks: marks, joined: others, complete: complete)
   }
 
   /// What to do with each zone. Access that is gone is taken away at once.
   private func plans(
-    _ latest: [String: Int], joined: [String: JoinedZone], complete: Bool
+    _ latest: [String: Int], marks: [String: String], joined: [String: JoinedZone], complete: Bool
   ) throws -> [(String, SyncPlan)] {
     var plans: [(String, SyncPlan)] = []
     for id in zones.keys.sorted() {
@@ -481,7 +488,8 @@ public struct PersonalRecords: Sendable {
         shared: zone.joined != nil, listed: joined[id] != nil, complete: complete,
         viewer: zone.joined?.role == .view,
         pending: !zone.queue.isEmpty || zone.name != nil || !(zone.uploads ?? []).isEmpty,
-        retry: zone.scan != nil || troubled.contains(id), cursor: zone.cursor, latest: latest[id])
+        retry: zone.scan != nil || troubled.contains(id), cursor: zone.cursor, latest: latest[id],
+        checkpoint: zone.checkpoint, remoteMark: marks[id])
       if plan == .revoke { try lose(id) }
       else if plan != .idle { plans.append((id, plan)) }
     }
@@ -489,11 +497,12 @@ public struct PersonalRecords: Sendable {
   }
 
   /// The same for an app of single things. There is one zone, and the server says where it has got to.
-  private func look(_ personal: PersonalRecords) async throws -> [String: Int] {
+  private func look(_ personal: PersonalRecords) async throws -> ([String: Int], [String: String]) {
     struct Listing: Decodable {
       let items: [Record]
       let next: String?
       let latest: [String: Int]?
+      let checkpoints: [String: String]?
     }
     let page: Listing = try await request("me/records?type=\(directory)&limit=1&shared=1")
     // Trips change seldom while someone looks at photos.
@@ -514,7 +523,7 @@ public struct PersonalRecords: Sendable {
         refresh([])
       }
     }
-    return page.latest ?? [:]
+    return (page.latest ?? [:], page.checkpoints ?? [:])
   }
 
   /// The owner took the access away, or this person left.
@@ -536,7 +545,9 @@ public struct PersonalRecords: Sendable {
     while true {
       let watermark = zones[id]!.cursor
       let cursor = zones[id]!.scan ?? watermark
-      let page: Page = try await request("sync?cursor=\(cursor)&limit=30", zone: id)
+      let savedMark = zones[id]!.checkpoint
+      let proof = savedMark.map { "\(watermark).\($0)" } ?? "1"
+      let page: Page = try await request("sync?cursor=\(cursor)&limit=30&checkpoint=\(proof)", zone: id)
       guard page.zoneId == id else { throw ServerFailure.invalid }
       // An edit may have been made while waiting, so start from the zone as it is now.
       var zone = zones[id]!
@@ -557,6 +568,13 @@ public struct PersonalRecords: Sendable {
       guard tupa_page(Int64(last), Int64(page.cursor), Int64(watermark),
         Int32(clamping: page.items.count), 30, page.hasMore ? 1 : 0) == 1
       else { throw ServerFailure.invalid }
+      if let mark = page.checkpoint,
+        mark.utf8.count != 32 || !mark.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) })
+      { throw ServerFailure.invalid }
+      let decision = tupa_checkpoint(Int64(watermark), Int64(last), savedMark == nil ? 0 : 1,
+        page.checkpoint == nil ? 0 : 1, savedMark == page.checkpoint ? 1 : 0)
+      guard decision >= 0 else { throw ServerFailure.refused(status: 409) }
+      if decision == 1 { zone.checkpoint = page.checkpoint }
       zone.cursor = max(last, watermark)
       zone.scan = last < watermark ? last : nil
       if zone.scan == nil { zone.added = nil }
@@ -615,8 +633,10 @@ public struct PersonalRecords: Sendable {
         }
         let items: [Item]
       }
-      let receipts: Receipts = try await request(
-        "sync", method: "POST", zone: id, body: JSONEncoder().encode(["operations": batch]))
+      struct Operations: Encodable { let operations: [Edit]; let checkpoint: String? }
+      let proof = current.checkpoint.map { "\(current.cursor).\($0)" }
+      let body = try JSONEncoder().encode(Operations(operations: batch, checkpoint: proof))
+      let receipts: Receipts = try await request("sync", method: "POST", zone: id, body: body)
       guard receipts.items.map(\.id) == batch.map(\.id),
         receipts.items.allSatisfy({ $0.zoneId == nil || $0.zoneId == id })
       else { throw ServerFailure.invalid }

@@ -68,6 +68,7 @@ interface Core {
   tupa_greeting(hour: number): number;
   tupa_preview(days: number, flight: number, weather: number, offset: number, stay: number): number;
   tupa_date(year: number, month: number, day: number, months: number): number;
+  tupa_checkpoint(watermark: bigint, next: bigint, saved: number, received: number, same: number): number;
   tupa_entry(previous: bigint, seq: bigint, watermark: bigint, clocksValid: number, selected: number, added: number): number;
   tupa_page(last: bigint, cursor: bigint, watermark: bigint, count: number, limit: number, more: number): number;
   tupa_writable(viewer: number, selected: number, home: number, explicitWrite: number): number;
@@ -100,13 +101,15 @@ emit(
   `import { core } from '@tupa/sdk/core';
 
 const actions = ${JSON.stringify(actions)} as const;
-export function syncPlan({ ${flags.join(', ')}, cursor, latest }: {
+export function syncPlan({ ${flags.join(', ')}, cursor, latest, checkpoint, remoteMark }: {
 ${flags.map((flag) => '  ' + flag + ': boolean;').join('\n')}
   cursor: number;
   latest: number | undefined;
+  checkpoint?: string | undefined;
+  remoteMark?: string | undefined;
 }) {
   const flags = ${mask((f, n) => `(${f} ? ${n} : 0)`)};
-  const action = actions[core().tupa_plan(flags, BigInt(cursor), BigInt(latest ?? -1))];
+  const action = actions[core().tupa_plan(flags | (checkpoint && checkpoint !== remoteMark ? 64 : 0), BigInt(cursor), BigInt(latest ?? -1))];
   if (!action) throw Error('invalid_sync_plan');
   return action;
 }
@@ -124,10 +127,12 @@ enum SyncPlan: Int32 {
 func syncPlan(
   ${flags.map((flag) => flag + ': Bool').join(',\n  ')},
   cursor: Int,
-  latest: Int?
+  latest: Int?,
+  checkpoint: String? = nil,
+  remoteMark: String? = nil
 ) -> SyncPlan {
   let flags: Int32 = ${mask((f, n) => `(${f} ? ${n} : 0)`)}
-  return SyncPlan(rawValue: tupa_plan(flags, Int64(cursor), Int64(latest ?? -1))) ?? .unverified
+  return SyncPlan(rawValue: tupa_plan(flags | (checkpoint != nil && checkpoint != remoteMark ? 64 : 0), Int64(cursor), Int64(latest ?? -1))) ?? .unverified
 }
 `,
 );
@@ -145,9 +150,11 @@ internal fun syncPlan(
   ${flags.map((flag) => flag + ': Boolean').join(',\n  ')},
   cursor: Long,
   latest: Long?,
+  checkpoint: String? = null,
+  remoteMark: String? = null,
 ): SyncPlan {
   val flags = ${mask((f, n) => `(if (${f}) ${n} else 0)`)}
-  return SyncPlan.entries[RustCore.plan(flags, cursor, latest ?: -1L)]
+  return SyncPlan.entries[RustCore.plan(flags or (if (checkpoint != null && checkpoint != remoteMark) 64 else 0), cursor, latest ?: -1L)]
 }
 `,
 );

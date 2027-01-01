@@ -38,6 +38,7 @@ internal data class Zone(
   /** The name of a zone that the server does not have yet. */
   val name: String? = null,
   val cursor: Long = 0,
+  val checkpoint: String? = null,
   val clock: String = "",
   /** Set in a zone of someone else. */
   val joined: JoinedZone? = null,

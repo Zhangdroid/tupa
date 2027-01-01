@@ -14,7 +14,9 @@ internal fun syncPlan(
   retry: Boolean,
   cursor: Long,
   latest: Long?,
+  checkpoint: String? = null,
+  remoteMark: String? = null,
 ): SyncPlan {
   val flags = (if (shared) 1 else 0) + (if (listed) 2 else 0) + (if (complete) 4 else 0) + (if (viewer) 8 else 0) + (if (pending) 16 else 0) + (if (retry) 32 else 0)
-  return SyncPlan.entries[RustCore.plan(flags, cursor, latest ?: -1L)]
+  return SyncPlan.entries[RustCore.plan(flags or (if (checkpoint != null && checkpoint != remoteMark) 64 else 0), cursor, latest ?: -1L)]
 }

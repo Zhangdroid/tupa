@@ -60,6 +60,9 @@ ${lockSchema}
 CREATE TABLE IF NOT EXISTS tupa_replica_v1 (
   scope TEXT PRIMARY KEY, device TEXT NOT NULL, clock TEXT NOT NULL DEFAULT '', cursor INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS tupa_checkpoint_v1 (
+  scope TEXT PRIMARY KEY, cursor INTEGER NOT NULL, mark TEXT NOT NULL
+);
 -- A personal app has its own database. Keep its committed cursor through a type expansion.
 CREATE TABLE IF NOT EXISTS tupa_selection_v1 (
   scope TEXT PRIMARY KEY, types TEXT NOT NULL, writable TEXT NOT NULL, added TEXT NOT NULL, scan INTEGER
@@ -190,6 +193,7 @@ function recoveryAction(error: unknown): RecoveryAction {
       'invalid_receipt',
       'zone_mismatch',
       'unconfirmed_write',
+      'history_changed',
       'asset_upload_unsupported',
     ].includes(failure?.message ?? '')
   )
@@ -385,6 +389,14 @@ export class OfflineReplica {
   private rows(sql: string, ...args: Bind[]) {
     this.checkAccess();
     return this.db.all(sql, this.scope, ...args);
+  }
+
+  checkpoint(cursor: number) {
+    const [row] = this.rows(
+      'SELECT mark FROM tupa_checkpoint_v1 WHERE scope=? AND cursor=?',
+      cursor,
+    );
+    return row ? String(row.mark) : undefined;
   }
 
   status() {
@@ -1065,7 +1077,8 @@ export class OfflineReplica {
       const cursor = Number(saved?.scan ?? watermark);
       const added =
         saved?.scan == null ? undefined : new Set<string>(JSON.parse(String(saved.added)));
-      const page = await this.provider.pull(cursor, PAGE);
+      const mark = this.checkpoint(watermark);
+      const page = await this.provider.pull(cursor, PAGE, mark ? watermark + '.' + mark : '1');
       if (page.zoneId !== this.zoneId) throw Error('zone_mismatch');
       if (
         typeof page.hasMore !== 'boolean' ||
@@ -1112,6 +1125,24 @@ export class OfflineReplica {
           )
         )
           throw Error('invalid_feed');
+        const next = page.checkpoint;
+        if (next != null && (typeof next !== 'string' || !/^[0-9a-f]{32}$/.test(next)))
+          throw Error('invalid_feed');
+        const action = core().tupa_checkpoint(
+          BigInt(watermark),
+          BigInt(seq),
+          Number(!!mark),
+          Number(!!next),
+          Number(mark === next),
+        );
+        if (action < 0) throw Error('history_changed');
+        if (action === 1 && next)
+          this.db.run(
+            'INSERT OR REPLACE INTO tupa_checkpoint_v1(scope,cursor,mark) VALUES(?,?,?)',
+            this.scope,
+            seq,
+            next,
+          );
         if (added) {
           if (seq >= watermark)
             this.db.run(
@@ -1305,8 +1336,13 @@ export class OfflineReplica {
         this.scope,
         ...sent.map((item) => item.op),
       );
+      const cursor = this.status().cursor;
+      const checkpoint = this.checkpoint(cursor);
       const { items } = await this.provider
-        .push(sent.map((m) => ({ ...m })))
+        .push(
+          sent.map((m) => ({ ...m })),
+          checkpoint ? cursor + '.' + checkpoint : undefined,
+        )
         .catch((error: unknown) => {
           this.checkAccess();
           const hint = rejection(error);

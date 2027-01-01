@@ -409,6 +409,7 @@ private constructor(
   private class Page(
     val zoneId: String,
     val cursor: Long,
+    val checkpoint: String? = null,
     val hasMore: Boolean,
     val items: List<Entry>,
   ) {
@@ -423,6 +424,7 @@ private constructor(
     val zones: Map<String, JoinedZone>? = null,
     /** The last change of each zone. Older servers do not have it, so every zone is asked. */
     val latest: Map<String, Long> = emptyMap(),
+    val checkpoints: Map<String, String> = emptyMap(),
   ) {
     @Serializable class Item(val zoneId: String)
   }
@@ -431,7 +433,7 @@ private constructor(
 
   @Serializable private class Receipts(val items: List<Receipt>)
 
-  @Serializable private class Operations(val operations: List<Edit>)
+  @Serializable private class Operations(val operations: List<Edit>, val checkpoint: String? = null)
 
   @Serializable private class Name(val name: String)
 
@@ -469,6 +471,7 @@ private constructor(
    */
   private suspend fun discover(): List<Pair<String, SyncPlan>> {
     val latest = mutableMapOf<String, Long>()
+    val marks = mutableMapOf<String, String>()
     val known = mutableMapOf<String, JoinedZone>()
     var complete = true
     var after: String? = null
@@ -476,6 +479,7 @@ private constructor(
       val start = after?.let { "&after=$it" } ?: ""
       val page: Listing = request("me/records?type=$directory&limit=30&shared=1$start")
       latest += page.latest
+      marks += page.checkpoints
       if (page.zones == null) complete = false else known += page.zones
       for (item in page.items) {
         // The id becomes a file name.
@@ -520,6 +524,8 @@ private constructor(
             retry = id in troubled,
             cursor = zone.cursor,
             latest = latest[id],
+            checkpoint = zone.checkpoint,
+            remoteMark = marks[id],
           )
         }
       }
@@ -548,8 +554,10 @@ private constructor(
 
   private suspend fun pull(id: String) {
     while (true) {
-      val cursor = zone(id).cursor
-      val page: Page = request("sync?cursor=$cursor&limit=30", zone = id)
+      val saved = zone(id)
+      val cursor = saved.cursor
+      val proof = saved.checkpoint?.let { "$cursor.$it" } ?: "1"
+      val page: Page = request("sync?cursor=$cursor&limit=30&checkpoint=$proof", zone = id)
       if (page.zoneId != id) throw ServerFailure.Invalid()
       change(id) { zone ->
         var next = zone.cursor
@@ -564,7 +572,16 @@ private constructor(
         }
         if (RustCore.page(next, page.cursor, cursor, page.items.size, 30, if (page.hasMore) 1 else 0) != 1)
           throw ServerFailure.Invalid()
+        val mark = page.checkpoint
+        if (mark != null && (mark.length != 32 || mark.any { it !in '0'..'9' && it !in 'a'..'f' }))
+          throw ServerFailure.Invalid()
+        val decision = RustCore.checkpoint(
+          cursor, next, if (saved.checkpoint == null) 0 else 1, if (mark == null) 0 else 1,
+          if (mark == saved.checkpoint) 1 else 0,
+        )
+        if (decision < 0) throw ServerFailure.Refused(409)
         zone.copy(
+          checkpoint = if (decision == 1) mark else zone.checkpoint,
           base = zone.base + page.items.map { it.record.id to it.record },
           cursor = next,
           clock = clock,
@@ -598,7 +615,8 @@ private constructor(
         if (data == null || sha256(data) != hash) throw ServerFailure.MissingAttachment()
         server!!.send("assets/$hash", "PUT", id, data)
       }
-      val body = tupaJson.encodeToString(Operations.serializer(), Operations(batch))
+      val proof = current.checkpoint?.let { "${current.cursor}.$it" }
+      val body = tupaJson.encodeToString(Operations.serializer(), Operations(batch, proof))
       val receipts: Receipts = request("sync", "POST", id, body)
       if (
         receipts.items.map { it.id } != batch.map { it.id } ||

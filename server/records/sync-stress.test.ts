@@ -28,7 +28,11 @@ async function installation() {
     const mobile = new TupaClient(scope.origin, { ...client.credentials }, network);
     const bound = mobile.syncProvider(scope);
     // Short pages, so that a small feed can be interrupted between them.
-    const provider = { ...bound, pull: (cursor?: number) => bound.pull(cursor, 30) };
+    const provider = {
+      ...bound,
+      pull: (cursor?: number, _limit?: number, checkpoint?: string) =>
+        bound.pull(cursor, 30, checkpoint),
+    };
     const replica = new OfflineReplica(sqliteDriver(db), scope, provider);
     return { replica, db };
   }

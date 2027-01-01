@@ -12,6 +12,66 @@ function path(url: RequestInfo | URL) {
   return new URL(url instanceof Request ? url.url : url).pathname;
 }
 
+it('checks the saved mark again if the server changes after pull and before POST', async () => {
+  const { platform, client, transport } = await fixture();
+  const { id: accountId, zoneId } = await client.account();
+  const scope = { origin: platform.origin, accountId, zoneId };
+  const db = new DatabaseSync(':memory:');
+  let restore = false;
+  const mobile = new TupaClient(platform.origin, client.credentials, async (url, init) => {
+    if (restore && path(url) === '/v1/sync' && init?.method === 'POST') {
+      await platform.db.run('UPDATE change_marks SET mark=lower(hex(randomblob(16)))');
+    }
+    return transport(url, init);
+  });
+  try {
+    const phone = new OfflineReplica(sqliteDriver(db), scope, mobile);
+    const note = phone.create('tupa.note', { title: 'original', content: '' });
+    await phone.sync();
+    restore = true;
+    phone.update(note.id, { title: 'waiting' });
+    const pending = phone.pending();
+    await expect(phone.sync()).rejects.toMatchObject({ status: 409, message: 'history_changed' });
+    expect(phone.pending()).toEqual(pending);
+    expect((await client.get(note.id)).payload.title).toBe('original');
+  } finally {
+    db.close();
+  }
+});
+
+it('holds the exact local edit if a restored zone reuses or passes the saved cursor', async () => {
+  const { platform, client } = await fixture();
+  const { id: accountId, zoneId } = await client.account();
+  const scope = { origin: platform.origin, accountId, zoneId };
+  const db = new DatabaseSync(':memory:');
+  try {
+    const open = () => new OfflineReplica(sqliteDriver(db), scope, client);
+    const replica = open();
+    const note = replica.create('tupa.note', { title: 'original', content: '' });
+    await replica.sync();
+    const { cursor } = replica.status();
+    replica.update(note.id, { title: 'unsent' });
+    const pending = replica.pending();
+    const fork = open();
+    // Replay even the same operation into a history that reused its sequence.
+    await platform.db.batch([
+      ['CREATE TEMP TABLE replay AS SELECT * FROM changes WHERE seq=?', cursor],
+      ['DELETE FROM changes WHERE seq=?', cursor],
+      ['INSERT INTO changes SELECT * FROM replay'],
+      ['DROP TABLE replay'],
+    ]);
+    await expect(fork.sync()).rejects.toMatchObject({ status: 409, message: 'history_changed' });
+    await client.update(note.id, { title: 'another branch' });
+    await expect(open().sync()).rejects.toMatchObject({ status: 409, message: 'history_changed' });
+    expect(open().status()).toEqual({ cursor, pending: 1 });
+    expect(open().pending()).toEqual(pending);
+    expect(open().get(note.id)?.payload.title).toBe('unsent');
+    expect((await client.get(note.id)).payload.title).toBe('another branch');
+  } finally {
+    db.close();
+  }
+});
+
 it('replays lost receipts once and merges the latest remote fields in the original zone', async () => {
   const { platform, client, transport } = await fixture();
   const { id: accountId, zoneId } = await client.account();

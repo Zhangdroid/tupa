@@ -54,18 +54,51 @@ export function syncRoutes(app: CloudApp, platform: Platform) {
     if (!p.guest) await recheckPrincipal(platform, p);
     return c.json({ changed });
   });
+  const readMark = async (zoneId: string, seq: number) => {
+    const [row] = await db.all<{ mark: string }>(
+      'SELECT m.mark FROM changes c JOIN change_marks m ON m.seq=c.seq WHERE c.zone=? AND c.seq=?',
+      zoneId,
+      seq,
+    );
+    return row?.mark;
+  };
+  const checkMark = async (p: Principal, value: string) => {
+    requireThat(p.scope === 'session' && !p.guest && !p.app, 403, 'session_required');
+    const proof = z
+      .string()
+      .regex(/^[1-9][0-9]*[.][0-9a-f]{32}$/)
+      .parse(value);
+    const [at, mark] = proof.split('.');
+    // A projection backfill can read older pages below this committed cursor.
+    const position = page.parse(at);
+    requireThat((await readMark(p.zoneId, position)) === mark, 409, 'history_changed');
+    return { position, mark };
+  };
   app.get('/v1/sync', async (c) => {
     const p = c.get('principal');
-    const result = await records(p).pull(
-      page.parse(c.req.query('cursor')),
-      count.parse(c.req.query('limit')),
-    );
+    const cursor = page.parse(c.req.query('cursor'));
+    const requested = c.req.query('checkpoint');
+    // A mark conveys no authority. Scope the lookup to a previously authorized
+    // account zone. App grants and guests never see hidden history positions.
+    const supported = requested !== undefined && p.scope === 'session' && !p.guest && !p.app;
+    const proof = supported && requested !== '1' ? await checkMark(p, requested) : undefined;
+    const result = await records(p).pull(cursor, count.parse(c.req.query('limit')));
+    if (supported) {
+      const checkpoint =
+        proof && result.cursor <= proof.position
+          ? proof.mark
+          : result.items.length
+            ? await readMark(p.zoneId, result.cursor)
+            : undefined;
+      await recheckPrincipal(platform, p);
+      return c.json({ ...result, zoneId: p.zoneId, checkpoint: checkpoint ?? null });
+    }
     return c.json({ ...result, zoneId: p.zoneId });
   });
   app.post('/v1/sync', async (c) => {
     const r = records(c.get('principal'));
     const batch = z
-      .object({ operations: z.array(mutation).min(1).max(10) })
+      .object({ operations: z.array(mutation).min(1).max(10), checkpoint: z.string().optional() })
       .safeParse(await json(c));
     if (!batch.success) {
       const path = batch.error.issues[0]?.path;
@@ -73,6 +106,7 @@ export function syncRoutes(app: CloudApp, platform: Platform) {
         return c.json({ error: 'invalid_request', failedIndex: path[1] }, 400);
       throw batch.error;
     }
+    if (batch.data.checkpoint !== undefined) await checkMark(r.who, batch.data.checkpoint);
     const items = [];
     for (const [failedIndex, op] of batch.data.operations.entries()) {
       try {

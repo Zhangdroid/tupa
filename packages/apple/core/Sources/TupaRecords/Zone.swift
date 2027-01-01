@@ -29,6 +29,7 @@ struct Zone: Codable, Sendable {
   /// The name of a zone that the server does not have yet.
   var name: String?
   var cursor = 0
+  var checkpoint: String?
   var clock = ""
   /// Set in a zone of someone else. Files of this struct from older versions lack it.
   var joined: JoinedZone?

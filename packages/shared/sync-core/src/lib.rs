@@ -43,9 +43,10 @@ export!(tupa_plan, Java_one_tupa_records_RustCore_plan,
         let viewer = flags & 8 != 0;
         let pending = flags & 16 != 0;
         let retry = flags & 32 != 0;
+        let checkpoint_changed = flags & 64 != 0;
         let plan = if shared && !listed && complete && remote < 0 {
             Plan::Revoke
-        } else if remote >= 0 && remote < cursor {
+        } else if remote >= 0 && (remote < cursor || (remote == cursor && checkpoint_changed)) {
             Plan::Behind
         } else if !pending && !retry && remote == cursor {
             Plan::Idle
@@ -89,6 +90,20 @@ export!(tupa_entry, Java_one_tupa_records_RustCore_entry,
             -1
         } else {
             i32::from(selected == 1 && (seq > watermark || added == 1))
+        }
+    }
+);
+
+// A projection replay cannot move the saved history identity backwards.
+// Never silently downgrade a marked replica to a provider without marks.
+export!(tupa_checkpoint, Java_one_tupa_records_RustCore_checkpoint,
+    (watermark: i64, next: i64, saved: i32, received: i32, same: i32) -> i32 {
+        if saved == 1 && (received != 1 || (next <= watermark && same != 1)) {
+            -1
+        } else if next < watermark {
+            0 // Hold the checkpoint through a projection backfill.
+        } else {
+            i32::from(received == 1 && next > 0)
         }
     }
 );
@@ -308,6 +323,21 @@ mod tests {
         for status in [-1, 403, 409] {
             assert_eq!(tupa_failure(status), 3);
         }
+    }
+
+    #[test]
+    fn a_reused_cursor_cannot_retire_a_pending_edit() {
+        assert_eq!(tupa_plan(64 | 16, 7, 7), Plan::Behind as i32);
+        assert_eq!(tupa_plan(64, 7, 7), Plan::Behind as i32);
+        assert_eq!(tupa_plan(64 | 1 | 4, 7, -1), Plan::Revoke as i32);
+        assert_eq!(tupa_plan(64, 7, 9), Plan::Pull as i32);
+        assert_eq!(tupa_checkpoint(7, 7, 1, 1, 0), -1);
+        assert_eq!(tupa_checkpoint(7, 9, 1, 0, 0), -1);
+        assert_eq!(tupa_checkpoint(7, 9, 1, 1, 0), 1);
+        assert_eq!(tupa_checkpoint(7, 2, 1, 1, 0), -1);
+        assert_eq!(tupa_checkpoint(7, 2, 1, 0, 0), -1);
+        assert_eq!(tupa_checkpoint(7, 2, 1, 1, 1), 0);
+        assert_eq!(tupa_checkpoint(7, 9, 0, 0, 0), 0);
     }
 
     #[test]

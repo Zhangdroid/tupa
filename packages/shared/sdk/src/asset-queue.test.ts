@@ -130,7 +130,10 @@ it('resumes a >32 MiB file from disk after a dropped part and replays the same l
   expect(last.pendingLargeAssets()).toEqual([]);
   expect(last.status().pending).toBe(0);
   expect(sent).toHaveLength(2);
-  expect(sent[1]).toBe(sent[0]);
+  // The lost receipt advances the feed before replay. Only its checkpoint may change.
+  const { checkpoint, ...replayed } = JSON.parse(sent[1]!);
+  expect(checkpoint).toMatch(/^[1-9][0-9]*[.][0-9a-f]{32}$/);
+  expect(JSON.stringify(replayed)).toBe(sent[0]);
   expect(sent[0]).not.toContain(local.ref);
   expect(read).toHaveBeenCalledTimes(9);
   expect((await client.zoneRecords(zoneId)).items.map((item) => item.id)).toEqual([record.id]);

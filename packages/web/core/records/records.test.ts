@@ -39,6 +39,37 @@ async function replica(types?: AppDeclarationInput['types']) {
   return { device, asked, platform, connect: (value: boolean) => (online = value) };
 }
 
+it('blocks a reused history position even when the directory would otherwise be idle', async () => {
+  const { device, platform, asked } = await replica();
+  const db = sqliteDriver(new DatabaseSync(':memory:'));
+  const phone = device(db);
+  const { zoneId, id } = await phone.createZone('Trip', header);
+  await phone.sync();
+  await phone.close();
+  const [{ mark }] = (await platform.db.all<{ mark: string }>(
+    'SELECT mark FROM change_marks JOIN changes USING(seq) WHERE zone=? ORDER BY seq DESC LIMIT 1',
+    zoneId,
+  )) as [{ mark: string }];
+  const replace = (value: string) =>
+    platform.db.run(
+      'UPDATE change_marks SET mark=? WHERE seq=(SELECT max(seq) FROM changes WHERE zone=?)',
+      value,
+      zoneId,
+    );
+  await replace('0'.repeat(32));
+  const copy = device(db);
+  asked.length = 0;
+  await copy.sync();
+  expect(copy.getSnapshot()).toMatchObject({ sync: 'blocked', blockedBy: 'behind' });
+  await copy.write(zoneId, [{ kind: 'update', id, patch: { title: 'Waiting' } }]);
+  await copy.sync();
+  expect(copy.getSnapshot().pending).toBe(1);
+  expect(asked).not.toContain('/v1/sync');
+  await replace(mark);
+  await copy.sync();
+  expect(copy.getSnapshot().pending).toBe(0);
+});
+
 it('keeps one reviewed edit private and paused across restart while the rest of a trip syncs', async () => {
   const { device } = await replica();
   const db = sqliteDriver(new DatabaseSync(':memory:'));

@@ -65,6 +65,7 @@ def validate(change):
 class Zone:
     def __init__(self, owner):
         self.owner, self.id = owner, uid()
+        self.marks = []
         self.docs, self.receipts, self.revisions, self.events = {}, {}, {}, []
 
     def apply(self, change, mode):
@@ -119,6 +120,7 @@ class Zone:
             record['source'] = source
         self.docs[key], self.revisions[key] = record, op
         self.receipts[op] = change, record
+        self.marks.append(secrets.token_hex(16))
         self.events.append({'seq': len(self.events)+1, 'record': record})
         return record
 
@@ -136,6 +138,13 @@ class Zone:
             raise
         return results
 
+    def position(self, proof):
+        check(isinstance(proof, str) and re.fullmatch(r'[1-9][0-9]*[.][a-f0-9]{32}', proof))
+        at, mark = proof.split('.')
+        at = int(at)
+        check(at <= len(self.marks) and self.marks[at-1] == mark, 409, 'history_changed')
+        return at
+
     def route(self, method, path, query, data):
         def number(field, default):
             value = int(query.get(field, [default])[0])
@@ -143,14 +152,22 @@ class Zone:
             return value
 
         if path == 'sync' and method == 'POST':
+            if 'checkpoint' in data:
+                self.position(data['checkpoint'])
             return 200, {'items': self.push(data['operations'])}
         limit = number('limit', 30)
         check(1 <= limit <= 100)
         if path == 'sync' and method == 'GET':
             pos = number('cursor', 0)
             rows = self.events[pos:pos+limit]
-            return 200, dict(items=rows, zoneId=self.id, cursor=pos+len(rows),
-                             hasMore=pos+len(rows) < len(self.events))
+            end = pos + len(rows)
+            result = dict(items=rows, zoneId=self.id, cursor=end, hasMore=end < len(self.events))
+            if 'checkpoint' in query:
+                proof = query['checkpoint'][0]
+                saved = 0 if proof == '1' else self.position(proof)
+                at = max(saved, end if rows else 0)
+                result['checkpoint'] = self.marks[at-1] if at else None
+            return 200, result
         if path == 'records' and method == 'POST':
             op = dict(data)
             op.setdefault('id', uid())
@@ -186,6 +203,15 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path == '/v1/me' and self.command == 'GET':
             return 200, {'id': user}
+        if url.path == '/v1/me/records' and self.command == 'GET':
+            query = parse_qs(url.query)
+            check(query.get('shared') == ['1'] and 'after' not in query, 404, 'unsupported')
+            owned = [z for z in self.server.zones.values() if z.owner == user]
+            items = [r for z in owned for r in z.docs.values()
+                     if not r['deleted'] and r['type'] == query['type'][0]]
+            return 200, dict(items=items, next=None, zones={},
+                             latest={z.id: len(z.events) for z in owned},
+                             checkpoints={z.id: z.marks[-1] for z in owned if z.marks})
         if url.path == '/v1/zones' and self.command == 'POST':
             zone = Zone(user)
             self.server.zones[zone.id] = zone

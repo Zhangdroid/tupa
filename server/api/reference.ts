@@ -72,11 +72,11 @@ export const reference: ReferenceGroup[] = [
     requests: {
       'GET /v1/sync': [
         'Ask for changes',
-        'Everything after `cursor`, in order. Save the page first, then the new cursor, and repeat while `hasMore` is true.',
+        'Everything after `cursor`, in order. Account sessions can request `checkpoint=1` and then send `checkpoint=<saved cursor>.<mark>`. Save the page, cursor and mark atomically. Repeat while `hasMore` is true.',
       ],
       'POST /v1/sync': [
         'Send changes',
-        'Up to 10 changes, each with its own `op`. The same `op` sent again returns the first answer and changes nothing.',
+        'Up to 10 changes, each with its own `op`. The same `op` sent again returns the first answer and changes nothing. A session can include its saved `checkpoint` to reject a different history before the batch starts.',
       ],
       'GET /v1/sync/watch': [
         'Wait for changes',

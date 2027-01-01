@@ -2,7 +2,7 @@
 import { core } from '@tupa/sdk/core';
 
 const actions = ["revoke","behind","idle","unverified","viewOnly","pull","reconcile"] as const;
-export function syncPlan({ shared, listed, complete, viewer, pending, retry, cursor, latest }: {
+export function syncPlan({ shared, listed, complete, viewer, pending, retry, cursor, latest, checkpoint, remoteMark }: {
   shared: boolean;
   listed: boolean;
   complete: boolean;
@@ -11,9 +11,11 @@ export function syncPlan({ shared, listed, complete, viewer, pending, retry, cur
   retry: boolean;
   cursor: number;
   latest: number | undefined;
+  checkpoint?: string | undefined;
+  remoteMark?: string | undefined;
 }) {
   const flags = (shared ? 1 : 0) + (listed ? 2 : 0) + (complete ? 4 : 0) + (viewer ? 8 : 0) + (pending ? 16 : 0) + (retry ? 32 : 0);
-  const action = actions[core().tupa_plan(flags, BigInt(cursor), BigInt(latest ?? -1))];
+  const action = actions[core().tupa_plan(flags | (checkpoint && checkpoint !== remoteMark ? 64 : 0), BigInt(cursor), BigInt(latest ?? -1))];
   if (!action) throw Error('invalid_sync_plan');
   return action;
 }

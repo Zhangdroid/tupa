@@ -12,6 +12,8 @@ private actor FakeServer: RecordServer {
   private var rejectPost = false
   func interruptAfterUpload() { rejectPost = true }
   func loseUploadedBytes() { assets = [:] }
+  private var mark: String?
+  func checkpoint(_ value: String?) { mark = value }
   private var omitRoles = false
   func hideRoles(_ hide: Bool) { omitRoles = hide }
   private var joined: [String: JoinedZone] = [:]
@@ -34,6 +36,7 @@ private actor FakeServer: RecordServer {
           "items": try JSON(encoding: headers),
           "zones": omitRoles ? .null : try JSON(encoding: joined),
           "latest": try JSON(encoding: zones.mapValues(\.count)),
+          "checkpoints": try JSON(encoding: zones.compactMapValues { _ in mark }),
         ]))
     }
     if path.hasPrefix("zones/") {
@@ -52,18 +55,19 @@ private actor FakeServer: RecordServer {
     if method == "GET" {
       let cursor = Int(path.split(separator: "=")[1].prefix { $0.isNumber })!
       struct Entry: Encodable { let seq: Int, record: Record }
-      struct Page: Encodable { let zoneId: String, cursor: Int, hasMore: Bool, items: [Entry] }
+      struct Page: Encodable { let zoneId: String, cursor: Int, hasMore: Bool, items: [Entry], checkpoint: String? }
       let items = log.enumerated().map { Entry(seq: $0 + 1, record: $1) }.dropFirst(cursor)
         .prefix(3)
       let last = items.last?.seq ?? cursor
       return try encoder.encode(
-        Page(zoneId: zone, cursor: last, hasMore: last < log.count, items: Array(items)))
+        Page(zoneId: zone, cursor: last, hasMore: last < log.count, items: Array(items), checkpoint: mark))
     }
     if rejectPost {
       rejectPost = false
       throw ServerFailure.refused(status: 503)
     }
-    let sent = try JSONDecoder().decode([String: [Edit]].self, from: body!)["operations"]!
+    struct Changes: Decodable { let operations: [Edit] }
+    let sent = try JSONDecoder().decode(Changes.self, from: body!).operations
     var state = Zone()
     for record in log { state.base[record.id] = record }
     for change in sent {
@@ -457,6 +461,27 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     await restarted.sync()
     #expect(restarted.pending == 0 && restarted.state == .synced)
     #expect(await fixture.server.assets[sha256(bytes)] == bytes)
+  }
+
+  @Test func holdsEditsAcrossAReusedCursor() async throws {
+    let fixture = Fixture()
+    let original = String(repeating: "a", count: 32)
+    await fixture.server.checkpoint(original)
+    let phone = try fixture.open()
+    let (zone, _) = try phone.createZone("Trip", header: header)
+    await phone.sync()
+    try phone.write(zone, [.create(type: "tupa.task", ["title": "Waiting"])])
+    let operations = phone.pendingRecords(zone).first?.operations
+    let again = try fixture.open()
+    await fixture.server.forget()
+    await fixture.server.checkpoint(String(repeating: "b", count: 32))
+    await again.sync()
+    #expect(again.blockedBy == .behind && again.pending == 1)
+    #expect(again.pendingRecords(zone).first?.operations == operations)
+    #expect(await fixture.server.asked.allSatisfy { $0.hasPrefix("GET ") })
+    await fixture.server.checkpoint(original)
+    await again.sync()
+    #expect(again.pending == 0 && again.blockedBy == nil)
   }
 
   @Test func pausesAfterServerRollback() async throws {

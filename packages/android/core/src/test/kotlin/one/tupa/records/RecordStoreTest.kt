@@ -25,6 +25,7 @@ private class FakeServer : RecordServer {
   private val zones = mutableMapOf<String, MutableList<Record>>()
   var rejectPost = false
   fun loseUploadedBytes() = assets.clear()
+  var checkpoint: String? = null
   var omitRoles = false
   val joined = mutableMapOf<String, JoinedZone>()
   private val assets = mutableMapOf<String, ByteArray>()
@@ -50,6 +51,7 @@ private class FakeServer : RecordServer {
           }
           if (!omitRoles) put("zones", tupaJson.encodeToJsonElement(joined.toMap()))
           put("latest", tupaJson.encodeToJsonElement(zones.mapValues { it.value.size }))
+          checkpoint?.let { mark -> put("checkpoints", tupaJson.encodeToJsonElement(zones.mapValues { mark })) }
         }
         .bytes
     }
@@ -74,6 +76,7 @@ private class FakeServer : RecordServer {
       return buildJsonObject {
           put("zoneId", zone)
           put("cursor", cursor + items.size)
+          checkpoint?.let { put("checkpoint", it) }
           put("hasMore", cursor + items.size < log.size)
           putJsonArray("items") {
             items.forEachIndexed { index, record ->
@@ -438,6 +441,26 @@ class RecordStoreTest {
     val laptop = open("laptop")
     laptop.sync()
     assertContentEquals(bytes, laptop.file(sha256(bytes), zone))
+  }
+
+  @Test
+  fun holdsEditsAcrossAReusedCursor() = runBlocking {
+    server.checkpoint = "a".repeat(32)
+    val phone = open()
+    val (zone) = phone.createZone("Trip", header)
+    phone.sync()
+    phone.write(zone, listOf(Write.Create("tupa.task", fields("title" to "Waiting"))))
+    val review = phone.pendingRecords(zone).single()
+    val again = open()
+    server.asked.clear()
+    server.checkpoint = "b".repeat(32)
+    again.sync()
+    assertEquals(RecordStore.Blocker.Behind, again.content.value.blockedBy)
+    assertEquals(review, again.pendingRecords(zone).single())
+    assertTrue(server.asked.all { it.startsWith("GET ") })
+    server.checkpoint = "a".repeat(32)
+    again.sync()
+    assertEquals(0, again.content.value.pending)
   }
 
   @Test

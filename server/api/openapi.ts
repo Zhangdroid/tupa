@@ -282,7 +282,10 @@ const bodies: Record<string, z.ZodType> = {
   }),
   'PATCH /v1/records/{id}': mutation.omit({ id: true }).extend({ op: uuid.optional() }),
   'POST /v1/records/{id}/restore': z.object({ seq }),
-  'POST /v1/sync': z.object({ operations: z.array(mutation).min(1).max(10) }),
+  'POST /v1/sync': z.object({
+    operations: z.array(mutation).min(1).max(10),
+    checkpoint: z.string().optional(),
+  }),
   'POST /v1/restore': z.object({ record: restored }),
   'POST /v1/assets/uploads': z.object({
     hash: z.string().regex(/^[a-f0-9]{64}$/),
@@ -470,7 +473,7 @@ const queries: Record<string, string[]> = {
   '/v1/search': filters,
   '/v1/timeline': filters,
   '/v1/records/{id}/history': ['offset'],
-  '/v1/sync': ['cursor', 'limit'],
+  '/v1/sync': ['cursor', 'limit', 'checkpoint'],
   '/v1/projections': ['limit', 'after', 'snapshot'],
   '/v1/assets': ['after'],
   '/v1/me/records': ['type', 'limit', 'after', 'shared'],
@@ -715,6 +718,10 @@ export function openapi(app: CloudApp) {
                         items: { type: 'array', items: record },
                         next: { type: ['string', 'null'] },
                         zones: schema(joinedZones),
+                        checkpoints: {
+                          type: 'object',
+                          additionalProperties: { type: 'string', pattern: '^[0-9a-f]{32}$' },
+                        },
                         latest: {
                           type: 'object',
                           additionalProperties: { type: 'integer', minimum: 0 },

@@ -31,9 +31,11 @@ export function ownerDirectory(me: CloudApp, db: DB) {
     const latest =
       shared &&
       !after &&
-      (await db.all<{ zone: string; seq: number | null }>(
+      (await db.all<{ zone: string; seq: number | null; mark: string | null }>(
         `WITH joined AS (${joinedZone})
-         SELECT z.id AS zone,(SELECT max(seq) FROM changes WHERE zone=z.id) AS seq FROM zones z
+         SELECT z.id AS zone,c.seq,m.mark FROM zones z
+         LEFT JOIN changes c ON c.seq=(SELECT max(seq) FROM changes WHERE zone=z.id)
+         LEFT JOIN change_marks m ON m.seq=c.seq
          WHERE z.space=? OR z.id IN (SELECT zone FROM joined)`,
         user,
         space,
@@ -68,7 +70,12 @@ export function ownerDirectory(me: CloudApp, db: DB) {
     return c.json({
       ...(zones ? { zones } : {}),
       ...(latest
-        ? { latest: Object.fromEntries(latest.map(({ zone, seq }) => [zone, seq ?? 0])) }
+        ? {
+            latest: Object.fromEntries(latest.map(({ zone, seq }) => [zone, seq ?? 0])),
+            checkpoints: Object.fromEntries(
+              latest.flatMap(({ zone, mark }) => (mark ? [[zone, mark]] : [])),
+            ),
+          }
         : {}),
       items,
       next: rows.length > limit && last ? last.zoneId + '.' + last.id : null,

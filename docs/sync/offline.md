@@ -251,7 +251,9 @@ The Web app uses the SDK's SQLite replica. Apple and Android currently replace a
 | The server requests attachment bytes again         | Retry from the local source. Keep the operation queued when the bytes are missing or corrupt.                                                                                                  |
 | The server advertises a cursor below the local one | Pause that zone and retain both the local base and pending edits. Check the server restore and compare histories on isolated copies before reopening writes. Other zones can still sync.       |
 
-A missing listing alone does not prove a rollback. Equal cursors with different histories need a separate generation identifier to detect reliably. The local lock protects access through the app and provides no file encryption. An offline device learns about a changed grant only on contact. An in-flight request may already have reached the server.
+A missing listing alone does not prove a rollback. Account clients save a random change marker with their committed cursor. If a restored server reuses that cursor, the directory can flag a different marker even while idle. When the server has moved further ahead, it checks the old position before serving a page and checks it again before a batch write. Stop on a mismatch, preserve local work and compare copies before choosing a history. A marker identifies one event in an append-only history. It cannot detect arbitrary edits to earlier rows. Pre-upgrade events and older servers have no markers. A client that has saved a marker stops if a subsequent page omits it.
+
+The local lock protects access through the app and provides no file encryption. An offline device learns about a changed grant only on contact. An in-flight request may already have reached the server.
 
 The [shared decision](../build/p0-handoff.md#one-client-sync-core) requires a current role before sending pending edits in a known shared zone. If a server omits the role map, an open copy can still pull. A locked copy stays locked.
 

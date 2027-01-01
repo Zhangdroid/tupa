@@ -22,6 +22,34 @@ def edit(device, number):
 
 
 class SyncFaults(Case):
+    def test_history_checkpoint_is_bound_to_zone_and_position(self):
+        self.api.create("tupa.task", {"title": "First"})
+        original = self.api.get("sync?checkpoint=1")
+        mark = original["checkpoint"]
+        self.assertRegex(mark, r"^[0-9a-f]{32}$")
+        self.assertNotIn("checkpoint", self.api.get("sync"))
+        cursor = str(original["cursor"])
+        proof = "sync?cursor=" + cursor + "&checkpoint=" + cursor + "."
+        self.assertEqual(self.api.get(proof + mark)["checkpoint"], mark)
+        wrong = ("0" if mark[0] != "0" else "1") + mark[1:]
+        failed = self.api.get(proof + wrong, 409)
+        self.assertEqual(failed["error"], "history_changed")
+        operations = [edit(0, 41)]
+        rejected = self.api.post("sync", {"operations": operations, "checkpoint": cursor + "." + wrong}, 409)
+        self.assertEqual(rejected["error"], "history_changed")
+        self.assertEqual(self.api.get(proof + mark)["items"], [])
+        other = self.owner.post("zones", {"name": "Another"}, 201)["id"]
+        self.owner.in_zone(other).get(proof + mark, 409)
+        self.api.post("sync", {"operations": operations, "checkpoint": cursor + "." + mark})
+        advanced = self.api.get(proof + mark)
+        self.assertNotEqual(advanced["checkpoint"], mark)
+        replay = self.api.get("sync?limit=1&checkpoint=" + str(advanced["cursor"]) + "." + advanced["checkpoint"])
+        self.assertEqual(replay["cursor"], original["cursor"])
+        self.assertEqual(replay["checkpoint"], advanced["checkpoint"])
+        directory = self.owner.get("me/records?type=tupa.task&shared=1")
+        self.assertEqual(directory["checkpoints"][self.zone], advanced["checkpoint"])
+        self.assertNotIn(self.zone, self.other.get("me/records?type=tupa.task&shared=1")["checkpoints"])
+
     def test_discarded_response_and_late_replay(self):
         # Wait for HTTP headers, then close without consuming a single receipt.
         # Success is established by a subsequent independent feed read.

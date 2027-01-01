@@ -57,6 +57,35 @@ function provider(scope: ReplicaScope, records: CloudRecord[] = []): SyncProvide
   };
 }
 
+it('carries the committed checkpoint through bounded background reads and writes', async () => {
+  const { driver, jobs } = open();
+  const source = provider(first);
+  const replica = new OfflineReplica(driver, first, source);
+  const draft = replica.create('tupa.task', { title: 'waiting' });
+  const checkpoint = 'a'.repeat(32);
+  const pull = vi.spyOn(source, 'pull').mockResolvedValueOnce({
+    zoneId: first.zoneId,
+    cursor: 1,
+    hasMore: false,
+    checkpoint,
+    items: [{ record: draft, seq: 1 }],
+  });
+  await replica.catchUp(1);
+  pull.mockResolvedValue({
+    zoneId: first.zoneId,
+    cursor: 1,
+    hasMore: false,
+    checkpoint,
+    items: [],
+  });
+  const push = vi.spyOn(source, 'push').mockResolvedValue({ items: [draft] });
+  const pending = replica.pending();
+  jobs.register(first);
+  expect((await jobs.run(() => source)).results[0]?.state).toBe('synced');
+  expect(pull).toHaveBeenCalledWith(1, 100, '1.' + checkpoint);
+  expect(push).toHaveBeenCalledWith(pending, '1.' + checkpoint);
+});
+
 it('restores only opted-in zones under the exact account and grant and preserves edits on removal', async () => {
   const path = onDisk();
   const { db, driver, jobs } = open(path);

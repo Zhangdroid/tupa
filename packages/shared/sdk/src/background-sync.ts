@@ -117,8 +117,8 @@ function bounded(
     return result;
   };
   return {
-    pull: (cursor, limit) => request(() => bound.pull(cursor, limit)),
-    push: (operations) => request(() => bound.push(operations)),
+    pull: (...args) => request(() => bound.pull(...args)),
+    push: (...args) => request(() => bound.push(...args)),
     ...(bound.ensureZone && {
       ensureZone: (name: string) => request(() => bound.ensureZone!(name)),
     }),

@@ -13,8 +13,10 @@ func syncPlan(
   pending: Bool,
   retry: Bool,
   cursor: Int,
-  latest: Int?
+  latest: Int?,
+  checkpoint: String? = nil,
+  remoteMark: String? = nil
 ) -> SyncPlan {
   let flags: Int32 = (shared ? 1 : 0) + (listed ? 2 : 0) + (complete ? 4 : 0) + (viewer ? 8 : 0) + (pending ? 16 : 0) + (retry ? 32 : 0)
-  return SyncPlan(rawValue: tupa_plan(flags, Int64(cursor), Int64(latest ?? -1))) ?? .unverified
+  return SyncPlan(rawValue: tupa_plan(flags | (checkpoint != nil && checkpoint != remoteMark ? 64 : 0), Int64(cursor), Int64(latest ?? -1))) ?? .unverified
 }

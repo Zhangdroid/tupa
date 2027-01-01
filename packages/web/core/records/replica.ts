@@ -289,10 +289,16 @@ export function replicaStore({
         client.ownedRecords(directory, { limit: 1, shared: true }),
         beside?.refresh(),
       ]);
-      return { latest: page.latest ?? {}, listed: new Set<string>(), complete: false };
+      return {
+        latest: page.latest ?? {},
+        checkpoints: page.checkpoints ?? {},
+        listed: new Set<string>(),
+        complete: false,
+      };
     }
     let after: string | undefined;
     let latest: Record<string, number> = {};
+    let checkpoints: Record<string, string> = {};
     const listed = new Set<string>();
     let complete = true;
     do {
@@ -306,6 +312,7 @@ export function replicaStore({
       for (const id of Object.keys(page.zones ?? {})) listed.add(id);
       joined.add(page.zones ?? {});
       latest = { ...latest, ...page.latest };
+      if (page.checkpoints) checkpoints = page.checkpoints;
       for (const { zoneId } of page.items) {
         const scope = { ...account, zoneId };
         // Only fresh membership may reopen a previously revoked queue.
@@ -323,7 +330,7 @@ export function replicaStore({
       }
       after = page.next ?? undefined;
     } while (after !== undefined);
-    return { latest, listed, complete };
+    return { latest, checkpoints, listed, complete };
   };
   /** On a new device thousands of records take a while. The person sees how far they are. */
   const arrive = async (replica: OfflineReplica, goal = 0) => {
@@ -353,7 +360,9 @@ export function replicaStore({
         ? error.status
         : error instanceof Error && error.message === 'asset_corrupt'
           ? -1
-          : 0;
+          : error instanceof Error && error.message === 'history_changed'
+            ? -1
+            : 0;
     switch (core().tupa_failure(status)) {
       case 1:
         return 'signed-out';
@@ -376,7 +385,7 @@ export function replicaStore({
     let state: SyncState = 'synced';
     let reason: Snapshot['blockedBy'];
     try {
-      const { latest, listed, complete } = await discover();
+      const { latest, checkpoints, listed, complete } = await discover();
       const waiting: [string, OfflineReplica, ReturnType<typeof syncPlan>][] = [];
       // Hide every confirmed loss before any network work can stall or fail.
       for (const [id, replica] of zones) {
@@ -392,6 +401,8 @@ export function replicaStore({
           retry: backfill || troubled.has(id),
           cursor,
           latest: latest[id],
+          checkpoint: replica.checkpoint(cursor),
+          remoteMark: checkpoints[id],
         });
         if (plan === 'revoke') await lose(id);
         else if (plan !== 'idle') waiting.push([id, replica, plan]);
@@ -426,6 +437,7 @@ export function replicaStore({
           } catch (error) {
             if (error instanceof Error && error.message === 'asset_corrupt')
               reason ??= 'attachment';
+            if (error instanceof Error && error.message === 'history_changed') reason = 'behind';
             const isGone = error instanceof CloudError && error.message === 'zone_not_found';
             if (joined.has(zoneId) && isGone) await lose(zoneId);
             else if (state === 'synced' || state === 'blocked') state = failure(error);

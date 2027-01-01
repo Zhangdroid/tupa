@@ -257,6 +257,7 @@ export interface Credentials {
   zoneId?: string;
 }
 export interface Feed {
+  checkpoint?: string | null;
   zoneId: string;
   items: Array<{ seq: number; record: CloudRecord }>;
   cursor: number;
@@ -273,11 +274,11 @@ interface Session {
 export interface SyncProvider {
   syncProvider?(scope: ReplicaScope): SyncProvider;
   assertScope?(scope: ReplicaScope): void;
-  pull(cursor?: number, limit?: number): Promise<Feed>;
+  pull(cursor?: number, limit?: number, checkpoint?: string): Promise<Feed>;
   connectorTarget?(source: string, type: string): Promise<{ record: CloudRecord; op: string }>;
   ensureZone?(name: string): Promise<{ id: string; name: string }>;
   upload?(hash: string, data: ArrayBuffer): Promise<void>;
-  push(operations: Mutation[]): Promise<{ items: CloudRecord[] }>;
+  push(operations: Mutation[], checkpoint?: string): Promise<{ items: CloudRecord[] }>;
 }
 export interface MemoryContext {
   version: 1;
@@ -611,6 +612,7 @@ export class TupaClient implements SyncProvider {
       next: string | null;
       zones?: JoinedZones;
       latest?: Record<string, number>;
+      checkpoints?: Record<string, string>;
     }>('me/records?' + params.toString());
   }
   /** Every zone of this account in numbers: what it holds, how much, and who else can open it. */
@@ -1782,8 +1784,16 @@ export class TupaClient implements SyncProvider {
         )
           throw Error('scope_mismatch');
       },
-      pull: (cursor = 0, limit = 30) => request<Feed>('sync?cursor=' + cursor + '&limit=' + limit),
-      push: (operations) => request<{ items: CloudRecord[] }>('sync', { operations }),
+      pull: (cursor = 0, limit = 30, checkpoint) =>
+        request<Feed>(
+          'sync?cursor=' +
+            cursor +
+            '&limit=' +
+            limit +
+            (guest || app || !checkpoint ? '' : '&checkpoint=' + encodeURIComponent(checkpoint)),
+        ),
+      push: (operations, checkpoint) =>
+        request<{ items: CloudRecord[] }>('sync', { operations, checkpoint }),
     };
     if (!guest && !app) {
       provider.connectorTarget = (source, type) =>
