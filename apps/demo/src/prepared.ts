@@ -9,6 +9,8 @@ import type { Database } from '@sqlite.org/sqlite-wasm';
 export interface Prepared {
   /** When it was written, always half a second after noon in UTC, when it is the same day everywhere. */
   made: number;
+  /** How many minutes the clock was ahead of UTC where it was written. */
+  ahead: number;
   /** The ID of Alex in it. */
   person: string;
   deviceKey: string;
@@ -21,6 +23,9 @@ export const placeholder = { origin: 'https://demo.example', label: 'demo-browse
 
 export const preparedAddress = (build: string, name: string) =>
   `/demo/assets/${name}-${build}.library`;
+
+/** Where a file of the examples lies: beside the demo, or in the app that brings it. */
+export const siteAddress = (name: string) => (name.startsWith('/') ? name : `/demo/${name}`);
 
 /** The template of a new app has a library of its own, which only the checks open. */
 export const libraryName = (locale: string, { isEmpty = false, app = '/' }) =>
@@ -65,7 +70,9 @@ export interface Visitor {
 /**
  * Moves everything in a prepared library to the time and the place of a visitor. A stamp of the
  * server keeps its distance to now. A date in the examples keeps its distance to today, where today
- * is the day at the place of the trip. Older dates, such as birthdays, stay.
+ * is the day at the place of the trip, or where a photo was taken. A time with the clock of the
+ * place where all was written belongs to no place, such as that of a to-do, so it moves with the
+ * days of the visitor. Older dates, such as birthdays, stay.
  */
 export function moveIn(db: Database, about: Prepared, visitor: Visitor) {
   const passed = visitor.now - about.made;
@@ -86,6 +93,8 @@ export function moveIn(db: Database, about: Prepared, visitor: Visitor) {
     `${about.person}|${placeholder.origin}|${placeholder.label}` +
       // A date, and maybe a time. Only the stamps of the server have a fraction of a second.
       String.raw`|(?<![\w-])(20[12]\d-\d\d-\d\d)(?:T(\d\d:\d\d:\d\d)(\.\d{3})?Z)?(?![\w-])` +
+      // The clock of a place, as a photo has it.
+      String.raw`|(?<![\w-])(20[12]\d-\d\d-\d\d)(T\d\d:\d\d:\d\d([+-])(\d\d):(\d\d))` +
       // Milliseconds since 1970.
       String.raw`|(?<![\w.-])(1[5-9]\d{11}|2\d{12})(?![\w.])`,
     'g',
@@ -97,7 +106,25 @@ export function moveIn(db: Database, about: Prepared, visitor: Visitor) {
     const days = (zones.get(zone as string) ?? here) * day;
     return value.replace(
       pattern,
-      (all, date?: string, time?: string, fraction?: string, stamp?: string) => {
+      (
+        all,
+        date?: string,
+        time?: string,
+        fraction?: string,
+        there?: string,
+        clock?: string,
+        sign?: string,
+        hours?: string,
+        minutes?: string,
+        stamp?: string,
+      ) => {
+        if (there) {
+          const ahead = Number(`${sign}1`) * (Number(hours) * 60 + Number(minutes));
+          const today = (time: number) => Math.floor((time + ahead * 60_000) / day) * day;
+          const passes = ahead === about.ahead ? days : today(visitor.now) - today(about.made);
+          const then = Date.parse(there) + passes;
+          return new Date(then).toISOString().slice(0, 10) + clock;
+        }
         if (stamp) return String(Number(stamp) + passed);
         if (!date) return texts[all]!;
         if (!time) return new Date(Date.parse(date) + days).toISOString().slice(0, 10);

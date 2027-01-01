@@ -1,3 +1,4 @@
+import { appOf as placeOf } from '@tupa/app-web/apps';
 import {
   Button,
   calm,
@@ -34,7 +35,6 @@ import { Wall } from '@tupa/scenes/wall';
 import { emptyBin, moveToBin, takeOut } from './bin';
 import { Detail, endAccess, Narrow, readerIcons } from './detail';
 import { fillThumbnails } from './files';
-import type { FileType } from './formats';
 import { contentsOf, describeType, keepKinds, kindsIn, thingsIn, type Kind } from './kinds';
 import {
   appScopes,
@@ -55,10 +55,11 @@ import englishMessages from '../../shared/messages/en.json';
 import kindWords from '../../shared/kind-words.json';
 import { useWords, type Words } from './words';
 import { useMessages } from '../messages';
-import { useUploads } from '../uploads';
-import { UploadPanel } from '../uploads/panel';
-import { pickFiles } from '../uploads/pick';
-import { isFile, refile } from '../uploads/refile';
+import { useUploads } from '@tupa/app-web/uploads';
+import type { FileType } from '@tupa/app-web/uploads/formats';
+import { UploadPanel } from '@tupa/app-web/uploads/panel';
+import { pickFiles } from '@tupa/app-web/uploads/pick';
+import { isFile, refile } from '@tupa/app-web/uploads/refile';
 
 export type Who = 'all' | 'people' | 'apps';
 export interface Filter {
@@ -239,10 +240,15 @@ export const DataPage = ({
         {!isPlain && <Ground />}
       </section>
       <UploadPanel
-        words={words}
-        opens={(types) =>
-          overview ? readersOfNew(overview.inventory.zones, overview.doors, types) : []
-        }
+        text={words.text}
+        bytes={words.bytes}
+        tell={(done, added, types) => {
+          const readers = overview
+            ? readersOfNew(overview.inventory.zones, overview.doors, types)
+            : [];
+          const names = words.readers(readers);
+          return names.length ? words.text.opensNew(done, added, words.list(names)) : done;
+        }}
         {...(filter.bin ? {} : { onBin: () => onFilter({ bin: true }) })}
       />
       {overview && filter.bin ? (
@@ -1293,12 +1299,10 @@ const nameOf = (zone: InventoryZone, words: Words) =>
 
 /** The installed app that shows this, and where. */
 function appFor(item: InventoryItem, zone: InventoryZone | undefined, apps: Overview['apps']) {
-  const { type } = item.record;
-  const main = zone?.header ?? item.record;
-  const path = main.type === 'tupa.trip' ? 'trip' : /^app\.([a-z][a-z0-9-]*)\./.exec(type)?.[1];
+  const trip = zone?.header?.type === 'tupa.trip' ? zone.header.id : undefined;
+  const { path, href } = placeOf(item.record, item.record.id === trip ? undefined : trip);
   const app = apps.find((one) => one.path === path);
-  if (!app) return;
-  return { ...app, href: path === 'trip' ? `/trip/${main.id}` : `/${path}/` };
+  return app && { ...app, href };
 }
 
 /** Loads the next page a little before the end of the list is in view. */
@@ -1389,7 +1393,7 @@ const Items = ({
               <time dateTime={occurred}>{whenOf(item)}</time>
               <Thumb item={item} icon={describeType(record.type).icon} />
               <span className="thd-name">
-                <strong>{title}</strong>
+                <b>{title}</b>
                 <small>
                   {about.join(' · ')}
                   {!days && (

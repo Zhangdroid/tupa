@@ -314,6 +314,7 @@
       "landmarks": "Fotos y unas palabras sobre cada visita.",
       "rates": "Pasa los gastos a tu moneda.",
       "flights": "Busca horas y puertas por número de vuelo.",
+      "pages": "Trae las páginas que guardas para leer.",
       "model": "Convierte una frase en un plan o un gasto.",
       "assistants": "Pueden leer y escribir en Tupa si lo permites."
     },
@@ -359,6 +360,7 @@
       "landmarks": "Lugares de interés",
       "rates": "Tipos de cambio",
       "flights": "Vuelos",
+      "pages": "Páginas web",
       "model": "IA para frases cortas",
       "assistants": "ChatGPT y Claude"
     },

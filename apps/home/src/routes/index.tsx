@@ -1,3 +1,4 @@
+import { appOf, type InstalledApp } from '@tupa/app-web/apps';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { AccountAvatar, Brand, SignInScreen, useAccount, useRegion } from '@tupa/account/react';
 import { AssistantButton } from '@tupa/assistant';
@@ -9,6 +10,7 @@ import { thingsIn } from '../data/kinds';
 import { useWords } from '../data/words';
 import { Footer } from '../frame';
 import { tripAhead, useInventory } from '../glance';
+import { useStandings, wordsFor } from '../standing';
 import { useMessages } from '../messages';
 import { LivingPicture, Picture } from '../picture';
 import { useLanguage } from '../preferences';
@@ -17,15 +19,6 @@ import { useServer } from '../setup-state';
 import { AssistantSheet, DeviceSheet, onPhone, useAssistantNames, useAssistants } from '../sheets';
 
 export const Route = createFileRoute('/')({ component: Home });
-
-/** Written by scripts/build-web.mjs from the apps that were built. */
-interface InstalledApp {
-  path: string;
-  name: string;
-  names?: Record<string, string>;
-  /** One sentence for each language. */
-  about?: Record<string, string>;
-}
 
 function Home() {
   const { state } = useAccount();
@@ -79,6 +72,12 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
   const [sheet, setSheet] = useState<'phone' | 'assistant' | null>(null);
   const { isAdmin, status, problems } = useServerStatus();
   const [now] = useState(() => new Date());
+  // A moment later the server has said what there is, and no card has to grow. A slow one is not waited for.
+  const [isLate, setLate] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setLate(true), 1000);
+    return () => clearTimeout(timer);
+  }, []);
   const { greeting, scene } = partOfDay(now.getHours());
   const assistants = useAssistants();
   const letIn = useAssistantNames();
@@ -91,19 +90,27 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
       );
   }, []);
   const zones = inventory?.zones ?? [];
+  /** The apps that have something of this person. The others can say at once what they are for. */
+  const used = new Set(
+    zones.flatMap(({ types }) => types.map(({ type }) => appOf({ type, id: '' }).path)),
+  );
+  const cards = inventory === undefined && !isLate ? null : apps;
   const things = zones.reduce((sum, zone) => sum + thingsIn(zone), 0);
   const bytes = zones.reduce((sum, zone) => sum + zone.bytes, 0);
-  const kept = things > 0 && data.kept(things, bytes > 0 ? words.bytes(bytes) : undefined);
+  const kept = things > 0 && [data.kept(things), bytes > 0 ? words.bytes(bytes) : undefined];
+  const standings = useStandings(user, inventory, apps, region);
   /** What matters in an app right now, for the apps that have such a thing. */
   const standing = (path: string) => {
     const trip = path === 'trip' && tripAhead(zones);
-    if (!trip) return;
-    return [
-      trip.title,
-      trip.day
-        ? data.tripDay(trip.day, trip.of!)
-        : new Intl.RelativeTimeFormat(region, { numeric: 'auto' }).format(trip.days!, 'day'),
-    ];
+    if (trip)
+      return [
+        trip.title,
+        trip.day
+          ? data.tripDay(trip.day, trip.of!)
+          : new Intl.RelativeTimeFormat(region, { numeric: 'auto' }).format(trip.days!, 'day'),
+      ];
+    const known = standings?.[path];
+    return known && wordsFor(known, { text: text.standing, words, language, region });
   };
   return (
     <div className="ta-page th-home">
@@ -130,36 +137,39 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
           <Ground light="var(--th-door)" />
         </header>
         <section aria-label={text.apps} className="th-apps" data-page>
-          {!apps && <span data-soon hidden />}
-          {apps?.map((app) => (
+          {!cards && <span data-soon hidden />}
+          {cards?.map((app) => (
             <a key={app.path} href={`/${app.path}/`}>
               <Card>
                 <img src={`/${app.path}/icon.svg`} alt="" width="72" height="72" />
                 <h2 className="t-heading">{app.names?.[language] ?? app.name}</h2>
-                <Glance waits={inventory === undefined} now={standing(app.path)}>
+                <Glance
+                  waits={
+                    inventory === undefined ||
+                    (used.has(app.path) && !standings && app.path !== 'trip')
+                  }
+                  now={standing(app.path)}
+                >
                   {app.about?.[language] ?? app.about?.en}
                 </Glance>
                 <Icon name="down" />
               </Card>
             </a>
           ))}
-          {apps?.length === 0 && (
+          {cards?.length === 0 && (
             <div className="th-empty">
               <h2 className="t-heading">{text.noApps}</h2>
               <p>{text.noAppsHint}</p>
             </div>
           )}
-          {apps && (
+          {cards && (
             <Link to="/data">
               <Card>
                 <span className="th-data-icon">
                   <img src={house} alt="" width="36" height="48" />
                 </span>
                 <h2 className="t-heading">{data.entrance}</h2>
-                <Glance
-                  waits={inventory === undefined}
-                  now={kept ? [kept, data.entranceHint] : undefined}
-                >
+                <Glance waits={inventory === undefined} now={kept || undefined}>
                   {data.entranceHint}
                 </Glance>
                 <Icon name="down" />
@@ -217,15 +227,20 @@ const Glance = ({
   children,
 }: {
   waits: boolean;
-  now: string[] | undefined;
+  now: readonly (string | undefined)[] | undefined;
   children: ReactNode;
 }) =>
   now ? (
     <p>
       <strong>{now[0]}</strong> {now[1]}
     </p>
+  ) : waits ? (
+    // The room of two lines, so that no card changes its height when they arrive.
+    <p data-waits aria-hidden="true">
+      <strong>{'\u00a0'}</strong> {'\u00a0'}
+    </p>
   ) : (
-    <p data-waits={waits ? '' : undefined}>{children}</p>
+    <p>{children}</p>
   );
 
 const Tool = ({

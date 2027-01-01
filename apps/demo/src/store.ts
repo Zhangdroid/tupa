@@ -1,4 +1,5 @@
 import type { ObjectAdapter } from '../../../server/storage/contracts';
+import { siteAddress } from './prepared';
 
 /** What this browser keeps of the demo, across tabs and restarts. Nothing of it is ever sent. */
 const name = 'tupa-demo';
@@ -72,7 +73,7 @@ export const keptObjects = (
         const own = await kept.read<ArrayBuffer>(place(key), 'files');
         const name = examples()[key.split('/').at(-2) ?? ''];
         if (own || !name) return own ?? null;
-        const file = await fetch(`/demo/${name}`);
+        const file = await fetch(siteAddress(name));
         return file.ok ? await file.arrayBuffer() : null;
       },
       put: async (key, body) => void (await kept.write(place(key), body, 'files')),

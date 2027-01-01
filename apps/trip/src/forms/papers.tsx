@@ -1,32 +1,18 @@
 import { Button, Icon, Sheet, toast } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { useFile } from '@tupa/app-web/photo';
+import { openBytes, openFile, openTypes } from '@tupa/app-web/photo/open-file';
 import { type RecordStore, useRecords } from '@tupa/app-web/records';
 import { useEffect, useRef } from 'react';
 import { useTrip } from '../app/trips';
 import type { PaperRecord, TripView } from '../core/model';
-import { addPapers, paperBytes, papersOf, paperTypes } from '../core/papers';
+import { addPapers, papersOf } from '../core/papers';
 import type { FormRequest } from './sheets';
 
 const isPicture = ({ payload }: PaperRecord) => !!payload.mime?.startsWith('image/');
 
-/** Shows the file as the browser does. A page dressed as a PDF is not among the types it may be. */
-async function openAlone(store: RecordStore, { zoneId, payload }: PaperRecord) {
-  // Opened before the wait, because a browser blocks a window that comes later.
-  const page = window.open('', '_blank');
-  if (page) page.opener = null;
-  const file = await store.file(zoneId, payload.assetId).catch(() => undefined);
-  const type = paperTypes.find((one) => one === payload.mime);
-  if (!file || !type) {
-    page?.close();
-    return false;
-  }
-  const url = URL.createObjectURL(new Blob([file], { type }));
-  if (page) page.location.replace(url);
-  else location.assign(url);
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  return true;
-}
+const openAlone = (store: RecordStore, { zoneId, payload }: PaperRecord) =>
+  openFile(() => store.file(zoneId, payload.assetId), payload.mime);
 
 /** A picture opens here, and everything else as the browser shows it. */
 export function useOpenPaper(trip: TripView, show: (request: FormRequest) => void) {
@@ -74,9 +60,7 @@ export function AddPaper({
   const store = useRecords();
   const input = useRef<HTMLInputElement>(null);
   const add = async (picked: File[]) => {
-    const files = picked.filter(
-      ({ size, type }) => size <= paperBytes && paperTypes.includes(type),
-    );
+    const files = picked.filter(({ size, type }) => size <= openBytes && openTypes.includes(type));
     if (files.length < picked.length) toast(t('refused'));
     if (!files.length) return;
     try {
@@ -107,7 +91,7 @@ export function AddPaper({
         type="file"
         multiple
         // Without HEIC in this list an iPhone turns its photos into JPEG.
-        accept={paperTypes.join()}
+        accept={openTypes.join()}
         hidden
         onChange={(event) => {
           const files = [...(event.target.files ?? [])];

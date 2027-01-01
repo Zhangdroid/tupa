@@ -35,11 +35,7 @@ function build(language: string, own: typeof en) {
     title: home.headline,
     total: (count: number, size: string) => strong('home.total', { count, size }),
     /** The same for a card, where it is a line and not a sentence. */
-    kept: (count: number, size?: string) =>
-      (size ? say('home.total', { count, size }) : say('home.totalOnly', { count })).replace(
-        /[.。]$/,
-        '',
-      ),
+    kept: (count: number) => say('home.totalOnly', { count }).replace(/[.。]$/, ''),
     /** Without files there is no size worth a word. */
     totalOnly: (count: number) => strong('home.totalOnly', { count }),
     onlyYou: (count: number) => strong('home.onlyYou', { count }),

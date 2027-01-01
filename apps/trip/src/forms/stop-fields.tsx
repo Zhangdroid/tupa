@@ -8,14 +8,14 @@ import {
   TimeField,
 } from '@tupa/controls';
 import { homeCurrency } from '@tupa/account/preferences';
-import { Choices, FieldPair } from '@tupa/app-web/form';
+import { Choices, FieldPair, Took, useChecked, useLayers } from '@tupa/app-web/form';
 import { useRegion, useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
 import { type Place, useFlights, usePlaces } from '@tupa/app-web/world';
 import type { ItineraryDetails } from '@tupa/schemas/trip';
 import type { WorldFlight } from '@tupa/schemas/world';
+import { useCurrencies } from '@tupa/app-web/money/currencies';
 import { type ReactNode, useRef, useState } from 'react';
-import { useCurrencies } from '../app/currencies';
 import { useFormats } from '../app/format';
 import { saveStop } from '../core/actions';
 import {
@@ -30,9 +30,7 @@ import {
 } from '../core/model';
 import { amountText, parseAmount } from '../core/money';
 import { addDays, daysBetween, localClock, movedEnd } from '../core/time';
-import { useChecked } from './checked';
 import { FlightLookup } from './flight-lookup';
-import { useLayers } from './layers';
 
 const statuses = ['planned', 'booked', 'maybe'] as const;
 
@@ -462,7 +460,7 @@ export function StopFields({ form }: { form: ReturnType<typeof useStop> }) {
               ))}
             </Choices>
           )}
-          <div className="amount">
+          <div className="a-amount">
             <Took on={isRead('price')}>
               <TextField
                 label={t('form.price')}
@@ -544,10 +542,3 @@ function clockOf({ payload: { itineraryV1, ...times } }: StopRecord, which: 'sta
 /** People leave out the first part of an address. */
 const webAddress = (text: string) =>
   /^https?:\/\//i.test(text.trim()) ? text.trim() : `https://${text.trim()}`;
-
-/** A field lights up for a moment when a sentence fills it in. */
-export const Took = ({ on, children }: { on: boolean; children: ReactNode }) => (
-  <div className="took" data-on={on || undefined}>
-    {children}
-  </div>
-);

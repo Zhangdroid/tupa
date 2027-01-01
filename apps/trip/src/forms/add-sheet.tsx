@@ -1,20 +1,11 @@
 import { homeCurrency } from '@tupa/account/preferences';
 import { useUnderstanding } from '@tupa/assistant';
-import {
-  afterPress,
-  Button,
-  calm,
-  Grow,
-  Icon,
-  IconChoice,
-  Menu,
-  TextArea,
-  toast,
-} from '@tupa/controls';
-import { Choices, FormSheet } from '@tupa/app-web/form';
-import { useLocale, useRegion, useTranslations } from '@tupa/app-web/i18n';
+import { afterPress, Button, IconChoice, toast } from '@tupa/controls';
+import { Choices, FormSheet, useChecked } from '@tupa/app-web/form';
+import { useRegion, useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
-import { languageName, spoken, useDictation } from '@tupa/voice';
+import { useDictation, voiceIs } from '@tupa/voice';
+import { useTyped, VoiceLine } from '@tupa/app-web/voice/line';
 import { useEffect, useRef, useState } from 'react';
 import { useFormats } from '../app/format';
 import { kindIcons } from '../app/kinds';
@@ -44,7 +35,6 @@ import { localClock } from '@tupa/app-web/time';
 import { today } from '../core/time';
 import { understand } from '../core/understand';
 import { showPlan } from '../plan/day-rail';
-import { useChecked } from './checked';
 import { AmountFields, ExpenseFields, useExpense } from './expense-fields';
 import type { FormRequest } from './sheets';
 import { StopFields, useStop } from './stop-fields';
@@ -241,9 +231,7 @@ export function AddSheet({
     },
   });
   const { stop: hush } = voice;
-  // The last words are still on their way while it finishes.
-  const listening = ['listening', 'listeningOnline', 'finishing'].includes(voice.state);
-  const busy = listening || ['asking', 'waiting', 'fetching', 'slow'].includes(voice.state);
+  const { listening, busy } = voiceIs(voice);
   const latest = useRef({ text, settle, consult, accept });
   useEffect(() => {
     latest.current = { text, settle, consult, accept };
@@ -282,7 +270,7 @@ export function AddSheet({
   }, [said]);
   // A to-do keeps all its words. Once it becomes a plan, they go to their fields.
   useEffect(() => {
-    if (kind && !listening && !document.activeElement?.matches('.add-line textarea'))
+    if (kind && !listening && !document.activeElement?.matches('.a-line textarea'))
       latest.current.settle();
   }, [kind, listening]);
   const choose = (next: AddKind) => {
@@ -391,10 +379,6 @@ export function AddSheet({
         ? t('add.taskExample')
         : t(`example.${chosen}`)
     : example;
-  // While the voice runs, the line is the only sign of it.
-  const error = busy ? null : what.props.error;
-  const status =
-    error ?? (voice.state !== 'idle' && t(`say.voice.${voice.state}`, { maker: voice.maker! }));
 
   return (
     <FormSheet
@@ -406,114 +390,41 @@ export function AddSheet({
       onSave={save}
       saveLabel={t(journey ? 'nav.trip' : 'common.add')}
     >
-      <div
-        className="add-line"
-        ref={box}
-        data-voice={voice.able || undefined}
-        data-listening={listening || undefined}
-        onAnimationEnd={() => box.current?.removeAttribute('data-settles')}
-      >
-        <TextArea
-          label={t(kind === 'expense' ? 'form.expenseTitle' : 'say.label')}
-          example={listening ? t('add.speak') : hint}
-          rows={1}
-          maxLength={5000}
-          lang={useLocale()}
-          enterKeyHint="done"
-          {...what.props}
-          error={error}
-          value={text}
-          readOnly={listening}
-          onChange={({ target: { value } }) => {
-            // Whoever types no longer needs to know why nothing was heard.
-            if (!busy) hush();
-            // A line of a list is a thing of its own.
-            setText(value.replace(/\s*\n+\s*(?=\S)/g, '; ').replaceAll('\n', ' '));
-            if (replaces(value, settled)) setAnew(true);
-          }}
-          onPaste={(event) => {
-            // A link from an assistant can be pasted here as well. It is longer than a sentence may be.
-            const link = event.clipboardData.getData('text').trim();
-            if (busy || !isLink(link)) return;
-            event.preventDefault();
-            onOther({ kind: 'import', link });
-          }}
-          onCompositionStart={() => setComposing(text)}
-          onCompositionEnd={() => setComposing(undefined)}
-          onBlur={() => {
-            // Another window is not another field.
-            if (document.hasFocus() && !listening) afterPress(() => latest.current.settle());
-          }}
-          onKeyDown={(event) => {
-            // Enter also ends a word that is being composed, such as in Chinese.
-            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-            event.preventDefault();
-            box.current
-              ?.closest('dialog')
-              ?.querySelector<HTMLButtonElement>('.a-form-actions .t-button:last-child')
-              ?.click();
-          }}
-        />
-        {voice.able && (
-          <button
-            type="button"
-            className="add-mic"
-            aria-label={t(busy ? 'say.stop' : 'say.listen')}
-            data-on={busy ? '' : undefined}
-            onClick={() => {
-              if (busy) return voice.stop();
-              what.clear();
-              voice.start();
-            }}
-          >
-            <Icon name="mic" />
-            <i aria-hidden="true" />
-          </button>
-        )}
-      </div>
-      <Grow>
-        {/* Its place stays, so that a message moves nothing. */}
-        <p className="add-status" role="status" data-problem={error ? '' : undefined}>
-          {listening && (
-            <span className="add-wave" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>
-          )}
-          {status ||
-            (journey &&
-              [journey.place, formats.range(journey.startDay, journey.endDay)].join('\u00a0· ')) ||
-            (rest ? t('add.next', { line: rest }) : '\u00a0')}
-        </p>
-        {listening && voice.missing && (
-          <div className="add-online">
-            <Button onClick={() => voice.choose(voice.spoken!)}>
-              {t('say.voice.switch', { language: languageName(voice.spoken!) })}
-            </Button>
-            <span>{t('say.voice.switchNote')}</span>
-          </div>
-        )}
-        {listening && !voice.automatic && (
-          <div className="add-online">
-            <Menu
-              aria-label={t('say.voice.language')}
-              {...(voice.spoken && { value: voice.spoken })}
-              items={spoken.map((value) => ({ value, label: languageName(value) }))}
-              onValueChange={voice.choose}
-            />
-          </div>
-        )}
-        {['fetching', 'slow', 'missing'].includes(voice.state) && (
-          <div className="add-online">
-            <Button onClick={voice.startOnline}>
-              {t('say.voice.online', { maker: voice.maker! })}
-            </Button>
-            <span>{t('say.voice.onlineNote')}</span>
-          </div>
-        )}
-      </Grow>
+      <VoiceLine
+        voice={voice}
+        box={box}
+        onSpeak={what.clear}
+        label={t(kind === 'expense' ? 'form.expenseTitle' : 'say.label')}
+        example={hint}
+        {...what.props}
+        value={text}
+        maxLength={5000}
+        isList
+        idle={
+          journey
+            ? [journey.place, formats.range(journey.startDay, journey.endDay)].join('\u00a0· ')
+            : rest
+              ? t('add.next', { line: rest })
+              : undefined
+        }
+        onChange={(value) => {
+          setText(value);
+          if (replaces(value, settled)) setAnew(true);
+        }}
+        onPaste={(event) => {
+          // A link from an assistant can be pasted here as well. It is longer than a sentence may be.
+          const link = event.clipboardData.getData('text').trim();
+          if (busy || !isLink(link)) return;
+          event.preventDefault();
+          onOther({ kind: 'import', link });
+        }}
+        onCompositionStart={() => setComposing(text)}
+        onCompositionEnd={() => setComposing(undefined)}
+        onBlur={() => {
+          // Another window is not another field.
+          if (document.hasFocus() && !listening) afterPress(() => latest.current.settle());
+        }}
+      />
       {begins && !journey && (
         <Button
           onClick={() => {
@@ -607,21 +518,3 @@ const replaces = (value: string, name: string) =>
   (!value.trim() ||
     (value.length === 1 && name.length > 2) ||
     (value[0] !== name[0] && value.at(-1) !== name.at(-1)));
-
-/** Examples that write themselves, one after the other. */
-function useTyped(examples: readonly string[], running: boolean) {
-  const [at, setAt] = useState({ example: 0, length: 0 });
-  const text = examples[at.example % examples.length] ?? '';
-  const still = !running || calm();
-  useEffect(() => {
-    if (still) return;
-    const written = at.length >= text.length;
-    const timer = setTimeout(
-      () =>
-        setAt(written ? { example: at.example + 1, length: 0 } : { ...at, length: at.length + 1 }),
-      written ? 1800 : 40,
-    );
-    return () => clearTimeout(timer);
-  }, [at, still, text]);
-  return still ? text : text.slice(0, at.length) || '\u00a0';
-}

@@ -314,6 +314,7 @@
       "landmarks": "명소의 사진과 짧은 소개예요.",
       "rates": "외화 비용을 내 통화로 바꿔요.",
       "flights": "편명으로 시간과 탑승구를 찾아요.",
+      "pages": "나중에 읽을 페이지를 가져와요.",
       "model": "한 문장을 계획이나 비용으로 바꿔요.",
       "assistants": "허락하면 Tupa를 읽고 쓸 수 있어요."
     },
@@ -359,6 +360,7 @@
       "landmarks": "명소 소개",
       "rates": "환율",
       "flights": "항공편",
+      "pages": "웹 페이지",
       "model": "짧은 문장을 읽는 AI",
       "assistants": "ChatGPT와 Claude"
     },

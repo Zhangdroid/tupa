@@ -1,3 +1,4 @@
+import type { InstalledApp } from '@tupa/app-web/apps';
 import { useLanguage } from '../preferences';
 import { useRegion } from '@tupa/account/react';
 import type { CloudRecord } from '@tupa/schemas';
@@ -8,12 +9,6 @@ import { readable, titleOf, type Fact } from './facts';
 import { appOf, type Kind } from './kinds';
 import { useDataMessages } from './messages';
 import type { Reader } from './readers';
-
-export interface InstalledApp {
-  path: string;
-  name: string;
-  names?: Record<string, string>;
-}
 
 /**
  * What the clock on the wall showed there, written as if that place were on UTC. Nothing for a time
@@ -72,6 +67,13 @@ export function useWords(apps: readonly InstalledApp[]) {
       dateFormat(region, { year: 'numeric', month, day: 'numeric', timeZone: 'UTC' }).format(
         new Date(value),
       );
+    /** What an app keeps for a month, such as 2026-12, is known by it. */
+    const wholeMonth = ({ payload: { month } }: CloudRecord) =>
+      typeof month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(month)
+        ? dateFormat(region, { year: 'numeric', month: 'long', timeZone: 'UTC' }).format(
+            new Date(month),
+          )
+        : undefined;
     /** When a trip is, which its line in a list would not say, because it stands where it last changed. */
     const daysOf = ({ payload }: InventoryItem['record']) => {
       const { startDay, endDay = startDay } =
@@ -133,7 +135,8 @@ export function useWords(apps: readonly InstalledApp[]) {
       kind: ({ id }: Pick<Kind, 'id'>) =>
         id.startsWith('app:') ? appName(id.slice(4)) : text.kind[id as keyof typeof text.kind],
       /** What a person calls it, or what it is when it has no name. */
-      title: (record: CloudRecord) => titleOf(record) ?? typeName(record.type),
+      title: (record: CloudRecord) =>
+        titleOf(record) ?? wholeMonth(record) ?? typeName(record.type),
       ago(at: number) {
         const passed = Math.max(0, Date.now() - at);
         if (passed < 60_000) return text.justNow;

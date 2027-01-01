@@ -314,6 +314,7 @@
       "landmarks": "Pictures and a few words about sights.",
       "rates": "Turns foreign costs into your currency.",
       "flights": "Finds times and gates by flight number.",
+      "pages": "Fetches the pages you keep to read later.",
       "model": "Turns a sentence into a plan or a cost.",
       "assistants": "They can read and write in Tupa once you allow it."
     },
@@ -359,6 +360,7 @@
       "landmarks": "Sights",
       "rates": "Exchange rates",
       "flights": "Flights",
+      "pages": "Web pages",
       "model": "AI for short sentences",
       "assistants": "ChatGPT and Claude"
     },

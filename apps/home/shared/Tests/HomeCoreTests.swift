@@ -5,6 +5,7 @@ import TupaMessages
 import TupaRecords
 
 @testable import HomeCore
+@testable import TupaUploads
 
 func record(_ type: String, _ payload: Payload = [:], id: String = uuid7(), zone: String = "home")
   -> Record

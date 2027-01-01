@@ -1,8 +1,8 @@
 import { useMatch } from '@tanstack/react-router';
 import { Dock } from '@tupa/controls';
 import { useDataMessages } from '../data/messages';
-import { useUploads } from '.';
-import { pickFiles } from './pick';
+import { useUploads } from '@tupa/app-web/uploads';
+import { pickFiles } from '@tupa/app-web/uploads/pick';
 
 /** The plus on the page with everything. It is around all pages, so uploads go on on each. */
 export const DataDock = () => {

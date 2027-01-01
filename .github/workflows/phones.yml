@@ -93,10 +93,15 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
             'SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG TUPA_MEASURE'
-      # Nothing plays it yet. This is the only place that says whether it still compiles.
+      # Nothing plays these yet. This is the only place that says whether they still compile.
       - name: Build the main app
         run: |
           xcodebuild build -quiet -project apps/home/ios/Tupa.xcodeproj -scheme Tupa -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
+      - name: Build Note
+        run: |
+          xcodebuild build -quiet -project apps/note/ios/Note.xcodeproj -scheme Note -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
 

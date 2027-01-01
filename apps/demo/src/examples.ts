@@ -68,12 +68,42 @@ export const examples = (t: Say): Example[] => {
       payload: {
         name: t('Mia Lindqvist', '小满'),
         email: 'mia@example.com',
-        birthday: '1993-06-18',
-        note: t('Allergic to walnuts', '对核桃过敏'),
+        // The trip that Mia shares with Alex is for this day.
+        birthday: `1993-${today(97).slice(5)}`,
+        relationship: t('Roommate from university', '大学室友'),
+        emoji: '🦊',
+        phone: '+49 30 5550 0177',
+        livesIn: {
+          name: t('Berlin', '柏林'),
+          detail: t('Germany', '德国'),
+          country: 'DE',
+          timeZone: 'Europe/Berlin',
+          latitude: 52.52,
+          longitude: 13.41,
+        },
       },
     },
     { ago: 690, type: 'participant', key: 'me', payload: { name: 'Alex' } },
-    { ago: 690, type: 'person', key: 'theo', payload: { name: t('Theo Brandt', '阿哲') } },
+    {
+      ago: 690,
+      type: 'person',
+      key: 'theo',
+      payload: {
+        name: t('Theo Brandt', '阿哲'),
+        // Nobody knows the year.
+        birthday: `--${today(16).slice(5)}`,
+        relationship: t('Comes along on every trip', '旅伴'),
+        emoji: '🐻',
+        livesIn: {
+          name: t('Lisbon', '里斯本'),
+          detail: t('Portugal', '葡萄牙'),
+          country: 'PT',
+          timeZone: 'Europe/Lisbon',
+          latitude: 38.72,
+          longitude: -9.13,
+        },
+      },
+    },
     {
       ago: 655,
       type: 'contact',
@@ -225,11 +255,6 @@ export const examples = (t: Say): Example[] => {
       payload: { title: t('Rowing, 8 km', '划船 8 公里'), duration: 2640, exercises: [] },
     },
     {
-      ago: 201,
-      type: 'expense',
-      payload: { title: t('Winter tyres', '冬季轮胎'), amount: 318.4, currency: 'EUR' },
-    },
-    {
       ...{ ago: 188, type: 'file', file: 'ticket.pdf', folder: 'papers' },
       payload: { title: t('Concert ticket', '音乐会门票'), mime: 'application/pdf' },
     },
@@ -279,11 +304,6 @@ export const examples = (t: Say): Example[] => {
       payload: { title: t('Rowing, 10 km', '划船 10 公里'), duration: 3180, exercises: [] },
     },
     {
-      ago: 26,
-      type: 'expense',
-      payload: { title: t('Two concert tickets', '两张音乐会门票'), amount: 84, currency: 'EUR' },
-    },
-    {
       ago: 21,
       type: 'app.herbs.plant',
       payload: { name: t('Basil', '罗勒'), spot: t('Kitchen window', '厨房窗台'), everyDays: 2 },
@@ -321,8 +341,8 @@ export const examples = (t: Say): Example[] => {
     },
     {
       ago: 6,
-      type: 'reminder',
-      payload: { title: t('Water the rosemary', '给迷迭香浇水'), due: moment(2, 9) },
+      type: 'task',
+      payload: { title: t('Water the rosemary', '给迷迭香浇水'), due: today(2) },
     },
     {
       ago: 4,
@@ -335,11 +355,6 @@ export const examples = (t: Say): Example[] => {
         ),
         tags: [t('home', '家里')],
       },
-    },
-    {
-      ago: 2,
-      type: 'expense',
-      payload: { title: t('Lunch at the market', '市场里的午饭'), amount: 17.5, currency: 'EUR' },
     },
     {
       ago: 180,

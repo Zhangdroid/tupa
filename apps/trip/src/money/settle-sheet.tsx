@@ -5,7 +5,7 @@ import { useRecords } from '@tupa/app-web/records';
 import { useRates } from '@tupa/app-web/world';
 import type { TripDetails } from '@tupa/schemas/trip';
 import { useState } from 'react';
-import { useCurrencies } from '../app/currencies';
+import { useCurrencies } from '@tupa/app-web/money/currencies';
 import { useFormats } from '../app/format';
 import type { TripView } from '../core/model';
 import { convert, exampleAmount, parseAmount } from '../core/money';
@@ -165,7 +165,7 @@ function Converter({ trip }: { trip: TripView }) {
   return (
     <section className="converter">
       <h3 className="t-heading">{t('convert')}</h3>
-      <div className="amount">
+      <div className="a-amount">
         <TextField
           label={t('amount')}
           inputMode="decimal"

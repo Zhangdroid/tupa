@@ -33,6 +33,7 @@
   },
   "tupa": {
     "path": "trip",
+    "order": 1,
     "name": "Trip",
     "about": {
       "en": "Plan each day, keep ideas and split what you spend.",

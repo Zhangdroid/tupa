@@ -2407,13 +2407,6 @@ input.task-words {
   justify-self: start;
   margin-left: -22px;
 }
-.amount {
-  display: grid;
-  grid-template-columns: 1fr 120px;
-  align-items: start;
-  gap: 12px;
-}
-
 @media (min-width: 960px) {
   /* The photo and what matters now stay on the left while the days go by on the right. The plus
      has the corner for itself, so the right column ends before it. */
@@ -2748,147 +2741,9 @@ input.task-words {
   clip-path: inset(50%);
 }
 
-/* Adding by one line. */
-.add-line {
-  position: relative;
-}
-/* The line below says what is missing, next to what the voice says. */
-.add-line .t-field-message {
-  display: none;
-}
-.a-form .add-line .t-field {
-  margin-bottom: 0;
-}
-/* The example is what the field says about itself, so it does not wait for the cursor. */
-.add-line textarea:placeholder-shown ~ .t-field-label {
-  transform: translateY(-10px) scale(0.84);
-}
-.add-line textarea:placeholder-shown ~ .t-field-example {
-  right: 18px;
-  opacity: 0.9;
-}
-.add-line textarea {
-  min-height: 45px;
-  font-size: 18px;
-}
-.add-line .t-field-example {
-  font-size: 18px;
-}
-.add-line[data-voice] :is(textarea, .t-field-example) {
-  padding-right: 58px;
-}
-.add-line[data-settles] textarea {
-  animation: settles 0.5s var(--t-ease-out);
-}
-@keyframes settles {
-  from {
-    opacity: 0;
-    filter: blur(5px);
-  }
-}
-.add-mic {
-  position: absolute;
-  z-index: 1;
-  top: 15px;
-  right: 14px;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--t-recess);
-  transition:
-    background 0.25s ease-out,
-    color 0.25s ease-out;
-}
-.add-mic > * {
-  grid-area: 1/1;
-  transition:
-    scale 0.35s var(--t-ease-out),
-    opacity 0.2s ease-out;
-}
-.add-mic svg {
-  width: 24px;
-}
-/* The square that stops it. */
-.add-mic i {
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  background: currentColor;
-  scale: 0.3;
-  opacity: 0;
-}
-.add-mic[data-on] {
-  background: var(--t-ink);
-  color: var(--t-on-ink);
-}
-.add-mic[data-on] svg {
-  scale: 0.3;
-  opacity: 0;
-}
-.add-mic[data-on] i {
-  scale: 1;
-  opacity: 1;
-}
-.add-status {
-  min-height: 1.45em;
-  /* The words keep away from their field, as below every other one. */
-  margin: 5px 0 -7px;
-  padding: 0 18px;
-  line-height: 1.45;
-  font-size: 14px;
-  color: var(--t-muted);
-}
-.add-status[data-problem] {
-  font-weight: 560;
-  color: var(--t-danger);
-}
 .a-form .hint[data-problem] {
   color: var(--t-danger);
   opacity: 1;
-}
-.add-wave {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: 14px;
-  margin-right: 8px;
-  vertical-align: -2px;
-}
-.add-wave i {
-  width: 2.5px;
-  height: 100%;
-  border-radius: 2px;
-  background: currentColor;
-  animation: wave 1.1s ease-in-out infinite;
-}
-.add-wave i:nth-child(2) {
-  animation-delay: -0.75s;
-}
-.add-wave i:nth-child(3) {
-  animation-delay: -0.4s;
-}
-.add-wave i:nth-child(4) {
-  animation-delay: -0.95s;
-}
-@keyframes wave {
-  0%,
-  100% {
-    scale: 1 0.3;
-  }
-  50% {
-    scale: 1 1;
-  }
-}
-.add-online {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 12px 0 0 14px;
-  font-size: 14px;
-  color: var(--t-muted);
 }
 /* Eight kinds stand in two rows at every width. */
 .add-kinds .t-icon-choice > div {
@@ -2897,21 +2752,6 @@ input.task-words {
 .add-trip {
   justify-self: center;
 }
-.took[data-on] .t-field-focus {
-  animation: took 1.1s ease-out;
-}
-@keyframes took {
-  from {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .add-wave i,
-  .add-line[data-settles] textarea {
-    animation: none;
-  }
-}
-
 /* People who joined, and the question to someone new. */
 .people-access {
   display: grid;
