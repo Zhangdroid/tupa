@@ -8,14 +8,24 @@
   padding: 16px var(--ta-side) 72px;
 }
 .ths-top {
-  /* The middle of the arch, where its light falls. */
-  --ths-door: 50%;
-  position: relative;
+  display: grid;
+  align-items: center;
+  gap: 24px;
+  padding-top: 20px;
 }
-.ths-head {
-  position: relative;
-  z-index: 1;
-  text-autospace: normal;
+.ths-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 24px;
+  margin-top: 10px;
+}
+.ths-actions:empty {
+  display: none;
+}
+.ths-actions a span:first-child {
+  color: var(--t-muted);
+  font-weight: 480;
 }
 .ths-head p {
   max-width: 30em;
@@ -36,15 +46,15 @@
 }
 .ths-room strong {
   display: block;
-  margin-left: -0.045em;
-  font-size: clamp(76px, 28vw, 116px);
+  margin: 8px 0 0 -0.045em;
+  font-size: clamp(52px, 14vw, 80px);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.055em;
   white-space: nowrap;
 }
 .ths-room em {
-  font-size: 0.36em;
+  font-size: 0.52em;
   font-style: normal;
   letter-spacing: -0.02em;
 }
@@ -73,33 +83,23 @@
   outline-offset: 3px;
   border-radius: 14px;
 }
-.ths-arch {
-  width: min(56vw, 212px);
-  aspect-ratio: 212 / 262;
-  margin: 92px auto 0;
-}
-.ths-top > .t-ground {
-  position: absolute;
-  left: calc(50% - 50vw);
-  width: 100vw;
-}
 .ths-try {
   display: grid;
-  gap: 14px;
-  padding-top: 40px;
-  position: relative;
-  z-index: 1;
+  min-width: 0;
+  gap: 16px;
 }
-.ths-try > p {
-  min-height: 1.5em;
-  color: var(--t-muted);
-  font-size: 15px;
-}
-.ths-try > div:not(.t-slider) {
+.ths-try > div:first-child {
   /* Always two lines, or the slider would move away from the finger as the words get longer. */
   display: grid;
   gap: 2px;
   font-variant-numeric: tabular-nums;
+}
+.ths-limits {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+  margin-top: -8px;
 }
 .ths-try strong {
   font-size: 18px;
@@ -113,7 +113,9 @@
 .ths-problems,
 .ths-services,
 .ths-numbers {
-  margin-top: 56px;
+  margin-top: 32px;
+  padding-top: 28px;
+  border-top: 1px solid var(--t-line);
 }
 .ths-services ul {
   margin: 10px 0 0;
@@ -123,7 +125,7 @@
 .ths-services li {
   display: grid;
   /* A long name keeps its room, and what stands beside it wraps. */
-  grid-template-columns: 32px minmax(min-content, 1fr) auto;
+  grid-template-columns: 32px minmax(0, 1fr) minmax(0, auto);
   align-items: center;
   align-content: center;
   gap: 0 14px;
@@ -154,6 +156,7 @@
   fill: none;
 }
 .ths-services strong {
+  overflow-wrap: anywhere;
   font-weight: 640;
 }
 .ths-services small,
@@ -166,6 +169,7 @@
 }
 .ths-services b {
   max-width: 9.5em;
+  justify-self: end;
   font-weight: 640;
   text-align: end;
   overflow-wrap: anywhere;
@@ -229,12 +233,12 @@
   font-weight: 640;
   font-variant-numeric: tabular-nums;
 }
-.ths-report {
+.ths-problems .ths-report {
   display: grid;
   gap: 14px;
   padding: 4px 0 24px;
 }
-.ths-report pre {
+.ths-problems .ths-report pre {
   margin: 0;
   padding: 16px 18px;
   border-radius: 18px;
@@ -244,13 +248,13 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.ths-report > p {
+.ths-problems .ths-report > p {
   max-width: 34em;
   color: var(--t-muted);
   font-size: 15px;
   text-wrap: pretty;
 }
-.ths-report > div {
+.ths-problems .ths-report > div {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -258,67 +262,86 @@
 
 .ths-numbers dl {
   display: grid;
-  gap: 20px;
-  margin: 18px 0 0;
+  gap: 16px 32px;
+  margin: 16px 0 0;
 }
 .ths-numbers dt {
   color: var(--t-muted);
   font-size: 14px;
 }
 .ths-numbers dd {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 .ths-numbers .ta-row {
   margin-top: 20px;
 }
 
+.ths-maintenance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  gap: 14px;
+}
+.ths-details {
+  width: 100%;
+  min-width: 0;
+}
+.ths-details dl {
+  margin: 0;
+}
+.ths-details p {
+  color: var(--t-muted);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+  max-width: 64ch;
+}
+.ths-details dl + p,
+.ths-details p + * {
+  margin-top: 14px;
+}
+.ths-details div:has(> .t-button) {
+  display: flex;
+}
+#ths-recovery {
+  scroll-margin-top: 20px;
+}
+@media (min-width: 620px) {
+  .ths-numbers dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ths-maintenance {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px 32px;
+  }
+  .ths-maintenance > .t-button {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+  .ths-details {
+    grid-column: 1 / -1;
+  }
+}
 @media (min-width: 860px) {
   .ths-top {
-    --ths-door: calc(50% + min(var(--ta-width), 100vw) / 4 - var(--ta-side) / 2 + 28px);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: 1fr auto;
-    column-gap: 56px;
-  }
-  .ths-head {
-    align-self: end;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+    padding-top: 36px;
   }
   .ths-room span {
-    font-size: clamp(24px, 2.4vw, 32px);
-  }
-  .ths-room strong {
-    font-size: clamp(120px, 14vw, 200px);
-  }
-  .ths-head p {
-    max-width: 440px;
-    font-size: 17px;
-  }
-  .ths-arch {
-    grid-column: 2;
-    grid-row: 1 / 3;
-    align-self: end;
-    width: auto;
-    /* The whole arch and its ground fit into the window of a laptop. */
-    height: clamp(330px, calc(100svh - 300px), 620px);
-    aspect-ratio: 384 / 520;
-    margin: 100px auto 0;
-  }
-  .ths-try {
-    grid-column: 1;
-    /* The loose grains of the arch stay off the words. */
-    max-width: 440px;
-    padding: 24px 0 34px;
-  }
-  .ths-top > .t-ground {
-    bottom: 0;
+    font-size: 24px;
   }
   .ths-problems,
   .ths-services,
   .ths-numbers {
-    margin-top: 88px;
+    margin-top: 40px;
+    padding-top: 32px;
   }
-  .ths-report {
+  .ths-problems .ths-report {
     padding-inline-start: 46px;
   }
   /* A line is wide enough here for the name beside both lines. */
@@ -331,11 +354,43 @@
   }
   .ths-services ul {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 72px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
   }
-  .ths-numbers dl {
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 28px 40px;
+  .ths-numbers:not(.ths-maintenance) dl {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* On a phone the provider follows its description instead of squeezing the service name. */
+@media (max-width: 560px) {
+  .ths-services li {
+    grid-template-columns: 32px minmax(0, 1fr);
+    row-gap: 3px;
+  }
+  .ths-services li > small,
+  .ths-services li:has(> .t-button) > small {
+    grid-area: 2 / 2;
+  }
+  .ths-services li > :is(b, .t-button) {
+    grid-area: 3 / 2;
+    justify-self: start;
+    max-width: 100%;
+    text-align: start;
+    font-size: 15px;
+  }
+  .ths-services li > .t-icon {
+    grid-row: 1 / 2;
+  }
+  .ths-actions a[href='#ths-recovery'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 8px;
+  }
+  .ths-actions a[href='#ths-recovery'] .t-icon {
+    grid-area: 1 / 2 / 3;
+  }
+  .ths-actions {
+    row-gap: 6px;
   }
 }

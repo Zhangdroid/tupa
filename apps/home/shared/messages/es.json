@@ -269,6 +269,7 @@
       "title": "Copias y recuperación",
       "backup": "Última copia verificada",
       "storage": "Prueba de almacenamiento",
+      "scope": "Comprueba la base de datos y el almacenamiento y verifica si se puede leer una muestra de archivos.",
       "empty": "No se revisó ningún archivo.",
       "drill": "Última prueba de restauración",
       "unknown": "Aún no hay informes",

@@ -118,6 +118,9 @@ async function open(address) {
     last = now;
   }
   const { pathname } = new URL(address, site.origin);
+  if (pathname === '/server' && (await page.locator('#ths-storage').isVisible())) {
+    await checkServerAlignment();
+  }
   const label = page.locator('.ta-demo');
   if (await label.isVisible()) {
     const style = await label.evaluate((button) => {
@@ -179,6 +182,38 @@ const signedIn = (requests) =>
   );
 
 const chosen = apps.filter(({ path }) => !only.length || only.includes(path || 'home'));
+// The report in a problem row clears its icon. The same indent in server maintenance
+// would put the supporting text and the action on an unrelated edge.
+async function checkServerAlignment() {
+  const original = page.viewportSize();
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    const aligned = await page.locator('.ths-maintenance').evaluateAll((sections) => {
+      const box = (element) => element.getBoundingClientRect();
+      const near = (a, b) => Math.abs(a - b) <= 1;
+      const first = box(document.querySelector('.ths-head'));
+      return (
+        sections.length === 2 &&
+        sections.every((section) => {
+          const title = box(section.querySelector('h2'));
+          const action = box(section.querySelector(':scope > .t-button'));
+          const detail = box(section.querySelector('.ths-details p'));
+          return (
+            near(first.left, title.left) &&
+            near(title.left, detail.left) &&
+            (innerWidth < 620
+              ? near(action.left, title.left) && action.top >= detail.bottom
+              : near(action.right, box(section).right) &&
+                near(action.top + action.height / 2, title.top + title.height / 2))
+          );
+        })
+      );
+    });
+    if (!aligned) problems.add(`Server headings, details or actions are misaligned at ${width}px.`);
+  }
+  if (original) await page.setViewportSize(original);
+}
+
 // Test the narrowest three-column layout. A wrapped preview used to push every row down
 // after the entrance. Compare the actual card boxes without the entrance transforms.
 async function checkCardHeights() {

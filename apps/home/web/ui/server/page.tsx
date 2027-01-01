@@ -1,7 +1,6 @@
 import { connectionsOf, CopyOfAll, useAccount, useRegion } from '@tupa/account/react';
 import { useAssistant } from '@tupa/assistant';
-import { AsyncButton, Button, Ground, Icon, type IconName, Sheet, Slider } from '@tupa/controls';
-import { Heap } from '@tupa/scenes/heap';
+import { AsyncButton, Button, Icon, type IconName, Sheet, Slider } from '@tupa/controls';
 import { numberFormat } from '@tupa/schemas/formats';
 import type { ServerServiceId, ServerStatus } from '@tupa/schemas/server-status';
 import { Link } from '@tanstack/react-router';
@@ -28,7 +27,7 @@ const icons: Record<ServerServiceId, IconName> = {
 /** What a photo of a phone takes, about. */
 const PHOTO = 3e6;
 
-/** How the server is doing. Without a status it did not answer. The sizes in the picture are the true ones. */
+/** How the server is doing. Without a status it did not answer. */
 export function ServerPage({
   status,
   onRefresh,
@@ -49,8 +48,6 @@ export function ServerPage({
             <p>{text.retry}</p>
             <Again onRefresh={onRefresh} />
           </header>
-          <Heap className="ths-arch" real={0} shown={0} lit={false} />
-          <Ground />
         </div>
       )}
     </div>
@@ -93,12 +90,10 @@ const Details = ({
             ? 'drill'
             : undefined);
   const [photos, setPhotos] = useState(0);
-  const [grains, setGrains] = useState(0);
   const { issues, account } = status;
   const issue = issues[0];
   const away = issues.includes('files_unavailable');
   const room = roomOf(status);
-  const total = account.used + room;
   const fits = Math.floor(room / PHOTO);
   const step = stepFor(fits);
   const most = Math.floor(fits / step) * step;
@@ -106,7 +101,6 @@ const Details = ({
   // Someone may erase or add files on another device meanwhile.
   const added = Math.min(photos, most);
   const after = (value: number) => text.after(bytes(Math.max(0, room - value * PHOTO)));
-  const share = (size: number) => (total ? Math.min(1, size / total) : 1);
   return (
     <>
       <div className="ths-top">
@@ -131,68 +125,59 @@ const Details = ({
               </strong>
             </h1>
           )}
-          {jobs && alert && (
-            <a href="#ths-recovery" className="ths-link">
-              <span>{text.recovery[alert]}</span>
-              <span>{text.recovery[jobs[alert].state]}</span>
-              <Icon name="right" />
-            </a>
-          )}
           {issues.map((name) => (
             <div key={name} className="ths-issue">
               {name !== issue && <h2 className="t-heading">{text.issues[name].title}</h2>}
               <p>{text.issues[name].advice}</p>
             </div>
           ))}
-          {(issue === 'account_low' || issue === 'disk_low') && (
-            <Link to="/data" search={{ by: 'size' }} className="ths-link">
-              {text.openData}
-              <Icon name="right" />
-            </Link>
-          )}
-          {!issue && account.used > 0 && (
-            <Link to="/data" search={{ by: 'size' }} className="ths-link">
-              {words.text.largest}
-              <Icon name="right" />
-            </Link>
-          )}
           {away && <Again onRefresh={onRefresh} />}
           {cost && !away && (
             <p className="ths-cost">{text[cost](bytes(status.files.included ?? 0))}</p>
           )}
-        </header>
-        <Heap
-          className="ths-arch"
-          real={share(account.used)}
-          shown={share(account.used + added * PHOTO)}
-          lit={!away}
-          onGrains={setGrains}
-        />
-        <Ground {...(away ? {} : { light: 'var(--ths-door)' })} />
-        {!away && (
-          <div className="ths-try" data-page>
-            <p>
-              {grains > 0 &&
-                text.grain(bytes(total / grains), count(Math.round(grains * share(account.used))))}
-            </p>
-            {most > 0 && (
-              <>
-                <div>
-                  <strong>{added ? text.more(count(added)) : text.fits(count(fits))}</strong>
-                  <span>{added ? after(added) : text.each(bytes(PHOTO))}</span>
-                </div>
-                <Slider
-                  aria-label={text.photosMore}
-                  value={added}
-                  max={most}
-                  step={step}
-                  onValueChange={setPhotos}
-                  format={(value) =>
-                    value ? `${text.more(count(value))}, ${after(value)}` : text.fits(count(fits))
-                  }
-                />
-              </>
+          <div className="ths-actions">
+            {jobs && alert && (
+              <a href="#ths-recovery" className="ths-link">
+                <span>{text.recovery[alert]}</span>
+                <span>{text.recovery[jobs[alert].state]}</span>
+                <Icon name="right" />
+              </a>
             )}
+            {(issue === 'account_low' || issue === 'disk_low') && (
+              <Link to="/data" search={{ by: 'size' }} className="ths-link">
+                {text.openData}
+                <Icon name="right" />
+              </Link>
+            )}
+            {!issue && account.used > 0 && (
+              <Link to="/data" search={{ by: 'size' }} className="ths-link">
+                {words.text.largest}
+                <Icon name="right" />
+              </Link>
+            )}
+          </div>
+        </header>
+        {!away && most > 0 && (
+          <div className="ths-try" data-page>
+            <div>
+              <strong>{added ? text.more(count(added)) : text.fits(count(fits))}</strong>
+              <span>{added ? after(added) : text.each(bytes(PHOTO))}</span>
+            </div>
+            <Slider
+              aria-label={text.photosMore}
+              value={added}
+              max={most}
+              step={step}
+              onValueChange={setPhotos}
+              format={(value) =>
+                value ? `${text.more(count(value))}, ${after(value)}` : text.fits(count(fits))
+              }
+            />
+            <div className="ths-limits" aria-hidden="true">
+              <span>{count(0)}</span>
+              <span>{text.photosMore}</span>
+              <span>{count(most)}</span>
+            </div>
           </div>
         )}
       </div>

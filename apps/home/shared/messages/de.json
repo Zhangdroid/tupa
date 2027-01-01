@@ -269,6 +269,7 @@
       "title": "Sicherung und Wiederherstellung",
       "backup": "Letzte geprüfte Sicherung",
       "storage": "Speichertest",
+      "scope": "Prüfe Datenbank und Speicher und teste stichprobenartig, ob Dateien lesbar sind.",
       "empty": "Keine Dateien geprüft.",
       "drill": "Letzte Testwiederherstellung",
       "unknown": "Noch kein Bericht",

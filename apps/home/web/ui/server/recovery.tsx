@@ -1,5 +1,5 @@
 import { useAccount, useRegion } from '@tupa/account/react';
-import { AsyncButton, Grow } from '@tupa/controls';
+import { AsyncButton, Button, Grow } from '@tupa/controls';
 import type { RecoveryStatus, ServerCheck } from '@tupa/schemas/server-status';
 import { useEffect, useState } from 'react';
 import { useMessages } from '../../core/messages';
@@ -9,6 +9,7 @@ export function useRecovery() {
   const { account } = useAccount();
   const [jobs, setJobs] = useState<RecoveryStatus>();
   const [report, setReport] = useState<ServerCheck>();
+  const [unavailable, setUnavailable] = useState(false);
   const [failed, setFailed] = useState(false);
   const client = account?.client;
   useEffect(() => {
@@ -18,7 +19,7 @@ export function useRecovery() {
         if (current) setJobs(value);
       },
       () => {
-        if (current) setFailed(true);
+        if (current) setUnavailable(true);
       },
     );
     return () => {
@@ -31,16 +32,23 @@ export function useRecovery() {
     setReport(undefined);
     try {
       const [next, result] = await Promise.all([client.recoveryStatus(), client.checkServer()]);
+      setUnavailable(false);
       setJobs(next);
       setReport(result);
     } catch {
       setFailed(true);
     }
   };
-  return { jobs, report, failed, run };
+  return { jobs, report, unavailable, failed, run };
 }
 
-export function Recovery({ jobs, report, failed, run }: ReturnType<typeof useRecovery>) {
+export function Recovery({
+  jobs,
+  report,
+  unavailable,
+  failed,
+  run,
+}: ReturnType<typeof useRecovery>) {
   const all = useMessages();
   const text = all.server.recovery;
   const region = useRegion(useLanguage());
@@ -51,57 +59,50 @@ export function Recovery({ jobs, report, failed, run }: ReturnType<typeof useRec
     new Date(value).toLocaleString(region, { dateStyle: 'medium', timeStyle: 'short' });
   return (
     <>
-      <section className="ths-numbers" aria-labelledby="ths-recovery" data-page>
+      <section className="ths-numbers ths-maintenance" aria-labelledby="ths-recovery" data-page>
         <h2 className="t-heading" id="ths-recovery">
           {text.title}
         </h2>
-        <Grow>
-          <dl>
-            {(['backup', 'drill'] as const).map((key) => {
-              const job = jobs?.[key];
-              return (
-                <div key={key}>
-                  <dt>{text[key]}</dt>
-                  <dd>
-                    {job?.success
-                      ? when(job.success)
-                      : job
-                        ? text[job.state]
-                        : failed
-                          ? text.unreadable
-                          : text.checking}
-                    {job?.success && job.state !== 'verified' && <small>{text[job.state]}</small>}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-          <div className="ths-report" aria-live="polite">
+        <div className="ths-details" aria-live="polite">
+          <Grow>
+            <dl>
+              {(['backup', 'drill'] as const).map((key) => {
+                const job = jobs?.[key];
+                return (
+                  <div key={key}>
+                    <dt>{text[key]}</dt>
+                    <dd>
+                      {job?.success
+                        ? when(job.success)
+                        : job
+                          ? text[job.state]
+                          : unavailable
+                            ? text.unreadable
+                            : text.checking}
+                      {job?.success && job.state !== 'verified' && <small>{text[job.state]}</small>}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
             <p>{text.how}</p>
-            <div>
-              <a
-                className="ths-link"
-                href="https://github.com/Zhangdroid/tupa/blob/main/docs/operate/recovery.md"
-                target="_blank"
-                rel="noreferrer"
-              >
-                {text.guide}
-              </a>
-            </div>
-          </div>
-        </Grow>
+          </Grow>
+        </div>
+        <Button
+          href="https://github.com/Zhangdroid/tupa/blob/main/docs/operate/recovery.md"
+          target="_blank"
+          rel="noreferrer"
+        >
+          {text.guide}
+        </Button>
       </section>
-      <section className="ths-numbers" data-page aria-labelledby="ths-storage">
+      <section className="ths-numbers ths-maintenance" data-page aria-labelledby="ths-storage">
         <h2 className="t-heading" id="ths-storage">
           {text.storage}
         </h2>
-        <Grow>
-          <div className="ths-report" aria-live="polite">
-            <div>
-              <AsyncButton action={run} busy={text.checking} done={text.check}>
-                {text.check}
-              </AsyncButton>
-            </div>
+        <div className="ths-details" aria-live="polite">
+          <Grow>
+            <p>{text.scope}</p>
             {failed && <p>{text.unreadable}</p>}
             {report && (
               <>
@@ -134,8 +135,11 @@ export function Recovery({ jobs, report, failed, run }: ReturnType<typeof useRec
                 </div>
               </>
             )}
-          </div>
-        </Grow>
+          </Grow>
+        </div>
+        <AsyncButton action={run} busy={text.checking} done={text.check}>
+          {text.check}
+        </AsyncButton>
       </section>
     </>
   );

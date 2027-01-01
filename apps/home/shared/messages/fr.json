@@ -269,6 +269,7 @@
       "title": "Sauvegardes et restauration",
       "backup": "Dernière sauvegarde vérifiée",
       "storage": "Test du stockage",
+      "scope": "Testez la base de données et le stockage, puis vérifiez la lecture de quelques fichiers.",
       "empty": "Aucun fichier testé.",
       "drill": "Dernier essai de restauration",
       "unknown": "Aucun rapport",

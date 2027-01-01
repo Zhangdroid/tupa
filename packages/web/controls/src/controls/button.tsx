@@ -18,6 +18,8 @@ export interface ButtonProps extends ComponentPropsWithRef<'button'> {
   variant?: 'default' | 'primary' | 'ghost';
   /** Makes it a link, for a button that leads to another page. */
   href?: string | undefined;
+  target?: ComponentPropsWithRef<'a'>['target'];
+  rel?: ComponentPropsWithRef<'a'>['rel'];
 }
 
 const kinds = { default: 'button', primary: 'primary', ghost: 'ghost' } as const;

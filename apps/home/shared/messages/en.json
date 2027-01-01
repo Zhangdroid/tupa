@@ -269,6 +269,7 @@
       "title": "Backups and recovery",
       "backup": "Last verified backup",
       "storage": "Storage check",
+      "scope": "Test the database and storage, then check a sample of files for read errors.",
       "empty": "No files were sampled.",
       "drill": "Last test restore",
       "unknown": "No report yet",
