@@ -5,7 +5,7 @@ const easing = 'cubic-bezier(0.3, 0.9, 0.25, 1)';
 /** What moves further than this many pixels fades in at its new place instead. */
 const far = 200;
 /** Everything that has a place of its own. A group carries its lines, whose places count from it. */
-const parts = 'section, .h-lines, li, h2, .h-week, .h-fold, .h-trip';
+const parts = 'section, .h-lines, .h-resting, li, h2, .h-week, .h-fold, .h-trip';
 
 /** Says that a part of the page opened or closed, so that what lies below glides. */
 const Settle = createContext(() => {});
