@@ -24,6 +24,13 @@ def require(ok, message):
         raise SystemExit(message)
 
 
+def build_progress(root):
+    """Only completed artifacts extend the wait, never log output or setup keys."""
+    web = root / 'dist/web'
+    apps = int((web / 'index.html').is_file()) + sum(1 for _ in web.glob('*/index.html'))
+    return (root / 'dist/server.mjs').is_file(), apps
+
+
 @contextmanager
 def running(root, env, command):
     with tempfile.TemporaryFile() as log:
@@ -31,7 +38,13 @@ def running(root, env, command):
                                  stdin=subprocess.DEVNULL, start_new_session=True)
         try:
             marker = ('Tupa listening on port ' + env['PORT'] + '\n').encode()
-            for _ in range(1200):
+            # The installer builds every bundled web app in sequence. On a busy
+            # host a healthy build can outlast the two-minute readiness window.
+            start = time.monotonic()
+            progress = build_progress(root)
+            idle = start + 120
+            check = start + 1
+            while True:
                 if child.poll() is not None:
                     # Never upload raw setup logs. They may include a one-time key.
                     tail = os.pread(log.fileno(), 32768, max(0, os.fstat(log.fileno()).st_size - 32768))
@@ -44,9 +57,17 @@ def running(root, env, command):
                     raise SystemExit(f'Installer exited before readiness ({stage}, {reason})')
                 if marker in os.pread(log.fileno(), 4096, max(0, os.fstat(log.fileno()).st_size - 4096)):
                     break
+                now = time.monotonic()
+                if now >= check:
+                    current = build_progress(root)
+                    if current > progress:
+                        progress = current
+                        idle = now + 120
+                    check = now + 1
+                if now >= idle or now >= start + 600:
+                    stage = 'server built' if progress[0] else 'dependencies or server build'
+                    raise SystemExit(f'Installer timed out ({stage}, {progress[1]} web apps built)')
                 time.sleep(0.1)
-            else:
-                raise SystemExit('Installer timed out')
             yield
         finally:
             try:
