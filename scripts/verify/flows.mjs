@@ -353,8 +353,22 @@ const commands = {
     await pasting;
   },
   async eraseText({ page }, value) {
+    const count = typeof value === 'number' ? value : (value?.charactersToErase ?? 50);
+    // A tap can put the caret halfway through a code. End can leave it there on macOS.
+    const whole = await page.evaluate((limit) => {
+      const field = document.activeElement;
+      return (
+        (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) &&
+        field.value.length > 0 &&
+        field.value.length <= limit
+      );
+    }, count);
+    if (whole) {
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.press('Backspace');
+      return;
+    }
     await page.keyboard.press('End');
-    const count = value?.charactersToErase ?? 50;
     for (let i = 0; i < count; i++) await page.keyboard.press('Backspace');
   },
   async pressKey({ page }, value) {
