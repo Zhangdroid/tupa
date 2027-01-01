@@ -74,6 +74,7 @@ export interface AsyncButtonProps extends Omit<ButtonProps, 'onClick' | 'action'
 }
 
 type Phase = 'idle' | 'busy' | 'done';
+const BUSY_AFTER_MS = 200;
 const DONE_MS = 1500;
 
 /** A button that shows progress while `action` runs, then confirms. */
@@ -92,6 +93,7 @@ export const AsyncButton = ({
 }: AsyncButtonProps) => {
   const button = useRef<HTMLButtonElement>(null);
   useImperativeHandle(ref, () => button.current!, []);
+  const [pending, setPending] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
   const [leaving, setLeaving] = useState<Phase | null>(null);
   const label = useRef<HTMLSpanElement>(null);
@@ -110,9 +112,12 @@ export const AsyncButton = ({
   }, []);
 
   const go = (next: Phase) => {
-    if (!mounted.current) return;
+    if (!mounted.current || next === phaseNow.current) return;
     width.current = button.current?.offsetWidth ?? null;
-    setLeaving(phaseNow.current);
+    // A result can arrive while the busy label is still fading in. Keep
+    // the more visible label instead of flashing the brief one at full ink.
+    if (!oldLabel.current || Number(getComputedStyle(oldLabel.current).opacity) < 0.5)
+      setLeaving(phaseNow.current);
     phaseNow.current = next;
     setPhase(next);
     wake(600);
@@ -120,43 +125,69 @@ export const AsyncButton = ({
   const run = async () => {
     if (running.current) return;
     running.current = true;
-    go('busy');
+    // Lock the action and report it to assistive technology immediately.
+    // Only the visible spinner waits. A fast result goes straight to done.
+    setPending(true);
+    const timer = setTimeout(() => go('busy'), BUSY_AFTER_MS);
     try {
       await action();
-      go('done');
-      if (stays) return;
-      await new Promise((resolve) => setTimeout(resolve, DONE_MS));
     } catch (error) {
+      running.current = false;
+      go('idle');
       onError?.(error);
+      return;
+    } finally {
+      clearTimeout(timer);
+      if (mounted.current) setPending(false);
     }
+    go('done');
+    if (stays || !mounted.current) return;
+    await new Promise((resolve) => setTimeout(resolve, DONE_MS));
     go('idle');
     running.current = false;
   };
 
-  // The old label fades out in place while the width eases to fit the new one.
+  // Stop the previous width animation before measuring the new label. A
+  // fast reply can interrupt an expansion before it reaches its target.
   useBrowserLayoutEffect(() => {
-    if (width.current === null || !button.current) return;
-    button.current.animate(
-      [{ width: `${width.current}px` }, { width: `${button.current.offsetWidth}px` }],
-      { duration: calm() ? 1 : 460, easing: 'cubic-bezier(.3,1.35,.5,1)' },
-    );
-    label.current?.animate(
-      [
-        { opacity: 0, filter: 'blur(4px)', transform: 'scale(.9)' },
-        { opacity: 1, filter: 'blur(0)', transform: 'none' },
-      ],
-      {
-        duration: calm() ? 1 : 220,
-        delay: calm() ? 0 : 60,
-        fill: 'backwards',
-        easing: 'ease-out',
-      },
-    );
-    const fade = oldLabel.current?.animate(
-      [{ opacity: 1 }, { opacity: 0, filter: 'blur(4px)', transform: 'scale(.9)' }],
-      { duration: calm() ? 1 : 140, fill: 'forwards' },
-    );
+    const box = button.current;
+    if (width.current === null || !box) return;
+    if (calm()) {
+      setLeaving(null);
+      return;
+    }
+    const from = width.current;
+    const to = box.offsetWidth;
+    const size =
+      from === to
+        ? undefined
+        : box.animate([{ width: `${from}px` }, { width: `${to}px` }], {
+            duration: 280,
+            easing: 'cubic-bezier(.22,1,.36,1)',
+          });
+    const old = oldLabel.current;
+    const enter = old
+      ? label.current?.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 160,
+          delay: 40,
+          fill: 'backwards',
+          easing: 'ease-out',
+        })
+      : undefined;
+    const fade = old?.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 120,
+      fill: 'forwards',
+      easing: 'ease-in',
+    });
     if (fade) fade.onfinish = () => setLeaving(null);
+    return () => {
+      size?.cancel();
+      enter?.cancel();
+      if (fade) {
+        fade.onfinish = null;
+        fade.cancel();
+      }
+    };
   }, [phase]);
 
   const content: Record<Phase, ReactNode> = {
@@ -181,7 +212,7 @@ export const AsyncButton = ({
       {...props}
       className={`t-button ${variant === 'default' ? '' : `t-${variant}`} ${className}`}
       data-glass={kind}
-      aria-busy={phase === 'busy' || undefined}
+      aria-busy={pending || undefined}
       onClick={() => void run()}
     >
       {leaving !== null && leaving !== phase && (

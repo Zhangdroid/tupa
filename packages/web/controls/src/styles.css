@@ -829,10 +829,6 @@ html:not(.t-gl) .t-droplet {
 .t-chip .t-chip-text {
   transition: translate 0.38s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
-.t-chip[aria-pressed='true']:not([data-icon]) {
-  color: var(--t-on-ink);
-  background-color: var(--t-ink);
-}
 .t-chip[aria-pressed='true'] .t-tick {
   opacity: 1;
   scale: 1;
@@ -864,7 +860,7 @@ html:not(.t-gl) .t-droplet {
 }
 /* Keep the same glass and text while filtering. Replacing the glass
    inverted the background a frame before the label could catch up. */
-.t-chip[data-icon][aria-pressed='true'],
+.t-chip[aria-pressed='true'],
 .t-chip[data-select][data-on] {
   background-color: color-mix(in srgb, var(--t-ink) 12%, var(--t-page));
   box-shadow: inset 0 0 0 1.5px var(--t-ink);
@@ -1826,6 +1822,31 @@ div.t-option[aria-selected='true'] {
   justify-content: flex-end;
   right: max(20px, env(safe-area-inset-right));
 }
+/* Every corner dock, including the one in Data, needs space above the
+   floating actions. Fade to the page color without blurring photos or
+   text. Remove the band as the last row scrolls into its resting place. */
+@supports (animation-timeline: scroll()) {
+  @media (max-width: 959px) {
+    body:has(.t-dock[data-corner])::after {
+      content: '';
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 10;
+      height: calc(max(18px, env(safe-area-inset-bottom)) + 112px);
+      pointer-events: none;
+      background: linear-gradient(transparent, var(--t-page) 78%);
+      opacity: 0;
+      animation: t-dock-edge linear both;
+      animation-timeline: scroll(root);
+      animation-range: calc(100% - 48px) 100%;
+    }
+  }
+}
+@keyframes t-dock-edge {
+  from {
+    opacity: 1;
+  }
+}
 .t-dock > * {
   pointer-events: auto;
 }
@@ -2110,13 +2131,14 @@ html:not(.t-gl)
   backdrop-filter: blur(22px) saturate(1.5);
   box-shadow: inset 0 1px 0 rgb(255 255 255/0.35);
 }
+/* The no-WebGL surface must not paint over the selected chip. */
+:where(html:not(.t-gl)) .t-chip,
 html:not(.t-gl)
   :is(
     [data-glass='button'],
     [data-glass='field'],
     [data-glass='track'],
     .t-count,
-    .t-chip,
     .t-switch,
     .t-tube,
     .t-progress
@@ -2341,8 +2363,11 @@ html:not(:has(dialog[open])) :is([data-stays='face'], [data-stands-for='face']) 
     transition-delay: 0s !important;
     animation-duration: 0.01ms !important;
   }
+  /* The visible status text still describes the work. A shortened
+     infinite animation would keep drawing at every frame. */
+  .t-field-busy[data-on] i,
   .t-spinner {
-    animation-duration: 1.4s !important;
+    animation: none;
   }
 }
 

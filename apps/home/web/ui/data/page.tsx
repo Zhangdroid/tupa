@@ -86,7 +86,6 @@ export interface Filter {
   by?: 'size' | 'changed' | undefined;
 }
 
-const accessOf = ({ who, reader }: Filter) => `${who} ${reader}`;
 const noApps: never[] = [];
 const noZones: readonly InventoryZone[] = [];
 
@@ -536,25 +535,29 @@ const Filters = ({
   const box = useRef<HTMLDivElement>(null);
   const all = [...first, ...rest];
   const total = all.length;
-  const chosen = all.find(({ id }) => id === filter.kind)?.id;
-  const access = accessOf(filter);
+  const selectedIndex = all.findIndex(({ id }) => id === filter.kind);
+  const selected = all[selectedIndex];
+  const chosen = selected?.id;
   const count = (value: number) => value.toLocaleString(language);
   const labels = all.map(({ name, shown }) => `${name} ${count(shown)}`).join();
   // One line, however long the words are. A copy that nobody sees tells how wide they are.
   useLayoutEffect(() => {
     const line = box.current!;
     const measure = () => {
-      const [last, ...chips] = [...line.querySelectorAll<HTMLElement>('[data-ruler] > *')]
-        .map(({ offsetWidth }) => offsetWidth + gap)
-        .reverse();
-      const widths = chips.reverse();
+      // A choice inside More replaces its label. Measure both labels so
+      // moving the choice out again cannot start a resize loop.
+      const widths = [...line.querySelectorAll<HTMLElement>('[data-ruler] > *')].map(
+        (chip) => chip.getBoundingClientRect().width + gap,
+      );
+      const picked = widths.pop()!;
+      const more = widths.pop()!;
       const fits = (room: number) => {
-        const isAll = total <= room + 1;
         const used = widths.slice(0, room + 1).reduce((sum, width) => sum + width, 0);
-        return used + (isAll ? 0 : last!) - gap <= line.clientWidth;
+        const end = total <= room + 1 ? 0 : selectedIndex > room ? picked : more;
+        return used + end - gap <= line.clientWidth;
       };
       let room = most;
-      while (room > 1 && !fits(room)) room--;
+      while (room > 0 && !fits(room)) room--;
       onRoom(room);
     };
     const observer = new ResizeObserver(measure);
@@ -562,18 +565,12 @@ const Filters = ({
     for (const one of line.querySelectorAll('[data-ruler] > *')) observer.observe(one);
     measure();
     return () => observer.disconnect();
-  }, [access, labels, total, chosen, onRoom]);
+  }, [labels, total, selectedIndex, onRoom]);
   const isInMore = rest.some(({ id }) => id === chosen);
   return (
     <div className="thd-filters">
-      {/* Others stand here for another reader, so the line comes anew and none of them jumps. */}
-      <div
-        key={access}
-        ref={box}
-        role="group"
-        aria-label={text.kinds}
-        className="thd-chips thd-arrive"
-      >
+      {/* Keep the row and its shared choices in place when access changes. */}
+      <div ref={box} role="group" aria-label={text.kinds} className="thd-chips">
         {first.map(({ id, icon, name, shown }) => (
           <Chip
             key={id ?? ''}
@@ -621,9 +618,13 @@ const Filters = ({
             </span>
           ))}
           <span className="t-chip" data-select>
-            {(isInMore && all.find(({ id }) => id === chosen)?.name) || text.moreKinds}
-            {isInMore && ' '}
-            {isInMore && <small>{count(all.find(({ id }) => id === chosen)!.shown)}</small>}
+            <span>{text.moreKinds}</span>
+            <Icon name="down" className="t-chevron" />
+          </span>
+          <span className="t-chip" data-select>
+            <span>
+              {selected?.name} <small>{selected && count(selected.shown)}</small>
+            </span>
             <Icon name="down" className="t-chevron" />
           </span>
         </div>
