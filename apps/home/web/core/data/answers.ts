@@ -2,6 +2,43 @@ import type { InventoryItem, InventoryPage, InventoryQuery } from '@tupa/schemas
 import { CloudError } from '@tupa/sdk';
 import { titleOf } from './facts';
 
+const locationOf = ({ record }: InventoryItem) => record.zoneId + '.' + record.id;
+
+export function appendItems(previous: InventoryItem[], incoming: InventoryItem[]) {
+  const seen = new Set(previous.map(locationOf));
+  const all = [...previous];
+  for (const item of incoming) {
+    const key = locationOf(item);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    all.push(item);
+  }
+  return all;
+}
+
+export interface List {
+  /** The question that these items answer. */
+  key: string;
+  items: InventoryItem[];
+  next: InventoryPage['next'];
+  /** The words that were found instead of the typed ones. */
+  meant?: string | undefined;
+}
+
+/** A new first page on top of what someone has scrolled through, so that they stay where they are. */
+export function freshen(old: List, { items, next, meant }: InventoryPage): List {
+  const last = items.at(-1);
+  const at = last ? old.items.findIndex((item) => locationOf(item) === locationOf(last)) : -1;
+  if (at < 0 || !next) return { key: old.key, items, next, meant };
+  const merged = appendItems(items, old.items.slice(at + 1));
+  return {
+    key: old.key,
+    items: merged,
+    next: merged.length > items.length ? old.next : next,
+    meant,
+  };
+}
+
 /** An answer of the server, and when it came. */
 export interface Kept<T> {
   value: T;
@@ -86,10 +123,10 @@ export async function asking<T>(
  * so nothing found there means nothing, and the page says that it could not ask.
  */
 export function searchKept(
-  { q, types, within, shared, by }: InventoryQuery,
+  { q, types, within, shared, by, duplicates }: InventoryQuery,
   kept: readonly Kept<unknown>[],
 ): Kept<InventoryPage> | undefined {
-  if (!q || within || shared || by === 'size') return;
+  if (!q || within || shared || duplicates || by === 'size') return;
   const words = q.normalize('NFKC').toLowerCase().split(/\s+/);
   const has = (text: string) => words.every((word) => text.toLowerCase().includes(word));
   const found = new Map<string, InventoryItem>();
@@ -100,7 +137,7 @@ export function searchKept(
       const { record } = item;
       if (record.deleted || (types && !types.includes(record.type))) continue;
       if (!has(JSON.stringify(record.payload))) continue;
-      found.set(record.id, item);
+      found.set(locationOf(item), item);
       at = Math.max(at, time);
     }
   }

@@ -1,14 +1,9 @@
 import { useAccount } from '@tupa/account/react';
 import type { AssistantState } from '@tupa/schemas/assistant';
-import type {
-  Inventory,
-  InventoryItem,
-  InventoryPage,
-  InventoryQuery,
-} from '@tupa/schemas/inventory';
+import type { Inventory, InventoryPage, InventoryQuery } from '@tupa/schemas/inventory';
 import type { TupaClient } from '@tupa/sdk';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { asking, keep, searchKept } from './answers';
+import { appendItems, asking, freshen, keep, searchKept, type List } from './answers';
 import { doorsOf, type Selections } from './readers';
 import type { InstalledApp } from '@tupa/app-web/apps';
 
@@ -126,24 +121,7 @@ export function useOverview(user: string, version: number) {
   return { overview, keptAt, failed, retry };
 }
 
-export interface List {
-  /** The question that these items answer. */
-  key: string;
-  items: InventoryItem[];
-  next: InventoryPage['next'];
-  /** The words that were found instead of the typed ones. */
-  meant?: string | undefined;
-}
-
-/** A new first page on top of what someone has scrolled through, so that they stay where they are. */
-export function freshen(old: List, { items, next, meant }: InventoryPage): List {
-  const last = items.at(-1);
-  const at = last ? old.items.findIndex(({ record }) => record.id === last.record.id) : -1;
-  if (at < 0 || !next) return { key: old.key, items, next, meant };
-  const shown = new Set(items.map(({ record }) => record.id));
-  const rest = old.items.slice(at + 1).filter(({ record }) => !shown.has(record.id));
-  return { key: old.key, items: [...items, ...rest], next: rest.length ? old.next : next, meant };
-}
+export type { List } from './answers';
 
 function ask(client: TupaClient, key: string, from?: NonNullable<InventoryPage['next']>) {
   const query = JSON.parse(key) as InventoryQuery | 'bin';
@@ -194,7 +172,7 @@ export function useList(query: InventoryQuery | 'bin', version: number) {
       .then(
         ({ items, next }) =>
           setList((now) =>
-            now === list ? { ...now, items: [...now.items, ...items], next } : now,
+            now === list ? { ...now, items: appendItems(now.items, items), next } : now,
           ),
         () => {},
       )

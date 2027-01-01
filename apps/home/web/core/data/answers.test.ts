@@ -1,6 +1,6 @@
 import type { CloudRecord } from '@tupa/schemas';
 import { expect, test } from 'vite-plus/test';
-import { searchKept } from './answers';
+import { appendItems, freshen, searchKept } from './answers';
 
 const item = (title: string, content: string, day: string, more: Partial<CloudRecord> = {}) => ({
   record: { id: title, type: 'tupa.note', payload: { title, content }, ...more } as CloudRecord,
@@ -37,4 +37,22 @@ test('what cannot be known without the server is not answered', () => {
   expect(names({ q: 'passport', shared: true })).toBeUndefined();
   expect(names({ q: 'passport', types: ['tupa.photo'] })).toBeUndefined();
   expect(names({})).toBeUndefined();
+});
+
+test('a repeated ID in another zone survives search, refresh and overlapping pages', () => {
+  const home = item('Ticket', '', '2026-01-02', { zoneId: 'home' });
+  const away = item('Ticket', '', '2026-01-02', { zoneId: 'trip' });
+  const extra = item('Other', '', '2026-01-01', { zoneId: 'trip' });
+  const rows = [{ at: 1, value: { items: [home, away, home] } }];
+  expect(searchKept({ q: 'ticket' }, rows)?.value.items).toEqual([home, away]);
+  const next = { id: 'Ticket', zoneId: 'home', occurred: home.occurred };
+  const old = { key: 'q', items: [home, away, extra], next: null };
+  expect(freshen(old, { items: [home], next }).items).toEqual([home, away, extra]);
+  expect(freshen(old, { items: [away], next }).items).toEqual([away, extra]);
+  expect(appendItems([home], [home, away, away])).toEqual([home, away]);
+});
+
+test('offline search cannot infer duplicates from incomplete or differently scoped pages', () => {
+  expect(names({ q: 'passport', duplicates: 'records' })).toBeUndefined();
+  expect(names({ q: 'passport', duplicates: 'zones' })).toBeUndefined();
 });

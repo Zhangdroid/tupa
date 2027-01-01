@@ -45,6 +45,8 @@ public struct Item: Codable, Hashable, Sendable, Identifiable {
   public var thumbnail: Bool
   public var occurred: String
   public var id: String { record.id }
+  /// Record IDs are unique inside a zone.
+  var location: String { record.zoneId + "." + record.id }
   public var assetId: String? { record.payload["assetId"]?.string }
   public var isPhoto: Bool { record.type == "tupa.photo" }
 }
@@ -54,6 +56,8 @@ public struct Page: Codable, Hashable, Sendable {
     public var occurred: String
     public var id: String
     public var zoneId: String
+    /// A size-ordered page must resume at the same byte count, including zero.
+    public var bytes: Int? = nil
     /// Only in a list by name.
     public var named: Bool? = nil
   }
@@ -92,6 +96,8 @@ public struct Query: Codable, Hashable, Sendable {
   public var types: [String]?
   public var within: [Scope]?
   public var shared: Bool?
+  public enum Duplicates: String, Codable, Sendable { case records, zones }
+  public var duplicates: Duplicates?
   public var q: String?
   public var also: Also?
   /// Looks for the word that was meant when nothing has the typed one.

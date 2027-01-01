@@ -159,7 +159,13 @@ extension Question {
       query.after = after
       do { return try await server.records(query) } catch {
         // A server from before this looks for the words alone.
-        guard query.also != nil || query.by != nil, !(error is CancellationError) else { throw error }
+        switch error {
+        case DataFailure.refused(status: 400, code: _), DataFailure.offline: break
+        default: throw error
+        }
+        guard query.duplicates == nil, query.by == nil || query.by == "name",
+          query.also != nil || query.by == "name"
+        else { throw error }
         (query.also, query.similar, query.by) = (nil, nil, nil)
         return try await server.records(query)
       }
@@ -186,13 +192,13 @@ extension Question {
     }
     do {
       var items: [Item] = []
+      var known = Set<String>()
       var next: Page.Cursor?
       var found: String?
       let count = isSame ? self.items?.count ?? 0 : 0
       repeat {
         let page = try await Self.page(library.server, question, next)
-        let known = Set(items.map(\.id))
-        items += page.items.filter { !known.contains($0.id) }
+        items += page.items.filter { known.insert($0.location).inserted }
         (next, found) = (page.next, page.meant)
       } while next != nil && items.count < count
       if asked == question, !Task.isCancelled { take(question, items, next, found) }
@@ -208,9 +214,9 @@ extension Question {
     guard let page = try? await Self.page(library.server, question, from), next == from,
       self.question == question
     else { return }
-    let known = Set((items ?? []).map(\.id))
+    var known = Set((items ?? []).map(\.location))
     take(
-      question, (items ?? []) + page.items.filter { !known.contains($0.id) }, page.next, page.meant)
+      question, (items ?? []) + page.items.filter { known.insert($0.location).inserted }, page.next, page.meant)
   }
 }
 
