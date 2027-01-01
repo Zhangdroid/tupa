@@ -109,7 +109,7 @@
       },
       "publication": {
         "countries": [],
-        "release_notes": "Tupa now connects to the user's own Tupa server. The old tools, which made import links without a sign-in, are gone. When connecting, the user types the address of their server, signs in there and chooses what ChatGPT may read or edit. New tools read trips and shared records, propose trips, changes and expenses, save them after the user agrees, and undo them. The version before was never published, so nobody has to reconnect."
+        "release_notes": "First release. It connects to the user's own Tupa server. The user types the address of their server, signs in there and chooses what ChatGPT may read or edit. The tools read trips and shared records, propose trips, changes and expenses, save them after the user agrees, and undo them."
       }
     }
   }
