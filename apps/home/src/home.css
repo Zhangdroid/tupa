@@ -130,7 +130,6 @@
 .th-home .ta-brand > a {
   gap: 10px;
   font-size: 20px;
-  anchor-name: --th-brand;
 }
 .th-home .ta-brand > a img {
   border-radius: 10px;
@@ -178,7 +177,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   align-items: center;
-  padding: clamp(0px, calc(9svh - 56px), 40px) 0 clamp(18px, 3svh, 36px);
+  padding: 4px 0 22px;
 }
 .th-hero p {
   color: var(--th-quiet);
@@ -204,7 +203,7 @@
 .th-hero-scene {
   position: relative;
   justify-self: center;
-  width: min(100%, clamp(200px, 32svh, 322px));
+  width: min(100%, clamp(185px, 24svh, 248px));
   aspect-ratio: 1;
   padding: 0;
   border: 0;
@@ -215,7 +214,7 @@
 }
 .th-apps {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(308px, 26%)), 1fr));
   grid-auto-rows: 1fr;
   gap: 16px;
 }
@@ -236,22 +235,42 @@
   position: relative;
   min-width: 0;
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 20px;
+  grid-template-columns: 52px minmax(0, 1fr) 18px;
   grid-template-rows: auto 1fr;
   align-items: center;
-  gap: 18px 12px;
+  gap: 4px 16px;
   border-radius: inherit;
-  padding: 22px;
+  padding: 22px 20px;
 }
-.th-apps :is(.t-card > img, .th-data-icon) {
-  border-radius: 11px;
-  transition: transform 0.35s var(--t-ease-out);
+.th-apps .t-card[data-plain] {
+  box-shadow: 0 5px 18px color-mix(in srgb, var(--t-recess) 62%, transparent);
+  background: var(--t-surface);
+}
+/* The app artwork occupies the same 50 by 66 arch at (25,16) in each 100 by 100 icon. */
+.th-arch {
+  position: relative;
+  overflow: hidden;
+  grid-area: 1 / 1 / 3 / 2;
+  align-self: start;
+  margin-top: 2px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 50 / 66;
+  object-fit: cover;
+  border-radius: 50% 50% 6% 6% / 38% 38% 4.5% 4.5%;
+}
+.th-arch img {
+  position: absolute;
+  /* Trim the cream edge at fractional scales, especially in dark mode. */
+  width: 206%;
+  max-width: none;
+  height: auto;
+  left: -53%;
+  top: -26.5%;
 }
 .th-data-icon {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
   background: color-mix(in srgb, var(--t-on-photo) 92%, var(--t-lit));
 }
 .th-data-icon img {
@@ -259,57 +278,179 @@
   object-fit: cover;
   object-position: bottom;
 }
-.th-apps h2 {
-  font-size: 16px;
-  line-height: 1.5;
-  font-weight: 560;
-  color: var(--t-muted);
+.th-apps .t-card h2 {
+  grid-area: 1/2;
+  font-size: 19px;
+  line-height: 1.32;
+  font-weight: 680;
+  letter-spacing: -0.015em;
+  color: var(--t-ink);
   overflow-wrap: anywhere;
 }
 .th-apps p {
-  grid-column: 1/-1;
+  grid-area: 2/2/3/-1;
   align-self: start;
-  color: var(--t-muted);
-  font-size: 16px;
-  line-height: 1.5;
+  color: var(--th-quiet);
+  font-size: 14px;
+  line-height: 1.45;
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
 .th-apps p strong {
   display: block;
-  font-size: 22px;
-  line-height: 1.36;
-  font-weight: 660;
-  color: var(--t-ink);
-  margin-bottom: 4px;
+  font-size: 15.5px;
+  line-height: 1.45;
+  font-weight: 510;
+  color: color-mix(in srgb, var(--t-ink) 86%, var(--t-page));
+  margin-bottom: 2px;
 }
 .th-apps p[data-waits] {
-  visibility: hidden;
-  min-height: 58px;
+  position: relative;
+}
+.th-apps [data-waits]::before,
+.th-apps [data-waits]::after {
+  position: absolute;
+  content: '';
+  width: 54%;
+  height: 12px;
+  top: 8px;
+  background: var(--t-recess);
+  border-radius: 6px;
+  animation: th-wait 0.2s 0.32s backwards;
+}
+.th-apps [data-waits]::after {
+  width: 25%;
+  height: 8px;
+  top: 31px;
+}
+@keyframes th-wait {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .th-apps a[data-arrive] p:not([data-waits]) {
+    animation: th-reveal 0.36s var(--th-follow, 0s) cubic-bezier(0.22, 0.7, 0.21, 1) backwards;
+  }
+}
+@keyframes th-reveal {
+  from {
+    opacity: 0;
+  }
+}
+.th-library {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 12px 20px;
+  min-height: 64px;
+  text-decoration: none;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--th-quiet);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--t-surface) 54%, transparent);
+  transition: background 0.2s;
+}
+.th-library:hover,
+.th-library:focus-visible {
+  background: var(--t-surface);
+}
+.th-library .th-data-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+.th-library-name {
+  color: var(--t-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.th-library-action {
+  grid-column: 4;
+  text-align: end;
+}
+.th-library .t-icon {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 700px) {
+  .th-library {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    gap: 2px 12px;
+    padding: 14px 16px;
+  }
+  .th-library .th-data-icon {
+    grid-row: 1/3;
+  }
+  .th-library-count {
+    grid-column: 3;
+    text-align: end;
+  }
+  .th-library-action {
+    grid-column: 2 / 4;
+    text-align: start;
+  }
+  .th-library .t-icon {
+    grid-area: 1/4/3;
+  }
+}
+.th-fact {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+.th-meter {
+  width: 46px;
+  height: 3px;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--t-muted) 17%, transparent);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.th-meter i {
+  display: block;
+  height: 100%;
+  background: var(--t-muted);
+  opacity: 0.84;
+  border-radius: inherit;
+  transform-origin: left;
 }
 .th-apps .t-card > .t-icon {
   grid-area: 1/3;
+  opacity: 0.6;
   color: var(--th-quiet);
-  transform: rotate(-90deg);
+  width: 18px;
+  height: 18px;
   transition: transform 0.35s var(--t-ease-out);
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .th-apps a:hover :is(.t-card > img, .th-data-icon) {
-    transform: scale(1.05) rotate(-2deg);
+  .th-apps a {
+    transition: translate 0.32s var(--t-ease-out);
+  }
+  .th-apps a:hover {
+    translate: 0 -2px;
+  }
+  .th-apps a:active {
+    translate: 0 1px;
+    transition-duration: 0.09s;
   }
   .th-apps a:hover .t-card > .t-icon {
-    transform: translateX(3px) rotate(-90deg);
+    transform: translateX(3px);
   }
 }
 .th-tools {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px 16px;
-  padding-block: 32px 20px;
+  padding-block: 18px 16px;
 }
 .th-tool {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
+  grid-template-columns: 20px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 10px;
   min-height: 44px;
@@ -329,6 +470,10 @@
   width: 20px;
   height: 20px;
   color: var(--th-quiet);
+}
+.th-tool > .t-icon:last-child {
+  opacity: 0.68;
+  width: 16px;
 }
 .th-tool .th-detail {
   font-size: 14px;
@@ -375,55 +520,17 @@
     filter: opacity(0.5);
   }
 }
-/* Keep the demo controls available without a floating dark badge. */
-body:has(.th-home) .ta-demo {
-  background: var(--t-page);
-  color: var(--t-muted);
-  font-size: 14px;
-  font-weight: 450;
-  min-height: 44px;
+/* The welcome screen and the first page share a single wordmark position. */
+:root .ta-demo-welcome .ta-brand {
+  width: 100%;
+  box-sizing: border-box;
+  height: auto;
+  max-width: var(--ta-width);
+  margin-inline: auto;
 }
-@supports (position-anchor: --th-brand) {
-  body:has(.ta-demo) .th-home {
-    padding-bottom: 0;
-  }
-  body:has(.th-home):has(.ta-demo)::before {
-    display: none;
-  }
-  body:has(.th-home) .ta-demo {
-    position: absolute;
-    position-anchor: --th-brand;
-    left: anchor(right);
-    top: anchor(top);
-    bottom: auto;
-    padding: 0 12px;
-    max-width: calc(100vw - 230px);
-    font-size: 14px;
-    line-height: 1.25;
-    background: none;
-  }
-  @media (max-width: 409px) {
-    body:has(.th-home) .ta-demo {
-      font-size: 13px;
-      padding: 0 4px;
-    }
-  }
-  @media (max-width: 380px) {
-    body:has(.ta-demo) .th-home .ta-brand {
-      padding-bottom: 44px;
-    }
-    body:has(.th-home) .ta-demo {
-      left: anchor(left);
-      top: anchor(bottom);
-      padding: 0;
-      max-width: calc(100vw - 40px);
-      font-size: 14px;
-    }
-  }
-  body:has(.th-home) .ta-demo:hover {
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
+:root .ta-demo-welcome .ta-brand > a {
+  font-size: 20px;
+  gap: 10px;
 }
 @media (max-width: 700px) {
   .th-hero {
@@ -433,7 +540,7 @@ body:has(.th-home) .ta-demo {
   }
   .th-hero-scene {
     grid-row: 1;
-    width: clamp(106px, 18svh, 160px);
+    width: clamp(106px, 15svh, 136px);
   }
   .th-hero h1 {
     font-size: clamp(26px, 8vw, 30px);
@@ -444,12 +551,15 @@ body:has(.th-home) .ta-demo {
     gap: 12px;
   }
   .th-apps .t-card {
-    gap: 8px 12px;
-    padding: 16px 20px;
+    grid-template-columns: 46px minmax(0, 1fr) 18px;
+    gap: 4px clamp(12px, 3.6vw, 14px);
+    padding: 17px clamp(14px, 10vw - 21px, 18px);
   }
-  .th-apps p {
+  .th-apps .t-card h2 {
+    font-size: 18px;
+  }
+  .th-apps p strong {
     font-size: 15px;
-    line-height: 1.47;
   }
   .th-tools {
     gap: 4px;
@@ -462,6 +572,7 @@ body:has(.th-home) .ta-demo {
   .th-home .ta-brand {
     padding-bottom: 8px;
   }
+  :root .ta-demo-welcome .ta-brand > a,
   .th-home .ta-brand > a {
     gap: 8px;
     font-size: 18px;
@@ -630,6 +741,10 @@ body:has(.th-home) .ta-demo {
   color: var(--t-muted);
 }
 @media (prefers-reduced-motion: reduce) {
+  .th-apps [data-waits]::before,
+  .th-apps [data-waits]::after {
+    animation: none;
+  }
   .th-apps a {
     transition: none;
   }

@@ -15,7 +15,7 @@ const en = {
     allDone: 'All done for today',
     left: (count: number) => `${count} left today`,
     kept: (done: number, of: number) => `${done} of ${of} in seven days`,
-    spent: 'this month',
+    spent: 'Spent this month',
     turns: (name: string, years: number) => `${name} turns ${years}`,
     birthday: (names: string) => `Birthday: ${names}`,
     pictures: (count: string) => `${count} photos and videos`,

@@ -16,7 +16,7 @@ const messages: Messages = {
     allDone: 'Todo hecho por hoy',
     left: (count) => (count === 1 ? 'Hoy queda 1' : `Hoy quedan ${count}`),
     kept: (done, of) => `${done} de ${of} en siete días`,
-    spent: 'este mes',
+    spent: 'Gastos del mes',
     turns: (name, years) => `${name} cumple ${years}`,
     birthday: (names) => `Cumpleaños: ${names}`,
     pictures: (count) => `${count} fotos y vídeos`,

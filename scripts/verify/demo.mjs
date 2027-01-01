@@ -102,6 +102,8 @@ page.on('response', (response) => {
     problems.add(`${here()} asked for ${pathname} and got ${response.status()}.`);
 });
 
+// Each app loads its own stylesheet. A Home-only override once made the label change on navigation.
+let demoStyle;
 /** Opens an address and gives the words on it, once it has stopped to fill. */
 async function open(address) {
   // An address with only another part after the # would not load again.
@@ -116,6 +118,21 @@ async function open(address) {
     last = now;
   }
   const { pathname } = new URL(address, site.origin);
+  const label = page.locator('.ta-demo');
+  if (await label.isVisible()) {
+    const style = await label.evaluate((button) => {
+      const { backgroundColor, color, height, fontWeight } = getComputedStyle(button);
+      return [
+        backgroundColor,
+        color,
+        height,
+        fontWeight,
+        getComputedStyle(button, '::before').backgroundColor,
+      ].join('|');
+    });
+    demoStyle ??= style;
+    if (style !== demoStyle) problems.add(`${pathname} changes the appearance of the demo button.`);
+  }
   // An address such as /trip/settings opens a sheet over the first page.
   const isSheet = (await page.locator('dialog[open]').count()) > 0;
   if (plain(here()) !== plain(pathname) && !isSheet)

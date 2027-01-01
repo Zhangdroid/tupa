@@ -15,7 +15,7 @@ const messages: Messages = {
     allDone: '今天的都做完了',
     left: (count) => `今天还有 ${count} 件没做`,
     kept: (done, of) => `最近七天做到 ${done}/${of}`,
-    spent: '这个月花的',
+    spent: '本月支出',
     turns: (name, years) => `${name} ${years} 岁生日`,
     birthday: (names) => `${names} 生日`,
     pictures: (count) => `${count} 张照片和视频`,

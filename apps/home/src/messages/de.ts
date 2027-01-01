@@ -15,7 +15,7 @@ const messages: Messages = {
     allDone: 'Für heute ist alles erledigt',
     left: (count) => `Heute noch ${count}`,
     kept: (done, of) => `${done} von ${of} in sieben Tagen`,
-    spent: 'in diesem Monat',
+    spent: 'Diesen Monat ausgegeben',
     turns: (name, years) => `${name} wird ${years}`,
     birthday: (names) => `Geburtstag: ${names}`,
     pictures: (count) => `${count} Fotos und Videos`,
