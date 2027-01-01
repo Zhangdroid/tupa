@@ -17,6 +17,47 @@ void test('workflows are readable and the release check refers to the live branc
   assert.match(job.if, /needs.check.result == 'success'/);
 });
 
+void test('CI runs a whole code check and exactly one assigned slice of browser checks', () => {
+  const { plan, verify } = workflow('ci').jobs;
+  assert.equal(verify.needs, 'plan');
+  assert.match(plan.steps.at(-1).run, /scripts\/verify\/plan\.mjs/);
+  assert.equal(verify.strategy.matrix.part, '${{ fromJSON(needs.plan.outputs.checks) }}');
+  const run = (part, scope, since = '') =>
+    execFileSync('bash', ['-euc', 'pnpm() { printf "%s\\n" "$@"; }\n' + verify.steps.at(-1).run], {
+      env: { PATH: process.env.PATH, PART: part, SCOPE: scope, SINCE: since },
+      encoding: 'utf8',
+    })
+      .trim()
+      .split('\n');
+  assert.deepEqual(run('code', 'backend'), ['verify', '--group', 'code', '--backend']);
+  assert.deepEqual(run('pages:2/3', 'changed', 'base'), [
+    'verify',
+    '--group',
+    'pages',
+    '--shard',
+    '2/3',
+    '--since',
+    'base',
+  ]);
+  assert.deepEqual(run('pages:1/2', 'all'), [
+    'verify',
+    '--group',
+    'pages',
+    '--shard',
+    '1/2',
+    '--all',
+  ]);
+  assert.deepEqual(run('pages:1/1', 'frontend'), [
+    'verify',
+    '--group',
+    'pages',
+    '--shard',
+    '1/1',
+    '--frontend',
+  ]);
+  assert.equal(verify['timeout-minutes'], workflow('report').jobs.check['timeout-minutes']);
+});
+
 void test('phone builds and screenshots use the same key on each platform', () => {
   for (const platform of ['ios', 'android']) {
     const build = workflow('phones').jobs[platform === 'ios' ? 'ios-app' : 'android-build'];

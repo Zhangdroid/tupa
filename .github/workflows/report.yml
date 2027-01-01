@@ -70,7 +70,8 @@ jobs:
     name: ${{ matrix.part }}
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # Trip took 43 minutes to complete its checks before capturing report screenshots.
+    timeout-minutes: ${{ startsWith(matrix.part, 'pages:') && 60 || 45 }}
     strategy:
       fail-fast: false
       # Together with up to seven film jobs, leave five of twenty runners for other workflows.

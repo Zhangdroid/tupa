@@ -24,15 +24,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # A browser without a graphics card needs a computer of its own.
-  verify:
-    name: Verify (${{ matrix.group }})
+  # Use the same slices as Report. Pin the comparison commit across runners.
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
+    outputs:
+      checks: ${{ steps.plan.outputs.checks }}
+      since: ${{ steps.plan.outputs.since }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - id: plan
+        env:
+          SCOPE: ${{ inputs.scope || 'changed' }}
+        run: |
+          if [ "$SCOPE" = changed ]; then
+            base=$(git merge-base origin/main HEAD)
+            node scripts/verify/plan.mjs "$base"
+          else
+            node scripts/verify/plan.mjs
+          fi
+
+  verify:
+    name: Verify (${{ matrix.part }})
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ startsWith(matrix.part, 'pages:') && 60 || 45 }}
     strategy:
       fail-fast: false
+      max-parallel: 5
       matrix:
-        group: [code, pages]
+        part: ${{ fromJSON(needs.plan.outputs.checks) }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -42,7 +69,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: true
-      - if: matrix.group == 'code'
+      - if: matrix.part == 'code'
         run: packages/shared/sync-core/ci.sh code
       - name: Install the backup and PDF tools
         timeout-minutes: 10
@@ -52,7 +79,7 @@ jobs:
           done
           exit 1
       # The parts of the Android apps, as the last run on main left them. See report.yml.
-      - if: matrix.group == 'code'
+      - if: matrix.part == 'code'
         uses: actions/cache/restore@v6
         with:
           path: |
@@ -61,4 +88,20 @@ jobs:
             ~/.m2/repository
           key: gradle-${{ runner.os }}-${{ hashFiles('packages/android/libs.versions.toml', '**/gradle-wrapper.properties', '**/*.gradle.kts') }}
           restore-keys: gradle-${{ runner.os }}-
-      - run: pnpm verify --group ${{ matrix.group }} ${{ inputs.scope && inputs.scope != 'changed' && format('--{0}', inputs.scope) || '' }}
+      - name: Run assigned checks
+        env:
+          PART: ${{ matrix.part }}
+          SCOPE: ${{ inputs.scope || 'changed' }}
+          SINCE: ${{ needs.plan.outputs.since }}
+        run: |
+          case "$PART" in
+            code) set -- --group code ;;
+            pages:*) set -- --group pages --shard "${PART#*:}" ;;
+            *) exit 2 ;;
+          esac
+          case "$SCOPE" in
+            changed) set -- "$@" --since "${SINCE:?Missing comparison commit}" ;;
+            all|frontend|backend) set -- "$@" "--$SCOPE" ;;
+            *) exit 2 ;;
+          esac
+          pnpm verify "$@"
