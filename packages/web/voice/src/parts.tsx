@@ -81,9 +81,9 @@ export const VoiceChoices = ({ voice, t }: { voice: Voice; t: VoiceText }) => {
           />
         </div>
       )}
-      {['fetching', 'slow', 'missing'].includes(voice.state) && (
+      {['fetching', 'slow', 'missing'].includes(voice.state) && voice.maker && (
         <div className="v-more">
-          <Button onClick={voice.startOnline}>{t('online', { maker: voice.maker! })}</Button>
+          <Button onClick={voice.startOnline}>{t('online', { maker: voice.maker })}</Button>
           <span>{t('onlineNote')}</span>
         </div>
       )}

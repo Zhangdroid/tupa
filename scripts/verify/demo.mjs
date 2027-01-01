@@ -333,10 +333,37 @@ async function checkDataFilters() {
         }
       }
     }
-    return true;
+    // On a phone the icons are hidden, so the surface alone has to
+    // distinguish the selection even with WebGL unavailable.
+    await Promise.all(
+      row
+        .getAnimations({ subtree: true })
+        .filter((animation) => animation instanceof CSSTransition)
+        .map((animation) => animation.finished.catch(() => {})),
+    );
+    const chosen = getComputedStyle(choices[0]);
+    const other = getComputedStyle(choices[1]);
+    return choices[0].ariaPressed === 'true' && chosen.boxShadow !== other.boxShadow;
   });
-  if (!visible) problems.add('The data filters jump or lose their labels when switching quickly.');
+  if (!visible)
+    problems.add(
+      'The data filters jump, lose their labels or hide the selection when switching quickly.',
+    );
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Replacing More with a longer choice used to put its arrow outside the screen.
+  const original = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 800 });
+  const more = page.locator('.thd-chips > button[data-select]');
+  await more.click();
+  await page.getByRole('option', { name: /Documents/ }).click();
+  await page.locator('.thd-chips > button[data-on]').waitFor();
+  const fits = await more.evaluate((button) => {
+    const row = button.parentElement;
+    const label = button.querySelector('.t-chip-text');
+    return row.scrollWidth <= row.clientWidth + 1 && label.scrollWidth <= label.clientWidth + 1;
+  });
+  if (!fits) problems.add('The selection in More overflows the data filters at 320px.');
+  if (original) await page.setViewportSize(original);
 }
 
 // A time before a task used to push its name to a different column on every line.

@@ -1,6 +1,5 @@
 import { useRegion, useTranslations } from '@tupa/app-web/i18n';
-import { languageName, spoken, useDictation } from '@tupa/voice';
-import { Button, Menu } from '@tupa/controls';
+import { useDictation, VoiceChoices, voiceIs, VoiceWave } from '@tupa/voice';
 import type { Editor } from '@tiptap/react';
 import { closeHistory } from '@tiptap/pm/history';
 import type { Transaction } from '@tiptap/pm/state';
@@ -48,8 +47,7 @@ export function useSpeaking(editor: Editor, onStart: () => void) {
     [editor, write],
   );
   const voice = useDictation({ language: useRegion(), onText });
-  const listening = ['listening', 'listeningOnline', 'finishing'].includes(voice.state);
-  const isBusy = listening || ['asking', 'waiting', 'fetching', 'slow'].includes(voice.state);
+  const { listening, busy: isBusy } = voiceIs(voice);
 
   useEffect(() => {
     const follow = ({ transaction }: { transaction: Transaction }) => {
@@ -73,15 +71,17 @@ export function useSpeaking(editor: Editor, onStart: () => void) {
     write((tr) => closeHistory(tr.replaceRange(at.from, at.from, said)));
   }, [isBusy, editor, write]);
 
-  const begin = (listen: () => void) => () => {
-    onStart();
-    if (editor.isActive('codeBlock')) editor.commands.setTextSelection(editor.state.selection.to);
-    const { to, $to } = editor.state.selection;
-    // A chosen card has no words of its own.
-    if (!$to.parent.inlineContent) return;
-    place.current = { from: to, to, text: '' };
-    listen();
-  };
+  const begin =
+    (listen: typeof voice.start): typeof voice.start =>
+    () => {
+      onStart();
+      if (editor.isActive('codeBlock')) editor.commands.setTextSelection(editor.state.selection.to);
+      const { to, $to } = editor.state.selection;
+      // A chosen card has no words of its own.
+      if (!$to.parent.inlineContent) return;
+      place.current = { from: to, to, text: '' };
+      listen();
+    };
   return {
     ...voice,
     ...{ listening, isBusy },
@@ -106,38 +106,10 @@ export function Heard({ voice }: { voice: Speaking }) {
   return (
     <div className="n-strip" data-heard="">
       <p role="status">
-        {listening && (
-          <span className="n-wave" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
-        )}
+        {listening && <VoiceWave />}
         {t(`state.${state}`, { maker: voice.maker! })}
       </p>
-      {listening && voice.missing && (
-        <div>
-          <Button onClick={() => voice.choose(voice.spoken!)}>
-            {t('switch', { language: languageName(voice.spoken!) })}
-          </Button>
-          <small>{t('switchNote')}</small>
-        </div>
-      )}
-      {listening && !voice.automatic && (
-        <Menu
-          aria-label={t('language')}
-          {...(voice.spoken && { value: voice.spoken })}
-          items={spoken.map((value) => ({ value, label: languageName(value) }))}
-          onValueChange={voice.choose}
-        />
-      )}
-      {['fetching', 'slow', 'missing'].includes(state) && voice.maker && (
-        <div>
-          <Button onClick={voice.startOnline}>{t('online', { maker: voice.maker })}</Button>
-          <small>{t('onlineNote')}</small>
-        </div>
-      )}
+      <VoiceChoices voice={voice} t={t} />
     </div>
   );
 }

@@ -826,13 +826,12 @@
   isolation: isolate;
   cursor: pointer;
 }
-/* A full sentence can cover the first words of a row on a laptop. Keep the
-   label inside the gutter where it fits. The full name is always available. */
+/* Keep the label short on phones and in narrow gutters. The button
+   always has the full accessible name and opens the explanation. */
 .ta-demo > :last-child {
   display: none;
 }
-@media (min-width: 860px) and (max-width: 1479px),
-  (min-width: 1800px) and (max-width: 1879px) and (min-height: 1000px) {
+@media (max-width: 1479px), (min-width: 1800px) and (max-width: 1879px) and (min-height: 1000px) {
   .ta-demo > :first-child {
     display: none;
   }
@@ -910,11 +909,6 @@
   .ta-demo-welcome[data-over] {
     opacity: 0;
     transition: opacity 0.14s 0.11s ease-out;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ta-demo-welcome .t-field-busy i {
-    animation: none;
   }
 }
 /* The end of a page is not behind it. */

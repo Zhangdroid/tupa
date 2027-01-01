@@ -86,7 +86,8 @@ a {
   list-style: none;
 }
 /* Measure row motion inside the list, so a moving list carries its rows only once. */
-.h-lines {
+.h-lines,
+.h-resting {
   position: relative;
 }
 .h-lines li {
