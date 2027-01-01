@@ -590,6 +590,12 @@ struct ServerTests {
     let cloud = try Self.status(
       "cloudflare", disk: nil, files: 10 * billion, records: billion, quota: 9 * billion)
     #expect(cloud.room == 8 * billion && cloud.cost == .gratis)
+    var unknown = cloud
+    unknown.records.bytes = nil
+    #expect(unknown.cost == nil)
+    unknown = cloud
+    unknown.records.included = nil
+    #expect(unknown.cost == nil)
     #expect(cloud.problems == [.diskLow])
     #expect(abs(cloud.share() - 1 / 9) < 0.001)
     let large = try Self.status(

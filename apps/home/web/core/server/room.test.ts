@@ -27,6 +27,14 @@ test('it is called free only while the free plan covers all that fits', () => {
   expect(costOf(cloudflare)).toBe('gratis');
   expect(costOf({ ...cloudflare, account: { used: GB, quota: 20 * GB } })).toBeUndefined();
   expect(costOf({ ...cloudflare, records: { ...cloudflare.records, bytes: GB } })).toBeUndefined();
+  for (const records of [
+    { ...cloudflare.records, bytes: null },
+    { ...cloudflare.records, included: null },
+  ])
+    expect(costOf({ ...cloudflare, records })).toBeUndefined();
+  expect(costOf({ ...cloudflare, records: { ...cloudflare.records, bytes: 0, included: 0 } })).toBe(
+    'gratis',
+  );
   expect(costOf(home)).toBe('own');
   expect(costOf({ ...home, disk: null })).toBeUndefined();
   expect(costOf({ ...home, place: 'aws' })).toBe('aws');

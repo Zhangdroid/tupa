@@ -48,32 +48,24 @@ public struct ServerStatus: Codable, Hashable, Sendable {
   public var problems: [Issue] { issues.compactMap(Issue.init) }
 
   /// What still fits: the account may allow more than the disk has, or the other way round.
-  public var room: Int { max(0, min(account.quota - account.used, disk?.free ?? .max)) }
+  public var room: Int {
+    StorageCapacity.room(quota: account.quota, used: account.used, free: disk?.free)
+  }
   /// How much of everything that could be kept is there, from 0 to 1.
   public func share(adding bytes: Int = 0) -> Double {
     let total = account.used + room
     return total > 0 ? min(1, Double(account.used + bytes) / Double(total)) : 1
   }
 
-  public enum Cost: String, Sendable { case gratis, own, aws }
-  /// What can be said for sure about the price of keeping things. Nothing where it is unknown.
+  public typealias Cost = StorageCapacity.Cost
   public var cost: Cost? {
-    if place == "aws" { return .aws }
-    if let included = files.included {
-      // All that still fits has to be covered too.
-      let covered = files.bytes + room <= included
-      return covered && (records.bytes ?? 0) <= records.included ?? .max ? .gratis : nil
-    }
-    return disk == nil ? nil : .own
+    StorageCapacity.cost(
+      aws: place == "aws", free: disk?.free, room: room, files: files.bytes,
+      fileLimit: files.included, records: records.bytes, recordLimit: records.included)
   }
 }
 
-/// Steps of 1, 2 or 5 times a power of ten, so that a slider up to `most` has at most 200.
-public func step(for most: Int) -> Int {
-  let least = max(1, Double(most) / 200)
-  let ten = pow(10, floor(log10(least)))
-  return Int(ten * ([1, 2, 5].first { ten * $0 >= least } ?? 10))
-}
+public func step(for most: Int) -> Int { StorageCapacity.step(for: most) }
 
 extension DataServer {
   /// Only the administrator gets an answer.

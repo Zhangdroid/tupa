@@ -1,26 +1,27 @@
 import type { ServerStatus } from '@tupa/schemas/server-status';
+import { core } from '@tupa/sdk/core';
 
-/** What still fits: the account may allow more than the disk has, or the other way round. */
+const bytes = (value?: number | null) => BigInt(value ?? -1);
+
 export const roomOf = ({ account, disk }: Pick<ServerStatus, 'account' | 'disk'>) =>
-  Math.max(0, Math.min(account.quota - account.used, disk?.free ?? Infinity));
+  Number(core().tupa_room(bytes(account.quota), bytes(account.used), bytes(disk?.free)));
 
-/** Steps of 1, 2 or 5 times a power of ten, so that a slider up to `most` has at most 200. */
-export const stepFor = (most: number) => {
-  const least = Math.max(1, most / 200);
-  const ten = 10 ** Math.floor(Math.log10(least));
-  return ten * [1, 2, 5, 10].find((times) => ten * times >= least)!;
-};
+export const stepFor = (most: number) => Number(core().tupa_step(bytes(most)));
 
-/** What can be said for sure about the price of keeping things. Nothing where it is unknown. */
+const costs = [undefined, 'gratis', 'own', 'aws'] as const;
 export const costOf = (
   status: Pick<ServerStatus, 'place' | 'files' | 'records' | 'disk' | 'account'>,
-): 'gratis' | 'own' | 'aws' | undefined => {
+) => {
   const { place, files, records, disk } = status;
-  if (place === 'aws') return 'aws';
-  if (files.included !== null) {
-    // All that still fits has to be covered too.
-    const covered = files.bytes + roomOf(status) <= files.included;
-    return covered && (records.bytes ?? 0) <= (records.included ?? Infinity) ? 'gratis' : undefined;
-  }
-  return disk ? 'own' : undefined;
+  return costs[
+    core().tupa_cost(
+      Number(place === 'aws'),
+      bytes(disk?.free),
+      bytes(roomOf(status)),
+      bytes(files.bytes),
+      bytes(files.included),
+      bytes(records.bytes),
+      bytes(records.included),
+    )
+  ];
 };

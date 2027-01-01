@@ -1,6 +1,9 @@
 #pragma once
 #include <stdint.h>
 
+int64_t tupa_room(int64_t quota, int64_t used, int64_t free);
+int32_t tupa_cost(int32_t aws, int64_t free, int64_t room, int64_t files, int64_t file_limit, int64_t records, int64_t record_limit);
+int64_t tupa_step(int64_t most);
 int32_t tupa_participant(int32_t linked, int32_t joined, int32_t first_claimed);
 int64_t tupa_share(int64_t total, int64_t fixed, int32_t count, int32_t rank);
 int32_t tupa_uneven(int64_t least, int64_t most);

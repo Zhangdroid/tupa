@@ -26,6 +26,8 @@ Trip's three expense editors share fixed amount, remaining balance, equal alloca
 
 Keep portable choices about screen state, validation and actions in Rust. Return a decision or compact data to a view model. The host resolves time zones, formats the result, selects localized resources, draws the view and handles gestures and accessibility. Avoid moving UI objects, large record graphs or localized strings across the boundary. Compare real workflows on each platform when replacing existing logic.
 
+Home computes remaining storage, quota control steps and allowance coverage in Rust. Missing database measurements or allowances keep coverage unknown. Web and Apple use these decisions today. The Android core tests the same byte counts through JNI.
+
 ## Personal apps
 
 [One catalog](../../packages/shared/sync-core/personal.json) describes the local record types for Book, Clip, Habits, Money, Note, People, Photos and To-do. Edit it and regenerate the bindings with the build command below. All eight Web apps use it. Note also uses the generated Swift declaration. Trip has its own zones and is currently the Android client. The server CLI and Web clients use the same [schema parser](../../packages/shared/schemas/src/apps.ts) for each app's custom field declarations in `shared/types.json`.

@@ -17,6 +17,9 @@ internal object RustCore {
     }
   }
 
+  external fun room(quota: Long, used: Long, free: Long): Long
+  external fun cost(aws: Int, free: Long, room: Long, files: Long, fileLimit: Long, records: Long, recordLimit: Long): Int
+  external fun step(most: Long): Long
   external fun participant(linked: Int, joined: Int, firstClaimed: Int): Int
   external fun share(total: Long, fixed: Long, count: Int, rank: Int): Long
   external fun uneven(least: Long, most: Long): Int
