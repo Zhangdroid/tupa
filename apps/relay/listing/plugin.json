@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "tupa",
+  "name": "tupa-server",
   "version": "2.0.0",
   "description": "Ask about your trips, plans and notes, and save new ones, in the Tupa that runs on your own server.",
   "author": {
@@ -29,9 +29,9 @@
       "interface": {
         "displayName": "Tupa",
         "shortDescription": "Your own Tupa, in ChatGPT",
-        "longDescription": "Tupa is a family of open-source personal apps that keep everything on a server you own. This plugin is the official connector to your own Tupa server, so ChatGPT can work with the same trips, plans and records that you see in the apps.\n\nYou need a Tupa server. It is free to install, and tupa.one/install shows how.\n\nTo connect, type the address of your server. It opens, you sign in there, and you choose what ChatGPT may read, what it may edit and for how long. You can change or end that in the settings of your server at any time.\n\nWhat you can ask for:\n- Your trips: what is next, what is still open, who paid for what.\n- A new trip, planned in the chat, with days, plans and ideas.\n- Changes to a trip you have, such as a booking or another time.\n- Expenses, for example from a receipt, split between the people of the trip.\n- Anything else you chose to share, such as notes, tasks and events, with the source of each answer.\n\nChatGPT shows you what it wants to save and asks first. What it saved can be undone as a whole. So far only trips can be edited, everything else can only be read.\n\nRequests pass through mcp.tupa.one, which we run, because a plugin has one address for everyone. Nothing that passes is stored or logged there. Tupa doesn't book, buy or pay for anything.",
+        "longDescription": "Tupa is a family of open-source personal apps that keep everything on a server you own. This plugin is the official connector to your own Tupa server, so ChatGPT can work with the same trips, plans and records that you see in the apps.\n\nYou need a Tupa server. tupa.one/install shows how to set one up.\n\nTo connect, type the address of your server. It opens, you sign in there, and you choose what ChatGPT may read, what it may edit and for how long. You can change or end that in the settings of your server at any time.\n\nWhat you can ask for:\n- Your trips: what is next, what is still open, who paid for what.\n- A new trip, planned in the chat, with days, plans and ideas.\n- Changes to a trip you have, such as a booking or another time.\n- Expenses, for example from a receipt, split between the people of the trip.\n- Anything else you chose to share, such as notes, tasks and events, with the source of each answer.\n\nChatGPT shows you what it wants to save and asks first. What it saved can be undone as a whole. So far only trips can be edited, everything else can only be read.\n\nRequests pass through mcp.tupa.one, which we run, because a plugin has one address for everyone. Nothing that passes is stored or logged there. Tupa doesn't book, buy or pay for anything.",
         "developerName": "Zhuo Zhang",
-        "category": "Productivity",
+        "category": "Travel",
         "capabilities": [
           "Read the trips, plans, costs and records that you chose to share",
           "Plan a new trip in the chat and save it after you agree",

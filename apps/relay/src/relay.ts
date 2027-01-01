@@ -21,8 +21,11 @@ const BASE = '/my';
 /** The one client. Its public name says nothing secret, and PKCE protects what it receives. */
 export const CLIENT = 'chatgpt';
 const CLIENT_NAME = 'ChatGPT';
-/** Where ChatGPT takes answers. Any other address could belong to someone else. */
-export const REDIRECT = 'https://chatgpt.com/connector_platform_oauth_redirect';
+/**
+ * Where ChatGPT takes answers for this plugin, as its page at OpenAI shows it. Every connector has an
+ * address of its own, and any other one could belong to someone else.
+ */
+export const REDIRECT = 'https://chatgpt.com/connector/oauth/VzlAFcXSKyn4';
 
 const SCOPE = 'mcp';
 const MINUTE = 60_000;

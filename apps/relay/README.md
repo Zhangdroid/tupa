@@ -34,7 +34,7 @@ Ending it on the server under Connected assistants works at once. It stands ther
 
 ## The page in the directory
 
-[listing](listing) holds the name, the texts and the tests for OpenAI. `node scripts/ops/chatgpt-plugin.mjs` checks and packs it. A new version goes into the same plugin at `platform.openai.com/plugins` and is reviewed before anyone gets it. The reviewer signs in at `review.tupa.one`, whose example trips have to be [renewed first](../../docs/operate/release.md). Their password is typed there and never stands in this repository.
+[listing](listing) holds the name, the texts and the tests for OpenAI. `node scripts/ops/chatgpt-plugin.mjs` checks and packs it. A new version goes into the same plugin at `platform.openai.com/plugins` and is reviewed before anyone gets it. The first plugin, with the package name `tupa`, belongs to the Trip connector, and its address could not be changed. The reviewer signs in at `review.tupa.one`, whose example trips have to be [renewed first](../../docs/operate/release.md). Their password is typed there and never stands in this repository.
 
 ## Release
 
