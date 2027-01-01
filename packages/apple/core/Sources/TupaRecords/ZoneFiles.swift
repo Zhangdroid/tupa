@@ -1,55 +1,36 @@
 import Foundation
+import TupaCore
 
-/// One file for each zone, in a folder for each person and server.
+/// SQLite owns record state. Large attachment bodies remain in the profile folder.
 struct ZoneFiles: Sendable {
   let folder: URL
   let device: String
   let conflicts: Set<String>
+  private let records: ZoneDatabase
 
-  init(folder: URL) throws {
+  init(folder: URL, profile: String) throws {
     self.folder = folder
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    let names = Set(try FileManager.default.contentsOfDirectory(atPath: folder.path))
-    conflicts = Set(names.compactMap { name -> String? in
-      guard name.hasSuffix(".held") else { return nil }
-      let id = String(name.dropLast(5))
-      return names.contains(id + ".json") ? id : nil
-    })
     let name = folder.appending(path: "device")
-    if let known = try? String(contentsOf: name, encoding: .utf8), !known.isEmpty {
-      device = known
+    if FileManager.default.fileExists(atPath: name.path) {
+      device = try String(contentsOf: name, encoding: .utf8)
+      guard !device.isEmpty else { throw ServerFailure.invalid }
     } else {
       device = uuid7()
       try Data(device.utf8).write(to: name, options: .atomic)
     }
+    records = ZoneDatabase(folder: folder, profile: profile, device: device)
+    conflicts = try records.prepare()
   }
 
   func load() throws -> [String: Zone] {
-    var zones: [String: Zone] = [:]
-    for file in try FileManager.default.contentsOfDirectory(
-      at: folder, includingPropertiesForKeys: nil) where file.pathExtension == "json"
-    {
-      let id = file.deletingPathExtension().lastPathComponent
-      if conflicts.contains(id) { continue }
-      zones[id] = try JSONDecoder().decode(
-        Zone.self, from: Data(contentsOf: file))
-    }
-    return zones
+    try records.load(excluding: conflicts)
   }
 
-  /// Move the durable queue out of the startup scan before clearing any cache.
-  /// A crash at any later step leaves the work hidden and recoverable.
   func lock(_ id: String, zone: Zone) throws {
+    try records.lock(id)
     let manager = FileManager.default
-    let held = folder.appending(path: id + ".held")
-    try manager.moveItem(at: folder.appending(path: id + ".json"), to: held)
     let keep = Set(zone.uploads ?? [])
-    if zone.queue.isEmpty && keep.isEmpty {
-      try? manager.removeItem(at: held)
-    } else {
-      let pending = Zone(queue: zone.queue, clock: zone.clock, uploads: zone.uploads, paused: zone.paused)
-      try? JSONEncoder().encode(pending).write(to: held, options: .atomic)
-    }
     for file in (try? manager.contentsOfDirectory(at: place(id), includingPropertiesForKeys: nil)) ?? []
       where !keep.contains(file.lastPathComponent)
     {
@@ -61,28 +42,21 @@ struct ZoneFiles: Sendable {
   /// A borrowed header has no edits of its own. Never clear a separate active or held queue.
   func forgetBorrowed(_ id: String) {
     let manager = FileManager.default
-    guard UUID(uuidString: id) != nil, !isHeld(id),
-      !manager.fileExists(atPath: folder.appending(path: id + ".json").path)
-    else { return }
+    guard UUID(uuidString: id) != nil, !conflicts.contains(id),
+      (try? records.state(id)) == -1 else { return }
     try? manager.removeItem(at: place(id))
     try? manager.removeItem(at: smallPlace(id))
   }
 
   func isHeld(_ id: String) -> Bool {
-    FileManager.default.fileExists(atPath: folder.appending(path: id + ".held").path)
+    guard !conflicts.contains(id), let state = try? records.state(id) else { return true }
+    return tupa_storage(4, Int32(clamping: state), 1, 0) == 0
   }
 
   /// Use only after a fresh membership listing. Never reuse an old role or cached base.
   func resume(_ id: String, as access: JoinedZone) throws -> Zone? {
-    let held = folder.appending(path: id + ".held")
-    guard FileManager.default.fileExists(atPath: held.path) else { return nil }
-    guard !FileManager.default.fileExists(atPath: folder.appending(path: id + ".json").path)
-    else { throw ServerFailure.invalid }
-    let saved = try JSONDecoder().decode(Zone.self, from: Data(contentsOf: held))
-    let next = Zone(queue: saved.queue, clock: saved.clock, joined: access, uploads: saved.uploads, paused: saved.paused)
-    try JSONEncoder().encode(next).write(to: held, options: .atomic)
-    try FileManager.default.moveItem(at: held, to: folder.appending(path: id + ".json"))
-    return next
+    guard !conflicts.contains(id) else { throw ServerFailure.invalid }
+    return try records.resume(id, as: access)
   }
 
   /// Files of records stay on the device once they were seen, so a photo is there offline.
@@ -180,9 +154,8 @@ struct ZoneFiles: Sendable {
     try JSONEncoder().encode(others).write(to: othersFile, options: .atomic)
   }
 
-  func save(_ zone: Zone, id: String) throws {
-    guard !isHeld(id) else { throw ServerFailure.invalid }
-    try JSONEncoder().encode(zone).write(
-      to: folder.appending(path: id + ".json"), options: .atomic)
+  func save(_ zone: Zone, id: String, changed: [String: Record]? = nil) throws {
+    guard !conflicts.contains(id) else { throw ServerFailure.invalid }
+    try records.save(zone, id: id, changed: changed)
   }
 }

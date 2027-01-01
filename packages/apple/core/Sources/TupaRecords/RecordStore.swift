@@ -53,6 +53,8 @@ public struct PersonalRecords: Sendable {
   @ObservationIgnored public var onLost: (([Record]) -> Void)?
 
   @ObservationIgnored private var zones: [String: Zone] = [:]
+  /// Confirmed changes since the last durable cursor, including batched pull pages.
+  @ObservationIgnored private var dirty: [String: [String: Record]] = [:]
   /// Zones already shown, so an edit does not work out every other trip again.
   @ObservationIgnored private var views: [String: [Record]] = [:]
   /// A new invitation to the same zone must not accept an earlier download.
@@ -86,7 +88,7 @@ public struct PersonalRecords: Sendable {
     folder: URL, account: String, directory: String, server: any RecordServer,
     personal: PersonalRecords? = nil, home: String? = nil
   ) throws {
-    let files = try ZoneFiles(folder: folder)
+    let files = try ZoneFiles(folder: folder, profile: account + "/" + directory)
     self.files = files
     self.server = server
     self.account = account
@@ -165,7 +167,7 @@ public struct PersonalRecords: Sendable {
   /// Only export local operations. Never include the confirmed record or cached files.
   @discardableResult
   public func recover(_ action: Recovery, _ review: PendingRecord, in zoneID: String) throws -> Data? {
-    guard var zone = zones[zoneID] else { throw RecordError.notFound }
+    guard var zone = zones[zoneID], files?.isHeld(zoneID) != true else { throw RecordError.notFound }
     let edits = zone.queue.filter { $0.id == review.id }
     let same = !edits.isEmpty && edits.map(\.op) == review.operations
     let selected = zone.types?.contains(zone.type(of: review.id) ?? "") ?? true
@@ -301,7 +303,8 @@ public struct PersonalRecords: Sendable {
   }
 
   private func save(_ zone: Zone, _ id: String) throws {
-    try files?.save(zone, id: id)
+    try files?.save(zone, id: id, changed: dirty[id] ?? [:])
+    dirty[id] = nil
     zones[id] = zone
     refresh([id])
   }
@@ -553,6 +556,7 @@ public struct PersonalRecords: Sendable {
     let had = views[id] ?? []
     guard let zone = zones.removeValue(forKey: id) else { return }
     downloads[id] = nil
+    dirty[id] = nil
     views[id] = nil
     refresh([])
     onLost?(had)
@@ -564,7 +568,7 @@ public struct PersonalRecords: Sendable {
     // Until then an interruption only means reading some of them again.
     var saved = ContinuousClock.now
     var isUnsaved = false
-    defer { if isUnsaved { try? save(zones[id]!, id) } }
+    defer { if isUnsaved, let zone = zones[id] { try? save(zone, id) } }
     while true {
       let watermark = zones[id]!.cursor
       let cursor = zones[id]!.scan ?? watermark
@@ -575,6 +579,7 @@ public struct PersonalRecords: Sendable {
       // An edit may have been made while waiting, so start from the zone as it is now.
       var zone = zones[id]!
       var last = cursor
+      var changed: [String: Record] = [:]
       for entry in page.items {
         let record = entry.record
         guard record.zoneId == id else { throw ServerFailure.invalid }
@@ -584,7 +589,10 @@ public struct PersonalRecords: Sendable {
           zone.types?.contains(record.type) == false ? 0 : 1,
           zone.added?.contains(record.type) == true ? 1 : 0)
         guard action >= 0 else { throw ServerFailure.invalid }
-        if action == 1 { zone.base[record.id] = record }
+        if action == 1 {
+          zone.base[record.id] = record
+          changed[record.id] = record
+        }
         last = entry.seq
         zone.clock = max(zone.clock, record.updatedAt)
       }
@@ -601,7 +609,10 @@ public struct PersonalRecords: Sendable {
       zone.cursor = max(last, watermark)
       zone.scan = last < watermark ? last : nil
       if zone.scan == nil { zone.added = nil }
-      if last != cursor { (zones[id], isUnsaved) = (zone, true) }
+      if last != cursor {
+        dirty[id, default: [:]].merge(changed) { _, newer in newer }
+        (zones[id], isUnsaved) = (zone, true)
+      }
       if isUnsaved, !page.hasMore || saved.duration(to: .now) > .seconds(1.5) {
         try save(zone, id)
         (saved, isUnsaved) = (.now, false)
@@ -610,9 +621,16 @@ public struct PersonalRecords: Sendable {
     }
   }
 
+  // A second store can pause an operation or revoke access while a request
+  // is in flight. Validate the persisted generation before each outbound write.
+  private func checkDispatch(_ id: String) throws {
+    guard files?.isHeld(id) != true else { throw ServerFailure.invalid }
+  }
+
   private func reconcile(_ id: String) async throws {
     if let name = zones[id]!.name {
       struct Receipt: Decodable { let id: String }
+      try checkDispatch(id)
       let receipt: Receipt = try await request(
         "zones/" + id, method: "PUT", body: JSONEncoder().encode(["name": name]))
       guard receipt.id == id else { throw ServerFailure.invalid }
@@ -647,6 +665,7 @@ public struct PersonalRecords: Sendable {
         guard let data = files?.file(hash, zone: id), sha256(data) == hash else {
           throw RecordError.missingAttachment
         }
+        try checkDispatch(id)
         _ = try await server!.send("assets/" + hash, method: "PUT", zone: id, body: data)
       }
       struct Receipts: Decodable {
@@ -659,6 +678,7 @@ public struct PersonalRecords: Sendable {
       struct Operations: Encodable { let operations: [Edit]; let checkpoint: String? }
       let proof = current.checkpoint.map { "\(current.cursor).\($0)" }
       let body = try JSONEncoder().encode(Operations(operations: batch, checkpoint: proof))
+      try checkDispatch(id)
       let receipts: Receipts = try await request("sync", method: "POST", zone: id, body: body)
       guard receipts.items.map(\.id) == batch.map(\.id),
         receipts.items.allSatisfy({ $0.zoneId == nil || $0.zoneId == id })

@@ -4,9 +4,11 @@ package one.tupa.records
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+internal const val zoneFixture = """{"base":{"ticket":{"id":"ticket","zoneId":"trip","type":"tupa.note","schemaVersion":1,"createdAt":"2023-11-14T22:13:20.000Z","updatedAt":"1700000000000-000002-phone","updatedBy":"me","deleted":true,"clocks":{"p:assetId":"1700000000000-000001-phone","p:tag":"1700000000000-000002-phone","deleted":"1700000000000-000002-phone"},"payload":{"assetId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","title":"Gate 2"}}},"queue":[{"op":"one","id":"ticket","patch":{"assetId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"unset":["tag"],"clock":"1700000000000-000001-phone"},{"op":"two","id":"ticket","deleted":true,"patch":{},"unset":[],"clock":"1700000000000-000002-phone"}],"clock":"1700000000000-000002-phone","cursor":51,"joined":{"role":"edit","owner":{"name":"Alex"}},"uploads":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}"""
+
 class SyncPlanTest {
   @Test fun zoneRoundTripAndConfirmation() {
-    val source = """{"base":{"ticket":{"id":"ticket","zoneId":"trip","type":"tupa.note","schemaVersion":1,"createdAt":"2023-11-14T22:13:20.000Z","updatedAt":"1700000000000-000002-phone","updatedBy":"me","deleted":true,"clocks":{"p:assetId":"1700000000000-000001-phone","p:tag":"1700000000000-000002-phone","deleted":"1700000000000-000002-phone"},"payload":{"assetId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","title":"Gate 2"}}},"queue":[{"op":"one","id":"ticket","patch":{"assetId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"unset":["tag"],"clock":"1700000000000-000001-phone"},{"op":"two","id":"ticket","deleted":true,"patch":{},"unset":[],"clock":"1700000000000-000002-phone"}],"clock":"1700000000000-000002-phone","cursor":51,"joined":{"role":"edit","owner":{"name":"Alex"}},"uploads":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}"""
+    val source = zoneFixture
     val zone = tupaJson.decodeFromString<Zone>(source)
     val restored = tupaJson.encodeToString(Zone.serializer(), zone)
     assertEquals(tupaJson.parseToJsonElement(source), tupaJson.parseToJsonElement(restored))

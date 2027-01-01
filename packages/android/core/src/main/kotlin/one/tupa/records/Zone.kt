@@ -28,8 +28,8 @@ sealed class RecordProblem(message: String) : Exception(message) {
 }
 
 /**
- * Everything this device knows about one zone: what the server confirmed, and the edits on top. It
- * is stored as one file, so a set of edits is saved completely or not at all.
+ * Everything this device knows about one zone: what the server confirmed, and the edits on top. SQLite commits each
+ * set of edits with its clock, cursor and upload references.
  */
 @Serializable
 internal data class Zone(

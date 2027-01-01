@@ -63,6 +63,9 @@ emit(
   `// src/lib.rs sha256 ${hash}
 const binary = '${moduleBytes()}';
 interface Core {
+  tupa_migrate(version: number, marker: number, empty: number): number;
+  tupa_legacy(copies: number, archived: number, matches: number): number;
+  tupa_storage(request: number, state: number, current: number, approved: number): number;
   tupa_revision(kind: number, selected: number): number;
   tupa_answer(current: number, status: number): number;
   tupa_room(quota: bigint, used: bigint, free: bigint): bigint;
@@ -250,8 +253,10 @@ emit(
 import Testing
 @testable import TupaRecords
 
+let zoneFixture = #"${zone}"#
+
 @Test func zoneRoundTripAndConfirmation() throws {
-  let bytes = Data(#"${zone}"#.utf8)
+  let bytes = Data(zoneFixture.utf8)
   var zone = try JSONDecoder().decode(Zone.self, from: bytes)
   let restored = try JSONDecoder().decode(JSON.self, from: JSONEncoder().encode(zone))
   let original = try JSONDecoder().decode(JSON.self, from: bytes)
@@ -286,9 +291,11 @@ emit(
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+internal const val zoneFixture = """${zone}"""
+
 class SyncPlanTest {
   @Test fun zoneRoundTripAndConfirmation() {
-    val source = """${zone}"""
+    val source = zoneFixture
     val zone = tupaJson.decodeFromString<Zone>(source)
     val restored = tupaJson.encodeToString(Zone.serializer(), zone)
     assertEquals(tupaJson.parseToJsonElement(source), tupaJson.parseToJsonElement(restored))
@@ -383,6 +390,96 @@ emit(
   `extension PersonalRecords {
   public static let note = PersonalRecords(
     types: ${JSON.stringify(note.types)}, beside: ${JSON.stringify(note.beside)})
+}
+`,
+);
+
+// One schema for the native apps and the rollback rehearsal. SQLite drivers
+// execute one prepared statement at a time, including during first import.
+const nativeSQL = readFileSync(new URL('native.sql', import.meta.url), 'utf8');
+const statement = (value: string) =>
+  value
+    .replace(/^\s*--.*$/gm, '')
+    .trim()
+    .replace(/\s+/g, ' ');
+const bindings = [...nativeSQL.matchAll(/^-- @(\w+)\n([^;]+);/gm)].map(([, key, text]) => [
+  key,
+  JSON.stringify(statement(text!)),
+]);
+const migration = readFileSync(new URL('stage.sql', import.meta.url), 'utf8')
+  .split(';')
+  .map(statement)
+  .filter(Boolean)
+  .map((sql) => JSON.stringify(sql))
+  .join(',\n    ');
+// Bind arguments and sequence SQLite statements once. Rust selects effects.
+const steps: [string, string, ...string[]][] = [
+  ['WRITE|CLEAR_BASE|HOLD|RELEASE', 'advance'],
+  ['CLEAR_BASE', 'clearBase', 'profile', 'id'],
+  ['HOLD', 'hold', 'profile', 'id'],
+  ['RELEASE', 'resume', 'body', 'profile', 'id'],
+  ['WRITE', 'createSource'],
+  ['WRITE', 'stage', 'profile', 'id', '"0"', 'body'],
+  ['WRITE', 'metadata'],
+  ['WRITE', 'writeBase'],
+  ['WRITE', 'clearQueue', 'profile', 'id'],
+  ['WRITE', 'writeQueue'],
+  ['WRITE', 'clearUploads', 'profile', 'id'],
+  ['WRITE', 'writeUploads'],
+];
+const effects = new Map(
+  [...readFileSync(rust, 'utf8').matchAll(/^const (\w+): i32 = (\d+);/gm)].map(([, name, n]) => [
+    name,
+    Number(n),
+  ]),
+);
+function commands(swift: boolean) {
+  return steps
+    .map(([flags, name, ...args]) => {
+      const mask = flags.split('|').reduce((bits, key) => {
+        const bit = effects.get(key);
+        if (!bit) throw Error('Unknown storage effect ' + key);
+        return bits | bit;
+      }, 0);
+      const sql = bindings.find(([key]) => key === name)?.[1];
+      if (!sql || (sql.match(/\?/g)?.length ?? 0) !== args.length)
+        throw Error('Invalid binding ' + name);
+      const values = args.join(', ');
+      return swift
+        ? '    if effects & ' + mask + ' != 0 { try execute(' + name + ', [' + values + ']) }'
+        : '    if (effects and ' + mask + ' != 0) execute(' + name + ', arrayOf(' + values + '))';
+    })
+    .join('\n');
+}
+emit(
+  'apple/core/Sources/TupaRecords/NativeSQL.swift',
+  `enum NativeSQL {
+${bindings.map(([key, sql]) => '  static let ' + key + ' = ' + sql).join('\n')}
+  static let migration = [
+    ${migration}
+  ]
+
+  static func apply(_ effects: Int32, profile: String, id: String, body: String,
+    _ execute: (String, [String]) throws -> Void) rethrows {
+${commands(true)}
+  }
+}
+`,
+);
+emit(
+  'android/core/src/main/kotlin/one/tupa/records/NativeSQL.kt',
+  `package one.tupa.records
+
+internal object NativeSQL {
+${bindings.map(([key, sql]) => '  const val ' + key + ' = ' + sql).join('\n')}
+  val migration = listOf(
+    ${migration}
+  )
+
+  fun apply(effects: Int, profile: String, id: String, body: String,
+    execute: (String, Array<String>) -> Unit) {
+${commands(false)}
+  }
 }
 `,
 );

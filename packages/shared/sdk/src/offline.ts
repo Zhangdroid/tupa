@@ -318,8 +318,8 @@ export class OfflineReplica {
       throw Error('invalid_app_fields');
   }
 
-  private checkAccess() {
-    if (activeGeneration(this.db, this.scope) !== this.generation) throw Error('replica_locked');
+  private checkAccess(writing = false) {
+    activeGeneration(this.db, this.scope, this.generation, writing);
   }
 
   /** Verify the local identity without credentials or a network request. */
@@ -384,7 +384,7 @@ export class OfflineReplica {
   private atomic<T>(work: () => T, configuring = false) {
     this.db.exec('BEGIN IMMEDIATE');
     try {
-      this.checkAccess();
+      this.checkAccess(true);
       if (!configuring) this.checkSelection();
       const result = work();
       this.db.exec('COMMIT');

@@ -11,6 +11,7 @@ dependencies {
   api(libs.coroutines)
   api(libs.serialization)
   implementation(libs.okhttp)
+  implementation(libs.sqlite)
   // Android has this library built in, so tests on a computer write dates and money the same way.
   testFixturesImplementation(libs.icu)
   testImplementation(kotlin("test"))
@@ -44,7 +45,19 @@ val hostCore = tasks.register<Exec>("hostCore") {
   outputs.file(hostLibrary)
   commandLine("bash", core.resolve("native.sh"), "host", hostLibrary)
 }
+// Robolectric runs the app on the host. Android's AAR only carries device
+// binaries. Use the matching desktop driver for local unit tests, never APKs.
+val sqliteVersion = libs.sqlite.get().version
 rootProject.allprojects {
+  configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
+    resolutionStrategy.dependencySubstitution {
+      for (library in listOf("sqlite", "sqlite-bundled")) {
+        substitute(module("androidx.sqlite:$library"))
+          .using(module("androidx.sqlite:$library-jvm:$sqliteVersion"))
+      }
+    }
+  }
+
   tasks.withType<Test>().configureEach {
     dependsOn(hostCore)
     inputs.file(hostLibrary)

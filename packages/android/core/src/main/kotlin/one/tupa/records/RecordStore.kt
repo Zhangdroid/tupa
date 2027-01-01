@@ -138,7 +138,7 @@ private constructor(
     server: RecordServer,
     database: LocalSQL? = null,
   ) : this(
-    ZoneFiles(folder), server, account, directory,
+    ZoneFiles(folder, "$account/$directory"), server, account, directory,
     database?.let { SyncHistory(it, "$account/$directory") },
   )
 
@@ -192,7 +192,7 @@ private constructor(
   /** A private copy contains only the reviewed changes. Files and server snapshots stay here. */
   fun recover(action: Recovery, review: PendingRecord, zoneId: String): ByteArray? {
     synchronized(lock) {
-      if (!scope.isActive) throw RecordProblem.NotFound()
+      if (!scope.isActive || files?.isHeld(zoneId) == true) throw RecordProblem.NotFound()
       val zone = zones[zoneId] ?: throw RecordProblem.NotFound()
       val edits = zone.queue.filter { it.id == review.id }
       val same = edits.isNotEmpty() && edits.map { it.op } == review.operations
@@ -283,8 +283,8 @@ private constructor(
       }
     }
 
-  private fun save(id: String, zone: Zone) {
-    files?.save(id, zone)
+  private fun save(id: String, zone: Zone, changed: Map<String, Record> = emptyMap()) {
+    files?.save(id, zone, changed)
     zones[id] = zone
     refresh(listOf(id))
   }
@@ -475,11 +475,11 @@ private constructor(
     synchronized(lock) { zones[id] } ?: throw ServerFailure.Refused(404)
 
   /** Changes a zone as it is now, because an edit may have been made while waiting. */
-  private fun change(id: String, change: (Zone) -> Zone) =
+  private fun change(id: String, changed: Map<String, Record> = emptyMap(), change: (Zone) -> Zone) =
     synchronized(lock) {
       val zone = zone(id)
       val next = change(zone)
-      if (next != zone) save(id, next)
+      if (next != zone) save(id, next, changed)
     }
 
   /**
@@ -581,7 +581,8 @@ private constructor(
       val proof = saved.checkpoint?.let { "$cursor.$it" } ?: "1"
       val page: Page = request("sync?cursor=$cursor&limit=30&checkpoint=$proof", zone = id)
       if (page.zoneId != id) throw ServerFailure.Invalid()
-      change(id) { zone ->
+      val changed = page.items.associate { it.record.id to it.record }
+      change(id, changed) { zone ->
         var next = zone.cursor
         var clock = zone.clock
         for (entry in page.items) {
@@ -604,7 +605,7 @@ private constructor(
         if (decision < 0) throw ServerFailure.Refused(409)
         zone.copy(
           checkpoint = if (decision == 1) mark else zone.checkpoint,
-          base = zone.base + page.items.map { it.record.id to it.record },
+          base = zone.base + changed,
           cursor = next,
           clock = clock,
         )
@@ -613,9 +614,16 @@ private constructor(
     }
   }
 
+  // A second store can pause an operation or revoke access while a request
+  // is in flight. Validate the persisted generation before each outbound write.
+  private fun checkDispatch(id: String) {
+    if (!scope.isActive || files?.isHeld(id) == true) throw ServerFailure.Invalid()
+  }
+
   private suspend fun reconcile(id: String) {
     zone(id).name?.let { name ->
       val body = tupaJson.encodeToString(Name.serializer(), Name(name))
+      checkDispatch(id)
       val receipt: Receipt = request("zones/$id", "PUT", body = body)
       if (receipt.id != id) throw ServerFailure.Invalid()
       change(id) { it.copy(name = null) }
@@ -635,10 +643,12 @@ private constructor(
         if (!sent.add(hash)) continue
         val data = files?.file(hash, id)
         if (data == null || sha256(data) != hash) throw ServerFailure.MissingAttachment()
+        checkDispatch(id)
         server!!.send("assets/$hash", "PUT", id, data)
       }
       val proof = current.checkpoint?.let { "${current.cursor}.$it" }
       val body = tupaJson.encodeToString(Operations.serializer(), Operations(batch, proof))
+      checkDispatch(id)
       val receipts: Receipts = request("sync", "POST", id, body)
       if (
         receipts.items.map { it.id } != batch.map { it.id } ||

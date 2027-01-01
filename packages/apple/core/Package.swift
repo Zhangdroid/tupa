@@ -25,7 +25,10 @@ let package = Package(
   ],
   targets: [
     core,
-    .target(name: "TupaRecords", dependencies: ["TupaCore"]),
+    .systemLibrary(name: "CSQLite", path: "CSQLite"),
+    .target(name: "TupaRecords", dependencies: [
+      "TupaCore", .target(name: "CSQLite", condition: .when(platforms: [.linux])),
+    ]),
     .target(name: "TupaUploads", dependencies: ["TupaRecords", "TupaUploadFormats"]),
     .target(name: "TupaTime", dependencies: ["TupaMessages", "TupaCore"]),
     .target(name: "TupaWorld"),
