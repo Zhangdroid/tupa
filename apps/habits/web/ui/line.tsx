@@ -86,8 +86,16 @@ function Row({ habit, day }: { habit: Habit; day: string }) {
   );
 }
 
-export const Lines = ({ habits, day }: { habits: readonly Habit[]; day: string }) => (
-  <ul className="h-lines">
+export const Lines = ({
+  habits,
+  day,
+  group,
+}: {
+  habits: readonly Habit[];
+  day: string;
+  group: 'daily' | 'weekly' | 'others';
+}) => (
+  <ul className="h-lines" data-group={group}>
     {habits.map((habit) => (
       <Row key={habit.id} habit={habit} day={day} />
     ))}

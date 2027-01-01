@@ -83,7 +83,7 @@ function Week() {
             {day.rows.length > 0 && <small>{t('lately')}</small>}
           </div>
           {day.rows.length > 0 ? (
-            <Lines habits={day.rows} day={day.day} />
+            <Lines group="daily" habits={day.rows} day={day.day} />
           ) : (
             // Of today the first sentence has said it.
             day.day !== now && day.week.length === 0 && <p className="h-nothing">{t('nothing')}</p>
@@ -96,14 +96,14 @@ function Week() {
                 </h2>
                 {!day.rows.length && <small>{t('lately')}</small>}
               </div>
-              <Lines habits={day.week} day={day.day} />
+              <Lines group="weekly" habits={day.week} day={day.day} />
             </>
           )}
           {day.day === now && <OrderButton habits={house.habits} />}
           {day.trip && <Trip trip={day.trip} habits={house.habits} />}
           {day.others.length > 0 && (
             <Fold id="others" label={t('others', { count: day.others.length })}>
-              <Lines habits={day.others} day={day.day} />
+              <Lines group="others" habits={day.others} day={day.day} />
             </Fold>
           )}
           {day.day === now && day.resting.length > 0 && (
