@@ -1,0 +1,33 @@
+appId: one.tupa.note
+name: Bring in notes from another app
+# Maestro puts pictures and films on an iPhone, but no other files.
+tags: [no-ios]
+---
+- launchApp:
+    clearState: true
+    label: Open Note with the examples
+- runFlow: parts/samples.yaml
+- addMedia:
+    files:
+      - media/Pancakes for eight.md
+      - media/Harbor.md
+    label: Have two notes of another app at hand
+- tapOn:
+    text: Settings
+    label: Open the settings
+- scrollUntilVisible:
+    element: Bring in notes
+    label: Look further down
+- tapOn:
+    text: Bring in notes
+    label: Choose both files
+- assertVisible:
+    text: 2 notes added
+    label: Both became notes
+- tapOn:
+    text: Search
+    label: Look for one of them
+- inputText: buttermilk
+- assertVisible:
+    text: .*Pancakes for eight.*
+    label: It is there with its words

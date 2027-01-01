@@ -1,0 +1,217 @@
+{
+  "intro": {
+    "one": {
+      "title": "*書き留める*\n忘れてしまう前に",
+      "body": "旅行も写真も本も、そのままノートに入れられます。中身はいつも最新です。"
+    },
+    "two": {
+      "title": "*あなたのもの*\nどの端末でも",
+      "body": "オフラインでも書けます。つながったら自動で同期します。"
+    }
+  },
+  "nav": {
+    "label": "メイン",
+    "add": "新しいノート",
+    "put": "ノートに入れる"
+  },
+  "home": {
+    "title": "ノート",
+    "empty": "何を考えていますか？",
+    "emptyBody": "書いてみましょう。旅行や写真、本もそのまま入れられます。",
+    "open": "あと <b>{count} 件</b>残っています。",
+    "count": "<b>{count} 件のノート</b>があります。",
+    "more": "あと {count} 件",
+    "less": "閉じる"
+  },
+  "wall": {
+    "search": "検索",
+    "clear": "消去",
+    "group": {
+      "year": "今年これまで"
+    },
+    "nothing": "見つかりません",
+    "nothingBody": "別の言葉か、ノートに入れた旅行や本の名前で探してみてください。"
+  },
+  "note": {
+    "open": "残り {count}",
+    "new": "新しいノート",
+    "title": "タイトル",
+    "text": "ノートの本文",
+    "placeholder": "なにか書く",
+    "same": "同じ旅行のノート",
+    "last": "ほかのノート",
+    "box": "空の行",
+    "star": "ピン留め",
+    "missing": "このノートはもうありません",
+    "mentioned": "これに触れているノート",
+    "changed": "変更：{when}",
+    "gone": "もうありません",
+    "takeOut": "{name}をノートから外す",
+    "out": "ノートから外しました",
+    "photoOut": "外しました。写真は残っています",
+    "both": "別の端末でも変更されたため、両方を残しました",
+    "outline": "このノートの見出し",
+    "slash": "なにか書く、または / を入力"
+  },
+  "send": {
+    "here": "コピー、保存、印刷",
+    "saved": "ダウンロードに保存しました",
+    "title": "このノートを送る",
+    "send": "だれかに送る",
+    "copy": "テキストをコピー",
+    "save": "ファイルに保存",
+    "print": "印刷または PDF にする",
+    "copied": "コピーしました",
+    "failed": "うまくいきませんでした。もう一度お試しください。",
+    "name": "ノート"
+  },
+  "tools": {
+    "label": "書式",
+    "heading": "見出し",
+    "bold": "太字",
+    "list": "リスト",
+    "boxes": "チェックリスト",
+    "table": "表",
+    "row": {
+      "name": "行",
+      "less": "この行を削除",
+      "more": "下に行を追加"
+    },
+    "column": {
+      "name": "列",
+      "less": "この列を削除",
+      "more": "右に列を追加"
+    },
+    "move": {
+      "name": "移動",
+      "up": "上へ移動",
+      "down": "下へ移動"
+    },
+    "italic": "斜体",
+    "strike": "取り消し線",
+    "numbers": "番号付き",
+    "words": "選択した文字",
+    "code": "コード"
+  },
+  "insert": {
+    "title": "ノートに入れる",
+    "table": "表",
+    "photo": "この端末の写真",
+    "search": "検索",
+    "clear": "消去",
+    "everything": "すべての種類",
+    "more": "すべて {count}",
+    "found": "{count} 件見つかりました",
+    "nothing": "「{q}」は見つかりません",
+    "empty": "旅行や写真など、保存したものがここに並びます。",
+    "all": {
+      "trip": "旅行",
+      "photo": "写真",
+      "video": "動画",
+      "audio": "音声",
+      "document": "書類",
+      "note": "ノート",
+      "book": "本",
+      "bookmark": "リンク",
+      "plan": "予定",
+      "task": "やること",
+      "reminder": "リマインダー",
+      "place": "場所",
+      "person": "人",
+      "organization": "団体",
+      "expense": "お金",
+      "email": "メール",
+      "workout": "運動",
+      "collection": "コレクション",
+      "other": "その他"
+    }
+  },
+  "bring": {
+    "title": "ほかのアプリのノート",
+    "body": "Markdown かテキストのファイルを、写真と一緒に選べます。1 ファイルが 1 つのノートになります。",
+    "choose": "ノートを取り込む",
+    "busy": "少々お待ちを",
+    "step": "{done, number} / {count, number}",
+    "done": "{count} 件のノートを取り込みました",
+    "some": "{count} 件を取り込み、{failed} 件は読めませんでした",
+    "known": "これらのノートはもうあります",
+    "failed": "ノートが見つかりませんでした"
+  },
+  "kind": {
+    "trip": "旅行",
+    "photo": "写真",
+    "video": "動画",
+    "audio": "音声",
+    "document": "書類",
+    "note": "ノート",
+    "book": "本",
+    "bookmark": "リンク",
+    "plan": "予定",
+    "task": "やること",
+    "reminder": "リマインダー",
+    "place": "場所",
+    "person": "人",
+    "organization": "団体",
+    "expense": "支出",
+    "email": "メール",
+    "workout": "運動",
+    "collection": "コレクション",
+    "other": "その他"
+  },
+  "fact": {
+    "minutes": "{minutes} 分"
+  },
+  "trip": {
+    "on": "{of} 日中 {day} 日目",
+    "ahead": "{days, plural, =1 {明日} other {あと # 日}}"
+  },
+  "versions": {
+    "title": "以前のバージョン",
+    "take": "この版に戻す",
+    "back": "以前のバージョンに戻しました",
+    "none": "まだこの版だけです。",
+    "failed": "以前のバージョンはサーバーにありますが、今は接続できません。"
+  },
+  "slash": {
+    "label": "ここに入れるもの",
+    "text": "テキスト",
+    "h1": "大見出し",
+    "h2": "見出し",
+    "h3": "小見出し",
+    "list": "リスト",
+    "numbers": "番号付きリスト",
+    "boxes": "チェックリスト",
+    "fold": "折りたたみ",
+    "quote": "引用",
+    "callout": "ひとこと",
+    "line": "区切り線",
+    "code": "コード",
+    "table": "表",
+    "photo": "写真",
+    "thing": "Tupa にあるもの",
+    "note": "この中に新しいノート",
+    "make": "新しいノート「{q}」",
+    "everything": "Tupa のすべて"
+  },
+  "block": {
+    "options": "移動・変更",
+    "turn": "種類を変える",
+    "copy": "複製"
+  },
+  "link": {
+    "name": "リンク",
+    "address": "アドレス",
+    "change": "変更",
+    "remove": "リンクを外す",
+    "set": "完了"
+  },
+  "fold": {
+    "show": "中身を表示",
+    "hide": "中身を隠す",
+    "title": "タイトル"
+  },
+  "phone": {
+    "in": "一段下げる",
+    "out": "一段上げる"
+  }
+}

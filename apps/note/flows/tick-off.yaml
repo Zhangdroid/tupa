@@ -1,0 +1,85 @@
+appId: one.tupa.note
+name: Tick off what is done
+---
+- launchApp:
+    clearState: true
+    label: Open Note with the examples
+- runFlow: parts/samples.yaml
+# The examples of the phone have one open line less.
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - assertVisible:
+          text: .*6 things.*still open.*
+          label: Six things are still open
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          text: .*5 things.*still open.*
+          label: Five things are still open
+- tapOn:
+    text: Spend the last coins at the station
+    label: Tick one off right there
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - assertVisible:
+          text: .*5 things.*still open.*
+          label: Five are left
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          text: .*4 things.*still open.*
+          label: Four are left
+- tapOn:
+    text: .*Before we fly home.*
+    label: Open the list for the way home
+- tapOn:
+    text: .*Ask for a late checkout.*
+    label: Tick another one off in the note
+- tapOn:
+    text: Back
+    label: Go back
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - assertVisible:
+          text: .*4 things.*still open.*
+          label: Four are left
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          text: .*3 things.*still open.*
+          label: Three are left
+- tapOn:
+    text: 1 more
+    label: See the rest
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - assertVisible:
+          text: .*Give The Summer Book back.*
+          label: Every open line stands under its note
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          text: Who waters the plants?
+          label: Every open line stands under its note
+- tapOn:
+    text: Show less
+    label: Fold them again
+- assertVisible:
+    text: 1 more
+    label: The page is short again

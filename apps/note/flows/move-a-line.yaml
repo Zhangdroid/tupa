@@ -1,0 +1,34 @@
+appId: one.tupa.note
+name: Put a list into another order
+---
+- launchApp:
+    clearState: true
+    label: Open Note with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: House numbers.*
+    label: Open a note with a list
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - tapOn:
+          text: Fuse box.*
+          label: Touch a line
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # The words of a note are one element on an iPhone, and this is its second line.
+      - tapOn:
+          point: 18%,30%
+          label: Touch a line
+- tapOn:
+    text: Move up
+    label: It goes above the one before
+- tapOn:
+    text: Back
+    label: Go back
+- assertVisible:
+    text: .*Fuse box.*Water main.*
+    label: The new order counts everywhere

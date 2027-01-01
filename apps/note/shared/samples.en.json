@@ -1,0 +1,133 @@
+{
+  "trips": [
+    { "title": "Seven days in Kyoto", "place": "Kyoto", "detail": "Japan" },
+    { "title": "Long weekend in Lisbon", "place": "Lisbon", "detail": "Portugal" }
+  ],
+  "notes": [
+    {
+      "title": "Before we fly home",
+      "days": 0.05,
+      "content": [
+        "{{trip:now}}",
+        "",
+        "- [x] Send the postcards",
+        "- [x] Buy tea for Theo",
+        "- [ ] Drop the key into the green letter box",
+        "- [ ] Spend the last coins at the station",
+        "- [ ] Ask for a late checkout",
+        "",
+        "The night bus needs **exact change**. Mia has the tickets."
+      ]
+    },
+    {
+      "title": "Words that open doors",
+      "days": 1.2,
+      "content": [
+        "Small things I say all day in {{trip:now}}.",
+        "",
+        "## At the table",
+        "",
+        "- *Itadakimasu* before the first bite",
+        "- *Okaikei onegaishimasu* for the bill",
+        "",
+        "## On the way",
+        "",
+        "- *Sumimasen* is sorry, thank you and hello in one",
+        "- *Doko desu ka* and a finger on the map"
+      ]
+    },
+    {
+      "days": 2.1,
+      "content": [
+        "Theo’s idea: one photo a day, always at the same hour, and a book of them in December."
+      ]
+    },
+    {
+      "title": "Questions for the next trip",
+      "days": 3,
+      "content": [
+        "{{trip:next}}",
+        "",
+        "- [ ] Who waters the plants?",
+        "- [ ] Train or plane on the way back",
+        "- [x] Ask for the days off"
+      ]
+    },
+    {
+      "title": "House numbers",
+      "days": 40,
+      "star": true,
+      "content": [
+        "- Water main: behind the washing machine, turn right",
+        "- Fuse box: hallway, third switch is the kitchen",
+        "- Neighbor with a ladder: Ms. Okafor, second floor",
+        "",
+        "Where the spare key is: {{note:Bike lock}}"
+      ]
+    },
+    {
+      "title": "A morning worth keeping",
+      "days": 6,
+      "content": [
+        "{{photo:Morning on the lagoon}}",
+        "",
+        "We were the only ones out. The man on the boat said the water is only this flat *twice a month*, and that nobody believes him.",
+        "",
+        "> Come back in November. Bring a coat and no plan."
+      ]
+    },
+    {
+      "title": "What the heating engineer said about the valve, the pressure and the strange knocking at night",
+      "days": 11,
+      "content": [
+        "The knocking is the pipe in the wall, not the boiler. It is harmless.",
+        "",
+        "1. Pressure between 1.2 and 1.8",
+        "2. Under 1.0, open the blue valve slowly",
+        "3. Still knocking after a week, call again"
+      ]
+    },
+    {
+      "title": "Books people keep telling me about",
+      "days": 19,
+      "content": [
+        "{{book:Kitchen}}",
+        "",
+        "Mia cried on the tram. Short enough for one evening.",
+        "",
+        "{{book:Braiding Sweetgrass}}",
+        "",
+        "Slowly. One chapter, then outside.",
+        "",
+        "- [ ] Give {{book:The Summer Book}} back to Theo"
+      ]
+    },
+    {
+      "title": "Sunday pancakes",
+      "days": 74,
+      "content": [
+        "250 g flour, 400 ml milk, 3 eggs, a pinch of salt. **Let it rest for half an hour.** This is the part everyone skips.",
+        "",
+        "Butter in the pan, not oil."
+      ]
+    },
+    {
+      "title": "Ideas for the studio",
+      "days": 118,
+      "content": [
+        "{{photo:The new studio}}",
+        "",
+        "Desk under the window. The shelf moves to the long wall, and the lamp stays where it is because of the plug."
+      ]
+    },
+    {
+      "title": "First night on a train",
+      "days": 370,
+      "content": [
+        "The cabin is as wide as my arms. Woke up in another country and nobody had asked for anything.",
+        "",
+        "{{photo:Crossing at noon}}"
+      ]
+    }
+  ]
+}

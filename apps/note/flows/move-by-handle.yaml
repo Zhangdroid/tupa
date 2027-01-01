@@ -1,0 +1,41 @@
+appId: one.tupa.note
+name: Copy, move and delete a line by its handle
+# The handle belongs to a mouse. A finger has the arrows above the bar.
+tags: [web, wide]
+---
+- launchApp:
+    clearState: true
+    label: Open Note with the examples
+- tapOn:
+    text: House numbers.*
+    label: Open a note with a list
+- tapOn:
+    text: Fuse box.*
+    label: The handle stands beside the line under the mouse
+- tapOn:
+    text: Move or change
+    label: Press it
+- tapOn:
+    text: Duplicate
+    label: Copy the line
+- tapOn:
+    text: Undo
+    label: Take the copy back
+- tapOn:
+    text: Fuse box.*
+    label: The same line again
+- tapOn:
+    text: Move or change
+    label: Its handle
+- tapOn:
+    text: Delete
+    label: Take the line out
+- assertNotVisible:
+    text: Fuse box.*
+    label: It is gone
+- tapOn:
+    text: Undo
+    label: And back again
+- assertVisible:
+    text: Fuse box.*
+    label: Nothing is lost

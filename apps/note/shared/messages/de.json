@@ -1,0 +1,217 @@
+{
+  "intro": {
+    "one": {
+      "title": "*Schreib es auf*,\nbevor es weg ist",
+      "body": "Eine Reise, ein Foto oder ein Buch kommt direkt in die Notiz und bleibt dort aktuell."
+    },
+    "two": {
+      "title": "*Deins*\nauf jedem Gerät",
+      "body": "Geht auch ohne Verbindung und gleicht sich später ab."
+    }
+  },
+  "nav": {
+    "label": "Hauptmenü",
+    "add": "Neue Notiz",
+    "put": "In die Notiz einfügen"
+  },
+  "home": {
+    "title": "Notizen",
+    "empty": "Was geht dir durch den Kopf?",
+    "emptyBody": "Schreib es auf. Eine Reise, ein Foto oder ein Buch passt mit hinein.",
+    "open": "{count, plural, one {<b># Punkt</b> ist noch offen.} other {<b># Punkte</b> sind noch offen.}}",
+    "count": "Bisher <b>{count, plural, one {# Notiz} other {# Notizen}}</b>.",
+    "more": "{count} weitere",
+    "less": "Weniger"
+  },
+  "wall": {
+    "search": "Suchen",
+    "clear": "Löschen",
+    "group": {
+      "year": "Früher in diesem Jahr"
+    },
+    "nothing": "Nichts gefunden",
+    "nothingBody": "Versuch ein anderes Wort oder den Namen einer Reise oder eines Buchs in der Notiz."
+  },
+  "note": {
+    "open": "{count} offen",
+    "new": "Neue Notiz",
+    "title": "Titel",
+    "text": "Text der Notiz",
+    "placeholder": "Schreib etwas",
+    "same": "Zur selben Reise",
+    "last": "Andere Notizen",
+    "box": "Leere Zeile",
+    "star": "Oben halten",
+    "missing": "Diese Notiz gibt es nicht mehr",
+    "mentioned": "Erwähnt in",
+    "changed": "Geändert: {when}",
+    "gone": "Nicht mehr da",
+    "takeOut": "{name} aus der Notiz nehmen",
+    "out": "Aus der Notiz genommen",
+    "photoOut": "Entfernt. Das Foto bleibt bei deinen Fotos",
+    "both": "Auch auf einem anderen Gerät geändert. Beide bleiben",
+    "outline": "In dieser Notiz",
+    "slash": "Schreib etwas, oder tippe /"
+  },
+  "send": {
+    "here": "Kopieren, sichern, drucken",
+    "saved": "In deinen Downloads gesichert",
+    "title": "Diese Notiz senden",
+    "send": "Jemandem schicken",
+    "copy": "Text kopieren",
+    "save": "Als Datei sichern",
+    "print": "Drucken oder als PDF",
+    "copied": "Kopiert",
+    "failed": "Das hat nicht geklappt. Bitte noch einmal versuchen.",
+    "name": "Notiz"
+  },
+  "tools": {
+    "label": "Schreiben",
+    "heading": "Überschrift",
+    "bold": "Fett",
+    "list": "Liste",
+    "boxes": "Liste zum Abhaken",
+    "table": "Tabelle",
+    "row": {
+      "name": "Zeile",
+      "less": "Diese Zeile entfernen",
+      "more": "Zeile darunter einfügen"
+    },
+    "column": {
+      "name": "Spalte",
+      "less": "Diese Spalte entfernen",
+      "more": "Spalte rechts einfügen"
+    },
+    "move": {
+      "name": "Verschieben",
+      "up": "Nach oben verschieben",
+      "down": "Nach unten verschieben"
+    },
+    "italic": "Kursiv",
+    "strike": "Durchgestrichen",
+    "numbers": "Nummeriert",
+    "words": "Markierte Wörter",
+    "code": "Code"
+  },
+  "insert": {
+    "title": "In die Notiz einfügen",
+    "table": "Eine Tabelle",
+    "photo": "Ein Foto vom Gerät",
+    "search": "Suchen",
+    "clear": "Löschen",
+    "everything": "Alles",
+    "more": "Alle {count}",
+    "found": "{count} gefunden",
+    "nothing": "Nichts heißt „{q}“",
+    "empty": "Reisen, Fotos und alles andere, was du aufhebst, steht dann hier.",
+    "all": {
+      "trip": "Reisen",
+      "photo": "Fotos",
+      "video": "Videos",
+      "audio": "Aufnahmen",
+      "document": "Dokumente",
+      "note": "Notizen",
+      "book": "Bücher",
+      "bookmark": "Links",
+      "plan": "Termine",
+      "task": "Aufgaben",
+      "reminder": "Erinnerungen",
+      "place": "Orte",
+      "person": "Menschen",
+      "organization": "Organisationen",
+      "expense": "Ausgaben",
+      "email": "E-Mails",
+      "workout": "Trainings",
+      "collection": "Sammlungen",
+      "other": "Alles andere"
+    }
+  },
+  "bring": {
+    "title": "Notizen aus einer anderen App",
+    "body": "Wähle Markdown- oder Textdateien, zusammen mit ihren Fotos. Aus jeder Datei wird eine Notiz.",
+    "choose": "Notizen holen",
+    "busy": "Einen Moment",
+    "step": "{done, number} von {count, number}",
+    "done": "{count, plural, one {# Notiz ist da} other {# Notizen sind da}}",
+    "some": "{count} geholt, {failed} nicht lesbar",
+    "known": "Diese Notizen sind schon da",
+    "failed": "In diesen Dateien war keine Notiz"
+  },
+  "kind": {
+    "trip": "Reise",
+    "photo": "Foto",
+    "video": "Video",
+    "audio": "Aufnahme",
+    "document": "Dokument",
+    "note": "Notiz",
+    "book": "Buch",
+    "bookmark": "Link",
+    "plan": "Termin",
+    "task": "Aufgabe",
+    "reminder": "Erinnerung",
+    "place": "Ort",
+    "person": "Mensch",
+    "organization": "Organisation",
+    "expense": "Ausgabe",
+    "email": "E-Mail",
+    "workout": "Training",
+    "collection": "Sammlung",
+    "other": "Sonstiges"
+  },
+  "fact": {
+    "minutes": "{minutes} Min."
+  },
+  "trip": {
+    "on": "Tag {day} von {of}",
+    "ahead": "{days, plural, =1 {Morgen} other {In # Tagen}}"
+  },
+  "versions": {
+    "title": "Frühere Fassungen",
+    "take": "Zurückholen",
+    "back": "Die frühere Fassung ist zurück",
+    "none": "Bisher gibt es nur diese.",
+    "failed": "Die früheren Fassungen liegen auf deinem Server, der gerade nicht erreichbar ist."
+  },
+  "slash": {
+    "label": "Was hierher soll",
+    "text": "Text",
+    "h1": "Große Überschrift",
+    "h2": "Überschrift",
+    "h3": "Kleine Überschrift",
+    "list": "Liste",
+    "numbers": "Nummerierte Liste",
+    "boxes": "Liste zum Abhaken",
+    "fold": "Aufklappen",
+    "quote": "Zitat",
+    "callout": "Hinweis",
+    "line": "Trennlinie",
+    "code": "Code",
+    "table": "Tabelle",
+    "photo": "Foto",
+    "thing": "Etwas aus Tupa",
+    "note": "Neue Notiz in dieser",
+    "make": "Neue Notiz „{q}“",
+    "everything": "Alles in Tupa"
+  },
+  "block": {
+    "options": "Verschieben oder ändern",
+    "turn": "Umwandeln in",
+    "copy": "Duplizieren"
+  },
+  "link": {
+    "name": "Link",
+    "address": "Webadresse",
+    "change": "Ändern",
+    "remove": "Link entfernen",
+    "set": "Fertig"
+  },
+  "fold": {
+    "show": "Inhalt zeigen",
+    "hide": "Inhalt verbergen",
+    "title": "Titel"
+  },
+  "phone": {
+    "in": "Einrücken",
+    "out": "Ausrücken"
+  }
+}

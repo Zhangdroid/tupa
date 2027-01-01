@@ -1,0 +1,217 @@
+{
+  "intro": {
+    "one": {
+      "title": "*적어 두세요*\n잊어버리기 전에",
+      "body": "여행, 사진, 책을 메모에 바로 넣을 수 있고, 내용은 늘 최신으로 유지돼요."
+    },
+    "two": {
+      "title": "*내 메모*\n모든 기기에서",
+      "body": "연결이 없어도 쓸 수 있고, 나중에 맞춰져요."
+    }
+  },
+  "nav": {
+    "label": "기본",
+    "add": "새 메모",
+    "put": "메모에 넣기"
+  },
+  "home": {
+    "title": "메모",
+    "empty": "무슨 생각을 하고 있나요?",
+    "emptyBody": "적어 보세요. 여행, 사진, 책도 바로 넣을 수 있어요.",
+    "open": "아직 <b>{count}가지</b>가 남았어요.",
+    "count": "<b>메모 {count}개</b>가 있어요.",
+    "more": "{count}개 더",
+    "less": "접기"
+  },
+  "wall": {
+    "search": "검색",
+    "clear": "지우기",
+    "group": {
+      "year": "올해 이전"
+    },
+    "nothing": "찾은 메모가 없어요",
+    "nothingBody": "다른 단어나 메모에 넣은 여행, 책 이름으로 찾아보세요."
+  },
+  "note": {
+    "open": "{count}개 남음",
+    "new": "새 메모",
+    "title": "제목",
+    "text": "메모 내용",
+    "placeholder": "적어 보세요",
+    "same": "같은 여행의 메모",
+    "last": "다른 메모",
+    "box": "빈 줄",
+    "star": "맨 위에 고정",
+    "missing": "이 메모는 더 이상 없어요",
+    "mentioned": "언급한 메모",
+    "changed": "수정: {when}",
+    "gone": "더 이상 없음",
+    "takeOut": "메모에서 {name} 빼기",
+    "out": "메모에서 뺐어요",
+    "photoOut": "뺐어요. 사진은 사진 목록에 남아 있어요",
+    "both": "다른 기기에서도 바꿔서 둘 다 보관했어요",
+    "outline": "이 메모의 제목",
+    "slash": "적어 보세요. / 도 눌러 보세요"
+  },
+  "send": {
+    "here": "복사, 저장, 인쇄",
+    "saved": "다운로드에 저장했어요",
+    "title": "이 메모 보내기",
+    "send": "다른 사람에게 보내기",
+    "copy": "텍스트 복사",
+    "save": "파일로 저장",
+    "print": "인쇄 또는 PDF로 만들기",
+    "copied": "복사했어요",
+    "failed": "잘되지 않았어요. 다시 해 보세요.",
+    "name": "메모"
+  },
+  "tools": {
+    "label": "서식",
+    "heading": "소제목",
+    "bold": "굵게",
+    "list": "목록",
+    "boxes": "체크리스트",
+    "table": "표",
+    "row": {
+      "name": "행",
+      "less": "이 행 삭제",
+      "more": "아래에 행 추가"
+    },
+    "column": {
+      "name": "열",
+      "less": "이 열 삭제",
+      "more": "오른쪽에 열 추가"
+    },
+    "move": {
+      "name": "이동",
+      "up": "위로 이동",
+      "down": "아래로 이동"
+    },
+    "italic": "기울임꼴",
+    "strike": "취소선",
+    "numbers": "번호 매기기",
+    "words": "선택한 글자",
+    "code": "코드"
+  },
+  "insert": {
+    "title": "메모에 넣기",
+    "table": "표",
+    "photo": "이 기기의 사진",
+    "search": "검색",
+    "clear": "지우기",
+    "everything": "모든 종류",
+    "more": "모두 {count}",
+    "found": "{count}개 찾음",
+    "nothing": "“{q}”을(를) 찾지 못했어요",
+    "empty": "여행, 사진 등 보관한 모든 것이 여기에 나타나요.",
+    "all": {
+      "trip": "여행",
+      "photo": "사진",
+      "video": "동영상",
+      "audio": "오디오",
+      "document": "문서",
+      "note": "메모",
+      "book": "책",
+      "bookmark": "링크",
+      "plan": "일정",
+      "task": "할 일",
+      "reminder": "미리 알림",
+      "place": "장소",
+      "person": "사람",
+      "organization": "단체",
+      "expense": "지출",
+      "email": "메일",
+      "workout": "운동",
+      "collection": "모음",
+      "other": "기타"
+    }
+  },
+  "bring": {
+    "title": "다른 앱의 메모",
+    "body": "Markdown이나 텍스트 파일을 사진과 함께 고르세요. 파일마다 메모가 하나씩 생겨요.",
+    "choose": "메모 가져오기",
+    "busy": "잠시만요",
+    "step": "{done, number} / {count, number}",
+    "done": "메모 {count}개를 가져왔어요",
+    "some": "{count}개 가져옴, {failed}개는 읽지 못했어요",
+    "known": "이미 있는 메모예요",
+    "failed": "이 파일에는 메모가 없어요"
+  },
+  "kind": {
+    "trip": "여행",
+    "photo": "사진",
+    "video": "동영상",
+    "audio": "오디오",
+    "document": "문서",
+    "note": "메모",
+    "book": "책",
+    "bookmark": "링크",
+    "plan": "일정",
+    "task": "할 일",
+    "reminder": "미리 알림",
+    "place": "장소",
+    "person": "사람",
+    "organization": "단체",
+    "expense": "지출",
+    "email": "메일",
+    "workout": "운동",
+    "collection": "모음",
+    "other": "기타"
+  },
+  "fact": {
+    "minutes": "{minutes}분"
+  },
+  "trip": {
+    "on": "{of}일 중 {day}일째",
+    "ahead": "{days, plural, =1 {내일} other {#일 남음}}"
+  },
+  "versions": {
+    "title": "이전 버전",
+    "take": "되돌리기",
+    "back": "이전 버전으로 되돌렸어요",
+    "none": "아직 이 버전뿐이에요.",
+    "failed": "이전 버전은 서버에 있는데 지금은 연결할 수 없어요."
+  },
+  "slash": {
+    "label": "여기에 넣을 것",
+    "text": "텍스트",
+    "h1": "큰 제목",
+    "h2": "제목",
+    "h3": "작은 제목",
+    "list": "목록",
+    "numbers": "번호 목록",
+    "boxes": "체크리스트",
+    "fold": "접기",
+    "quote": "인용",
+    "callout": "강조 상자",
+    "line": "구분선",
+    "code": "코드",
+    "table": "표",
+    "photo": "사진",
+    "thing": "Tupa에 있는 것",
+    "note": "이 안에 새 메모",
+    "make": "새 메모 “{q}”",
+    "everything": "Tupa의 모든 것"
+  },
+  "block": {
+    "options": "이동 또는 변경",
+    "turn": "종류 바꾸기",
+    "copy": "복제"
+  },
+  "link": {
+    "name": "링크",
+    "address": "웹 주소",
+    "change": "변경",
+    "remove": "링크 제거",
+    "set": "완료"
+  },
+  "fold": {
+    "show": "내용 보기",
+    "hide": "내용 숨기기",
+    "title": "제목"
+  },
+  "phone": {
+    "in": "안으로",
+    "out": "밖으로"
+  }
+}

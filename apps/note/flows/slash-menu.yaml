@@ -1,0 +1,67 @@
+appId: one.tupa.note
+name: Type a slash and choose what comes
+tags: [no-android]
+---
+- launchApp:
+    clearState: true
+    label: Open Note with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: New note
+    label: Start a note
+- inputText: /
+- assertVisible:
+    text: Large heading
+    label: A slash shows everything that can stand here
+- inputText: tog
+- assertNotVisible:
+    text: Large heading
+    label: Each letter makes the list shorter
+- pressKey: Enter
+- inputText: Day one
+- pressKey: Enter
+- inputText: Arrive and eat
+- tapOn:
+    text: Hide what is inside
+    label: The fold closes
+# All words of a note are one element on an iPhone.
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - assertNotVisible:
+          text: Arrive and eat
+          label: And hides what lies in it
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertNotVisible:
+          text: .*Arrive and eat.*
+          label: And hides what lies in it
+- tapOn:
+    text: Show what is inside
+    label: Open it again
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - assertVisible:
+          text: Arrive and eat
+          label: Everything is still there
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          text: .*Arrive and eat.*
+          label: Everything is still there
+- tapOn:
+    text: Back
+    label: Go back
+- scrollUntilVisible:
+    element: .*Day one.*Arrive and eat.*
+    label: Look further down
+- assertVisible:
+    text: .*Day one.*Arrive and eat.*
+    label: The note is on the wall

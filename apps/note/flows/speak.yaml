@@ -1,0 +1,35 @@
+appId: one.tupa.note
+name: Speak instead of typing
+tags:
+  - web
+---
+- launchApp:
+    permissions:
+      microphone: allow
+    arguments:
+      speech: ready
+      voice: zh
+      speaks: zh
+      hear: 明天 晚上 七点半 吃 寿司
+    label: Open Note with the examples
+- tapOn:
+    text: New note
+    label: Start a note
+- tapOn:
+    text: Speak
+    label: Touch the microphone
+- assertVisible:
+    text: Listening.*
+    label: It listens
+- assertVisible:
+    text: .*寿司.*
+    label: The words stand in the note, in the language that was spoken
+- tapOn:
+    text: Stop listening
+    label: That is all
+- tapOn:
+    text: Back
+    label: Go back
+- assertVisible:
+    text: .*寿司.*
+    label: The note is on the wall

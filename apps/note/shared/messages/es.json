@@ -1,0 +1,217 @@
+{
+  "intro": {
+    "one": {
+      "title": "*Apúntalo*\nantes de que se vaya",
+      "body": "Un viaje, una foto o un libro entra en la nota y ahí sigue al día."
+    },
+    "two": {
+      "title": "*Tuyo*\nen cada dispositivo",
+      "body": "Funciona sin conexión y se pone al día después."
+    }
+  },
+  "nav": {
+    "label": "Principal",
+    "add": "Nueva nota",
+    "put": "Añadir a la nota"
+  },
+  "home": {
+    "title": "Notas",
+    "empty": "¿Qué tienes en mente?",
+    "emptyBody": "Escríbelo. Un viaje, una foto o un libro también caben.",
+    "open": "{count, plural, one {Queda <b># cosa</b>.} other {Quedan <b># cosas</b>.}}",
+    "count": "<b>{count, plural, one {# nota} other {# notas}}</b> hasta ahora.",
+    "more": "{count} más",
+    "less": "Ver menos"
+  },
+  "wall": {
+    "search": "Buscar",
+    "clear": "Borrar",
+    "group": {
+      "year": "Antes, este año"
+    },
+    "nothing": "No hay resultados",
+    "nothingBody": "Prueba otra palabra, o el nombre de un viaje o libro de la nota."
+  },
+  "note": {
+    "open": "{count, plural, one {# pendiente} other {# pendientes}}",
+    "new": "Nueva nota",
+    "title": "Título",
+    "text": "Texto de la nota",
+    "placeholder": "Escribe algo",
+    "same": "Sobre el mismo viaje",
+    "last": "Otras notas",
+    "box": "Línea vacía",
+    "star": "Mantener arriba",
+    "missing": "Esta nota ya no está",
+    "mentioned": "Mencionada en",
+    "changed": "Modificada: {when}",
+    "gone": "Ya no está",
+    "takeOut": "Quitar {name} de la nota",
+    "out": "Quitado de la nota",
+    "photoOut": "Quitada. La foto sigue en tus fotos",
+    "both": "También cambió en otro dispositivo. Se guardan ambas",
+    "outline": "En esta nota",
+    "slash": "Escribe algo, o pulsa /"
+  },
+  "send": {
+    "here": "Copiar, guardar o imprimir",
+    "saved": "Guardado en tus descargas",
+    "title": "Enviar esta nota",
+    "send": "Enviar a alguien",
+    "copy": "Copiar el texto",
+    "save": "Guardar como archivo",
+    "print": "Imprimir o crear un PDF",
+    "copied": "Copiado",
+    "failed": "No ha funcionado. Inténtalo de nuevo.",
+    "name": "Nota"
+  },
+  "tools": {
+    "label": "Formato",
+    "heading": "Encabezado",
+    "bold": "Negrita",
+    "list": "Lista",
+    "boxes": "Lista de tareas",
+    "table": "Tabla",
+    "row": {
+      "name": "Fila",
+      "less": "Quitar esta fila",
+      "more": "Añadir una fila debajo"
+    },
+    "column": {
+      "name": "Columna",
+      "less": "Quitar esta columna",
+      "more": "Añadir una columna a la derecha"
+    },
+    "move": {
+      "name": "Mover",
+      "up": "Mover arriba",
+      "down": "Mover abajo"
+    },
+    "italic": "Cursiva",
+    "strike": "Tachado",
+    "numbers": "Numerada",
+    "words": "Palabras seleccionadas",
+    "code": "Código"
+  },
+  "insert": {
+    "title": "Añadir a la nota",
+    "table": "Una tabla",
+    "photo": "Una foto del dispositivo",
+    "search": "Buscar",
+    "clear": "Borrar",
+    "everything": "Todo",
+    "more": "Todo ({count})",
+    "found": "{count, plural, one {# encontrado} other {# encontrados}}",
+    "nothing": "Nada se llama «{q}»",
+    "empty": "Aquí estarán tus viajes, fotos y todo lo que guardes.",
+    "all": {
+      "trip": "Viajes",
+      "photo": "Fotos",
+      "video": "Vídeos",
+      "audio": "Audios",
+      "document": "Documentos",
+      "note": "Notas",
+      "book": "Libros",
+      "bookmark": "Enlaces",
+      "plan": "Planes",
+      "task": "Tareas",
+      "reminder": "Recordatorios",
+      "place": "Lugares",
+      "person": "Personas",
+      "organization": "Organizaciones",
+      "expense": "Gastos",
+      "email": "Correos",
+      "workout": "Entrenos",
+      "collection": "Colecciones",
+      "other": "Lo demás"
+    }
+  },
+  "bring": {
+    "title": "Notas de otra app",
+    "body": "Elige archivos Markdown o de texto, junto con sus fotos. Cada archivo será una nota.",
+    "choose": "Traer notas",
+    "busy": "Un momento",
+    "step": "{done, number} de {count, number}",
+    "done": "{count, plural, one {# nota añadida} other {# notas añadidas}}",
+    "some": "{count} añadidas, {failed} ilegibles",
+    "known": "Estas notas ya están aquí",
+    "failed": "No hay notas en estos archivos"
+  },
+  "kind": {
+    "trip": "Viaje",
+    "photo": "Foto",
+    "video": "Vídeo",
+    "audio": "Audio",
+    "document": "Documento",
+    "note": "Nota",
+    "book": "Libro",
+    "bookmark": "Enlace",
+    "plan": "Plan",
+    "task": "Tarea",
+    "reminder": "Recordatorio",
+    "place": "Lugar",
+    "person": "Persona",
+    "organization": "Organización",
+    "expense": "Gasto",
+    "email": "Correo",
+    "workout": "Entreno",
+    "collection": "Colección",
+    "other": "Otro"
+  },
+  "fact": {
+    "minutes": "{minutes} min"
+  },
+  "trip": {
+    "on": "Día {day} de {of}",
+    "ahead": "{days, plural, =1 {Mañana} other {En # días}}"
+  },
+  "versions": {
+    "title": "Versiones anteriores",
+    "take": "Recuperar",
+    "back": "Versión anterior recuperada",
+    "none": "Por ahora solo existe esta.",
+    "failed": "Las versiones anteriores están en tu servidor, que ahora no responde."
+  },
+  "slash": {
+    "label": "Qué poner aquí",
+    "text": "Texto",
+    "h1": "Título grande",
+    "h2": "Título",
+    "h3": "Título pequeño",
+    "list": "Lista",
+    "numbers": "Lista numerada",
+    "boxes": "Lista de tareas",
+    "fold": "Desplegable",
+    "quote": "Cita",
+    "callout": "Destacado",
+    "line": "Separador",
+    "code": "Código",
+    "table": "Tabla",
+    "photo": "Foto",
+    "thing": "Algo de Tupa",
+    "note": "Nota nueva dentro de esta",
+    "make": "Nota nueva «{q}»",
+    "everything": "Todo en Tupa"
+  },
+  "block": {
+    "options": "Mover o cambiar",
+    "turn": "Convertir en",
+    "copy": "Duplicar"
+  },
+  "link": {
+    "name": "Enlace",
+    "address": "Dirección web",
+    "change": "Cambiar",
+    "remove": "Quitar el enlace",
+    "set": "Listo"
+  },
+  "fold": {
+    "show": "Mostrar el contenido",
+    "hide": "Ocultar el contenido",
+    "title": "Título"
+  },
+  "phone": {
+    "in": "Aumentar sangría",
+    "out": "Reducir sangría"
+  }
+}

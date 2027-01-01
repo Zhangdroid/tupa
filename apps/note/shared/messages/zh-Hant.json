@@ -1,0 +1,217 @@
+{
+  "intro": {
+    "one": {
+      "title": "*先記下來*\n別讓它溜走",
+      "body": "旅行、照片、書都能直接放進筆記裡，而且一直是最新的樣子。"
+    },
+    "two": {
+      "title": "*都是你的*\n每台裝置都有",
+      "body": "沒有網路也能寫，連上以後自動補齊。"
+    }
+  },
+  "nav": {
+    "label": "主導覽",
+    "add": "新筆記",
+    "put": "放進筆記"
+  },
+  "home": {
+    "title": "筆記",
+    "empty": "在想什麼？",
+    "emptyBody": "寫下來吧。旅行、照片和書都能直接放進去。",
+    "open": "還有 <b>{count} 件事</b>沒做。",
+    "count": "已經有 <b>{count} 篇筆記</b>。",
+    "more": "還有 {count} 件",
+    "less": "收合"
+  },
+  "wall": {
+    "search": "搜尋",
+    "clear": "清除",
+    "group": {
+      "year": "今年稍早"
+    },
+    "nothing": "沒有找到",
+    "nothingBody": "換個詞試試，也可以用筆記裡那趟旅行或那本書的名字。"
+  },
+  "note": {
+    "open": "{count} 件沒做",
+    "new": "新筆記",
+    "title": "標題",
+    "text": "筆記內文",
+    "placeholder": "寫點什麼",
+    "same": "關於這次旅行",
+    "last": "其他筆記",
+    "box": "空行",
+    "star": "置頂",
+    "missing": "這篇筆記已經不在了",
+    "mentioned": "提到它的筆記",
+    "changed": "修改於 {when}",
+    "gone": "已經不在了",
+    "takeOut": "從筆記裡拿掉{name}",
+    "out": "已從筆記裡拿掉",
+    "photoOut": "已拿掉，照片還在你的照片裡",
+    "both": "另一台裝置也改了這篇筆記，兩份都留著",
+    "outline": "這篇筆記裡",
+    "slash": "寫點什麼，或者輸入 /"
+  },
+  "send": {
+    "here": "複製、儲存或列印",
+    "saved": "已存到下載項目",
+    "title": "分享這篇筆記",
+    "send": "傳給別人",
+    "copy": "複製文字",
+    "save": "存成檔案",
+    "print": "列印或存成 PDF",
+    "copied": "已複製",
+    "failed": "沒有成功，請再試一次。",
+    "name": "筆記"
+  },
+  "tools": {
+    "label": "書寫",
+    "heading": "小標題",
+    "bold": "粗體",
+    "list": "清單",
+    "boxes": "待辦清單",
+    "table": "表格",
+    "row": {
+      "name": "列",
+      "less": "刪除這一列",
+      "more": "在下面加一列"
+    },
+    "column": {
+      "name": "欄",
+      "less": "刪除這一欄",
+      "more": "在右邊加一欄"
+    },
+    "move": {
+      "name": "移動",
+      "up": "上移",
+      "down": "下移"
+    },
+    "italic": "斜體",
+    "strike": "劃掉",
+    "numbers": "編號",
+    "words": "選取的文字",
+    "code": "程式碼"
+  },
+  "insert": {
+    "title": "放進筆記",
+    "table": "表格",
+    "photo": "這台裝置上的照片",
+    "search": "搜尋",
+    "clear": "清除",
+    "everything": "全部種類",
+    "more": "全部 {count}",
+    "found": "找到 {count} 個",
+    "nothing": "沒有叫「{q}」的東西",
+    "empty": "旅行、照片和你保存的其他東西都會出現在這裡。",
+    "all": {
+      "trip": "旅行",
+      "photo": "照片",
+      "video": "影片",
+      "audio": "錄音",
+      "document": "檔案",
+      "note": "筆記",
+      "book": "書",
+      "bookmark": "連結",
+      "plan": "安排",
+      "task": "待辦",
+      "reminder": "提醒",
+      "place": "地點",
+      "person": "人",
+      "organization": "機構",
+      "expense": "花費",
+      "email": "郵件",
+      "workout": "運動",
+      "collection": "合集",
+      "other": "其他"
+    }
+  },
+  "bring": {
+    "title": "其他 App 裡的筆記",
+    "body": "選 Markdown 或文字檔，照片可以一起選。每個檔案變成一篇筆記。",
+    "choose": "匯入筆記",
+    "busy": "稍等",
+    "step": "{done, number} / {count, number}",
+    "done": "匯入了 {count} 篇筆記",
+    "some": "匯入了 {count} 篇，{failed} 篇讀不出來",
+    "known": "這些筆記已經在了",
+    "failed": "這些檔案裡沒有找到筆記"
+  },
+  "kind": {
+    "trip": "旅行",
+    "photo": "照片",
+    "video": "影片",
+    "audio": "錄音",
+    "document": "檔案",
+    "note": "筆記",
+    "book": "書",
+    "bookmark": "連結",
+    "plan": "安排",
+    "task": "待辦",
+    "reminder": "提醒",
+    "place": "地點",
+    "person": "人",
+    "organization": "機構",
+    "expense": "花費",
+    "email": "郵件",
+    "workout": "運動",
+    "collection": "合集",
+    "other": "其他"
+  },
+  "fact": {
+    "minutes": "{minutes} 分鐘"
+  },
+  "trip": {
+    "on": "第 {day} 天，共 {of} 天",
+    "ahead": "{days, plural, =1 {明天} other {還有 # 天}}"
+  },
+  "versions": {
+    "title": "以前的版本",
+    "take": "換回這個",
+    "back": "已換回以前的版本",
+    "none": "目前只有這一個版本。",
+    "failed": "以前的版本在你的伺服器上，現在連不上它。"
+  },
+  "slash": {
+    "label": "在這裡放什麼",
+    "text": "內文",
+    "h1": "大標題",
+    "h2": "中標題",
+    "h3": "小標題",
+    "list": "清單",
+    "numbers": "編號清單",
+    "boxes": "待辦清單",
+    "fold": "摺疊",
+    "quote": "引用",
+    "callout": "提示",
+    "line": "分隔線",
+    "code": "程式碼",
+    "table": "表格",
+    "photo": "照片",
+    "thing": "Tupa 裡的東西",
+    "note": "在這篇裡新增筆記",
+    "make": "新增筆記「{q}」",
+    "everything": "Tupa 裡的全部"
+  },
+  "block": {
+    "options": "移動或更改",
+    "turn": "換成",
+    "copy": "複製一份"
+  },
+  "link": {
+    "name": "連結",
+    "address": "網址",
+    "change": "修改",
+    "remove": "移除連結",
+    "set": "好"
+  },
+  "fold": {
+    "show": "展開",
+    "hide": "收合",
+    "title": "標題"
+  },
+  "phone": {
+    "in": "向內縮排",
+    "out": "向外移"
+  }
+}

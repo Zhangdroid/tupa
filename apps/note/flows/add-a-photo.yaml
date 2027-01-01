@@ -1,0 +1,85 @@
+appId: one.tupa.note
+name: Put in a photo from this device, take it out, bring it back
+---
+- launchApp:
+    clearState: true
+    label: Open Note with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: New note
+    label: Start a note
+- inputText: The evening at the river
+- pressKey: Enter
+- addMedia:
+    files:
+      - media/Evening in Uji.HEIC
+    label: Have a photo from an iPhone at hand
+# While Maestro types, the simulator hides its keyboard. The next touch brings it back, right under the finger.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: 50%,40%
+      - waitForAnimationToEnd:
+          timeout: 4000
+- tapOn:
+    text: Put into the note
+    retryTapIfNoChange: false # a second tap would close it again
+    label: Press the plus
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - tapOn:
+          text: A photo from this device
+          label: Choose the photo
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe: # further down in the menu
+          from: Small heading
+          direction: UP
+      - tapOn:
+          text: Photo
+          label: Choose a photo
+      - tapOn:
+          text: Photo, .*
+          index: 0
+          label: Take the newest one
+      - tapOn:
+          text: (Add|Done)
+          label: That is the one
+- assertVisible:
+    text: Take .* out of the note
+    label: The photo stands in the note
+# Its upper edge lies under the bar of the page.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: 50%,25%
+          end: 50%,50%
+- tapOn:
+    text: Take .* out of the note
+    label: Take it out
+- assertNotVisible:
+    text: Take .* out of the note
+    label: It is gone
+- tapOn:
+    text: Undo
+    label: That was a mistake
+- assertVisible:
+    text: Take .* out of the note
+    label: The photo is back
+- tapOn:
+    text: Back
+    label: Go back
+- scrollUntilVisible:
+    element: .*The evening at the river.*
+    label: Look further down
+- assertVisible:
+    text: .*The evening at the river.*
+    label: The note is on the wall

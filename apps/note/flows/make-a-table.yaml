@@ -1,0 +1,92 @@
+appId: one.tupa.note
+name: Make a table
+---
+- launchApp:
+    clearState: true
+    label: Open Note with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: New note
+    label: Start a note
+- tapOn:
+    text: Put into the note
+    retryTapIfNoChange: false # a second tap would close it again
+    label: Press the plus
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - tapOn:
+          text: A table
+          label: Choose a table
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe: # further down in the menu
+          from: Small heading
+          direction: UP
+      - tapOn:
+          text: Table
+          label: Choose a table
+- inputText: Crossing
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - pressKey: Tab
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: 70%,24%
+          label: Go to the next cell
+- inputText: Costs
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - pressKey: Tab
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: 25%,30%
+          label: Go to the next cell
+- inputText: Ferry
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - pressKey: Tab
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: 70%,30%
+          label: Go to the next cell
+- inputText: '12'
+- tapOn:
+    text: Add a column to the right
+    label: One more column
+- tapOn:
+    text: Remove this column
+    label: Not needed, so take out the one with the cursor
+- tapOn:
+    text: Back
+    label: Go back
+- scrollUntilVisible:
+    element: .*Crossing.*Ferry.*
+    label: Look further down
+- assertVisible:
+    text: .*Crossing.*Ferry.*
+    label: The table is on the wall
+- tapOn:
+    text: .*Crossing.*Ferry.*
+    label: Open the note again
+- assertVisible:
+    text: Ferry
+    label: It is still a table

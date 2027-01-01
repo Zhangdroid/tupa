@@ -1,0 +1,759 @@
+[
+  {
+    "markdown": "Milk and bread",
+    "lines": [{ "kind": "text", "runs": [{ "text": "Milk and bread", "style": "" }] }],
+    "written": "Milk and bread"
+  },
+  {
+    "markdown": "One\n\nTwo",
+    "lines": [
+      { "kind": "text", "runs": [{ "text": "One", "style": "" }] },
+      { "kind": "text", "runs": [{ "text": "Two", "style": "" }] }
+    ],
+    "written": "One\n\nTwo"
+  },
+  {
+    "markdown": "One\nTwo\nThree",
+    "lines": [{ "kind": "text", "runs": [{ "text": "One\nTwo\nThree", "style": "" }] }],
+    "written": "One\nTwo\nThree"
+  },
+  {
+    "markdown": "# One\n\n## Two\n\n### Three",
+    "lines": [
+      { "kind": "heading1", "runs": [{ "text": "One", "style": "" }] },
+      { "kind": "heading2", "runs": [{ "text": "Two", "style": "" }] },
+      { "kind": "heading3", "runs": [{ "text": "Three", "style": "" }] }
+    ],
+    "written": "# One\n\n## Two\n\n### Three"
+  },
+  {
+    "markdown": "#### Four ##",
+    "lines": [{ "kind": "heading3", "runs": [{ "text": "Four", "style": "" }] }],
+    "written": "### Four"
+  },
+  {
+    "markdown": "- One\n- Two\n  - Three",
+    "lines": [
+      { "kind": "point", "runs": [{ "text": "One", "style": "" }] },
+      { "kind": "point", "runs": [{ "text": "Two", "style": "" }] },
+      { "kind": "point", "level": 1, "runs": [{ "text": "Three", "style": "" }] }
+    ],
+    "written": "- One\n- Two\n  - Three"
+  },
+  {
+    "markdown": "1. One\n2. Two",
+    "lines": [
+      { "kind": "number1", "runs": [{ "text": "One", "style": "" }] },
+      { "kind": "number2", "runs": [{ "text": "Two", "style": "" }] }
+    ],
+    "written": "1. One\n2. Two"
+  },
+  {
+    "markdown": "3. One\n4. Two",
+    "lines": [
+      { "kind": "number3", "runs": [{ "text": "One", "style": "" }] },
+      { "kind": "number4", "runs": [{ "text": "Two", "style": "" }] }
+    ],
+    "written": "3. One\n4. Two"
+  },
+  {
+    "markdown": "- [ ] Socks\n- [x] Passport\n  - [ ] A copy of it",
+    "lines": [
+      { "kind": "open", "runs": [{ "text": "Socks", "style": "" }] },
+      { "kind": "done", "runs": [{ "text": "Passport", "style": "" }] },
+      { "kind": "open", "level": 1, "runs": [{ "text": "A copy of it", "style": "" }] }
+    ],
+    "written": "- [ ] Socks\n- [x] Passport\n  - [ ] A copy of it"
+  },
+  {
+    "markdown": "- [ ] \n- [x] Passport",
+    "lines": [
+      { "kind": "open", "runs": [] },
+      { "kind": "done", "runs": [{ "text": "Passport", "style": "" }] }
+    ],
+    "written": "- [ ] \n- [x] Passport"
+  },
+  {
+    "markdown": "- One\n\n- [ ] Two",
+    "lines": [
+      { "kind": "point", "runs": [{ "text": "One", "style": "" }] },
+      { "kind": "open", "runs": [{ "text": "Two", "style": "" }] }
+    ],
+    "written": "- One\n\n- [ ] Two"
+  },
+  {
+    "markdown": "- One\n- [ ] Two\n- Three",
+    "lines": [
+      { "kind": "point", "runs": [{ "text": "One", "style": "" }] },
+      { "kind": "open", "runs": [{ "text": "Two", "style": "" }] },
+      { "kind": "point", "runs": [{ "text": "Three", "style": "" }] }
+    ],
+    "written": "- One\n\n- [ ] Two\n\n- Three"
+  },
+  {
+    "markdown": "**strong** and *soft* and ~~gone~~ and `code`",
+    "lines": [
+      {
+        "kind": "text",
+        "runs": [
+          { "text": "strong", "style": "bold" },
+          { "text": " and ", "style": "" },
+          { "text": "soft", "style": "italic" },
+          { "text": " and ", "style": "" },
+          { "text": "gone", "style": "strike" },
+          { "text": " and ", "style": "" },
+          { "text": "code", "style": "code" }
+        ]
+      }
+    ],
+    "written": "**strong** and *soft* and ~~gone~~ and `code`"
+  },
+  {
+    "markdown": "***both*** and **bold *and soft***",
+    "lines": [
+      {
+        "kind": "text",
+        "runs": [
+          { "text": "both", "style": "bold italic" },
+          { "text": " and ", "style": "" },
+          { "text": "bold ", "style": "bold" },
+          { "text": "and soft", "style": "bold italic" }
+        ]
+      }
+    ],
+    "written": "***both*** and **bold *and soft***"
+  },
+  {
+    "markdown": "> Said\n>\n> and done",
+    "lines": [
+      { "kind": "text", "quotes": 1, "runs": [{ "text": "Said", "style": "" }] },
+      { "kind": "text", "quotes": 1, "runs": [{ "text": "and done", "style": "" }] }
+    ],
+    "written": "> Said\n>\n> and done"
+  },
+  {
+    "markdown": "> - a\n> - b\n>\n> 1. c",
+    "lines": [
+      { "kind": "point", "quotes": 1, "runs": [{ "text": "a", "style": "" }] },
+      { "kind": "point", "quotes": 1, "runs": [{ "text": "b", "style": "" }] },
+      { "kind": "number1", "quotes": 1, "runs": [{ "text": "c", "style": "" }] }
+    ],
+    "written": "> - a\n> - b\n>\n> 1. c"
+  },
+  {
+    "markdown": "```js\nconst a = 1;\n\nlet b;\n```",
+    "lines": [
+      {
+        "kind": "code",
+        "runs": [{ "text": "const a = 1;\n\nlet b;", "style": "" }],
+        "language": "js"
+      }
+    ],
+    "written": "```js\nconst a = 1;\n\nlet b;\n```"
+  },
+  {
+    "markdown": "~~~\na\n~~~",
+    "lines": [{ "kind": "code", "runs": [{ "text": "a", "style": "" }] }],
+    "written": "```\na\n```"
+  },
+  {
+    "markdown": "    indented\n      code",
+    "lines": [{ "kind": "code", "runs": [{ "text": "indented\n  code", "style": "" }] }],
+    "written": "```\nindented\n  code\n```"
+  },
+  {
+    "markdown": "One\n\n---\n\nTwo",
+    "lines": [
+      { "kind": "text", "runs": [{ "text": "One", "style": "" }] },
+      { "kind": "rule", "runs": [] },
+      { "kind": "text", "runs": [{ "text": "Two", "style": "" }] }
+    ],
+    "written": "One\n\n---\n\nTwo"
+  },
+  {
+    "markdown": "One\n***\nTwo",
+    "lines": [
+      { "kind": "text", "runs": [{ "text": "One", "style": "" }] },
+      { "kind": "rule", "runs": [] },
+      { "kind": "text", "runs": [{ "text": "Two", "style": "" }] }
+    ],
+    "written": "One\n\n---\n\nTwo"
+  },
+  {
+    "markdown": "See [the site](https://example.com/a_b) or https://example.com/c_d now",
+    "lines": [
+      {
+        "kind": "text",
+        "runs": [
+          { "text": "See ", "style": "" },
+          { "text": "the site", "style": "", "link": "https://example.com/a_b" },
+          { "text": " or ", "style": "" },
+          { "text": "https://example.com/c_d", "style": "", "link": "https://example.com/c_d" },
+          { "text": " now", "style": "" }
+        ]
+      }
+    ],
+    "written": "See [the site](https://example.com/a_b) or https://example.com/c_d now"
+  },
+  {
+    "markdown": "(https://example.com/a).",
+    "lines": [
+      {
+        "kind": "text",
+        "runs": [
+          { "text": "(", "style": "" },
+          { "text": "https://example.com/a", "style": "", "link": "https://example.com/a" },
+          { "text": ").", "style": "" }
+        ]
+      }
+    ],
+    "written": "([https://example.com/a](https://example.com/a))."
+  },
+  {
+    "markdown": "| Day | Costs |\n| --- | ---: |\n| Monday | **12** |\n|  | a \\| b |",
+    "lines": [
+      {
+        "kind": "table",
+        "runs": [],
+        "rows": [
+          [[{ "text": "Day", "style": "" }], [{ "text": "Costs", "style": "" }]],
+          [[{ "text": "Monday", "style": "" }], [{ "text": "12", "style": "bold" }]],
+          [[], [{ "text": "a | b", "style": "" }]]
+        ],
+        "sides": ["", "right"]
+      }
+    ],
+    "written": "| Day | Costs |\n| --- | ---: |\n| Monday | **12** |\n|  | a \\| b |"
+  },
+  {
+    "markdown": "| A |\n| --- |\n| one<br>two |",
+    "lines": [
+      {
+        "kind": "table",
+        "runs": [],
+        "rows": [[[{ "text": "A", "style": "" }]], [[{ "text": "one\ntwo", "style": "" }]]],
+        "sides": [""]
+      }
+    ],
+    "written": "| A |\n| --- |\n| one<br>two |"
+  },
+  {
+    "markdown": "Before\n\n| A | B |\n| --- | :-: |\n| 1 | 2 |\n\nAfter",
+    "lines": [
+      { "kind": "text", "runs": [{ "text": "Before", "style": "" }] },
+      {
+        "kind": "table",
+        "runs": [],
+        "rows": [
+          [[{ "text": "A", "style": "" }], [{ "text": "B", "style": "" }]],
+          [[{ "text": "1", "style": "" }], [{ "text": "2", "style": "" }]]
+        ],
+        "sides": ["", "center"]
+      },
+      { "kind": "text", "runs": [{ "text": "After", "style": "" }] }
+    ],
+    "written": "Before\n\n| A | B |\n| --- | :---: |\n| 1 | 2 |\n\nAfter"
+  },
+  {
+    "markdown": "a|b\n-|-\n1|2|3\n4",
+    "lines": [
+      {
+        "kind": "table",
+        "runs": [],
+        "rows": [
+          [[{ "text": "a", "style": "" }], [{ "text": "b", "style": "" }]],
+          [[{ "text": "1", "style": "" }], [{ "text": "2", "style": "" }]],
+          [[{ "text": "4", "style": "" }], []]
+        ],
+        "sides": ["", ""]
+      }
+    ],
+    "written": "| a | b |\n| --- | --- |\n| 1 | 2 |\n| 4 |  |"
+  },
+  {
+    "markdown": "|a|\n|-|\n|b|\ntext",
+    "lines": [
+      {
+        "kind": "table",
+        "runs": [],
+        "rows": [
+          [[{ "text": "a", "style": "" }]],
+          [[{ "text": "b", "style": "" }]],
+          [[{ "text": "text", "style": "" }]]
+        ],
+        "sides": [""]
+      }
+    ],
+    "written": "| a |\n| --- |\n| b |\n| text |"
+  },
+  {
+    "markdown": "Before\n\n[Kyoto](tupa:tupa.trip/01890000-0000-7000-8000-000000000001/01890000-0000-7000-8000-000000000002)\n\nAfter",
+    "lines": [
+      { "kind": "text", "runs": [{ "text": "Before", "style": "" }] },
+      {
+        "kind": "card",
+        "runs": [
+          {
+            "text": "Kyoto",
+            "style": "",
+            "record": "tupa:tupa.trip/01890000-0000-7000-8000-000000000001/01890000-0000-7000-8000-000000000002"
+          }
+        ]
+      },
+      { "kind": "text", "runs": [{ "text": "After", "style": "" }] }
+    ],
+    "written": "Before\n\n[Kyoto](tupa:tupa.trip/01890000-0000-7000-8000-000000000001/01890000-0000-7000-8000-000000000002)\n\nAfter"
+  },
+  {
+    "markdown": "We go to [Kyoto](tupa:tupa.trip/01890000-0000-7000-8000-000000000001/01890000-0000-7000-8000-000000000002) soon",
+    "lines": [
+      {
+        "kind": "text",
+        "runs": [
+          { "text": "We go to ", "style": "" },
+          {
+            "text": "Kyoto",
+            "style": "",
+            "record": "tupa:tupa.trip/01890000-0000-7000-8000-000000000001/01890000-0000-7000-8000-000000000002"
+          },
+          { "text": " soon", "style": "" }
+        ]
+      }
+    ],
+    "written": "We go to [Kyoto](tupa:tupa.trip/01890000-0000-7000-8000-000000000001/01890000-0000-7000-8000-000000000002) soon"
+  },
+  {
+    "markdown": "- [ ] Print [Kyoto](tupa:tupa.trip/01890000-0000-7000-8000-000000000001/01890000-0000-7000-8000-000000000002)",
+    "lines": [
+      {
+        "kind": "open",
+        "runs": [
+          { "text": "Print ", "style": "" },
+          {
+            "text": "Kyoto",
+            "style": "",
+            "record": "tupa:tupa.trip/01890000-0000-7000-8000-000000000001/01890000-0000-7000-8000-000000000002"
+          }
+        ]
+      }
+    ],
+    "written": "- [ ] Print [Kyoto](tupa:tupa.trip/01890000-0000-7000-8000-000000000001/01890000-0000-7000-8000-000000000002)"
+  },
+  {
+    "markdown": "**[Ky\\]oto](tupa:tupa.trip/01890000-0000-7000-8000-000000000001/01890000-0000-7000-8000-000000000002)** x",
+    "lines": [
+      {
+        "kind": "text",
+        "runs": [
+          {
+            "text": "Ky]oto",
+            "style": "bold",
+            "record": "tupa:tupa.trip/01890000-0000-7000-8000-000000000001/01890000-0000-7000-8000-000000000002"
+          },
+          { "text": " x", "style": "" }
+        ]
+      }
+    ],
+    "written": "**[Ky\\]oto](tupa:tupa.trip/01890000-0000-7000-8000-000000000001/01890000-0000-7000-8000-000000000002)** x"
+  },
+  {
+    "markdown": "> [Kyoto](tupa:tupa.trip/01890000-0000-7000-8000-000000000001/01890000-0000-7000-8000-000000000002)",
+    "lines": [
+      {
+        "kind": "card",
+        "quotes": 1,
+        "runs": [
+          {
+            "text": "Kyoto",
+            "style": "",
+            "record": "tupa:tupa.trip/01890000-0000-7000-8000-000000000001/01890000-0000-7000-8000-000000000002"
+          }
+        ]
+      }
+    ],
+    "written": "> [Kyoto](tupa:tupa.trip/01890000-0000-7000-8000-000000000001/01890000-0000-7000-8000-000000000002)"
+  },
+  {
+    "markdown": "带上 **护照** 和伞\n\n- [ ] 换日元",
+    "lines": [
+      {
+        "kind": "text",
+        "runs": [
+          { "text": "带上 ", "style": "" },
+          { "text": "护照", "style": "bold" },
+          { "text": " 和伞", "style": "" }
+        ]
+      },
+      { "kind": "open", "runs": [{ "text": "换日元", "style": "" }] }
+    ],
+    "written": "带上 **护照** 和伞\n\n- [ ] 换日元"
+  },
+  {
+    "markdown": "他说 **“重要”** 的事",
+    "lines": [
+      {
+        "kind": "text",
+        "runs": [
+          { "text": "他说 ", "style": "" },
+          { "text": "“重要”", "style": "bold" },
+          { "text": " 的事", "style": "" }
+        ]
+      }
+    ],
+    "written": "他说 **“重要”** 的事"
+  },
+  {
+    "markdown": "Title\n=====\n\n* one\n* two\n\nSub\n---",
+    "lines": [
+      { "kind": "heading1", "runs": [{ "text": "Title", "style": "" }] },
+      { "kind": "point", "runs": [{ "text": "one", "style": "" }] },
+      { "kind": "point", "runs": [{ "text": "two", "style": "" }] },
+      { "kind": "heading2", "runs": [{ "text": "Sub", "style": "" }] }
+    ],
+    "written": "# Title\n\n- one\n- two\n\n## Sub"
+  },
+  {
+    "markdown": "![x](https://e.com/p.png)",
+    "lines": [
+      {
+        "kind": "text",
+        "runs": [
+          { "text": "!", "style": "" },
+          { "text": "x", "style": "", "link": "https://e.com/p.png" }
+        ]
+      }
+    ],
+    "written": "\\![x](https://e.com/p.png)"
+  },
+  {
+    "markdown": "a\\\nb",
+    "lines": [{ "kind": "text", "runs": [{ "text": "a\nb", "style": "" }] }],
+    "written": "a\nb"
+  },
+  {
+    "markdown": "a  \nb",
+    "lines": [{ "kind": "text", "runs": [{ "text": "a\nb", "style": "" }] }],
+    "written": "a\nb"
+  },
+  {
+    "markdown": "a\n   b",
+    "lines": [{ "kind": "text", "runs": [{ "text": "a\nb", "style": "" }] }],
+    "written": "a\nb"
+  },
+  {
+    "markdown": "- a\nlazy\n- b",
+    "lines": [
+      { "kind": "point", "runs": [{ "text": "a\nlazy", "style": "" }] },
+      { "kind": "point", "runs": [{ "text": "b", "style": "" }] }
+    ],
+    "written": "- a\n  lazy\n- b"
+  },
+  {
+    "markdown": "- a\n\n  more\n- b\n\n  - c\n\n    d",
+    "lines": [
+      { "kind": "point", "runs": [{ "text": "a", "style": "" }] },
+      { "kind": "text", "level": 1, "runs": [{ "text": "more", "style": "" }] },
+      { "kind": "point", "runs": [{ "text": "b", "style": "" }] },
+      { "kind": "point", "level": 1, "runs": [{ "text": "c", "style": "" }] },
+      { "kind": "text", "level": 2, "runs": [{ "text": "d", "style": "" }] }
+    ],
+    "written": "- a\n\n  more\n- b\n  - c\n\n    d"
+  },
+  {
+    "markdown": "1. a\n   - b\n   - c\n2. d\n10. e",
+    "lines": [
+      { "kind": "number1", "runs": [{ "text": "a", "style": "" }] },
+      { "kind": "point", "level": 1, "runs": [{ "text": "b", "style": "" }] },
+      { "kind": "point", "level": 1, "runs": [{ "text": "c", "style": "" }] },
+      { "kind": "number2", "runs": [{ "text": "d", "style": "" }] },
+      { "kind": "number3", "runs": [{ "text": "e", "style": "" }] }
+    ],
+    "written": "1. a\n   - b\n   - c\n2. d\n3. e"
+  },
+  {
+    "markdown": "- a\n+ b\n1) c\n2) d",
+    "lines": [
+      { "kind": "point", "runs": [{ "text": "a", "style": "" }] },
+      { "kind": "point", "runs": [{ "text": "b", "style": "" }] },
+      { "kind": "number1", "runs": [{ "text": "c", "style": "" }] },
+      { "kind": "number2", "runs": [{ "text": "d", "style": "" }] }
+    ],
+    "written": "- a\n\n\n- b\n\n1. c\n2. d"
+  },
+  {
+    "markdown": "a\n- b\n2. c",
+    "lines": [
+      { "kind": "text", "runs": [{ "text": "a", "style": "" }] },
+      { "kind": "point", "runs": [{ "text": "b", "style": "" }] },
+      { "kind": "number2", "runs": [{ "text": "c", "style": "" }] }
+    ],
+    "written": "a\n\n- b\n\n2. c"
+  },
+  {
+    "markdown": "&amp; &lt; &#38; &copy;",
+    "lines": [{ "kind": "text", "runs": [{ "text": "& < & ©", "style": "" }] }],
+    "written": "& < & ©"
+  },
+  {
+    "markdown": "<https://example.com/x> and <mia@example.com>",
+    "lines": [
+      {
+        "kind": "text",
+        "runs": [
+          { "text": "https://example.com/x", "style": "", "link": "https://example.com/x" },
+          { "text": " and ", "style": "" },
+          { "text": "mia@example.com", "style": "", "link": "mailto:mia@example.com" }
+        ]
+      }
+    ],
+    "written": "https://example.com/x and [mia@example.com](mailto:mia@example.com)"
+  },
+  {
+    "markdown": "snake_case_name _x_ __y__",
+    "lines": [
+      {
+        "kind": "text",
+        "runs": [
+          { "text": "snake_case_name ", "style": "" },
+          { "text": "x", "style": "italic" },
+          { "text": " ", "style": "" },
+          { "text": "y", "style": "bold" }
+        ]
+      }
+    ],
+    "written": "snake_case_name *x* **y**"
+  },
+  {
+    "markdown": "a*b*c **d**e",
+    "lines": [
+      {
+        "kind": "text",
+        "runs": [
+          { "text": "a", "style": "" },
+          { "text": "b", "style": "italic" },
+          { "text": "c ", "style": "" },
+          { "text": "d", "style": "bold" },
+          { "text": "e", "style": "" }
+        ]
+      }
+    ],
+    "written": "a*b*c **d**e"
+  },
+  {
+    "markdown": "`` a`b ``",
+    "lines": [{ "kind": "text", "runs": [{ "text": "a`b", "style": "code" }] }],
+    "written": "`` a`b ``"
+  },
+  {
+    "markdown": "\\*no\\* \\# \\q",
+    "lines": [{ "kind": "text", "runs": [{ "text": "*no* # \\q", "style": "" }] }],
+    "written": "\\*no\\* # \\\\q"
+  },
+  {
+    "markdown": "- [x]done",
+    "lines": [{ "kind": "point", "runs": [{ "text": "[x]done", "style": "" }] }],
+    "written": "- \\[x\\]done"
+  },
+  {
+    "markdown": "- [X] done",
+    "lines": [{ "kind": "done", "runs": [{ "text": "done", "style": "" }] }],
+    "written": "- [x] done"
+  },
+  { "markdown": "* * *", "lines": [{ "kind": "rule", "runs": [] }], "written": "---" },
+  {
+    "markdown": "- \n- a",
+    "lines": [
+      { "kind": "point", "runs": [] },
+      { "kind": "point", "runs": [{ "text": "a", "style": "" }] }
+    ],
+    "written": "- \n- a"
+  },
+  {
+    "markdown": "# \n\ntext",
+    "lines": [
+      { "kind": "heading1", "runs": [] },
+      { "kind": "text", "runs": [{ "text": "text", "style": "" }] }
+    ],
+    "written": "# \n\ntext"
+  },
+  {
+    "markdown": "a **b\nc** d",
+    "lines": [
+      {
+        "kind": "text",
+        "runs": [
+          { "text": "a ", "style": "" },
+          { "text": "b\nc", "style": "bold" },
+          { "text": " d", "style": "" }
+        ]
+      }
+    ],
+    "written": "a **b\nc** d"
+  },
+  {
+    "markdown": "[a *b* c](https://e.com) [d]",
+    "lines": [
+      {
+        "kind": "text",
+        "runs": [
+          { "text": "a ", "style": "", "link": "https://e.com" },
+          { "text": "b", "style": "italic", "link": "https://e.com" },
+          { "text": " c", "style": "", "link": "https://e.com" },
+          { "text": " [d]", "style": "" }
+        ]
+      }
+    ],
+    "written": "[a *b* c](https://e.com) \\[d\\]"
+  },
+  {
+    "markdown": "text\n# head\nmore",
+    "lines": [
+      { "kind": "text", "runs": [{ "text": "text", "style": "" }] },
+      { "kind": "heading1", "runs": [{ "text": "head", "style": "" }] },
+      { "kind": "text", "runs": [{ "text": "more", "style": "" }] }
+    ],
+    "written": "text\n\n# head\n\nmore"
+  },
+  {
+    "markdown": "1\\. no",
+    "lines": [{ "kind": "text", "runs": [{ "text": "1. no", "style": "" }] }],
+    "written": "1\\. no"
+  },
+  {
+    "markdown": "- a\n\n\n- b\n\ntext",
+    "lines": [
+      { "kind": "point", "runs": [{ "text": "a", "style": "" }] },
+      { "kind": "point", "runs": [{ "text": "b", "style": "" }] },
+      { "kind": "text", "runs": [{ "text": "text", "style": "" }] }
+    ],
+    "written": "- a\n- b\n\ntext"
+  },
+  {
+    "markdown": "> a\nlazy\n\nb",
+    "lines": [
+      { "kind": "text", "quotes": 1, "runs": [{ "text": "a\nlazy", "style": "" }] },
+      { "kind": "text", "runs": [{ "text": "b", "style": "" }] }
+    ],
+    "written": "> a\n> lazy\n\nb"
+  },
+  {
+    "markdown": "- a\n  # h\n  ```\n  x\n  ```",
+    "lines": [
+      { "kind": "point", "runs": [{ "text": "a", "style": "" }] },
+      { "kind": "heading1", "level": 1, "runs": [{ "text": "h", "style": "" }] },
+      { "kind": "code", "level": 1, "runs": [{ "text": "x", "style": "" }] }
+    ],
+    "written": "- a\n\n  # h\n\n  ```\n  x\n  ```"
+  },
+  {
+    "markdown": "**a** **b**",
+    "lines": [
+      {
+        "kind": "text",
+        "runs": [
+          { "text": "a", "style": "bold" },
+          { "text": " ", "style": "" },
+          { "text": "b", "style": "bold" }
+        ]
+      }
+    ],
+    "written": "**a** **b**"
+  },
+  {
+    "markdown": "~~a *b*~~",
+    "lines": [
+      {
+        "kind": "text",
+        "runs": [
+          { "text": "a ", "style": "strike" },
+          { "text": "b", "style": "italic strike" }
+        ]
+      }
+    ],
+    "written": "~~a *b*~~"
+  },
+  {
+    "markdown": "*a **b** c*",
+    "lines": [
+      {
+        "kind": "text",
+        "runs": [
+          { "text": "a ", "style": "italic" },
+          { "text": "b", "style": "bold italic" },
+          { "text": " c", "style": "italic" }
+        ]
+      }
+    ],
+    "written": "*a **b** c*"
+  },
+  {
+    "markdown": "a ~b~ c ~~~d~~~",
+    "lines": [
+      {
+        "kind": "text",
+        "runs": [
+          { "text": "a ~b~ c ~", "style": "" },
+          { "text": "d", "style": "strike" },
+          { "text": "~", "style": "" }
+        ]
+      }
+    ],
+    "written": "a \\~b\\~ c \\~~~d~~\\~"
+  },
+  {
+    "markdown": "2020-01-01 - x",
+    "lines": [{ "kind": "text", "runs": [{ "text": "2020-01-01 - x", "style": "" }] }],
+    "written": "2020-01-01 - x"
+  },
+  {
+    "markdown": "http://a.com, http://b.com/x_y_z!",
+    "lines": [
+      {
+        "kind": "text",
+        "runs": [
+          { "text": "http://a.com", "style": "", "link": "http://a.com" },
+          { "text": ", ", "style": "" },
+          { "text": "http://b.com/x_y_z", "style": "", "link": "http://b.com/x_y_z" },
+          { "text": "!", "style": "" }
+        ]
+      }
+    ],
+    "written": "[http://a.com](http://a.com), [http://b.com/x_y_z](http://b.com/x_y_z)!"
+  },
+  {
+    "markdown": "[x](a%20b.md)",
+    "lines": [{ "kind": "text", "runs": [{ "text": "x", "style": "", "link": "a%20b.md" }] }],
+    "written": "[x](a%20b.md)"
+  },
+  {
+    "markdown": "中文**加粗**中文",
+    "lines": [
+      {
+        "kind": "text",
+        "runs": [
+          { "text": "中文", "style": "" },
+          { "text": "加粗", "style": "bold" },
+          { "text": "中文", "style": "" }
+        ]
+      }
+    ],
+    "written": "中文**加粗**中文"
+  },
+  {
+    "markdown": "- 一\n  二\n- 三",
+    "lines": [
+      { "kind": "point", "runs": [{ "text": "一\n二", "style": "" }] },
+      { "kind": "point", "runs": [{ "text": "三", "style": "" }] }
+    ],
+    "written": "- 一\n  二\n- 三"
+  },
+  { "markdown": "```\n```", "lines": [{ "kind": "code", "runs": [] }], "written": "```\n\n```" },
+  {
+    "markdown": "a\n\n\n\n\nb",
+    "lines": [
+      { "kind": "text", "runs": [{ "text": "a", "style": "" }] },
+      { "kind": "text", "runs": [{ "text": "b", "style": "" }] }
+    ],
+    "written": "a\n\nb"
+  }
+]
