@@ -37,7 +37,9 @@ export function Viewer({ id, look }: { id: string; look: Look }) {
   // Someone may open a link to a photo that the present choice leaves out.
   const list = order.some((one) => one.id === id) ? order : known ? [known] : [];
   const at = list.findIndex((one) => one.id === id);
-  useDarkRoom();
+  // Only the viewer is dark. The wall behind it must keep its own colors
+  // throughout the flight, including the first and last visible frames.
+  const surface = { ref: room, className: 'ph-room', tabIndex: -1, 'data-theme': 'dark' };
 
   const goHome = useCallback(() => {
     const isBack = (href: string) => {
@@ -55,14 +57,18 @@ export function Viewer({ id, look }: { id: string; look: Look }) {
     reveal(id);
     // The wall needs a moment to put the photo there again.
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-    const shown = room.current?.querySelector<HTMLElement>('[data-now] .ph-frame');
+    const viewer = room.current;
+    if (!viewer) return;
+    const shown = viewer.querySelector<HTMLElement>('[data-now] .ph-frame');
     const tile = tileOf(id);
-    if (room.current && !calm()) {
-      room.current.dataset.leaving = '';
-      if (shown && tile) await fly(shown, tile, 'back');
-      else await new Promise((done) => setTimeout(done, 200));
-    }
-    goHome();
+    viewer.dataset.leaving = '';
+    const flying = shown && tile && tile.offsetWidth > 0 && !calm();
+    if (!flying) viewer.dataset.fade = '';
+    // Wait for both parts, even when the tile is missing or motion is reduced.
+    const flight = flying ? fly(shown, tile, 'back') : undefined;
+    const fade = viewer.getAnimations().map((animation) => animation.finished.catch(() => {}));
+    await Promise.all([flight, ...fade]);
+    if (room.current === viewer) goHome();
   }, [id, reveal, goHome]);
 
   const go = useCallback(
@@ -119,22 +125,32 @@ export function Viewer({ id, look }: { id: string; look: Look }) {
   // On a new device it only arrives with the first sync.
   if (!known && !isLoaded)
     return (
-      <div ref={room} className="ph-room" tabIndex={-1} aria-busy="true">
+      <div {...surface} aria-busy="true">
         <div className="ph-bar">
-          <IconButton variant="ghost" icon="close" label={words('common.close')} onClick={goHome} />
+          <IconButton
+            variant="ghost"
+            icon="close"
+            label={words('common.close')}
+            onClick={() => void close()}
+          />
         </div>
       </div>
     );
   if (!known)
     return (
-      <div ref={room} className="ph-room" tabIndex={-1}>
+      <div {...surface}>
         <div className="ph-gone">
-          <Empty title={t('gone')} body={t('goneBody')} action={t('all')} onAction={goHome} />
+          <Empty
+            title={t('gone')}
+            body={t('goneBody')}
+            action={t('all')}
+            onAction={() => void close()}
+          />
         </div>
       </div>
     );
   return (
-    <div ref={room} className="ph-room" tabIndex={-1} role="group" aria-label={t('photo')}>
+    <div {...surface} role="group" aria-label={t('photo')}>
       <Bar
         photo={known}
         onClose={() => backToApp(router) || void close()}
@@ -183,6 +199,19 @@ export function Viewer({ id, look }: { id: string; look: Look }) {
 
 /** Moves a photo between its place on the wall and its place in the room. */
 function fly(shown: HTMLElement, tile: HTMLElement, way: 'here' | 'back') {
+  // On a quick reversal or after zooming, keep the current visual pose,
+  // but measure the destination from the untransformed frame.
+  const here = { transform: 'none', clipPath: 'inset(0px 0px round 0px)' };
+  const now = getComputedStyle(shown);
+  const pose = {
+    transform: now.transform,
+    clipPath: now.clipPath === 'none' ? here.clipPath : now.clipPath,
+  };
+  if (way === 'back') {
+    shown.style.transition = 'none';
+    shown.style.transform = '';
+    for (const animation of shown.getAnimations()) animation.cancel();
+  }
   const [a, b] = [tile.getBoundingClientRect(), shown.getBoundingClientRect()];
   if (!a.width || !b.width) return Promise.resolve();
   // The tile may show a part only, so the photo covers it as it would there.
@@ -190,19 +219,19 @@ function fly(shown: HTMLElement, tile: HTMLElement, way: 'here' | 'back') {
   const [cutX, cutY] = [(b.width - a.width / scale) / 2, (b.height - a.height / scale) / 2];
   const x = a.left + a.width / 2 - (b.left + b.width / 2);
   const y = a.top + a.height / 2 - (b.top + b.height / 2);
-  const now = getComputedStyle(shown);
   const wall = {
     transform: `translate(${x}px, ${y}px) scale(${scale})`,
     clipPath: `inset(${cutY}px ${cutX}px round 6px)`,
   };
-  const here = { transform: 'none', clipPath: 'inset(0px 0px round 0px)' };
-  const from = way === 'here' ? wall : { ...here, transform: now.transform };
+  const from = way === 'here' ? wall : pose;
   tile.style.visibility = 'hidden';
   const move = shown.animate([from, way === 'here' ? here : wall], { ...quick, fill: 'both' });
   return move.finished
     .catch(() => {})
     .then(() => {
-      tile.style.visibility = '';
+      // A reversed flight owns the tile until it lands.
+      if (way === 'back' || !shown.getAnimations().some((other) => other !== move))
+        tile.style.visibility = '';
       if (way === 'here') move.cancel();
     });
 }
@@ -258,6 +287,25 @@ function Slide({ photo, offset }: { photo: Photo; offset: number }) {
   );
 }
 
+// Sheets are kept for undo after they slide away. Only an actually open
+// dialog needs the dark stage, and never beyond the lifetime of the viewer.
+function PhotoSheets() {
+  const [open, setOpen] = useState(false);
+  useLayoutEffect(() => {
+    const read = () => setOpen(Boolean(document.querySelector('dialog[open]')));
+    const changes = new MutationObserver(read);
+    changes.observe(document.body, { subtree: true, attributeFilter: ['open'] });
+    read();
+    return () => changes.disconnect();
+  }, []);
+  return open ? <DarkStage /> : null;
+}
+
+function DarkStage() {
+  useDarkRoom();
+  return null;
+}
+
 function Bar({
   photo,
   onClose,
@@ -283,6 +331,7 @@ function Bar({
   };
   return (
     <div className="ph-bar">
+      <PhotoSheets />
       <IconButton variant="ghost" icon="close" label={t('common.close')} onClick={onClose} />
       <i />
       <IconButton

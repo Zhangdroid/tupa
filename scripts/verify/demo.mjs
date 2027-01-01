@@ -530,6 +530,56 @@ async function checkSaveOnBack(phone) {
   if ((await title.inputValue()) !== name) throw Error('Reopening the saved note lost its title.');
 }
 
+// On a light wall, Close used to shrink the photo onto a black page and only
+// then change the entire page back to light. Neither final screenshot showed it.
+async function checkPhotoReturn(phone) {
+  await phone.emulateMedia({ colorScheme: 'light' });
+  const tile = phone.locator('.ph-tile').first();
+  await tile.waitFor();
+  const wall = await phone.evaluate(
+    () => getComputedStyle(document.documentElement).backgroundColor,
+  );
+  await tile.click();
+  const viewer = phone.locator('.ph-room');
+  await viewer.locator('[data-now] .ph-frame').waitFor();
+  await viewer.evaluate(async (room) => {
+    const frame = room.querySelector('[data-now] .ph-frame');
+    await Promise.allSettled(
+      [...room.getAnimations(), ...frame.getAnimations()].map((a) => a.finished),
+    );
+  });
+  if (isInApp) {
+    // A dismissed editor stays mounted for undo. Its dark theme must not.
+    await viewer.getByRole('button', { name: 'Edit', exact: true }).click();
+    const editor = phone.locator('dialog[open]');
+    await editor.waitFor();
+    await phone.keyboard.press('Escape');
+    await editor.waitFor({ state: 'detached' });
+  }
+  const close = viewer.getByRole('button', { name: 'Close', exact: true });
+  await close.evaluate(async (button, wall) => {
+    const room = button.closest('.ph-room');
+    const root = document.documentElement;
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    const start = performance.now();
+    let faded = false;
+    room.addEventListener('transitionend', (event) => {
+      if (event.target === room && event.propertyName === 'background-color') faded = true;
+    });
+    button.click();
+    do {
+      await frame();
+      if (getComputedStyle(root).backgroundColor !== wall)
+        throw Error('The gallery changed color behind the returning photo.');
+      if (root.matches(':active-view-transition'))
+        throw Error('Closing the photo started a second page transition.');
+      if (performance.now() - start > 5000) throw Error('The photo did not close.');
+    } while (room.isConnected);
+    if (!faded) throw Error('The photo disappeared before its backdrop finished fading.');
+  }, wall);
+  await tile.waitFor();
+}
+
 const full = new Map();
 for (const { path } of chosen) {
   const start = path ? `/${path}/` : '/';
@@ -543,6 +593,7 @@ for (const { path } of chosen) {
   if (path === 'todo') await checkTaskAlignment();
   if (path === 'money') await checkInteraction(path, checkMonthTargets);
   if (path === 'note') await checkInteraction(path, checkSaveOnBack);
+  if (path === 'photos') await checkInteraction(path, checkPhotoReturn);
   if (!(await page.locator('.ta-demo').isVisible()))
     problems.add(`${start} does not say that it is a demo.`);
 }

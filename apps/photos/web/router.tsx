@@ -9,7 +9,12 @@ export function getRouter() {
     routeTree,
     basepath: '/photos',
     scrollRestoration: true,
-    defaultViewTransition: pageTransition,
+    defaultViewTransition: {
+      // Close already animated the return. A second page transition here
+      // would flash the wall again. Browser Back still gets its usual fade.
+      types: (change) =>
+        document.querySelector('.ph-room[data-leaving]') ? false : pageTransition.types(change),
+    },
     defaultErrorComponent: BrokenPage,
   });
   rememberWay(router);
