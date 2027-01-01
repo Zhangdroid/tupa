@@ -3,10 +3,25 @@ import { serverText } from '../server/text';
 import type { Messages } from './en';
 
 const messages: Messages = {
+  storageAccess: (size?: string) => (size ? `${size} · アクセスを管理` : 'アクセスを管理'),
   greetings: {
     morning: (name) => `おはようございます、${name}さん`,
     afternoon: (name) => `こんにちは、${name}さん`,
     evening: (name) => `こんばんは、${name}さん`,
+  },
+  standing: {
+    open: (count) => `今日は ${count} 件`,
+    late: (count) => `${count} 件が期限切れ`,
+    allDone: '今日の分は完了',
+    left: (count) => `今日はあと ${count} 件`,
+    kept: (done, of) => `この 7 日間で ${of} 件中 ${done} 件`,
+    spent: '今月の支出',
+    turns: (name, years) => `${name}さん ${years} 歳の誕生日`,
+    birthday: (names) => `${names}の誕生日`,
+    pictures: (count) => `写真とビデオ ${count} 件`,
+    read: (share) => `${share} まで読了`,
+    begin: 'まだ読んでいません',
+    minutes: (count) => `読むのに ${count} 分`,
   },
   pictures: {
     arch: 'イラスト、アーチ',

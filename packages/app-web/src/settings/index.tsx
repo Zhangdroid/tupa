@@ -8,12 +8,45 @@ import {
 } from '@tupa/account/react';
 import { AssistantButton, AssistantSection } from '@tupa/assistant';
 import { AsyncButton, Button, Card, type IconName, Sheet, toast } from '@tupa/controls';
-import { useEffect, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from 'react';
 import { useTranslations } from 'use-intl';
+import { useSheets, type OpenSheet } from '../form';
 import { useLocale } from '../i18n';
 import { useRecords, useSnapshot } from '../records';
 import { useSession } from '../session';
 import { useSandbox } from './sandbox';
+
+/** The avatar and a direct link should open the same sheet, including the app's extra rows. */
+export function useOpenSettings(Panel: ComponentType<OpenSheet> = SettingsSheet) {
+  const show = useSheets();
+  return useCallback(() => show((sheet) => <Panel {...sheet} />), [Panel, show]);
+}
+
+/** Open a settings link once and leave the app home underneath the sheet. */
+export function SettingsLink({
+  navigate,
+  panel,
+}: {
+  navigate: (options: { to: '/'; replace: true }) => unknown;
+  panel?: ComponentType<OpenSheet>;
+}) {
+  const open = useOpenSettings(panel);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current) return;
+    opened.current = true;
+    open();
+    void navigate({ to: '/', replace: true });
+  }, [navigate, open]);
+  return null;
+}
 
 /** The person, at the top right of the first screen of every app. It opens the settings. */
 export function Avatar({ onClick }: { onClick: () => void }) {
@@ -162,8 +195,10 @@ function SyncRow() {
     <SettingsRow
       lit={sync === 'synced' && pending === 0}
       label={t(blockedBy ?? sync)}
+      // While it sends, a count would come and go in a moment and push the button about.
       detail={
-        pending > 0 && (
+        pending > 0 &&
+        sync !== 'syncing' && (
           <>
             {t('pending', { count: pending })}
             {lastSync && (

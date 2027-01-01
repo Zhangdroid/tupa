@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vite-plus/test';
 import { Cities } from './cities';
 
-const cities = new Cities(readFileSync(new URL('cities.txt', import.meta.url), 'utf8'));
+const cities = new Cities(
+  readFileSync(new URL('../../../cities/cities.txt', import.meta.url), 'utf8'),
+);
 const LA = 'America/Los_Angeles';
 
 it.each([
@@ -23,6 +25,32 @@ it.each([
   const found = cities.locate(place)?.latitude;
   if (latitude === undefined) expect(found).toBeUndefined();
   else expect(found).toBeCloseTo(latitude, 1);
+});
+
+it.each([
+  // Beside the middle of Berlin lies one of its districts.
+  [52.521, 13.401, 'Berlin'],
+  [48.86, 2.38, 'Paris'],
+  [35.02, 135.78, 'Kyoto'],
+  // Towns near a large city keep their own names.
+  [37.87, -122.27, 'Berkeley'],
+  [48.8, 2.13, 'Versailles'],
+])('names what lies around %d, %d', (latitude, longitude, name) => {
+  expect(cities.around(latitude, longitude, 'en')?.name).toBe(name);
+});
+
+it('finds the closest city anywhere, as if it had looked at every one', () => {
+  const all = cities['cities'];
+  for (let at = 0; at < 200; at++) {
+    const [latitude, longitude] = [((at * 37) % 170) - 85, ((at * 101) % 360) - 180];
+    const narrow = Math.cos((latitude * Math.PI) / 180);
+    const away = (city: { latitude?: number | undefined; longitude?: number | undefined }) => {
+      const east = Math.abs(city.longitude! - longitude);
+      return (city.latitude! - latitude) ** 2 + (Math.min(east, 360 - east) * narrow) ** 2;
+    };
+    const least = Math.min(...all.map(away));
+    expect(away(cities.nearest(latitude, longitude, 'en')!)).toBeCloseTo(least, 9);
+  }
 });
 
 it.each([

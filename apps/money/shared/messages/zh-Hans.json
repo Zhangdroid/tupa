@@ -1,0 +1,135 @@
+{
+  "intro": {
+    "one": {
+      "title": "*花了多少？*\n写一句就好",
+      "body": "写下或说出“咖啡 18”。旅行里的花费已经算进来了，只算你自己的那一份。"
+    },
+    "two": {
+      "title": "*只属于你*\n每台设备上都在",
+      "body": "没有银行，也没有公司在看。没有网络也能用。"
+    }
+  },
+  "nav": {
+    "label": "主导航",
+    "add": "记一笔"
+  },
+  "home": {
+    "title": "支出",
+    "empty": "今天花了什么？",
+    "emptyBody": "写一句，比如“咖啡 18”，这个月花得怎么样就看得到了。",
+    "first": "记下第一笔",
+    "before": "上个月",
+    "after": "下个月",
+    "spent": "花了 {amount}",
+    "plus": "另有 {amount}",
+    "setLimit": "设一个上限",
+    "limit": "上限 {amount}",
+    "grain": "装满是 {room}，一粒光 {amount}。",
+    "grainLimit": "拱门的大小就是你的上限，每一粒光是 {amount}。"
+  },
+  "brief": {
+    "left": "*还剩 {amount}*，平均*每天 {day}*。",
+    "leftToday": "最后一天，*还剩 {amount}*。",
+    "over": "*超出上限 {amount}*。",
+    "under": "守住了上限，*还省下 {amount}*。",
+    "less": "比{month}同期*少花了 {amount}*。",
+    "more": "比{month}同期*多花了 {amount}*。",
+    "same": "和{month}同期*差不多*。",
+    "lessPast": "比{month}*少花了 {amount}*。",
+    "morePast": "比{month}*多花了 {amount}*。",
+    "samePast": "和{month}*差不多*。",
+    "apart": "不算旅行和固定支出，",
+    "count": "目前 *{count} 笔*。",
+    "nothing": "这个月*没有支出*。"
+  },
+  "list": {
+    "title": "明细",
+    "where": "花在哪里",
+    "more": "另外 {count} 类",
+    "less": "收起",
+    "search": "搜索所有月份",
+    "clear": "清除",
+    "found": "{count} 笔",
+    "all": "所有类别",
+    "coming": "还会支出",
+    "nothing": "没有找到",
+    "nothingBody": "换一个词试试，或者搜一个类别，比如“吃喝”。",
+    "quiet": "这个月还没有",
+    "further": "显示更多",
+    "back": "退款 {amount}",
+    "save": "把这些存成表格"
+  },
+  "kind": {
+    "groceries": "买菜",
+    "food": "吃喝",
+    "home": "住家",
+    "transport": "出行",
+    "shopping": "购物",
+    "health": "健康",
+    "fun": "玩乐",
+    "plans": "账单",
+    "gifts": "送礼",
+    "other": "其他",
+    "trip": "旅行"
+  },
+  "form": {
+    "new": "记一笔",
+    "edit": "修改支出",
+    "line": "花了什么？",
+    "examples": "咖啡 18|咖啡 18，午饭 45|昨天买菜 62 块|每月房租 4200|周五电影 80",
+    "name": "名称",
+    "amount": "金额",
+    "currency": "货币",
+    "kind": "用在哪方面",
+    "day": "日期",
+    "repeat": "重复",
+    "back": "退款",
+    "hasBack": "记退款",
+    "trip": "和“<b>{trip}</b>”的同伴一起花的？去那里记",
+    "added": "{name}，{amount}",
+    "scope": "修改哪些",
+    "on": "从这次起",
+    "once": "只改这次",
+    "onNote": "{day}起的都会一起改或删，以前的不变。",
+    "ended": "以后不再重复",
+    "onceNote": "其他各次都不变。",
+    "usual": "常记的",
+    "addMany": "添加 {count} 笔",
+    "addedMany": "添加了 {count} 笔"
+  },
+  "repeat": {
+    "never": "不重复",
+    "week": "每周",
+    "month": "每月",
+    "year": "每年"
+  },
+  "limit": {
+    "title": "每月上限",
+    "amount": "金额（{currency}）",
+    "usual": "上个月一共 {amount}。",
+    "note": "旅行和固定支出也算在内。",
+    "gone": "已取消上限"
+  },
+  "trip": {
+    "part": "你的那一份",
+    "cost": "金额",
+    "total": "一共",
+    "shared": "{amount}，{count} 人分",
+    "payer": "付款人",
+    "day": "日期",
+    "trip": "旅行",
+    "open": "在旅行中打开"
+  },
+  "error": {
+    "amount": "填一下金额",
+    "back": "不能超过花的钱"
+  },
+  "receipt": {
+    "add": "添加小票",
+    "open": "查看小票",
+    "remove": "移除小票",
+    "has": "有小票",
+    "refused": "这里只能放 32 MB 以内的 PDF 和照片。",
+    "away": "这份还没下载到这台设备，联网一次就能打开。"
+  }
+}

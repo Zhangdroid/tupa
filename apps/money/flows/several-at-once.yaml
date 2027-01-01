@@ -1,0 +1,31 @@
+appId: 'one.tupa.money'
+name: Write down a whole evening in one line
+tags:
+  - on-2026-12-18
+---
+- launchApp:
+    clearState: true
+    label: Open the app with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Add an expense'
+    label: Press the plus
+- tapOn:
+    text: 'What did you spend.*'
+    label: Write three in one line
+- inputText: 'Pancakes 9, taxi 18.50, concert 60'
+- assertVisible:
+    text: 'Pancakes'
+    label: Each stands in a list, with its category
+- assertVisible: 'Taxi'
+- tapOn:
+    text: 'Add 3'
+    label: Save all three
+- assertVisible:
+    text: '3 expenses added'
+    label: The app says so, and one press takes them back
+- scrollUntilVisible:
+    element: '.*Pancakes.*9.*'
+    label: The list shows them today
+- assertVisible: '.*Taxi.*18.50.*'
+- assertVisible: '.*Concert.*60.*'

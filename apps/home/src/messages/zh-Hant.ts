@@ -3,10 +3,25 @@ import { serverText } from '../server/text';
 import type { Messages } from './en';
 
 const messages: Messages = {
+  storageAccess: (size?: string) => (size ? `${size} · 管理存取權限` : '管理存取權限'),
   greetings: {
     morning: (name) => `早安，${name}`,
     afternoon: (name) => `午安，${name}`,
     evening: (name) => `晚安，${name}`,
+  },
+  standing: {
+    open: (count) => `今天 ${count} 件事`,
+    late: (count) => `${count} 件已經晚了`,
+    allDone: '今天的都做完了',
+    left: (count) => `今天還有 ${count} 件沒做`,
+    kept: (done, of) => `最近七天做到 ${done}/${of}`,
+    spent: '本月支出',
+    turns: (name, years) => `${name} ${years} 歲生日`,
+    birthday: (names) => `${names} 生日`,
+    pictures: (count) => `${count} 張照片和影片`,
+    read: (share) => `讀到 ${share}`,
+    begin: '還沒開始讀',
+    minutes: (count) => `還要讀 ${count} 分鐘`,
   },
   pictures: {
     arch: '插畫，拱門',

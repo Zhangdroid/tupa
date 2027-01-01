@@ -1,0 +1,934 @@
+/* Screens of Clip. Controls, settings and forms bring their own styles. */
+.a-home a {
+  color: inherit;
+  text-decoration: none;
+}
+.a-home :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.none {
+  display: grid;
+  gap: 28px;
+  margin: 40px 0 32px;
+}
+.none > :last-child {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  justify-items: start;
+}
+.none p {
+  color: var(--t-muted);
+}
+.none .t-button {
+  margin-top: 14px;
+}
+.cl-window .t-wall {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  height: min(40svh, 420px);
+  margin-inline: calc(-1 * var(--a-side));
+}
+.cl-window [data-opening] {
+  display: grid;
+  place-items: center;
+  height: 82%;
+  aspect-ratio: 2 / 3;
+  font-size: 64px;
+}
+/* The wall draws it in its own grain. Without WebGL it is there as usual. */
+.cl-window [data-seen] .t-icon {
+  visibility: hidden;
+}
+@media (min-width: 820px) {
+  .none {
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+    min-height: min(62svh, 620px);
+  }
+  .none > :first-child {
+    align-self: center;
+    order: 1;
+  }
+  .cl-window .t-wall {
+    height: min(56svh, 560px);
+    margin-inline: 0;
+  }
+}
+
+/* ---------- pictures ---------- */
+.cl-shot,
+.cl-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  background: var(--t-recess);
+}
+.cl-shot {
+  border-radius: 18px;
+}
+:is(.cl-shot, .cl-thumb) img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: cl-in 0.3s ease-out;
+}
+@keyframes cl-in {
+  from {
+    opacity: 0;
+  }
+}
+.cl-thumb {
+  flex: none;
+  width: 76px;
+  height: 57px;
+  border-radius: 12px;
+}
+/* An arch, as in the icon: what is behind it is only an address. */
+/* ---------- the first screen ---------- */
+.cl-front {
+  display: grid;
+  gap: 24px;
+  padding: 14px 0 36px;
+}
+.cl-front > :first-child {
+  display: grid;
+  align-content: center;
+  gap: 24px;
+  min-width: 0;
+}
+.cl-front h2 {
+  max-width: 15em;
+}
+.cl-first {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  max-width: 34em;
+}
+.cl-first b {
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.cl-first > :is(span, q) {
+  color: var(--t-muted);
+}
+.cl-first q {
+  quotes: none;
+  overflow-wrap: anywhere;
+}
+.cl-do {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.cl-front > a > span {
+  display: block;
+}
+.cl-front > a .cl-shot {
+  aspect-ratio: 2 / 1 !important;
+  border-radius: 24px;
+}
+@media (max-width: 819px) {
+  .cl-front {
+    gap: 18px;
+    padding-bottom: 22px;
+  }
+  .cl-front > :first-child {
+    gap: 14px;
+  }
+  .cl-front > a {
+    order: -1;
+  }
+  /* The board begins on the first screen of a phone. */
+  .cl-front[data-picture] q {
+    display: none;
+  }
+}
+@media (min-width: 820px) {
+  .cl-front {
+    padding-top: 0;
+    padding-bottom: 48px;
+  }
+  .cl-front[data-picture] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 56px;
+  }
+  .cl-front > a .cl-shot {
+    aspect-ratio: 3 / 2 !important;
+  }
+}
+
+/* The board */
+.cl-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px 10px;
+  margin-bottom: 14px;
+}
+.cl-tools > :only-child,
+.cl-tools > .t-search:not(:has(+ .t-chip)),
+.cl-chips {
+  grid-column: 1 / -1;
+}
+/* As wide as its longest choice, so nothing beside it moves. */
+.cl-tools > .t-chip {
+  justify-content: space-between;
+  min-width: 168px;
+}
+.cl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 479px) {
+  .cl-chips {
+    gap: 6px;
+  }
+  .cl-chips .t-chip {
+    padding-inline: 16px;
+  }
+  /* The dark one is the chosen one. There is no room for a sign as well. */
+  .cl-chips .t-tick {
+    display: none;
+  }
+  .cl-chips .t-chip .t-chip-text {
+    translate: none !important;
+  }
+}
+.cl-row {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 88px;
+  padding: 14px 0;
+  border-top: 1px solid var(--t-line);
+}
+.cl-time {
+  display: grid;
+  justify-items: start;
+  line-height: 1.05;
+  color: var(--t-muted);
+}
+.cl-time b {
+  font-size: 27px;
+  font-weight: 640;
+  font-variant-numeric: tabular-nums;
+  color: var(--t-ink);
+}
+.cl-time small {
+  font-size: 14px;
+}
+.cl-time svg {
+  width: 22px;
+  height: 22px;
+}
+.cl-words {
+  display: grid;
+  gap: 3px;
+}
+.cl-words b {
+  font-weight: 640;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+.cl-words > span {
+  font-size: 15px;
+  color: var(--t-muted);
+}
+.cl-words q {
+  quotes: none;
+  padding-top: 3px;
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.cl-words .t-progress {
+  max-width: 200px;
+  margin-top: 6px;
+}
+.cl-star {
+  display: inline-flex;
+  margin-right: 5px;
+  color: var(--t-ink);
+  vertical-align: -2px;
+}
+.cl-star svg {
+  width: 15px;
+  height: 15px;
+}
+.cl-star path,
+.cl-bar [aria-pressed='true'] path {
+  fill: currentColor;
+}
+.cl-rest {
+  padding: 22px 0;
+  color: var(--t-muted);
+}
+@media (min-width: 1040px) {
+  /* What follows the search keeps its left edge, however long the choice is. */
+  .cl-tools {
+    /* The same two columns as the board below. */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 56px;
+  }
+  .cl-tools > .t-search {
+    grid-area: 1 / 2;
+  }
+  .cl-tools > .t-search:has(+ .t-chip) {
+    margin-inline-end: 180px;
+  }
+  .cl-tools > .cl-chips {
+    grid-area: 1 / 1;
+  }
+  .cl-tools > .t-chip {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+  .cl-board {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 56px;
+  }
+  .cl-board .cl-row {
+    grid-template-columns: 58px minmax(0, 1fr) auto;
+    height: 100%;
+  }
+  .cl-marked {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 56px;
+  }
+}
+
+/* What was marked */
+.cl-marked section {
+  padding: 26px 0;
+  border-top: 1px solid var(--t-line);
+}
+.cl-marked section > a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+.cl-marked section > a span span {
+  font-size: 15px;
+  color: var(--t-muted);
+}
+.cl-marked ul {
+  max-width: 760px;
+  padding-top: 8px;
+}
+:is(.cl-marked, .cl-lines) li > * {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 14px 0;
+  border: 0;
+  font: inherit;
+  text-align: start;
+  color: inherit;
+  background: none;
+}
+:is(.cl-marked, .cl-lines) li b,
+.cl-quote {
+  quotes: none;
+  font-weight: inherit;
+  justify-self: start;
+  font-size: 19px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+:is(.cl-marked, .cl-lines) li span {
+  color: var(--t-muted);
+  white-space: pre-line;
+}
+/* The same light as in the text. */
+:is(.cl-marked, .cl-lines) li b::before {
+  content: '';
+  display: block;
+  width: 26px;
+  height: 4px;
+  margin-bottom: 8px;
+  border-radius: 2px;
+  background: var(--t-lit);
+}
+
+/* ---------- reading ---------- */
+.cl-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  max-width: var(--ta-width);
+  margin-inline: auto;
+  padding: calc(8px + env(safe-area-inset-top)) calc(var(--a-side) - 13px) 8px;
+  background: var(--t-page);
+}
+.cl-bar p {
+  flex: 1;
+  font-size: 15px;
+  color: var(--t-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.cl-bar button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  background: none;
+  transition: background 0.2s;
+}
+.cl-bar button:active {
+  background: var(--t-surface-soft);
+}
+@media (hover: hover) {
+  .cl-bar button:hover {
+    background: var(--t-surface-soft);
+  }
+}
+.cl-bar path {
+  transition: fill 0.25s;
+}
+.cl-bar .cl-type {
+  font-size: 19px;
+  font-weight: 640;
+}
+.cl-way {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--t-ink);
+  opacity: 0.55;
+  transform: scaleX(var(--share));
+  transform-origin: 0 0;
+}
+.cl-page {
+  color: var(--t-ink);
+}
+.cl-page[data-paper] {
+  isolation: isolate;
+}
+.cl-page[data-paper]::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--t-page);
+}
+.cl-page {
+  --column: 680px;
+}
+.cl-page[data-margin='small'] {
+  --column: 800px;
+}
+.cl-page[data-margin='large'] {
+  --column: 560px;
+}
+@media (max-width: 819px) {
+  .cl-page .a-main {
+    padding-inline: var(--r-margin);
+  }
+}
+.cl-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, var(--column));
+  justify-content: center;
+  padding-top: 18px;
+}
+.cl-aside {
+  display: none;
+}
+.cl-head {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 30px;
+}
+.cl-from {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 18px;
+}
+.cl-from > * {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 4px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.cl-from svg {
+  width: 17px;
+  height: 17px;
+}
+.cl-from a svg {
+  rotate: 45deg;
+}
+.cl-head h1 {
+  overflow-wrap: anywhere;
+}
+.cl-head p {
+  color: var(--t-muted);
+}
+.cl-head > div:not(.cl-from) {
+  margin-top: 14px;
+}
+.cl-text {
+  font-family: var(--r-font);
+  font-size: var(--r-size);
+  line-height: var(--r-leading);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.cl-text :is(p, ul, ol, blockquote, figure, pre, .cl-table) {
+  margin: 0 0 1.05em;
+}
+.a-home .cl-text :is(ul, ol) {
+  padding-inline-start: 1.5em;
+  list-style: revert;
+}
+.cl-text li > :last-child {
+  margin-bottom: 0.4em;
+}
+.cl-text li::marker {
+  color: var(--t-muted);
+}
+.cl-text :is(h2, h3, h4) {
+  margin: 1.9em 0 0.6em;
+  font-size: 1.15em;
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.cl-text h2 {
+  font-size: 1.36em;
+}
+.cl-text h4 {
+  font-size: 1em;
+}
+.cl-text > :first-child {
+  margin-top: 0;
+}
+.cl-text blockquote {
+  padding-inline-start: 1.1em;
+  border-inline-start: 3px solid var(--t-outline);
+}
+.cl-text blockquote > :last-child {
+  margin-bottom: 0;
+}
+.a-home .cl-text a {
+  text-decoration: underline;
+  text-decoration-color: var(--t-muted);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+.cl-text figure {
+  margin-block: 1.6em;
+}
+.cl-text figcaption {
+  padding-top: 0.7em;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--t-muted);
+}
+.cl-text :is(pre, code) {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.86em;
+}
+.cl-text pre {
+  padding: 1em 1.2em;
+  overflow-x: auto;
+  overscroll-behavior-x: none;
+  border-radius: 16px;
+  line-height: 1.55;
+  background: var(--t-recess);
+  overflow-wrap: normal;
+  white-space: pre;
+}
+.cl-table {
+  overflow-x: auto;
+  overscroll-behavior-x: none;
+}
+.cl-table table {
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92em;
+  line-height: 1.45;
+}
+.cl-table :is(th, td) {
+  padding: 0.6em 1em 0.6em 0;
+  border-bottom: 1px solid var(--t-line);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: normal;
+}
+.cl-text hr {
+  width: 30%;
+  margin: 2em auto;
+  border: 0;
+  border-top: 1px solid var(--t-line);
+}
+::highlight(cl-voice) {
+  background-color: color-mix(in srgb, var(--t-ink) 14%, transparent);
+}
+::highlight(cl-mark),
+::highlight(cl-found) {
+  background-color: light-dark(
+    color-mix(in srgb, var(--t-lit) 34%, transparent),
+    color-mix(in srgb, var(--t-lit) 38%, transparent)
+  );
+}
+.cl-text ::selection {
+  color: inherit;
+  background-color: light-dark(
+    color-mix(in srgb, var(--t-glow) 80%, transparent),
+    color-mix(in srgb, var(--t-glow) 36%, transparent)
+  );
+}
+/* Thoughts beside their lines */
+.cl-flow {
+  position: relative;
+}
+.cl-margin {
+  display: none;
+}
+@media (min-width: 1180px) {
+  .cl-margin {
+    display: block;
+    position: absolute;
+    inset: 0 auto auto calc(100% + 44px);
+    width: 210px;
+  }
+  .cl-margin b {
+    font-weight: inherit;
+  }
+  .cl-margin button {
+    position: absolute;
+    width: 100%;
+    padding: 2px 0 2px 14px;
+    border: 0;
+    border-left: 3px solid var(--t-lit);
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.5;
+    text-align: start;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    color: var(--t-muted);
+    background: none;
+    animation: cl-in 0.4s ease-out;
+  }
+}
+/* What is done with chosen words. A finger has the menu of the phone above them. */
+.cl-pick {
+  position: fixed;
+  inset: auto 0 calc(78px + env(safe-area-inset-bottom));
+  z-index: 13;
+  display: flex;
+  justify-self: center;
+  width: max-content;
+  border-radius: var(--t-radius-control);
+  color: var(--t-on-ink);
+  background: var(--t-ink);
+  animation: cl-rise 0.24s var(--t-ease-out);
+}
+.cl-pick button {
+  min-height: 50px;
+  padding: 0 20px;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+}
+@keyframes cl-rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+@media (max-width: 819px), (hover: none) {
+  .cl-pick {
+    margin-inline: auto;
+  }
+}
+@media (min-width: 820px) and (hover: hover) {
+  .cl-pick {
+    z-index: 2;
+    position: absolute;
+    inset: calc(var(--y) - 58px) auto auto var(--x);
+    transform: translateX(-50%);
+  }
+}
+/* The words that are on their way */
+.cl-coming {
+  display: grid;
+  gap: 18px;
+  padding-top: 6px;
+}
+.cl-coming i {
+  height: 14px;
+  border-radius: 7px;
+  background: var(--t-recess);
+  animation: cl-wait 1.6s ease-in-out infinite alternate;
+}
+@keyframes cl-wait {
+  to {
+    opacity: 0.45;
+  }
+}
+.cl-note {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+}
+.cl-note p {
+  color: var(--t-muted);
+}
+.cl-note .cl-excerpt {
+  font-size: 21px;
+  line-height: 1.55;
+  color: var(--t-ink);
+}
+.cl-note > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.cl-mouse {
+  display: none;
+}
+@media (hover: hover) {
+  .cl-mouse {
+    display: contents;
+  }
+}
+/* Below the last line */
+.a-home .cl-end {
+  padding: 40px 0 0;
+}
+.cl-lines {
+  padding-bottom: 26px;
+}
+.cl-lines li + li {
+  border-top: 1px solid var(--t-line);
+}
+.cl-done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  min-height: 50px;
+}
+.cl-done p {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.cl-next {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  margin-top: 26px;
+  padding: 20px 0;
+  border-top: 1px solid var(--t-line);
+}
+.cl-next > :first-child {
+  display: grid;
+  gap: 3px;
+}
+.cl-next b {
+  font-weight: 640;
+  overflow-wrap: anywhere;
+}
+.cl-next :is(small, span span) {
+  font-size: 15px;
+  color: var(--t-muted);
+}
+.cl-parts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cl-parts button {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 0;
+  border: 0;
+  font: inherit;
+  line-height: 1.35;
+  text-align: start;
+  color: var(--t-muted);
+  background: none;
+  transition: color 0.2s;
+}
+.cl-parts [aria-current] {
+  font-weight: 640;
+  color: var(--t-ink);
+}
+@media (hover: hover) {
+  .cl-parts button:hover {
+    color: var(--t-ink);
+  }
+}
+@media (min-width: 1180px) {
+  .cl-narrow.cl-narrow {
+    display: none;
+  }
+  .cl-sheet:has(.cl-aside) {
+    grid-template-columns: 200px minmax(0, var(--column)) 200px;
+    gap: 60px;
+  }
+  .cl-aside {
+    display: block;
+    position: sticky;
+    top: 86px;
+    align-self: start;
+    max-height: calc(100svh - 110px);
+    overflow-y: auto;
+    overscroll-behavior: none;
+    font-size: 15px;
+  }
+}
+
+/* ---------- sheets ---------- */
+.cl-other {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--t-muted);
+  background: none;
+}
+@media (hover: none) {
+  .cl-mouse-only {
+    display: none;
+  }
+}
+.cl-button {
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+  text-align: center;
+  color: var(--t-muted);
+}
+.cl-drag {
+  padding: 13px 26px;
+  border-radius: var(--t-radius-control);
+  font-weight: 640;
+  text-decoration: none;
+  color: var(--t-on-ink);
+  background: var(--t-ink);
+  cursor: grab;
+}
+.cl-save .a-main {
+  display: block;
+  width: min(100%, 640px);
+  margin-inline: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.cl-shot, .cl-thumb) img,
+  .cl-coming i,
+  .cl-pick {
+    animation: none;
+  }
+}
+
+/* A page that comes from elsewhere */
+.cl-save h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 0;
+  font-size: 21px;
+  font-weight: 640;
+}
+.cl-save h1 img {
+  border-radius: 10px;
+}
+.cl-save-card {
+  display: grid;
+  gap: 26px;
+  margin-top: max(24px, 12svh);
+}
+.cl-save-card p {
+  display: grid;
+  gap: 4px;
+  padding: 18px 0;
+  border-block: 1px solid var(--t-line);
+  overflow-wrap: anywhere;
+}
+.cl-save-card p b {
+  font-size: 19px;
+  font-weight: 640;
+}
+.cl-save-card p span {
+  color: var(--t-muted);
+}
+.cl-save-card > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.cl-several {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cl-several li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--t-line);
+}
+.cl-several span span {
+  display: block;
+  font-size: 15px;
+  color: var(--t-muted);
+}
+.cl-several b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.cl-several button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  color: inherit;
+  background: none;
+}

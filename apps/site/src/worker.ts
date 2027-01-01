@@ -1,3 +1,4 @@
+import { readDemo as parseInventory } from './apps/status';
 import { HEADERS, LASTS, PLAIN } from './headers';
 
 /*
@@ -19,6 +20,7 @@ interface Env {
   EARLIER: Answers;
   /** dev.tupa.one, which keeps what scripts/ops/app-status.mjs finds out every hour. */
   STATUS: Answers;
+  DEMO: Answers;
 }
 
 /** The last answer, for a moment in which dev.tupa.one gives none. */
@@ -35,17 +37,44 @@ const readStatus = async (from: Answers) => {
   }
   return lastStatus;
 };
+// A rollback can remove apps. Never reuse a previous list when the demo is unreachable.
+async function readDemo(from: Answers) {
+  try {
+    const signal = AbortSignal.timeout(2000);
+    const get = (path: string) =>
+      from.fetch(new Request('https://demo.tupa.one' + path, { signal }));
+    const answer = await get('/web-apps.json');
+    if (answer.ok) return JSON.stringify(await answer.json()).replaceAll('<', '\\u003c');
+    // Older builds list their installed apps in Home, which is not itself in that list.
+    if (answer.status === 404) {
+      const [index, catalog] = await Promise.all([get('/'), get('/apps.json')]);
+      if (!index.ok || !catalog.ok) return '';
+      const version = /<meta name="tupa-version" content="([^"]+)"/.exec(await index.text())?.[1];
+      const entries: unknown = await catalog.json();
+      if (!version || !Array.isArray(entries)) return '';
+      const apps = ['home', ...entries.map((item: { path?: unknown }) => item?.path)];
+      const data = JSON.stringify({ version, apps }).replaceAll('<', '\\u003c');
+      if (parseInventory(data)) return data;
+    }
+  } catch {
+    // A missing inventory leaves the links disabled.
+  }
+  return '';
+}
 /** The list of apps, with where each one can be used today. It is data, so no rule about scripts applies. */
 const showApps = async (request: Request, env: Env) => {
-  const [page, status] = await Promise.all([
+  const [page, status, demo] = await Promise.all([
     // The page always has another status, so the copy of a browser is never good enough.
     env.ASSETS.fetch(new Request(request.url)),
     readStatus(env.STATUS),
+    readDemo(env.DEMO),
   ]);
-  if (!page.ok || !status) return page;
+  if (!page.ok) return page;
+  const data = (id: string, value: string) =>
+    value && `<script type="application/json" id="${id}">${value}</script>`;
   const html = (await page.text()).replace(
     '</head>',
-    () => `<script type="application/json" id="status">${status}</script></head>`,
+    () => `${data('status', status)}${data('demo', demo)}</head>`,
   );
   const headers = new Headers(page.headers);
   for (const name of ['ETag', 'Last-Modified', 'Content-Length']) headers.delete(name);

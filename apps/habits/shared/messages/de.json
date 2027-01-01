@@ -1,0 +1,167 @@
+{
+  "intro": {
+    "one": {
+      "title": "*Ein Tippen*\nam Tag",
+      "body": "Hake ab, was du immer wieder tun willst, und sieh, wie gut du dranbleibst."
+    },
+    "two": {
+      "title": "Ein schlechter Tag\n*macht nichts kaputt*",
+      "body": "Es zählen die letzten vier Wochen. Reisen und Pausen bleiben außen vor."
+    }
+  },
+  "nav": {
+    "label": "Hauptmenü",
+    "add": "Hinzufügen",
+    "item": "Neue Gewohnheit"
+  },
+  "home": {
+    "title": "Gewohnheiten",
+    "days": "Die letzten sieben Tage",
+    "lately": "Letzte vier Wochen",
+    "nothing": "An diesem Tag war nichts geplant.",
+    "others": "{count, plural, one {# Gewohnheit} other {# Gewohnheiten}} für andere Tage",
+    "resting": "{count, plural, one {# Gewohnheit macht} other {# Gewohnheiten machen}} Pause",
+    "empty": "Was soll zur Gewohnheit werden?",
+    "emptyBody": "Fang mit ein oder zwei an. Einmal tippen am Tag genügt.",
+    "ready": "Mit einer davon anfangen",
+    "week": "Irgendwann diese Woche",
+    "extra": "Auch geschafft",
+    "byTime": "Nach der Tageszeit ordnen"
+  },
+  "ready": {
+    "read": "Jeden Tag lesen",
+    "run": "3 Mal pro Woche laufen",
+    "water": "Jeden Tag 8 Gläser Wasser trinken",
+    "stretch": "Jeden Morgen dehnen"
+  },
+  "brief": {
+    "open": "Heute noch <b>{count, plural, one {# Gewohnheit} other {# Gewohnheiten}}</b>.",
+    "allDone": "{count, plural, one {Für heute <b>geschafft</b>.} other {<b>Alle {count}</b> für heute geschafft.}}",
+    "free": "Heute ist <b>nichts</b> geplant.",
+    "trip": "Die Tage von <b>{title}</b> zählen nicht.",
+    "week": "<b>{done} von {of}</b> in den letzten sieben Tagen geschafft.",
+    "first": "Hake sie ab, <b>wenn sie getan ist</b>.",
+    "resting": "Alle Gewohnheiten <b>machen Pause</b>."
+  },
+  "line": {
+    "open": "{title}: so läuft es",
+    "kept": "<b></b> von {of}",
+    "more": "{title}, einmal mehr: {done} von {count}"
+  },
+  "words": {
+    "daily": "Jeden Tag",
+    "workdays": "Montag bis Freitag",
+    "weekend": "Am Wochenende",
+    "days": "{days}",
+    "week": "{times} Mal pro Woche",
+    "count": "{count} Mal am Tag",
+    "of": "{done} von {count}",
+    "thisWeek": "{done} von {of} diese Woche",
+    "row": "{count} {on, select, all {Tage am Stück} other {am Stück}}",
+    "weeks": "{count} Wochen am Stück",
+    "by": {
+      "book": "„{title}“ in Book",
+      "photo": "Ein Foto in Fotos"
+    },
+    "next": "Heute {count} Tage am Stück"
+  },
+  "trip": {
+    "left": "{title}: Gewohnheiten zählen nicht",
+    "counts": "{title}: Gewohnheiten zählen weiter",
+    "countToo": "Diese Tage zählen",
+    "leaveOut": "Diese Tage auslassen"
+  },
+  "rest": {
+    "take": "Pause machen",
+    "start": "Wieder anfangen",
+    "startAll": "Mit diesen {count} weitermachen",
+    "since": "Pause seit {day}",
+    "from": "Beginn der Pause",
+    "today": "Ab heute",
+    "sinceMissed": "Seit {day}, dem ersten verpassten Tag",
+    "all": "Alle anderen Gewohnheiten auch",
+    "body": "Kein Tag einer Pause gilt als verpasst. Du fängst wieder an, wann du willst.",
+    "taken": "{count, plural, one {{title}: macht Pause} other {# Gewohnheiten machen Pause}}",
+    "started": "{count, plural, one {{title}: geht weiter} other {# Gewohnheiten gehen weiter}}"
+  },
+  "habit": {
+    "missing": "Diese Gewohnheit gibt es nicht mehr",
+    "since": "seit {day}",
+    "kept": "<b><n></n> von {of} Tagen</b> in den letzten vier Wochen geschafft.",
+    "begins": "Sie <b>beginnt heute</b>.",
+    "row": "Gerade <b><n></n> {on, select, all {Tage am Stück} other {am Stück}}</b>.",
+    "weeks": "Gerade <b><n></n> Wochen am Stück</b>.",
+    "longest": "Am längsten waren es {count} {on, select, all {Tage} other {Mal}}.",
+    "longestWeeks": "Am längsten waren es {count} Wochen.",
+    "rests": "Pause seit {day}",
+    "doneToday": "Heute erledigt",
+    "today": "Heute",
+    "ofToday": "von {count} heute",
+    "less": "Einmal weniger",
+    "more": "Einmal mehr",
+    "year": "Das letzte Jahr",
+    "yearKept": "{done} von {of} Tagen im letzten Jahr geschafft",
+    "usual": "Meistens gegen <b>{time}</b>.",
+    "hardest": "<b>{day}</b> fällt am schwersten: {done} von {of}.",
+    "away": "<b>{count, plural, one {# Reisetag} other {# Reisetage}}</b> nicht mitgezählt.",
+    "source": {
+      "book": "Zählt von selbst, wenn du in <b>Book</b> liest.",
+      "photo": "Zählt von selbst, wenn du ein <b>Foto</b> machst."
+    },
+    "keptTimes": "<b><n></n> von {of} Mal</b> in den letzten vier Wochen geschafft.",
+    "whole": "Seit dem Anfang"
+  },
+  "calendar": {
+    "before": "Voriger Monat",
+    "after": "Nächster Monat"
+  },
+  "form": {
+    "new": "Neue Gewohnheit",
+    "edit": "Gewohnheit ändern",
+    "title": "Was willst du tun?",
+    "titleExample": "3 Mal pro Woche laufen",
+    "name": "Name",
+    "often": "Wie oft",
+    "daily": "Täglich",
+    "days": "Feste Tage",
+    "times": "Pro Woche",
+    "timesLabel": "Mal pro Woche",
+    "count": "Mal am Tag",
+    "less": "Weniger",
+    "more": "Mehr",
+    "icon": "Symbol",
+    "source": "Zählt von selbst",
+    "byHand": "Nein, ich hake ab",
+    "from": {
+      "book": "Wenn ich in Book lese",
+      "photo": "Wenn ich ein Foto mache"
+    },
+    "rare": "Seltener als einmal pro Woche passt besser in die Aufgaben, mit einem Datum.",
+    "added": "{title} hinzugefügt"
+  },
+  "icons": {
+    "books": "Bücher",
+    "shoe": "Schuh",
+    "kettlebell": "Kettlebell",
+    "bicycle": "Fahrrad",
+    "cup": "Tasse",
+    "bed": "Bett",
+    "medicine": "Medizin",
+    "piano": "Klavier",
+    "music": "Musik",
+    "notebook": "Notizbuch",
+    "talk": "Sprechblase",
+    "camera": "Kamera",
+    "palette": "Farbe",
+    "bowl": "Schale",
+    "wine": "Glas",
+    "phone": "Telefon",
+    "coin": "Münze",
+    "plant": "Pflanze",
+    "cat": "Katze",
+    "spark": "Funke"
+  },
+  "error": {
+    "title": "Sag, was es ist"
+  }
+}

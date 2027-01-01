@@ -1,0 +1,217 @@
+{
+  "intro": {
+    "one": {
+      "title": "*Notez-le*\navant de l’oublier",
+      "body": "Un voyage, une photo ou un livre se glisse dans la note et y reste à jour."
+    },
+    "two": {
+      "title": "*À vous*\nsur chaque appareil",
+      "body": "Fonctionne sans connexion et se met à jour plus tard."
+    }
+  },
+  "nav": {
+    "label": "Principal",
+    "add": "Nouvelle note",
+    "put": "Ajouter à la note"
+  },
+  "home": {
+    "title": "Notes",
+    "empty": "Qu’avez-vous en tête ?",
+    "emptyBody": "Écrivez-le. Un voyage, une photo ou un livre peut y trouver sa place.",
+    "open": "Il reste <b>{count, plural, one {# chose} other {# choses}}</b> à faire.",
+    "count": "<b>{count, plural, one {# note} other {# notes}}</b> jusqu’ici.",
+    "more": "Encore {count}",
+    "less": "Réduire"
+  },
+  "wall": {
+    "search": "Rechercher",
+    "clear": "Effacer",
+    "group": {
+      "year": "Plus tôt cette année"
+    },
+    "nothing": "Rien trouvé",
+    "nothingBody": "Essayez un autre mot, ou le nom d’un voyage ou d’un livre de la note."
+  },
+  "note": {
+    "open": "{count} à faire",
+    "new": "Nouvelle note",
+    "title": "Titre",
+    "text": "Texte de la note",
+    "placeholder": "Écrivez",
+    "same": "Sur le même voyage",
+    "last": "Autres notes",
+    "box": "Ligne vide",
+    "star": "Garder en haut",
+    "missing": "Cette note n’existe plus",
+    "mentioned": "Citée dans",
+    "changed": "Modifiée : {when}",
+    "gone": "N’existe plus",
+    "takeOut": "Retirer {name} de la note",
+    "out": "Retiré de la note",
+    "photoOut": "Retirée. La photo reste dans vos photos",
+    "both": "Note aussi modifiée ailleurs. Les deux sont gardées",
+    "outline": "Dans cette note",
+    "slash": "Écrivez, ou tapez /"
+  },
+  "send": {
+    "here": "Copier, enregistrer, imprimer",
+    "saved": "Enregistré dans vos téléchargements",
+    "title": "Envoyer cette note",
+    "send": "Envoyer à quelqu’un",
+    "copy": "Copier le texte",
+    "save": "Enregistrer en fichier",
+    "print": "Imprimer ou créer un PDF",
+    "copied": "Copié",
+    "failed": "Cela n’a pas marché. Réessayez.",
+    "name": "Note"
+  },
+  "tools": {
+    "label": "Mise en forme",
+    "heading": "Intertitre",
+    "bold": "Gras",
+    "list": "Liste",
+    "boxes": "Liste à cocher",
+    "table": "Tableau",
+    "row": {
+      "name": "Ligne",
+      "less": "Supprimer cette ligne",
+      "more": "Ajouter une ligne dessous"
+    },
+    "column": {
+      "name": "Colonne",
+      "less": "Supprimer cette colonne",
+      "more": "Ajouter une colonne à droite"
+    },
+    "move": {
+      "name": "Déplacer",
+      "up": "Déplacer vers le haut",
+      "down": "Déplacer vers le bas"
+    },
+    "italic": "Italique",
+    "strike": "Barré",
+    "numbers": "Numérotée",
+    "words": "Mots sélectionnés",
+    "code": "Code"
+  },
+  "insert": {
+    "title": "Ajouter à la note",
+    "table": "Un tableau",
+    "photo": "Une photo de l’appareil",
+    "search": "Rechercher",
+    "clear": "Effacer",
+    "everything": "Tout",
+    "more": "Tout ({count})",
+    "found": "{count, plural, one {# trouvé} other {# trouvés}}",
+    "nothing": "Rien ne s’appelle « {q} »",
+    "empty": "Vos voyages, vos photos et tout le reste apparaîtront ici.",
+    "all": {
+      "trip": "Voyages",
+      "photo": "Photos",
+      "video": "Vidéos",
+      "audio": "Sons",
+      "document": "Documents",
+      "note": "Notes",
+      "book": "Livres",
+      "bookmark": "Liens",
+      "plan": "Rendez-vous",
+      "task": "Tâches",
+      "reminder": "Rappels",
+      "place": "Lieux",
+      "person": "Personnes",
+      "organization": "Organisations",
+      "expense": "Dépenses",
+      "email": "E-mails",
+      "workout": "Séances",
+      "collection": "Collections",
+      "other": "Le reste"
+    }
+  },
+  "bring": {
+    "title": "Notes d’une autre app",
+    "body": "Choisissez des fichiers Markdown ou texte, avec leurs photos. Chaque fichier devient une note.",
+    "choose": "Importer des notes",
+    "busy": "Un instant",
+    "step": "{done, number} sur {count, number}",
+    "done": "{count, plural, one {# note importée} other {# notes importées}}",
+    "some": "{count} importées, {failed} illisibles",
+    "known": "Ces notes sont déjà là",
+    "failed": "Aucune note dans ces fichiers"
+  },
+  "kind": {
+    "trip": "Voyage",
+    "photo": "Photo",
+    "video": "Vidéo",
+    "audio": "Son",
+    "document": "Document",
+    "note": "Note",
+    "book": "Livre",
+    "bookmark": "Lien",
+    "plan": "Rendez-vous",
+    "task": "Tâche",
+    "reminder": "Rappel",
+    "place": "Lieu",
+    "person": "Personne",
+    "organization": "Organisation",
+    "expense": "Dépense",
+    "email": "E-mail",
+    "workout": "Séance",
+    "collection": "Collection",
+    "other": "Autre"
+  },
+  "fact": {
+    "minutes": "{minutes} min"
+  },
+  "trip": {
+    "on": "Jour {day} sur {of}",
+    "ahead": "{days, plural, =1 {Demain} other {Dans # jours}}"
+  },
+  "versions": {
+    "title": "Versions précédentes",
+    "take": "Rétablir",
+    "back": "Version précédente rétablie",
+    "none": "Il n’y a que celle-ci pour l’instant.",
+    "failed": "Les versions précédentes sont sur votre serveur, injoignable pour l’instant."
+  },
+  "slash": {
+    "label": "Que mettre ici",
+    "text": "Texte",
+    "h1": "Grand titre",
+    "h2": "Titre",
+    "h3": "Petit titre",
+    "list": "Liste",
+    "numbers": "Liste numérotée",
+    "boxes": "Liste à cocher",
+    "fold": "Repli",
+    "quote": "Citation",
+    "callout": "Encadré",
+    "line": "Séparateur",
+    "code": "Code",
+    "table": "Tableau",
+    "photo": "Photo",
+    "thing": "Un élément de Tupa",
+    "note": "Nouvelle note dans celle-ci",
+    "make": "Nouvelle note « {q} »",
+    "everything": "Tout dans Tupa"
+  },
+  "block": {
+    "options": "Déplacer ou changer",
+    "turn": "Transformer en",
+    "copy": "Dupliquer"
+  },
+  "link": {
+    "name": "Lien",
+    "address": "Adresse web",
+    "change": "Modifier",
+    "remove": "Supprimer le lien",
+    "set": "OK"
+  },
+  "fold": {
+    "show": "Afficher le contenu",
+    "hide": "Masquer le contenu",
+    "title": "Titre"
+  },
+  "phone": {
+    "in": "Mettre en retrait",
+    "out": "Réduire le retrait"
+  }
+}

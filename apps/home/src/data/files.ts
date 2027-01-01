@@ -3,7 +3,7 @@ import type { InventoryItem, InventoryPage } from '@tupa/schemas/inventory';
 import { thumbnailLimit } from '@tupa/schemas/thumbnails';
 import type { TupaClient } from '@tupa/sdk';
 import { browserThumbnail } from '@tupa/sdk/browser-thumbnail';
-import { sniff } from './facts';
+import { sniff } from '@tupa/app-web/uploads/sniff';
 
 /** Originals larger than this are not loaded only to be shown small. */
 const largest = 32 * 1024 * 1024;
@@ -49,13 +49,6 @@ async function load(client: TupaClient, { record, bytes, thumbnail }: InventoryI
   // Only the next visit gains from it, so a failure here must not cost the picture now.
   await client.putThumbnail(zoneId, hash, file).catch(() => {});
   return file;
-}
-
-/** Makes the small copy of a photo that was just sent, while the original is still at hand. */
-export async function sendThumbnail(client: TupaClient, zoneId: string, hash: string, photo: Blob) {
-  if (photo.size <= thumbnailLimit) return;
-  const { file } = await browserThumbnail(await readPicture(photo));
-  await client.putThumbnail(zoneId, hash, file);
 }
 
 /** A small picture of a photo. Nothing when this browser cannot show it. */

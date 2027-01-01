@@ -64,7 +64,7 @@ tags:
     clearState: true
     label: Dana takes another phone
 - tapOn:
-    text: .*Your data.*All you keep.*
+    text: .*Your data.*
     label: See everything that is kept here
 - tapOn:
     text: Kyoto 20\d\d.*

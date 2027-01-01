@@ -1,0 +1,135 @@
+{
+  "intro": {
+    "one": {
+      "title": "*What did it cost?*\nOne line is enough",
+      "body": "Write or say “Coffee 4.50”. Your trips are already counted, with the part that is yours."
+    },
+    "two": {
+      "title": "*Yours*\non every device",
+      "body": "No bank and no company looks at it. It also works without a connection."
+    }
+  },
+  "nav": {
+    "label": "Main",
+    "add": "Add an expense"
+  },
+  "home": {
+    "title": "Spending",
+    "empty": "What did you spend today?",
+    "emptyBody": "One line, such as “Coffee 4.50”. Then you see how the month is going.",
+    "first": "Write down the first one",
+    "before": "Month before",
+    "after": "Month after",
+    "spent": "{amount} spent",
+    "plus": "and {amount}",
+    "setLimit": "Set a limit",
+    "limit": "Limit {amount}",
+    "grain": "A full arch would be {room}. Each grain of light is {amount}.",
+    "grainLimit": "The arch is as large as your limit. Each grain of light is {amount}."
+  },
+  "brief": {
+    "left": "*{amount} left*, about *{day} a day*.",
+    "leftToday": "*{amount} left* on the last day.",
+    "over": "*{amount} over* your limit.",
+    "under": "You kept to your limit, with *{amount} to spare*.",
+    "less": "*{amount} less* than by this day in {month}.",
+    "more": "*{amount} more* than by this day in {month}.",
+    "same": "*As much* as by this day in {month}.",
+    "lessPast": "*{amount} less* than in {month}.",
+    "morePast": "*{amount} more* than in {month}.",
+    "samePast": "*As much* as in {month}.",
+    "apart": "Without trips and repeating costs:",
+    "count": "{count, plural, one {*# expense* so far.} other {*# expenses* so far.}}",
+    "nothing": "*Nothing spent* here."
+  },
+  "list": {
+    "title": "Expenses",
+    "where": "Where it went",
+    "more": "{count} more",
+    "less": "Show less",
+    "search": "Search all months",
+    "clear": "Clear",
+    "found": "{count, plural, one {# expense} other {# expenses}}",
+    "all": "All categories",
+    "coming": "Still to come",
+    "nothing": "Nothing found",
+    "nothingBody": "Try another word, or a category such as “Meals”.",
+    "quiet": "Nothing yet this month",
+    "further": "Show more",
+    "back": "{amount} refunded",
+    "save": "Save these as a table"
+  },
+  "kind": {
+    "groceries": "Groceries",
+    "food": "Meals",
+    "home": "Home",
+    "transport": "Transport",
+    "shopping": "Shopping",
+    "health": "Health",
+    "fun": "Fun",
+    "plans": "Bills",
+    "gifts": "Gifts",
+    "other": "Other",
+    "trip": "Trips"
+  },
+  "form": {
+    "new": "New expense",
+    "edit": "Edit expense",
+    "line": "What did you spend?",
+    "examples": "Coffee 4.50|Coffee 4.50, lunch 12|Groceries $62 yesterday|Rent 1,450 every month|Cinema on Friday 28",
+    "name": "Name",
+    "amount": "Amount",
+    "currency": "Currency",
+    "kind": "What it was for",
+    "day": "Day",
+    "repeat": "Repeats",
+    "back": "Refund",
+    "hasBack": "Add a refund",
+    "trip": "Shared on <b>{trip}</b>? Add it there",
+    "added": "{name}, {amount}",
+    "scope": "What to change",
+    "on": "From here on",
+    "once": "Only this time",
+    "onNote": "Everything from {day} on changes or goes. What came before stays.",
+    "ended": "It no longer comes again",
+    "onceNote": "All the other times stay as they are.",
+    "usual": "Often written down",
+    "addMany": "Add {count}",
+    "addedMany": "{count} expenses added"
+  },
+  "repeat": {
+    "never": "Never",
+    "week": "Weekly",
+    "month": "Monthly",
+    "year": "Yearly"
+  },
+  "limit": {
+    "title": "Limit for a month",
+    "amount": "Amount in {currency}",
+    "usual": "Last month came to {amount}.",
+    "note": "Trips and repeating costs count too.",
+    "gone": "No limit any more"
+  },
+  "trip": {
+    "part": "Your part",
+    "cost": "Amount",
+    "total": "In all",
+    "shared": "{amount}, shared by {count}",
+    "payer": "Paid by",
+    "day": "Day",
+    "trip": "Trip",
+    "open": "Open in Trip"
+  },
+  "error": {
+    "amount": "Enter an amount",
+    "back": "Not more than it cost"
+  },
+  "receipt": {
+    "add": "Add the receipt",
+    "open": "Open the receipt",
+    "remove": "Remove the receipt",
+    "has": "With a receipt",
+    "refused": "Only PDFs and photos up to 32 MB fit here.",
+    "away": "It is not on this device yet. Connect once to open it."
+  }
+}

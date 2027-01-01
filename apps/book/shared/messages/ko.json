@@ -1,0 +1,159 @@
+{
+  "intro": {
+    "one": {
+      "title": "*내 책*을\n여기서 읽기",
+      "body": "EPUB이나 TXT를 넣으면 장을 찾아 주고 읽던 쪽을 기억합니다."
+    },
+    "two": {
+      "title": "언제까지나\n*당신의 책장*",
+      "body": "연결이 없어도 쓸 수 있고, 모든 메모는 내 서버에 남아요."
+    }
+  },
+  "nav": {
+    "label": "기본",
+    "add": "책 추가"
+  },
+  "home": {
+    "title": "내 책",
+    "empty": "첫 책 열기",
+    "emptyBody": "EPUB이나 TXT를 고르면 바로 읽을 수 있어요. 읽던 쪽은 기억해 둘게요.",
+    "open": "EPUB·TXT 열기",
+    "shelf": "책장",
+    "search": "제목, 저자, 메모",
+    "clear": "지우기",
+    "tidy": "정리",
+    "tidyHint": "책을 누르면 고치거나 지울 수 있어요.",
+    "add": "책 추가",
+    "nothing": "맞는 책이 없어요",
+    "more": "{count, plural, other {#권 더}}",
+    "which": "표시할 책",
+    "order": "정렬",
+    "all": "모든 책",
+    "reading": "읽는 중",
+    "unread": "읽지 않음",
+    "done": "다 읽음",
+    "by": {
+      "opened": "최근 읽은 순",
+      "title": "제목",
+      "author": "저자"
+    }
+  },
+  "greeting": {
+    "begin": "*《{title}》*의 첫 쪽이 기다리고 있어요.",
+    "back": "어디까지 읽었더라? 《{title}》 *{page}쪽*이에요.",
+    "near": "{left, plural, =0 {*《{title}》*이 거의 끝났어요.} other {《{title}》이 *#쪽* 남았어요.}} 오늘 밤 어때요?",
+    "at": "《{title}》 *{page}쪽*까지 읽었어요.",
+    "done": "*《{title}》*을 다 읽었어요. 다음은 무엇을 읽을까요?"
+  },
+  "book": {
+    "page": "{page}쪽",
+    "pageOf": "{pages}쪽 중 {page}쪽",
+    "pages": "{count, plural, other {#쪽}}",
+    "unread": "아직 안 읽음",
+    "done": "다 읽음",
+    "start": "읽기 시작",
+    "goOn": "이어 읽기",
+    "open": "책 열기",
+    "edit": "책 편집",
+    "notes": "메모",
+    "gone": "책장에 없는 책이에요",
+    "toHome": "내 책으로",
+    "copyNotes": "모두 복사",
+    "notesCopied": "메모를 모두 복사했습니다",
+    "noFile": "이 책의 파일을 추가하면 여기서 읽을 수 있어요.",
+    "addFile": "EPUB 또는 TXT 선택",
+    "saveFile": "파일 저장",
+    "fileAway": "지금은 파일을 가져올 수 없습니다"
+  },
+  "note": {
+    "new": "생각 쓰기",
+    "edit": "메모 편집",
+    "thought": "내 생각",
+    "thoughtExample": "이럴 줄은 몰랐어"
+  },
+  "read": {
+    "leave": "책 덮기",
+    "contents": "목차",
+    "lines": "메모",
+    "noChapters": "장이 없는 책이에요.",
+    "noLines": "책에서 글을 선택하면 여기에 남길 수 있어요.",
+    "search": "검색",
+    "searchFor": "책 속의 말",
+    "clear": "지우기",
+    "hits": "{count, plural, =0 {책에 없어요} other {#곳}}",
+    "manyHits": "{count}곳 이상",
+    "listen": "듣기",
+    "listenHere": "듣기",
+    "auto": "자동 넘김",
+    "settings": "설정",
+    "typeSign": "가",
+    "parts": {
+      "letters": "글자",
+      "turning": "넘기기",
+      "aloud": "낭독"
+    },
+    "turning": "쪽 넘기는 방식",
+    "turnings": {
+      "slide": "밀기",
+      "cover": "덮기",
+      "curl": "종이",
+      "scroll": "스크롤",
+      "none": "없음"
+    },
+    "onward": "왼쪽도 다음 쪽으로",
+    "spread": "두 쪽 나란히 보기",
+    "slower": "느리게",
+    "faster": "빠르게",
+    "pace": "속도 {pace}",
+    "way": "책 속 위치",
+    "page": "{pages}쪽 중 {page}쪽",
+    "pageShort": "{page} / {pages}",
+    "chapter": "{count, plural, =0 {장의 마지막} other {이 장 #쪽 남음}}",
+    "back": "{page}쪽으로 돌아가기",
+    "next": "다음 쪽",
+    "previous": "이전 쪽",
+    "keep": "밑줄",
+    "think": "생각",
+    "copy": "복사",
+    "kept": "메모에 남겼어요",
+    "copied": "복사했어요",
+    "ended": "《{title}》을 다 읽었어요",
+    "endedBody": "책장에 두었다가 언제든 다시 펼쳐 보세요.",
+    "endedKept": "{count, plural, other {메모 #개를 남겼어요. 이 책의 메모에 있어요.}}",
+    "again": "처음부터 다시",
+    "toShelf": "책장으로",
+    "retry": "다시 시도",
+    "away": "이 책은 아직 이 기기에 없습니다",
+    "awayBody": "한 번 연결해서 열면 그다음부터는 연결 없이도 읽을 수 있습니다.",
+    "broken": "이 파일을 열 수 없습니다",
+    "brokenBody": "손상되었을 수 있습니다. 메모는 그대로 있습니다.",
+    "footnote": "주석",
+    "lost": "파일 일부가 손상되었어요",
+    "picture": "그림",
+    "zoomIn": "확대",
+    "zoomOut": "축소",
+    "nextChapter": "다음 장",
+    "previousChapter": "이전 장"
+  },
+  "form": {
+    "edit": "책 편집",
+    "title": "제목",
+    "noTitle": "제목을 적어 주세요",
+    "author": "저자",
+    "cover": "표지",
+    "chooseCover": "그림 고르기",
+    "otherCover": "다른 그림",
+    "noCover": "그림 없이",
+    "oddCover": "이 그림은 열 수 없어요. JPEG나 PNG로 해 보세요.",
+    "bookDeleted": "‘{title}’을(를) 삭제했습니다",
+    "state": "읽은 정도"
+  },
+  "file": {
+    "busy": "여는 중…",
+    "many": "{count, plural, other {책 #권을 책장에 꽂았어요}}",
+    "locked": "{name}은(는) 복제 방지가 되어 있어 구입한 앱에서만 열립니다.",
+    "kind": "{name}은(는) EPUB이나 TXT가 아닙니다.",
+    "broken": "{name}을(를) 읽을 수 없습니다. 손상되었을 수 있습니다.",
+    "large": "{name}이(가) 32MB보다 큽니다."
+  }
+}

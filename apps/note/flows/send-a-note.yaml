@@ -1,0 +1,31 @@
+appId: one.tupa.note
+name: Give a note to someone without Tupa
+---
+- launchApp:
+    clearState: true
+    label: Open Note with the examples
+- runFlow: parts/samples.yaml
+- scrollUntilVisible:
+    element: .*Books people keep telling me about.*
+    label: Look further down
+- tapOn:
+    text: .*Books people keep telling me about.*
+    label: Open a note with books in it
+- tapOn:
+    text: Send this note
+    label: Press Send
+- assertVisible:
+    text: Save as a file
+    label: A message, a file or paper
+- tapOn:
+    text: Copy the text
+    label: Copy it for a message
+- assertVisible:
+    text: Copied
+    label: It is copied
+- tapOn:
+    text: Send this note
+    label: Once more
+- tapOn:
+    text: Send to someone
+    label: Choose a person or an app

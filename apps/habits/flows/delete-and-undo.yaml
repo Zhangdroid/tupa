@@ -1,0 +1,25 @@
+appId: one.tupa.habits
+name: Delete a habit and bring it back
+---
+- launchApp:
+    clearState: true
+    label: Open Habits with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Read: how it’s going'
+    label: Open a habit
+- tapOn:
+    text: Edit
+    label: Edit
+- longPressOn:
+    text: Hold to delete
+    label: Hold to delete it
+- assertNotVisible:
+    text: 'Read: how.*'
+    label: It is gone
+- tapOn:
+    text: Undo
+    label: Bring it back
+- assertVisible:
+    text: 'Read: how.*'
+    label: It is there again, with all its days

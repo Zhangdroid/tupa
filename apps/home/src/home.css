@@ -122,9 +122,21 @@
   margin: 0 auto;
   padding: 0 var(--ta-side);
 }
+.th-home {
+  --th-quiet: color-mix(in srgb, var(--t-ink) 67%, var(--t-page));
+  --ta-door: 50%;
+  --th-stone: color-mix(in srgb, var(--t-page) 68%, var(--t-stone));
+}
+.th-home .ta-brand > a {
+  gap: 10px;
+  font-size: 20px;
+}
+.th-home .ta-brand > a img {
+  border-radius: 10px;
+  box-shadow: 0 2px 8px var(--t-recess);
+}
 .th-main {
-  flex: 1;
-  padding-bottom: 40px;
+  flex: none;
 }
 .th-corner,
 .th-back {
@@ -141,50 +153,57 @@
   font-size: 16px;
   font-weight: 640;
 }
+.th-corner .ts-open {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.th-corner .ts-face {
+  width: 30px;
+  height: 30px;
+}
+.th-corner .ts-open:not(:hover, :focus-visible) .ts-face {
+  --t-stone: var(--th-stone);
+}
+.th-corner .ts-open:not(:hover, :focus-visible) .ts-eyes path {
+  fill: var(--t-muted);
+}
+.th-corner .ts-open:not(:hover, :focus-visible) .ts-light {
+  opacity: 0;
+}
 .th-hero {
-  /* Half of the room between the edges of the page. */
-  --half: calc(min(var(--ta-width), 100vw) / 2 - var(--ta-side));
-  --th-door: calc(50% + var(--half) - min(26vw, 110px));
   position: relative;
   display: grid;
-  align-items: end;
-  min-height: 300px;
-  margin-bottom: 40px;
-  padding: 28px 0 32px;
-}
-.th-hero .t-ground {
-  position: absolute;
-  bottom: 0;
-  left: calc(50% - 50vw);
-  width: 100vw;
-}
-.th-hero > div:first-child {
-  position: relative;
-  z-index: 1;
-  /* On a phone the picture stands in the room above the words, and a touch has to reach it. */
-  pointer-events: none;
-}
-.th-hero > div:first-child > * {
-  pointer-events: auto;
-}
-/* A long greeting takes two lines, and the date still stands below the foot of the picture. */
-@media (max-width: 599px), (max-width: 859px) and (min-height: 521px) {
-  .th-hero > div:first-child {
-    padding-top: calc(min(52vw, 220px) * 0.86 - 28px);
-  }
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: center;
+  padding: 4px 0 22px;
 }
 .th-hero p {
-  color: var(--t-muted);
+  color: var(--th-quiet);
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 450;
 }
 .th-hero h1 {
   margin-top: 8px;
+  font-size: 36px;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  font-weight: 510;
   overflow-wrap: anywhere;
 }
+.th-hero h1 span {
+  display: inline-block;
+  max-width: 100%;
+}
+.th-hero h1 strong {
+  font-weight: 730;
+}
 .th-hero-scene {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: min(52vw, 220px);
+  position: relative;
+  justify-self: center;
+  width: min(100%, clamp(185px, 24svh, 248px));
   aspect-ratio: 1;
   padding: 0;
   border: 0;
@@ -193,148 +212,386 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-/* On a phone that lies on its side, the words stand beside the picture too. */
-@media (min-width: 860px), (min-width: 600px) and (max-height: 520px) {
-  .th-hero {
-    grid-template-columns: minmax(0, 1fr) 400px;
-    --size: min(44vh, 400px);
-    --th-door: calc(50% + var(--half) - 20px - var(--size) / 2);
-    min-height: min(46vh, 420px);
-    align-items: center;
-  }
-  .th-hero-scene {
-    /* No transform here: it would become the frame of the fixed canvas and cut off the dust. */
-    top: auto;
-    bottom: -56px;
-    right: 20px;
-    width: var(--size);
-  }
-}
 .th-apps {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  /* The card with the longest words sets the height of them all. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(308px, 26%)), 1fr));
   grid-auto-rows: 1fr;
-  gap: 20px;
+  gap: 16px;
 }
 .th-apps a {
   display: grid;
   color: inherit;
   text-decoration: none;
-  border-radius: 32px;
+  border-radius: 22px;
+  min-width: 0;
 }
 .th-apps a:focus-visible,
-.th-back:focus-visible {
+.th-back:focus-visible,
+.th-tool:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
 .th-apps .t-card {
   position: relative;
+  min-width: 0;
   display: grid;
-  grid-template-columns: 72px 1fr 24px;
-  /* The words begin at the top, so the names of a row stand on one line. */
+  grid-template-columns: 52px minmax(0, 1fr) 18px;
   grid-template-rows: auto 1fr;
   align-items: center;
-  gap: 2px 18px;
-  padding-block: 28px;
+  gap: 4px 16px;
+  border-radius: inherit;
+  padding: 22px 20px;
 }
-/* The icon stands in the corner with the same room above and beside it, and moves no row. */
-.th-apps :is(.t-card > img, .th-data-icon) {
-  grid-row: 1 / 3;
+.th-apps .t-card[data-plain] {
+  box-shadow: 0 5px 18px color-mix(in srgb, var(--t-recess) 62%, transparent);
+  background: var(--t-surface);
+}
+/* The app artwork occupies the same 50 by 66 arch at (25,16) in each 100 by 100 icon. */
+.th-arch {
+  position: relative;
+  overflow: hidden;
+  grid-area: 1 / 1 / 3 / 2;
   align-self: start;
-  margin-block: -4px -68px;
-  border-radius: 19px;
-  transition: transform 0.4s var(--t-ease-out);
+  margin-top: 2px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 50 / 66;
+  object-fit: cover;
+  border-radius: 50% 50% 6% 6% / 38% 38% 4.5% 4.5%;
 }
-/* The same tile and window as the icon of an app, with the house in it. */
+.th-arch img {
+  position: absolute;
+  /* Trim the cream edge at fractional scales, especially in dark mode. */
+  width: 206%;
+  max-width: none;
+  height: auto;
+  left: -53%;
+  top: -26.5%;
+}
 .th-data-icon {
   display: grid;
   place-items: center;
-  width: 72px;
-  height: 72px;
   background: color-mix(in srgb, var(--t-on-photo) 92%, var(--t-lit));
 }
 .th-data-icon img {
-  border-radius: 18px 18px 2px 2px;
+  border-radius: 10px 10px 1px 1px;
   object-fit: cover;
   object-position: bottom;
 }
-.th-apps h2 {
-  align-self: end;
-}
-.th-apps h2:has(+ p:empty) {
-  grid-row: 1 / 3;
-  align-self: start;
-  align-content: center;
-  min-height: 64px;
+.th-apps .t-card h2 {
+  grid-area: 1/2;
+  font-size: 19px;
+  line-height: 1.32;
+  font-weight: 680;
+  letter-spacing: -0.015em;
+  color: var(--t-ink);
+  overflow-wrap: anywhere;
 }
 .th-apps p {
+  grid-area: 2/2/3/-1;
   align-self: start;
-  margin-top: 4px;
-  color: var(--t-muted);
+  color: var(--th-quiet);
   font-size: 14px;
   line-height: 1.45;
   text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
-/* First how things stand, then the rest. */
 .th-apps p strong {
-  display: -webkit-box;
-  overflow: hidden;
-  color: var(--t-ink);
-  font-size: 16px;
-  font-weight: 600;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  display: block;
+  font-size: 15.5px;
+  line-height: 1.45;
+  font-weight: 510;
+  color: color-mix(in srgb, var(--t-ink) 86%, var(--t-page));
+  margin-bottom: 2px;
 }
-/* The description keeps the place until it is known whether there is more to tell. */
 .th-apps p[data-waits] {
-  visibility: hidden;
+  position: relative;
+}
+.th-apps [data-waits]::before,
+.th-apps [data-waits]::after {
+  position: absolute;
+  content: '';
+  width: 54%;
+  height: 12px;
+  top: 8px;
+  background: var(--t-recess);
+  border-radius: 6px;
+  animation: th-wait 0.2s 0.32s backwards;
+}
+.th-apps [data-waits]::after {
+  width: 25%;
+  height: 8px;
+  top: 31px;
+}
+@keyframes th-wait {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .th-apps a[data-arrive] p:not([data-waits]) {
+    animation: th-reveal 0.36s var(--th-follow, 0s) cubic-bezier(0.22, 0.7, 0.21, 1) backwards;
+  }
+}
+@keyframes th-reveal {
+  from {
+    opacity: 0;
+  }
+}
+.th-library {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 12px 20px;
+  min-height: 64px;
+  text-decoration: none;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--th-quiet);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--t-surface) 54%, transparent);
+  transition: background 0.2s;
+}
+.th-library:hover,
+.th-library:focus-visible {
+  background: var(--t-surface);
+}
+.th-library .th-data-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+.th-library-name {
+  color: var(--t-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.th-library-action {
+  grid-column: 4;
+  text-align: end;
+}
+.th-library .t-icon {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 700px) {
+  .th-library {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    gap: 2px 12px;
+    padding: 14px 16px;
+  }
+  .th-library .th-data-icon {
+    grid-row: 1/3;
+  }
+  .th-library-count {
+    grid-column: 3;
+    text-align: end;
+  }
+  .th-library-action {
+    grid-column: 2 / 4;
+    text-align: start;
+  }
+  .th-library .t-icon {
+    grid-area: 1/4/3;
+  }
+}
+.th-fact {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+.th-meter {
+  width: 46px;
+  height: 3px;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--t-muted) 17%, transparent);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.th-meter i {
+  display: block;
+  height: 100%;
+  background: var(--t-muted);
+  opacity: 0.84;
+  border-radius: inherit;
+  transform-origin: left;
 }
 .th-apps .t-card > .t-icon {
-  grid-area: 1 / 3 / 3 / 4;
-  color: var(--t-muted);
-  transform: rotate(-90deg);
-  transition: transform 0.4s var(--t-ease-out);
+  grid-area: 1/3;
+  opacity: 0.6;
+  color: var(--th-quiet);
+  width: 18px;
+  height: 18px;
+  transition: transform 0.35s var(--t-ease-out);
 }
-.th-apps a:hover :is(.t-card > img, .th-data-icon) {
-  transform: scale(1.05) rotate(-2deg);
-}
-.th-apps a:hover .t-card > .t-icon {
-  transform: translateX(4px) rotate(-90deg);
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .th-apps a {
+    transition: translate 0.32s var(--t-ease-out);
+  }
+  .th-apps a:hover {
+    translate: 0 -2px;
+  }
+  .th-apps a:active {
+    translate: 0 1px;
+    transition-duration: 0.09s;
+  }
+  .th-apps a:hover .t-card > .t-icon {
+    transform: translateX(3px);
+  }
 }
 .th-tools {
   display: grid;
-  gap: 26px;
-  padding-top: 28px;
-  padding-bottom: 28px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  padding-block: 18px 16px;
 }
-.th-tools > div {
-  display: flex;
+.th-tool {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 12px;
+  color: var(--t-ink);
+  text-align: start;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  font: inherit;
+  font-weight: 520;
+  line-height: 1.4;
+  cursor: pointer;
+  overflow-wrap: anywhere;
 }
-.th-tools p {
-  margin-top: 6px;
-  color: var(--t-muted);
+.th-tool .t-icon {
+  width: 20px;
+  height: 20px;
+  color: var(--th-quiet);
+}
+.th-tool > .t-icon:last-child {
+  opacity: 0.68;
+  width: 16px;
+}
+.th-tool .th-detail {
   font-size: 14px;
-  line-height: 1.45;
-  text-wrap: pretty;
+  font-weight: 450;
+  color: var(--th-quiet);
+  text-align: end;
+  max-width: min(18ch, max(110px, calc(100vw - 215px)));
 }
-.th-tools .t-button {
-  flex: none;
+.th-tool:hover .th-detail {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
-@media (min-width: 860px) {
-  .th-tools {
-    grid-template-columns: 1fr 1fr;
-    gap: 56px;
+.th-extra {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.th-home .ta-footer {
+  margin-top: auto;
+  padding-block: 20px max(18px, env(safe-area-inset-bottom));
+  color: var(--th-quiet);
+}
+.th-home .ta-ground {
+  left: var(--ta-side);
+  width: calc(100% - 2 * var(--ta-side));
+}
+.th-home .ta-ground::before {
+  opacity: 0.12;
+}
+.th-home .ta-ground svg {
+  display: none;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .th-home .ta-ground i {
+    display: block;
+    width: 200px;
+    height: 46px;
+    filter: opacity(0);
+    transition: filter 0.4s;
+  }
+  .th-home .ta-footer:hover .ta-ground i {
+    filter: opacity(0.5);
   }
 }
-/* The server says that all is well in one quiet line. Its place is there before the answer. */
+/* The welcome screen and the first page share a single wordmark position. */
+:root .ta-demo-welcome .ta-brand {
+  width: 100%;
+  box-sizing: border-box;
+  height: auto;
+  max-width: var(--ta-width);
+  margin-inline: auto;
+}
+:root .ta-demo-welcome .ta-brand > a {
+  font-size: 20px;
+  gap: 10px;
+}
+@media (max-width: 700px) {
+  .th-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 0 22px;
+    gap: 10px;
+  }
+  .th-hero-scene {
+    grid-row: 1;
+    width: clamp(106px, 15svh, 136px);
+  }
+  .th-hero h1 {
+    font-size: clamp(26px, 8vw, 30px);
+  }
+  .th-apps,
+  .th-tools {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .th-apps .t-card {
+    grid-template-columns: 46px minmax(0, 1fr) 18px;
+    gap: 4px clamp(12px, 3.6vw, 14px);
+    padding: 17px clamp(14px, 10vw - 21px, 18px);
+  }
+  .th-apps .t-card h2 {
+    font-size: 18px;
+  }
+  .th-apps p strong {
+    font-size: 15px;
+  }
+  .th-tools {
+    gap: 4px;
+    padding-block: 20px 14px;
+  }
+  .th-tool {
+    padding-inline: 4px;
+    gap: 8px;
+  }
+  .th-home .ta-brand {
+    padding-bottom: 8px;
+  }
+  :root .ta-demo-welcome .ta-brand > a,
+  .th-home .ta-brand > a {
+    gap: 8px;
+    font-size: 18px;
+  }
+  .th-home .ta-footer {
+    padding-top: 12px;
+    gap: 4px;
+  }
+  .th-home .th-tools > .th-server {
+    padding-inline: 4px;
+  }
+  .th-home .ta-footer nav a {
+    padding: 0 6px;
+  }
+}
 .th-tools > .th-server {
-  grid-column: 1 / -1;
-  justify-content: flex-start;
+  grid-column: 1/-1;
   min-height: 44px;
+  padding-inline: 12px;
 }
 .th-server a,
 .th-notice {
@@ -359,15 +616,11 @@
     opacity: 0;
   }
 }
-/* It stands where nothing is, so it moves nothing: beside the picture, or above the greeting. */
-.th-notice {
-  position: absolute;
-  z-index: 1;
-  top: 16px;
-  left: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  max-width: calc(100% - min(52vw, 220px));
+.th-home .th-notice {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 16px;
   color: var(--t-ink);
   font-size: 16px;
   font-weight: 640;
@@ -488,6 +741,10 @@
   color: var(--t-muted);
 }
 @media (prefers-reduced-motion: reduce) {
+  .th-apps [data-waits]::before,
+  .th-apps [data-waits]::after {
+    animation: none;
+  }
   .th-apps a {
     transition: none;
   }

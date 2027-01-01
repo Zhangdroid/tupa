@@ -68,3 +68,23 @@ export const readStatus = (text: string | null | undefined): Status | undefined 
     },
   };
 };
+
+/** Only IDs in the current deployment are links. Never accept a URL from this document. */
+export function readDemo(text: string | null | undefined): ReadonlySet<string> | undefined {
+  let data: unknown;
+  try {
+    data = JSON.parse(text ?? '');
+  } catch {
+    return undefined;
+  }
+  if (!isObject(data) || typeof data['version'] !== 'string' || !data['version'].trim())
+    return undefined;
+  const ids = data['apps'];
+  if (
+    !Array.isArray(ids) ||
+    !ids.includes('home') ||
+    !ids.every((id) => typeof id === 'string' && /^[a-z][a-z0-9-]*$/.test(id))
+  )
+    return undefined;
+  return new Set<string>(ids);
+}

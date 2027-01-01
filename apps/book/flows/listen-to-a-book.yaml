@@ -1,0 +1,35 @@
+appId: one.tupa.book
+name: Listen to a book
+---
+- launchApp:
+    clearState: true
+    arguments:
+      aloud: en
+    label: Open Book with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Moby-Dick; or, The Whale.*'
+    label: The book opens where it was closed
+- tapOn:
+    text: 'Listen'
+    label: Have the page read aloud
+- assertVisible:
+    text: 'Pause'
+    label: The sentence that is read has a light on it
+- tapOn:
+    text: 'Speed'
+    label: A little faster
+- assertVisible:
+    text: '1\.25×'
+- tapOn:
+    text: 'Pause'
+    label: Someone is at the door
+- tapOn:
+    text: 'Go on'
+    label: Go on with the same sentence
+- tapOn:
+    text: 'Stop'
+    label: Enough for today
+- assertNotVisible:
+    text: 'Stop'
+    label: The book is quiet, at the page where the voice was

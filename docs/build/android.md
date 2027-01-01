@@ -2,14 +2,14 @@
 
 Android apps are native: Kotlin and Jetpack Compose, for Android 11 and later. They share records, sign-in, texts and controls, as the iPhone apps do, and follow the habits of Android, such as the back gesture that shows the page behind.
 
-| Module         | Folder                                                       | What it holds                                                                            |
-| -------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `:tupa-core`   | [packages/app-android/core](../../packages/app-android/core) | Offline records, sync, account, texts, days, weather and rates. Plain Kotlin, no Android |
-| `:tupa-ui`     | [packages/app-android/ui](../../packages/app-android/ui)     | `AppFrame` and `AppSession`, sign-in, avatar, settings, invitations, photos and motion   |
-| `:tupa-map`    | [packages/app-android/map](../../packages/app-android/map)   | A map in the style of Tupa, with MapLibre. Only apps that show a map take it             |
-| `:tupa-design` | [design/android](../../design/android)                       | Theme, font, icons, controls and motion, over the shared tokens                          |
-| `:trip-core`   | [apps/trip/android/core](../../apps/trip/android/core)       | What a trip is, as in `src/core` on the web. Plain Kotlin                                |
-| `:app`         | [apps/trip/android/app](../../apps/trip/android/app)         | The screens of Trip                                                                      |
+| Module         | Folder                                                       | What it holds                                                                               |
+| -------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `:tupa-core`   | [packages/app-android/core](../../packages/app-android/core) | Offline records, sync, account, texts, days, weather and rates. Kotlin and Rust, no Android |
+| `:tupa-ui`     | [packages/app-android/ui](../../packages/app-android/ui)     | `AppFrame` and `AppSession`, sign-in, avatar, settings, invitations, photos and motion      |
+| `:tupa-map`    | [packages/app-android/map](../../packages/app-android/map)   | A map in the style of Tupa, with MapLibre. Only apps that show a map take it                |
+| `:tupa-design` | [design/android](../../design/android)                       | Theme, font, icons, controls and motion, over the shared tokens                             |
+| `:trip-core`   | [apps/trip/android/core](../../apps/trip/android/core)       | What a trip is, as in `src/core` on the web. Plain Kotlin                                   |
+| `:app`         | [apps/trip/android/app](../../apps/trip/android/app)         | The screens of Trip                                                                         |
 
 [libs.versions.toml](../../packages/app-android/libs.versions.toml) holds the versions for every app.
 
@@ -44,7 +44,7 @@ A page over a photo stands inside `OnPhoto`. Several pages use Navigation 3, as 
 
 ## Build and test
 
-Install JDK 21 and the Android SDK with the platform 37.1. Android Studio brings both. Then open `apps/trip/android`, or:
+Set up the [Rust targets](rust-core.md#build-and-verify). Install JDK 21 and the Android SDK with the platform 37.1. Android Studio brings both. Then open `apps/trip/android`, or:
 
 ```sh
 cd apps/trip/android

@@ -1,0 +1,43 @@
+appId: one.tupa.book
+name: Open a text file and read it to the end
+---
+- launchApp:
+    clearState: true
+    label: Open Book with the examples
+- runFlow: parts/samples.yaml
+- addMedia:
+    files:
+      - media/The Last Ferry - Mia Berger.txt
+    label: A friend sent a text file
+- tapOn:
+    text: 'Add a book'
+    label: Choose the file
+- assertVisible:
+    text: 'The bell at the landing.*'
+    label: It opens on its first page
+- tapOn:
+    text: 'Contents'
+    label: Look at the contents
+- assertVisible:
+    text: 'Chapter 2\. A light on the water.*'
+    label: Tupa found the chapters by itself
+- tapOn:
+    text: 'Chapter 3\. The other side.*'
+    label: Go to the last one
+- assertVisible:
+    text: 'The other bank came out of the mist.*'
+- pressKey:
+    text: 'ArrowRight'
+    label: Read on
+- pressKey:
+    text: 'ArrowRight'
+    label: Turn the last page
+- assertVisible:
+    text: 'You finished The Last Ferry'
+    label: That was the last page
+- tapOn:
+    text: 'To the shelf'
+    label: Go to the shelf
+- assertVisible:
+    text: 'The Last Ferry.*'
+    label: It stands there as read

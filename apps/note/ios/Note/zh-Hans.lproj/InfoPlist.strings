@@ -1,0 +1,4 @@
+CFBundleDisplayName = "笔记";
+NSCameraUsageDescription = "扫描电脑上的二维码来登录。";
+NSMicrophoneUsageDescription = "不用打字，直接说出笔记。";
+NSSpeechRecognitionUsageDescription = "语音在这台 iPhone 上变成文字，声音不会发送到别处。";

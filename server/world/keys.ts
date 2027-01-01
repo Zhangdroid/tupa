@@ -8,5 +8,6 @@ export const worldKeys = [
   'TUPA_LANDMARKS',
   'TUPA_RATES',
   'TUPA_AERODATABOX_KEY',
+  'TUPA_PAGES',
 ] as const;
 export type WorldEnv = { [K in (typeof worldKeys)[number]]?: string | undefined };

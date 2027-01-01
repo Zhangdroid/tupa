@@ -2,7 +2,7 @@ import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'rea
 import { type GlassItem, grow, materials, scheme, type Shape } from '../engine/materials';
 import { calm, clamp, mix, smooth, type Spring } from '../engine/motion';
 import { drawLens, setDock, shapeOf, wake } from '../engine/stage';
-import { useLatest, useSpring } from '../hooks';
+import { useBrowserLayoutEffect, useLatest, useSpring } from '../hooks';
 import { Icon, type IconName } from '../icon';
 import { type Choice, useSegments } from './segmented';
 import { setDockToast, type ShowToast, toastTime } from './toast';
@@ -179,9 +179,11 @@ export const Dock = <T extends string>({
     return () => controller.abort();
   }, [close, expanded, open]);
 
+  // A language switch can detach the dock before passive cleanup runs. Unregister
+  // frame and toast callbacks in the same commit that removes their DOM refs.
   /* Highlight. DOM backgrounds are covered by glass here, so it is drawn as glass. */
   const highlight = useSpring(0, 'lead');
-  useEffect(() => {
+  useBrowserLayoutEffect(() => {
     let highlighted: Element | null = null;
     const isItem = (element: Element) => element.classList.contains('t-add-item');
     return drawLens(rootRef.current!, () => {
@@ -206,10 +208,14 @@ export const Dock = <T extends string>({
   /* Toast */
   const shown = useSpring(0, 'morph');
   const pulled = useSpring(0, 'morph');
+  const lifted = useSpring(0, 'morph');
   const toastWidth = useRef(0);
   const toastHeight = useRef(54);
   const undo = useRef<(() => void) | undefined>(undefined);
-  useEffect(() => {
+  const stands = useRef<{ hasAdd: boolean; right: number | undefined; from: number; top: number }>(
+    undefined,
+  );
+  useBrowserLayoutEffect(() => {
     const box = toastRef.current!;
     const action = undoRef.current!;
     const controller = new AbortController();
@@ -285,7 +291,7 @@ export const Dock = <T extends string>({
   }, [pulled, shown, labels.undo]);
 
   /* The glass, which also places the elements on it */
-  useEffect(() => {
+  useBrowserLayoutEffect(() => {
     const place = (element: HTMLElement, [x, y, width, height]: Shape) => {
       element.style.left = `${x}px`;
       element.style.top = `${y}px`;
@@ -356,14 +362,26 @@ export const Dock = <T extends string>({
       const message = toastRef.current!;
       const visible = shown.x > 0.01 || shown.target > 0;
       message.style.visibility = visible ? 'visible' : 'hidden';
+      // A message stays where it came up, also when the page behind it changes and the plus goes. A
+      // plus that comes back needs its place, so the message glides above it.
+      const here = { hasAdd: Boolean(box), right: toastRight, from: toastFrom, top: toolbarTop };
+      if (!visible || stands.current?.hasAdd === here.hasAdd || lifted.x > 0.999) {
+        stands.current = here;
+        lifted.set(0);
+      } else if (here.hasAdd && lifted.target === 0) lifted.to(1);
+      const stand = (stands.current ??= here);
       if (visible) {
         const progress = clamp(shown.x, 0, 1.1);
         const { current: tall } = toastHeight;
-        const y = mix(toolbarTop + 6, toolbarTop - 12 - tall + pulled.x, progress);
+        const lift = clamp(lifted.x);
+        const top = mix(stand.top, here.top, lift);
+        const y = mix(top + 6, top - 12 - tall + pulled.x, progress);
         const blob = mix(70, toastWidth.current, smooth(0.25, 1, progress));
         const { current: full } = toastWidth;
-        const left = toastRight === undefined ? (innerWidth - full) / 2 : toastRight - full;
-        const middle = mix(toastFrom, left + full / 2, smooth(0, 1, progress));
+        const leftOf = ({ right }: typeof here) =>
+          right === undefined ? (innerWidth - full) / 2 : right - full;
+        const left = mix(leftOf(stand), leftOf(here), lift);
+        const middle = mix(stand.from, left + full / 2, smooth(0, 1, progress));
         shapes.push([middle - blob / 2, y, blob, tall, 27]);
         blend = Math.max(
           blend,
@@ -394,7 +412,7 @@ export const Dock = <T extends string>({
       };
     };
     return setDock({ root: rootRef.current!, glass });
-  }, [expanded, pulled, shown]);
+  }, [expanded, lifted, pulled, shown]);
 
   return (
     <div ref={rootRef} className="t-dock" data-corner={hasPages ? undefined : ''}>

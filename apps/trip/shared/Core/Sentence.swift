@@ -410,7 +410,7 @@ private func dated(_ month: Int?, _ date: Int?, _ context: SentenceContext) -> D
   return [year, year + 1].map { "\($0)-\(pad(month))-\(pad(date))" }
     .first { isDay($0) && $0 >= from.adding(-31) }
 }
-private func isDay(_ day: Day) -> Bool { day.date.day(in: .gmt) == day }
+private func isDay(_ day: Day) -> Bool { day.isCalendarDay }
 
 /// A day of the trip that fits, or else the next one from today.
 private func nextDay(_ context: SentenceContext, _ fits: (Day) -> Bool) -> Day? {

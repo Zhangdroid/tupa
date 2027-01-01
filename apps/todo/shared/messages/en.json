@@ -1,0 +1,93 @@
+{
+  "intro": {
+    "one": {
+      "title": "*Today*\nat a glance",
+      "body": "What you have to do, together with the lists of your trips and the open boxes in your notes."
+    },
+    "two": {
+      "title": "*Just say when*\nin your own words",
+      "body": "“Call the dentist tomorrow at 10” is all it takes. It works without a connection too."
+    }
+  },
+  "nav": {
+    "label": "Main",
+    "add": "Add",
+    "item": "New to-do"
+  },
+  "brief": {
+    "open": "{count, plural, one {<b># thing</b> for today.} other {<b># things</b> for today.}}",
+    "allDone": "{count, plural, one {<b>Done</b> for today.} other {<b>All {count} done</b> for today.}}",
+    "free": "<b>Nothing</b> has to be done today.",
+    "leaving": "Tomorrow it’s <b>{trip}</b>.",
+    "late": "<b>{count}</b> {count, plural, one {is} other {are}} late.",
+    "moved": "<b>Nothing left</b> for today."
+  },
+  "home": {
+    "title": "To-do",
+    "any": "Any time",
+    "done": "{count} done earlier today",
+    "before": "{count} done before",
+    "rest": "Move {count} to tomorrow",
+    "moved": "{count, plural, one {# moved} other {# moved}} to tomorrow",
+    "empty": "Nothing to do yet",
+    "emptyBody": "Write the first line, such as “Water the plants every Sunday”.",
+    "search": "Search your to-dos",
+    "clear": "Clear",
+    "nothing": "Nothing found"
+  },
+  "line": {
+    "edit": "Edit {title}",
+    "open": "{line}, in the note {title}",
+    "more": "{count} more",
+    "less": "Show less",
+    "since": "Since {day}",
+    "yesterday": "Since yesterday",
+    "lead": "{count, plural, =0 {On the day we leave} one {Day before} other {# days before}}",
+    "ahead": "{days, plural, one {Tomorrow} other {In # days}}",
+    "on": "Day {day} of {of}",
+    "repeat": {
+      "day": "{every, plural, one {Every day} other {Every # days}}",
+      "week": "{every, plural, one {Every week} other {Every # weeks}}",
+      "month": "{every, plural, one {Every month} other {Every # months}}",
+      "year": "{every, plural, one {Every year} other {Every # years}}",
+      "workdays": "Monday to Friday",
+      "days": "{every, plural, one {Every {days}} other {Every # weeks, {days}}}"
+    },
+    "any": "Any time",
+    "later": "Move “{title}” to tomorrow",
+    "put": "To tomorrow"
+  },
+  "usual": {
+    "label": "Often forgotten",
+    "passport": "Check the passport",
+    "insurance": "Travel insurance",
+    "adapter": "Pack an adapter",
+    "neighbor": "Someone for the plants",
+    "checkIn": "Check in online"
+  },
+  "form": {
+    "new": "New to-do",
+    "edit": "Edit",
+    "what": "What",
+    "title": "What and when",
+    "titleExample": "Call the dentist tomorrow at 10",
+    "when": "When",
+    "day": "Day",
+    "time": "Time",
+    "noTime": "No time",
+    "trip": "Trip",
+    "noTrip": "None",
+    "onList": "Everyone on the trip sees it",
+    "repeat": "Repeat",
+    "never": "Never",
+    "notes": "Notes",
+    "pasted": "{count} added",
+    "doneOn": "Done on {day}",
+    "remind": "Remind me at that time",
+    "remindNote": "While To-do is open on this device.",
+    "reminded": "Reminders are on while To-do is open on this device."
+  },
+  "error": {
+    "title": "Write what there is to do"
+  }
+}

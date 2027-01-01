@@ -1,0 +1,26 @@
+appId: one.tupa.todo
+name: Something to do before a trip
+---
+- launchApp:
+    clearState: true
+    label: Open To-do with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: New to-do
+    label: Press the plus
+- tapOn:
+    text: What and when
+    label: Count back from the departure
+- inputText: Water the balcony 3 days before Lisbon
+- assertVisible:
+    text: Trip Lisbon and Porto
+    label: The form knows the trip
+- assertVisible:
+    text: Everyone on the trip sees it
+    label: Nobody else sees it until you say so
+- tapOn:
+    text: Save
+    label: Save it
+- assertVisible:
+    text: .*Lisbon and Porto · 3 days before.*
+    label: Its day follows the trip

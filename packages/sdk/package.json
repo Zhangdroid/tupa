@@ -28,9 +28,11 @@
     "./revocation": "./src/revocation.ts",
     "./models": "./src/models.ts",
     "./offline": "./src/offline.ts",
+    "./core": "./src/generated/core.ts",
     "./projection-annotations": "./src/projection-annotations.ts",
     "./memory-review": "./src/memory-review.ts",
-    "./projections": "./src/projections.ts"
+    "./projections": "./src/projections.ts",
+    "./zip": "./src/zip.ts"
   },
   "dependencies": {
     "@tupa/schemas": "workspace:*"

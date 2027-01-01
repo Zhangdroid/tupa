@@ -1,0 +1,34 @@
+appId: one.tupa.photos
+name: Send a few photos to a friend, and keep a copy
+tags:
+  - on-2026-12-18
+---
+- launchApp:
+    clearState: true
+    label: Open Photos with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Select
+    label: Begin to choose
+- tapOn:
+    text: The long way back to the hotel
+- tapOn:
+    text: Coffee with Mia
+- tapOn:
+    text: Share
+    label: The share menu of the device opens with both
+- assertNotVisible:
+    text: 2 selected
+    label: They are on their way
+- tapOn:
+    text: Select
+    label: Choose again
+- tapOn:
+    text: All of November
+    label: A whole month
+- tapOn:
+    text: Download
+    label: Save the originals, several of them in one file
+- assertNotVisible:
+    text: .*selected
+    label: They are among the downloads

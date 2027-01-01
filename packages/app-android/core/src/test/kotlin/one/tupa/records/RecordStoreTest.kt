@@ -23,6 +23,8 @@ import kotlinx.serialization.json.putJsonObject
 /** Follows the server's protocol closely enough for two devices to meet. */
 private class FakeServer : RecordServer {
   private val zones = mutableMapOf<String, MutableList<Record>>()
+  var rejectPost = false
+  fun loseUploadedBytes() = assets.clear()
   var omitRoles = false
   val joined = mutableMapOf<String, JoinedZone>()
   private val assets = mutableMapOf<String, ByteArray>()
@@ -62,6 +64,10 @@ private class FakeServer : RecordServer {
       return assets[hash] ?: throw ServerFailure.Refused(404)
     }
     val log = zones[zone] ?: throw ServerFailure.Refused(404)
+    if (method == "POST" && rejectPost) {
+      rejectPost = false
+      throw ServerFailure.Refused(503)
+    }
     if (method == "GET") {
       val cursor = path.substringAfter("cursor=").substringBefore("&").toInt()
       val items = log.drop(cursor).take(3)
@@ -339,6 +345,11 @@ class RecordStoreTest {
     assertEquals(SyncState.Blocked to 1, guest.content.value.let { it.sync to it.pending })
     assertTrue(server.asked.all { it.startsWith("GET ") })
     server.omitRoles = false
+    server.rejectPost = true
+    guest.sync()
+    assertEquals(1, guest.content.value.pending)
+    assertTrue(server.asked.contains("PUT assets/" + sha256(bytes)))
+    server.loseUploadedBytes()
     server.joined -= zone
     val log = server.take(zone)!!
     guest.sync()

@@ -1,0 +1,135 @@
+{
+  "intro": {
+    "one": {
+      "title": "*얼마 썼지?*\n한 줄이면 충분해요",
+      "body": "“커피 4500”이라고 쓰거나 말하세요. 여행에서 쓴 돈도 내 몫만큼 이미 들어 있어요."
+    },
+    "two": {
+      "title": "*나만의 기록*\n모든 기기에서",
+      "body": "은행도 회사도 보지 않아요. 인터넷이 없어도 쓸 수 있어요."
+    }
+  },
+  "nav": {
+    "label": "기본",
+    "add": "지출 추가"
+  },
+  "home": {
+    "title": "지출",
+    "empty": "오늘은 무엇에 썼나요?",
+    "emptyBody": "“커피 4500”처럼 한 줄만 쓰면 이번 달이 한눈에 보여요.",
+    "first": "첫 지출 쓰기",
+    "before": "이전 달",
+    "after": "다음 달",
+    "spent": "지출 {amount}",
+    "plus": "그리고 {amount}",
+    "setLimit": "한도 정하기",
+    "limit": "한도 {amount}",
+    "grain": "아치가 가득 차면 {room}, 빛 알갱이 하나가 {amount}예요.",
+    "grainLimit": "아치의 크기가 한도이고, 빛 알갱이 하나가 {amount}예요."
+  },
+  "brief": {
+    "left": "*{amount} 남았어요*. *하루 약 {day}*씩 쓸 수 있어요.",
+    "leftToday": "마지막 날, *{amount} 남았어요*.",
+    "over": "한도를 *{amount} 넘었어요*.",
+    "under": "한도를 지켰고 *{amount} 남겼어요*.",
+    "less": "{month} 이맘때보다 *{amount} 덜 썼어요*.",
+    "more": "{month} 이맘때보다 *{amount} 더 썼어요*.",
+    "same": "{month} 이맘때와 *비슷해요*.",
+    "lessPast": "{month}보다 *{amount} 덜 썼어요*.",
+    "morePast": "{month}보다 *{amount} 더 썼어요*.",
+    "samePast": "{month}과 *비슷했어요*.",
+    "apart": "여행과 반복되는 지출을 빼면",
+    "count": "지금까지 *{count}건*이에요.",
+    "nothing": "이 달에는 *지출이 없어요*."
+  },
+  "list": {
+    "title": "내역",
+    "where": "어디에 썼나",
+    "more": "{count}개 더",
+    "less": "접기",
+    "search": "모든 달에서 검색",
+    "clear": "지우기",
+    "found": "{count}건",
+    "all": "모든 분류",
+    "coming": "앞으로 나갈 돈",
+    "nothing": "찾지 못했어요",
+    "nothingBody": "다른 말이나 “외식” 같은 분류로 찾아보세요.",
+    "quiet": "이번 달은 아직 없어요",
+    "further": "더 보기",
+    "back": "환불 {amount}",
+    "save": "이 목록을 표로 저장"
+  },
+  "kind": {
+    "groceries": "장보기",
+    "food": "외식",
+    "home": "집",
+    "transport": "교통",
+    "shopping": "쇼핑",
+    "health": "건강",
+    "fun": "놀이",
+    "plans": "요금",
+    "gifts": "선물",
+    "other": "기타",
+    "trip": "여행"
+  },
+  "form": {
+    "new": "새 지출",
+    "edit": "지출 수정",
+    "line": "무엇에 썼나요?",
+    "examples": "커피 4500|커피 4500, 점심 9000|어제 장보기 32000원|매월 월세 650000|금요일 영화 15000",
+    "name": "이름",
+    "amount": "금액",
+    "currency": "통화",
+    "kind": "분류",
+    "day": "날짜",
+    "repeat": "반복",
+    "back": "환불",
+    "hasBack": "환불 적기",
+    "trip": "<b>{trip}</b>에서 함께 쓴 돈인가요? 거기에 추가",
+    "added": "{name}, {amount}",
+    "scope": "바꿀 범위",
+    "on": "이번부터 계속",
+    "once": "이번만",
+    "onNote": "{day}부터 모두 바뀌거나 지워지고, 이전 것은 그대로예요.",
+    "ended": "더 이상 반복하지 않아요",
+    "onceNote": "다른 때의 것은 그대로예요.",
+    "usual": "자주 적는 지출",
+    "addMany": "{count}건 추가",
+    "addedMany": "{count}건을 추가했어요"
+  },
+  "repeat": {
+    "never": "안 함",
+    "week": "매주",
+    "month": "매월",
+    "year": "매년"
+  },
+  "limit": {
+    "title": "한 달 한도",
+    "amount": "금액({currency})",
+    "usual": "지난달은 모두 {amount}였어요.",
+    "note": "여행과 반복되는 지출도 포함돼요.",
+    "gone": "한도를 없앴어요"
+  },
+  "trip": {
+    "part": "내 몫",
+    "cost": "금액",
+    "total": "전체",
+    "shared": "{amount}, {count}명이 나눔",
+    "payer": "낸 사람",
+    "day": "날짜",
+    "trip": "여행",
+    "open": "Trip에서 열기"
+  },
+  "error": {
+    "amount": "금액을 입력하세요",
+    "back": "쓴 돈보다 많을 수 없어요"
+  },
+  "receipt": {
+    "add": "영수증 추가",
+    "open": "영수증 열기",
+    "remove": "영수증 빼기",
+    "has": "영수증 있음",
+    "refused": "32 MB까지의 PDF와 사진만 넣을 수 있습니다.",
+    "away": "아직 이 기기에 없습니다. 한 번 연결하면 열 수 있습니다."
+  }
+}

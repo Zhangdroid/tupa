@@ -314,6 +314,7 @@
       "landmarks": "名所の写真と短い紹介です。",
       "rates": "外貨の費用を自分の通貨に直します。",
       "flights": "便名から時刻と搭乗口を調べます。",
+      "pages": "あとで読むページを取り込みます。",
       "model": "ひと言を予定や費用に変えます。",
       "assistants": "許可すると、Tupaを読み書きできます。"
     },
@@ -359,6 +360,7 @@
       "landmarks": "名所の紹介",
       "rates": "為替レート",
       "flights": "フライト",
+      "pages": "ウェブページ",
       "model": "短い文を読み取るAI",
       "assistants": "ChatGPTとClaude"
     },

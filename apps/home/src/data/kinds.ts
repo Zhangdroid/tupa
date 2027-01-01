@@ -49,10 +49,14 @@ export const appOf = (type: string) =>
 /** What the links between things are made of. Nobody put them there, so they are never counted. */
 export const relation = 'tupa.relation';
 
+/** The parts that Tupa's own apps keep stand with the things they belong to. */
+const ours: Record<string, BuiltinKind> = { book: 'books', clip: 'notes' };
+
 export function describeType(type: string): { kind: string; icon: IconName } {
   const app = appOf(type);
   // The lists of the app Books are books too. Two buttons with one name would be a riddle.
-  const same = app?.slice(4) as BuiltinKind;
+  const name = app?.slice(4) ?? '';
+  const same = (ours[name] ?? name) as BuiltinKind;
   if (same in builtin) return { kind: same, icon: builtin[same as keyof typeof builtin][0] };
   if (app) return { kind: `app:${app}`, icon: 'parcel' };
   const [kind, icon] = kindOf.get(type) ?? ['other', 'chip'];

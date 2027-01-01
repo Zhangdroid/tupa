@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024" role="img" aria-label="Tupa Note">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F8F3EA"/><stop offset="1" stop-color="#F0E7D8"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="16" x2="0" y2="72" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1B2A4C"/><stop offset="0.6" stop-color="#35518A"/><stop offset="1" stop-color="#7E8FC4"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="60" cy="40" r="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFD38A" stop-opacity="0.75"/><stop offset="1" stop-color="#FFD38A" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="arch"><path d="M25 41A25 25 0 0 1 75 41V79Q75 82 72 82H28Q25 82 25 79Z"/></clipPath>
+  </defs>
+  <rect width="100" height="100" fill="url(#wall)"/>
+  <g clip-path="url(#arch)">
+    <rect width="100" height="100" fill="url(#sky)"/>
+    <rect width="100" height="100" fill="url(#glow)"/>
+    <path d="M59 43v26" stroke="#14203C" stroke-width="2.6"/>
+    <path d="M50 44L54.5 30H63.5L68 44Z" fill="#FFD38A"/>
+    <path d="M20 68H80V86H20Z" fill="#14203C"/>
+    <path d="M29 58q9-4 18 1.4 9-5.4 18-1.4V74q-9-4-18 1.4Q38 70 29 74Z" fill="#FFF1D6"/>
+    <path d="M47 59.4V75.4" stroke="#35518A" stroke-width="1.4"/>
+    <path d="M33 62.6q5-1.6 10 .6M33 67q5-1.6 10 .6" fill="none" stroke="#35518A" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M52 70L61.5 53" stroke="#E8935F" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>

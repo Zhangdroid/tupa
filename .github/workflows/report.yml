@@ -2,7 +2,7 @@
 # starts only what it can break, compared with the last commit that passed. The first push of a day, and
 # whoever starts this by hand, runs everything. The rules are in scripts/verify/affected.mjs, the guide is docs/testing/dev-site.md.
 # Standard runners cost nothing in a public repository.
-# When the checks pass, Cloudflare brings the websites up to date: docs/operate/release.md.
+# The separate Web releases workflow updates hosted apps. See docs/operate/release.md.
 name: Report
 
 on:
@@ -82,6 +82,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: true
+      - if: matrix.part == 'code'
+        run: packages/sync-core/ci.sh code
       # A mirror that never answers once held up all later runs for 45 minutes, and a slow one took more
       # than 8 for this. After the first try only Ubuntu's own is asked.
       - name: Install the backup, PDF and film tools
@@ -157,29 +159,16 @@ jobs:
         part: ${{ fromJSON(needs.plan.outputs.films) }}
     steps: *steps
 
-  # Cloudflare watches the branch `live` and releases what is new on it. A film that failed holds nothing
-  # up. This runs no code of the repository, because it is the only job that may write to it.
+  # The release commands for iOS and Android look for this job at the exact SHA.
+  # Only Web releases may advance live. A film failure does not block phone releases.
   release:
     name: Release what passed
     needs: check
     if: ${{ needs.check.result == 'success' && github.repository == 'Zhangdroid/tupa' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      REFS: repos/${{ github.repository }}/git/refs
     steps:
-      # Without force, so it only ever moves ahead.
-      - run: |
-          if gh api "$REFS/heads/live" --silent; then
-            gh api -X PATCH "$REFS/heads/live" -f sha="$GITHUB_SHA" -F force=false --silent
-          else
-            gh api -X POST "$REFS" -f ref=refs/heads/live -f sha="$GITHUB_SHA" --silent
-          fi
-          # The website mostly goes ahead by itself (site.yml), and is then newer already.
-          gh api -X PATCH "$REFS/heads/live-site" -f sha="$GITHUB_SHA" -F force=false --silent || true
+      - run: echo "Mobile release checks passed for $GITHUB_SHA."
 
   # Apart from the jobs above, because only this one may say to dev.tupa.one who it is. It runs no
   # code of a package.

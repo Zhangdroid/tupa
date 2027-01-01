@@ -164,6 +164,32 @@
     "retry": "再試一次",
     "welcome": "你已加入「{label}」"
   },
+  "upload": {
+    "letGo": "放開就存到這裡",
+    "adding": "正在加入第<b> {at} </b>個，共 {all} 個",
+    "left": "還剩 {size}。",
+    "mayClose": "可以關掉這個頁面，下次打開會接著傳。",
+    "stayOpen": "傳完之前請不要關掉這個頁面。",
+    "offline": "{count, plural, other {<b># 個</b>在等網路}}",
+    "offlineBody": "檔案已經存在這台裝置上，連上網路後會自動接著傳。",
+    "full": "你的伺服器<b>滿了</b>",
+    "fullBody": "{count, plural, other {# 個檔案先留在這台裝置上，等有空間再傳。}}",
+    "binToo": "垃圾桶裡的東西也佔空間。",
+    "bin": "垃圾桶",
+    "signedOut": "重新登入後接著傳",
+    "done": "{count, plural, other {已加入 # 個}}",
+    "known": "{count, plural, other {這裡已經有了}}",
+    "knownOne": "「{name}」這裡已經有了",
+    "doneKnown": "已加入 {added} 個，另有 {known} 個之前就有",
+    "failed": "{count, plural, other {有<b> # 個</b>無法加入}}",
+    "large": "超過了 {size}，伺服器收不下",
+    "empty": "這個檔案是空的",
+    "unreadable": "讀不出來",
+    "refused": "伺服器沒有接收",
+    "notUndone": "無法移到垃圾桶，請再試一次。",
+    "retry": "再試一次",
+    "skip": "不要這些了"
+  },
   "voice": {
     "listen": "說話",
     "stop": "停止",
@@ -192,5 +218,52 @@
       "asking": "請允許使用麥克風和語音辨識。",
       "refused": "要在這裡說話，請先在「設定」裡允許麥克風和語音辨識。"
     }
+  },
+  "reading": {
+    "sign": "文",
+    "size": "字級",
+    "smaller": "小一點",
+    "larger": "大一點",
+    "face": "字體",
+    "faces": {
+      "rounded": "圓體",
+      "serif": "宋體",
+      "kai": "楷體",
+      "sans": "系統"
+    },
+    "leading": "行距",
+    "margin": "頁邊距",
+    "steps": {
+      "small": "小",
+      "medium": "中",
+      "large": "大"
+    },
+    "paper": "背景",
+    "papers": {
+      "auto": "自動",
+      "white": "白色",
+      "cream": "米黃",
+      "green": "淺綠",
+      "dusk": "深灰",
+      "night": "純黑"
+    },
+    "aloud": {
+      "listen": "聽書",
+      "title": "朗讀",
+      "rate": "速度",
+      "times": "{rate} 倍",
+      "voice": "聲音",
+      "usualVoice": "預設",
+      "noVoice": "這台裝置沒有這種語言的聲音。",
+      "pause": "暫停",
+      "resume": "繼續",
+      "stop": "停止"
+    }
+  },
+  "order": {
+    "title": "自己的順序",
+    "up": "把「{title}」往上移",
+    "down": "把「{title}」往下移",
+    "change": "調整順序"
   }
 }

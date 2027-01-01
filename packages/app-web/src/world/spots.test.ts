@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vite-plus/test';
-import { distance, findSpot, sameName } from './spots';
+import { distance } from './distance';
+import { findSpot, sameName } from './spots';
 
 const tokyo = { latitude: 35.68, longitude: 139.69 };
 const zoo = { name: 'Ueno Zoo', latitude: 35.716, longitude: 139.771 };

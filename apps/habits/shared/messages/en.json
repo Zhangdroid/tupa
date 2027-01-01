@@ -1,0 +1,167 @@
+{
+  "intro": {
+    "one": {
+      "title": "*One touch*\na day",
+      "body": "Tick off what you want to do again and again, and see how well you keep at it."
+    },
+    "two": {
+      "title": "One bad day\n*breaks nothing*",
+      "body": "What counts is the last four weeks. Trips and breaks are left out."
+    }
+  },
+  "nav": {
+    "label": "Main",
+    "add": "Add",
+    "item": "New habit"
+  },
+  "home": {
+    "title": "Habits",
+    "days": "The last seven days",
+    "lately": "Last four weeks",
+    "nothing": "Nothing was planned for this day.",
+    "others": "{count, plural, one {# habit} other {# habits}} for other days",
+    "resting": "{count, plural, one {# habit is} other {# habits are}} on a break",
+    "empty": "What do you want to make a habit?",
+    "emptyBody": "Start with one or two. One touch a day is all it takes.",
+    "ready": "Start with one of these",
+    "week": "Any day this week",
+    "extra": "Also done",
+    "byTime": "Order them by the time of day"
+  },
+  "ready": {
+    "read": "Read every day",
+    "run": "Run 3 times a week",
+    "water": "Drink 8 glasses of water a day",
+    "stretch": "Stretch every morning"
+  },
+  "brief": {
+    "open": "{count, plural, one {<b># habit</b> is} other {<b># habits</b> are}} left today.",
+    "allDone": "{count, plural, one {<b>Done</b> for today.} other {<b>All {count}</b> done today.}}",
+    "free": "<b>Nothing</b> planned today.",
+    "trip": "The days of <b>{title}</b> are left out.",
+    "week": "You kept <b>{done} of {of}</b> in the last seven days.",
+    "first": "Tick it off <b>once it’s done</b>.",
+    "resting": "All habits are <b>on a break</b>."
+  },
+  "line": {
+    "open": "{title}: how it’s going",
+    "kept": "<b></b> of {of}",
+    "more": "{title}, one more: {done} of {count}"
+  },
+  "words": {
+    "daily": "Every day",
+    "workdays": "Monday to Friday",
+    "weekend": "On weekends",
+    "days": "{days}",
+    "week": "{times, plural, one {Once} =2 {Twice} other {# times}} a week",
+    "count": "{count} times a day",
+    "of": "{done} of {count}",
+    "thisWeek": "{done} of {of} this week",
+    "row": "{count} {on, select, all {days in a row} other {in a row}}",
+    "weeks": "{count} weeks in a row",
+    "by": {
+      "book": "“{title}” in Book",
+      "photo": "A photo in Photos"
+    },
+    "next": "Today makes {count} days in a row"
+  },
+  "trip": {
+    "left": "{title}: habits don’t count",
+    "counts": "{title}: habits still count",
+    "countToo": "Count these days",
+    "leaveOut": "Leave these days out"
+  },
+  "rest": {
+    "take": "Take a break",
+    "start": "Start again",
+    "startAll": "Start these {count} again",
+    "since": "On a break since {day}",
+    "from": "When the break begins",
+    "today": "From today",
+    "sinceMissed": "Since {day}, the first day missed",
+    "all": "All other habits too",
+    "body": "No day of a break counts as missed. You start again whenever you like.",
+    "taken": "{count, plural, one {{title}: on a break} other {# habits on a break}}",
+    "started": "{count, plural, one {{title}: started again} other {# habits started again}}"
+  },
+  "habit": {
+    "missing": "This habit is gone",
+    "since": "since {day}",
+    "kept": "Kept <b><n></n> of {of} days</b> in the last four weeks.",
+    "begins": "It <b>begins today</b>.",
+    "row": "<b><n></n> {on, select, all {days in a row} other {in a row}}</b> now.",
+    "weeks": "<b><n></n> weeks in a row</b> now.",
+    "longest": "The longest was {count} {on, select, all {days} other {times}}.",
+    "longestWeeks": "The longest was {count} weeks.",
+    "rests": "On a break since {day}",
+    "doneToday": "Done today",
+    "today": "Today",
+    "ofToday": "of {count} today",
+    "less": "One less",
+    "more": "One more",
+    "year": "The last year",
+    "yearKept": "Kept on {done} of {of} days in the last year",
+    "usual": "Mostly around <b>{time}</b>.",
+    "hardest": "<b>{day}</b> is the hardest day: {done} of {of}.",
+    "away": "<b>{count, plural, one {# day} other {# days}}</b> away on trips left out.",
+    "source": {
+      "book": "Counts by itself when you read in <b>Book</b>.",
+      "photo": "Counts by itself when you take a <b>photo</b>."
+    },
+    "keptTimes": "Kept <b><n></n> of {of} times</b> in the last four weeks.",
+    "whole": "Since it began"
+  },
+  "calendar": {
+    "before": "Month before",
+    "after": "Month after"
+  },
+  "form": {
+    "new": "New habit",
+    "edit": "Edit habit",
+    "title": "What do you want to do?",
+    "titleExample": "Run 3 times a week",
+    "name": "Name",
+    "often": "How often",
+    "daily": "Every day",
+    "days": "Some days",
+    "times": "Per week",
+    "timesLabel": "Times a week",
+    "count": "Times a day",
+    "less": "Less",
+    "more": "More",
+    "icon": "Icon",
+    "source": "Counts by itself",
+    "byHand": "No, I tick it off",
+    "from": {
+      "book": "When I read in Book",
+      "photo": "When I take a photo"
+    },
+    "rare": "Less than once a week is better kept in To-do, with a date.",
+    "added": "{title} is on your list"
+  },
+  "icons": {
+    "books": "Books",
+    "shoe": "Shoe",
+    "kettlebell": "Kettlebell",
+    "bicycle": "Bicycle",
+    "cup": "Cup",
+    "bed": "Bed",
+    "medicine": "Medicine",
+    "piano": "Piano",
+    "music": "Music",
+    "notebook": "Notebook",
+    "talk": "Speech bubble",
+    "camera": "Camera",
+    "palette": "Paint",
+    "bowl": "Bowl",
+    "wine": "Glass",
+    "phone": "Phone",
+    "coin": "Coin",
+    "plant": "Plant",
+    "cat": "Cat",
+    "spark": "Spark"
+  },
+  "error": {
+    "title": "Say what it is"
+  }
+}

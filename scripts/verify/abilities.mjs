@@ -17,8 +17,10 @@ export const abilities = {
  *   speaks  its language, such as `zh`: a recognizer for another one hears nonsense
  *   voice  a recording that the microphone gives, such as `zh`, so that the real model listens to it
  *   microphone  `allow`, `deny`, or nothing while the person has not answered the question
+ *   notifications  `allow`, or anything else to refuse when the app asks
  *   reads  what a model of the server finds in a line, as JSON. It takes 1.5 s
  *   breaks  the button after which the app fails, with a word of the person in the error
+ *   aloud  the language of a voice that reads, such as `en`. It says nothing, at the usual speed
  *   speech  the words of the language: `ready`, `download` (takes 6 s), `stuck` or `missing`
  */
 export function standIns() {
@@ -39,7 +41,15 @@ export function standIns() {
   };
   watch(window.Clipboard?.prototype, 'writeText', 'clipboard');
   watch(window.Geolocation?.prototype, 'getCurrentPosition', 'location');
-  watch(window.Notification, 'requestPermission', 'notifications');
+  // Without a window the browser refuses before anyone could answer.
+  window.Notification = class extends EventTarget {
+    static permission = 'default';
+    static async requestPermission() {
+      note('notifications');
+      return (this.permission = given.notifications === 'allow' ? 'granted' : 'denied');
+    }
+    close() {}
+  };
   // What the person says comes from `hear`.
   Object.defineProperty(navigator, 'mediaDevices', {
     value: {
@@ -76,6 +86,14 @@ export function standIns() {
     },
     true,
   );
+  // What is not part of the page is heard nowhere else: the link of a download, and the input of a
+  // button that asks for files.
+  const { click } = HTMLElement.prototype;
+  HTMLElement.prototype.click = function () {
+    if (this instanceof HTMLAnchorElement && this.download) note('download');
+    else if (this.type === 'file' && !this.isConnected) note('files');
+    click.call(this);
+  };
   // Every phone can share, and the choices there include a copy of what is sent.
   navigator.share = async ({ url, text }) => {
     note('share');
@@ -92,6 +110,18 @@ export function standIns() {
         platform: userAgentData.platform,
       },
     });
+  // A test browser has no voices. This one is only silent.
+  let saying;
+  Object.defineProperty(window, 'speechSynthesis', {
+    value: Object.assign(new EventTarget(), {
+      getVoices: () => (given.aloud ? [{ name: 'Stand-in', lang: given.aloud }] : []),
+      cancel: () => clearTimeout(saying),
+      speak(speech) {
+        const time = (speech.text.length * 60) / (speech.rate || 1);
+        saying = setTimeout(() => speech.onend?.(new Event('end')), time);
+      },
+    }),
+  });
   let fetched = false;
   const wait = (time) => new Promise((done) => setTimeout(done, time));
   const ask = window.fetch;

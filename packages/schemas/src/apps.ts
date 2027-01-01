@@ -209,6 +209,11 @@ export const appDeclaration = z
 export type AppDeclarationInput = z.input<typeof appDeclaration>;
 export type AppDeclaration = z.output<typeof appDeclaration>;
 
+/** Validate the shared types.json identically in the server CLI and in offline clients. */
+export function localAppDeclaration(path: string, types: unknown, revision?: unknown) {
+  return appDeclaration.parse({ version: 2, appId: 'app.' + path, types, revision });
+}
+
 export const appMigrationInput = z.strictObject({
   revision: z.int().positive(),
   zoneId: uuid,

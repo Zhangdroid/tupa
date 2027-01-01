@@ -1,0 +1,57 @@
+{
+  "app.book.list": {},
+  "app.book.entry": {
+    "title": "thought",
+    "memory": "thought",
+    "fields": {
+      "bookId": {
+        "type": "uuid",
+        "required": true
+      },
+      "day": {
+        "type": "date",
+        "required": true
+      },
+      "page": {
+        "type": "integer"
+      },
+      "quote": {
+        "type": "text"
+      },
+      "thought": {
+        "type": "text"
+      },
+      "place": {
+        "type": "integer"
+      },
+      "until": {
+        "type": "integer"
+      }
+    }
+  },
+  "app.book.file": {
+    "attachments": true,
+    "title": "name",
+    "fields": {
+      "bookId": {
+        "type": "uuid",
+        "required": true
+      },
+      "name": {
+        "type": "text"
+      },
+      "letters": {
+        "type": "integer"
+      },
+      "place": {
+        "type": "integer"
+      },
+      "done": {
+        "type": "boolean"
+      },
+      "opened": {
+        "type": "datetime"
+      }
+    }
+  }
+}

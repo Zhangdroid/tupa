@@ -1,0 +1,19 @@
+appId: one.tupa.todo
+name: Tick a box of a note
+---
+- launchApp:
+    clearState: true
+    label: Open To-do with the examples
+- runFlow: parts/samples.yaml
+- assertVisible:
+    text: Books people keep telling me about
+    label: The open boxes of a note stand under its name
+- tapOn:
+    text: Give The Summer Book back to Theo
+    label: Tick one off right here
+- tapOn:
+    text: Books people keep telling me about
+    label: Open the note
+- assertVisible:
+    text: .*Give.*The Summer Book.*back to Theo.*
+    label: The box in the note is ticked too

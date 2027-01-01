@@ -33,6 +33,9 @@ import {
   versionsOf,
 } from '../ops/app-store.mjs';
 
+import { checkApps } from '../verify/apps.mjs';
+import { waitForChecks } from './checked.mjs';
+
 const TEAM = 'RD548YMR7R';
 /** Versions that are in the store now, or were. Any other one is on its way. */
 const OUT = [
@@ -62,9 +65,7 @@ export function readApp(app) {
   const source = readFileSync(project, 'utf8');
   const store = `apps/${app}/store`;
   const choice = join(store, 'release.json');
-  const { afterApproval = 'manual' } = existsSync(choice)
-    ? JSON.parse(readFileSync(choice, 'utf8'))
-    : {};
+  const { afterApproval } = JSON.parse(readFileSync(choice, 'utf8'));
   if (!['manual', 'automatic'].includes(afterApproval))
     throw Error(`${choice}: "afterApproval" is manual or automatic`);
   return {
@@ -140,48 +141,14 @@ const output = (values) => {
   console.log(lines.join('').trimEnd());
 };
 
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
-const contains = (branch) => {
-  try {
-    execFileSync('git', ['merge-base', '--is-ancestor', 'HEAD', `origin/${branch}`]);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-/** `live` holds only commits of main that passed every check, so it says whether this one did. */
-async function passed() {
-  const fetchBranches = () => git('fetch', '--quiet', 'origin', 'main', 'live');
-  fetchBranches();
-  if (!contains('main')) throw Error('Put the tag on a commit of main.');
-  const commit = git('rev-parse', 'HEAD');
-  for (let minute = 0; minute < 75; minute++) {
-    if (contains('live')) return;
-    if (!minute) console.log('Waiting until the checks of this commit pass.');
-    const response = await fetch(
-      `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/actions/workflows/report.yml/runs?head_sha=${commit}`,
-      { headers: { authorization: `Bearer ${process.env.GH_TOKEN}` } },
-    );
-    const runs = response.ok ? (await response.json()).workflow_runs : [];
-    // A film that failed ends the run as a failure too, but `live` has moved by then.
-    if (runs[0]?.conclusion === 'failure') {
-      fetchBranches();
-      if (contains('live')) return;
-      throw Error(`The checks of this commit failed: ${runs[0].html_url}`);
-    }
-    await sleep(60_000);
-    fetchBranches();
-  }
-  throw Error('The checks of this commit did not end. Run this job again when they pass.');
-}
-
 async function plan(tag) {
   const { app, version, test } = readTag(tag);
+  const products = checkApps({ app, release: test ? undefined : 'ios' });
   const found = readApp(app);
   if (!test) {
-    readTexts(found.store);
-    await passed();
+    if (products.find((item) => item.id === app).policy.ios !== 'released')
+      throw Error('Submit the first version by hand before tagging an update.');
+    await waitForChecks();
   }
   output({ test });
   console.log(

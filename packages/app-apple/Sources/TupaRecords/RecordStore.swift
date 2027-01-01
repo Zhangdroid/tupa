@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import TupaCore
 
 /// `blocked` means the server refused an edit. The edit stays on the device.
 public enum SyncState: String, Sendable {
@@ -23,6 +24,19 @@ public protocol RecordServer: Sendable {
   func send(_ path: String, method: String, zone: String?, body: Data?) async throws -> Data
 }
 
+/// For an app whose records are single things of the person, such as photos. They lie in the zone that
+/// everyone has, `RecordStore.home`, where any other app finds them too. Without it, an app has zones
+/// of its own.
+public struct PersonalRecords: Sendable {
+  let types: Set<String>
+  let beside: String?
+  /// `types` are what the app shows. What else lies in the zone stays off this device. `beside` is the
+  /// header of zones of another app, such as `tupa.trip`. The store has them too, to read only.
+  public init(types: Set<String>, beside: String? = nil) {
+    (self.types, self.beside) = (types, beside)
+  }
+}
+
 /// What a screen needs from storage. Reads and writes the device's own copy, and syncs with the
 /// server whenever it can.
 @MainActor @Observable public final class RecordStore {
@@ -43,6 +57,12 @@ public protocol RecordServer: Sendable {
   @ObservationIgnored private var views: [String: [Record]] = [:]
   /// Files of samples, by their SHA-256.
   @ObservationIgnored private var memory: [String: Data] = [:]
+  /// The zone that this person has from the start. Records in memory have one too.
+  @ObservationIgnored public let home: String?
+  @ObservationIgnored private let personal: PersonalRecords?
+  /// Headers of another app, and when the server was last asked for them.
+  @ObservationIgnored private var others: [Record] = []
+  @ObservationIgnored private var askedOthers = Date.distantPast
   /// Whose records these are.
   @ObservationIgnored public let account: String
   @ObservationIgnored private let history: SyncHistory?
@@ -57,8 +77,12 @@ public protocol RecordServer: Sendable {
   @ObservationIgnored private var polling: Task<Void, Never>?
 
   /// `folder` belongs to one person on one server. `directory` is the record type of a zone header,
-  /// such as `tupa.trip`. It finds the zones of this app.
-  public init(folder: URL, account: String, directory: String, server: any RecordServer) throws {
+  /// such as `tupa.trip`. It finds the zones of this app. With `personal`, the records lie in the zone
+  /// `home` instead, and `directory` is one of their types.
+  public init(
+    folder: URL, account: String, directory: String, server: any RecordServer,
+    personal: PersonalRecords? = nil, home: String? = nil
+  ) throws {
     let files = try ZoneFiles(folder: folder)
     self.files = files
     self.server = server
@@ -66,9 +90,19 @@ public protocol RecordServer: Sendable {
     self.directory = directory
     device = files.device
     state = .syncing
+    (self.personal, self.home) = (home == nil ? nil : personal, home)
     history = SyncHistory(folder: folder, profile: account + "/" + directory)
     lastSync = history?.read()
     zones = try files.load()
+    if let personal = self.personal, let home {
+      others = files.others()
+      if zones[home]?.types != personal.types {
+        var zone = zones[home] ?? Zone()
+        zone.select(personal.types)
+        try files.save(zone, id: home)
+        zones[home] = zone
+      }
+    }
     refresh(Array(zones.keys))
   }
 
@@ -81,6 +115,9 @@ public protocol RecordServer: Sendable {
     directory = ""
     device = uuid7()
     state = .demo
+    let home = uuid7()
+    (personal, self.home) = (nil, home)
+    zones[home] = Zone()
   }
 
   /// Starts a private zone whose first record is `header`. Returns once it is saved on the device.
@@ -88,6 +125,7 @@ public protocol RecordServer: Sendable {
   public func createZone(_ label: String, header: NewRecord, more: [NewRecord] = []) throws
     -> (zoneId: String, id: String)
   {
+    guard personal == nil else { throw RecordError.notFound }
     let zoneId = uuid7()
     var zone = Zone()
     // The server requires a unique name. Apps show the title of the header.
@@ -105,7 +143,22 @@ public protocol RecordServer: Sendable {
   /// Applies all writes, or none. Returns the ids of the created records.
   @discardableResult
   public func write(_ zoneId: String, _ writes: [Write]) throws -> [String] {
-    guard var zone = zones[zoneId], zone.joined?.role != .view else { throw RecordError.notFound }
+    guard var zone = zones[zoneId] else { throw RecordError.notFound }
+    // Check every edit before shelving any attachment.
+    var newTypes: [String: String] = [:]
+    for write in writes {
+      let type: String?
+      switch write {
+      case .create(let kind, _, let id, _):
+        type = kind
+        if let id { newTypes[id] = kind }
+      case .update(let id, _, _, _), .remove(let id), .restore(let id):
+        type = newTypes[id] ?? zone.type(of: id)
+      }
+      let selected = personal?.types.contains(type ?? "") ?? true
+      guard tupa_writable(zone.joined?.role == .view ? 1 : 0, selected ? 1 : 0,
+        personal == nil || home == zoneId ? 1 : 0, 0) == 1 else { throw RecordError.notFound }
+    }
     let created = try zone.append(
       shelve(writes, in: &zone, zoneId), zoneId: zoneId, account: account, device: device)
     try save(zone, zoneId)
@@ -142,14 +195,53 @@ public protocol RecordServer: Sendable {
 
   /// The file that a record of this zone names in `assetId`. Nil when it cannot be reached.
   public func file(_ hash: String, in zone: String) async -> Data? {
-    guard zones[zone] != nil, hash.count == 64, hash.allSatisfy(\.isHexDigit) else { return nil }
-    if let known = memory[hash] ?? files?.file(hash, zone: zone), sha256(known) == hash { return known }
+    guard isOpen(zone), Self.isName(hash) else { return nil }
+    if let known = memory[hash] { return known }
+    if let known = await files?.read(hash, zone: zone) { return known }
     guard let server,
       let data = try? await server.send("assets/" + hash, method: "GET", zone: zone, body: nil),
-      sha256(data) == hash, zones[zone] != nil
+      isOpen(zone),
+      await files?.take(
+        data, as: hash, zone: zone, room: personal == nil ? nil : 300_000_000,
+        canEvict: { candidate in
+          self.isOpen(zone) && self.zones[zone]?.uploads?.contains(candidate) != true
+        }) == true
     else { return nil }
-    try? files?.keep(data, as: hash, zone: zone)
     return data
+  }
+  /// Whether this person may still open the zone, as their own, a joined one or one beside the app.
+  private func isOpen(_ zone: String) -> Bool {
+    zones[zone] != nil || others.contains { $0.zoneId == zone }
+  }
+  /// It becomes the name of a file.
+  private static func isName(_ hash: String) -> Bool {
+    hash.count == 64 && hash.allSatisfy(\.isHexDigit)
+  }
+
+  /// The small copy of a photo. Nil when there is none yet, or when it cannot be reached.
+  public func thumbnail(_ hash: String, in zone: String) async -> Data? {
+    if let known = memory["small " + hash] { return known }
+    guard isOpen(zone), Self.isName(hash) else { return nil }
+    if let known = await files?.small(hash, zone: zone) {
+      return isOpen(zone) ? known : nil
+    }
+    guard isOpen(zone) else { return nil }
+    guard let server,
+      let data = try? await server.send(
+        "assets/\(hash)/thumbnail", method: "GET", zone: zone, body: nil)
+    else { return nil }
+    guard isOpen(zone) else { return nil }
+    await files?.keep(small: data, of: hash, zone: zone)
+    return isOpen(zone) ? data : nil
+  }
+  /// Keeps a small copy that this device has made, for this one and all others.
+  public func keepThumbnail(_ data: Data, of hash: String, in zone: String) async {
+    guard server != nil else { return memory["small " + hash] = data }
+    guard isOpen(zone), Self.isName(hash) else { return }
+    await files?.keep(small: data, of: hash, zone: zone)
+    guard isOpen(zone), zones[zone]?.joined?.role != .view, personal == nil || home == zone else { return }
+    // Only other devices gain from it, so a failure here costs nothing now.
+    _ = try? await server?.send("assets/\(hash)/thumbnail", method: "PUT", zone: zone, body: data)
   }
 
   private func save(_ zone: Zone, _ id: String) throws {
@@ -160,12 +252,15 @@ public protocol RecordServer: Sendable {
 
   private func refresh(_ ids: [String]) {
     for id in ids {
-      views[id] = zones[id]!.records(id, account: account).values.filter { !$0.deleted }
+      let allowed = zones[id]!.types
+      views[id] = zones[id]!.records(id, account: account).values.filter {
+        !$0.deleted && (allowed?.contains($0.type) ?? true)
+      }
         .sorted { $0.id < $1.id }
     }
     let shared = zones.compactMapValues(\.joined)
     if joined != shared { joined = shared }
-    records = views.keys.sorted().flatMap { views[$0]! }
+    records = others + views.keys.sorted().flatMap { views[$0]! }
     pending = server == nil ? 0 : zones.values.reduce(0) { $0 + $1.queue.count }
   }
 
@@ -244,19 +339,24 @@ public protocol RecordServer: Sendable {
     }
     blockedBy = result == .blocked ? reason : nil
     if state != result { state = result }
-    if result == .synced && pending == 0 {
-      let time = Int64(Date().timeIntervalSince1970 * 1000)
+    let time = tupa_success(result == .synced ? 1 : 0, Int32(clamping: pending),
+      Int64(Date().timeIntervalSince1970 * 1000))
+    if time > 0 {
       lastSync = Date(timeIntervalSince1970: Double(time) / 1000)
       if let history { await Task.detached { history.save(time) }.value }
     }
   }
 
   private static func explain(_ error: any Error) -> SyncState {
-    if error as? RecordError == .missingAttachment { return .blocked }
-    return switch error as? ServerFailure {
-    case .signedOut: .signedOut
-    case .refused(let status) where status < 500 && status != 429: .blocked
-    default: .offline
+    let status: Int32 = switch error as? ServerFailure {
+    case .signedOut: 401
+    case .refused(let code): Int32(clamping: code)
+    default: error as? RecordError == .missingAttachment ? -1 : 0
+    }
+    return switch tupa_failure(status) {
+    case 1: .signedOut
+    case 2: .offline
+    default: .blocked
     }
   }
 
@@ -283,6 +383,7 @@ public protocol RecordServer: Sendable {
   /// Finds zones made on other devices, and those of other people that this person joined. Says
   /// where the server has got to in each.
   private func discover() async throws -> [(String, SyncPlan)] {
+    if let personal { return try plans(try await look(personal), joined: [:], complete: false) }
     struct Listing: Decodable {
       struct Item: Decodable { let zoneId: String }
       let items: [Item]
@@ -304,7 +405,9 @@ public protocol RecordServer: Sendable {
       for item in page.items where zones[item.zoneId] == nil {
         // The id becomes a file name.
         guard UUID(uuidString: item.zoneId) != nil else { throw ServerFailure.invalid }
-        if page.zones?[item.zoneId] == nil && files?.isHeld(item.zoneId) == true { continue }
+        let held = files?.isHeld(item.zoneId) == true
+        let member = page.zones?[item.zoneId] != nil
+        if tupa_admit(held ? 1 : 0, member ? 1 : 0) == 0 { continue }
         zones[item.zoneId] = Zone()
       }
       guard page.next == nil || page.next != after else { throw ServerFailure.invalid }
@@ -320,18 +423,54 @@ public protocol RecordServer: Sendable {
         try save(zone, id)
       }
     }
+    return try plans(latest, joined: others, complete: complete)
+  }
+
+  /// What to do with each zone. Access that is gone is taken away at once.
+  private func plans(
+    _ latest: [String: Int], joined: [String: JoinedZone], complete: Bool
+  ) throws -> [(String, SyncPlan)] {
     var plans: [(String, SyncPlan)] = []
     for id in zones.keys.sorted() {
       let zone = zones[id]!
       let plan = syncPlan(
-        shared: zone.joined != nil, listed: others[id] != nil, complete: complete,
+        shared: zone.joined != nil, listed: joined[id] != nil, complete: complete,
         viewer: zone.joined?.role == .view,
         pending: !zone.queue.isEmpty || zone.name != nil || !(zone.uploads ?? []).isEmpty,
-        retry: troubled.contains(id), cursor: zone.cursor, latest: latest[id])
+        retry: zone.scan != nil || troubled.contains(id), cursor: zone.cursor, latest: latest[id])
       if plan == .revoke { try lose(id) }
       else if plan != .idle { plans.append((id, plan)) }
     }
     return plans
+  }
+
+  /// The same for an app of single things. There is one zone, and the server says where it has got to.
+  private func look(_ personal: PersonalRecords) async throws -> [String: Int] {
+    struct Listing: Decodable {
+      let items: [Record]
+      let next: String?
+      let latest: [String: Int]?
+    }
+    let page: Listing = try await request("me/records?type=\(directory)&limit=1&shared=1")
+    // Trips change seldom while someone looks at photos.
+    if let type = personal.beside, askedOthers.timeIntervalSinceNow < -300 {
+      var found: [Record] = []
+      var after: String?
+      repeat {
+        let start = after.map { "&after=" + $0 } ?? ""
+        let page: Listing = try await request("me/records?type=\(type)&limit=100&shared=1\(start)")
+        found += page.items
+        guard page.next == nil || page.next != after else { throw ServerFailure.invalid }
+        after = page.next
+      } while after != nil
+      askedOthers = .now
+      if found != others {
+        try files?.save(others: found)
+        others = found
+        refresh([])
+      }
+    }
+    return page.latest ?? [:]
   }
 
   /// The owner took the access away, or this person left.
@@ -345,24 +484,43 @@ public protocol RecordServer: Sendable {
   }
 
   private func pull(_ id: String) async throws {
+    // Thousands of photos come in many pages. Writing all of them down after each would take minutes.
+    // Until then an interruption only means reading some of them again.
+    var saved = ContinuousClock.now
+    var isUnsaved = false
+    defer { if isUnsaved { try? save(zones[id]!, id) } }
     while true {
-      let cursor = zones[id]!.cursor
+      let watermark = zones[id]!.cursor
+      let cursor = zones[id]!.scan ?? watermark
       let page: Page = try await request("sync?cursor=\(cursor)&limit=30", zone: id)
-      guard page.zoneId == id, !page.hasMore || !page.items.isEmpty else {
-        throw ServerFailure.invalid
-      }
+      guard page.zoneId == id else { throw ServerFailure.invalid }
       // An edit may have been made while waiting, so start from the zone as it is now.
       var zone = zones[id]!
+      var last = cursor
       for entry in page.items {
-        guard entry.seq > zone.cursor, entry.record.zoneId == id else {
-          throw ServerFailure.invalid
-        }
-        zone.cursor = entry.seq
-        zone.base[entry.record.id] = entry.record
-        zone.clock = max(zone.clock, entry.record.updatedAt)
+        let record = entry.record
+        guard record.zoneId == id else { throw ServerFailure.invalid }
+        let action = tupa_entry(
+          Int64(last), Int64(entry.seq), Int64(watermark),
+          record.clocks.values.allSatisfy { $0 <= record.updatedAt } ? 1 : 0,
+          zone.types?.contains(record.type) == false ? 0 : 1,
+          zone.added?.contains(record.type) == true ? 1 : 0)
+        guard action >= 0 else { throw ServerFailure.invalid }
+        if action == 1 { zone.base[record.id] = record }
+        last = entry.seq
+        zone.clock = max(zone.clock, record.updatedAt)
       }
-      guard page.cursor == zone.cursor else { throw ServerFailure.invalid }
-      if zone.cursor != cursor { try save(zone, id) }
+      guard tupa_page(Int64(last), Int64(page.cursor), Int64(watermark),
+        Int32(clamping: page.items.count), 30, page.hasMore ? 1 : 0) == 1
+      else { throw ServerFailure.invalid }
+      zone.cursor = max(last, watermark)
+      zone.scan = last < watermark ? last : nil
+      if zone.scan == nil { zone.added = nil }
+      if last != cursor { (zones[id], isUnsaved) = (zone, true) }
+      if isUnsaved, !page.hasMore || saved.duration(to: .now) > .seconds(1.5) {
+        try save(zone, id)
+        (saved, isUnsaved) = (.now, false)
+      }
       if !page.hasMore { return }
     }
   }
@@ -379,19 +537,30 @@ public protocol RecordServer: Sendable {
     }
     try await pull(id)
     // Edits made from now on wait for the next pass, so a busy editor cannot keep this one going.
-    var left = zones[id]!.queue.count
-    // A record may only name a file that the server has.
-    for hash in zones[id]!.uploads ?? [] {
-      guard let data = files?.file(hash, zone: id), sha256(data) == hash else {
-        throw RecordError.missingAttachment
-      }
-      _ = try await server!.send("assets/" + hash, method: "PUT", zone: id, body: data)
-      var zone = zones[id]!
-      zone.uploads = zone.uploads?.filter { $0 != hash }
-      try save(zone, id)
+    let start = zones[id]!
+    var ready = start.queue[...]
+    if let types = start.types {
+      let created = Set(start.queue.compactMap { edit in
+        edit.type.map { types.contains($0) } == true ? edit.id : nil
+      })
+      ready = start.queue.filter {
+        created.contains($0.id) || types.contains(start.base[$0.id]?.type ?? "")
+      }[...]
     }
-    while left > 0 {
-      let batch = Self.batch(zones[id]!.queue.prefix(left))
+    let held = ready.count < start.queue.count
+    var sent = Set<String>()
+    while !ready.isEmpty {
+      let current = zones[id]!
+      let batch = try Self.batch(ready)
+      guard !batch.isEmpty else { throw ServerFailure.invalid }
+      let sources = Set(batch.compactMap { $0.patch["assetId"]?.string })
+        .intersection(current.uploads ?? [])
+      for hash in sources where sent.insert(hash).inserted {
+        guard let data = files?.file(hash, zone: id), sha256(data) == hash else {
+          throw RecordError.missingAttachment
+        }
+        _ = try await server!.send("assets/" + hash, method: "PUT", zone: id, body: data)
+      }
       struct Receipts: Decodable {
         struct Item: Decodable { let id: String }
         let items: [Item]
@@ -402,20 +571,32 @@ public protocol RecordServer: Sendable {
       // A receipt can predate edits from another device. Wait for the feed before letting go.
       try await pull(id)
       var zone = zones[id]!
-      guard batch.allSatisfy(zone.confirms) else { throw ServerFailure.invalid }
-      zone.queue.removeFirst(batch.count)
+      let count = Int32(batch.count)
+      let confirmed = Int32(batch.filter(zone.confirms).count)
+      guard tupa_settle(count, confirmed, 0) == 2 else { throw ServerFailure.invalid }
+      let retired = Set(batch.map(\.op))
+      zone.queue.removeAll { retired.contains($0.op) }
+      // Include edits made while waiting for the server. Save both lists atomically.
+      if !sources.isEmpty {
+        let needed = Set(zone.queue.compactMap { $0.patch["assetId"]?.string })
+        zone.uploads = zone.uploads?.filter {
+          !sources.contains($0) || tupa_settle(count, confirmed, needed.contains($0) ? 1 : 0) != 2
+        }
+      }
       try save(zone, id)
-      left -= batch.count
+      ready = ready.dropFirst(batch.count)
     }
+    if held { throw ServerFailure.refused(status: 403) }
   }
 
-  /// The server takes ten edits and one megabyte at a time.
-  private static func batch(_ queue: ArraySlice<Edit>) -> [Edit] {
+  private static func batch(_ queue: ArraySlice<Edit>) throws -> [Edit] {
     var size = 0
-    return Array(
-      queue.prefix(10).prefix { change in
-        size += (try? JSONEncoder().encode(change).count) ?? 0
-        return size < 900_000 || change.op == queue.first?.op
-      })
+    var result: [Edit] = []
+    for edit in queue {
+      size += try JSONEncoder().encode(edit).count
+      if tupa_fits(Int32(result.count + 1), Int32(clamping: size)) == 0 { break }
+      result.append(edit)
+    }
+    return result
   }
 }

@@ -6,6 +6,8 @@ import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
+import { checkProduct, reservedPaths } from '../verify/apps.mjs';
+
 const template = fileURLToPath(new URL('template', import.meta.url));
 const made = new Set([
   ...['node_modules', 'dist', '.tanstack', '.build', '.swiftpm', 'xcuserdata'],
@@ -14,14 +16,12 @@ const made = new Set([
 // Here the name is part of the code, which takes no spaces and only plain letters.
 const code = /\.(swift|pbxproj|plist|entitlements|kts?|xml)$/;
 const android = /\.(kts?|xml)$/;
-// Paths that the home page and the server use themselves.
-const taken = new Set(['connect', 'settings', 'setup', 'v1', 'mcp', 'assets', 'sample']);
-
 /** Writes the app and returns its folder. */
 export function createApp({ path, name, zh = name, apps }) {
   if (!/^[a-z][a-z0-9-]*$/.test(path ?? ''))
     throw Error('Name the app with lowercase letters, digits and hyphens, such as reading.');
-  if (taken.has(path)) throw Error(`Tupa itself uses /${path}. Choose another name.`);
+  if (reservedPaths.has(path) || path === 'home')
+    throw Error(`Tupa itself uses /${path}. Choose another name.`);
   if (/[^\p{L}\p{N} -]/u.test(name + zh))
     throw Error('Use only letters, digits, spaces and hyphens in the names.');
   const folder = join(apps, path);
@@ -78,6 +78,7 @@ export function createApp({ path, name, zh = name, apps }) {
     file,
     JSON.stringify({ ...rest, tupa: { ...first, ...names, about } }, null, 2) + '\n',
   );
+  checkProduct(folder);
   return folder;
 }
 
@@ -93,6 +94,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     createApp({ path, name, zh: values.zh ?? name, apps });
     console.log(`Made apps/${path}. Next:
 
+  pnpm check:apps
   pnpm install
   pnpm --filter @tupa/${path} dev
 

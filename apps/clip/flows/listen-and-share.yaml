@@ -1,0 +1,41 @@
+appId: one.tupa.clip
+name: Have a page read aloud, and send it to someone
+---
+- launchApp:
+    clearState: true
+    arguments:
+      aloud: en
+    label: Open Clip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Loomings, the first chapter.*'
+    label: Open something long
+- tapOn:
+    text: 'Listen'
+    label: The hands are busy, so have it read aloud
+- assertVisible:
+    text: 'Pause'
+    label: The sentence that is read has a light on it
+- tapOn:
+    text: 'Speed'
+    label: A little faster
+- assertVisible:
+    text: '1\.25×'
+- tapOn:
+    text: 'Pause'
+    label: Someone is at the door
+- tapOn:
+    text: 'Go on'
+    label: Go on with the same sentence
+- tapOn:
+    text: 'Stop'
+    label: Enough for now
+- assertNotVisible:
+    text: 'Stop'
+- scrollUntilVisible:
+    element: 'Share'
+    direction: UP
+    label: Up to the title
+- tapOn:
+    text: 'Share'
+    label: Send the address to someone

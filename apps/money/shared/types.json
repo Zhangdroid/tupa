@@ -1,0 +1,51 @@
+{
+  "app.money.entry": {
+    "title": "title",
+    "fields": {
+      "title": {
+        "type": "text",
+        "required": true
+      },
+      "amount": {
+        "type": "number",
+        "required": true
+      },
+      "currency": {
+        "type": "text",
+        "required": true
+      },
+      "day": {
+        "type": "date",
+        "required": true
+      },
+      "category": {
+        "type": "text"
+      },
+      "repeat": {
+        "type": "text"
+      },
+      "back": {
+        "type": "number"
+      },
+      "until": {
+        "type": "date"
+      }
+    },
+    "creates": {
+      "label": "Everyday expense",
+      "fields": ["title", "amount", "currency", "day"]
+    }
+  },
+  "app.money.limit": {
+    "fields": {
+      "amount": {
+        "type": "number",
+        "required": true
+      },
+      "currency": {
+        "type": "text",
+        "required": true
+      }
+    }
+  }
+}

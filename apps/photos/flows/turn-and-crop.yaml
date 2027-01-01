@@ -1,0 +1,43 @@
+appId: one.tupa.photos
+name: Turn a photo, keep a square of it, and get all of it back
+---
+- launchApp:
+    clearState: true
+    label: Open Photos with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Not that tower
+    label: Open a photo
+- tapOn:
+    text: Edit
+    label: Change it
+- tapOn:
+    text: Turn and crop
+    label: The picture itself
+- tapOn:
+    text: Turn
+    label: A quarter to the right
+- tapOn:
+    text: Square
+    label: Keep a square of it
+- tapOn:
+    text: Size
+    label: Come closer
+- tapOn:
+    text: Save
+    label: Save it
+- assertVisible:
+    text: Saved
+    label: The photo is shown so from now on
+- tapOn:
+    text: Edit
+    label: Change it again
+- tapOn:
+    text: Turn and crop
+    label: Once more
+- tapOn:
+    text: Show all of it again
+    label: The whole photo was better
+- assertVisible:
+    text: Saved
+    label: Nothing of it was lost

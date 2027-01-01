@@ -1,0 +1,19 @@
+appId: one.tupa.habits
+name: Leave out the days of a trip
+---
+- launchApp:
+    clearState: true
+    label: Open Habits with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Leave these days out
+    label: On this trip nothing should count
+- assertVisible:
+    text: '.*The days of .* are left out\.'
+    label: The first sentence says so
+- tapOn:
+    text: Count these days
+    label: But a run is possible anywhere
+- assertVisible:
+    text: '.*habits still count'
+    label: They count again

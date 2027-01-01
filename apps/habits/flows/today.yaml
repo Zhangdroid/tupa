@@ -1,0 +1,52 @@
+appId: one.tupa.habits
+name: One touch a day
+---
+- launchApp:
+    clearState: true
+    label: Open Habits with the examples
+- runFlow: parts/samples.yaml
+- assertVisible:
+    text: '3 habits are left today\..*'
+    label: It says what is left
+- tapOn:
+    text: Stretch in the morning
+    label: Tick off the first one
+- assertVisible:
+    text: '2 habits are left today\..*'
+    label: One less
+- assertVisible:
+    text: Stretch in the morning.*30 days in a row.*28 of 28
+    label: Thirty in a row
+- tapOn:
+    text: Stretch in the morning
+    label: Not yet, after all
+- assertVisible:
+    text: Stretch in the morning.*Today makes 30 days in a row.*27 of 27
+    label: Nothing is lost
+- tapOn:
+    text: Stretch in the morning
+    label: Stretch in the morning
+- assertVisible:
+    text: Read.*Book.*
+    label: Reading in Book has ticked itself off
+- tapOn:
+    text: Write down three good things before going to sleep
+    label: Write down three good things before going to sleep
+- tapOn:
+    text: Drink water, one more.*
+    label: A glass of water
+- tapOn:
+    text: Drink water, one more.*
+    label: A glass of water
+- tapOn:
+    text: Drink water, one more.*
+    label: A glass of water
+- tapOn:
+    text: Drink water, one more.*
+    label: A glass of water
+- tapOn:
+    text: Drink water, one more.*
+    label: A glass of water
+- assertVisible:
+    text: 'All .* done today\..*'
+    label: Everything is done, and the light goes through the house

@@ -90,6 +90,9 @@ export const readGroups = (
       };
     });
 
+/** The folder of an app by its name: To-do lives in apps/todo. */
+const folderOf = (app: string) => app.toLowerCase().replace(/[^a-z]/g, '');
+
 /** Reads the tables of docs/testing/covered.md. */
 export const readFeatures = (source: string): Omit<AppFeatures, 'platforms'>[] =>
   source
@@ -105,7 +108,7 @@ export const readFeatures = (source: string): Omit<AppFeatures, 'platforms'>[] =
           const [, name = '', flow = ''] = line.split('|').map((cell) => cell.trim());
           const flows = flow.startsWith('none')
             ? []
-            : flow.split(/,\s*/).map((one) => `${app.trim().toLowerCase()}/${one}`);
+            : flow.split(/,\s*/).map((one) => `${folderOf(app)}/${one}`);
           return { name, flows };
         });
       return features.length ? [{ app: app.trim(), features }] : [];
@@ -204,7 +207,7 @@ export const repository = (root: string): Plugin => {
           guides: groups,
           features: readFeatures(read('docs/testing/covered.md')).map((one) => {
             const has = (folder: string) =>
-              existsSync(join(root, 'apps', one.app.toLowerCase(), folder));
+              existsSync(join(root, 'apps', folderOf(one.app), folder));
             return {
               ...one,
               platforms: [

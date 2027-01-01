@@ -164,6 +164,32 @@
     "retry": "다시 시도",
     "welcome": "‘{label}’에 참여했어요"
   },
+  "upload": {
+    "letGo": "놓으면 여기에 저장됩니다",
+    "adding": "{all}개 중 <b>{at}</b>번째 추가 중",
+    "left": "{size} 남음.",
+    "mayClose": "이 페이지를 닫아도 됩니다. 돌아오면 이어집니다.",
+    "stayOpen": "끝날 때까지 이 페이지를 열어 두세요.",
+    "offline": "{count, plural, other {<b>#개</b>가 연결을 기다립니다}}",
+    "offlineBody": "이 기기에 보관되어 있고 연결되면 저절로 이어집니다.",
+    "full": "서버가 <b>가득 찼습니다</b>",
+    "fullBody": "{count, plural, other {공간이 생길 때까지 #개를 이 기기에 둡니다.}}",
+    "binToo": "휴지통에 있는 것도 공간을 차지해요.",
+    "bin": "휴지통",
+    "signedOut": "계속하려면 다시 로그인하세요",
+    "done": "{count, plural, other {#개 추가됨}}",
+    "known": "{count, plural, other {이미 여기에 있습니다}}",
+    "knownOne": "{name}: 이미 여기에 있습니다",
+    "doneKnown": "{added}개 추가됨, {known}개는 이미 있었습니다",
+    "failed": "{count, plural, other {<b>#개</b>를 추가하지 못했습니다}}",
+    "large": "서버 한도인 {size}보다 큽니다",
+    "empty": "빈 파일이에요",
+    "unreadable": "읽지 못했습니다",
+    "refused": "서버가 받지 않았습니다",
+    "notUndone": "휴지통으로 옮기지 못했습니다. 다시 시도하세요.",
+    "retry": "다시 시도",
+    "skip": "빼기"
+  },
   "voice": {
     "listen": "말하기",
     "stop": "듣기 멈추기",
@@ -192,5 +218,52 @@
       "asking": "마이크와 음성 인식을 허용해 주세요.",
       "refused": "여기서 말하려면 설정에서 마이크와 음성 인식을 허용하세요."
     }
+  },
+  "reading": {
+    "sign": "가",
+    "size": "글자 크기",
+    "smaller": "작게",
+    "larger": "크게",
+    "face": "글꼴",
+    "faces": {
+      "rounded": "둥근체",
+      "serif": "명조",
+      "kai": "해서체",
+      "sans": "시스템"
+    },
+    "leading": "줄 간격",
+    "margin": "여백",
+    "steps": {
+      "small": "좁게",
+      "medium": "보통",
+      "large": "넓게"
+    },
+    "paper": "배경",
+    "papers": {
+      "auto": "자동",
+      "white": "흰색",
+      "cream": "크림",
+      "green": "초록",
+      "dusk": "회색",
+      "night": "검정"
+    },
+    "aloud": {
+      "listen": "듣기",
+      "title": "낭독",
+      "rate": "속도",
+      "times": "{rate}배",
+      "voice": "목소리",
+      "usualVoice": "기본",
+      "noVoice": "이 기기에는 이 언어의 음성이 없습니다.",
+      "pause": "멈춤",
+      "resume": "계속",
+      "stop": "끝"
+    }
+  },
+  "order": {
+    "title": "내 순서",
+    "up": "‘{title}’ 위로",
+    "down": "‘{title}’ 아래로",
+    "change": "순서 바꾸기"
   }
 }

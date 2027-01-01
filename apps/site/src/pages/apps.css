@@ -33,9 +33,10 @@
 }
 /* The windows of the last row stand on the ground. */
 .lit-wall .t-arches > div {
+  cursor: default;
   align-content: start;
 }
-.lit-wall .t-arches > div .t-band {
+.lit-wall .t-arches > div[aria-hidden='true'] .t-band {
   opacity: 0.72;
 }
 .lit-wall a {
@@ -236,7 +237,7 @@ html:not([data-ready]) .all-apps td:nth-child(n + 3) {
   .all-apps h1 {
     font-size: clamp(33px, 9.6vw, 44px);
   }
-  /* A band from edge to edge with one row, so that the list begins on the first screen. */
+  /* Keep all app windows, with no extra rows of empty windows on phones. */
   .lit-wall {
     width: auto;
     justify-self: stretch;
@@ -244,7 +245,7 @@ html:not([data-ready]) .all-apps td:nth-child(n + 3) {
     --tall: 124px;
     overflow-x: clip;
   }
-  .lit-wall .t-arches > div:not(:nth-child(-n + 4)) {
+  .lit-wall .t-arches > div[aria-hidden='true']:not(:nth-child(-n + 4)) {
     display: none;
   }
   .all-apps thead {

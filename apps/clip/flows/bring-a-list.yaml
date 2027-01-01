@@ -1,0 +1,33 @@
+appId: one.tupa.clip
+name: Bring along what another app or the browser has kept
+---
+- launchApp:
+    clearState: true
+    label: Open Clip with the examples
+- runFlow: parts/samples.yaml
+- addMedia:
+    files:
+      - media/bookmarks.html
+    label: Have the bookmarks of a browser at hand
+- tapOn:
+    text: 'Keep a page'
+    label: There is a whole list
+- tapOn:
+    text: 'From a file'
+    label: Choose the file
+- assertVisible:
+    text: 'Keep 3 pages\?'
+    label: It shows what is in it first
+- tapOn:
+    text: 'Leave out: Slow bread'
+    label: One of them is not needed
+- assertVisible:
+    text: 'Keep 2 pages\?'
+- tapOn:
+    text: 'Keep'
+    label: Keep the others
+- assertVisible:
+    text: '2 pages kept'
+- assertVisible:
+    text: 'A street without cars.*'
+    label: They stand in the list

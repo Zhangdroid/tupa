@@ -3,10 +3,25 @@ import { serverText } from '../server/text';
 import type { Messages } from './en';
 
 const messages: Messages = {
+  storageAccess: (size?: string) => (size ? `${size} · 접근 권한 관리` : '접근 권한 관리'),
   greetings: {
     morning: (name) => `좋은 아침이에요, ${name}님`,
     afternoon: (name) => `안녕하세요, ${name}님`,
     evening: (name) => `좋은 저녁이에요, ${name}님`,
+  },
+  standing: {
+    open: (count) => `오늘 할 일 ${count}개`,
+    late: (count) => `${count}개가 늦었어요`,
+    allDone: '오늘 할 일을 다 했어요',
+    left: (count) => `오늘 ${count}개 남음`,
+    kept: (done, of) => `최근 7일 동안 ${of}개 중 ${done}개`,
+    spent: '이번 달 지출',
+    turns: (name, years) => `${name} ${years}세 생일`,
+    birthday: (names) => `${names} 생일`,
+    pictures: (count) => `사진과 동영상 ${count}개`,
+    read: (share) => `${share} 읽음`,
+    begin: '아직 읽지 않았어요',
+    minutes: (count) => `읽는 데 ${count}분`,
   },
   pictures: {
     arch: '그림, 아치',

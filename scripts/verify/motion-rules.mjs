@@ -18,6 +18,9 @@ export function watchMotion() {
       if (!one.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       // Signs lie on the ground of a map and go wherever it goes.
       if (one.closest('.a-map-signs')) continue;
+      // Words that someone is writing are at their new place at once, as on every sheet: a line turns
+      // into a list or a fold under the cursor, and a glide would only hold up the next letter.
+      if (one.closest('[contenteditable="true"]')) continue;
       const { top, bottom, left, right, height, width } = one.getBoundingClientRect();
       const isSeen = bottom > 0 && top < innerHeight && right > 0 && left < innerWidth;
       const isCut = bottom >= innerHeight;
@@ -27,7 +30,9 @@ export function watchMotion() {
       at: performance.now(),
       scroll: [
         scrollY,
-        ...[...document.querySelectorAll('dialog *')].map((one) => one.scrollTop),
+        ...[...document.querySelectorAll('dialog *, [popover], [popover] *')].map(
+          (one) => one.scrollTop,
+        ),
         // A row of buttons that goes on past the edge of a phone.
         ...[...document.querySelectorAll('[role=group]')].map((one) => one.scrollLeft),
       ]

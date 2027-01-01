@@ -1,0 +1,167 @@
+{
+  "intro": {
+    "one": {
+      "title": "*点一下*\n就记住今天",
+      "body": "想一直做的事，做了就点一下，看看自己坚持得怎么样。"
+    },
+    "two": {
+      "title": "漏了一天\n*什么也不会断*",
+      "body": "看的是最近四周。出门旅行和休息的日子不算在内。"
+    }
+  },
+  "nav": {
+    "label": "主要",
+    "add": "添加",
+    "item": "新习惯"
+  },
+  "home": {
+    "title": "习惯",
+    "days": "最近七天",
+    "lately": "最近四周",
+    "nothing": "这一天没有安排。",
+    "others": "其他日子的 {count} 个习惯",
+    "resting": "{count} 个习惯在休息",
+    "empty": "你想养成什么习惯？",
+    "emptyBody": "先从一两件开始，每天点一下就行。",
+    "ready": "从这些里挑一个开始",
+    "week": "本周哪天都行",
+    "extra": "也做了",
+    "byTime": "按一天里的时间排"
+  },
+  "ready": {
+    "read": "每天读书",
+    "run": "每周跑步 3 次",
+    "water": "每天喝水 8 杯",
+    "stretch": "每天早上拉伸"
+  },
+  "brief": {
+    "open": "今天还有 <b>{count} 件</b>没做。",
+    "allDone": "{count, plural, one {今天的<b>做完了</b>。} other {今天的 <b>{count} 件都做完了</b>。}}",
+    "free": "今天<b>没有安排</b>。",
+    "trip": "<b>{title}</b>的这几天不算在内。",
+    "week": "最近七天做到了 <b>{done}/{of}</b>。",
+    "first": "<b>做完了</b>就点一下。",
+    "resting": "所有习惯都<b>在休息</b>。"
+  },
+  "line": {
+    "open": "{title}：坚持得怎么样",
+    "kept": "<b></b> / {of}",
+    "more": "{title}，加一次：{done}/{count}"
+  },
+  "words": {
+    "daily": "每天",
+    "workdays": "周一到周五",
+    "weekend": "周末",
+    "days": "{days}",
+    "week": "每周 {times} 次",
+    "count": "每天 {count} 次",
+    "of": "{done}/{count} 次",
+    "thisWeek": "本周 {done}/{of} 次",
+    "row": "连续 {count} {on, select, all {天} other {次}}",
+    "weeks": "连续 {count} 周",
+    "by": {
+      "book": "在图书里读了《{title}》",
+      "photo": "Photos 里有这天的照片"
+    },
+    "next": "今天做了就连续 {count} 天"
+  },
+  "trip": {
+    "left": "{title}：这几天习惯不计数",
+    "counts": "{title}：这几天习惯照常计数",
+    "countToo": "这几天要计数",
+    "leaveOut": "这几天不计数"
+  },
+  "rest": {
+    "take": "休息一阵",
+    "start": "重新开始",
+    "startAll": "这 {count} 个重新开始",
+    "since": "从 {day}开始休息",
+    "from": "从哪天开始休息",
+    "today": "从今天开始",
+    "sinceMissed": "从 {day}开始，那是漏掉的第一天",
+    "all": "其他习惯也一起休息",
+    "body": "休息的日子不算漏掉，想什么时候重新开始都可以。",
+    "taken": "{count, plural, one {{title}：开始休息} other {{count} 个习惯开始休息}}",
+    "started": "{count, plural, one {{title}：重新开始了} other {{count} 个习惯重新开始了}}"
+  },
+  "habit": {
+    "missing": "这个习惯已经不在了",
+    "since": "从 {day}开始",
+    "kept": "最近四周做到了 <b><n></n>/{of} 天</b>。",
+    "begins": "<b>今天开始</b>。",
+    "row": "现在<b>连续 <n></n> {on, select, all {天} other {次}}</b>。",
+    "weeks": "现在<b>连续 <n></n> 周</b>。",
+    "longest": "最长一次是 {count} {on, select, all {天} other {次}}。",
+    "longestWeeks": "最长一次是 {count} 周。",
+    "rests": "从 {day}开始休息",
+    "doneToday": "今天做了",
+    "today": "今天",
+    "ofToday": "次，目标 {count} 次",
+    "less": "减一次",
+    "more": "加一次",
+    "year": "最近一年",
+    "yearKept": "最近一年 {of} 天里做到了 {done} 天",
+    "usual": "大多在 <b>{time}</b> 左右。",
+    "hardest": "<b>{day}</b>最难坚持：{done}/{of}。",
+    "away": "旅行的 <b>{count} 天</b>不算在内。",
+    "source": {
+      "book": "在<b>图书</b>里读了书，就自动记上。",
+      "photo": "<b>拍了照片</b>，就自动记上。"
+    },
+    "keptTimes": "最近四周做到了 <b><n></n>/{of} 次</b>。",
+    "whole": "从开始到现在"
+  },
+  "calendar": {
+    "before": "上个月",
+    "after": "下个月"
+  },
+  "form": {
+    "new": "新习惯",
+    "edit": "修改习惯",
+    "title": "想做什么？",
+    "titleExample": "每周跑步 3 次",
+    "name": "名称",
+    "often": "多久一次",
+    "daily": "每天",
+    "days": "固定几天",
+    "times": "每周几次",
+    "timesLabel": "每周几次",
+    "count": "每天几次",
+    "less": "减少",
+    "more": "增加",
+    "icon": "图标",
+    "source": "自动记上",
+    "byHand": "不用，我自己点",
+    "from": {
+      "book": "在图书里读书时",
+      "photo": "拍照片时"
+    },
+    "rare": "比一周一次还少的事，记在待办里、定个日子更合适。",
+    "added": "已加上“{title}”"
+  },
+  "icons": {
+    "books": "书",
+    "shoe": "鞋",
+    "kettlebell": "壶铃",
+    "bicycle": "自行车",
+    "cup": "杯子",
+    "bed": "床",
+    "medicine": "药",
+    "piano": "钢琴",
+    "music": "音乐",
+    "notebook": "笔记本",
+    "talk": "对话",
+    "camera": "相机",
+    "palette": "颜料",
+    "bowl": "碗",
+    "wine": "酒杯",
+    "phone": "电话",
+    "coin": "硬币",
+    "plant": "植物",
+    "cat": "猫",
+    "spark": "闪光"
+  },
+  "error": {
+    "title": "写下是什么事"
+  }
+}

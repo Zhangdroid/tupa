@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { checkApps } from '../verify/apps.mjs';
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -33,9 +34,7 @@ function store({ versions = [], build = 'VALID' } = {}) {
 }
 
 await test('every text of every app fits the store', () => {
-  const files = globSync('apps/*/store/texts/*.md');
-  assert.ok(files.length >= 8);
-  for (const file of files) assert.doesNotThrow(() => parseTexts(readFileSync(file, 'utf8')), file);
+  assert.doesNotThrow(() => checkApps());
 });
 
 // The package that all iPhone apps share contains dictation, and Apple refuses a build without these,

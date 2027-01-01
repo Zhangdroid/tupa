@@ -1,0 +1,44 @@
+appId: one.tupa.book
+name: Open a book that was put together badly
+---
+- launchApp:
+    clearState: true
+    label: Open Book with the examples
+- runFlow: parts/samples.yaml
+- addMedia:
+    files:
+      - media/Roads and Rivers.epub
+    label: A book without contents, and one part of it is missing
+- tapOn:
+    text: 'Add a book'
+    label: Choose the file
+- assertVisible:
+    text: 'Part of this file is damaged'
+    label: It opens, and says what is missing
+- tapOn:
+    text: '\[1\]'
+    label: A small number points to a note
+- assertVisible:
+    text: '.*burned down in the spring of 1871.*'
+    label: The note opens here
+- pressKey:
+    text: 'Escape'
+    label: Go on with the same line
+- tapOn:
+    text: 'Map of the river'
+    label: The map is too small to read
+- tapOn:
+    text: 'Zoom in'
+    label: Go nearer
+- pressKey:
+    text: 'Escape'
+    label: Back to the page
+- tapOn:
+    text: 'Contents'
+    label: Look at the contents
+- tapOn:
+    text: 'Chapter 3\. The far side.*'
+    label: Tupa found the chapters by itself
+- assertVisible:
+    text: 'On the far side the road went on.*'
+    label: There it is

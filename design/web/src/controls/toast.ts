@@ -13,7 +13,7 @@ let dock: { show: ShowToast; hide: () => void; undoLabel: string } | undefined;
 /** Open sheets. The last one lies on top. */
 const sheets: { show: ShowInSheet; hide: () => void }[] = [];
 
-/** The toolbar shows messages from now on. Returns how to stop. */
+/** The toolbar shows messages from now on, or a screen without one. Returns how to stop. */
 export function setDockToast(show: ShowToast, hide: () => void, undoLabel: string) {
   const own = { show, hide, undoLabel };
   dock = own;

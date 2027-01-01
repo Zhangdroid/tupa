@@ -1,0 +1,34 @@
+appId: one.tupa.book
+name: Find words anywhere in the book
+---
+- launchApp:
+    clearState: true
+    label: Open Book with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Moby-Dick; or, The Whale.*'
+    label: The book opens where it was closed
+- tapOn:
+    text: 'Search'
+    label: Look for a line that comes to mind
+- tapOn:
+    text: 'Words in this book'
+- inputText: counterpain
+- assertVisible:
+    text: 'Not in this book'
+    label: With a mistake it finds nothing, and says so
+- eraseText: 12
+- inputText: counterpane was of patchwork
+- assertVisible:
+    text: '1 place'
+- tapOn:
+    text: '4\. The Counterpane.*'
+    label: Go there
+- assertVisible:
+    text: 'Back to page 67'
+    label: The page where one was is kept
+- tapOn:
+    text: 'Back to page 67'
+    label: Go back and read on
+- assertVisible:
+    text: '.*Page 67 of 697'

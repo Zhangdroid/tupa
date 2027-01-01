@@ -1,0 +1,44 @@
+appId: one.tupa.book
+name: Order the shelf, look at the unread books, mark one as read
+---
+- launchApp:
+    clearState: true
+    label: Open Book with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Last read'
+    label: Many books, in the order of reading
+- tapOn:
+    text: 'Title'
+    label: Take them by title
+- assertVisible:
+    text: 'As You Like It.*'
+- tapOn:
+    text: 'All books'
+    label: Which ones are left
+- tapOn:
+    text: 'Not started'
+    label: Only those that nobody has begun
+- assertNotVisible:
+    text: 'Moby-Dick.*'
+    label: The one half read is not among them
+- tapOn:
+    text: 'Edit'
+    label: One of them was read on paper
+- tapOn:
+    text: 'As You Like It.*'
+- tapOn:
+    text: 'Read'
+    label: Say so
+- tapOn:
+    text: 'Save'
+- assertNotVisible:
+    text: 'As You Like It.*'
+    label: It has left the unread ones
+- tapOn:
+    text: 'Not started'
+- tapOn:
+    text: 'Read'
+    label: And stands with the read ones
+- assertVisible:
+    text: 'As You Like It.*'

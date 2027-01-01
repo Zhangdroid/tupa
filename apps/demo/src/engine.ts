@@ -79,10 +79,11 @@ export const memoryObjects = (): ObjectAdapter => {
 };
 
 /** A database for the copy that an app keeps on a device. */
-export async function deviceDatabase(): Promise<OfflineSQLite> {
+export async function deviceDatabase(): Promise<OfflineSQLite & { close(): void }> {
   const { oo1 } = await engine();
   const db = new oo1.DB(':memory:');
   return {
+    close: () => db.close(),
     exec: (sql) => void db.exec(sql),
     run: (sql, ...bind) => void db.exec({ sql, bind }),
     all: (sql, ...bind) => db.selectObjects(sql, bind),

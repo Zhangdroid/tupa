@@ -1,9 +1,10 @@
 import { Brand, PageFooter } from '@tupa/account/react';
-import type { ReactNode } from 'react';
-import { useDays, useLocale, type Language } from '../i18n';
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
+import type { OpenSheet } from '../form';
+import { useDays, useLocale, useTranslations, type Language } from '../i18n';
 import { SyncNote } from '../parts';
 import { useAppName } from '../session';
-import { Avatar } from '../settings';
+import { Avatar, useOpenSettings } from '../settings';
 import { today } from '../time';
 
 /**
@@ -13,6 +14,7 @@ import { today } from '../time';
 export function HomePage({
   title,
   door = false,
+  settings,
   onSettings,
   children,
 }: {
@@ -23,22 +25,45 @@ export function HomePage({
   title?: string | undefined;
   /** Whether the picture is a doorway, whose light falls on the ground. */
   door?: boolean;
-  onSettings: () => void;
+  /** The standard panel unless the app has extra settings or its own form stack. */
+  settings?: ComponentType<OpenSheet>;
+  onSettings?: () => void;
   children: ReactNode;
 }) {
   const days = useDays();
+  const openSettings = useOpenSettings(settings);
   const language = useLocale() as Language;
   return (
     <div className="a-home" data-door={door || undefined}>
       <Brand app={useAppName()} note={days.long(today())}>
-        <Avatar onClick={onSettings} />
+        <Avatar onClick={onSettings ?? openSettings} />
       </Brand>
       <div className="a-main" data-page>
-        {title && <h1 className="a-unseen">{title}</h1>}
+        {/* Glass shows the text below it, and nobody should see this one there. */}
+        {title && (
+          <h1 className="a-unseen" data-notext="">
+            {title}
+          </h1>
+        )}
         {children}
         <SyncNote />
       </div>
       <PageFooter language={language} />
+    </div>
+  );
+}
+
+/** Delay the message for a quick first sync. No empty state until a first answer arrives. */
+export function WaitingForRecords({ message }: { message?: string }) {
+  const t = useTranslations('sync');
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 800);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <div role="status">
+      {slow ? <p className="a-sync-note">{message ?? t('syncing')}</p> : <div aria-busy="true" />}
     </div>
   );
 }

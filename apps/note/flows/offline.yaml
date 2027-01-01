@@ -1,0 +1,35 @@
+appId: one.tupa.note
+name: Write without a connection
+tags:
+  - server
+---
+- launchApp:
+    label: Open Note on your own server
+- tapOn:
+    text: New note
+    label: Start a note
+- inputText: Call the plumber
+- assertVisible:
+    text: Earlier versions
+    label: The note is kept after a moment
+- setAirplaneMode: Enabled
+- pressKey: Enter
+- inputText: And ask about the tap
+- tapOn:
+    text: Back
+    label: The connection is gone. Write on and go back
+- assertVisible:
+    text: .*ask about the tap.*
+    label: The new line is there
+- launchApp:
+    label: Close Note and open it again, still without a connection
+- assertVisible:
+    text: .*ask about the tap.*
+    label: It is still there
+- setAirplaneMode: Disabled
+- launchApp:
+    clearState: true
+    label: The connection is back. Open Note on another phone
+- assertVisible:
+    text: .*ask about the tap.*
+    label: What was written without a connection has arrived

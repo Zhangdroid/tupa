@@ -142,9 +142,155 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Sign out a device that was lost                                     | end-a-device               |
 | Connect an assistant and choose what it may do                      | connect-an-assistant       |
 | Change what a connected assistant may do                            | connect-an-assistant       |
+| See how each app stands, follow a link, and come back               | from-app-to-app            |
+
+## Photos
+
+| Feature                                            | Flow            |
+| -------------------------------------------------- | --------------- |
+| Open the photo of a year ago, look at the next one | look-back       |
+| Add photos and films, notice what is there already | add-photos      |
+| Find a photo by its place, trip, month or caption  | find-a-photo    |
+| Give a star, show only the favorites               | favorite        |
+| Write a caption, the day and the place             | edit-a-photo    |
+| Delete, undo                                       | delete-and-undo |
+| See the photos on a map                            | places          |
+| Choose several, set their place, delete, undo      | several-at-once |
+| Make an album, fill it, take a photo out           | make-an-album   |
+| Share several photos, save the originals           | send-photos     |
+| Go to a trip or a month                            | jump-to-a-month |
+| Look and give a star without a connection          | offline         |
+| Turn a photo, keep a part, get all of it back      | turn-and-crop   |
+
+## Note
+
+| Feature                                            | Flow             |
+| -------------------------------------------------- | ---------------- |
+| Write a note without a title, it keeps itself      | write-a-note     |
+| Tick off, see what is still open                   | tick-off         |
+| Put a trip into a note, and open it from there     | insert-a-trip    |
+| Mention a note with @, see where it is mentioned   | mention          |
+| Type a slash, choose a kind of line, fold it       | slash-menu       |
+| Make something else of a line, link words          | turn-into        |
+| Copy, move and delete a line by its handle         | move-by-handle   |
+| Find a note by a word or by a record in it         | find-a-note      |
+| Delete, undo, keep on top                          | delete-and-undo  |
+| Write without a connection, on two devices         | offline          |
+| Look at a note without changing it                 | only-look        |
+| Bring back an earlier version, two devices at once | none, unit tests |
+| Put in a photo from the device, take it out        | add-a-photo      |
+| Speak instead of typing                            | speak            |
+| Make a table, add and take out rows and columns    | make-a-table     |
+| Put a list into another order                      | move-a-line      |
+| Send a note, copy it, save it as a file, print it  | send-a-note      |
+| Bring in notes from another app                    | bring-notes      |
+| Number a list, cross words out, undo by a button   | undo-and-lists   |
+
+## To-do
+
+| Feature                                                        | Flow             |
+| -------------------------------------------------------------- | ---------------- |
+| Say what to do and when in one line                            | say-when         |
+| Say it instead of typing                                       | say-it           |
+| Be reminded at the time while the page is open                 | remind-me        |
+| See today, tick off, take a tick back                          | today            |
+| Write several in a row                                         | several-in-a-row |
+| Leave the rest for tomorrow                                    | rest-tomorrow    |
+| Delete, undo                                                   | delete-and-undo  |
+| Something that comes again                                     | every-week       |
+| Count back from a trip, without showing it to the others in it | before-a-trip    |
+| Tick a box of a note                                           | from-a-note      |
+| Paste a list, move between a trip and the own list             | none, unit tests |
+| Put one thing off with the mouse                               | none, looked at  |
+| Find a line, put lines in an own order                         | find-and-order   |
+
+## People
+
+| Feature                                                      | Flow               |
+| ------------------------------------------------------------ | ------------------ |
+| See whose day comes next, open someone                       | next-birthday      |
+| Add someone with a birthday                                  | add-someone        |
+| Keep a birthday in the lunar calendar                        | lunar-birthday     |
+| Write down gift ideas, get reminded, tick off what was given | gift-ideas         |
+| Write down what someone said, move it to another part        | remember-something |
+| Bring contacts from a file, undo                             | bring-contacts     |
+| Take over someone from a trip, take a wrong trip off         | from-a-trip        |
+| Delete, undo                                                 | delete-and-undo    |
+| Choose photos of someone, days of several, calendar file     | none, unit tests   |
+
+## Book
+
+| Feature                                                                | Flow             |
+| ---------------------------------------------------------------------- | ---------------- |
+| Read, turn pages, look at the chapters, come back                      | read-a-book      |
+| Size, typeface, paper and the way pages turn                           | set-the-page     |
+| Find words in a book and go there                                      | search-in-a-book |
+| Mark words, undo it, write a thought, copy them all                    | mark-a-line      |
+| Have a book read aloud, faster, pause                                  | listen-to-a-book |
+| Let the pages turn by themselves                                       | hands-free       |
+| Open a TXT, its chapters are found, read to the end                    | open-a-file      |
+| An EPUB put together badly, notes, pictures up close                   | open-an-odd-file |
+| Read without a connection, go on on another device                     | read-offline     |
+| Find a book by title, author or a line kept of it                      | find-a-book      |
+| Correct a book, delete it with its notes, undo                         | delete-and-undo  |
+| Show unread books, order the shelf, mark a book as read, save its file | order-the-shelf  |
+| Cut a cover out of a photo                                             | cut-a-cover      |
+
+## Money
+
+| Feature                                                         | Flow              |
+| --------------------------------------------------------------- | ----------------- |
+| Write down what something cost in one line                      | add-in-one-line   |
+| Say it instead                                                  | say-it            |
+| Compare with the months before                                  | look-back         |
+| Something comes again, and is changed for one time only         | comes-again       |
+| Write down several things at once                               | several-at-once   |
+| Write down with one press what is bought again and again        | the-usual         |
+| See what the month went on, compare one category over time      | where-it-went     |
+| Find an expense of any month by a word                          | find-an-expense   |
+| Change an expense, note money that came back, delete, undo      | change-an-expense |
+| Set a limit and see what is left for each day                   | set-a-limit       |
+| The expenses of trips count with the own part, and open in Trip | trips-count-too   |
+| Keep a receipt with an expense, save a table                    | keep-a-receipt    |
+
+## Clip
+
+| Feature                                                  | Flow                 |
+| -------------------------------------------------------- | -------------------- |
+| Keep a page by its address, refuse what is none          | keep-a-page          |
+| Notice a page that is kept already                       | keep-a-page          |
+| Keep a page without a connection, it comes later         | keep-offline         |
+| Keep what another app shares, undo it                    | keep-from-elsewhere  |
+| Go on reading without a connection, finish it            | read-offline         |
+| Take another page, show the short ones or the loved ones | find-something-short |
+| Larger letters, another typeface, a dark paper, love it  | read-a-page          |
+| Read a page again                                        | read-a-page          |
+| Mark words, write a thought, see all marks               | mark-a-line          |
+| Find a page by a word in its text, open it there         | find-again           |
+| Change a title, delete a page, undo                      | change-a-page        |
+| Have a page read aloud, share its address                | listen-and-share     |
+| Bring addresses from a file                              | bring-a-list         |
+
+The button for the bookmarks bar and pages of the real web are not played: the demo asks nobody outside, and a flow cannot drag into the bar. `apps/clip/src/page/page.test.ts` and `server/world/web-pages.test.ts` hold their rules.
+
+## Habits
+
+| Feature                                                  | Flow             |
+| -------------------------------------------------------- | ---------------- |
+| Tick off, take back, everything done                     | today            |
+| Several times a day, one less                            | glasses-of-water |
+| Add a habit in one line, so many times a week            | twice-a-week     |
+| Read in Book ticks a habit off                           | counts-by-itself |
+| How much was kept, usual time, hardest day, month before | how-it-goes      |
+| Take a break from everything, start again                | take-a-break     |
+| Leave out the days of a trip, count them after all       | on-a-trip        |
+| Delete, undo                                             | delete-and-undo  |
+| Longest row, new rhythm, two devices, photos as a source | none, unit tests |
+| Put the habits in an own order, and back                 | own-order        |
 
 ## What no flow can show
 
 - A real microphone, its question and the recognizer of Chrome. The stand-in in [abilities.mjs](../../scripts/verify/abilities.mjs) behaves as Chrome 159 did on a Mac. Touch the microphone once in a real Chrome after every change to it.
+- A real voice that reads a book aloud. The stand-in is silent and only counts the sentences.
 - Safari and Firefox. The flows play in Chromium.
 - An iPhone. The flows without the tags `server` and `web` can play on its simulator, but that is not part of `pnpm verify`.

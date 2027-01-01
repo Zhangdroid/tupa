@@ -1,0 +1,32 @@
+appId: one.tupa.home
+name: Go from the home page through the apps and back
+tags:
+  - web
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa with everything in it
+- assertVisible:
+    text: .*Grandma turns 80.*
+    label: The card of People says whose birthday is next
+- assertVisible:
+    text: .*to do today.*
+    label: To-do says what is left for today
+- tapOn:
+    text: Note.*
+    label: Open the notes
+- tapOn:
+    text: Birthday dinner.*
+    label: Open the note about the dinner
+- tapOn:
+    text: Grandma.*
+    label: Touch the person that it is about
+- assertVisible:
+    text: Good to know
+    label: Her page in People opens
+- tapOn:
+    text: Back
+    label: Go back
+- assertVisible:
+    text: Birthday dinner
+    label: Here is the note again

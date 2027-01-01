@@ -58,7 +58,7 @@ export {
 } from './controls/choice';
 export { Ground, type GroundProps, Niche, type NicheProps, Trail } from './controls/decoration';
 export { type AddItem, Dock, type DockPage, type DockProps } from './controls/dock';
-export { hideToast, toast, type ToastOptions } from './controls/toast';
+export { hideToast, setDockToast, toast, toastTime, type ToastOptions } from './controls/toast';
 export { Droplet, type DropletProps } from './controls/droplet';
 export {
   type FieldState,
@@ -80,6 +80,7 @@ export {
   type PathNavProps,
   type PathPage,
 } from './controls/path-nav';
+export { Popup, type PopupProps } from './controls/popup';
 export { PageSwitch, type PageSwitchProps } from './controls/page';
 export { type Choice, Segmented, type SegmentedProps } from './controls/segmented';
 export {

@@ -1,0 +1,56 @@
+appId: one.tupa.note
+name: Put a trip into a note
+---
+- launchApp:
+    clearState: true
+    label: Open Note with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: New note
+    label: Start a note
+- inputText: What to pack
+- pressKey: Enter
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # While Maestro types, the simulator hides its keyboard. The next touch only brings it back.
+      - tapOn:
+          point: 50%,40%
+      - waitForAnimationToEnd:
+          timeout: 4000
+- tapOn:
+    text: Put into the note
+    retryTapIfNoChange: false # a second tap would close it again
+    label: Press the plus, and everything that is kept is there
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe: # further down in the menu
+          from: Small heading
+          direction: UP
+      - tapOn:
+          text: Something from Tupa
+          label: Choose from everything that is kept
+- tapOn:
+    text: Search
+    label: Look for the trip
+- inputText: Lisbon
+- tapOn:
+    text: .*(Lisbon and Porto|Long weekend in Lisbon).*
+    label: Choose it
+- assertVisible:
+    text: .*In \d+ days.*
+    label: The trip stands in the note and says how long is left
+# Trip is another app on a phone, and the examples have no trip in it.
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - tapOn:
+          text: Lisbon and Porto.+
+          label: Open it from there
+      - assertVisible:
+          text: Lisbon and Porto
+          label: The trip opens in Trip

@@ -1,0 +1,159 @@
+{
+  "currency": "CNY",
+  "entries": [
+    {
+      "title": "咖啡",
+      "category": "food",
+      "ago": 0,
+      "every": 4,
+      "amounts": [18, 22, 18, 16, 25]
+    },
+    {
+      "title": "盒马买菜",
+      "category": "groceries",
+      "ago": 1,
+      "every": 7,
+      "amounts": [126.5, 88.9, 152.3, 97.6]
+    },
+    {
+      "title": "和小林吃午饭",
+      "category": "food",
+      "ago": 2,
+      "every": 11,
+      "amounts": [68, 54, 82]
+    },
+    {
+      "title": "菜市场",
+      "category": "groceries",
+      "ago": 4,
+      "every": 14,
+      "amounts": [43.5, 36, 51.2]
+    },
+    {
+      "title": "地铁充值",
+      "category": "transport",
+      "ago": 3,
+      "every": 23,
+      "amounts": [100]
+    },
+    {
+      "title": "火锅",
+      "category": "food",
+      "ago": 5,
+      "every": 24,
+      "amounts": [186, 214]
+    },
+    {
+      "title": "电影票",
+      "category": "fun",
+      "ago": 6,
+      "every": 33,
+      "amounts": [79.8, 88]
+    },
+    {
+      "title": "打车去机场",
+      "category": "transport",
+      "ago": 9,
+      "amounts": [96.4]
+    },
+    {
+      "title": "跑步鞋",
+      "category": "shopping",
+      "ago": 12,
+      "amounts": [599],
+      "back": 100
+    },
+    {
+      "title": "给妈妈的花",
+      "category": "gifts",
+      "ago": 15,
+      "amounts": [128]
+    },
+    {
+      "title": "理发",
+      "category": "health",
+      "ago": 18,
+      "every": 42,
+      "amounts": [68]
+    },
+    {
+      "title": "朵朵的生日礼物，一套可以拼成整座小镇的木头火车和轨道，还有一本画册",
+      "category": "gifts",
+      "ago": 26,
+      "amounts": [268]
+    },
+    {
+      "title": "巴黎的博物馆小店",
+      "category": "shopping",
+      "ago": 38,
+      "amounts": [18.5],
+      "currency": "EUR"
+    },
+    {
+      "title": "洗牙",
+      "category": "health",
+      "ago": 47,
+      "amounts": [260]
+    },
+    {
+      "title": "台灯",
+      "category": "home",
+      "ago": 58,
+      "amounts": [199]
+    },
+    {
+      "title": "冬天的外套",
+      "category": "shopping",
+      "ago": 74,
+      "amounts": [769]
+    },
+    {
+      "title": "演唱会",
+      "category": "fun",
+      "ago": 88,
+      "amounts": [480]
+    }
+  ],
+  "again": [
+    {
+      "title": "房租",
+      "category": "home",
+      "date": 1,
+      "amount": 4200
+    },
+    {
+      "title": "话费",
+      "category": "plans",
+      "date": 6,
+      "amount": 59
+    },
+    {
+      "title": "电费",
+      "category": "home",
+      "date": 12,
+      "amount": 135
+    },
+    {
+      "title": "音乐会员",
+      "category": "plans",
+      "date": 19,
+      "amount": 15
+    },
+    {
+      "title": "健身房",
+      "category": "health",
+      "date": 28,
+      "amount": 199
+    }
+  ],
+  "trip": {
+    "title": "厦门周末",
+    "place": "厦门",
+    "people": ["我", "小林"],
+    "expenses": [
+      ["海边的沙茶面", 0, 9600],
+      ["去鼓浪屿的船票", 1, 7000],
+      ["老城里的两晚住宿", 0, 86000]
+    ]
+  }
+}

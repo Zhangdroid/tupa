@@ -1,92 +1,16 @@
-import { execFile } from 'node:child_process';
-import { lstat, mkdtemp, realpath, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join, relative, sep } from 'node:path';
-import { promisify } from 'node:util';
+import { join } from 'node:path';
+import { repository } from './vault-repository.mjs';
 import { backup, restore, verify } from './recovery-core.mjs';
 import { backupD1 } from './recovery-d1.mjs';
 import { backupRemote, restoreObjects } from './recovery-store.mjs';
 
-const execute = promisify(execFile);
-const tag = 'tupa-installation-v1';
-const fullId = /^[a-f0-9]{64}$/;
 function requireValue(ok, code) {
   if (!ok) throw Error(code);
 }
-function outside(dir, path) {
-  const distance = relative(dir, path);
-  return isAbsolute(distance) || distance === '..' || distance.startsWith('..' + sep);
-}
-
-async function configuration(source) {
-  const { RESTIC_REPOSITORY: repository, RESTIC_PASSWORD_FILE: password } = process.env;
-  requireValue(
-    repository &&
-      password &&
-      isAbsolute(password) &&
-      !process.env.RESTIC_PASSWORD &&
-      !process.env.RESTIC_PASSWORD_COMMAND &&
-      !process.env.RESTIC_REPOSITORY_FILE,
-    'invalid_configuration',
-  );
-  const secret = await lstat(password);
-  requireValue(
-    secret.isFile() &&
-      secret.nlink === 1 &&
-      secret.size > 0 &&
-      (process.platform === 'win32' || !(secret.mode & 0o077)),
-    'unsafe_password_file',
-  );
-  const canonical = await realpath(password);
-  const local = isAbsolute(repository);
-  requireValue(
-    local || /^(s3|sftp|rest|b2|gs|azure|rclone):.+/.test(repository),
-    'invalid_repository',
-  );
-  const directory = local ? await realpath(repository) : undefined;
-  if (directory) requireValue(outside(directory, canonical), 'password_in_repository');
-  if (source) {
-    const data = await realpath(source);
-    requireValue(
-      outside(data, canonical) && outside(data, await realpath(tmpdir())),
-      'unsafe_staging',
-    );
-    if (directory) requireValue(outside(data, directory) && outside(directory, data), 'overlap');
-  }
-}
-
-async function restic(cwd, ...args) {
-  const env = Object.fromEntries(
-    Object.entries(process.env).filter(
-      ([k]) => !k.startsWith('TUPA_') && k !== 'CLOUDFLARE_API_TOKEN',
-    ),
-  );
-  try {
-    const { stdout } = await execute('restic', ['--no-cache', '--quiet', ...args], {
-      cwd,
-      env,
-      maxBuffer: 16 * 1024 * 1024,
-      windowsHide: true,
-    });
-    return stdout;
-  } catch {
-    // Never surface stderr, repository names, command lines or partial success.
-    throw Error('restic_failed');
-  }
-}
-
-async function snapshots(root) {
-  const list = JSON.parse(await restic(root, 'snapshots', '--json', '--tag', tag));
-  requireValue(Array.isArray(list), 'invalid_snapshot_list');
-  return list
-    .filter((row) => row.tags?.includes(tag) && fullId.test(row.id))
-    .map(({ id, time }) => ({ id, time }))
-    .sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
-}
-
 async function run(root, operation, source, destination) {
   const archive = join(root, 'archive');
-  const copy = join(root, 'copy');
   const saving = new Map([
     ['save', backup],
     ['save-s3', backupRemote],
@@ -99,29 +23,11 @@ async function run(root, operation, source, destination) {
       (restoring ? !!destination : destination === undefined),
     'invalid_arguments',
   );
-  await configuration(saving && saving !== backupD1 ? source : undefined);
-  if (operation === 'list') return { items: await snapshots(root) };
-  let snapshot = source;
-  if (saving) {
-    await saving(source, archive);
-    const output = await restic(archive, 'backup', '--json', '--tag', tag, '.');
-    const summary = JSON.parse(output.trim().split('\n').at(-1));
-    requireValue(
-      summary.message_type === 'summary' && /^[a-f0-9]{8,64}$/.test(summary.snapshot_id),
-      'missing_snapshot',
-    );
-    const matching = (await snapshots(root)).filter((row) =>
-      row.id.startsWith(summary.snapshot_id),
-    );
-    requireValue(matching.length === 1, 'ambiguous_snapshot');
-    snapshot = matching[0].id;
-  } else {
-    requireValue(
-      fullId.test(snapshot) && (await snapshots(root)).some((row) => row.id === snapshot),
-      'unknown_snapshot',
-    );
-  }
-  await restic(root, 'restore', snapshot, '--target', copy, '--verify');
+  const repo = await repository(process.env, saving && saving !== backupD1 ? source : undefined);
+  if (operation === 'list') return { items: await repo.snapshots(root) };
+  if (saving) await saving(source, archive);
+  const snapshot = saving ? await repo.save(archive) : source;
+  const copy = await repo.extract(root, snapshot, saving ? archive : undefined);
   const result = restoring
     ? await (operation === 'restore' ? restore : restoreObjects)(copy, destination)
     : await verify(copy);

@@ -2,7 +2,7 @@
 
 A flow is a feature written as the steps of a person: what they touch, what they type and what they must see. A computer plays it from beginning to end. A film of it lets someone accept the feature without trying it.
 
-Flows are in `apps/<app>/flows`, in the YAML format of [Maestro](https://docs.maestro.dev). Playwright plays them in a browser, Maestro on the iPhone simulator and on Android, all from the same file. The tags `server` and `web` mark those that only the browser can play, `no-ios` and `no-android` those that an app cannot do yet. Say in a comment what it lacks.
+Flows are in `apps/<app>/flows`, in the YAML format of [Maestro](https://docs.maestro.dev). Playwright plays them in a browser, Maestro on the iPhone simulator and on Android, all from the same file. The tags `server` and `web` mark those that only the browser can play, `no-ios` and `no-android` those that an app cannot do yet. Say in a comment what it lacks. The browser is as large as a phone, and with the tag `wide` as a window on a computer with a mouse.
 
 ```sh
 node scripts/build-web.mjs --demo
@@ -21,6 +21,7 @@ Write it before the feature and add it to the [list](covered.md). A feature with
 - Name things as they are written on the screen. The web and the iPhone share their texts, so one name works on both. A name that only a test can find often means that a screen reader cannot find it either.
 - End with what must be true, such as an amount or a new line in a list, and check numbers that the app worked out.
 - A flow has to pass at every hour, because the trip of the examples is always under way and shows what comes next. `--clock 2026-12-23T16:00Z` plays it at another time, and `pnpm verify` plays changed flows once more half a day later.
+- Where the day of the month matters, as in Money, take a tag such as `on-2026-12-18`: the browser then plays the flow on that day, at the present hour. On the first of a month there is nothing to compare yet, and the examples of last month have another name.
 - Include one mistake that people make, such as saving an empty form.
 - If a feature asks for something that a person or the browser can refuse, such as the microphone, write one flow for yes and one for no. Both must say on the screen what goes on.
 - A step for one platform goes into `runFlow` with `when: platform: Web`, `iOS` or `Android`. For both phones write `when: true: ${maestro.platform != 'web'}`.
@@ -40,7 +41,7 @@ A flow with two people starts as Dana. `clearState` then hands over to someone w
 ## What the player notices by itself
 
 - A touch after which nothing changes for 2.5 seconds fails: no word, no state that a screen reader hears, no other address, no new place of the cursor. `retryTapIfNoChange: false` allows it, for example for a short touch on a button that has to be held.
-- A part that jumps to its new place instead of gliding fails, in every app.
+- A part that jumps to its new place instead of gliding fails, in every app. Only the words in a sheet that someone is writing on may: they stand where the cursor puts them.
 - An error in the console, a page that fails and an answer 500 of the server fail.
 - The built files come with the headers of a real server, because the code of the server sends them.
 - A test browser has no speech recognition and cannot share, and a feature hides itself where its ability is missing. [abilities.mjs](../../scripts/verify/abilities.mjs) stands in for these. When you use a new ability of the browser, add it there first.
@@ -49,11 +50,13 @@ A flow with two people starts as Dana. `clearState` then hands over to someone w
 - launchApp:
     permissions:
       microphone: allow # or deny. Without it the question stays open
+      notifications: allow # without it they are refused
     arguments:
       hear: Dinner with Mia tomorrow at 7
       speech: download # or ready, stuck, missing
       voice: zh # a recording for the model that tells the language
       breaks: New trip # the button after which the app fails
+      aloud: en # a voice that reads aloud, without a sound
       speaks: zh # recognizers for other languages hear nonsense
 ```
 
@@ -61,7 +64,7 @@ After a failure the player names a picture of the screen at that moment.
 
 ## Commands
 
-The browser knows `launchApp`, `tapOn`, `longPressOn`, `inputText`, `eraseText`, `pressKey`, `back`, `setAirplaneMode`, `clearState`, `openLink`, `addMedia`, `assertVisible`, `assertNotVisible`, `scrollUntilVisible` and `runFlow`. `launchApp` with `clearState` later in a flow is another phone of the same person, `clearState` alone is the phone of someone else. Another command fails with its name; add it to [flows.mjs](../../scripts/verify/flows.mjs).
+The browser knows `launchApp`, `tapOn`, `doubleTapOn`, `longPressOn`, `inputText`, `eraseText`, `pressKey`, `back`, `setAirplaneMode`, `clearState`, `openLink`, `addMedia`, `assertVisible`, `assertNotVisible`, `scrollUntilVisible` and `runFlow`. `launchApp` with `clearState` later in a flow is another phone of the same person, `clearState` alone is the phone of someone else. Another command fails with its name; add it to [flows.mjs](../../scripts/verify/flows.mjs).
 
 ## Play it on a phone
 

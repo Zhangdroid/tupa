@@ -415,7 +415,9 @@ export function createWall(canvas: HTMLCanvasElement, calm: () => boolean) {
 
   const tick = (at: number) => {
     frame = 0;
-    const passed = Math.min(0.05, (at - last) / 1000);
+    // On a busy device a frame can be dated before the moment that asked for it. Time never runs back,
+    // or the light would leap far beyond white.
+    const passed = Math.min(0.05, Math.max(0, (at - last) / 1000));
     last = at;
     const still = calm();
     const ease = still ? 1 : 1 - Math.exp(-passed * 7);

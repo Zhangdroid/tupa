@@ -10,16 +10,20 @@
     let id: String
     let directory: String
     let types: JSON?
+    let personal: PersonalRecords?
     let addSamples: @MainActor (RecordStore) throws -> Void
 
     /// `id` is `app.` and the path on the web, such as `app.reading`. `directory` is the record type
     /// of a zone header. It finds the zones of this app. `types` says what the app's own record types
     /// mean, such as which field is the title, so that search and an assistant can find them.
+    /// `personal` is for an app whose records are single things of the person, such as notes. They lie
+    /// in the zone that everyone has.
     public init(
-      id: String, directory: String, types: JSON? = nil,
+      id: String, directory: String, types: JSON? = nil, personal: PersonalRecords? = nil,
       addSamples: @escaping @MainActor (RecordStore) throws -> Void
     ) {
-      (self.id, self.directory, self.types, self.addSamples) = (id, directory, types, addSamples)
+      (self.id, self.directory, self.types) = (id, directory, types)
+      (self.personal, self.addSamples) = (personal, addSamples)
     }
   }
 
@@ -90,7 +94,8 @@
       guard
         let store = try? RecordStore(
           folder: folder, account: user.id, directory: app.directory,
-          server: AccountServer(account: account))
+          server: AccountServer(account: account), personal: app.personal,
+          home: app.personal == nil ? nil : user.zoneId)
       else { return }
       (self.store, self.folder, opened) = (store, folder, key)
       world = World { [account] path, method, body in

@@ -164,6 +164,32 @@
     "retry": "再试一次",
     "welcome": "你已加入“{label}”"
   },
+  "upload": {
+    "letGo": "松手就存到这里",
+    "adding": "正在添加第<b> {at} </b>个，共 {all} 个",
+    "left": "还剩 {size}。",
+    "mayClose": "可以关掉这个页面，下次打开会接着传。",
+    "stayOpen": "传完之前请不要关掉这个页面。",
+    "offline": "{count, plural, other {<b># 个</b>在等网络}}",
+    "offlineBody": "文件已经存在这台设备上，联网后会自动接着传。",
+    "full": "你的服务器<b>满了</b>",
+    "fullBody": "{count, plural, other {# 个文件先留在这台设备上，等有空间再传。}}",
+    "binToo": "回收站里的东西也占地方。",
+    "bin": "回收站",
+    "signedOut": "重新登录后接着传",
+    "done": "{count, plural, other {已添加 # 个}}",
+    "known": "{count, plural, other {这里已经有了}}",
+    "knownOne": "“{name}”这里已经有了",
+    "doneKnown": "已添加 {added} 个，另有 {known} 个之前就有",
+    "failed": "{count, plural, other {有<b> # 个</b>没能添加}}",
+    "large": "超过了 {size}，服务器收不下",
+    "empty": "这个文件是空的",
+    "unreadable": "读不出来",
+    "refused": "服务器没有接收",
+    "notUndone": "没能放进回收站，请再试一次。",
+    "retry": "再试一次",
+    "skip": "不要这些了"
+  },
   "voice": {
     "listen": "说话",
     "stop": "停止",
@@ -192,5 +218,52 @@
       "asking": "请允许使用麦克风和语音识别。",
       "refused": "要在这里说话，请先在“设置”里允许麦克风和语音识别。"
     }
+  },
+  "reading": {
+    "sign": "文",
+    "size": "字号",
+    "smaller": "小一点",
+    "larger": "大一点",
+    "face": "字体",
+    "faces": {
+      "rounded": "圆体",
+      "serif": "宋体",
+      "kai": "楷体",
+      "sans": "系统"
+    },
+    "leading": "行距",
+    "margin": "页边距",
+    "steps": {
+      "small": "小",
+      "medium": "中",
+      "large": "大"
+    },
+    "paper": "背景",
+    "papers": {
+      "auto": "自动",
+      "white": "白色",
+      "cream": "米黄",
+      "green": "浅绿",
+      "dusk": "深灰",
+      "night": "纯黑"
+    },
+    "aloud": {
+      "listen": "听书",
+      "title": "朗读",
+      "rate": "速度",
+      "times": "{rate} 倍",
+      "voice": "声音",
+      "usualVoice": "默认",
+      "noVoice": "这台设备没有这种语言的声音。",
+      "pause": "暂停",
+      "resume": "继续",
+      "stop": "停止"
+    }
+  },
+  "order": {
+    "title": "自己的顺序",
+    "up": "把“{title}”往上移",
+    "down": "把“{title}”往下移",
+    "change": "调整顺序"
   }
 }

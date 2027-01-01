@@ -6,9 +6,11 @@
 //
 // The list of pages comes from the routes of the apps, so a new page that no example leads to fails
 // here. docs/operate/demo.md says how to give it one.
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
+import { siteAddress, unpack } from '../../apps/demo/src/prepared.ts';
 import { harmless, withoutDrawing } from './abilities.mjs';
 import { findBrowser } from './browser.mjs';
 import { serveApps } from './serve.mjs';
@@ -39,6 +41,20 @@ const plain = (path) => path.replace(/(.)\/$/, '$1');
 const matches = (page, path) =>
   new RegExp(`^${plain(page).replace(/\/\$[^/]+/g, '/[^/]+')}$`).test(plain(path));
 
+// A partial build still serves one shared library. Check every referenced file, even when
+// the browser happens to visit only pages that do not display it.
+const assets = 'dist/demo/demo/assets';
+const checked = new Map();
+for (const file of readdirSync(assets).filter((f) => /^full-.*\.library$/.test(f))) {
+  const { about } = await unpack(new Blob([readFileSync(join(assets, file))]).stream());
+  for (const [hash, name] of Object.entries(about.files)) {
+    const path = join('dist/demo', siteAddress(name));
+    if (!checked.has(path))
+      checked.set(path, createHash('sha256').update(readFileSync(path)).digest('hex'));
+    if (checked.get(path) !== hash) throw Error(`${file} needs a different copy of ${path}.`);
+  }
+}
+
 const executablePath = findBrowser();
 if (!executablePath) throw Error('Install Chrome, or set TUPA_BROWSER to its path.');
 const site = await serveApps('dist/demo', new Map([['sample', resolve(template, 'dist/client')]]));
@@ -60,7 +76,7 @@ if (isInApp) await context.addInitScript(() => delete Navigator.prototype.servic
 const problems = new Set();
 // A link to the demo needs its card where people post it.
 for (const { path } of apps.filter(({ path }) => path !== 'sample')) {
-  // A change of one app builds only that one.
+  // A runner checks only its assigned apps, even when the whole demo is available.
   if (only.length && !only.includes(path || 'home')) continue;
   const html = readFileSync(join('dist/demo', path, 'index.html'), 'utf8');
   const [, picture] = /<meta property="og:image" content="([^"]+)"/.exec(html) ?? [];
@@ -79,10 +95,15 @@ page.on('response', (response) => {
   const { pathname, origin } = new URL(response.url());
   // The first question of an app may come before its sign-in. It asks again right after.
   const early = response.status() === 401 && !pathname.startsWith('/v1/auth/');
+  // Nobody has made the small copy of this photo yet. The app makes it from the photo and keeps it.
+  const isNew = response.status() === 404 && /^\/v1\/assets\/\w+\/thumbnail$/.test(pathname);
+  if (isNew) return;
   if (origin === site.origin && response.status() >= 400 && !early && !expected(response.status()))
     problems.add(`${here()} asked for ${pathname} and got ${response.status()}.`);
 });
 
+// Each app loads its own stylesheet. A Home-only override once made the label change on navigation.
+let demoStyle;
 /** Opens an address and gives the words on it, once it has stopped to fill. */
 async function open(address) {
   // An address with only another part after the # would not load again.
@@ -97,6 +118,21 @@ async function open(address) {
     last = now;
   }
   const { pathname } = new URL(address, site.origin);
+  const label = page.locator('.ta-demo');
+  if (await label.isVisible()) {
+    const style = await label.evaluate((button) => {
+      const { backgroundColor, color, height, fontWeight } = getComputedStyle(button);
+      return [
+        backgroundColor,
+        color,
+        height,
+        fontWeight,
+        getComputedStyle(button, '::before').backgroundColor,
+      ].join('|');
+    });
+    demoStyle ??= style;
+    if (style !== demoStyle) problems.add(`${pathname} changes the appearance of the demo button.`);
+  }
   // An address such as /trip/settings opens a sheet over the first page.
   const isSheet = (await page.locator('dialog[open]').count()) > 0;
   if (plain(here()) !== plain(pathname) && !isSheet)

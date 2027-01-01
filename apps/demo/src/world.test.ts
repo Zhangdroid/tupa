@@ -4,7 +4,7 @@ import { expect, test } from 'vite-plus/test';
 import samples from '../../trip/shared/samples.en.json';
 import { sampleWorld } from './world';
 
-const list = new URL('../../../packages/app-web/src/world/cities.txt', import.meta.url);
+const list = new URL('../../../packages/cities/cities.txt', import.meta.url);
 const cities = new Cities(readFileSync(list, 'utf8'));
 const photosOf = async (query: string) =>
   (await sampleWorld.photos!.search(query)).map(({ id }) => id);

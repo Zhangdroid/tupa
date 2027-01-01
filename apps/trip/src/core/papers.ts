@@ -1,11 +1,6 @@
 import type { RecordStore, Write } from '@tupa/app-web/records';
 import type { PaperRecord, TripView } from './model';
 
-/** What a person would show at a gate or a desk. A browser and every phone can open these. */
-export const paperTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
-/** The largest file that one request carries. */
-export const paperBytes = 32 * 1024 * 1024;
-
 export const papersOf = (trip: Pick<TripView, 'papers'>, plan: string) =>
   trip.papers.filter(({ payload }) => payload.planId === plan);
 

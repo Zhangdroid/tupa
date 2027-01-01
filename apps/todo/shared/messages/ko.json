@@ -1,0 +1,93 @@
+{
+  "intro": {
+    "one": {
+      "title": "*오늘 할 일*\n한눈에",
+      "body": "할 일, 여행 목록, 노트의 빈 체크박스가 한 화면에 모입니다."
+    },
+    "two": {
+      "title": "*언제 할지*\n말로 적으면 끝",
+      "body": "“내일 오전 10시에 치과 전화”라고 쓰면 됩니다. 오프라인에서도 쓸 수 있어요."
+    }
+  },
+  "nav": {
+    "label": "기본",
+    "add": "추가",
+    "item": "새 할 일"
+  },
+  "brief": {
+    "open": "오늘 할 일이 <b>{count}개</b> 있어요.",
+    "allDone": "오늘 할 일 <b>{count}개를 모두 끝냈어요</b>.",
+    "free": "오늘은 할 일이 <b>없어요</b>.",
+    "leaving": "내일은 <b>{trip}</b>이에요.",
+    "late": "<b>{count}개</b>가 늦었어요.",
+    "moved": "오늘은 <b>남은 일이 없어요</b>."
+  },
+  "home": {
+    "title": "할 일",
+    "any": "언제든",
+    "done": "오늘 먼저 끝낸 일 {count}개",
+    "before": "이전에 {count}개 완료",
+    "rest": "{count}개 내일로 옮기기",
+    "moved": "{count}개를 내일로 옮겼어요",
+    "empty": "아직 할 일이 없어요",
+    "emptyBody": "“매주 일요일 화분에 물 주기”처럼 첫 줄을 적어 보세요.",
+    "search": "할 일 검색",
+    "clear": "지우기",
+    "nothing": "찾지 못했습니다"
+  },
+  "line": {
+    "edit": "{title} 편집",
+    "open": "{line}, 노트 “{title}”",
+    "more": "{count}개 더",
+    "less": "접기",
+    "since": "{day}부터",
+    "yesterday": "어제부터",
+    "lead": "{count, plural, =0 {출발 당일} other {출발 #일 전}}",
+    "ahead": "{days, plural, =1 {내일 출발} other {#일 남음}}",
+    "on": "{of}일 중 {day}일째",
+    "repeat": {
+      "day": "{every, plural, =1 {매일} other {#일마다}}",
+      "week": "{every, plural, =1 {매주} other {#주마다}}",
+      "month": "{every, plural, =1 {매월} other {#개월마다}}",
+      "year": "{every, plural, =1 {매년} other {#년마다}}",
+      "workdays": "평일마다",
+      "days": "{every, plural, =1 {매주 {days}} other {#주마다 {days}}}"
+    },
+    "any": "언제든",
+    "later": "“{title}” 내일로 옮기기",
+    "put": "내일로"
+  },
+  "usual": {
+    "label": "자주 잊는 일",
+    "passport": "여권 확인",
+    "insurance": "여행자 보험",
+    "adapter": "어댑터 챙기기",
+    "neighbor": "화분 부탁하기",
+    "checkIn": "온라인 체크인"
+  },
+  "form": {
+    "new": "새 할 일",
+    "edit": "편집",
+    "what": "무엇을",
+    "title": "무엇을, 언제",
+    "titleExample": "내일 오전 10시에 치과 전화",
+    "when": "언제",
+    "day": "날짜",
+    "time": "시간",
+    "noTime": "시간 없음",
+    "trip": "여행",
+    "noTrip": "없음",
+    "onList": "함께 가는 사람도 보기",
+    "repeat": "반복",
+    "never": "안 함",
+    "notes": "메모",
+    "pasted": "{count}개 추가됨",
+    "doneOn": "{day} 완료",
+    "remind": "시간이 되면 알림 받기",
+    "remindNote": "이 기기에서 할 일을 열어 둔 동안에만 알려 줘요.",
+    "reminded": "알림을 켰어요. 이 기기에서 할 일을 열어 둔 동안 알려 줘요."
+  },
+  "error": {
+    "title": "할 일을 적어 주세요"
+  }
+}

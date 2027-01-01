@@ -1,0 +1,43 @@
+appId: one.tupa.clip
+name: Mark a line and write a thought
+---
+- launchApp:
+    clearState: true
+    label: Open Clip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Bread without a recipe.*'
+    label: Open a page
+- doubleTapOn:
+    text: 'A recipe tells you what.*'
+    label: Choose a few words
+- tapOn:
+    text: 'Mark'
+    label: Mark them
+- assertVisible:
+    text: 'What you marked'
+    label: They are kept below the text
+- doubleTapOn:
+    text: 'For every 100 grams.*'
+    label: Choose something else
+- tapOn:
+    text: 'Add a thought'
+    label: Write down why
+- tapOn:
+    text: 'What you think'
+- inputText: 'Try this on Sunday'
+- tapOn:
+    text: 'Save'
+    label: Save
+- assertVisible:
+    text: 'Try this on Sunday'
+    label: The thought stands beside the line
+- tapOn:
+    text: 'Back'
+    label: Go back
+- tapOn:
+    text: 'Marked'
+    label: Look at everything that was marked
+- assertVisible:
+    text: 'Try this on Sunday'
+    label: Here it is again

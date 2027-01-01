@@ -1,0 +1,29 @@
+appId: one.tupa.clip
+name: Keep a page that another app shares
+# The button for the bookmarks bar needs a wide window. On phones it is not offered.
+tags:
+  - web
+---
+- launchApp:
+    clearState: true
+    label: Open Clip with the examples
+- assertVisible:
+    text: Bread without a recipe.*
+- openLink:
+    link: /clip/save?title=Night%20train&url=https%3A%2F%2Fnews.example.com%2Fnight-train
+    label: A phone shares a page like this
+- assertVisible:
+    text: Keep this page\?
+    label: Another site cannot do this unasked
+- tapOn:
+    text: Keep
+    label: Keep it
+- assertVisible:
+    text: Kept
+    label: It is kept
+- tapOn:
+    text: Undo
+    label: That was the wrong one
+- assertNotVisible:
+    text: Night train
+    label: It is not in the list

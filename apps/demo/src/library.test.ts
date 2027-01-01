@@ -12,7 +12,16 @@ import { fixed, situations } from './situations';
 const origin = 'https://demo.example';
 beforeAll(() => {
   vi.stubGlobal('fetch', async (path: string) => {
-    return new Response(await readFile(new URL(`../public${path}`, import.meta.url)));
+    // The pictures in the examples of an app lie with the app.
+    const ofApp = /^\/(\w+)(\/samples\/.*)$/.exec(path);
+    return new Response(
+      await readFile(
+        new URL(
+          ofApp ? `../../${ofApp[1]}/public${ofApp[2]}` : `../public${path}`,
+          import.meta.url,
+        ),
+      ),
+    );
   });
 }, 30_000);
 afterAll(() => vi.unstubAllGlobals());
@@ -83,9 +92,40 @@ test('the trip under way is on its second day whenever someone comes', async () 
       const { items }: Trips = await get('/v1/me/records?type=tupa.trip&limit=100');
       const trip = items.find(({ payload }) => payload.title === 'Seven days in Kyoto');
       expect(trip?.payload.tripV1?.startDay).toBe(start);
+      // The photos were taken there on its first day.
+      const photos: { items: { payload: { title?: string; takenAt?: string } }[] } = await get(
+        '/v1/me/records?type=tupa.photo&limit=100',
+      );
+      const photo = photos.items.find(({ payload }) => payload.title === 'Mia found the turtle');
+      expect(photo?.payload.takenAt).toBe(`${start}T16:25:00+09:00`);
       engine.close();
     }
   } finally {
+    vi.useRealTimers();
+  }
+}, 60_000);
+
+test('what is to do today is about today, also where it is a day earlier than in UTC', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-20T07:00:00Z') });
+  vi.stubEnv('TZ', 'UTC');
+  try {
+    const file = await prepare('en');
+    // Four in the afternoon in California.
+    vi.stubEnv('TZ', 'America/Los_Angeles');
+    const now = Date.parse('2026-12-25T00:05:00Z');
+    vi.setSystemTime(now);
+    const { engine } = await visitAt(now, file);
+    const { get } = await signIn(engine);
+    const { items }: { items: { payload: { title: string; due?: string } }[] } = await get(
+      '/v1/me/records?type=tupa.task&limit=100',
+    );
+    const due = (title: string) =>
+      items.find(({ payload }) => payload.title === title)?.payload.due;
+    expect(due('Call the dentist')).toMatch(/^2026-12-24T10:00/);
+    expect(due('Water the plants')).toBe('2026-12-24');
+    engine.close();
+  } finally {
+    vi.unstubAllEnvs();
     vi.useRealTimers();
   }
 }, 60_000);
@@ -216,7 +256,9 @@ test('photos and tasks have dates around today, although they are written back i
   const { items }: { items: { payload: { takenAt?: string } }[] } = await get(
     '/v1/me/records?type=tupa.photo&limit=100',
   );
-  const newest = Math.max(...items.map(({ payload }) => Date.parse(payload.takenAt ?? '')));
+  const newest = Math.max(
+    ...items.flatMap(({ payload }) => (payload.takenAt ? [Date.parse(payload.takenAt)] : [])),
+  );
   expect((Date.now() - newest) / 86_400_000).toBeLessThan(60);
   engine.close();
 }, 60_000);

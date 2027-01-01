@@ -1,19 +1,16 @@
 import { Button, Chip, DateField, SelectField, TextField } from '@tupa/controls';
 import { homeCurrency } from '@tupa/account/preferences';
-import { Choices } from '@tupa/app-web/form';
+import { Choices, point, Took, useChecked, useLayers } from '@tupa/app-web/form';
 import { useRegion, useTranslations } from '@tupa/app-web/i18n';
 import { Face } from '@tupa/app-web/parts';
 import { useRecords } from '@tupa/app-web/records';
 import { type ReactNode, useRef, useState } from 'react';
-import { useCurrencies } from '../app/currencies';
+import { useCurrencies } from '@tupa/app-web/money/currencies';
 import { useFormats } from '../app/format';
 import { savePurchase } from '../core/actions';
 import { faceOf, type PurchaseRecord, type Stop, type TripView } from '../core/model';
 import { amountText, isUneven, parseAmount, parseShare, splitShares } from '../core/money';
 import { today } from '../core/time';
-import { point, useChecked } from './checked';
-import { useLayers } from './layers';
-import { Took } from './stop-fields';
 
 export interface ExpenseValues {
   price: string;
@@ -123,7 +120,7 @@ export function AmountFields({ form }: { form: ReturnType<typeof useExpense> }) 
     ...trip.purchases.map((other) => other.payload.purchase.currency),
   ]);
   return (
-    <div className="amount">
+    <div className="a-amount">
       <Took on={isRead('price')}>
         <TextField
           label={t('form.amount')}

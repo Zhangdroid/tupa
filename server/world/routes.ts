@@ -4,6 +4,7 @@ import {
   type WorldFlights,
   type WorldLandmark,
   worldLandmarkQuery,
+  worldPageQuery,
   type WorldPhoto,
   worldPhotoQuery,
   worldPhotoUse,
@@ -20,7 +21,7 @@ import { json } from '../api/request';
 import type { CloudApp } from '../api/types';
 import { rateLimit } from '../auth/credentials';
 import { Failure, requireThat, type Platform } from '../core/platform';
-import { SourceError } from './contracts';
+import { PageError, SourceError } from './contracts';
 
 const MINUTE = 60_000;
 
@@ -61,7 +62,7 @@ async function answer<T>(source: string, read: Promise<T>) {
  * and the source never learns who asked.
  */
 export function worldRoutes(app: CloudApp, platform: Platform) {
-  const { photos, places, weather, landmarks, rates, flights } = platform.world ?? {};
+  const { photos, places, weather, landmarks, rates, flights, pages } = platform.world ?? {};
   const photosFor = new Recent<WorldPhoto[]>(24 * 60 * MINUTE);
   const placesFor = new Recent<WorldPlace[]>(10 * MINUTE);
   const weatherAt = new Recent<WorldWeather>(30 * MINUTE);
@@ -80,6 +81,7 @@ export function worldRoutes(app: CloudApp, platform: Platform) {
       landmarks: !!landmarks,
       rates: !!rates,
       flights: !!flights,
+      pages: !!pages,
     }),
   );
   app.get('/v1/world/photos', async (c) => {
@@ -187,6 +189,30 @@ export function worldRoutes(app: CloudApp, platform: Platform) {
         ),
       ),
     );
+  });
+  // The address is in the body, because a proxy writes down the addresses that it passes on.
+  app.post('/v1/world/page', async (c) => {
+    requireThat(pages, 404, 'world_source_missing');
+    const query = worldPageQuery.parse(await json(c));
+    // An article may bring forty pictures, and someone may bring a long list of articles.
+    await rateLimit(platform, 'world-pages', c.get('principal').user, 2000);
+    try {
+      const { url, type, body } = await pages.read(query);
+      return new Response(body, {
+        headers: {
+          // It comes from a stranger, so a browser must never open it as a page of this server.
+          'Content-Type': 'application/octet-stream',
+          'Content-Disposition': 'attachment',
+          'Content-Security-Policy': "default-src 'none'; sandbox",
+          'Cache-Control': 'no-store',
+          'X-Page-Url': encodeURI(url),
+          'X-Page-Type': type.replace(/[^\x20-\x7e]/g, '').slice(0, 200),
+        },
+      });
+    } catch (error) {
+      if (error instanceof PageError) throw new Failure(422, error.problem);
+      throw error;
+    }
   });
   app.get('/v1/world/landmark', async (c) => {
     requireThat(landmarks, 404, 'world_source_missing');

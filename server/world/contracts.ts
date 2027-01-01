@@ -3,6 +3,8 @@ import type {
   WorldFlights,
   WorldLandmark,
   WorldLandmarkQuery,
+  WorldPageProblem,
+  WorldPageQuery,
   WorldPhoto,
   WorldPlace,
   WorldPlaceQuery,
@@ -42,6 +44,16 @@ export interface FlightSource extends Named {
   /** Every leg that leaves on this day. The day and times are those of each airport. */
   find(query: WorldFlightQuery): Promise<WorldFlights>;
 }
+export interface OutsidePage {
+  /** Where it was in the end, after every redirect. */
+  url: string;
+  type: string;
+  body: ReadableStream<Uint8Array>;
+}
+export interface PageSource extends Named {
+  /** Fails with a `PageError`. It has to refuse every address inside a private network. */
+  read(query: WorldPageQuery): Promise<OutsidePage>;
+}
 export interface World {
   photos?: PhotoSource | undefined;
   places?: PlaceSource | undefined;
@@ -49,12 +61,20 @@ export interface World {
   landmarks?: LandmarkSource | undefined;
   rates?: RateSource | undefined;
   flights?: FlightSource | undefined;
+  pages?: PageSource | undefined;
 }
 
 /** The source refused or did not answer. The status is safe to log, the request is not. */
 export class SourceError extends Error {
   constructor(readonly status: number) {
     super('world_source_unavailable');
+  }
+}
+
+/** Why a page did not come. It never names the address. */
+export class PageError extends Error {
+  constructor(readonly problem: WorldPageProblem) {
+    super(problem);
   }
 }
 

@@ -34,17 +34,11 @@ export const partsOf = ({ web, demo, site, dev }) => ({
   films: share('films', flowsOf(web).length, 11, 12),
 });
 
-/** The branch of the website, or the one of all sites while that is ahead or the only one. */
-const siteBase = () => {
-  const known = ['origin/live-site', 'origin/live'].filter(
-    (ref) => spawnSync('git', ['rev-parse', '--verify', '--quiet', ref]).status === 0,
-  );
-  return known.find((ref) =>
-    known.every(
-      (other) => spawnSync('git', ['merge-base', '--is-ancestor', other, ref]).status === 0,
-    ),
-  );
-};
+/** The web release queue does not deploy the website. */
+const siteBase = () =>
+  spawnSync('git', ['rev-parse', '--verify', '--quiet', 'origin/live-site']).status === 0
+    ? 'origin/live-site'
+    : undefined;
 
 const isAsked = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isAsked && process.argv[2] === '--site') {

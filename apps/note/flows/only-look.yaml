@@ -1,0 +1,24 @@
+appId: one.tupa.note
+name: Look at a note without changing it
+---
+- launchApp:
+    clearState: true
+    label: Open Note with the examples
+- runFlow: parts/samples.yaml
+- scrollUntilVisible:
+    element: .*What the heating engineer.*
+- tapOn:
+    text: .*What the heating engineer.*
+    label: Open an older note
+- tapOn:
+    text: Text of the note
+    label: Touch the words
+- assertNotVisible:
+    text: 'Changed: Today.*'
+    label: It does not count as changed
+- tapOn:
+    text: Back
+    label: Go back
+- assertVisible:
+    text: '.*What the heating engineer.*[A-Z][a-z]{2} [0-9]+.*'
+    label: It keeps the day of its last change

@@ -1,0 +1,56 @@
+appId: one.tupa.note
+name: Find a note by what is in it
+---
+- launchApp:
+    clearState: true
+    label: Open Note with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Search
+    label: Look for a word
+- inputText: ladder
+- assertVisible:
+    text: .*House numbers.*
+    label: The note with the neighbor who has a ladder
+- assertNotVisible:
+    text: .*What the heating engineer.*
+    label: The others step aside
+- tapOn:
+    text: Clear
+    label: Start again
+- tapOn:
+    text: Search
+    label: Look for a book
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - inputText: Sweetgrass
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # The examples of the phone come without books, so it looks for a word of this note.
+      - inputText: tram
+- assertVisible:
+    text: .*Books people keep telling me about.*
+    label: A note is found by a book in it
+- tapOn:
+    text: Clear
+    label: Start again
+- tapOn:
+    text: Search
+    label: Look for something that is nowhere
+- inputText: submarine
+- assertVisible:
+    text: Nothing found
+    label: It says so
+- tapOn:
+    text: Clear
+    label: Clear the search
+- scrollUntilVisible:
+    element: .*What the heating engineer.*
+    label: Look further down
+- assertVisible:
+    text: .*What the heating engineer.*
+    label: Everything is there again

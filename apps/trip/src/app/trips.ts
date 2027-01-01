@@ -1,5 +1,5 @@
 import { useOwnLook } from '@tupa/account/react';
-import { useSnapshot } from '@tupa/app-web/records';
+import { useArrived, useSnapshot } from '@tupa/app-web/records';
 import { useSharing } from '@tupa/app-web/share';
 import { useMemo } from 'react';
 import { wear } from '../core/actions';
@@ -17,8 +17,7 @@ export function useTrips() {
  * and until then nobody can say that there are none.
  */
 export function useTripsKnown() {
-  const { ready, sync } = useSnapshot();
-  return useTrips().length > 0 || (ready && sync !== 'syncing');
+  return useArrived(useTrips().length > 0);
 }
 
 export function useTrip(id: string | undefined) {

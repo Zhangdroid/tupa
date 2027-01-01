@@ -1,0 +1,45 @@
+appId: one.tupa.people
+name: Add someone who matters
+---
+- launchApp:
+    clearState: true
+    label: Open People with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: New person
+    label: Add someone
+- tapOn:
+    text: Save
+    label: Save too early, without a name
+- assertVisible:
+    text: Give them a name
+    label: The form says what is missing
+- tapOn:
+    text: Name
+    label: Write the name
+- inputText: Noor Haddad
+- tapOn:
+    text: Month.*
+    label: Choose the month
+- tapOn:
+    text: Feb
+    label: February
+- tapOn:
+    text: Day.*
+    label: Choose the day
+- tapOn:
+    text: 29
+    label: The 29th
+- tapOn:
+    text: Year
+    label: The year
+- inputText: '1992'
+- assertVisible:
+    text: Turns .*on February 2[89].*
+    label: At once it says how old they turn
+- tapOn:
+    text: Save
+    label: Save
+- assertVisible:
+    text: Noor Haddad.*turns.*
+    label: Noor stands on the list, in the order of the days

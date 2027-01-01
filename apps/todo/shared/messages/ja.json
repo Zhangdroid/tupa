@@ -1,0 +1,93 @@
+{
+  "intro": {
+    "one": {
+      "title": "*今日のこと*\nがひと目で",
+      "body": "やること、旅行のリスト、ノートの未チェック項目がひとつの画面に並びます。"
+    },
+    "two": {
+      "title": "*いつやるかは*\nことばで",
+      "body": "「明日の10時に歯医者に電話」と書くだけ。オフラインでも使えます。"
+    }
+  },
+  "nav": {
+    "label": "メイン",
+    "add": "追加",
+    "item": "新しいやること"
+  },
+  "brief": {
+    "open": "今日は<b>{count}件</b>あります。",
+    "allDone": "今日の<b>{count}件はすべて完了</b>です。",
+    "free": "今日やることは<b>ありません</b>。",
+    "leaving": "明日は<b>{trip}</b>です。",
+    "late": "<b>{count}件</b>が遅れています。",
+    "moved": "今日の分は<b>もうありません</b>。"
+  },
+  "home": {
+    "title": "やること",
+    "any": "いつでも",
+    "done": "今日すでに完了 {count}件",
+    "before": "以前の完了 {count}件",
+    "rest": "{count}件を明日へ",
+    "moved": "{count}件を明日へ移しました",
+    "empty": "やることはまだありません",
+    "emptyBody": "「毎週日曜に植物に水やり」のように、最初の1件を書いてみましょう。",
+    "search": "やることを検索",
+    "clear": "クリア",
+    "nothing": "見つかりません"
+  },
+  "line": {
+    "edit": "{title}を編集",
+    "open": "{line}（ノート「{title}」）",
+    "more": "ほか{count}件",
+    "less": "閉じる",
+    "since": "{day}から",
+    "yesterday": "昨日から",
+    "lead": "{count, plural, =0 {出発当日} other {出発の#日前}}",
+    "ahead": "{days, plural, =1 {明日出発} other {あと#日}}",
+    "on": "{of}日中{day}日目",
+    "repeat": {
+      "day": "{every, plural, =1 {毎日} other {#日ごと}}",
+      "week": "{every, plural, =1 {毎週} other {#週ごと}}",
+      "month": "{every, plural, =1 {毎月} other {#か月ごと}}",
+      "year": "{every, plural, =1 {毎年} other {#年ごと}}",
+      "workdays": "平日",
+      "days": "{every, plural, =1 {毎週 {days}} other {#週ごと {days}}}"
+    },
+    "any": "いつでも",
+    "later": "「{title}」を明日に移す",
+    "put": "明日へ"
+  },
+  "usual": {
+    "label": "忘れがちなこと",
+    "passport": "パスポートの確認",
+    "insurance": "旅行保険",
+    "adapter": "変換プラグを入れる",
+    "neighbor": "植物の世話を頼む",
+    "checkIn": "オンラインチェックイン"
+  },
+  "form": {
+    "new": "新しいやること",
+    "edit": "編集",
+    "what": "何を",
+    "title": "何を、いつ",
+    "titleExample": "明日の10時に歯医者に電話",
+    "when": "いつ",
+    "day": "日付",
+    "time": "時刻",
+    "noTime": "時刻なし",
+    "trip": "旅行",
+    "noTrip": "なし",
+    "onList": "同行者にも見せる",
+    "repeat": "繰り返し",
+    "never": "しない",
+    "notes": "メモ",
+    "pasted": "{count}件を追加しました",
+    "doneOn": "{day}に完了",
+    "remind": "時間になったら知らせる",
+    "remindNote": "この端末でこのアプリを開いている間だけ届きます。",
+    "reminded": "通知をオンにしました。この端末でこのアプリを開いている間に届きます。"
+  },
+  "error": {
+    "title": "やることを書いてください"
+  }
+}

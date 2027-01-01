@@ -1,0 +1,142 @@
+{
+  "intro": {
+    "one": {
+      "title": "*Einmal einfügen*,\nin Ruhe lesen",
+      "body": "Füge die Adresse einer Seite ein. Text und Bilder kommen mit, alles drumherum bleibt weg."
+    },
+    "two": {
+      "title": "Noch da, wenn die\nSeite *weg ist*",
+      "body": "Alles, was du behältst, liegt auf deinem eigenen Server. Du liest es ohne Verbindung und findest jedes Wort."
+    }
+  },
+  "nav": {
+    "label": "Hauptmenü",
+    "add": "Seite behalten"
+  },
+  "home": {
+    "title": "Seiten",
+    "empty": "Etwas für später?",
+    "emptyBody": "Füge die Adresse einer Seite ein. Dann wartet sie hier mit Text und Bildern.",
+    "read": "Lesen",
+    "goOn": "Weiterlesen",
+    "look": "Ansehen",
+    "other": "Andere zeigen"
+  },
+  "greeting": {
+    "left": "Hier nur noch {minutes, plural, one {*eine Minute*} other {*# Minuten*}}",
+    "shorts": "{count, plural, =2 {*Zwei kurze*} =3 {*Drei kurze*} other {*# kurze*}} zum Kaffee ☕️",
+    "short": "{minutes, plural, one {*Eine Minute*} other {*# Minuten*}}, genau ein Kaffee ☕️",
+    "long": "*{minutes} Minuten* für einen ruhigen Abend 🌙",
+    "waited": "Das wartet *seit {month}*",
+    "minutes": "{minutes, plural, one {*Eine Minute*} other {*# Minuten*}} für etwas Neues",
+    "look": "Etwas *zum Anschauen*",
+    "coming": "{count, plural, one {*Deine Seite* ist} other {*Deine Seiten* sind}} gleich da",
+    "done": "*Alles gelesen.* {count, plural, one {Eine Seite} other {# Seiten}} diese Woche 🎉",
+    "clear": "*Alles gelesen.* Zeit für etwas Neues"
+  },
+  "list": {
+    "search": "Suchen",
+    "clear": "Löschen",
+    "show": "Zeigen",
+    "unread": "Offen",
+    "read": "Gelesen",
+    "loved": "Geliebt",
+    "marked": "Zitate",
+    "upTo": "Bis {minutes} Min.",
+    "min": "Min.",
+    "link": "Link",
+    "coming": "Kommt gleich",
+    "begun": "Schon gelesen",
+    "nothing": "Nichts gefunden",
+    "allRead": "Das ist alles",
+    "none": "Hier ist nichts",
+    "more": "{count} weitere",
+    "all": "Jede Länge",
+    "length": "Länge",
+    "away": "{count, plural, one {# Seite} other {# Seiten}} ohne Verbindung nicht durchsucht"
+  },
+  "keep": {
+    "title": "Seite behalten",
+    "address": "Adresse",
+    "keep": "Behalten",
+    "paste": "Einfügen",
+    "invalid": "Das ist keine Adresse einer Seite",
+    "nothing": "Kopiere zuerst die Adresse einer Seite",
+    "fromAnywhere": "Ein Knopf für den Browser",
+    "several": "{count, plural, one {# Seite behalten?} other {# Seiten behalten?}}",
+    "leave": "Weglassen",
+    "fromFile": "Aus einer Datei",
+    "emptyFile": "In dieser Datei sind keine Adressen"
+  },
+  "button": {
+    "title": "Von jeder Seite behalten",
+    "drag": "Zieh das in die Lesezeichenleiste deines Browsers.",
+    "then": "Drück dort darauf, während du eine Seite ansiehst. Es kommt auch mit, was nur du siehst, etwa ein Artikel aus deinem Abo.",
+    "done": "Fertig"
+  },
+  "save": {
+    "ask": "Diese Seite behalten?",
+    "keep": "Behalten",
+    "busy": "Einen Moment",
+    "kept": "Behalten",
+    "known": "Die hast du schon",
+    "open": "Öffnen",
+    "undo": "Rückgängig",
+    "nothing": "Hier ist keine Adresse",
+    "home": "Zu deinen Seiten",
+    "leave": "Jetzt nicht",
+    "whole": "Jetzt mit dem ganzen Text"
+  },
+  "said": {
+    "kept": "{count, plural, one {Behalten} other {# Seiten behalten}}",
+    "known": "Die hast du schon",
+    "read": "Jetzt bei Gelesen",
+    "back": "Wieder auf der Liste"
+  },
+  "read": {
+    "left": "{minutes, plural, one {Noch # Minute} other {Noch # Minuten}}",
+    "minutes": "{minutes, plural, one {# Minute} other {# Minuten}}",
+    "parts": "Inhalt",
+    "love": "Lieben",
+    "coming": "Der Text kommt gleich",
+    "away": "Der Text ist noch nicht auf diesem Gerät. Er braucht einmal eine Verbindung.",
+    "again": "Noch einmal",
+    "gone": "Diese Seite gibt es hier nicht mehr",
+    "original": "Original öffnen",
+    "getButton": "Knopf holen",
+    "finish": "Gelesen",
+    "done": "Gelesen: {day}",
+    "back": "Noch einmal lesen",
+    "next": "Danach",
+    "why": {
+      "private": "Diese Adresse führt in ein privates Netz, darum geht dein Server nicht dorthin.",
+      "missing": "Die Website sagt, dass es diese Seite nicht gibt.",
+      "closed": "Die Website zeigt diese Seite nur ihren Lesern. Der Knopf für den Browser kann sie mitbringen.",
+      "unreachable": "Die Website antwortet nicht.",
+      "large": "Diese Seite ist zu groß.",
+      "type": "Das ist eine Datei und keine Seite. Die Adresse bleibt.",
+      "off": "Dieser Server holt keine Seiten. Die Adresse bleibt.",
+      "empty": "Der Server hat hier keinen Text gefunden. Siehst du welchen, kann der Knopf für den Browser ihn mitbringen."
+    },
+    "share": "Teilen",
+    "copied": "Link kopiert"
+  },
+  "mark": {
+    "mark": "Markieren",
+    "think": "Gedanke dazu",
+    "said": "Markiert",
+    "gone": "Markierung entfernt",
+    "title": "Markierte Stelle",
+    "thought": "Dein Gedanke",
+    "lines": "Was du markiert hast"
+  },
+  "edit": {
+    "title": "Bearbeiten",
+    "name": "Titel",
+    "missing": "Gib ihr einen Titel"
+  },
+  "type": {
+    "title": "Schrift",
+    "sign": "Aa"
+  }
+}

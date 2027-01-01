@@ -86,6 +86,9 @@ function setUp() {
       const now = node?.getAttribute('aria-pressed');
       return pressed !== null && now && now !== pressed && nameOf(node) !== name && nameOf(node);
     },
+    confirmed() {
+      return touched?.confirmed === true;
+    },
     press({ at, name }) {
       const now = visible();
       // The time in a name may have moved on.
@@ -94,6 +97,30 @@ function setUp() {
           ? now[at]
           : (now.find((node) => nameOf(node) === name) ?? now[at]);
       touched = node && { node, at: now.indexOf(node) };
+      // A busy runner can miss the whole confirmation between accessibility snapshots.
+      // Observe the visible replacement label in the page. A spinner alone is no success.
+      if (node?.querySelector(':scope > .t-label')) {
+        const press = touched;
+        const observer = new MutationObserver(() => {
+          const label = node.querySelector(':scope > .t-label');
+          if (
+            !label ||
+            !label.querySelector('.t-draw') ||
+            node.getAttribute('aria-busy') === 'true'
+          )
+            return;
+          requestAnimationFrame(() => {
+            if (
+              label.checkVisibility({ visibilityProperty: true }) &&
+              nameOf(label) &&
+              nameOf(label) !== name
+            )
+              press.confirmed = true;
+          });
+        });
+        observer.observe(node, { childList: true, subtree: true });
+        setTimeout(() => observer.disconnect(), 2500);
+      }
       node?.click();
     },
   };
@@ -154,7 +181,7 @@ async function settled(page) {
   const end = Date.now() + 5000;
   // A page says so while it waits for its records.
   await page
-    .waitForFunction(() => !document.querySelector('[data-page][aria-busy=true]'))
+    .waitForFunction(() => !document.querySelector('[aria-busy=true]:not(button, .ts-answer)'))
     .catch(() => {});
   // Between a menu that closes and the sheet that follows, nothing changes for a moment.
   for (let last, same = 0; same < 3 && Date.now() < end;) {
@@ -185,6 +212,7 @@ async function tryButton(place, button, at) {
     changed = (await notice(page)) !== before;
   }
   await settled(page);
+  if (!changed) changed = await page.evaluate(() => window.tupaButtons.confirmed());
   const jumps = await page.evaluate(() => window.tupaMotion.stop()).catch(() => []);
   const renamed = await page
     .evaluate((button) => window.tupaButtons.renamed(button), button)
@@ -213,7 +241,9 @@ async function visit(place) {
   const first = await open(place);
   const all = await buttons(first.page);
   // Otherwise a page that never got its records would pass without a single button of its own.
-  if (!way.length && all.length < 4) found.push(`${address} has almost nothing to press.`);
+  // Links count as well: this browser draws no map, so the signs on one are missing.
+  const links = await first.page.locator('a:visible').count();
+  if (!way.length && all.length + links < 4) found.push(`${address} has almost nothing to press.`);
   if (!way.length)
     for (const href of await first.page.$$eval('a[href]', (all) => all.map(({ href }) => href))) {
       const next = new URL(href);

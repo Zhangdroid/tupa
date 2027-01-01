@@ -1,0 +1,41 @@
+appId: one.tupa.note
+name: Delete a note, and bring it back
+---
+- launchApp:
+    clearState: true
+    label: Open Note with the examples
+- runFlow: parts/samples.yaml
+- scrollUntilVisible:
+    element: .*What the heating engineer.*
+    label: Look further down
+- tapOn:
+    text: .*What the heating engineer.*
+    label: Open a note
+- tapOn:
+    text: Delete
+    label: Delete it
+- assertNotVisible:
+    text: .*What the heating engineer.*
+    label: It is gone from the wall
+- tapOn:
+    text: Undo
+    label: That was a mistake
+- assertVisible:
+    text: .*What the heating engineer.*
+    label: It is back
+- tapOn:
+    text: .*What the heating engineer.*
+    label: Open it
+- tapOn:
+    text: Keep on top
+    label: Keep it on top
+- tapOn:
+    text: Back
+    label: Go back
+- scrollUntilVisible:
+    element: .*What the heating engineer.*
+    direction: UP
+    label: Look at the first row
+- assertVisible:
+    text: .*What the heating engineer.*
+    label: It stands in the first row now

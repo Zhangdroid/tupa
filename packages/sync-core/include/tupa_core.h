@@ -1,0 +1,14 @@
+#pragma once
+#include <stdint.h>
+
+int32_t tupa_plan(int32_t flags, int64_t cursor, int64_t remote);
+int64_t tupa_tick(int64_t last, int32_t counter, int64_t now);
+int32_t tupa_fits(int32_t count, int32_t bytes);
+int32_t tupa_settle(int32_t sent, int32_t confirmed, int32_t referenced);
+int64_t tupa_success(int32_t synced, int32_t pending, int64_t now);
+int32_t tupa_admit(int32_t held, int32_t member);
+int32_t tupa_failure(int32_t status);
+int32_t tupa_entry(int64_t previous, int64_t seq, int64_t watermark, int32_t clocks_valid, int32_t selected, int32_t added);
+int32_t tupa_page(int64_t last, int64_t cursor, int64_t watermark, int32_t count, int32_t limit, int32_t more);
+int32_t tupa_writable(int32_t viewer, int32_t selected, int32_t home, int32_t explicit_write);
+int32_t tupa_date(int32_t year, int32_t month, int32_t day, int32_t months);

@@ -1,0 +1,217 @@
+{
+  "intro": {
+    "one": {
+      "title": "*先记下来*\n别让它溜走",
+      "body": "旅行、照片、书都能直接放进笔记里，并且一直是最新的样子。"
+    },
+    "two": {
+      "title": "*都是你的*\n每台设备都有",
+      "body": "没有网络也能写，连上以后自动补齐。"
+    }
+  },
+  "nav": {
+    "label": "主导航",
+    "add": "新笔记",
+    "put": "放进笔记"
+  },
+  "home": {
+    "title": "笔记",
+    "empty": "在想什么？",
+    "emptyBody": "写下来吧。旅行、照片和书都能直接放进去。",
+    "open": "还有 <b>{count} 件事</b>没做。",
+    "count": "已经有 <b>{count} 篇笔记</b>。",
+    "more": "还有 {count} 件",
+    "less": "收起"
+  },
+  "wall": {
+    "search": "搜索",
+    "clear": "清除",
+    "group": {
+      "year": "今年早些时候"
+    },
+    "nothing": "没有找到",
+    "nothingBody": "换个词试试，也可以用笔记里那趟旅行或那本书的名字。"
+  },
+  "note": {
+    "open": "{count} 件没做",
+    "new": "新笔记",
+    "title": "标题",
+    "text": "笔记正文",
+    "placeholder": "写点什么",
+    "same": "关于这次旅行",
+    "last": "其他笔记",
+    "box": "空行",
+    "star": "置顶",
+    "missing": "这篇笔记已经不在了",
+    "mentioned": "提到它的笔记",
+    "changed": "修改于 {when}",
+    "gone": "已经不在了",
+    "takeOut": "从笔记里拿掉{name}",
+    "out": "已从笔记里拿掉",
+    "photoOut": "已拿掉，照片还在你的照片里",
+    "both": "另一台设备也改了这篇笔记，两份都留着",
+    "outline": "这篇笔记里",
+    "slash": "写点什么，或者输入 /"
+  },
+  "send": {
+    "here": "复制、保存或打印",
+    "saved": "已存到下载文件夹",
+    "title": "分享这篇笔记",
+    "send": "发给别人",
+    "copy": "复制文字",
+    "save": "存成文件",
+    "print": "打印或存成 PDF",
+    "copied": "已复制",
+    "failed": "没有成功，请再试一次。",
+    "name": "笔记"
+  },
+  "tools": {
+    "label": "书写",
+    "heading": "小标题",
+    "bold": "加粗",
+    "list": "列表",
+    "boxes": "待办清单",
+    "table": "表格",
+    "row": {
+      "name": "行",
+      "less": "删除这一行",
+      "more": "在下面加一行"
+    },
+    "column": {
+      "name": "列",
+      "less": "删除这一列",
+      "more": "在右边加一列"
+    },
+    "move": {
+      "name": "移动",
+      "up": "上移",
+      "down": "下移"
+    },
+    "italic": "斜体",
+    "strike": "划掉",
+    "numbers": "编号",
+    "words": "选中的文字",
+    "code": "代码"
+  },
+  "insert": {
+    "title": "放进笔记",
+    "table": "表格",
+    "photo": "这台设备上的照片",
+    "search": "搜索",
+    "clear": "清除",
+    "everything": "全部种类",
+    "more": "全部 {count}",
+    "found": "找到 {count} 个",
+    "nothing": "没有叫“{q}”的东西",
+    "empty": "旅行、照片和你保存的其他东西都会出现在这里。",
+    "all": {
+      "trip": "旅行",
+      "photo": "照片",
+      "video": "视频",
+      "audio": "录音",
+      "document": "文件",
+      "note": "笔记",
+      "book": "书",
+      "bookmark": "链接",
+      "plan": "安排",
+      "task": "待办",
+      "reminder": "提醒",
+      "place": "地点",
+      "person": "人",
+      "organization": "机构",
+      "expense": "花费",
+      "email": "邮件",
+      "workout": "运动",
+      "collection": "合集",
+      "other": "其他"
+    }
+  },
+  "bring": {
+    "title": "其他应用里的笔记",
+    "body": "选 Markdown 或文本文件，照片可以一起选。每个文件变成一篇笔记。",
+    "choose": "导入笔记",
+    "busy": "稍等",
+    "step": "{done, number} / {count, number}",
+    "done": "导入了 {count} 篇笔记",
+    "some": "导入了 {count} 篇，{failed} 篇读不出来",
+    "known": "这些笔记已经在了",
+    "failed": "这些文件里没有找到笔记"
+  },
+  "kind": {
+    "trip": "旅行",
+    "photo": "照片",
+    "video": "视频",
+    "audio": "录音",
+    "document": "文件",
+    "note": "笔记",
+    "book": "书",
+    "bookmark": "链接",
+    "plan": "安排",
+    "task": "待办",
+    "reminder": "提醒",
+    "place": "地点",
+    "person": "人",
+    "organization": "机构",
+    "expense": "花费",
+    "email": "邮件",
+    "workout": "运动",
+    "collection": "合集",
+    "other": "其他"
+  },
+  "fact": {
+    "minutes": "{minutes} 分钟"
+  },
+  "trip": {
+    "on": "第 {day} 天，共 {of} 天",
+    "ahead": "{days, plural, =1 {明天} other {还有 # 天}}"
+  },
+  "versions": {
+    "title": "以前的版本",
+    "take": "换回这个",
+    "back": "已换回以前的版本",
+    "none": "目前只有这一个版本。",
+    "failed": "以前的版本在你的服务器上，现在连不上它。"
+  },
+  "slash": {
+    "label": "在这里放什么",
+    "text": "正文",
+    "h1": "大标题",
+    "h2": "中标题",
+    "h3": "小标题",
+    "list": "列表",
+    "numbers": "编号列表",
+    "boxes": "待办清单",
+    "fold": "折叠",
+    "quote": "引用",
+    "callout": "提示",
+    "line": "分割线",
+    "code": "代码",
+    "table": "表格",
+    "photo": "照片",
+    "thing": "Tupa 里的东西",
+    "note": "在这篇里新建笔记",
+    "make": "新建笔记“{q}”",
+    "everything": "Tupa 里的全部"
+  },
+  "block": {
+    "options": "移动或更改",
+    "turn": "换成",
+    "copy": "复制一份"
+  },
+  "link": {
+    "name": "链接",
+    "address": "网址",
+    "change": "修改",
+    "remove": "去掉链接",
+    "set": "好"
+  },
+  "fold": {
+    "show": "展开",
+    "hide": "收起",
+    "title": "标题"
+  },
+  "phone": {
+    "in": "向里缩进",
+    "out": "向外移"
+  }
+}

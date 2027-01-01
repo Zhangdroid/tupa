@@ -314,6 +314,7 @@
       "landmarks": "Bilder und ein paar Worte zu Sehenswürdigkeiten.",
       "rates": "Rechnet Ausgaben in deine Währung um.",
       "flights": "Findet Zeiten und Gates zur Flugnummer.",
+      "pages": "Holt die Seiten, die du zum Lesen aufhebst.",
       "model": "Macht aus einem Satz einen Plan oder eine Ausgabe.",
       "assistants": "Mit deiner Erlaubnis lesen und schreiben sie in Tupa."
     },
@@ -359,6 +360,7 @@
       "landmarks": "Sehenswürdigkeiten",
       "rates": "Wechselkurse",
       "flights": "Flüge",
+      "pages": "Webseiten",
       "model": "KI für kurze Sätze",
       "assistants": "ChatGPT und Claude"
     },

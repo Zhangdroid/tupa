@@ -42,6 +42,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: true
+      - if: matrix.group == 'code'
+        run: packages/sync-core/ci.sh code
       - name: Install the backup and PDF tools
         timeout-minutes: 10
         run: |

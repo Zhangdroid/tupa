@@ -1,0 +1,34 @@
+appId: one.tupa.todo
+name: Say it instead of typing
+tags:
+  - web
+---
+- launchApp:
+    clearState: true
+    permissions:
+      microphone: allow
+    arguments:
+      hear: Call the plumber tomorrow at 9
+    label: Open To-do with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: New to-do
+    label: Press the plus
+- tapOn:
+    text: Speak
+    label: Touch the microphone
+- assertVisible:
+    text: Listening.*
+    label: It listens
+- assertVisible:
+    text: Remind me at that time
+    label: The day and the time fill themselves
+- tapOn:
+    text: Stop listening
+    label: That is all
+- tapOn:
+    text: Save
+    label: Save it
+- assertVisible:
+    text: Saved · Tomorrow · 9:00 AM
+    label: It stands at tomorrow, at nine

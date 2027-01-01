@@ -46,6 +46,7 @@ struct ZoneFiles: Sendable {
     {
       try? manager.removeItem(at: file)
     }
+    try? manager.removeItem(at: smallPlace(id))
   }
 
   func isHeld(_ id: String) -> Bool {
@@ -73,6 +74,65 @@ struct ZoneFiles: Sendable {
   func keep(_ file: Data, as hash: String, zone: String) throws {
     try FileManager.default.createDirectory(at: place(zone), withIntermediateDirectories: true)
     try file.write(to: place(zone).appending(path: hash), options: .atomic)
+  }
+
+  /// Away from the screen, because a photo can be large. Nil when what lies there is damaged.
+  @concurrent func read(_ hash: String, zone: String) async -> Data? {
+    guard let known = file(hash, zone: zone), sha256(known) == hash else { return nil }
+    return known
+  }
+  /// Keeps what came from the server if it is what was asked for. `room` is for how many bytes. Years
+  /// of photos would fill the device, so there the oldest ones make way.
+  @concurrent func take(
+    _ data: Data, as hash: String, zone: String, room: Int?,
+    canEvict: @MainActor @Sendable (String) -> Bool
+  ) async -> Bool {
+    guard sha256(data) == hash else { return false }
+    try? keep(data, as: hash, zone: zone)
+    if let room { await makeWay(in: place(zone), room: room, canEvict: canEvict) }
+    return true
+  }
+  private func smallPlace(_ zone: String) -> URL {
+    folder.appending(path: "small/" + zone, directoryHint: .isDirectory)
+  }
+  @concurrent func small(_ hash: String, zone: String) async -> Data? {
+    try? Data(contentsOf: smallPlace(zone).appending(path: hash))
+  }
+  @concurrent func keep(small data: Data, of hash: String, zone: String) async {
+    let place = smallPlace(zone)
+    try? FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+    try? data.write(to: place.appending(path: hash), options: .atomic)
+  }
+  private func makeWay(
+    in place: URL, room: Int, canEvict: @MainActor @Sendable (String) -> Bool
+  ) async {
+    let keys: Set<URLResourceKey> = [.fileSizeKey, .contentModificationDateKey]
+    let kept = (try? FileManager.default.contentsOfDirectory(
+      at: place, includingPropertiesForKeys: Array(keys))) ?? []
+    let known = kept.compactMap { file -> (file: URL, size: Int, at: Date)? in
+      guard let facts = try? file.resourceValues(forKeys: keys) else { return nil }
+      return (file, facts.fileSize ?? 0, facts.contentModificationDate ?? .distantPast)
+    }.sorted { $0.at < $1.at }
+    var over = known.reduce(0) { $0 + $1.size } - room
+    // The newest one stays, however large it is.
+    for (file, size, _) in known.dropLast() where over > 0 {
+      // Reads and sorting run off the main actor. Serialize the final check and unlink
+      // with shelve(), which can turn a cached hash into a pending source during a read.
+      let removed = await MainActor.run {
+        guard canEvict(file.lastPathComponent) else { return false }
+        return (try? FileManager.default.removeItem(at: file)) != nil
+      }
+      if removed { over -= size }
+    }
+  }
+
+  /// Headers of another app. The name has no ending, so it is not taken for a zone.
+  private var othersFile: URL { folder.appending(path: "others") }
+  func others() -> [Record] {
+    (try? JSONDecoder().decode([Record].self, from: Data(contentsOf: othersFile))) ?? []
+  }
+  func save(others: [Record]) throws {
+    try JSONEncoder().encode(others).write(to: othersFile, options: .atomic)
   }
 
   func save(_ zone: Zone, id: String) throws {

@@ -169,6 +169,7 @@ const chrome = () => (findBrowser() ? '' : 'install Chrome');
 /** The home page is needed for every app, and its flows open the others. */
 const built = (apps) => (apps.includes('home') ? '' : ` ${['home', ...apps].join(' ')}`);
 const first = [
+  { name: 'App structure and store metadata', run: 'node scripts/verify/app.mjs' },
   ...(runs('code') ? [{ name: 'Format, lint and types', run: 'vp check' }] : []),
   // Some flows need one, so it is there for a change of the frontend too.
   { name: 'Build the server', run: 'node scripts/build.mjs' },
@@ -271,7 +272,6 @@ ${python} conformance/test_benchmark.py`,
     name: 'Frontend tests',
     when: tested.length > 0,
     run: `${parts.web.includes('sample') ? 'node --test scripts/new-app/create.test.mjs' : ''}
-node scripts/verify/app.mjs
 vp test ${tested.map((folder) => `${folder}/`).join(' ')}${counted('frontend')}`,
   },
   {
@@ -289,7 +289,8 @@ const pageSteps = [
     when: demo.length > 0 || site || dev,
     run: [
       web.length && `node scripts/build-web.mjs${built(web)}`,
-      demo.length && `node scripts/build-web.mjs --demo${built(demo)}`,
+      // Shard the checks, not the demo routes. Money opens Trip and other apps link to Note.
+      demo.length && 'node scripts/build-web.mjs --demo',
       demo.includes('sample') &&
         '(cd scripts/new-app/template && VITE_TUPA_DEMO=1 node ../../../node_modules/vite/bin/vite.js build)',
       site && 'pnpm --filter @tupa/site build',

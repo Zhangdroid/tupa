@@ -100,7 +100,11 @@ export function findProblems({ end = false } = {}) {
     if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
-    const boxes = [...range.getClientRects()].filter((box) => box.width > 1 && box.height > 1);
+    // Of a preview that may be cut, only what is above its edge is there for anyone.
+    const cut = element.closest('[data-may-cut]')?.getBoundingClientRect().bottom ?? Infinity;
+    const boxes = [...range.getClientRects()]
+      .map(({ x, y, width, height }) => new DOMRect(x, y, width, Math.min(height, cut - y)))
+      .filter((box) => box.width > 1 && box.height > 1);
     if (!boxes.length) continue;
     const up = parents(element);
     // For screen readers only.
@@ -225,9 +229,19 @@ export function findProblems({ end = false } = {}) {
       !field.parentElement.closest('.t-field-box'),
   );
   for (const field of fields) {
-    const box = field.getBoundingClientRect();
+    const whole = field.getBoundingClientRect();
+    // What scrolls away fades at the padding of the part that scrolls, before the words outside of it.
+    const part = field.closest('.t-sheet-body');
+    const end = part && part.getBoundingClientRect().bottom - parseFloat(style(part).paddingBottom);
+    const seen = {
+      ...{ left: whole.left, right: whole.right, top: whole.top },
+      bottom: Math.min(whole.bottom, end ?? Infinity),
+    };
     for (const { element, boxes, up } of words) {
+      const box = part?.contains(element) ? whole : seen;
       if (field.contains(element) || pinned(up) !== pinned(parents(field))) continue;
+      // The fields of a sheet scroll beneath its footer.
+      if (element.closest('.t-sheet-footer') && !field.closest('.t-sheet-footer')) continue;
       const gaps = boxes
         .filter((word) => word.right > box.left && word.left < box.right)
         .map((word) => Math.max(word.top - box.bottom, box.top - word.bottom));

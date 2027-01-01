@@ -1,0 +1,29 @@
+appId: one.tupa.todo
+name: Say what to do and when in one line
+---
+- launchApp:
+    clearState: true
+    label: Open To-do with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: New to-do
+    label: Press the plus
+- tapOn:
+    text: Save
+    label: Try to save an empty form
+- assertVisible:
+    text: Write what there is to do
+    label: The form says what is missing
+- tapOn:
+    text: What and when
+    label: Write it as one would say it
+- inputText: Call the school tomorrow at 7:45
+- tapOn:
+    text: Save
+    label: Save it
+- assertVisible:
+    text: Saved · Tomorrow · 7:45 AM
+    label: The message says where it went
+- assertVisible:
+    text: .*Call the school
+    label: It stands at tomorrow, without the words for the day

@@ -1,0 +1,55 @@
+appId: one.tupa.photos
+name: Change several photos at once
+tags:
+  - on-2026-12-18
+---
+- launchApp:
+    clearState: true
+    label: Open Photos with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Select
+    label: Begin to choose
+- tapOn:
+    text: All of November
+    label: A whole month with one press
+- tapOn:
+    text: Just made it
+    label: And one more
+- tapOn:
+    text: Place
+    label: Say where they were
+- tapOn:
+    text: Place
+    label: Write the city
+- inputText: Dresden
+- tapOn:
+    text: Dresden.*
+    label: Choose it from the list
+- tapOn:
+    text: Save
+    label: Save it
+- assertVisible:
+    text: .*are now in Dresden
+    label: All of them are there now
+- tapOn:
+    text: Select
+    label: Choose again
+- tapOn:
+    text: Coffee with Mia
+- tapOn:
+    text: Just made it
+- tapOn:
+    text: Delete
+    label: Delete both
+- assertVisible:
+    text: 2 photos deleted
+    label: It says so, and offers the way back
+- assertNotVisible:
+    text: Coffee with Mia
+- tapOn:
+    text: Undo
+    label: It was a mistake
+- assertVisible:
+    text: Coffee with Mia
+    label: Both are back

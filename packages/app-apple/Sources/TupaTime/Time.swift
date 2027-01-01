@@ -1,4 +1,5 @@
 import Foundation
+import TupaCore
 
 /// A calendar day as `YYYY-MM-DD`. It has no time zone, and days sort as text.
 public typealias Day = String
@@ -11,6 +12,17 @@ private let utc: Calendar = {
 private let dayLength: TimeInterval = 86_400
 
 extension Day {
+  /// An exact Gregorian calendar day, without interpreting a device time zone.
+  public var isCalendarDay: Bool {
+    let fields = split(separator: "-", omittingEmptySubsequences: false)
+    guard fields.count == 3, fields[0].count == 4, fields[1].count == 2, fields[2].count == 2,
+      fields.allSatisfy({ $0.utf8.allSatisfy { (48...57).contains($0) } }),
+      let year = Int32(fields[0]), let month = Int32(fields[1]), let day = Int32(fields[2])
+    else { return false }
+    let result = tupa_date(year, month, day, 0)
+    return result != 0 && result % 100 == day
+  }
+
   /// Midnight in UTC, for counting and for date pickers and formats set to UTC.
   public var date: Date {
     (try? Date(self, strategy: .iso8601.year().month().day())) ?? .distantPast

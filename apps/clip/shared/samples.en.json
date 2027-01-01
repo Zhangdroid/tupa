@@ -1,0 +1,162 @@
+[
+  {
+    "url": "https://slowline.example.com/window-seat",
+    "title": "A short history of the window seat, and why nobody should ever have to give theirs up",
+    "site": "The Slow Line",
+    "author": "Jonas Reuter",
+    "published": "2026-11-30",
+    "excerpt": "Passengers had a great deal of view, along with rain, smoke and sparks.",
+    "text": "trains-en.md",
+    "cover": "https://slowline.example.com/media/platform-red-train.jpg",
+    "pictures": [
+      {
+        "from": "https://slowline.example.com/media/platform-red-train.jpg",
+        "file": "station.webp",
+        "width": 1000,
+        "height": 563
+      }
+    ],
+    "kept": 0
+  },
+  {
+    "url": "https://harbour.example.com/2026/tide-tables",
+    "title": "What the tide tables leave out",
+    "site": "The Harbour Almanac",
+    "author": "Ellen Marsh",
+    "published": "2026-10-04",
+    "excerpt": "I read it the way other people read a calendar.",
+    "text": "tides-en.md",
+    "cover": "https://harbour.example.com/pictures/sunrise.jpg",
+    "pictures": [
+      {
+        "from": "https://harbour.example.com/pictures/sunrise.jpg",
+        "file": "sunset.webp",
+        "width": 1000,
+        "height": 563
+      },
+      {
+        "from": "https://harbour.example.com/pictures/low-water.jpg",
+        "file": "bay.webp",
+        "width": 1000,
+        "height": 563
+      }
+    ],
+    "kept": -2,
+    "opened": -1,
+    "share": 0.42,
+    "marks": [
+      {
+        "quote": "Once you know this, the moon stops being a decoration.",
+        "day": -1
+      },
+      {
+        "quote": "They say that it is making, or that it is taking off, as if it were a person getting ready to leave.",
+        "thought": "Ask Grandpa whether they said this too.",
+        "day": -1
+      }
+    ]
+  },
+  {
+    "url": "https://kitchen.example.com/bread",
+    "title": "Bread without a recipe",
+    "site": "Small Kitchen",
+    "published": "2026-09-12",
+    "excerpt": "The dough decides, not the clock.",
+    "text": "bread-en.md",
+    "kept": -3
+  },
+  {
+    "url": "https://www.gutenberg.org/ebooks/2701",
+    "title": "Loomings, the first chapter of Moby-Dick",
+    "site": "Project Gutenberg",
+    "author": "Herman Melville",
+    "excerpt": "Call me Ishmael. Some years ago, never mind how long precisely.",
+    "text": "loomings-en.md",
+    "kept": -6
+  },
+  {
+    "url": "https://fieldnotes.example.com/winter-trees",
+    "title": "How to know a tree in January",
+    "site": "Field Notes",
+    "author": "Hanna Vogt",
+    "published": "2026-01-14",
+    "excerpt": "You have to know it as you know a friend from behind.",
+    "text": "winter-tree-en.md",
+    "cover": "https://fieldnotes.example.com/img/january-forest.jpg",
+    "pictures": [
+      {
+        "from": "https://fieldnotes.example.com/img/january-forest.jpg",
+        "file": "snow-trees.webp",
+        "width": 667,
+        "height": 1000
+      }
+    ],
+    "kept": -8,
+    "opened": -4,
+    "read": -4,
+    "loved": true,
+    "marks": [
+      {
+        "quote": "A tree has no feelings about its name, and you have been outside for an hour.",
+        "day": -4
+      }
+    ]
+  },
+  {
+    "url": "https://gardens.example.com/kyoto/before-six",
+    "title": "The garden before six in the morning",
+    "site": "Quiet Gardens",
+    "author": "Mia Berger",
+    "published": "2026-11-21",
+    "excerpt": "There are no visitors before opening time, only people who are holding something.",
+    "text": "garden-en.md",
+    "cover": "https://gardens.example.com/kyoto/morning-path.jpg",
+    "pictures": [
+      {
+        "from": "https://gardens.example.com/kyoto/morning-path.jpg",
+        "file": "garden.webp",
+        "width": 1000,
+        "height": 667
+      }
+    ],
+    "kept": -9
+  },
+  {
+    "url": "https://earth.nullschool.net/",
+    "title": "earth: a map of the wind, right now",
+    "site": "nullschool.net",
+    "excerpt": "Wind, weather and ocean conditions of the whole world, drawn anew every three hours.",
+    "why": "empty",
+    "kept": -12
+  },
+  {
+    "url": "https://townpaper.example.com/library-of-ladders",
+    "title": "The library that lends out ladders",
+    "site": "The Town Paper",
+    "published": "2026-12-01",
+    "excerpt": "The telescope is due back by the next full moon.",
+    "text": "ladders-en.md",
+    "kept": -20,
+    "opened": -15,
+    "read": -15
+  },
+  {
+    "url": "https://lanterns.example.com/venice/four-minutes",
+    "title": "Who turns off the lamps in Venice?",
+    "site": "Lanterns",
+    "author": "Paolo Conti",
+    "published": "2026-07-02",
+    "excerpt": "The lamps go out all together, and the day looks a little poorer.",
+    "text": "venice-en.md",
+    "cover": "https://lanterns.example.com/venice/riva-before-sunrise.jpg",
+    "pictures": [
+      {
+        "from": "https://lanterns.example.com/venice/riva-before-sunrise.jpg",
+        "file": "venice.webp",
+        "width": 1000,
+        "height": 667
+      }
+    ],
+    "kept": -95
+  }
+]

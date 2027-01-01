@@ -42,9 +42,7 @@ jobs:
         with:
           persist-credentials: false
       - id: key
-        run: |
-          made=$(git ls-files -s apps/*/ios apps/*/shared packages/*apple* packages/messages packages/spoken-language design .nvmrc | sha256sum | cut -c1-20)
-          echo "key=iphone-apps-$made" >> "$GITHUB_OUTPUT"
+        run: bash scripts/verify/phone-cache.sh ios >> "$GITHUB_OUTPUT"
       - id: app
         uses: actions/cache/restore@v5
         with:
@@ -73,6 +71,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: true
+      - run: packages/sync-core/ci.sh apple
       - name: Build Trip
         run: |
           xcodebuild build -quiet -project apps/trip/ios/Trip.xcodeproj -scheme Trip -configuration Debug \
@@ -93,10 +92,15 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
             'SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG TUPA_MEASURE'
-      # Nothing plays it yet. This is the only place that says whether it still compiles.
+      # Nothing plays these yet. This is the only place that says whether they still compile.
       - name: Build the main app
         run: |
           xcodebuild build -quiet -project apps/home/ios/Tupa.xcodeproj -scheme Tupa -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
+      - name: Build Note
+        run: |
+          xcodebuild build -quiet -project apps/note/ios/Note.xcodeproj -scheme Note -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
 
@@ -174,9 +178,7 @@ jobs:
         with:
           persist-credentials: false
       - id: key
-        run: |
-          made=$(git ls-files -s apps/*/android apps/*/shared packages design .nvmrc | sha256sum | cut -c1-20)
-          echo "key=android-apps-$made" >> "$GITHUB_OUTPUT"
+        run: bash scripts/verify/phone-cache.sh android >> "$GITHUB_OUTPUT"
       - id: app
         uses: actions/cache@v5
         with:
@@ -187,6 +189,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - if: steps.app.outputs.cache-hit != 'true'
+        run: packages/sync-core/ci.sh android
       - name: Build Trip
         if: steps.app.outputs.cache-hit != 'true'
         working-directory: apps/trip/android

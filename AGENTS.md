@@ -18,7 +18,7 @@ Put a new guide in the matching [docs](docs/README.md) folder and add it to that
 
 ## Share implementations across platforms
 
-Prefer one implementation of each portable rule across Web, iOS and Android. Check existing packages before adding logic. A shared protocol, schema or test suite alone still leaves separate implementations. Keep decisions such as sync ordering, retries, conflict handling and recovery in shared code that can run offline. Keep platform bindings thin for storage, networking, the secure store, background scheduling and native UI. Keep authorization checks on the server.
+Use the [shared Rust core](docs/build/rust-core.md) for portable client logic across Web, iOS and Android. Sync and storage are the first P0. Check existing packages before adding logic. A shared protocol, schema or test suite alone still leaves separate implementations. Keep decisions such as sync ordering, retries, conflict handling and recovery in shared code that can run offline. Keep platform bindings thin for storage, networking, the secure store, background scheduling and native UI. Keep authorization checks on the server.
 
 For a platform-specific exception, explain the constraint and how to verify equivalent behavior. When fixing a defect in existing parallel code, cover every affected client and identify the next rule to extract. See the [P0 migration plan](docs/build/p0-handoff.md#one-client-sync-core).
 

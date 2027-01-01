@@ -1,5 +1,5 @@
-import { expect, it } from 'vite-plus/test';
-import { rememberWay, stepBack } from './back';
+import { afterEach, expect, it, vi } from 'vite-plus/test';
+import { backToApp, rememberWay, stepBack } from './back';
 
 function router() {
   const pages = [{ href: '/', state: { __TSR_index: 0 } }];
@@ -34,4 +34,40 @@ it('goes back only to the page that the button names', () => {
   expect(self.latestLocation.href).toBe('/kyoto?view=plan');
   expect(stepBack(self, (href) => href === '/')).toBe(true);
   expect(self.latestLocation.href).toBe('/');
+});
+
+afterEach(() => vi.unstubAllGlobals());
+it('leads back to the app whose link was followed, only from the page that it opened', () => {
+  const from = (earlier: string | null, { type = 'navigate', length = 3 } = {}) => {
+    vi.stubGlobal('performance', { getEntriesByType: () => [{ type }] });
+    vi.stubGlobal('sessionStorage', { getItem: () => earlier });
+    vi.stubGlobal('addEventListener', () => {});
+    vi.stubGlobal('history', { length });
+    vi.stubGlobal('location', new URL('https://my.example/note/one'));
+    const { self, go } = router();
+    const back = vi.fn();
+    self.history.back = back;
+    return { go, tried: () => backToApp(self) && back.mock.calls.length === 1 };
+  };
+  expect(from('/people/mia').tried()).toBe(true);
+  expect(from('/').tried()).toBe(false);
+  expect(from('/note/').tried()).toBe(false);
+  expect(from(null).tried()).toBe(false);
+  // Whoever came with the back button of the browser has another page behind them.
+  expect(from('/people/mia', { type: 'back_forward' }).tried()).toBe(false);
+  // An invitation takes its own place in the history, and an empty page lies behind it.
+  vi.stubGlobal('navigation', { canGoBack: false });
+  expect(from('/join').tried()).toBe(false);
+  vi.stubGlobal('navigation', { canGoBack: true });
+  expect(from('/people/mia').tried()).toBe(true);
+  vi.stubGlobal('navigation', undefined);
+  // A tab of its own has nothing before it.
+  expect(from('/people/mia', { length: 1 }).tried()).toBe(false);
+});
+it('steps back inside the app once someone went on there', () => {
+  vi.stubGlobal('history', { length: 3 });
+  vi.stubGlobal('location', new URL('https://my.example/note/one'));
+  const { self, go } = router();
+  go('/note/two');
+  expect(backToApp(self)).toBe(false);
 });

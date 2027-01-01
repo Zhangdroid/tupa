@@ -165,7 +165,8 @@ export async function documentParts(
   parts: Part[],
   scan?: Scanner,
 ) {
-  if (!['tupa.document', 'tupa.file'].includes(record.type)) return {};
+  // A bookmark may hold the text of its page.
+  if (!['tupa.document', 'tupa.file', 'tupa.bookmark'].includes(record.type)) return {};
   const { assetId, mime } = record.payload;
   if (typeof assetId !== 'string' || typeof mime !== 'string') return {};
   const format = mime.split(';')[0]!.trim().toLowerCase();

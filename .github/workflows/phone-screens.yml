@@ -48,9 +48,7 @@ jobs:
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
       # The same names as in phones.yml.
       - id: key
-        run: |
-          made=$(git ls-files -s apps/*/ios apps/*/shared packages/*apple* packages/messages packages/spoken-language design .nvmrc | shasum -a 256 | cut -c1-20)
-          echo "key=iphone-apps-$made" >> "$GITHUB_OUTPUT"
+        run: bash scripts/verify/phone-cache.sh ios >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v5
         with:
           key: ${{ steps.key.outputs.key }}
@@ -99,9 +97,7 @@ jobs:
           java-version: 21
       - *maestro
       - id: key
-        run: |
-          made=$(git ls-files -s apps/*/android apps/*/shared packages design .nvmrc | sha256sum | cut -c1-20)
-          echo "key=android-apps-$made" >> "$GITHUB_OUTPUT"
+        run: bash scripts/verify/phone-cache.sh android >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v5
         with:
           key: ${{ steps.key.outputs.key }}

@@ -1,0 +1,161 @@
+{
+  "currency": "USD",
+  "entries": [
+    {
+      "title": "Coffee",
+      "category": "food",
+      "ago": 0,
+      "every": 4,
+      "amounts": [4.5, 4.5, 5.25, 4.5, 6]
+    },
+    {
+      "title": "Trader Joe's",
+      "category": "groceries",
+      "ago": 1,
+      "every": 7,
+      "amounts": [48.2, 61.75, 39.4, 55.1]
+    },
+    {
+      "title": "Lunch with Mia",
+      "category": "food",
+      "ago": 2,
+      "every": 11,
+      "amounts": [21.5, 18.4, 24]
+    },
+    {
+      "title": "Farmers market",
+      "category": "groceries",
+      "ago": 4,
+      "every": 14,
+      "amounts": [23, 17.5, 28]
+    },
+    {
+      "title": "Bus card",
+      "category": "transport",
+      "ago": 3,
+      "every": 16,
+      "amounts": [20]
+    },
+    {
+      "title": "Ramen",
+      "category": "food",
+      "ago": 5,
+      "every": 19,
+      "amounts": [17.8, 19.2]
+    },
+    {
+      "title": "Movie tickets",
+      "category": "fun",
+      "ago": 6,
+      "every": 33,
+      "amounts": [31, 28.5]
+    },
+    {
+      "title": "Gas",
+      "category": "transport",
+      "ago": 8,
+      "every": 21,
+      "amounts": [42.6, 38.9, 45.3]
+    },
+    {
+      "title": "Running shoes",
+      "category": "shopping",
+      "ago": 12,
+      "amounts": [118],
+      "back": 30
+    },
+    {
+      "title": "Flowers for Mom",
+      "category": "gifts",
+      "ago": 15,
+      "amounts": [36]
+    },
+    {
+      "title": "Haircut",
+      "category": "health",
+      "ago": 18,
+      "every": 42,
+      "amounts": [34]
+    },
+    {
+      "title": "Birthday present for Theo, the big wooden train set",
+      "category": "gifts",
+      "ago": 26,
+      "amounts": [54.9]
+    },
+    {
+      "title": "Museum shop in Paris",
+      "category": "shopping",
+      "ago": 38,
+      "amounts": [18.5],
+      "currency": "EUR"
+    },
+    {
+      "title": "Dentist",
+      "category": "health",
+      "ago": 47,
+      "amounts": [85]
+    },
+    {
+      "title": "Desk lamp",
+      "category": "home",
+      "ago": 58,
+      "amounts": [39.9]
+    },
+    {
+      "title": "Winter jacket",
+      "category": "shopping",
+      "ago": 74,
+      "amounts": [129]
+    },
+    {
+      "title": "Concert",
+      "category": "fun",
+      "ago": 88,
+      "amounts": [62]
+    }
+  ],
+  "again": [
+    {
+      "title": "Rent",
+      "category": "home",
+      "date": 1,
+      "amount": 1450
+    },
+    {
+      "title": "Phone plan",
+      "category": "plans",
+      "date": 6,
+      "amount": 35
+    },
+    {
+      "title": "Electricity",
+      "category": "home",
+      "date": 12,
+      "amount": 62
+    },
+    {
+      "title": "Music",
+      "category": "plans",
+      "date": 19,
+      "amount": 11.99
+    },
+    {
+      "title": "Gym",
+      "category": "health",
+      "date": 28,
+      "amount": 39
+    }
+  ],
+  "trip": {
+    "title": "Weekend in Porto",
+    "place": "Porto",
+    "people": ["Me", "Mia"],
+    "expenses": [
+      ["Fish by the river", 0, 6400],
+      ["Tram and ferry", 1, 1800],
+      ["Two nights in the old town", 0, 21000]
+    ],
+    "currency": "EUR"
+  }
+}

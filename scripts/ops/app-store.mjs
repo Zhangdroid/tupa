@@ -12,9 +12,13 @@
 // App Review yet: --contact-from takes the one of another app of the same team.
 import { createHash, sign } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+
+import { checkApps } from '../verify/apps.mjs';
+import { parseTexts, pictureLanguage } from './app-store-texts.mjs';
+export { parseTexts, pictureLanguage };
 
 const API = 'https://api.appstoreconnect.apple.com';
 /**
@@ -24,20 +28,6 @@ const API = 'https://api.appstoreconnect.apple.com';
 const DISPLAY = 'APP_IPHONE_67';
 const SITE = 'https://tupa.one/';
 const SUPPORT = SITE + 'support';
-const LIMITS = {
-  subtitle: 30,
-  promotionalText: 170,
-  keywords: 100,
-  whatsNew: 4000,
-  description: 4000,
-};
-const HEADINGS = {
-  Subtitle: 'subtitle',
-  'Promotional text': 'promotionalText',
-  Keywords: 'keywords',
-  "What's new": 'whatsNew',
-  Description: 'description',
-};
 export const EDITABLE = [
   'PREPARE_FOR_SUBMISSION',
   'DEVELOPER_REJECTED',
@@ -45,29 +35,6 @@ export const EDITABLE = [
   'METADATA_REJECTED',
   'INVALID_BINARY',
 ];
-
-/** Reads one language of the store page. Throws when a part is missing or too long for the store. */
-export function parseTexts(markdown) {
-  const texts = {};
-  for (const part of markdown.split(/^## /m).slice(1)) {
-    const end = part.indexOf('\n');
-    const key = HEADINGS[part.slice(0, end).trim()];
-    if (!key) throw Error(`Unknown heading: ${part.slice(0, end)}`);
-    texts[key] = part.slice(end).trim();
-  }
-  for (const [key, limit] of Object.entries(LIMITS)) {
-    // The first version of an app has nothing new.
-    if (!texts[key] && key === 'whatsNew') continue;
-    if (!texts[key]) throw Error(`${key} is missing`);
-    const length = [...texts[key]].length;
-    if (length > limit) throw Error(`${key} has ${length} characters, the store takes ${limit}`);
-  }
-  return texts;
-}
-
-/** The folder of pictures for a language of the store: `en-US` is `en`, `zh-Hans` stays. */
-export const pictureLanguage = (locale) =>
-  locale.startsWith('zh-') ? locale : locale.split('-')[0];
 
 /** The account for App Review. The file of the review server also holds the one that runs it. */
 export function readReviewer(json) {
@@ -400,6 +367,13 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const required = { status: [], fill: ['store', 'version'], submit: ['version', 'build'] };
   if (!bundle || !required[command]?.every((name) => values[name]))
     throw Error('Use status, fill or submit as shown at the top of this file.');
+  if (command !== 'status') {
+    const id = /^one\.tupa\.([a-z][a-z0-9-]*)$/.exec(bundle)?.[1];
+    if (!id) throw Error('The bundle must be one.tupa.<app>.');
+    checkApps({ app: id, release: 'ios' });
+    if (command === 'fill' && resolve(values.store) !== resolve('apps', id, 'store'))
+      throw Error('Use the store folder of ' + id);
+  }
   const api = connect({
     key: readFileSync(TUPA_ASC_KEY, 'utf8'),
     keyId: TUPA_ASC_KEY_ID,

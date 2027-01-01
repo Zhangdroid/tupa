@@ -22,11 +22,24 @@ export type AnyPhoto = WorldPhoto | OwnPhoto;
 export const isOwn = (photo: AnyPhoto): photo is OwnPhoto => 'read' in photo;
 
 /** Wide enough for a large screen, and small enough to send over a phone network. */
-const longest = 2400;
+const widest = 2400;
 
 /** Makes a picture fit to keep. Drawing it again also drops where and when it was taken. */
-export const preparePicture = async (file: Blob, part = whole) =>
+export const preparePicture = async (file: Blob, longest = widest, part = whole) =>
   draw(await readPicture(file), longest, part);
+
+/**
+ * The middle of a picture as a square, for the photos of many contacts at once. Whoever chooses one
+ * photo cuts out the face in `CropSheet`.
+ */
+export async function prepareFace(file: Blob) {
+  const picture = await readPicture(file);
+  const side = Math.min(picture.width, picture.height);
+  const [x, y] = [(picture.width - side) / 2, (picture.height - side) / 2];
+  const middle = await createImageBitmap(picture, x, y, side, side);
+  picture.close();
+  return (await draw(middle, 384, whole)).file;
+}
 
 const whole: Part = { x: 0, y: 0, width: 1, height: 1 };
 

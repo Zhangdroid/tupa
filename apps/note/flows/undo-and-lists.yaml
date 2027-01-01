@@ -1,0 +1,57 @@
+appId: one.tupa.note
+name: Number a list, and take back what you did not mean
+---
+- launchApp:
+    clearState: true
+    label: Open Note with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: House numbers.*
+    label: Open a note with a list
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - tapOn:
+          text: Fuse box.*
+          label: Touch a line
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # The words of a note are one element on an iPhone, and this is its second line.
+      - tapOn:
+          point: 18%,30%
+          label: Touch a line
+- assertNotVisible:
+    text: Undo
+    label: Nothing to take back yet
+- tapOn:
+    text: Numbered
+    label: The list gets numbers
+- tapOn:
+    text: Undo
+    label: Better without them
+- assertNotVisible:
+    text: Undo
+    label: Everything is as it was
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - doubleTapOn:
+          text: Fuse box.*
+          label: Choose a word
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - doubleTapOn:
+          point: 18%,30%
+          label: Choose a word
+- tapOn:
+    text: Crossed out
+    label: Strike it out
+- tapOn:
+    text: Undo
+    label: Or not

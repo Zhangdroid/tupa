@@ -9,6 +9,9 @@ private actor FakeServer: RecordServer {
   private var failure: ServerFailure?
   private(set) var assets: [String: Data] = [:]
   /// Zones that belong to someone else.
+  private var rejectPost = false
+  func interruptAfterUpload() { rejectPost = true }
+  func loseUploadedBytes() { assets = [:] }
   private var omitRoles = false
   func hideRoles(_ hide: Bool) { omitRoles = hide }
   private var joined: [String: JoinedZone] = [:]
@@ -24,10 +27,11 @@ private actor FakeServer: RecordServer {
     if let failure { throw failure }
     let encoder = JSONEncoder()
     if path.hasPrefix("me/records") {
-      let ids = zones.filter { $0.value.contains { $0.type == "tupa.trip" } }.keys.sorted()
+      let type = path.split(separator: "=")[1].prefix { $0 != "&" }
+      let headers = zones.keys.sorted().compactMap { zones[$0]!.last { $0.type == type } }
       return try encoder.encode(
         JSON.object([
-          "items": .array(ids.map { .object(["zoneId": .string($0)]) }),
+          "items": try JSON(encoding: headers),
           "zones": omitRoles ? .null : try JSON(encoding: joined),
           "latest": try JSON(encoding: zones.mapValues(\.count)),
         ]))
@@ -54,6 +58,10 @@ private actor FakeServer: RecordServer {
       let last = items.last?.seq ?? cursor
       return try encoder.encode(
         Page(zoneId: zone, cursor: last, hasMore: last < log.count, items: Array(items)))
+    }
+    if rejectPost {
+      rejectPost = false
+      throw ServerFailure.refused(status: 503)
     }
     let sent = try JSONDecoder().decode([String: [Edit]].self, from: body!)["operations"]!
     var state = Zone()
@@ -224,6 +232,98 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     #expect(await laptop.file(hash, in: zone) == photo)
   }
 
+  @Test func showsSingleThingsAndTheHeadersOfAnotherApp() async throws {
+    let fixture = Fixture()
+    let trips = try fixture.open("trips")
+    let (home, _) = try trips.createZone("Mine", header: NewRecord(type: "tupa.note", payload: [:]))
+    try trips.createZone(
+      "Trip", header: header, more: [NewRecord(type: "tupa.task", payload: ["title": "Pack"])])
+    await trips.sync()
+    func open(_ device: String) throws -> RecordStore {
+      try RecordStore(
+        folder: fixture.folder.appending(path: device), account: "a", directory: "tupa.photo",
+        server: fixture.server,
+        personal: PersonalRecords(types: ["tupa.photo"], beside: "tupa.trip"), home: home)
+    }
+    let phone = try open("photos")
+    // A photo can be added before the server was ever asked.
+    try phone.write(
+      home, (1...7).map { .create(type: "tupa.photo", ["title": .string("p\($0)")]) })
+    await phone.sync()
+    #expect(phone.state == .synced && phone.pending == 0)
+    #expect(await titles(phone) == ["Kyoto"] + (1...7).map { "p\($0)" })
+    let tablet = try open("tablet")
+    await tablet.sync()
+    #expect(await titles(tablet) == titles(phone))
+    await fixture.server.fail(.unreachable)
+    #expect(await titles(try open("tablet")) == titles(phone))
+    // Trips are there to read only.
+    let trip = try #require(phone.records.first { $0.type == "tupa.trip" })
+    #expect(throws: RecordError.notFound) { try phone.write(trip.zoneId, [.remove(id: trip.id)]) }
+  }
+
+  @Test func aWiderProjectionPreservesOfflineWorkAndBackfillsOnlyMissingTypes() async throws {
+    let fixture = Fixture()
+    let source = try fixture.open("source")
+    let (home, _) = try source.createZone("Mine",
+      header: NewRecord(type: "tupa.note", payload: ["title": "Note"]),
+      more: [NewRecord(type: "tupa.task", payload: ["title": "Task"])])
+    await source.sync()
+    let folder = fixture.folder.appending(path: "viewer")
+    func open(_ types: Set<String>) throws -> RecordStore {
+      try RecordStore(folder: folder, account: "a", directory: "tupa.note", server: fixture.server,
+        personal: PersonalRecords(types: types), home: home)
+    }
+    let narrow = try open(["tupa.note"])
+    await narrow.sync()
+    #expect(await titles(narrow) == ["Note"])
+    #expect(throws: RecordError.notFound) {
+      try narrow.write(home, [.create(type: "tupa.task", [:])])
+    }
+    try narrow.write(home, [.create(type: "tupa.note", ["title": "Local"])])
+    let files = try ZoneFiles(folder: folder)
+    let before = try #require(files.load()[home])
+    #expect(before.base.count == 1 && before.cursor == 2)
+    let expanded = try open(["tupa.task", "tupa.note"])
+    let during = try #require(files.load()[home])
+    #expect(during.queue.first?.op == before.queue.first?.op)
+    #expect(during.cursor == 2 && during.scan == 0)
+    #expect(await titles(expanded) == ["Local", "Note"])
+    await expanded.sync()
+    #expect(await titles(expanded) == ["Local", "Note", "Task"])
+    #expect(expanded.pending == 0)
+    try expanded.write(home, [.create(type: "tupa.task", ["title": "Held"])])
+    let again = try open(["tupa.note"])
+    #expect(await titles(again) == ["Local", "Note"])
+    #expect(try files.load()[home]?.base.count == 2)
+    try again.write(home, [.create(type: "tupa.note", ["title": "Visible"])])
+    await again.sync()
+    #expect(again.pending == 1)
+    #expect(try files.load()[home]?.queue.first?.type == "tupa.task")
+    let restored = try open(["tupa.note", "tupa.task"])
+    await restored.sync()
+    #expect(restored.pending == 0)
+    #expect(await titles(restored) == ["Held", "Local", "Note", "Task", "Visible"])
+  }
+
+  @Test func keepsSmallCopies() async throws {
+    let fixture = Fixture()
+    let store = try fixture.open()
+    let (zone, id) = try store.createZone("Trip", header: header)
+    try store.write(zone, [.update(id: id, [:], file: Data("large".utf8))])
+    await store.sync()
+    let hash = try #require(store.records.first?.payload["assetId"]?.string)
+    #expect(await store.thumbnail(hash, in: zone) == nil)
+    await store.keepThumbnail(Data("small".utf8), of: hash, in: zone)
+    let laptop = try fixture.open("laptop")
+    #expect(await laptop.thumbnail(hash, in: zone) == nil)
+    await laptop.sync()
+    #expect(await laptop.thumbnail(hash, in: zone) == Data("small".utf8))
+    await fixture.server.fail(.unreachable)
+    #expect(await store.thumbnail(hash, in: zone) == Data("small".utf8))
+    #expect(await store.thumbnail("../device", in: zone) == nil)
+  }
+
   @Test func followsTheZonesOfOthers() async throws {
     let fixture = Fixture()
     let (owner, guest) = (try fixture.open(), try fixture.open("guest"))
@@ -258,6 +358,11 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     #expect(guest.pending == 1 && guest.state == .blocked)
     #expect(await fixture.server.asked.allSatisfy { $0.hasPrefix("GET ") })
     await fixture.server.hideRoles(false)
+    await fixture.server.interruptAfterUpload()
+    await guest.sync()
+    #expect(guest.pending == 1)
+    #expect(await fixture.server.assets[sha256(bytes)] == bytes)
+    await fixture.server.loseUploadedBytes()
     await fixture.server.join(zone, nil)
     let log = await fixture.server.take(zone)
     await guest.sync()
@@ -283,6 +388,22 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     #expect(reopened.pending == 0)
     #expect(await titles(owner) == ["Kyoto", "Ticket"])
     #expect(await owner.file(sha256(bytes), in: zone) == bytes)
+  }
+
+  @Test func cachePressureCannotEvictPendingSources() async throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let files = try ZoneFiles(folder: folder)
+    let source = Data("draft".utf8)
+    let hash = sha256(source)
+    try files.keep(source, as: hash, zone: "trip")
+    let path = folder.appending(path: "files/trip/" + hash)
+    try FileManager.default.setAttributes([.modificationDate: Date.distantPast], ofItemAtPath: path.path)
+    let download = Data("cached".utf8)
+    let saved = await files.take(download, as: sha256(download), zone: "trip", room: 1) {
+      $0 != hash
+    }
+    #expect(saved && files.file(hash, zone: "trip") == source)
   }
 
   @Test func retriesMissingAttachment() async throws {

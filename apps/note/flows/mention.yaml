@@ -1,0 +1,57 @@
+appId: one.tupa.note
+name: Mention another note while writing
+---
+- launchApp:
+    clearState: true
+    label: Open Note with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: New note
+    label: Start a note
+- inputText: Get a second key for the @
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - assertVisible:
+          text: Everything in Tupa
+          label: The sign @ shows what is kept, right at the cursor
+      - inputText: Bike
+      - tapOn:
+          text: Bike lock.*
+          label: Choose the note
+      - tapOn:
+          text: Bike lock
+          label: Its name stands in the line. Follow it
+      - assertVisible:
+          text: .*top drawer.*
+          label: The other note opens
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # The examples of the phone have no bike lock.
+      - assertVisible:
+          text: Tomorrow
+          label: The sign @ shows what is kept, right at the cursor
+      - inputText: House
+      # While Maestro types, the simulator hides its keyboard. The next touch brings it back, under the finger.
+      - tapOn:
+          point: 50%,40%
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - tapOn:
+          text: House numbers.*
+          label: Choose the note
+      - tapOn:
+          point: 26%,24%
+          label: Its name stands in the line. Follow it
+      - assertVisible:
+          text: .*ladder.*
+          label: The other note opens
+- assertVisible:
+    text: Mentioned in
+    label: And knows who speaks of it
+- assertVisible:
+    text: Get a second key.*
+    label: By name

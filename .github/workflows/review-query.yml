@@ -1,0 +1,39 @@
+name: Review availability
+run-name: Review check ${{ inputs.request }}
+on:
+  workflow_dispatch:
+    inputs:
+      request:
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'Zhangdroid/tupa' && github.ref == 'refs/tags/review-query-v1'
+    name: Read Apple review state
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: app-store
+      deployment: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - id: query
+        name: Read submissions
+        env:
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER: ${{ secrets.ASC_ISSUER }}
+        run: |
+          result=$(node scripts/release/review.mjs)
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+      - name: Review server available
+        if: steps.query.outputs.result == 'clear'
+        run: echo 'No active review.'

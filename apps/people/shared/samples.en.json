@@ -1,0 +1,116 @@
+{
+  "people": [
+    {
+      "name": "Grandma",
+      "relationship": "Grandmother",
+      "in": 5,
+      "age": 80,
+      "emoji": "👵",
+      "phone": "+44 1632 960142",
+      "livesIn": "Edinburgh",
+      "know": [
+        "*Her knees hurt, so meet where there is a lift",
+        "Does the crossword in pen",
+        "No coriander"
+      ],
+      "gifts": ["A light cashmere scarf", "The photo of all of us, framed"],
+      "given": [["Heated blanket", 360]]
+    },
+    {
+      "name": "Mia Lindqvist",
+      "relationship": "Roommate from university",
+      "in": 97,
+      "age": 33,
+      "emoji": "🦊",
+      "phone": "+49 30 5550 0177",
+      "email": "mia@example.com",
+      "livesIn": "Berlin",
+      "know": [
+        "*Allergic to walnuts",
+        "Learns pottery, class on Thursday evenings",
+        "Leads a team for the first time"
+      ],
+      "gifts": ["An apron for the pottery class", "The book of that bakery in Copenhagen"],
+      "given": [
+        ["An old record", 268],
+        ["Pour-over kettle", 640]
+      ],
+      "photos": 5
+    },
+    {
+      "name": "Theo Brandt",
+      "relationship": "Comes along on every trip",
+      "in": 16,
+      "emoji": "🐻",
+      "livesIn": "Lisbon",
+      "know": ["Takes his coffee black"],
+      "gifts": [],
+      "photos": 2
+    },
+    {
+      "name": "Mum",
+      "relationship": "Mother",
+      "in": 41,
+      "age": 58,
+      "emoji": "👩",
+      "phone": "+44 1632 960108",
+      "livesIn": "Edinburgh",
+      "know": ["Shoe size 37", "Wants to see the northern lights once"],
+      "gifts": ["Garden shears"]
+    },
+    {
+      "name": "Dad",
+      "relationship": "Father",
+      "in": 188,
+      "age": 61,
+      "emoji": "👨",
+      "phone": "+44 1632 960109",
+      "livesIn": "Edinburgh",
+      "know": ["Stopped smoking in May"]
+    },
+    {
+      "name": "Priya Raman",
+      "relationship": "Cousin",
+      "in": 132,
+      "age": 36,
+      "emoji": "👩‍🦱",
+      "livesIn": "Toronto",
+      "know": ["Her daughter Asha starts school this year"]
+    },
+    {
+      "name": "Grandpa",
+      "relationship": "Grandfather",
+      "in": 63,
+      "age": 92,
+      "remembered": true,
+      "emoji": "👴",
+      "know": ["His pancakes: rest the batter for an hour"]
+    },
+    {
+      "name": "Mrs. Oyelaran-Whitcombe from downstairs",
+      "relationship": "Neighbor",
+      "emoji": "🐱",
+      "know": ["Loves lilac, and takes in every parcel"]
+    }
+  ],
+  "days": [
+    { "people": ["Mum", "Dad"], "text": "Wedding anniversary", "in": 24, "years": 35 },
+    { "people": ["Mia Lindqvist"], "text": "The day we met", "in": 251, "years": 14 }
+  ],
+  "trip": {
+    "title": "Seven days in Kyoto",
+    "place": "Kyoto",
+    "country": "JP",
+    "people": ["Me", "Mia", "Theo", "Grandma"],
+    "next": {
+      "title": "Lisbon and Porto",
+      "place": "Lisbon",
+      "country": "PT",
+      "people": ["Me", "Mia", "Joana"]
+    }
+  },
+  "note": {
+    "title": "Birthday dinner",
+    "text": "Salmon, new potatoes, the lemon cake. @Grandma eats no coriander."
+  }
+}

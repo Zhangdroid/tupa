@@ -1,0 +1,167 @@
+{
+  "intro": {
+    "one": {
+      "title": "1日に\n*1回タップ*",
+      "body": "続けたいことをチェックして、どれくらい続いているかを見られます。"
+    },
+    "two": {
+      "title": "1日休んでも\n*何も途切れません*",
+      "body": "見るのは最近の4週間。旅行とお休みの日は数えません。"
+    }
+  },
+  "nav": {
+    "label": "メイン",
+    "add": "追加",
+    "item": "新しい習慣"
+  },
+  "home": {
+    "title": "習慣",
+    "days": "最近の7日間",
+    "lately": "最近の4週間",
+    "nothing": "この日の予定はありません。",
+    "others": "ほかの日の習慣 {count}件",
+    "resting": "お休み中の習慣 {count}件",
+    "empty": "何を習慣にしたいですか？",
+    "emptyBody": "まずは1つか2つ。1日1回タップするだけです。",
+    "ready": "この中から始める",
+    "week": "今週のどの日でも",
+    "extra": "ほかにできたこと",
+    "byTime": "一日の時間順に並べる"
+  },
+  "ready": {
+    "read": "毎日読書する",
+    "run": "週に3回ランニング",
+    "water": "毎日水を8杯飲む",
+    "stretch": "毎朝ストレッチ"
+  },
+  "brief": {
+    "open": "今日はあと<b>{count}件</b>です。",
+    "allDone": "{count, plural, one {今日の分は<b>終わりました</b>。} other {今日の<b>{count}件すべて</b>終わりました。}}",
+    "free": "今日の<b>予定はありません</b>。",
+    "trip": "<b>{title}</b>の日は数えません。",
+    "week": "この7日間で<b>{of}件中{done}件</b>できました。",
+    "first": "<b>終わったら</b>チェックします。",
+    "resting": "すべての習慣が<b>お休み中</b>です。"
+  },
+  "line": {
+    "open": "{title}の続き具合",
+    "kept": "<b></b> / {of}",
+    "more": "{title}を1回増やす：{done}/{count}"
+  },
+  "words": {
+    "daily": "毎日",
+    "workdays": "月曜から金曜",
+    "weekend": "週末",
+    "days": "{days}",
+    "week": "週{times}回",
+    "count": "1日{count}回",
+    "of": "{done}/{count}回",
+    "thisWeek": "今週 {done}/{of}回",
+    "row": "{count}{on, select, all {日} other {回}}連続",
+    "weeks": "{count}週連続",
+    "by": {
+      "book": "Bookで「{title}」",
+      "photo": "写真に新しい1枚"
+    },
+    "next": "今日で{count}日連続"
+  },
+  "trip": {
+    "left": "{title}：習慣は数えません",
+    "counts": "{title}：習慣も数えます",
+    "countToo": "この期間も数える",
+    "leaveOut": "この期間は数えない"
+  },
+  "rest": {
+    "take": "お休みする",
+    "start": "再開する",
+    "startAll": "この{count}件を再開する",
+    "since": "{day}からお休み中",
+    "from": "お休みの始まり",
+    "today": "今日から",
+    "sinceMissed": "最初にできなかった{day}から",
+    "all": "ほかの習慣もすべて",
+    "body": "お休みの日は、できなかった日に数えません。いつでも再開できます。",
+    "taken": "{count, plural, one {{title}：お休み中} other {{count}件をお休み中にしました}}",
+    "started": "{count, plural, one {{title}：再開しました} other {{count}件を再開しました}}"
+  },
+  "habit": {
+    "missing": "この習慣はもうありません",
+    "since": "{day}から",
+    "kept": "この4週間で<b>{of}日中<n></n>日</b>できました。",
+    "begins": "<b>今日から始まります</b>。",
+    "row": "今は<b><n></n>{on, select, all {日} other {回}}連続</b>。",
+    "weeks": "今は<b><n></n>週連続</b>。",
+    "longest": "最長は{count}{on, select, all {日} other {回}}です。",
+    "longestWeeks": "最長は{count}週です。",
+    "rests": "{day}からお休み中",
+    "doneToday": "今日できた",
+    "today": "今日",
+    "ofToday": "/ {count}回（今日）",
+    "less": "1回減らす",
+    "more": "1回増やす",
+    "year": "この1年",
+    "yearKept": "この1年、{of}日中{done}日できました",
+    "usual": "たいてい<b>{time}</b>ごろ。",
+    "hardest": "<b>{day}</b>がいちばん難しい日：{done}/{of}。",
+    "away": "旅行の<b>{count}日</b>は数えていません。",
+    "source": {
+      "book": "<b>Book</b>で読むと自動で記録されます。",
+      "photo": "<b>写真</b>を撮ると自動で記録されます。"
+    },
+    "keptTimes": "この4週間で<b>{of}回中<n></n>回</b>できました。",
+    "whole": "始めてから"
+  },
+  "calendar": {
+    "before": "前の月",
+    "after": "次の月"
+  },
+  "form": {
+    "new": "新しい習慣",
+    "edit": "習慣を編集",
+    "title": "何をしますか？",
+    "titleExample": "週に3回ランニング",
+    "name": "名前",
+    "often": "頻度",
+    "daily": "毎日",
+    "days": "曜日",
+    "times": "週に何回",
+    "timesLabel": "1週間の回数",
+    "count": "1日の回数",
+    "less": "減らす",
+    "more": "増やす",
+    "icon": "アイコン",
+    "source": "自動で記録",
+    "byHand": "自分でチェックする",
+    "from": {
+      "book": "Bookで読んだとき",
+      "photo": "写真を撮ったとき"
+    },
+    "rare": "週1回より少ないことは、日付をつけてToDoに入れるのがおすすめです。",
+    "added": "「{title}」を追加しました"
+  },
+  "icons": {
+    "books": "本",
+    "shoe": "靴",
+    "kettlebell": "ケトルベル",
+    "bicycle": "自転車",
+    "cup": "カップ",
+    "bed": "ベッド",
+    "medicine": "薬",
+    "piano": "ピアノ",
+    "music": "音楽",
+    "notebook": "ノート",
+    "talk": "ふきだし",
+    "camera": "カメラ",
+    "palette": "絵の具",
+    "bowl": "ボウル",
+    "wine": "グラス",
+    "phone": "電話",
+    "coin": "コイン",
+    "plant": "植物",
+    "cat": "猫",
+    "spark": "きらめき"
+  },
+  "error": {
+    "title": "内容を入力してください"
+  }
+}

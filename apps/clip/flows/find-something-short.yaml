@@ -1,0 +1,43 @@
+appId: one.tupa.clip
+name: Find something short to read
+---
+- launchApp:
+    clearState: true
+    label: Open Clip with the examples
+- runFlow: parts/samples.yaml
+- assertVisible:
+    text: 2 minutes left to read
+    label: What was begun stands in front
+- tapOn:
+    text: Show another
+    label: Not in the mood for it today
+- assertNotVisible:
+    text: 2 minutes left to read
+    label: Another page stands there
+- tapOn:
+    text: Length
+    label: There is time for one cup of coffee
+- tapOn:
+    text: Up to 5 min.*
+    label: Ask for the short ones
+- assertVisible:
+    text: 'Bread without a recipe.*'
+    label: Short pages stay
+- assertNotVisible:
+    text: 'Loomings, the first chapter of Moby-Dick'
+    label: The long one is gone
+- tapOn:
+    text: 'Length: Up to 5 min'
+    label: Now for the long evening
+- tapOn:
+    text: 'Any length.*'
+    label: Show all of them
+- assertVisible:
+    text: 'Loomings, the first chapter of Moby-Dick'
+    label: The long one is back
+- tapOn:
+    text: Loved
+    label: And what was the good one again?
+- assertVisible:
+    text: How to know a tree in January
+    label: It is here, although it was read long ago

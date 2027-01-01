@@ -21,6 +21,7 @@ const icons: Record<ServerServiceId, IconName> = {
   landmarks: 'arch',
   rates: 'coin',
   flights: 'plane',
+  pages: 'receipt',
   model: 'chip',
   assistants: 'talk',
 };

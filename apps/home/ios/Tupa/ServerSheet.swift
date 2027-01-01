@@ -351,6 +351,7 @@ extension ServerStatus.Service {
     case "landmarks": .arch
     case "rates": .coin
     case "flights": .plane
+    case "pages": .receipt
     case "assistants": .talk
     default: .chip
     }

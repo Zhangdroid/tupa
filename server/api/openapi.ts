@@ -60,6 +60,7 @@ import {
   deviceSignInInput,
 } from '@tupa/schemas/device-sign-in';
 import { serverPeople } from '@tupa/schemas/people';
+import { backupCommand, backupReport } from '@tupa/schemas/backups';
 import { recoveryStatus, serverCheck, serverStatus } from '@tupa/schemas/server-status';
 import { problemReports, problems } from '@tupa/schemas/problems';
 import { loginSessions, authorizationImpact } from '@tupa/schemas/sessions';
@@ -113,6 +114,7 @@ import {
   worldFlights,
   worldLandmarkQuery,
   worldLandmarks,
+  worldPageQuery,
   worldPhotoQuery,
   worldPhotos,
   worldPhotoUse,
@@ -177,6 +179,7 @@ const signIn = z.object({
 /** An account without a password needs a recent login instead. */
 const seq = z.int().nonnegative();
 const bodies: Record<string, z.ZodType> = {
+  'POST /v1/me/server/backups': backupCommand,
   'PUT /v1/me/apps/{appId}': appDeclaration,
   'POST /v1/me/apps/{appId}/migrate': appMigrationInput,
   'POST /v1/me/apps/{appId}/credentials': appCredentialInput,
@@ -184,6 +187,7 @@ const bodies: Record<string, z.ZodType> = {
   'POST /v1/me/connections': connectionApproval,
   'PUT /v1/me/connections/{appId}': connectionChange,
   'POST /v1/world/photos/used': worldPhotoUse,
+  'POST /v1/world/page': worldPageQuery,
   'POST /v1/me/people/graph': personGraphInput,
   'POST /v1/me/people/isolation': isolatePerson,
   'POST /v1/me/memory-rules': memoryRuleInput,
@@ -410,6 +414,8 @@ const responses: Record<string, z.ZodType> = {
   'POST /v1/auth/sandbox/reset': setupTicket,
   'GET /v1/me/people': serverPeople,
   'GET /v1/me/server': serverStatus,
+  'GET /v1/me/server/backups': backupReport,
+  'POST /v1/me/server/backups': backupReport,
   'GET /v1/me/server/recovery': recoveryStatus,
   'POST /v1/me/server/check': serverCheck,
   'GET /v1/me/problems': problems,

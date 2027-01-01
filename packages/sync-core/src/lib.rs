@@ -1,0 +1,269 @@
+//! Offline client policy. No I/O, heap, global state, provider or host pointers.
+#![cfg_attr(not(test), no_std)]
+
+#[cfg(all(not(test), target_arch = "wasm32"))]
+#[panic_handler]
+fn panic(_: &core::panic::PanicInfo) -> ! {
+    core::arch::wasm32::unreachable()
+}
+
+// Each export has identical integer arguments on the C, WASM and JVM boundaries.
+// JNI passes two opaque pointers before the arguments. Neither escapes this call.
+macro_rules! export {
+    ($name:ident, $jni:ident, ($($arg:ident: $ty:ty),*) -> $ret:ty $body:block) => {
+        #[no_mangle]
+        pub extern "C" fn $name($($arg: $ty),*) -> $ret $body
+
+        #[cfg(not(target_arch = "wasm32"))]
+        #[no_mangle]
+        pub extern "system" fn $jni(_: *mut u8, _: *mut u8, $($arg: $ty),*) -> $ret {
+            $name($($arg),*)
+        }
+    };
+}
+
+#[repr(i32)]
+enum Plan {
+    Revoke = 0,
+    Behind = 1,
+    Idle = 2,
+    Unverified = 3,
+    ViewOnly = 4,
+    Pull = 5,
+    Reconcile = 6,
+}
+
+// A missing role map cannot renew access. A deleted header can disappear
+// from a complete directory even though its zone still has a visible cursor.
+export!(tupa_plan, Java_one_tupa_records_RustCore_plan,
+    (flags: i32, cursor: i64, remote: i64) -> i32 {
+        let shared = flags & 1 != 0;
+        let listed = flags & 2 != 0;
+        let complete = flags & 4 != 0;
+        let viewer = flags & 8 != 0;
+        let pending = flags & 16 != 0;
+        let retry = flags & 32 != 0;
+        let plan = if shared && !listed && complete && remote < 0 {
+            Plan::Revoke
+        } else if remote >= 0 && remote < cursor {
+            Plan::Behind
+        } else if !pending && !retry && remote == cursor {
+            Plan::Idle
+        } else if shared && !listed && pending {
+            Plan::Unverified
+        } else if viewer && pending {
+            Plan::ViewOnly
+        } else if viewer || !pending {
+            Plan::Pull
+        } else {
+            Plan::Reconcile
+        };
+        plan as i32
+    }
+);
+
+// An ID in a directory is not proof that a locked local replica can reopen.
+// The provider must have returned a current membership for this zone.
+export!(tupa_admit, Java_one_tupa_records_RustCore_admit,
+    (held: i32, member: i32) -> i32 {
+        i32::from(held == 0 || member == 1)
+    }
+);
+
+// Adapters report network errors as zero and a missing/corrupt source as -1.
+export!(tupa_failure, Java_one_tupa_records_RustCore_failure,
+    (status: i32) -> i32 {
+        match status {
+            401 => 1, // signed out
+            0 | 429 | 500.. => 2, // retry later
+            _ => 3, // needs attention
+        }
+    }
+);
+
+// Sequence numbers can have gaps. A skipped record still advances the scan and clock.
+// During a projection expansion only newly selected types may replace historical rows.
+export!(tupa_entry, Java_one_tupa_records_RustCore_entry,
+    (previous: i64, seq: i64, watermark: i64, clocks_valid: i32, selected: i32, added: i32) -> i32 {
+        if seq <= previous || previous < 0 || clocks_valid != 1 {
+            -1
+        } else {
+            i32::from(selected == 1 && (seq > watermark || added == 1))
+        }
+    }
+);
+
+// A replay may start below the committed cursor. Never accept an early end as a new base.
+export!(tupa_page, Java_one_tupa_records_RustCore_page,
+    (last: i64, cursor: i64, watermark: i64, count: i32, limit: i32, more: i32) -> i32 {
+        i32::from(last == cursor && count >= 0 && count <= limit &&
+            if more == 1 { count > 0 } else { cursor >= watermark })
+    }
+);
+
+// App projections can only narrow the locally writable set. Server grants are independent.
+export!(tupa_writable, Java_one_tupa_records_RustCore_writable,
+    (viewer: i32, selected: i32, home: i32, explicit_write: i32) -> i32 {
+        i32::from(viewer == 0 && selected == 1 && (home == 1 || explicit_write == 1))
+    }
+);
+
+// 44 bits hold a 13-digit Unix millisecond stamp. The low 20 hold
+// the six-digit logical counter. The wire format remains unchanged.
+export!(tupa_tick, Java_one_tupa_records_RustCore_tick,
+    (last: i64, counter: i32, now: i64) -> i64 {
+        if now > last {
+            now << 20
+        } else if counter >= 999_999 {
+            (last + 1) << 20
+        } else {
+            (last << 20) | i64::from(counter + 1)
+        }
+    }
+);
+
+// Leave room under the server's 1 MiB request limit for framing.
+export!(tupa_fits, Java_one_tupa_records_RustCore_fits,
+    (count: i32, bytes: i32) -> i32 {
+        i32::from((1..=10).contains(&count) && (1..=1_000_000).contains(&bytes))
+    }
+);
+
+// A receipt alone is insufficient. Every changed field (including tombstones)
+// must have a winner in the authoritative feed before committing the dequeue.
+// Native stores share one file per hash. SQLite tracks a source per operation.
+export!(tupa_settle, Java_one_tupa_records_RustCore_settle,
+    (sent: i32, confirmed: i32, referenced: i32) -> i32 {
+        if sent <= 0 || confirmed != sent {
+            0 // Roll back. Keep the edits and sources.
+        } else if referenced != 0 {
+            1 // Commit edits but keep a source needed by another pending edit.
+        } else {
+            2 // Commit edits and release the source in the same transaction.
+        }
+    }
+);
+
+// A failed or unfinished pass must leave the previous SQLite row intact.
+export!(tupa_success, Java_one_tupa_records_RustCore_success,
+    (synced: i32, pending: i32, now: i64) -> i64 {
+        if synced == 1 && pending == 0 && now > 0 { now } else { 0 }
+    }
+);
+
+// Gregorian calendar arithmetic on civil dates, independent of locale, time zone and DST.
+// Use day 31 for month end. Keep the original day as anchor for every recurrence.
+// The result is YYYYMMDD. Zero means malformed input or outside four-digit years.
+export!(tupa_date, Java_one_tupa_records_RustCore_date,
+    (year: i32, month: i32, day: i32, months: i32) -> i32 {
+        if !(0..=9999).contains(&year) || !(1..=12).contains(&month)
+            || !(1..=31).contains(&day) || !(-119999..=119999).contains(&months) {
+            return 0;
+        }
+        let index = year * 12 + month - 1 + months;
+        if !(0..120000).contains(&index) {
+            return 0;
+        }
+        let year = index / 12;
+        let month = index % 12 + 1;
+        let last = match month {
+            2 if year % 400 == 0 || (year % 4 == 0 && year % 100 != 0) => 29,
+            2 => 28,
+            4 | 6 | 9 | 11 => 30,
+            _ => 31,
+        };
+        year * 10000 + month * 100 + day.min(last)
+    }
+);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn uploads_require_an_editor_and_current_authority() {
+        for flags in 0..64 {
+            for remote in [-1, 0, 1, 2] {
+                if tupa_plan(flags, 1, remote) == Plan::Reconcile as i32 {
+                    assert_ne!(flags & 16, 0);
+                    assert_eq!(flags & 8, 0);
+                    assert_ne!(flags & 3, 1);
+                    assert_ne!(remote, 0);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn clock_survives_rollback_and_counter_overflow() {
+        assert_eq!(tupa_tick(2, 7, 1), (2 << 20) + 8);
+        assert_eq!(tupa_tick(2, 7, 3), 3 << 20);
+        assert_eq!(
+            tupa_tick(9_999_999_999_998, 999_999, 0) as u64 >> 20,
+            9_999_999_999_999
+        );
+    }
+
+    #[test]
+    fn opening_and_retrying() {
+        assert_eq!(tupa_admit(1, 0), 0);
+        assert_eq!(tupa_admit(1, 1), 1);
+        assert_eq!(tupa_admit(0, 0), 1);
+        assert_eq!(tupa_failure(401), 1);
+        for status in [0, 429, 503] {
+            assert_eq!(tupa_failure(status), 2);
+        }
+        for status in [-1, 403, 409] {
+            assert_eq!(tupa_failure(status), 3);
+        }
+    }
+
+    #[test]
+    fn filtered_feeds_preserve_the_watermark() {
+        assert_eq!(tupa_entry(3, 3, 3, 1, 1, 1), -1);
+        assert_eq!(tupa_entry(3, 9, 3, 0, 0, 0), -1);
+        assert_eq!(tupa_entry(3, 9, 3, 1, 0, 0), 0);
+        assert_eq!(tupa_entry(3, 9, 12, 1, 1, 0), 0);
+        assert_eq!(tupa_entry(3, 9, 12, 1, 1, 1), 1);
+        assert_eq!(tupa_entry(3, 9, 3, 1, 1, 0), 1);
+        assert_eq!(tupa_page(9, 9, 12, 3, 30, 1), 1);
+        assert_eq!(tupa_page(9, 9, 12, 3, 30, 0), 0);
+        assert_eq!(tupa_page(9, 10, 9, 3, 30, 0), 0);
+        assert_eq!(tupa_page(9, 9, 9, 0, 30, 1), 0);
+        assert_eq!(tupa_page(9, 9, 9, 31, 30, 1), 0);
+        assert_eq!(tupa_page(9, 9, 9, 0, 30, 0), 1);
+    }
+
+    #[test]
+    fn projections_never_override_read_only_access() {
+        assert_eq!(tupa_writable(1, 1, 1, 1), 0);
+        assert_eq!(tupa_writable(0, 0, 1, 1), 0);
+        assert_eq!(tupa_writable(0, 1, 0, 0), 0);
+        assert_eq!(tupa_writable(0, 1, 0, 1), 1);
+        assert_eq!(tupa_writable(0, 1, 1, 0), 1);
+    }
+
+    #[test]
+    fn dates_have_no_time_zone() {
+        assert_eq!(tupa_date(2024, 1, 31, 1), 20240229);
+        assert_eq!(tupa_date(2024, 1, 31, 2), 20240331);
+        assert_eq!(tupa_date(1900, 2, 29, 0), 19000228);
+        assert_eq!(tupa_date(2000, 2, 29, 0), 20000229);
+        assert_eq!(tupa_date(2026, 1, 1, -1), 20251201);
+        assert_eq!(tupa_date(2025, 13, 1, 0), 0);
+        assert_eq!(tupa_date(9999, 12, 31, 1), 0);
+    }
+
+    #[test]
+    fn atomic_release_and_checkpoint() {
+        assert_eq!(tupa_fits(10, 1_000_000), 1);
+        assert_eq!(tupa_fits(11, 1), 0);
+        assert_eq!(tupa_fits(1, 1_000_001), 0);
+        assert_eq!(tupa_settle(2, 1, 0), 0);
+        assert_eq!(tupa_settle(2, 2, 1), 1);
+        assert_eq!(tupa_settle(2, 2, 0), 2);
+        assert_eq!(tupa_success(1, 0, 42), 42);
+        assert_eq!(tupa_success(1, 1, 42), 0);
+        assert_eq!(tupa_success(0, 0, 42), 0);
+    }
+}

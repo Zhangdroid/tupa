@@ -17,6 +17,7 @@ import { localWebFiles } from './web-files';
 import { environment } from './environment';
 import { watchCrashes } from './crashes';
 import { machine } from './host';
+import { outsideFetch } from './outside';
 import { backupBeforeMigration } from './preflight';
 const env = environment();
 const root = resolve(env.TUPA_DATA || '.tupa-cloud');
@@ -39,6 +40,7 @@ const store = services(
   {
     metadata: () => sqliteDatabase(root, migrations),
     objects: () => localFiles(root),
+    outside: outsideFetch(),
     media: env.TUPA_PDF_OCR === '1' ? { ...localMedia, pdfPage } : localMedia,
   },
   extensions,
@@ -50,7 +52,12 @@ if (!env.TUPA_BOOTSTRAP && !existsSync(path))
 const registration = env.TUPA_REGISTRATION;
 const platform: Platform = {
   ...store,
-  host: machine(root, env.TUPA_PLACE || undefined, env.TUPA_RECOVERY_STATUS),
+  host: machine(
+    root,
+    env.TUPA_PLACE || undefined,
+    env.TUPA_RECOVERY_STATUS,
+    env.TUPA_BACKUP_CONTROL === '1',
+  ),
   pepper: env.TUPA_PEPPER,
   shareOrigin: env.TUPA_SHARE_ORIGIN,
   connectPage: env.TUPA_CONNECT_PAGE,

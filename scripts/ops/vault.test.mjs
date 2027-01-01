@@ -152,3 +152,114 @@ await test('reports only a verified backup, rehearses it and keeps the last succ
   assert.notEqual(run('drill').status, 0);
   assert.equal((await state('drill')).state, 'failed');
 });
+
+await test('one capture feeds independent encrypted destinations and a failed destination stays visible', async (t) => {
+  const { root, env, password, source } = await fixture(t);
+  const status = join(root, 'status');
+  const plan = join(root, 'plan.json');
+  const disk = join(root, 'disk');
+  const spare = join(root, 'spare');
+  const remoteKey = join(root, 'remote-pass');
+  const credentialsFile = join(root, 's3.env');
+  for (const dir of [disk, spare, status]) await mkdir(dir, { mode: 0o700 });
+  await writeFile(remoteKey, 'other-test-only', { mode: 0o600 });
+  await writeFile(
+    credentialsFile,
+    'AWS_ACCESS_KEY_ID=backup-test\nAWS_SECRET_ACCESS_KEY=disposable\n',
+    { mode: 0o600 },
+  );
+  const endpoint = process.env.TUPA_TEST_BACKUP_S3;
+  if (endpoint) assert.match(endpoint, /^http:\/\/127\.0\.0\.1:\d+$/);
+  const targets = [
+    { id: 'disk', kind: 'local', directory: disk, passwordFile: password },
+    {
+      id: 'away',
+      passwordFile: remoteKey,
+      ...(endpoint
+        ? { kind: 's3', endpoint, region: 'us-east-1', bucket: 'tupa-backup-test', credentialsFile }
+        : { kind: 'local', directory: spare }),
+    },
+  ];
+  const policy = { startHourUTC: (new Date().getUTCHours() + 2) % 24 };
+  const config = { version: 1, source: 'local', targets: targets.map((t) => ({ ...t, policy })) };
+  await writeFile(plan, JSON.stringify(config), { mode: 0o600 });
+  const command = fileURLToPath(new URL('./backups.mjs', import.meta.url));
+  const vars = {
+    ...env,
+    TUPA_RECOVERY_STATUS: status,
+    TUPA_DATA: source,
+    TUPA_BACKUP_PLAN: plan,
+    TUPA_BACKUP_STOPPED: '1',
+  };
+  const run = (...args) =>
+    spawnSync(process.execPath, [command, ...args], {
+      env: vars,
+      encoding: 'utf8',
+      timeout: 90000,
+    });
+  const ok = (...args) => {
+    const result = run(...args);
+    assert.equal(result.status, 0, args[0] + ' ' + result.stderr + ' ' + result.stdout);
+    return JSON.parse(result.stdout);
+  };
+  for (const { id } of targets) ok('init', id);
+  const initial = ok('configure');
+  assert.equal(initial.targets.length, 2);
+  assert.ok(!JSON.stringify(initial).includes(root));
+  const state = join(root, 'service');
+  await writeFile(state, 'active');
+  await writeFile(
+    join(root, 'systemctl'),
+    '#!/bin/sh\ncase "$2" in show) cat "$HOME/service";; stop) echo inactive >"$HOME/service";; start) echo active >"$HOME/service";; *) exit 2;; esac\n',
+    { mode: 0o700 },
+  );
+  vars.PATH = root + ':' + env.PATH;
+  const saved = ok('backup', '--systemd-user');
+  assert.equal((await readFile(state, 'utf8')).trim(), 'active');
+  assert.equal(saved.results.length, 2);
+  const before = ok('status');
+  assert.equal(before.targets[0].backup.success, before.targets[1].backup.success);
+  assert.ok(before.targets.every((t) => t.backup.state === 'verified' && t.bytes > 0));
+  for (const { id, snapshot } of saved.results) {
+    assert.match(snapshot, /^[a-f0-9]{64}$/);
+    const target = join(root, 'restored-' + id);
+    ok('restore', id, snapshot, target);
+    assert.equal(await readFile(join(target, 'bootstrap'), 'utf8'), 'restore-me');
+    assert.notEqual(run('restore', id, snapshot, target).status, 0);
+  }
+  ok('drill');
+  assert.ok(ok('status').targets.every((t) => t.drill.state === 'verified'));
+  await writeFile(remoteKey, 'wrong-password');
+  const partial = run('backup');
+  assert.equal(partial.status, 1);
+  assert.equal(
+    JSON.parse(partial.stdout).results.find((t) => t.id === 'away').problem,
+    'destination',
+  );
+  assert.ok(!partial.stderr.includes(root));
+  const [a, b] = ok('status').targets;
+  assert.equal(a.backup.state, 'verified');
+  assert.equal(b.backup.state, 'failed');
+  assert.equal(b.backup.success, before.targets[1].backup.success);
+  assert.deepEqual(ok('tick').results, []);
+  await writeFile(remoteKey, 'other-test-only');
+  assert.equal(ok('backup', 'away').results.length, 1);
+  assert.equal(ok('status').targets[0].backup.success, a.backup.success);
+  assert.equal(ok('status').targets[1].backup.state, 'verified');
+  assert.equal(ok('list', 'disk').items.length, 2);
+  delete vars.TUPA_BACKUP_STOPPED;
+  assert.equal(run('backup').status, 1);
+  await writeFile(join(source, 'cloud.sqlite-wal'), 'unsafe');
+  for (const before of ['active', 'inactive']) {
+    await writeFile(state, before);
+    assert.equal(run('backup', '--systemd-user').status, 1);
+    assert.equal((await readFile(state, 'utf8')).trim(), before);
+  }
+  assert.ok(ok('status').targets.every((t) => t.backup.problem === 'source'));
+  assert.ok(!(await readdir(root)).some((n) => n.startsWith('tupa-backups-')));
+  await writeFile(
+    plan,
+    JSON.stringify({ ...config, targets: [targets[0], { ...targets[0], id: 'alias' }] }),
+  );
+  assert.notEqual(run('configure').status, 0);
+});

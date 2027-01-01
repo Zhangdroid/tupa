@@ -2,10 +2,26 @@ import shared from '../../shared/messages/en.json';
 import { serverText } from '../server/text';
 
 const en = {
+  storageAccess: (size?: string) => (size ? `${size} · Manage access` : 'Manage access'),
   greetings: {
     morning: (name: string) => `Good morning, ${name}`,
     afternoon: (name: string) => `Good afternoon, ${name}`,
     evening: (name: string) => `Good evening, ${name}`,
+  },
+  /** How things stand in an app: first what matters, then the rest. */
+  standing: {
+    open: (count: number) => `${count} to do today`,
+    late: (count: number) => `${count} overdue`,
+    allDone: 'All done for today',
+    left: (count: number) => `${count} left today`,
+    kept: (done: number, of: number) => `${done} of ${of} in seven days`,
+    spent: 'Spent this month',
+    turns: (name: string, years: number) => `${name} turns ${years}`,
+    birthday: (names: string) => `Birthday: ${names}`,
+    pictures: (count: string) => `${count} photos and videos`,
+    read: (share: string) => `${share} read`,
+    begin: 'Not begun yet',
+    minutes: (count: number) => `${count} min to read`,
   },
   /** The name of each picture of the home page. A touch shows the next one. */
   pictures: {

@@ -6,6 +6,7 @@ import { answersAddress, modelAt } from './answers';
 import type { SetClock } from './clock';
 import { deviceDatabase, type Engine } from './engine';
 import { herbs, type Say } from './examples';
+import { siteAddress } from './prepared';
 import { askForAccess, join, sayIn, type Someone, verifier } from './people';
 import { addThings, type Ago, hashOf } from './things';
 
@@ -38,7 +39,7 @@ const files = new Map<string, Promise<ArrayBuffer>>();
 const fileOf = (name: string) => {
   let file = files.get(name);
   if (!file) {
-    file = fetch(`/demo/${name}`).then((response) => {
+    file = fetch(siteAddress(name)).then((response) => {
       if (!response.ok) throw Error(`${name} is missing.`);
       return response.arrayBuffer();
     });
@@ -79,21 +80,36 @@ export async function fill(filling: Filling) {
   ago(0, 6);
   const isTemplate = filling.app === '/sample/';
   const store = {
-    db: await deviceDatabase(),
     client: alex.client,
     account: { origin, accountId: alex.me.id },
     interval: 0,
   };
-  for (const app of [...Object.values(apps), ...(isTemplate ? Object.values(template) : [])]) {
-    const { directory, types } = app;
+  const all = [...Object.values(apps), ...(isTemplate ? Object.values(template) : [])];
+  // What stands beside the records of another app, such as a note about a trip, comes after them.
+  all.sort((a, b) => Number(Boolean(a.personal?.beside)) - Number(Boolean(b.personal?.beside)));
+  for (const app of all) {
+    const { directory, types, personal } = app;
+    for (const address of app.sampleFiles ?? []) await file(address);
     if (types) await alex.client.installApp({ version: 2, appId: `app.${app.path}`, types });
-    const records = replicaStore({ ...store, directory, types });
-    await records.sync();
-    await app.addSamples(records, locale, new Date(now));
-    await records.sync();
-    const { pending } = records.getSnapshot();
-    if (pending) throw Error(`${app.name} left ${pending} examples behind.`);
-    await records.close();
+    // Mirror browser isolation. Share the server and keep each app's local copy separate.
+    const db = await deviceDatabase();
+    try {
+      const records = replicaStore({
+        ...store,
+        db,
+        directory,
+        types,
+        ...(personal && { personal: { ...personal, home: alex.me.zoneId } }),
+      });
+      await records.sync();
+      await app.addSamples(records, locale, new Date(now));
+      await records.sync();
+      const { pending } = records.getSnapshot();
+      if (pending) throw Error(`${app.name} left ${pending} examples behind.`);
+      await records.close();
+    } finally {
+      db.close();
+    }
   }
   await company(engine, origin, alex, t, ago);
   await assistants(engine, origin, alex, t, ago);

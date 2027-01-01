@@ -472,6 +472,7 @@ export const reference: ReferenceGroup[] = [
       'GET /v1/world/rates': 'Read exchange rates',
       'GET /v1/world/flights': 'Find a flight by its number',
       'GET /v1/world/landmark': 'Read about a sight',
+      'POST /v1/world/page': 'Fetch a page of the public web to keep it',
     },
   },
   {
@@ -484,6 +485,14 @@ export const reference: ReferenceGroup[] = [
       'POST /mcp': [
         'Connect an assistant',
         'The Model Context Protocol over Streamable HTTP. The AI tools page lists what an assistant can call.',
+      ],
+      'GET /v1/me/server/backups': [
+        'Read the backup plan',
+        'Independent schedules, checks and restore drills. Administrators only.',
+      ],
+      'POST /v1/me/server/backups': [
+        'Manage backup jobs',
+        'Change a schedule or queue work for a preconfigured destination. Requires an administrator session and an opted-in operator.',
       ],
       'GET /v1/me/server/recovery': [
         'Check backup freshness',

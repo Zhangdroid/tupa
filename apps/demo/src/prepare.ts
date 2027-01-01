@@ -81,7 +81,10 @@ export async function prepare(
     demoPerson.email,
   );
   await signOutAll(engine);
-  const file = await pack({ made, person: alex!.id, deviceKey, files }, engine.save());
+  const file = await pack(
+    { made, ahead: -noon.getTimezoneOffset(), person: alex!.id, deviceKey, files },
+    engine.save(),
+  );
   engine.close();
   return file;
 }

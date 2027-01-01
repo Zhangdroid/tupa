@@ -47,3 +47,4 @@ packages/app-android/*/build/
 design/android/build/
 scripts/new-app/template/android/build/
 scripts/new-app/template/android/*/build/
+/packages/app-apple/TupaCore.xcframework/

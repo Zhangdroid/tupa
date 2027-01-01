@@ -10,7 +10,7 @@ import type { TupaClient } from '@tupa/sdk';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { asking, keep, searchKept } from './answers';
 import { doorsOf, type Selections } from './readers';
-import type { InstalledApp } from './words';
+import type { InstalledApp } from '@tupa/app-web/apps';
 
 export interface Overview {
   inventory: Inventory;

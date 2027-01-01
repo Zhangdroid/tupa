@@ -1,0 +1,44 @@
+/* Files on their way to the server. */
+.a-adding-place > .t-grow {
+  margin: -10px -48px -48px;
+  padding: 10px 48px 48px;
+}
+.a-adding {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  margin-top: 26px;
+  padding: 22px 24px;
+  animation: a-adding 0.3s ease-out;
+}
+@keyframes a-adding {
+  from {
+    opacity: 0.16;
+  }
+}
+.a-adding-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.a-adding .t-heading {
+  font-variant-numeric: tabular-nums;
+}
+.a-adding p,
+.a-adding small {
+  margin: 6px 0 0;
+  color: var(--t-muted);
+}
+.a-adding ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.a-adding small {
+  display: block;
+  margin: 0;
+  font-size: 14px;
+}

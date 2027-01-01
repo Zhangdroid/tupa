@@ -1,0 +1,93 @@
+{
+  "intro": {
+    "one": {
+      "title": "*今天的事*\n一眼看清",
+      "body": "要做的事、行程的清单、笔记里没勾的方框，都在这一页。"
+    },
+    "two": {
+      "title": "*什么时候*\n说一句就行",
+      "body": "写下“明天上午十点给牙医打电话”就够了。没有网络也能用。"
+    }
+  },
+  "nav": {
+    "label": "主要",
+    "add": "添加",
+    "item": "新待办"
+  },
+  "brief": {
+    "open": "今天有 <b>{count} 件事</b>。",
+    "allDone": "今天的 <b>{count} 件事都做完了</b>。",
+    "free": "今天<b>没有要做的事</b>。",
+    "leaving": "明天就是<b>{trip}</b>。",
+    "late": "<b>{count} 件</b>已经晚了。",
+    "moved": "今天<b>没有剩下的事</b>了。"
+  },
+  "home": {
+    "title": "待办",
+    "any": "随时",
+    "done": "今天早些时候做完 {count} 件",
+    "before": "以前做完 {count} 件",
+    "rest": "{count} 件移到明天",
+    "moved": "{count} 件已移到明天",
+    "empty": "还没有要做的事",
+    "emptyBody": "写下第一件，比如“每周日给植物浇水”。",
+    "search": "搜索待办",
+    "clear": "清除",
+    "nothing": "没有找到"
+  },
+  "line": {
+    "edit": "编辑{title}",
+    "open": "{line}，在笔记“{title}”里",
+    "more": "还有 {count} 件",
+    "less": "收起",
+    "since": "从{day}留到现在",
+    "yesterday": "从昨天留到现在",
+    "lead": "{count, plural, =0 {出发当天} other {出发前 # 天}}",
+    "ahead": "{days, plural, =1 {明天出发} other {还有 # 天}}",
+    "on": "第 {day} 天，共 {of} 天",
+    "repeat": {
+      "day": "{every, plural, =1 {每天} other {每 # 天}}",
+      "week": "{every, plural, =1 {每周} other {每 # 周}}",
+      "month": "{every, plural, =1 {每月} other {每 # 个月}}",
+      "year": "{every, plural, =1 {每年} other {每 # 年}}",
+      "workdays": "每个工作日",
+      "days": "{every, plural, =1 {每{days}} other {每 # 周的{days}}}"
+    },
+    "any": "随时",
+    "later": "把“{title}”移到明天",
+    "put": "移到明天"
+  },
+  "usual": {
+    "label": "常被忘记的事",
+    "passport": "检查护照",
+    "insurance": "买旅行保险",
+    "adapter": "带转换插头",
+    "neighbor": "请人照看植物",
+    "checkIn": "网上值机"
+  },
+  "form": {
+    "new": "新待办",
+    "edit": "编辑",
+    "what": "做什么",
+    "title": "做什么，什么时候",
+    "titleExample": "明天上午十点给牙医打电话",
+    "when": "什么时候",
+    "day": "日期",
+    "time": "时间",
+    "noTime": "不定时间",
+    "trip": "行程",
+    "noTrip": "无",
+    "onList": "同行的人都能看到",
+    "repeat": "重复",
+    "never": "不重复",
+    "notes": "备注",
+    "pasted": "已添加 {count} 件",
+    "doneOn": "{day}做完",
+    "remind": "到时候提醒我",
+    "remindNote": "这台设备上开着待办时才能提醒。",
+    "reminded": "提醒已打开。这台设备上开着待办时才会提醒。"
+  },
+  "error": {
+    "title": "写下要做的事"
+  }
+}

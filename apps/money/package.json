@@ -1,0 +1,52 @@
+{
+  "name": "@tupa/money",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@tanstack/react-router": "^1.171.0",
+    "@tanstack/react-start": "^1.170.1",
+    "@tupa/account": "workspace:*",
+    "@tupa/app-web": "workspace:*",
+    "@tupa/assistant": "workspace:*",
+    "@tupa/controls": "workspace:*",
+    "@tupa/messages": "workspace:*",
+    "@tupa/scenes": "workspace:*",
+    "@tupa/schemas": "workspace:*",
+    "@tupa/sdk": "workspace:*",
+    "@tupa/voice": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.4"
+  },
+  "tupa": {
+    "path": "money",
+    "order": 5,
+    "name": "Money",
+    "names": {
+      "zh-Hans": "记账"
+    },
+    "about": {
+      "en": "What you spend each month, on what, and whether that is a lot. Trips are already in it.",
+      "zh-Hans": "每个月花了多少、花在哪里、算不算多，旅行的花费也已经在里面。",
+      "zh-Hant": "每個月花了多少、花在哪裡、算不算多，旅行的花費也已經在裡面。",
+      "ja": "毎月いくら、何に使ったか、多いのかどうか。旅行の費用も入っています。",
+      "ko": "매달 얼마를 어디에 썼고 많은 편인지 보여 줘요. 여행 경비도 들어 있어요.",
+      "fr": "Ce que vous dépensez chaque mois, pour quoi, et si c’est beaucoup. Les voyages sont déjà comptés.",
+      "de": "Was du jeden Monat ausgibst, wofür, und ob das viel ist. Reisen sind schon dabei.",
+      "es": "Lo que gastas cada mes, en qué, y si es mucho. Los viajes ya están incluidos."
+    }
+  }
+}

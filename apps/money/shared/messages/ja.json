@@ -1,0 +1,135 @@
+{
+  "intro": {
+    "one": {
+      "title": "*いくら使った？*\n一行書くだけ",
+      "body": "「コーヒー 450」と書くか話すだけ。旅行の支出も、自分の分だけ入っています。"
+    },
+    "two": {
+      "title": "*あなただけのもの*\nどの端末でも",
+      "body": "銀行も会社も見ていません。オフラインでも使えます。"
+    }
+  },
+  "nav": {
+    "label": "メイン",
+    "add": "支出を追加"
+  },
+  "home": {
+    "title": "支出",
+    "empty": "今日は何に使いましたか？",
+    "emptyBody": "「コーヒー 450」のように一行書けば、今月の様子が見えてきます。",
+    "first": "最初の支出を書く",
+    "before": "前の月",
+    "after": "次の月",
+    "spent": "支出 {amount}",
+    "plus": "ほかに {amount}",
+    "setLimit": "上限を決める",
+    "limit": "上限 {amount}",
+    "grain": "アーチがいっぱいで {room}、光の粒ひとつが {amount} です。",
+    "grainLimit": "アーチの大きさが上限、光の粒ひとつが {amount} です。"
+  },
+  "brief": {
+    "left": "*残り {amount}*、*1日あたり約 {day}* です。",
+    "leftToday": "最終日、*残り {amount}* です。",
+    "over": "上限を *{amount} 超えています*。",
+    "under": "上限を守れました。*{amount} 余りました*。",
+    "less": "{month}の今ごろより *{amount} 少なめ* です。",
+    "more": "{month}の今ごろより *{amount} 多め* です。",
+    "same": "{month}の今ごろと *同じくらい* です。",
+    "lessPast": "{month}より *{amount} 少なめ* でした。",
+    "morePast": "{month}より *{amount} 多め* でした。",
+    "samePast": "{month}と *同じくらい* でした。",
+    "apart": "旅行と定期的な支出を除くと、",
+    "count": "これまでに *{count} 件* です。",
+    "nothing": "この月は *支出がありません*。"
+  },
+  "list": {
+    "title": "明細",
+    "where": "何に使ったか",
+    "more": "ほか {count} 件",
+    "less": "閉じる",
+    "search": "すべての月から検索",
+    "clear": "消去",
+    "found": "{count} 件",
+    "all": "すべての分類",
+    "coming": "これからの支出",
+    "nothing": "見つかりません",
+    "nothingBody": "別の言葉か、「外食」のような分類で試してください。",
+    "quiet": "今月はまだありません",
+    "further": "もっと見る",
+    "back": "返金 {amount}",
+    "save": "これを表として保存"
+  },
+  "kind": {
+    "groceries": "食料品",
+    "food": "外食",
+    "home": "住まい",
+    "transport": "交通",
+    "shopping": "買い物",
+    "health": "健康",
+    "fun": "遊び",
+    "plans": "固定費",
+    "gifts": "贈り物",
+    "other": "その他",
+    "trip": "旅行"
+  },
+  "form": {
+    "new": "新しい支出",
+    "edit": "支出を編集",
+    "line": "何に使いましたか？",
+    "examples": "コーヒー 450|コーヒー 450、ランチ 1100|昨日 スーパー 2800円|毎月 家賃 82000|金曜日 映画 1900",
+    "name": "名前",
+    "amount": "金額",
+    "currency": "通貨",
+    "kind": "分類",
+    "day": "日付",
+    "repeat": "くり返し",
+    "back": "返金",
+    "hasBack": "返金を記入",
+    "trip": "<b>{trip}</b>でみんなと使ったお金？そちらに追加",
+    "added": "{name}、{amount}",
+    "scope": "変更する範囲",
+    "on": "これ以降",
+    "once": "今回だけ",
+    "onNote": "{day} 以降がまとめて変わるか消えます。それより前はそのままです。",
+    "ended": "今後はくり返しません",
+    "onceNote": "ほかの回はそのままです。",
+    "usual": "よく記録するもの",
+    "addMany": "{count}件を追加",
+    "addedMany": "{count}件を追加しました"
+  },
+  "repeat": {
+    "never": "しない",
+    "week": "毎週",
+    "month": "毎月",
+    "year": "毎年"
+  },
+  "limit": {
+    "title": "1か月の上限",
+    "amount": "金額（{currency}）",
+    "usual": "先月は合計 {amount} でした。",
+    "note": "旅行と定期的な支出も含みます。",
+    "gone": "上限をなくしました"
+  },
+  "trip": {
+    "part": "あなたの分",
+    "cost": "金額",
+    "total": "合計",
+    "shared": "{amount}、{count}人で",
+    "payer": "払った人",
+    "day": "日付",
+    "trip": "旅行",
+    "open": "Trip で開く"
+  },
+  "error": {
+    "amount": "金額を入力してください",
+    "back": "支払った額までです"
+  },
+  "receipt": {
+    "add": "レシートを追加",
+    "open": "レシートを開く",
+    "remove": "レシートを外す",
+    "has": "レシートあり",
+    "refused": "追加できるのは32 MBまでのPDFと写真です。",
+    "away": "この端末にはまだありません。一度つなぐと開けます。"
+  }
+}

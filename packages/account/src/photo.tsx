@@ -1,7 +1,14 @@
 import { AsyncButton, Button, Sheet, Slider } from '@tupa/controls';
-import { type PointerEvent, useEffect, useRef, useState } from 'react';
+import {
+  type ComponentProps,
+  type CSSProperties,
+  type PointerEvent,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { explain, useAccountContext } from './context';
-import { type Crop, firstCrop, inside, maxZoom, move, sideOf } from './crop';
+import { type Crop, firstCrop, inside, maxZoom, move, partOf, type Size } from './crop';
 import { accountMessages } from './messages';
 
 /** Sharp at the largest size on any screen, and about 40 KB. */
@@ -54,39 +61,39 @@ export const usePicture = () => {
   };
 };
 
-/** Moves a new photo into the circle, then saves it. */
+/** Moves a new photo into the frame, then saves it. */
 export const CropPhoto = ({
   picture,
+  ratio,
   onSave,
   onAnother,
   onDone,
 }: {
   picture: HTMLImageElement;
-  /** Keeps the square that was cut out. */
+  /** Width over height, for a frame with corners. Without it a round face is cut out. */
+  ratio?: number | undefined;
+  /** Keeps the part that was cut out. */
   onSave: (photo: Blob) => Promise<unknown>;
   onAnother: () => void;
   onDone: () => void;
 }) => {
   const text = accountMessages(useAccountContext().language);
-  const [crop, setCrop] = useState<Crop>(() => firstCrop(sizeOf(picture)));
+  const [crop, setCrop] = useState<Crop>(() => firstCrop(sizeOf(picture), ratio));
   const [problem, setProblem] = useState<string | null>(null);
   return (
     <div className="ta-task">
-      <Frame picture={picture} crop={crop} onCrop={setCrop} label={text.movePhoto} />
-      <Slider
-        aria-label={text.zoom}
-        min={0}
-        max={100}
-        value={(Math.log(crop.zoom) / Math.log(maxZoom)) * 100}
-        onValueChange={(value) =>
-          setCrop(inside({ ...crop, zoom: maxZoom ** (value / 100) }, sizeOf(picture)))
-        }
+      <CropFrame
+        picture={{ src: picture.src, ...sizeOf(picture) }}
+        {...{ crop, ratio }}
+        onCrop={setCrop}
+        label={text.movePhoto}
+        zoom={text.zoom}
       />
       <AsyncButton
         variant="primary"
         action={async () => {
           setProblem(null);
-          await onSave(await cut(picture, crop));
+          await onSave(await cut(picture, crop, ratio));
           setTimeout(onDone, 900);
         }}
         onError={(error) => setProblem(explain(error, text))}
@@ -114,6 +121,8 @@ export const CropSheet = ({
 }: {
   title: string;
   photo: Blob | undefined;
+  /** Width over height, for anything but a face. */
+  ratio?: number;
   onSave: (photo: Blob) => Promise<unknown>;
   onAnother: () => void;
   onClose: () => void;
@@ -152,33 +161,63 @@ const sizeOf = ({ naturalWidth, naturalHeight }: HTMLImageElement) => ({
 });
 const percent = (part: number) => `${part * 100}%`;
 
-/** The picture under a round window. Drag it, pinch it, turn the wheel or use the arrow keys. */
+/**
+ * The picture under a window, and how large it is. The window is round for a face, and has corners
+ * when there is a `ratio`.
+ */
+export const CropFrame = ({
+  zoom,
+  ...props
+}: ComponentProps<typeof Frame> & {
+  /** The name of the slider. */
+  zoom: string;
+}) => {
+  const { picture, crop, ratio, onCrop } = props;
+  return (
+    <>
+      <Frame {...props} />
+      <Slider
+        aria-label={zoom}
+        min={0}
+        max={100}
+        value={(Math.log(crop.zoom) / Math.log(maxZoom)) * 100}
+        onValueChange={(value) =>
+          onCrop(inside({ ...crop, zoom: maxZoom ** (value / 100) }, picture, ratio))
+        }
+      />
+    </>
+  );
+};
+
+/** The picture under a window. Drag it, pinch it, turn the wheel or use the arrow keys. */
 const Frame = ({
   picture,
   crop,
+  ratio,
   onCrop,
   label,
 }: {
-  picture: HTMLImageElement;
+  picture: Size & { src: string };
   crop: Crop;
+  ratio?: number | undefined;
   onCrop: (crop: Crop) => void;
   label: string;
 }) => {
-  const size = sizeOf(picture);
-  const side = sideOf(size, crop);
+  const size = picture;
+  const part = partOf(size, crop, ratio);
   const frame = useRef<HTMLDivElement>(null);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
-  const latest = useRef({ crop, onCrop, size });
+  const latest = useRef({ crop, onCrop, size, ratio });
   useEffect(() => {
-    latest.current = { crop, onCrop, size };
+    latest.current = { crop, onCrop, size, ratio };
   });
   useEffect(() => {
     const element = frame.current!;
     // React listens to the wheel passively, and the sheet would scroll as well.
     const wheel = (event: WheelEvent) => {
       event.preventDefault();
-      const { crop, onCrop, size } = latest.current;
-      onCrop(inside({ ...crop, zoom: crop.zoom * Math.exp(-event.deltaY / 300) }, size));
+      const { crop, onCrop, size, ratio } = latest.current;
+      onCrop(inside({ ...crop, zoom: crop.zoom * Math.exp(-event.deltaY / 300) }, size, ratio));
     };
     element.addEventListener('wheel', wheel, { passive: false });
     return () => element.removeEventListener('wheel', wheel);
@@ -194,14 +233,15 @@ const Frame = ({
     };
     const distance = apart();
     down.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    const width = frame.current!.clientWidth * down.size;
+    const { clientWidth, clientHeight } = frame.current!;
     const zoom = distance ? crop.zoom * (apart() / distance) : crop.zoom;
     onCrop(
       move(
-        inside({ ...crop, zoom }, size),
+        inside({ ...crop, zoom }, size, ratio),
         size,
-        (event.clientX - before.x) / width,
-        (event.clientY - before.y) / width,
+        (event.clientX - before.x) / (clientWidth * down.size),
+        (event.clientY - before.y) / (clientHeight * down.size),
+        ratio,
       ),
     );
   };
@@ -216,6 +256,8 @@ const Frame = ({
     <div
       ref={frame}
       className="ta-crop"
+      data-flat={ratio ? '' : undefined}
+      style={{ '--ratio': ratio } as CSSProperties}
       role="group"
       aria-label={label}
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the arrow keys move the picture
@@ -224,7 +266,7 @@ const Frame = ({
         const by = step[event.key];
         if (!by) return;
         event.preventDefault();
-        onCrop(move(crop, size, ...by));
+        onCrop(move(crop, size, ...by, ratio));
       }}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -239,36 +281,33 @@ const Frame = ({
         alt=""
         draggable={false}
         style={{
-          width: percent(size.width / side),
-          height: percent(size.height / side),
-          left: percent(0.5 - (crop.x * size.width) / side),
-          top: percent(0.5 - (crop.y * size.height) / side),
+          width: percent(size.width / part.width),
+          height: percent(size.height / part.height),
+          left: percent(0.5 - (crop.x * size.width) / part.width),
+          top: percent(0.5 - (crop.y * size.height) / part.height),
         }}
       />
     </div>
   );
 };
 
-const cut = async (picture: HTMLImageElement, crop: Crop) => {
+const cut = async (picture: HTMLImageElement, crop: Crop, ratio = 1) => {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = pixels;
-  const context = canvas.getContext('2d')!;
   const size = sizeOf(picture);
-  const side = sideOf(size, crop);
+  const part = partOf(size, crop, ratio);
+  // A cover is looked at in the size of a page, a face never is.
+  const wide = ratio === 1 ? pixels : Math.min(800, Math.round(part.width));
+  const [width, height] = [wide, Math.round(wide / ratio)];
+  [canvas.width, canvas.height] = [width, height];
+  const context = canvas.getContext('2d')!;
   // JPEG has no transparency and would show black.
   context.fillStyle = '#fff'; // design: the paper under a transparent picture
-  context.fillRect(0, 0, pixels, pixels);
+  context.fillRect(0, 0, width, height);
   context.imageSmoothingQuality = 'high';
+  const [left, top] = [crop.x * size.width, crop.y * size.height];
   context.drawImage(
-    picture,
-    crop.x * size.width - side / 2,
-    crop.y * size.height - side / 2,
-    side,
-    side,
-    0,
-    0,
-    pixels,
-    pixels,
+    ...([picture, left - part.width / 2, top - part.height / 2, part.width, part.height] as const),
+    ...([0, 0, width, height] as const),
   );
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.86));
   if (!blob) throw Error('photo_not_made');

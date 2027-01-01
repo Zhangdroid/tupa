@@ -3,10 +3,25 @@ import { serverText } from '../server/text';
 import type { Messages } from './en';
 
 const messages: Messages = {
+  storageAccess: (size?: string) => (size ? `${size} · Gérer les accès` : 'Gérer les accès'),
   greetings: {
     morning: (name) => `Bonjour ${name}`,
     afternoon: (name) => `Bon après-midi ${name}`,
     evening: (name) => `Bonsoir ${name}`,
+  },
+  standing: {
+    open: (count) => `${count} à faire aujourd’hui`,
+    late: (count) => `${count} en retard`,
+    allDone: 'Tout est fait pour aujourd’hui',
+    left: (count) => `Encore ${count} aujourd’hui`,
+    kept: (done, of) => `${done} sur ${of} en sept jours`,
+    spent: 'Dépenses du mois',
+    turns: (name, years) => `${name} fête ses ${years} ans`,
+    birthday: (names) => `Anniversaire : ${names}`,
+    pictures: (count) => `${count} photos et vidéos`,
+    read: (share) => `${share} lus`,
+    begin: 'Pas encore commencé',
+    minutes: (count) => `${count} min de lecture`,
   },
   pictures: {
     arch: 'Dessin, Arche',

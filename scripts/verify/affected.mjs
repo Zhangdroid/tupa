@@ -55,7 +55,8 @@ const RULES = [
   ],
   // Nothing runs these.
   [/^(LICENSE|THIRD_PARTY\.md|\.gitignore|\.gitattributes|\.editorconfig)$/, {}],
-  [/^(\.github|scripts\/hooks|design\/store)\//, {}],
+  [/^(\.github\/workflows|design\/store|apps\/[^/]+\/store)\//, { tools: true }],
+  [/^(\.github|scripts\/hooks)\//, {}],
   [/^docs\/operate\/agent-setup\.md$/, { web: ['apps/site', 'apps/dev'] }],
   // The site for developers is made from the guides and checks their links.
   [/^docs\/|^(?!apps\/[^/]+\/|scripts\/new-app\/template\/).*\.md$/, { web: ['apps/dev'] }],
@@ -67,13 +68,17 @@ const RULES = [
   ],
   [/^(apps\/[^/]+|scripts\/new-app\/template)\/ios\//, (app) => ({ ios: [app] })],
   [/^(apps\/[^/]+|scripts\/new-app\/template)\/android\//, (app) => ({ android: [app] })],
+  // Every app that takes files sorts them with it.
+  [/^packages\/app-apple\/Sources\/TupaUploads\/formats\.json$/, { ...FRONTEND, android: [] }],
+  // The list of cities finds a place without a server, in a browser and on an iPhone.
+  [/^packages\/cities\//, { ...FRONTEND, android: [] }],
   [
     /^(apps\/[^/]+|scripts\/new-app\/template)\/shared\//,
     // Its texts are compared between the languages there.
     (app) => ({ web: [app], android: [app], ios: [app], tests: 'packages/app-web' }),
   ],
   // The public demo is a server for all of them.
-  [/^apps\/demo\//, { web: 'apps' }],
+  [/^apps\/demo\/|^scripts\/demo-libraries\.mjs$/, { web: 'apps' }],
   // The website and the demo count with it.
   [/^apps\/counts\/src\/client\.ts$/, { web: 'all' }],
   // The site for developers lists them.
@@ -83,11 +88,11 @@ const RULES = [
   // scripts/ops/app-status.mjs uses it too.
   [/^apps\/dev\/src\/worker\/store\.ts$/, { web: ['apps/dev'], tools: true }],
   [/^(apps\/[^/]+)\//, (app) => ({ web: [app] })],
-  [/^scripts\/new-app\//, { web: [TEMPLATE] }],
+  [/^scripts\/new-app\//, { web: [TEMPLATE], tools: true }],
 
   // Editing generated native output alone must also run the source consistency check.
   [
-    /^packages\/(sync-core\/|app-(android|apple)\/.*\/(SyncPlan(Tests?)?|HistorySQL)\.(kt|swift)$)/,
+    /^packages\/(sync-core\/|app-(android|apple)\/.*\/(SyncPlan(Tests?)?|HistorySQL|PersonalTypes)\.(kt|swift)$)/,
     { uses: 'packages/app-web', android: 'all', ios: 'all' },
   ],
   [/^(packages\/app-android|design\/android)\//, { android: 'all' }],
@@ -109,7 +114,7 @@ const RULES = [
   [/^scripts\/verify\/(browser|crossing|quiet|scroll|serve|speed)\.mjs$/, { web: 'all' }],
   // What no check of a page or of the server uses.
   [
-    /^scripts\/verify\/(affected|film|phone-flows|plan|report|aws-install|speed-phone)\b/,
+    /^scripts\/verify\/(affected|apps|film|phone-cache|phone-flows|plan|report|aws-install|speed-phone|workflows)\b/,
     { tools: true },
   ],
   [/^scripts\/verify\/website\.mjs$/, { web: ['apps/site'] }],

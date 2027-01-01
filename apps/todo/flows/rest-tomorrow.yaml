@@ -1,0 +1,22 @@
+appId: one.tupa.todo
+name: Leave the rest for tomorrow
+---
+- launchApp:
+    clearState: true
+    label: Open To-do with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Move 5 to tomorrow
+    label: That is enough for today
+- assertVisible:
+    text: .*Nothing left.*for today.*
+    label: Today is empty
+- assertVisible:
+    text: 5 moved to tomorrow
+    label: The message says how many went
+- tapOn:
+    text: Undo
+    label: Change your mind
+- assertVisible:
+    text: .*5 things.*for today.*
+    label: All five are back

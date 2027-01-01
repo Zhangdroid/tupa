@@ -1,0 +1,162 @@
+[
+  {
+    "url": "https://slowline.example.com/window-seat",
+    "title": "靠窗座位小史，以及为什么谁都不该被要求让出它",
+    "site": "慢车",
+    "author": "乔纳斯",
+    "published": "2026-11-30",
+    "excerpt": "乘客的视野好极了，同时还有雨、煤烟和火星。",
+    "text": "trains-zh.md",
+    "cover": "https://slowline.example.com/media/platform-red-train.jpg",
+    "pictures": [
+      {
+        "from": "https://slowline.example.com/media/platform-red-train.jpg",
+        "file": "station.webp",
+        "width": 1000,
+        "height": 563
+      }
+    ],
+    "kept": 0
+  },
+  {
+    "url": "https://harbour.example.com/2026/tide-tables",
+    "title": "潮汐表没写的事",
+    "site": "港口年鉴",
+    "author": "埃伦",
+    "published": "2026-10-04",
+    "excerpt": "我看潮汐表，就像别人看日历。",
+    "text": "tides-zh.md",
+    "cover": "https://harbour.example.com/pictures/sunrise.jpg",
+    "pictures": [
+      {
+        "from": "https://harbour.example.com/pictures/sunrise.jpg",
+        "file": "sunset.webp",
+        "width": 1000,
+        "height": 563
+      },
+      {
+        "from": "https://harbour.example.com/pictures/low-water.jpg",
+        "file": "bay.webp",
+        "width": 1000,
+        "height": 563
+      }
+    ],
+    "kept": -2,
+    "opened": -1,
+    "share": 0.42,
+    "marks": [
+      {
+        "quote": "知道了这件事，月亮就不再只是装饰。",
+        "day": -1
+      },
+      {
+        "quote": "他们说潮水在长，或者说它要走了，像在说一个正在收拾行李的人。",
+        "thought": "问问外公，他们那时候是不是也这么说。",
+        "day": -1
+      }
+    ]
+  },
+  {
+    "url": "https://kitchen.example.com/bread",
+    "title": "不用食谱的面包",
+    "site": "小厨房",
+    "published": "2026-09-12",
+    "excerpt": "面团说了算，钟说了不算。",
+    "text": "bread-zh.md",
+    "kept": -3
+  },
+  {
+    "url": "https://zh.wikisource.org/wiki/%E5%B9%BD%E5%A4%A2%E5%BD%B1",
+    "title": "《幽梦影》前一百则",
+    "site": "维基文库",
+    "author": "张潮",
+    "excerpt": "读经宜冬，其神专也；读史宜夏，其时久也。",
+    "text": "dreams-zh.md",
+    "kept": -6
+  },
+  {
+    "url": "https://fieldnotes.example.com/winter-trees",
+    "title": "一月里怎么认一棵树",
+    "site": "野外笔记",
+    "author": "汉娜",
+    "published": "2026-01-14",
+    "excerpt": "像认一个背对着你的老朋友那样认它。",
+    "text": "winter-tree-zh.md",
+    "cover": "https://fieldnotes.example.com/img/january-forest.jpg",
+    "pictures": [
+      {
+        "from": "https://fieldnotes.example.com/img/january-forest.jpg",
+        "file": "snow-trees.webp",
+        "width": 667,
+        "height": 1000
+      }
+    ],
+    "kept": -8,
+    "opened": -4,
+    "read": -4,
+    "loved": true,
+    "marks": [
+      {
+        "quote": "树对自己叫什么名字并不在意，而你已经在外面待了一个小时。",
+        "day": -4
+      }
+    ]
+  },
+  {
+    "url": "https://gardens.example.com/kyoto/before-six",
+    "title": "清晨六点以前的庭院",
+    "site": "静园",
+    "author": "米娅",
+    "published": "2026-11-21",
+    "excerpt": "开门之前没有参观的人，只有手里拿着东西的人。",
+    "text": "garden-zh.md",
+    "cover": "https://gardens.example.com/kyoto/morning-path.jpg",
+    "pictures": [
+      {
+        "from": "https://gardens.example.com/kyoto/morning-path.jpg",
+        "file": "garden.webp",
+        "width": 1000,
+        "height": 667
+      }
+    ],
+    "kept": -9
+  },
+  {
+    "url": "https://earth.nullschool.net/",
+    "title": "earth：此刻全球的风",
+    "site": "nullschool.net",
+    "excerpt": "全球的风、天气和洋流，每三小时重新画一次。",
+    "why": "empty",
+    "kept": -12
+  },
+  {
+    "url": "https://townpaper.example.com/library-of-ladders",
+    "title": "借梯子的图书馆",
+    "site": "小镇日报",
+    "published": "2026-12-01",
+    "excerpt": "望远镜要在下一个满月之前还回来。",
+    "text": "ladders-zh.md",
+    "kept": -20,
+    "opened": -15,
+    "read": -15
+  },
+  {
+    "url": "https://lanterns.example.com/venice/four-minutes",
+    "title": "威尼斯的路灯是谁关的？",
+    "site": "灯火",
+    "author": "保罗",
+    "published": "2026-07-02",
+    "excerpt": "所有的灯一起熄灭，这一天反倒显得寒酸了一点。",
+    "text": "venice-zh.md",
+    "cover": "https://lanterns.example.com/venice/riva-before-sunrise.jpg",
+    "pictures": [
+      {
+        "from": "https://lanterns.example.com/venice/riva-before-sunrise.jpg",
+        "file": "venice.webp",
+        "width": 1000,
+        "height": 667
+      }
+    ],
+    "kept": -95
+  }
+]

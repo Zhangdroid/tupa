@@ -1,7 +1,7 @@
 import { getRouteApi, useNavigate, useRouter } from '@tanstack/react-router';
 import { useOpenRecord } from '@tupa/assistant';
 import { Button, Card, enterPart, Grow, Icon, leavePart, toast } from '@tupa/controls';
-import { stepBack } from '@tupa/app-web/app/back';
+import { backToApp, stepBack } from '@tupa/app-web/app/back';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Faces, SyncNote } from '@tupa/app-web/parts';
 import { PhotoCredit, usePhotoPage } from '@tupa/app-web/photo';
@@ -173,6 +173,7 @@ export function Trip() {
   /** Whether the trip itself is in sight. Beside another page it stays. */
   const main = plan || beside;
   const back = () => {
+    if (backToApp(router)) return;
     if (!main) return void turn('plan');
     if (!stepBack(router, (href) => new URL(href, location.origin).pathname === '/'))
       void navigate({ to: '/' });

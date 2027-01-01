@@ -1,3 +1,4 @@
+import TupaCore
 import Foundation
 
 /// An edit that waits for the server.
@@ -31,8 +32,27 @@ struct Zone: Codable, Sendable {
   var clock = ""
   /// Set in a zone of someone else. Files of this struct from older versions lack it.
   var joined: JoinedZone?
-  /// Files that the server does not have yet, by their SHA-256.
+  /// Sources retained until the feed confirms the edits, by their SHA-256.
   var uploads: [String]?
+  /// In a zone that holds things of many apps, the only types that this device keeps.
+  var types: Set<String>?
+  /// Backfill a wider projection without lowering the last confirmed server cursor.
+  var scan: Int?
+  var added: Set<String>?
+
+  mutating func select(_ next: Set<String>) {
+    guard types != next else { return }
+    let more = next.subtracting(types ?? next).union((added ?? []).intersection(next))
+    added = cursor > 0 && !more.isEmpty ? more : nil
+    scan = added == nil ? nil : 0
+    types = next
+    let pending = Set(queue.map(\.id))
+    base = base.filter { next.contains($0.value.type) || pending.contains($0.key) }
+  }
+
+  func type(of id: String) -> String? {
+    base[id]?.type ?? queue.first { $0.id == id && $0.type != nil }?.type
+  }
 
   /// Live records, with the waiting edits applied.
   func records(_ zoneId: String, account: String) -> [String: Record] {
@@ -112,10 +132,10 @@ struct Zone: Codable, Sendable {
   /// A clock that never runs backwards: milliseconds, a counter and the device.
   static func tick(_ previous: String, _ device: String) -> String {
     let last = Int64(previous.prefix(13)) ?? 0
-    let now = max(last, Int64(Date().timeIntervalSince1970 * 1000))
-    let count = now == last ? (Int64(previous.dropFirst(14).prefix(6)) ?? 0) + 1 : 0
-    let padded = String(count % 1_000_000 + 1_000_000).dropFirst()
-    return "\(now + count / 1_000_000)-\(padded)-\(device)"
+    let counter = Int32(previous.dropFirst(14).prefix(6)) ?? 0
+    let next = UInt64(bitPattern: tupa_tick(last, counter, Int64(Date().timeIntervalSince1970 * 1000)))
+    let padded = String((next & 0xfffff) + 1_000_000).dropFirst()
+    return "\(next >> 20)-\(padded)-\(device)"
   }
 
   /// Whether the server's copy already includes this edit, or a newer one of the same fields.

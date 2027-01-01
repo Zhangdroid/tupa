@@ -1,14 +1,16 @@
+import { appOf, type InstalledApp } from '@tupa/app-web/apps';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { AccountAvatar, Brand, SignInScreen, useAccount, useRegion } from '@tupa/account/react';
 import { AssistantButton } from '@tupa/assistant';
-import { Button, Card, Ground, Icon, PageSwitch } from '@tupa/controls';
+import { calm, Card, Icon, PageSwitch, Spring, wake } from '@tupa/controls';
 import type { SceneName } from '@tupa/scenes';
 import house from '@tupa/scenes/views/arch.svg';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { thingsIn } from '../data/kinds';
 import { useWords } from '../data/words';
 import { Footer } from '../frame';
 import { tripAhead, useInventory } from '../glance';
+import { useStandings, wordsFor } from '../standing';
 import { useMessages } from '../messages';
 import { LivingPicture, Picture } from '../picture';
 import { useLanguage } from '../preferences';
@@ -17,15 +19,6 @@ import { useServer } from '../setup-state';
 import { AssistantSheet, DeviceSheet, onPhone, useAssistantNames, useAssistants } from '../sheets';
 
 export const Route = createFileRoute('/')({ component: Home });
-
-/** Written by scripts/build-web.mjs from the apps that were built. */
-interface InstalledApp {
-  path: string;
-  name: string;
-  names?: Record<string, string>;
-  /** One sentence for each language. */
-  about?: Record<string, string>;
-}
 
 function Home() {
   const { state } = useAccount();
@@ -79,6 +72,12 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
   const [sheet, setSheet] = useState<'phone' | 'assistant' | null>(null);
   const { isAdmin, status, problems } = useServerStatus();
   const [now] = useState(() => new Date());
+  // A moment later the server has said what there is, and no card has to grow. A slow one is not waited for.
+  const [isLate, setLate] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setLate(true), 1000);
+    return () => clearTimeout(timer);
+  }, []);
   const { greeting, scene } = partOfDay(now.getHours());
   const assistants = useAssistants();
   const letIn = useAssistantNames();
@@ -91,19 +90,40 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
       );
   }, []);
   const zones = inventory?.zones ?? [];
+  /** The apps that have something of this person. The others can say at once what they are for. */
+  const used = new Set(
+    zones.flatMap(({ types }) => types.map(({ type }) => appOf({ type, id: '' }).path)),
+  );
+  const cards = inventory === undefined && !isLate ? null : apps;
+  const grid = useCardEntrance(Boolean(cards));
+  // A small installation has room for data beside the apps. In a full library it belongs with access.
+  const separateData = (cards?.length ?? 0) >= 3;
   const things = zones.reduce((sum, zone) => sum + thingsIn(zone), 0);
   const bytes = zones.reduce((sum, zone) => sum + zone.bytes, 0);
-  const kept = things > 0 && data.kept(things, bytes > 0 ? words.bytes(bytes) : undefined);
+  const standings = useStandings(user, inventory, apps, region);
+  const kept = things > 0 && data.kept(things);
+  // The translation controls word order and any suffix after the name.
+  const [before = '', after] = text.greetings[greeting]('\uFFFC').split('\uFFFC');
   /** What matters in an app right now, for the apps that have such a thing. */
+  const trip = tripAhead(zones);
   const standing = (path: string) => {
-    const trip = path === 'trip' && tripAhead(zones);
-    if (!trip) return;
-    return [
-      trip.title,
-      trip.day
-        ? data.tripDay(trip.day, trip.of!)
-        : new Intl.RelativeTimeFormat(region, { numeric: 'auto' }).format(trip.days!, 'day'),
-    ];
+    if (path === 'trip' && trip)
+      return [
+        trip.title,
+        trip.day
+          ? data.tripDay(trip.day, trip.of!)
+          : new Intl.RelativeTimeFormat(region, { numeric: 'auto' }).format(trip.days!, 'day'),
+      ];
+    const known = standings?.[path];
+    return known && wordsFor(known, { text: text.standing, words, language, region });
+  };
+  const progress = (path: string) => {
+    if (path === 'trip' && trip?.day && trip.of) return trip.day / trip.of;
+    const value = standings?.[path];
+    if (value?.say === 'reading') return value.share;
+    if (value?.say === 'habits' && value.done !== undefined && value.of)
+      return value.done / value.of;
+    return undefined;
   };
   return (
     <div className="ta-page th-home">
@@ -123,55 +143,85 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
             <p>
               {now.toLocaleDateString(language, { weekday: 'long', month: 'long', day: 'numeric' })}
             </p>
-            <h1 className="t-display">{text.greetings[greeting](user.name)}</h1>
+            <h1>
+              <span>{before.trimEnd()}</span>
+              {before.slice(before.trimEnd().length)}
+              <wbr />
+              <strong>{user.name}</strong>
+              {after}
+            </h1>
           </div>
           <LivingPicture first={scene} className="th-hero-scene" />
-          <ServerNotice status={status} />
-          <Ground light="var(--th-door)" />
         </header>
-        <section aria-label={text.apps} className="th-apps" data-page>
-          {!apps && <span data-soon hidden />}
-          {apps?.map((app) => (
-            <a key={app.path} href={`/${app.path}/`}>
+        <ServerNotice status={status} />
+        <section ref={grid} aria-label={text.apps} className="th-apps" data-page>
+          {!cards && <span data-soon hidden />}
+          {cards?.map((app) => (
+            <a key={app.path} href={`/${app.path}/`} data-fades="">
               <Card>
-                <img src={`/${app.path}/icon.svg`} alt="" width="72" height="72" />
+                <span className="th-arch">
+                  <img src={`/${app.path}/icon.svg`} alt="" width="100" height="100" />
+                </span>
                 <h2 className="t-heading">{app.names?.[language] ?? app.name}</h2>
-                <Glance waits={inventory === undefined} now={standing(app.path)}>
+                <Glance
+                  waits={
+                    inventory === undefined ||
+                    (used.has(app.path) && !standings && app.path !== 'trip')
+                  }
+                  progress={progress(app.path)}
+                  now={standing(app.path)}
+                >
                   {app.about?.[language] ?? app.about?.en}
                 </Glance>
-                <Icon name="down" />
+                <Icon name="right" />
               </Card>
             </a>
           ))}
-          {apps?.length === 0 && (
+          {cards?.length === 0 && (
             <div className="th-empty">
               <h2 className="t-heading">{text.noApps}</h2>
               <p>{text.noAppsHint}</p>
             </div>
           )}
-          {apps && (
-            <Link to="/data">
+          {cards && !separateData && (
+            <Link to="/data" data-fades="">
               <Card>
-                <span className="th-data-icon">
-                  <img src={house} alt="" width="36" height="48" />
-                </span>
+                <img className="th-arch" src={house} alt="" width="50" height="66" />
                 <h2 className="t-heading">{data.entrance}</h2>
                 <Glance
                   waits={inventory === undefined}
-                  now={kept ? [kept, data.entranceHint] : undefined}
+                  now={
+                    kept
+                      ? [kept, text.storageAccess(bytes > 0 ? words.bytes(bytes) : undefined)]
+                      : undefined
+                  }
                 >
                   {data.entranceHint}
                 </Glance>
-                <Icon name="down" />
+                <Icon name="right" />
               </Card>
             </Link>
           )}
         </section>
+        {separateData && (
+          <Link to="/data" className="th-library">
+            <span className="th-data-icon">
+              <img src={house} alt="" width="17" height="23" />
+            </span>
+            <span className="th-library-name">{data.entrance}</span>
+            {kept && <span className="th-library-count">{kept}</span>}
+            <span className="th-library-action">
+              {text.storageAccess(bytes > 0 ? words.bytes(bytes) : undefined)}
+            </span>
+            <Icon name="right" />
+          </Link>
+        )}
       </div>
       {/* They stand below the apps, so they wait for them and are not pushed down. */}
-      {apps && (
-        <section className="th-tools" aria-label={text.tools} data-page>
+      {cards && (
+        <section className="th-tools" data-fades="" aria-label={text.tools} data-page>
           <Tool
+            icon="phone"
             title={phone}
             hint={text.phoneHint}
             action={text.showCode}
@@ -180,14 +230,17 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
           {/* Whoever has one connected comes here for it, not to connect it again. */}
           {assistants && letIn.length > 0 && (
             <Tool
+              icon="assistant"
               title={text.assistants}
               hint={letIn.join(', ')}
+              connected
               action={text.changeAssistants}
               onOpen={() => void navigate({ to: '/settings', hash: 'connections' })}
             />
           )}
           {assistants && !letIn.length && (
             <Tool
+              icon="assistant"
               title={text.assistant}
               hint={text.assistantHint}
               action={text.showAddress}
@@ -197,7 +250,7 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
           {isAdmin && <ServerLine status={status} problems={problems} />}
         </section>
       )}
-      {apps && <Footer />}
+      {cards && <Footer />}
       <DeviceSheet
         open={sheet === 'phone'}
         onOpenChange={(open) => setSheet(open ? 'phone' : null)}
@@ -210,40 +263,145 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
   );
 };
 
+/** Sample both edges once for the compositor. The top lifts first, the base follows by a few pixels. */
+function cardMotion() {
+  const lead = new Spring(1, 'lead');
+  const trail = new Spring(1, 'trail');
+  lead.target = trail.target = 0;
+  return Array.from({ length: 37 }, (_, index) => {
+    if (index) {
+      lead.step(1 / 60);
+      trail.step(1 / 60);
+    }
+    return { top: index === 36 ? 0 : lead.x, base: index === 36 ? 0 : Math.max(0, trail.x) };
+  });
+}
+
+/** The first visible row leads. A short wave follows the grid, even when it has one column. */
+function useCardEntrance(ready: boolean) {
+  const grid = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const root = grid.current;
+    if (
+      !ready ||
+      !root ||
+      calm() ||
+      document.documentElement.matches('[data-travelled], [data-crossing], [data-arriving]')
+    )
+      return;
+    const cards = Array.from(root.querySelectorAll<HTMLElement>(':scope > a'), (link) => ({
+      link,
+      box: link.getBoundingClientRect(),
+    })).filter(({ box }) => box.top < innerHeight && box.bottom > 0);
+    const origin = cards[0]?.box;
+    if (!origin) return;
+    const motion = cardMotion();
+    const animations = cards.map(({ link, box }) => {
+      const column = (box.left - origin.left) / box.width;
+      const row = (box.top - origin.top) / box.height;
+      const distance = Math.hypot(column * 0.76, row);
+      const delay = 312 * (1 - Math.exp(-0.43 * distance)) + 12 * column;
+      link.dataset.arrive = '';
+      link.style.setProperty('--th-follow', `${Math.round(delay * 0.46)}ms`);
+      const rise = 18 + Math.min(14, distance * 5);
+      const frames = motion.map(({ top, base }) => {
+        const y = (top * 0.32 + base * 0.68) * rise;
+        const stretch = (base - top) * 0.04;
+        return {
+          opacity: 1 - base,
+          transform: `translate3d(0, ${y}px, 0) scale(${1 - base * 0.012}, ${1 - base * 0.012 + stretch})`,
+        };
+      });
+      return link.animate(frames, {
+        duration: 555 + Math.min(90, distance * 36),
+        delay,
+        fill: 'backwards',
+      });
+    });
+    const below = root.closest('.th-home')?.querySelectorAll('.th-library, .th-tools') ?? [];
+    for (const row of below) {
+      if (row.getBoundingClientRect().top >= innerHeight) continue;
+      animations.push(
+        row.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 340,
+          delay: Math.min(300, 95 + cards.length * 24),
+          easing: 'ease-out',
+          fill: 'backwards',
+        }),
+      );
+    }
+    wake();
+    const stop = () => animations.forEach((animation) => animation.cancel());
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    reduced.addEventListener('change', stop);
+    const home = root.closest('.th-home');
+    home?.addEventListener('focusin', stop);
+    return () => {
+      reduced.removeEventListener('change', stop);
+      home?.removeEventListener('focusin', stop);
+      cards.forEach(({ link }) => {
+        delete link.dataset.arrive;
+        link.style.removeProperty('--th-follow');
+      });
+      stop();
+    };
+  }, [ready]);
+  return grid;
+}
+
 /** How things stand in an app, or what it is for while there is nothing to tell. */
 const Glance = ({
   waits,
   now,
+  progress,
   children,
 }: {
   waits: boolean;
-  now: string[] | undefined;
+  now: readonly (string | undefined)[] | undefined;
+  progress?: number | undefined;
   children: ReactNode;
 }) =>
   now ? (
-    <p>
-      <strong>{now[0]}</strong> {now[1]}
+    <p key="value">
+      <strong>{now[0]}</strong>{' '}
+      <span className="th-fact">
+        {now[1]}
+        {progress !== undefined && now[1] && (
+          <span className="th-meter" aria-hidden="true">
+            <i style={{ transform: `scaleX(${Math.min(1, Math.max(0, progress))})` }} />
+          </span>
+        )}
+      </span>
+    </p>
+  ) : waits ? (
+    // The room of two lines, so that no card changes its height when they arrive.
+    <p key="waiting" data-waits aria-hidden="true">
+      <strong>{'\u00a0'}</strong> {'\u00a0'}
     </p>
   ) : (
-    <p data-waits={waits ? '' : undefined}>{children}</p>
+    <p>{children}</p>
   );
 
 const Tool = ({
+  icon,
   title,
   hint,
   action,
   onOpen,
+  connected,
 }: {
+  icon: 'phone' | 'assistant';
   title: string;
   hint: string;
   action: string;
   onOpen: () => void;
+  connected?: boolean;
 }) => (
-  <div>
-    <div>
-      <h2 className="t-heading">{title}</h2>
-      <p>{hint}</p>
-    </div>
-    <Button onClick={onOpen}>{action}</Button>
-  </div>
+  <button type="button" className="th-tool" onClick={onOpen}>
+    <Icon name={icon} />
+    <span>{title}</span>
+    <span className="th-detail">{connected ? hint : action}</span>
+    <span className="th-extra">{connected ? action : hint}</span>
+    <Icon name="right" />
+  </button>
 );

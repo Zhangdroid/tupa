@@ -1,3 +1,4 @@
+import { isDay } from '@tupa/app-web/time';
 import words from '../../shared/words.json';
 import type { StopKind } from './model';
 import { fractionDigits, parseAmount } from './money';
@@ -177,8 +178,6 @@ function writeDates(line: string): string {
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
-const isDay = (day: string) =>
-  !Number.isNaN(Date.parse(day)) && new Date(day).toISOString().startsWith(day);
 
 class Reader {
   constructor(public rest: string) {}

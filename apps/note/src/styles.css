@@ -1,0 +1,1748 @@
+/* Screens of Note. Controls, settings and forms bring their own styles. */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+.none {
+  display: flow-root;
+  margin-bottom: 32px;
+}
+/* The picture stands between the title and the words, with the same room above and below. */
+.none > :first-child {
+  height: min(46svh, 480px);
+  margin: 28px calc(-1 * var(--a-side));
+}
+.none > :last-child {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.none p {
+  color: var(--t-muted);
+}
+.none .t-button {
+  margin-top: 14px;
+}
+
+.n-begin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+
+/* ---------- the first words ---------- */
+.n-search {
+  margin: 4px 0 22px;
+}
+.n-top {
+  display: grid;
+  gap: 20px;
+  margin-bottom: 26px;
+}
+.n-top[data-back] {
+  animation: n-back 0.3s 0.12s ease-out backwards;
+}
+@keyframes n-back {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .n-top[data-back] {
+    animation: none;
+  }
+}
+.n-now {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.n-now section {
+  padding-bottom: 6px;
+}
+.n-now h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 640;
+  color: var(--t-muted);
+}
+.n-now h2 a {
+  display: block;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+.n-now ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.n-now .t-checkbox {
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.n-more {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 640;
+}
+.n-more .t-icon {
+  width: 18px;
+  height: 18px;
+  transition: rotate 0.3s var(--t-ease-out);
+}
+.n-more[aria-expanded='true'] .t-icon {
+  rotate: 180deg;
+}
+.n-greeting {
+  font-size: clamp(28px, 1.5vw + 20px, 42px);
+  max-width: 15em;
+  font-weight: 370;
+  color: color-mix(in oklab, var(--t-ink) 68%, var(--t-page));
+  text-wrap: balance;
+}
+.n-greeting b {
+  font-weight: 800;
+  color: var(--t-ink);
+  white-space: nowrap;
+}
+/* The trip that is near is its photo, and the notes about it lie on it. */
+.n-near {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  min-height: 210px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--t-radius-card);
+  color: var(--t-ink);
+  background: var(--t-stone);
+  box-shadow: 0 10px 28px -12px color-mix(in srgb, var(--t-shade) 35%, transparent);
+}
+.n-near > :is(img, i) {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.n-near-trip {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 0 24px 14px;
+}
+.n-near-trip::before {
+  content: '';
+  position: absolute;
+  inset: -48px 0 0;
+  z-index: -1;
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--t-shade) 66%, transparent) 46px,
+    color-mix(in srgb, var(--t-shade) 74%, transparent)
+  );
+}
+.n-near-trip small,
+.n-near li small {
+  font-size: 14px;
+  font-weight: 600;
+}
+.n-near-trip b {
+  font-size: 26px;
+  font-weight: 740;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.n-near ul {
+  margin: 0;
+  padding: 0 12px 12px;
+  list-style: none;
+  background: color-mix(in srgb, var(--t-shade) 74%, transparent);
+}
+.n-near li a {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto 18px;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 20px;
+  transition: background 0.2s;
+}
+.n-near li small {
+  grid-column: 3;
+}
+.n-near li a > :last-child {
+  grid-column: 4;
+}
+.n-near li b {
+  font-weight: 640;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.n-near li .t-icon {
+  width: 20px;
+  height: 20px;
+}
+@media (hover: hover) {
+  .n-near li a:hover {
+    background: color-mix(in srgb, var(--t-on-photo) 12%, transparent);
+  }
+}
+@media (min-width: 820px) {
+  .n-top[data-near] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 48px;
+  }
+  .n-search {
+    max-width: 480px;
+  }
+  .n-near {
+    align-self: start;
+    min-height: clamp(240px, 34svh, 420px);
+  }
+}
+
+/* ---------- the wall ---------- */
+.n-wall,
+.n-wall section {
+  display: grid;
+  gap: 14px;
+}
+.n-wall {
+  position: relative;
+  align-content: start;
+  gap: 34px;
+}
+.n-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 14px;
+}
+/* A sheet of paper. All have one height, so the rows stand straight. */
+.n-tile {
+  display: flex;
+  flex-direction: column;
+  height: 236px;
+  overflow: hidden;
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--t-raised) 78%, var(--t-page));
+  box-shadow: 0 8px 22px -14px color-mix(in srgb, var(--t-shade) 40%, transparent);
+  transition: scale 0.35s var(--t-ease-out);
+}
+.n-tile:active {
+  scale: 0.985;
+}
+.n-band {
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 88px;
+  overflow: hidden;
+  color: var(--t-muted);
+  background: var(--t-recess);
+}
+.n-band :is(img, i) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 0.8s var(--t-ease-out);
+}
+@media (hover: hover) {
+  .n-tile:hover .n-band img {
+    scale: 1.03;
+  }
+}
+.n-paper {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px 14px;
+}
+.n-name {
+  flex: none;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.n-paper > small {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.n-paper > small > span + span {
+  font-weight: 640;
+  color: var(--t-ink);
+}
+.n-paper > small .t-icon,
+.round[aria-pressed='true'] .t-icon {
+  fill: currentColor;
+}
+.n-paper > small .t-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--t-ink);
+}
+.n-words {
+  display: block;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--t-muted);
+  overflow-wrap: anywhere;
+}
+.n-paper > .n-words {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  mask: linear-gradient(#000 calc(100% - 26px), transparent);
+}
+.n-words[data-alone] {
+  font-size: 17px;
+  color: var(--t-ink);
+}
+.n-words p {
+  margin: 0 0 4px;
+}
+.n-words b {
+  font-weight: 640;
+}
+.n-words [data-heading] {
+  margin-top: 6px;
+  font-weight: 660;
+  color: var(--t-ink);
+}
+.n-words [data-code] {
+  font-family: ui-monospace, monospace;
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+.n-words :is([data-item], [data-card]) {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 8px;
+}
+.n-words [data-card] .t-icon {
+  width: 18px;
+  height: 21px;
+}
+.n-words [data-item] > i {
+  display: grid;
+  place-items: center;
+  height: 1.45em;
+  font-style: normal;
+}
+.n-words [data-item='point'] > i:empty::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.n-words [data-item='open'] {
+  color: var(--t-ink);
+}
+.n-words [data-item='open'] > i::before {
+  content: '';
+  width: 15px;
+  height: 15px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1.5px var(--t-outline);
+}
+.n-words [data-item='done'] .t-icon {
+  width: 16px;
+  height: 16px;
+}
+/* On a phone a note is a row, with its picture at the end, so that several are in view. */
+@media (max-width: 559px) {
+  .n-tile {
+    flex-direction: row-reverse;
+    height: 144px;
+  }
+  .n-band {
+    width: 104px;
+    height: auto;
+  }
+  .n-paper {
+    min-width: 0;
+    padding: 16px 18px 12px;
+  }
+}
+
+/* ---------- one note ---------- */
+.round {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--t-page) 70%, transparent);
+  backdrop-filter: blur(22px) saturate(1.5);
+  transition:
+    background 0.2s,
+    color 0.2s,
+    scale 0.3s var(--t-ease-pop);
+}
+.round:active {
+  scale: 0.92;
+}
+.round .t-icon {
+  width: 22px;
+  height: 22px;
+}
+.round[aria-pressed='true'] {
+  color: var(--t-on-ink);
+  background: var(--t-ink);
+}
+.n-bar {
+  position: fixed;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px
+    max(16px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+/* What scrolls below fades out before it reaches the top. */
+.n-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -20px;
+  z-index: -1;
+  background: color-mix(in srgb, var(--t-page) 84%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4);
+  mask: linear-gradient(#000 calc(100% - 26px), transparent);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.n-bar[data-scrolled]::before {
+  opacity: 1;
+}
+.n-bar > * {
+  pointer-events: auto;
+}
+.n-bar > b {
+  display: grid;
+  justify-items: center;
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 8px;
+  transition:
+    opacity 0.2s,
+    translate 0.35s var(--t-ease-out);
+}
+.n-bar > b > span {
+  /* The whole title stands at the top of the same page. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 660;
+  line-height: 19px;
+  text-wrap: balance;
+}
+.n-bar[data-scrolled]:not(:has(> .n-undo)) > b {
+  opacity: 1;
+  translate: 0;
+}
+.n-page {
+  --n-side: max(20px, env(safe-area-inset-left));
+}
+.n-page > .a-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: calc(76px + env(safe-area-inset-top)) var(--n-side)
+    calc(120px + env(safe-area-inset-bottom) + var(--keyboard, 0px));
+}
+.n-page article {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.n-rest {
+  flex: 1;
+  min-height: 64px;
+  cursor: text;
+}
+/* The copy below the field gives it its height, so a long title wraps in full. */
+.n-title {
+  display: grid;
+  margin: 0 0 14px;
+  font-size: clamp(30px, 2.4vw + 20px, 44px);
+  font-weight: 760;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  transition: font-size 0.25s var(--t-ease-out);
+}
+/* Without a title the first words name the note, so the empty line steps back. */
+.n-title[data-empty] {
+  font-size: 20px;
+  font-weight: 640;
+  letter-spacing: 0;
+}
+.n-title::after {
+  content: attr(data-value) ' ';
+  visibility: hidden;
+}
+.n-title::after,
+.n-title textarea {
+  grid-area: 1 / 1;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  overflow: hidden;
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--t-ink);
+  background: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.n-title textarea::placeholder {
+  color: color-mix(in oklab, var(--t-ink) 60%, var(--t-page));
+  opacity: 1;
+}
+.n-page aside {
+  display: grid;
+  gap: 22px;
+  padding-top: 20px;
+}
+.n-page aside ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.n-page aside li a {
+  display: grid;
+  gap: 2px;
+  padding: 8px 0;
+}
+.n-page aside li b {
+  font-weight: 620;
+  overflow-wrap: anywhere;
+}
+.n-page aside small,
+/* The time gets shorter and longer while someone writes, so the button does not stand behind it. */
+.n-changed {
+  display: grid;
+  justify-items: start;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.n-changed button {
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  font-weight: 640;
+  color: var(--t-ink);
+}
+.n-page aside [data-wide] {
+  display: none;
+}
+/* On a wide screen what is about the note stands beside it, and stays while the words scroll. */
+@media (min-width: 1200px) {
+  .n-page > .a-main {
+    display: grid;
+    grid-template-columns: minmax(0, 740px) 260px;
+    justify-content: center;
+    gap: 72px;
+    max-width: none;
+  }
+  .n-page aside {
+    align-content: start;
+    align-self: start;
+    position: sticky;
+    top: 76px;
+    max-height: calc(100svh - 190px);
+    overflow: hidden auto;
+    overscroll-behavior: none;
+  }
+}
+
+.n-page > .a-main:has(> .a-empty) {
+  display: block;
+}
+
+/* ---------- the words ---------- */
+.n-text {
+  min-height: 1.6em;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--t-ink);
+  outline: none;
+  overflow-wrap: anywhere;
+  white-space: break-spaces;
+}
+.n-text > * {
+  margin: 0 0 12px;
+}
+.n-text > :is(h1, h2, h3) {
+  margin: 26px 0 8px;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+.n-text h1 {
+  font-size: 26px;
+  font-weight: 720;
+}
+.n-text h2 {
+  font-size: 22px;
+  font-weight: 700;
+}
+.n-text h3 {
+  font-size: 18px;
+  font-weight: 700;
+}
+.n-text p {
+  margin-top: 0;
+}
+.n-text li > p {
+  margin: 0;
+}
+.n-text b,
+.n-text strong {
+  font-weight: 700;
+}
+.n-text a:not(.n-thing a, .n-word a) {
+  text-decoration: underline;
+  text-decoration-color: var(--t-outline);
+  text-underline-offset: 3px;
+}
+.n-text :is(ul, ol) {
+  padding-left: 26px;
+}
+.n-text li {
+  padding: 2px 0;
+}
+.n-text li::marker {
+  color: var(--t-muted);
+}
+.n-text ul[data-type='taskList'] {
+  padding: 0;
+  list-style: none;
+}
+.n-text ul[data-type='taskList'] li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 13px;
+  padding: 6px 0;
+}
+.n-text li[data-checked] > label {
+  position: relative;
+  display: block;
+  width: 24px;
+  height: 27px;
+}
+.n-text li[data-checked] > label > span {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* The same box as `Checkbox`, whose element cannot stand in a text that is edited. */
+.n-text li[data-checked] input {
+  position: relative;
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin: 2px 0 0;
+  appearance: none;
+  border-radius: 8px;
+  background: var(--t-recess);
+  box-shadow: inset 0 0 0 1.5px var(--t-outline);
+  cursor: pointer;
+  transition:
+    scale 0.3s var(--t-ease-pop),
+    background 0.16s;
+}
+.n-text li[data-checked] input:active {
+  scale: 0.9;
+}
+.n-text li[data-checked] input:focus-visible {
+  outline: 2px solid var(--t-ink);
+  outline-offset: 3px;
+}
+/* A larger place for a finger than the box itself. */
+.n-text li[data-checked] input::before {
+  content: '';
+  position: absolute;
+  inset: -8px -10px;
+}
+.n-text li[data-checked] input::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  background: var(--t-on-accent);
+  clip-path: polygon(8% 48%, 0 58%, 38% 96%, 100% 18%, 89% 8%, 37% 74%);
+  scale: 0;
+  transition: scale 0.3s var(--t-ease-pop);
+}
+.n-text li[data-checked] input:checked {
+  background: var(--t-accent);
+}
+.n-text li[data-checked] input:checked::after {
+  scale: 1;
+}
+.n-text li[data-checked] > div > p:first-child {
+  transition: color 0.25s;
+}
+.n-text li[data-checked='true'] > div > p:first-child {
+  color: var(--t-muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--t-outline);
+}
+.n-text blockquote {
+  margin-inline: 0;
+  padding-left: 18px;
+  border-left: 3px solid var(--t-line);
+  color: var(--t-muted);
+}
+.n-text blockquote > p {
+  margin: 0 0 6px;
+}
+.n-text pre {
+  padding: 16px 18px;
+  overflow-x: auto;
+  overscroll-behavior: none;
+  border-radius: 20px;
+  background: var(--t-recess);
+}
+.n-text code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+}
+.n-text :not(pre) > code {
+  padding: 2px 6px;
+  border-radius: 7px;
+  background: var(--t-recess);
+}
+.n-text hr {
+  height: 1px;
+  margin: 24px 0;
+  border: 0;
+  background: var(--t-line);
+}
+.n-text hr.ProseMirror-selectednode {
+  background: var(--t-ink);
+}
+.n-text p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--t-muted);
+  pointer-events: none;
+}
+.n-drop {
+  border-radius: 2px;
+  background: var(--t-ink);
+}
+
+/* ---------- what stands out, and what is folded ---------- */
+.n-text .react-renderer:is(.node-callout, .node-fold) {
+  margin: 12px 0;
+}
+.n-callout {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px 18px 14px 16px;
+  border-radius: 20px;
+  background: var(--t-recess);
+}
+.n-callout > span .t-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+}
+.n-fold {
+  position: relative;
+  padding-left: 32px;
+}
+.n-fold > button {
+  position: absolute;
+  top: -4px;
+  left: -8px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+}
+.n-fold > button::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+.n-fold > button .t-icon {
+  width: 18px;
+  height: 18px;
+  transition: rotate 0.28s var(--t-ease-out);
+}
+.n-fold[data-open] > button .t-icon {
+  rotate: 90deg;
+}
+.n-text :is(.n-callout, .n-fold) [data-node-view-content] > div > * {
+  margin: 0 0 8px;
+}
+.n-text :is(.n-callout, .n-fold) [data-node-view-content] > div > :last-child {
+  margin-bottom: 0;
+}
+.n-text .n-fold p[data-fold-title] {
+  font-weight: 620;
+}
+.n-fold p[data-fold-title]:has(> br:only-child)::before {
+  content: var(--name);
+  float: left;
+  height: 0;
+  color: var(--t-muted);
+  pointer-events: none;
+}
+.n-fold:not([data-open]) > [data-node-view-content] > div > :not(p[data-fold-title]) {
+  display: none;
+}
+.n-text .n-fold:not([data-open]) > [data-node-view-content] > div > p[data-fold-title] {
+  margin: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .n-fold[data-open] > [data-node-view-content] > div > :not(p[data-fold-title]) {
+    animation: n-in 0.28s ease-out;
+  }
+}
+/* A line that is held by its handle. */
+.n-text .ProseMirror-selectednode:not(.react-renderer, hr),
+.n-text :is(.n-callout, .n-fold)[data-selected] {
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--t-ink) 9%, transparent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--t-ink) 9%, transparent);
+}
+.n-page article {
+  position: relative;
+}
+.n-handle {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 36px;
+  margin: -18px 0 0 -42px;
+  border-radius: 12px;
+  color: var(--t-muted);
+  cursor: grab;
+  animation: n-in 0.15s ease-out;
+}
+.n-handle[hidden] {
+  display: none;
+}
+.n-handle .t-icon {
+  width: 20px;
+  height: 20px;
+}
+.n-handle:is(:hover, [aria-expanded='true']) {
+  color: var(--t-ink);
+  background: var(--t-recess);
+}
+
+/* ---------- a kind of line, wherever one is chosen ---------- */
+.n-sign {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+.t-option > .n-sign {
+  flex: none;
+}
+.n-sign .t-icon {
+  width: 21px;
+  height: 21px;
+}
+.n-sign i[data-sign] {
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.n-sign i[data-sign='code'] {
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+}
+.n-sign i[data-sign='quote'] {
+  height: 14px;
+  font-size: 30px;
+  line-height: 1;
+}
+.n-sign .n-small {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+}
+.n-sign .n-small .t-icon {
+  width: 20px;
+  height: 20px;
+}
+.n-sign[data-key='down'] .t-icon {
+  rotate: 180deg;
+}
+.t-option:disabled {
+  opacity: 0.35;
+}
+.t-option > .t-icon {
+  width: 18px;
+  height: 18px;
+}
+button.t-option[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--t-ink) 9%, transparent);
+}
+
+/* ---------- the headings beside the words ---------- */
+.n-outline button {
+  display: block;
+  width: 100%;
+  padding: 6px 0;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  color: var(--t-muted);
+  transition: color 0.2s;
+}
+.n-outline button:is(:hover, [aria-current]) {
+  color: var(--t-ink);
+}
+
+/* ---------- a record in the words ---------- */
+.n-text > .react-renderer {
+  margin: 16px 0;
+}
+.n-thing {
+  position: relative;
+  line-height: 1.4;
+  white-space: normal;
+}
+.n-thing > div {
+  position: relative;
+  min-height: 0;
+  border-radius: 26px;
+}
+.n-text.ProseMirror-focused .n-thing[data-selected] > div:not(:has(> .n-photo)),
+.n-text.ProseMirror-focused .n-thing[data-selected] .n-photo > span {
+  outline: 2.5px solid var(--t-ink);
+  outline-offset: 3px;
+}
+.n-card {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 14px 58px 14px 14px;
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--t-raised) 78%, var(--t-page));
+  box-shadow: 0 8px 22px -14px color-mix(in srgb, var(--t-shade) 40%, transparent);
+}
+.n-card > i {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--t-recess);
+}
+.n-card > i .t-icon {
+  width: 24px;
+  height: 24px;
+}
+.n-card-words {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.n-card-words > b {
+  font-weight: 680;
+}
+.n-card small {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.n-card[data-gone] {
+  color: var(--t-muted);
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--t-line);
+}
+.n-trip {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.n-card-picture {
+  height: 190px;
+  overflow: hidden;
+  background: var(--t-stone);
+}
+.n-card-picture :is(img, i) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.n-trip .n-card-words {
+  gap: 4px;
+  padding: 16px 20px 18px;
+}
+.n-trip .n-card-words > b {
+  font-size: 20px;
+  letter-spacing: -0.015em;
+}
+.n-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 16px;
+  padding-top: 8px;
+}
+@media (min-width: 640px) {
+  .n-trip {
+    grid-template-columns: 42% minmax(0, 1fr);
+    align-items: stretch;
+    min-height: 190px;
+  }
+  .n-card-picture {
+    height: auto;
+    position: relative;
+  }
+  .n-card-picture :is(img, i) {
+    position: absolute;
+    inset: 0;
+  }
+  .n-trip .n-card-words {
+    align-content: center;
+    padding: 20px 24px;
+  }
+}
+.n-photo {
+  display: grid;
+  gap: 8px;
+  width: calc(44svh * var(--ratio));
+  transition: width 0.35s var(--t-ease-out);
+  max-width: 100%;
+}
+.n-photo > span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: var(--ratio);
+  transition: aspect-ratio 0.35s var(--t-ease-out);
+  overflow: hidden;
+  border-radius: 26px;
+  color: var(--t-muted);
+  background: var(--t-recess);
+}
+.n-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: n-in 0.3s ease-out;
+}
+.n-photo > span > .t-icon {
+  position: relative;
+  width: 40px;
+  height: 40px;
+}
+.n-photo > small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.n-photo > small b {
+  font-weight: 640;
+  color: var(--t-ink);
+}
+.n-thing > div:has(> .n-photo) {
+  width: fit-content;
+  max-width: 100%;
+}
+.n-out {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--t-page) 82%, transparent);
+}
+.n-out::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+}
+.n-out .t-icon {
+  width: 16px;
+  height: 16px;
+}
+/* A finger finds it once someone is writing. Whoever only reads sees nothing but the card. */
+@media (hover: none) {
+  .n-out {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.2s,
+      visibility 0.2s;
+  }
+  .n-page[data-writing] .n-out {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+/* With a mouse it waits until the pointer or the keyboard is there. */
+@media (hover: hover) {
+  .n-out {
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .n-thing:is(:hover, :focus-within) .n-out,
+  .ProseMirror-focused .n-thing[data-selected] .n-out {
+    opacity: 1;
+  }
+}
+.n-text .react-renderer.node-word,
+.n-word {
+  display: inline;
+  white-space: normal;
+}
+.n-word > * {
+  padding: 1px 8px 2px 5px;
+  border-radius: 9px;
+  font-weight: 620;
+  background: var(--t-recess);
+  box-decoration-break: clone;
+}
+.n-word .t-icon {
+  display: inline-block;
+  width: 17px;
+  height: 17px;
+  margin-right: 4px;
+  vertical-align: -3px;
+}
+.n-word[data-selected] > * {
+  outline: 2px solid var(--t-ink);
+}
+.n-word [data-gone] {
+  color: var(--t-muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .n-thing[data-new] {
+    display: grid;
+    animation: n-open 0.42s var(--t-ease-out);
+  }
+}
+@keyframes n-open {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+  }
+}
+@keyframes n-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- the bar for writing ---------- */
+.n-tools-bar {
+  position: fixed;
+  z-index: 13;
+  left: 16px;
+  right: 96px;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  max-width: 280px;
+  height: 64px;
+  padding: 0 7px;
+  border-radius: 32px;
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--t-raised) 60%, var(--t-page)) 86%,
+    transparent
+  );
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--t-shade) 32%, transparent);
+  transition: opacity 0.2s;
+}
+/* The keyboard covers the plus, so the bar takes the whole width above it. */
+[data-keyboard] .n-tools-bar {
+  right: 16px;
+  bottom: calc(var(--keyboard) + 10px);
+}
+.n-tools-bar > button {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  height: 50px;
+  border-radius: 25px;
+  font-size: 18px;
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+.n-tools-bar > button > b {
+  font-weight: 700;
+}
+.n-tools-bar > button > .t-icon {
+  width: 22px;
+  height: 22px;
+}
+.n-tools-bar > :is([aria-pressed='true'], [data-on]) {
+  color: var(--t-on-ink);
+  background: var(--t-ink);
+}
+@media (min-width: 820px) {
+  .n-tools-bar {
+    right: auto;
+    left: 50%;
+    width: 280px;
+    translate: -50% 0;
+  }
+}
+@media (min-width: 1200px) {
+  .n-tools-bar {
+    left: calc(50% - 166px);
+  }
+}
+/* On a phone the bar takes the place of the sign of the demo, which the first page shows. */
+@media (max-width: 859px) {
+  body:has(> .n-tools) .ta-demo:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+/* The panel of the add button opens over the bar, and so does every sheet. */
+:root:has(:is(.t-add-toggle[aria-expanded='true'], dialog[open])) .n-tools {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.n-tools {
+  position: relative;
+  z-index: 13;
+  transition: opacity 0.2s;
+}
+.n-tools-bar > button:disabled {
+  opacity: 0.35;
+}
+/* The square that stops the microphone. */
+.n-mic > * {
+  grid-area: 1 / 1;
+  transition:
+    scale 0.35s var(--t-ease-out),
+    opacity 0.2s ease-out;
+}
+.n-mic i {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: currentColor;
+  scale: 0.3;
+  opacity: 0;
+}
+.n-mic[data-on] {
+  color: var(--t-on-ink);
+  background: var(--t-ink);
+}
+.n-mic[data-on] .t-icon {
+  scale: 0.3;
+  opacity: 0;
+}
+.n-mic[data-on] i {
+  scale: 1;
+  opacity: 1;
+}
+/* What belongs to the place of the cursor, above the bar. */
+.n-strip {
+  position: fixed;
+  left: 16px;
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 74px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 32px);
+  padding: 5px;
+  border-radius: 29px;
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--t-raised) 60%, var(--t-page)) 92%,
+    transparent
+  );
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--t-shade) 32%, transparent);
+  animation: n-strip 0.3s var(--t-ease-out);
+}
+@keyframes n-strip {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+[data-keyboard] .n-strip {
+  bottom: calc(var(--keyboard) + 84px);
+}
+.n-strip > span {
+  display: flex;
+  align-items: center;
+}
+.n-strip > span > b {
+  font-size: 14px;
+  font-weight: 640;
+}
+.n-strip > span > button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.n-strip > span .t-icon {
+  width: 18px;
+  height: 18px;
+}
+.n-strip > span > button:is(b, em, s, code) {
+  font-size: 17px;
+}
+.n-strip code {
+  font-size: 13px;
+  font-weight: 700;
+}
+.n-strip em {
+  font-family: Georgia, serif;
+  font-size: 18px;
+}
+.n-strip .n-word > * {
+  padding: 0;
+  background: none;
+}
+/* Above the words, where the mouse is. */
+.n-strip[data-floats] {
+  z-index: 13;
+  bottom: auto;
+  translate: none;
+  padding: 4px;
+  animation-name: n-in;
+}
+.n-strip .n-kind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.n-strip a.n-word {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 44px;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.n-strip a.n-word > span {
+  max-width: min(46vw, 320px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0;
+  background: none;
+}
+.n-strip input {
+  width: min(62vw, 300px);
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  outline: 0;
+  font: inherit;
+  font-size: 16px;
+  color: var(--t-ink);
+  background: var(--t-recess);
+}
+.n-strip input::placeholder {
+  color: var(--t-muted);
+  opacity: 1;
+}
+.n-strip input[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 2px var(--t-danger);
+}
+.n-up .t-icon {
+  rotate: 180deg;
+}
+.n-strip > span > .n-word {
+  width: auto;
+  padding: 0 16px;
+  border-radius: 24px;
+  font-size: 15px;
+  font-weight: 640;
+}
+.n-strip > span > [aria-pressed='true'] {
+  color: var(--t-on-ink);
+  background: var(--t-ink);
+}
+/* Beside the arrow, where nothing that comes to the bar can move it. The title waits so long. */
+.n-undo {
+  position: absolute;
+  left: calc(max(16px, env(safe-area-inset-left)) + 50px);
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  font-size: 15px;
+  font-weight: 640;
+  animation: n-strip 0.3s var(--t-ease-out);
+}
+.n-strip > span > button:disabled {
+  opacity: 0.35;
+}
+.n-strip[data-heard] {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 14px;
+  width: 440px;
+  min-height: 58px;
+  padding: 7px 10px 7px 20px;
+  border-radius: 26px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.n-strip p {
+  margin: 0;
+  padding: 6px 0;
+}
+.n-strip small {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.n-strip > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.n-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+  margin-right: 8px;
+  vertical-align: -2px;
+}
+.n-wave i {
+  width: 2.5px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  animation: n-wave 1.1s ease-in-out infinite;
+}
+.n-wave i:nth-child(2) {
+  animation-delay: -0.75s;
+}
+.n-wave i:nth-child(3) {
+  animation-delay: -0.4s;
+}
+.n-wave i:nth-child(4) {
+  animation-delay: -0.95s;
+}
+@keyframes n-wave {
+  0%,
+  100% {
+    scale: 1 0.3;
+  }
+  50% {
+    scale: 1 1;
+  }
+}
+@media (min-width: 820px) {
+  .n-strip {
+    left: 50%;
+    translate: -50% 0;
+  }
+}
+@media (min-width: 1200px) {
+  .n-strip {
+    left: calc(50% - 166px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .n-strip,
+  .n-wave i {
+    animation: none;
+  }
+}
+
+/* Room for it below the last line. */
+.n-page > .a-main {
+  transition: padding-bottom 0.3s var(--t-ease-out);
+}
+@media (max-width: 1199px) {
+  body:has(.n-strip) .n-page > .a-main {
+    padding-bottom: calc(196px + env(safe-area-inset-bottom) + var(--keyboard, 0px));
+  }
+}
+
+@media (min-width: 1200px) {
+  .n-page aside [data-wide] {
+    display: block;
+  }
+  .n-changed {
+    order: -1;
+  }
+}
+.n-tile mark {
+  padding: 0 2px;
+  margin: 0 -2px;
+  border-radius: 5px;
+  font-weight: 700;
+  color: var(--t-ink);
+  background: var(--t-recess);
+}
+
+/* ---------- tables ---------- */
+/* A wide one scrolls by itself, and the page stays where it is. */
+.n-text .tableWrapper {
+  margin: 14px 0;
+  overflow-x: auto;
+  overscroll-behavior-x: none;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--t-raised) 78%, var(--t-page));
+}
+.n-text table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.n-text :is(th, td) {
+  position: relative;
+  min-width: 104px;
+  padding: 11px 16px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.n-text tr + tr > * {
+  border-top: 1px solid var(--t-line);
+}
+.n-text :is(th, td) > * + * {
+  border-left: 0;
+}
+.n-text th {
+  font-weight: 700;
+}
+.n-text :is(th, td) p {
+  margin: 0;
+}
+.n-text .selectedCell {
+  background: var(--t-recess);
+}
+.n-words [data-row] {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.n-words [data-row='head'] {
+  font-weight: 640;
+}
+
+/* ---------- on paper ---------- */
+@media print {
+  :root,
+  body {
+    color-scheme: light;
+    background: white !important;
+  }
+  body > :not(:has(.n-page)),
+  .n-bar,
+  .n-rest,
+  .n-title[data-empty],
+  .n-out,
+  .n-handle,
+  .n-fold > button,
+  .n-page aside {
+    display: none !important;
+  }
+  /* Nobody can open a fold on paper. */
+  .n-fold:not([data-open]) > [data-node-view-content] > div > :not(p[data-fold-title]) {
+    display: revert;
+  }
+  .n-page > .a-main {
+    display: block;
+    max-width: none;
+    min-height: 0;
+    padding: 0;
+  }
+  .n-thing,
+  .n-text tr {
+    break-inside: avoid;
+  }
+}
+
+/* ---------- sheets ---------- */
+.n-send {
+  display: grid;
+  gap: 10px;
+  padding: 10px 0 12px;
+}
+.n-insert .n-makes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px 12px;
+}
+.n-insert,
+.n-versions {
+  display: grid;
+  grid-template-columns: 100%;
+  gap: 22px;
+  padding: 10px 0 12px;
+}
+.n-insert > .t-button {
+  justify-self: start;
+}
+.n-insert header,
+.n-versions header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.n-insert h3,
+.n-versions h3 {
+  margin: 0;
+}
+.n-insert header button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 620;
+  color: var(--t-muted);
+}
+.n-insert header .t-icon {
+  width: 16px;
+  height: 16px;
+}
+.n-insert ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.n-insert li button {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 6px 0;
+  text-align: left;
+}
+.n-insert li button > :last-child {
+  display: grid;
+  gap: 1px;
+}
+.n-insert li b {
+  font-weight: 640;
+  overflow-wrap: anywhere;
+}
+.n-insert li small {
+  font-size: 14px;
+  color: var(--t-muted);
+  overflow-wrap: anywhere;
+}
+.n-insert .n-device {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 11px;
+  min-height: 48px;
+  white-space: nowrap;
+  text-align: left;
+}
+.n-device .n-small {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+}
+.n-device b {
+  font-size: 15px;
+  font-weight: 640;
+}
+.n-small {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--t-recess);
+}
+.n-small :is(img, i) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.n-small .t-icon {
+  width: 24px;
+  height: 24px;
+}
+.n-none {
+  padding: 8px 0 20px;
+  color: var(--t-muted);
+}
+.n-versions section {
+  display: grid;
+  gap: 8px;
+}
+.n-versions .n-words > b {
+  color: var(--t-ink);
+}
+.n-word :is(em, s) {
+  padding: 0;
+  background: none;
+}

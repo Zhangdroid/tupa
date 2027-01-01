@@ -1,0 +1,29 @@
+appId: 'one.tupa.money'
+name: Find an expense of any month
+tags:
+  - on-2026-12-18
+---
+- launchApp:
+    clearState: true
+    label: Open the app with the examples
+- runFlow: parts/samples.yaml
+- scrollUntilVisible:
+    element: 'Search all months'
+    label: Go to the search
+- tapOn:
+    text: 'Search all months'
+    label: Search
+- inputText: 'coffee'
+- scrollUntilVisible:
+    element: '\d+ expenses'
+    label: All of them, with their sum
+- assertVisible:
+    text: 'November.*|October.*|September.*'
+    label: Also those of the months before
+- tapOn:
+    text: 'Clear'
+    label: Clear it
+- inputText: 'qqq'
+- assertVisible:
+    text: 'Nothing found'
+    label: A word that is nowhere

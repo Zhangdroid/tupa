@@ -1,0 +1,34 @@
+appId: one.tupa.people
+name: Keep a birthday in the lunar calendar
+---
+- launchApp:
+    clearState: true
+    label: Open People with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Dad.*turns.*
+    label: Open Dad
+- tapOn:
+    text: Edit
+    label: Edit
+- tapOn:
+    text: Lunar calendar
+    label: His family goes by the lunar calendar
+- tapOn:
+    text: Month.*
+    label: Choose the month
+- tapOn:
+    text: '8'
+    label: The eighth
+- tapOn:
+    text: Day.*
+    label: Choose the day
+- tapOn:
+    text: '15'
+    label: The fifteenth
+- tapOn:
+    text: Save
+    label: Save
+- assertVisible:
+    text: .*Day 15 of lunar month 8.*
+    label: His page keeps the lunar day and finds the next one

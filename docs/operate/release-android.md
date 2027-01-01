@@ -6,7 +6,7 @@ One key signs every Android app of Tupa. Android installs an update only when it
 
 ## Make the file
 
-1. Raise `versionCode` by one and set `versionName` in `apps/<app>/android/app/build.gradle.kts`. Push it to `main` and wait until its checks have passed.
+1. Raise `versionCode` by one and set `versionName` in `apps/<app>/android/app/build.gradle.kts`. Set the [Android stage](../build/new-app.md#app-structure-and-release-checks) and run `pnpm check:release trip android`. Push to `main`. The workflow requires Report to pass the release job for that exact commit.
 2. Run the workflow [Android](../../.github/workflows/android.yml) on `main` and fetch what it made:
 
 ```sh

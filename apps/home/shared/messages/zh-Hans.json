@@ -314,6 +314,7 @@
       "landmarks": "景点的照片和简短介绍。",
       "rates": "把外币花费换成你的货币。",
       "flights": "用航班号查时间和登机口。",
+      "pages": "把你收藏的网页取回来，留着慢慢读。",
       "model": "把一句话变成计划或花费。",
       "assistants": "经你允许后，它们可以读写 Tupa。"
     },
@@ -359,6 +360,7 @@
       "landmarks": "景点介绍",
       "rates": "汇率",
       "flights": "航班",
+      "pages": "网页",
       "model": "听懂短句的 AI",
       "assistants": "ChatGPT 和 Claude"
     },

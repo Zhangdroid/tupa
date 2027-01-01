@@ -122,7 +122,7 @@ export function PhotoChoice({
           picture={moving}
           onSave={async (part) => {
             const { file, width, height } = moving;
-            const picture = await preparePicture(file, part);
+            const picture = await preparePicture(file, undefined, part);
             const draft = draftPhoto(picture);
             wholes.current.set(draft.id, { file, width, height });
             onOwn?.(draft, picture, moving.id);

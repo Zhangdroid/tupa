@@ -4,6 +4,95 @@ These commands cover the Node server with its built-in SQLite and local file ada
 
 A full backup is sensitive, unencrypted and installation-specific. Restrict directory access, encrypt offline copies, and keep an independent copy away from the host. The SHA-256 manifest detects accidental corruption. It cannot authenticate a backup from an untrusted party. Use [the portable archive](cloud-archive.md) for moving zone data across adapters. The plain local commands do not access remote storage. See below for explicit S3-compatible recovery. Extension-managed data needs a separate backup.
 
+## Back up to local storage and Cloudflare R2
+
+Use this plan for two independent encrypted copies. Keep the single-repository jobs below for installations without a plan. A sync replica or personal export cannot replace either copy.
+
+### Prepare the repositories
+
+Use Node.js 24.11 or later, restic and a matching checkout with `pnpm install --frozen-lockfile` and `pnpm build`. Work on a trusted operator machine. Create a private status directory (0700), a separate empty directory on the backup disk, an empty private R2 bucket and a private temporary directory on encrypted storage. Keep them outside the installation and separate from each other. Check that the disk is actually mounted. Budget for a plaintext capture, two simultaneous test restores and rehearsal space. Restic encrypts the repositories. The temporary files and restored installation are plaintext.
+
+Set these variables for the operator. Give the Node server only the status location and, optionally, [management access](server-status.md#manage-backup-targets). Never share the backup credentials with the browser or web server.
+
+```sh
+umask 077
+export TUPA_DATA=/srv/tupa/data
+export TUPA_RECOVERY_STATUS=/srv/tupa/status
+export TUPA_BACKUP_PLAN=/etc/tupa/backup.json
+export TMPDIR=/mnt/private/scratch
+```
+
+Save the plan as a private file (0600). Replace the example account ID and bucket. Use short, non-sensitive target IDs since administrators see them.
+
+```json
+{
+  "version": 1,
+  "source": "local",
+  "targets": [
+    {
+      "kind": "local",
+      "id": "disk",
+      "directory": "/mnt/backup/tupa",
+      "passwordFile": "/etc/tupa/disk.password"
+    },
+    {
+      "kind": "r2",
+      "id": "offsite",
+      "account": "0123456789abcdef0123456789abcdef",
+      "bucket": "my-tupa-backups",
+      "passwordFile": "/etc/tupa/offsite.password",
+      "credentialsFile": "/etc/tupa/backup-r2.env",
+      "policy": { "retryMinutes": 30, "uploadKiB": 2048 }
+    }
+  ]
+}
+```
+
+Each password file contains a strong restic password. Use different passwords. The R2 credentials file contains the bucket-scoped S3 keys as `AWS_ACCESS_KEY_ID=...` and `AWS_SECRET_ACCESS_KEY=...` on separate lines, with an optional `AWS_SESSION_TOKEN`. Keep all these files private (0600) outside the source, status and repositories. Keep independent, protected copies of the passwords, plan, server settings, host secrets and release. Losing the passwords can make both copies unusable. Use a dedicated bucket per repository, separate from live objects. For another S3 service use `kind: "s3"` with `endpoint` (HTTPS origin) and `region` in place of `account`.
+
+Initialize **only new** repositories. For existing ones start at `configure`. It reads each repository identity, rejects duplicates and applies the file's policies, replacing schedule edits made in Home. Run it again only when applying an operator change. A change of source, target ID, location or repository can reset receipts. Removing a target from the plan leaves its snapshots intact.
+
+```sh
+node scripts/tupa.mjs backups init disk
+node scripts/tupa.mjs backups init offsite
+node scripts/tupa.mjs backups configure
+node scripts/tupa.mjs backups check
+```
+
+### Capture and verify
+
+For a manual run, first stop **all** writers and automatic restarts. Only then attest that the installation is stopped for this invocation. Restart the service after the command, including on failure.
+
+```sh
+TUPA_BACKUP_STOPPED=1 node scripts/tupa.mjs backups backup
+node scripts/tupa.mjs backups drill
+node scripts/tupa.mjs backups status
+```
+
+On Linux, when the user unit `tupa.service` is the only writer, use `node scripts/tupa.mjs backups backup --systemd-user` instead. It pauses an active unit once, captures the data and resumes it before uploading. An inactive unit stays inactive. Monitor the service separately. After a power loss or forced termination check the service and remove leftover private staging files once the job is gone.
+
+Each enabled destination gets the same capture when due together. The runner writes up to two copies concurrently. For each it restores the exact new snapshot with restic verification, compares the manifest and checks the installation and files. Failure returns a nonzero exit code and preserves each previous success. Use `backup offsite` with the same writer safeguards to retry just that target from a **fresh** capture. A `check` reads the repository identity. Only a backup tests writing. A `drill` rehearses the last verified snapshot in isolation. Allow for provider requests, transfer charges and downtime.
+
+### Schedule the job
+
+Run `sh scripts/ops/backup-job.sh` every five minutes with the operator environment above for that user unit. It invokes `tick --systemd-user` when the plan is set. Replace any old schedule for the same installation. For other hosts, arrange a safe writer pause and run `tick` with the same one-run attestation as a manual capture. Never leave a stopped flag permanently enabled. One runner owns a plan at a time. Keep its SQLite status directory on a local filesystem.
+
+The default policy is `enabled: true`, `everyHours: 24`, `startHourUTC: 2`, `retryMinutes: 60`, `drillDays: 7` and `uploadKiB: 0` (unlimited). Override any subset per destination. Align intervals and UTC hours for paired backups. A poll takes queued work first, then due backups, then drills. The first drill becomes due after the first verified backup. Failed backups and drills retry on a later poll. No snapshots are deleted automatically. Review capacity and retention separately.
+
+For a Node source with external objects select `source: "s3"` and supply the live `TUPA_OBJECTS` and `TUPA_S3_*` settings. For Workers use `source: "d1"` on an external runner with `TUPA_D1_DATABASE_ID`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and the live bucket's S3 settings. Follow the D1 stop procedure below and set `TUPA_D1_STOPPED=1` only while writers are stopped. Workers cannot stop writers or run restic themselves.
+
+### Recover from either target
+
+On a trusted recovery host supply the plan and the selected target's secrets. No original status database is required. Choose a full snapshot ID and an absolute **new** directory outside all live data and repositories. A listing includes unverified snapshots. Use the ID recorded by a successful job when available.
+
+```sh
+node scripts/tupa.mjs backups list offsite
+node scripts/tupa.mjs backups restore offsite FULL_SNAPSHOT_ID /mnt/private/recovered
+node scripts/tupa.mjs rehearse --data /mnt/private/recovered
+```
+
+Substitute `disk` for a local restore. This recovers a local installation. Review the files, settings, origin and access before a separate cutover. Never point a test instance at the live object store or let it send pending messages.
+
 ## Before starting
 
 1. Stop the service normally. Wait for all writers and indexers to exit. Disable automatic restarts. Keep the data directory, parent directories and backup location private and stable during the operation. A filesystem scan cannot reliably detect an idle live server.

@@ -1,8 +1,7 @@
 import { useSheets } from '@tupa/app-web/form';
-import { HomePage } from '@tupa/app-web/home';
+import { HomePage, WaitingForRecords } from '@tupa/app-web/home';
 import { useDays, useTranslations } from '@tupa/app-web/i18n';
-import { useSnapshot } from '@tupa/app-web/records';
-import { SettingsSheet } from '@tupa/app-web/settings';
+import { useFirstRead, useSnapshot } from '@tupa/app-web/records';
 import { SceneSlot } from '@tupa/app-web/scene';
 import { today } from '@tupa/app-web/time';
 import { Button, Card, Grow } from '@tupa/controls';
@@ -14,16 +13,14 @@ export function Home() {
   const t = useTranslations();
   const days = useDays();
   const show = useSheets();
-  const { records } = useSnapshot();
+  const snapshot = useSnapshot();
+  const { records } = snapshot;
   const items = useMemo(() => readItems(records), [records]);
+  const known = useFirstRead(snapshot, items.length > 0);
   const now = today();
 
   return (
-    <HomePage
-      title={items.length ? t('home.title') : undefined}
-      door={!items.length}
-      onSettings={() => show((sheet) => <SettingsSheet {...sheet} />)}
-    >
+    <HomePage title={items.length ? t('home.title') : undefined} door={known && !items.length}>
       {items.length ? (
         // What is added or deleted makes room for itself, and the rest glides to its new place.
         <Grow>
@@ -53,6 +50,8 @@ export function Home() {
             ))}
           </div>
         </Grow>
+      ) : !known ? (
+        <WaitingForRecords />
       ) : (
         <div className="none">
           <SceneSlot scene="arch" />

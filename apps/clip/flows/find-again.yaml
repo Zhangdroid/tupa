@@ -1,0 +1,29 @@
+appId: one.tupa.clip
+name: Find a page by a word inside of it
+---
+- launchApp:
+    clearState: true
+    label: Open Clip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Search'
+    label: Something about a phantom in a hood
+- inputText: 'hooded'
+- assertVisible:
+    text: 'Loomings, the first chapter of Moby-Dick'
+    label: The word stands in its text, not in its title
+- tapOn:
+    text: 'Loomings, the first chapter of Moby-Dick.*'
+    label: Open it
+- assertVisible:
+    text: '.*one grand hooded phantom.*'
+    label: It opens at the sentence
+- tapOn:
+    text: 'Back'
+    label: Go back
+- tapOn:
+    text: 'Clear'
+    label: Clear the search
+- assertVisible:
+    text: 'Bread without a recipe'
+    label: Everything is there again

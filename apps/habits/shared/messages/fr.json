@@ -1,0 +1,167 @@
+{
+  "intro": {
+    "one": {
+      "title": "*Un geste*\npar jour",
+      "body": "Cochez ce que vous voulez faire encore et encore, et voyez si vous tenez bon."
+    },
+    "two": {
+      "title": "Un jour manqué\n*ne casse rien*",
+      "body": "Seules comptent les quatre dernières semaines, sans les voyages ni les pauses."
+    }
+  },
+  "nav": {
+    "label": "Principal",
+    "add": "Ajouter",
+    "item": "Nouvelle habitude"
+  },
+  "home": {
+    "title": "Habitudes",
+    "days": "Les sept derniers jours",
+    "lately": "Quatre dernières semaines",
+    "nothing": "Rien n’était prévu ce jour-là.",
+    "others": "{count, plural, one {# habitude} other {# habitudes}} pour d’autres jours",
+    "resting": "{count, plural, one {# habitude} other {# habitudes}} en pause",
+    "empty": "De quoi faire une habitude ?",
+    "emptyBody": "Commencez par une ou deux. Un geste par jour suffit.",
+    "ready": "Commencer par l’une d’elles",
+    "week": "Un jour cette semaine",
+    "extra": "Aussi fait",
+    "byTime": "Trier selon l’heure du jour"
+  },
+  "ready": {
+    "read": "Lire tous les jours",
+    "run": "Courir 3 fois par semaine",
+    "water": "Boire 8 verres d’eau par jour",
+    "stretch": "S’étirer tous les matins"
+  },
+  "brief": {
+    "open": "Encore <b>{count, plural, one {# habitude} other {# habitudes}}</b> aujourd’hui.",
+    "allDone": "{count, plural, one {<b>C’est fait</b> pour aujourd’hui.} other {<b>Les {count}</b> sont faites aujourd’hui.}}",
+    "free": "<b>Rien</b> de prévu aujourd’hui.",
+    "trip": "Les jours de <b>{title}</b> ne comptent pas.",
+    "week": "<b>{done} sur {of}</b> ces sept derniers jours.",
+    "first": "Cochez <b>quand c’est fait</b>.",
+    "resting": "Toutes les habitudes sont <b>en pause</b>."
+  },
+  "line": {
+    "open": "{title} : où vous en êtes",
+    "kept": "<b></b> sur {of}",
+    "more": "{title}, une fois de plus : {done} sur {count}"
+  },
+  "words": {
+    "daily": "Tous les jours",
+    "workdays": "Du lundi au vendredi",
+    "weekend": "Le week-end",
+    "days": "{days}",
+    "week": "{times} fois par semaine",
+    "count": "{count} fois par jour",
+    "of": "{done} sur {count}",
+    "thisWeek": "{done} sur {of} cette semaine",
+    "row": "{count} {on, select, all {jours de suite} other {de suite}}",
+    "weeks": "{count} semaines de suite",
+    "by": {
+      "book": "« {title} » dans Book",
+      "photo": "Une photo dans Photos"
+    },
+    "next": "Aujourd’hui, {count} jours de suite"
+  },
+  "trip": {
+    "left": "{title} : les habitudes ne comptent pas",
+    "counts": "{title} : les habitudes comptent",
+    "countToo": "Compter ces jours",
+    "leaveOut": "Ne pas les compter"
+  },
+  "rest": {
+    "take": "Faire une pause",
+    "start": "Reprendre",
+    "startAll": "Reprendre ces {count}",
+    "since": "En pause depuis le {day}",
+    "from": "Début de la pause",
+    "today": "À partir d’aujourd’hui",
+    "sinceMissed": "Depuis le {day}, premier jour manqué",
+    "all": "Toutes les autres habitudes aussi",
+    "body": "Aucun jour de pause ne compte comme manqué. Vous reprenez quand vous voulez.",
+    "taken": "{count, plural, one {{title} : en pause} other {# habitudes en pause}}",
+    "started": "{count, plural, one {{title} : c’est reparti} other {# habitudes reprises}}"
+  },
+  "habit": {
+    "missing": "Cette habitude n’est plus là",
+    "since": "depuis le {day}",
+    "kept": "Tenue <b><n></n> jours sur {of}</b> ces quatre dernières semaines.",
+    "begins": "Elle <b>commence aujourd’hui</b>.",
+    "row": "<b><n></n> {on, select, all {jours de suite} other {de suite}}</b> en ce moment.",
+    "weeks": "<b><n></n> semaines de suite</b> en ce moment.",
+    "longest": "Le record est de {count} {on, select, all {jours} other {fois}}.",
+    "longestWeeks": "Le record est de {count} semaines.",
+    "rests": "En pause depuis le {day}",
+    "doneToday": "Fait aujourd’hui",
+    "today": "Aujourd’hui",
+    "ofToday": "sur {count} aujourd’hui",
+    "less": "Une de moins",
+    "more": "Une de plus",
+    "year": "Une année",
+    "yearKept": "Tenue {done} jours sur {of} ces douze derniers mois",
+    "usual": "Le plus souvent vers <b>{time}</b>.",
+    "hardest": "Le <b>{day}</b> est le plus difficile : {done} sur {of}.",
+    "away": "<b>{count, plural, one {# jour} other {# jours}}</b> de voyage non {count, plural, one {compté} other {comptés}}.",
+    "source": {
+      "book": "Se coche seule quand vous lisez dans <b>Book</b>.",
+      "photo": "Se coche seule quand vous prenez une <b>photo</b>."
+    },
+    "keptTimes": "Tenue <b><n></n> fois sur {of}</b> ces quatre dernières semaines.",
+    "whole": "Depuis le début"
+  },
+  "calendar": {
+    "before": "Mois précédent",
+    "after": "Mois suivant"
+  },
+  "form": {
+    "new": "Nouvelle habitude",
+    "edit": "Modifier l’habitude",
+    "title": "Que voulez-vous faire ?",
+    "titleExample": "Courir 3 fois par semaine",
+    "name": "Nom",
+    "often": "Fréquence",
+    "daily": "Chaque jour",
+    "days": "Jours fixes",
+    "times": "Par semaine",
+    "timesLabel": "Fois par semaine",
+    "count": "Fois par jour",
+    "less": "Moins",
+    "more": "Plus",
+    "icon": "Icône",
+    "source": "Se coche seule",
+    "byHand": "Non, je la coche",
+    "from": {
+      "book": "Quand je lis dans Book",
+      "photo": "Quand je prends une photo"
+    },
+    "rare": "Moins d’une fois par semaine ? Mieux vaut une date dans À faire.",
+    "added": "{title} : ajouté"
+  },
+  "icons": {
+    "books": "Livres",
+    "shoe": "Chaussure",
+    "kettlebell": "Kettlebell",
+    "bicycle": "Vélo",
+    "cup": "Tasse",
+    "bed": "Lit",
+    "medicine": "Médicament",
+    "piano": "Piano",
+    "music": "Musique",
+    "notebook": "Carnet",
+    "talk": "Bulle",
+    "camera": "Appareil photo",
+    "palette": "Peinture",
+    "bowl": "Bol",
+    "wine": "Verre",
+    "phone": "Téléphone",
+    "coin": "Pièce",
+    "plant": "Plante",
+    "cat": "Chat",
+    "spark": "Étincelle"
+  },
+  "error": {
+    "title": "Dites de quoi il s’agit"
+  }
+}

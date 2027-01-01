@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024" role="img" aria-label="Tupa Book">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F8F3EA"/><stop offset="1" stop-color="#F0E7D8"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="16" x2="0" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#C8693D"/><stop offset="0.55" stop-color="#E99A5B"/><stop offset="1" stop-color="#F8D394"/>
+    </linearGradient>
+    <clipPath id="arch"><path d="M25 41A25 25 0 0 1 75 41V79Q75 82 72 82H28Q25 82 25 79Z"/></clipPath>
+  </defs>
+  <rect width="100" height="100" fill="url(#wall)"/>
+  <g clip-path="url(#arch)">
+    <rect width="100" height="100" fill="url(#sky)"/>
+    <path d="M32.5 73V40.5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2V73Z" fill="#17324D"/>
+    <path d="M32.5 45h13v2.6h-13ZM32.5 64h13v2.6h-13Z" fill="#F3E3C3"/>
+    <path d="M46.5 73V33.5a2 2 0 0 1 2-2h5.5a2 2 0 0 1 2 2V73Z" fill="#FFF4DF"/>
+    <path d="M46.5 38h9.500v2.400h-9.500Z" fill="#C8693D"/>
+    <path d="M57.200 73l5-29.800a2 2 0 0 1 2.300-1.600l5.900 1a2 2 0 0 1 1.600 2.300L67.300 73Z" fill="#1F5C53"/>
+    <path d="M61.300 49.200l9.600 1.600-.4 2.500-9.600-1.600Z" fill="#F3E3C3"/>
+    <path d="M20 73H80V86H20Z" fill="#0E2F2C"/>
+  </g>
+</svg>

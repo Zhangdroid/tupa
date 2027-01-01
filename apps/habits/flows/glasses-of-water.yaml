@@ -1,0 +1,25 @@
+appId: one.tupa.habits
+name: Count the glasses of water
+---
+- launchApp:
+    clearState: true
+    label: Open Habits with the examples
+- runFlow: parts/samples.yaml
+- assertVisible:
+    text: Drink water.*3 of 8.*
+    label: Three glasses until now
+- tapOn:
+    text: 'Drink water, one more: 3 of 8'
+    label: One more
+- assertVisible:
+    text: Drink water.*4 of 8.*
+    label: Four
+- tapOn:
+    text: 'Drink water: how it’s going'
+    label: That was one too many, so open it
+- tapOn:
+    text: One less
+    label: Take one back
+- assertVisible:
+    text: '3'
+    label: Three again

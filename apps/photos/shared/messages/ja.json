@@ -1,0 +1,143 @@
+{
+  "intro": {
+    "one": {
+      "title": "写真が\n*ひとりでに整う*",
+      "body": "旅行ごと、月ごとに章ができます。写真を入れるだけです。"
+    },
+    "two": {
+      "title": "*あなたの写真*を\nどの端末でも",
+      "body": "オフラインでも見られ、つながると自動で追いつきます。"
+    }
+  },
+  "nav": {
+    "label": "メイン",
+    "add": "写真を追加"
+  },
+  "home": {
+    "title": "写真",
+    "empty": "写真はまだありません",
+    "emptyBody": "何枚か選んでください。旅行と月ごとに自動で並びます。",
+    "place": "<b>{place}</b>で{day}日目。これまでに{count, plural, other {<b>#枚</b>}}。",
+    "trip": "<b>{trip}</b>の{day}日目。これまでに{count, plural, other {<b>#枚</b>}}。",
+    "count": "{year}年から{count, plural, other {<b>#枚の写真</b>}}。",
+    "years": "{years, plural, other {#年前の今日}}",
+    "week": "{years, plural, other {#年前の今ごろ}}",
+    "last": "前回の旅行",
+    "others": "写真でも動画でもありません。Tupaのホームにはどんなファイルも入れられます。",
+    "arriving": "写真をこのデバイスに読み込んでいます"
+  },
+  "wall": {
+    "show": "表示",
+    "all": "すべて",
+    "favorites": "お気に入り",
+    "films": "動画",
+    "places": "場所",
+    "chapters": "月と旅行",
+    "search": "検索",
+    "clear": "消去",
+    "new": "追加したばかり",
+    "photos": "{count, plural, other {#枚}}",
+    "filmCount": "{count, plural, other {動画 #本}}",
+    "nothing": "見つかりません",
+    "nothingBody": "場所、旅行、月、または説明の中の言葉で試してください。",
+    "noFavorites": "お気に入りはまだありません",
+    "noFavoritesBody": "写真を開いて星を押してください。",
+    "noFilms": "動画はまだありません",
+    "unplaced": "場所なし",
+    "allPlaced": "すべての写真に場所があります",
+    "albums": "アルバム",
+    "albumGone": "このアルバムはありません"
+  },
+  "photo": {
+    "photo": "写真",
+    "film": "動画",
+    "back": "戻る",
+    "previous": "前へ",
+    "next": "次へ",
+    "favorite": "お気に入り",
+    "edit": "編集",
+    "save": "元の写真を保存",
+    "delete": "削除",
+    "added": "{day}に追加",
+    "away": "この写真を見るには接続が必要です。",
+    "gone": "この写真はここにありません",
+    "goneBody": "削除されたか、ほかの人のものです。",
+    "all": "すべての写真",
+    "album": "アルバムに追加"
+  },
+  "form": {
+    "edit": "写真を編集",
+    "caption": "説明",
+    "captionExample": "ぎりぎり間に合った",
+    "day": "日付",
+    "time": "時刻",
+    "place": "場所",
+    "placeExample": "京都",
+    "clear": "消去"
+  },
+  "map": {
+    "title": "場所",
+    "without": "{count, plural, other {場所のない写真が#枚}}",
+    "empty": "場所のある写真はまだありません",
+    "emptyBody": "スマートフォンの写真にはたいてい場所が入っています。編集するときにも追加できます。"
+  },
+  "choose": {
+    "start": "選択",
+    "title": "写真を選択",
+    "count": "{count}枚を選択中",
+    "stop": "選択を終了",
+    "all": "すべて選択",
+    "none": "選択を解除",
+    "allOf": "{chapter}のすべての写真",
+    "favorite": "お気に入り",
+    "unfavorite": "星を外す",
+    "album": "アルバム",
+    "take": "外す",
+    "place": "場所",
+    "share": "共有",
+    "save": "保存",
+    "delete": "削除",
+    "taken": "アルバムから外しました",
+    "deleted": "{count, plural, other {#枚を削除しました}}",
+    "placeOf": "{count, plural, =1 {この写真を撮った場所は？} other {この#枚を撮った場所は？}}",
+    "placed": "{count, plural, other {#枚の場所を{place}にしました}}",
+    "noPlace": "一覧から場所を選んでください",
+    "away": "{count, plural, other {#枚は取得できませんでした}}",
+    "failed": "うまくいきませんでした。もう一度お試しください。",
+    "ready": "{count, plural, other {#枚の準備ができました}}"
+  },
+  "album": {
+    "all": "すべてのアルバム",
+    "add": "{count, plural, other {#枚をアルバムに追加}}",
+    "added": "{count}枚を「{album}」に追加しました",
+    "new": "新しいアルバム",
+    "example": "おばあちゃんに見せたい",
+    "create": "作成して追加",
+    "noName": "名前を付けてください",
+    "name": "名前",
+    "edit": "アルバムを編集",
+    "removed": "アルバムを削除しました。写真は残っています。",
+    "fill": "写真を追加",
+    "addTo": "「{album}」に追加",
+    "none": "アルバムはまだありません",
+    "noneBody": "旅行と月は自動で並びます。アルバムには、一緒にしておきたい写真を入れます。",
+    "first": "写真を選択",
+    "nothing": "アルバム名の一部を入れてみてください。"
+  },
+  "cut": {
+    "title": "回転と切り抜き",
+    "turn": "回転",
+    "all": "全体を表示に戻す",
+    "shape": "形",
+    "shapes": {
+      "own": "元の比率",
+      "square": "正方形",
+      "wide": "横長",
+      "tall": "縦長",
+      "film": "16:9"
+    },
+    "move": "写真をドラッグするか、矢印キーで動かします",
+    "zoom": "大きさ",
+    "away": "この写真には接続が必要です。"
+  }
+}

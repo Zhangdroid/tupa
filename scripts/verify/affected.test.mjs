@@ -72,6 +72,9 @@ void test('a package checks the apps that are built from it', () => {
 
 void test('changes to the common policy and generated bindings check all clients', () => {
   for (const file of [
+    'packages/sync-core/src/lib.rs',
+    'packages/sync-core/personal.json',
+    'packages/app-apple/Sources/TupaRecords/PersonalTypes.swift',
     'packages/sync-core/history.sql',
     'packages/app-apple/Sources/TupaRecords/SyncPlan.swift',
     'packages/app-android/core/src/test/kotlin/one/tupa/records/SyncPlanTest.kt',
@@ -113,7 +116,16 @@ void test('what nobody knows checks everything', () => {
 
 void test('guides and tools check what reads them', () => {
   like(['docs/data/jobs.md', 'README.md'], { dev: true });
-  like(['LICENSE', '.github/workflows/ci.yml'], {});
+  like(['LICENSE'], {});
+  for (const file of [
+    '.github/workflows/ci.yml',
+    '.github/workflows/iphone.yml',
+    'apps/trip/store/texts/ja.md',
+    'apps/home/store/release.json',
+    'design/store/render.mjs',
+    'scripts/verify/apps.mjs',
+  ])
+    like([file], { tools: true });
   like(['scripts/release/targets.mjs'], { tools: true });
   like([], {});
 });

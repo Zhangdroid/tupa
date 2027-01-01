@@ -1,7 +1,15 @@
 import { validate, type CloudRecord, type Payload } from '@tupa/schemas';
 import { assetHash } from '@tupa/sdk/assets';
 import { uuid7 } from '@tupa/sdk/uuid';
-import type { NewRecord, RecordStore, Snapshot, Write } from './types';
+import {
+  checkWrites,
+  type NewRecord,
+  type PersonalRecords,
+  type RecordStore,
+  seenBy,
+  type Snapshot,
+  type Write,
+} from './types';
 
 /** Where the files of a store are kept, by their SHA-256. */
 export interface FileShelf {
@@ -20,14 +28,29 @@ const memoryFiles = (): FileShelf => {
 export function memoryStore(
   start: readonly CloudRecord[] = [],
   files: FileShelf = memoryFiles(),
+  /** What the app may see and change, as on a server. Without it, everything. */
+  personal?: PersonalRecords,
 ): RecordStore {
+  const home = uuid7();
+  const isSeen = personal ? seenBy(personal, home) : () => true;
+  const small = new Map<string, Blob>();
   const records = new Map(start.map((record) => [record.id, record]));
   const listeners = new Set<() => void>();
-  let snapshot: Snapshot = { records: start, zones: {}, pending: 0, sync: 'demo', ready: true };
+  let snapshot: Snapshot = {
+    records: start.filter((r) => !r.deleted && isSeen(r)),
+    zones: {},
+    home,
+    pending: 0,
+    sync: 'demo',
+    ready: true,
+  };
   let counter = 0;
 
   const publish = () => {
-    snapshot = { ...snapshot, records: [...records.values()].filter((r) => !r.deleted) };
+    snapshot = {
+      ...snapshot,
+      records: [...records.values()].filter((r) => !r.deleted && isSeen(r)),
+    };
     for (const listener of listeners) listener();
   };
   const clock = () =>
@@ -112,12 +135,17 @@ export function memoryStore(
       });
     },
     async write(zoneId, asked) {
+      if (personal) checkWrites(personal, asked, (id) => records.get(id)?.type, zoneId === home);
       const writes = await shelve(asked as readonly (Write & { file?: Blob })[]);
       return atomic(() =>
         writes.map((write) => apply(zoneId, write)).filter((id): id is string => id !== undefined),
       );
     },
     file: (_zoneId, assetId) => files.get(assetId),
+    thumbnail: async (_zoneId, assetId) => small.get(assetId),
+    async keepThumbnail(_zoneId, assetId, file) {
+      small.set(assetId, file);
+    },
     async sync() {},
     async close() {
       listeners.clear();

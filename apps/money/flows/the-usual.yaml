@@ -1,0 +1,21 @@
+appId: 'one.tupa.money'
+name: Write down the usual coffee with one press
+tags:
+  - on-2026-12-18
+---
+- launchApp:
+    clearState: true
+    label: Open the app with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Add an expense'
+    label: Press the plus
+- tapOn:
+    text: 'Coffee.*4.*'
+    label: What is often written down waits under the line and fills in the form
+- tapOn:
+    text: 'Add'
+    label: Save it
+- assertVisible:
+    text: 'Coffee, .*'
+    label: The coffee is written down

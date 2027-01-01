@@ -10,9 +10,15 @@ Authorship correction for [cafc49c7](https://github.com/Zhangdroid/tupa/commit/c
 - Home on Web and iOS separates a personal download from an installation backup. The administrator can see backup and restore drill results, run a bounded storage check and copy a redacted report. See [what the checks prove](../operate/server-status.md).
 - The operator can publish private job receipts with `TUPA_RECOVERY_STATUS`. The repository provides tools for encrypted snapshots, verification, test restores and recovery to a fresh destination. No user installation, timer or backup destination was configured by this change.
 
+## Server management and recovery
+
+P0 includes [local and R2 backups](../operate/recovery.md#back-up-to-local-storage-and-cloudflare-r2). Use the [admin SDK](../operate/server-status.md#manage-backup-targets) for Home. The operator defines repositories and controls when writers stop. Keep restore and secret management off the web. Test a missing destination, a stale report, a failed rehearsal and a conflicting edit. Exercise both copies on a disposable host before enabling a production timer. The local tests use real restic and can use a loopback S3 service. A live Cloudflare round trip and the UI remain separate work.
+
 ## One client sync core
 
-All three record stores now use a shared decision. [The ordered rules](../../packages/sync-core/build.ts) choose whether to skip, hold, pull, reconcile or lock a zone. Run `node packages/sync-core/build.ts` to regenerate the three clients and native test vectors. The Web suite runs `--check` against committed output. The same [cases](../../packages/sync-core/cases.json) run offline. A missing role map no longer renews cached edit authority or unlocks a held queue. A missing header with a known cursor is insufficient evidence of revocation.
+The [personal app catalog](rust-core.md#personal-apps) now drives type selection in eight Web apps and Apple Note. Extend it when changing which records an app keeps. Cover a narrower selection with pending edits and a wider selection after a restart. Shared Rust checks the feed and Gregorian calendar rules. Server grants and the native storage format remain unchanged.
+
+All three record stores now use a shared decision. [The Rust rules](../../packages/sync-core/src/lib.rs) choose whether to skip, hold, pull, reconcile or lock a zone. Follow the [shared core build guide and inventory](rust-core.md) to regenerate WebAssembly, native libraries, adapters and test vectors. The Web suite runs `--check` against committed output. The same [cases](../../packages/sync-core/cases.json) run offline. A missing role map no longer renews cached edit authority or unlocks a held queue. A missing header with a known cursor is insufficient evidence of revocation.
 
 [Shared SQL](../../packages/sync-core/history.sql) persists the last complete sync in milliseconds. Web binds the origin, account and app in the key. Native apps open a database inside the existing origin and account directory and bind the account and app. Android injects its SQLite driver so Kotlin records remain usable on the JVM. A failed metadata write leaves records usable. This is a first storage adapter, with no conversion of existing record files.
 
@@ -28,9 +34,7 @@ Use one source of executable rules. Preserve the existing public app interfaces.
 
 Keep schema migrations, transactional writes, retry policy, field clocks, validation and app calculations in shared code. Keep platform drivers limited to opening SQLite, reading files, making authenticated requests, securing credentials and scheduling work. A second app should reuse this core without importing another app's UI. Host authorization and final conflict resolution stay on the server.
 
-A disposable Rust experiment ran the same 13 cases in Chromium via WebAssembly, in the iOS simulator via a Swift call through a C header and on the desktop JVM via Kotlin and JNI. An ARM64 Android archive compiled. This exercise covered only a pure decision with integer inputs. It did not measure a full replica, package a mobile app or exercise UniFFI. The checkout requires no Rust toolchain.
-
-The generated decision needs no additional runtime. Before extending it to multi-step recovery, compare a compiled Rust core (WebAssembly and native Swift/Kotlin bindings) with reuse of the TypeScript SDK. Measure offline startup, binary size, debugging and build overhead with the same work. Avoid growing a custom language. Start with the rule for retaining attachment sources until the record feed confirms the original edit. Keep storage migration independently reversible.
+Rust is the first P0. Native and Web stores now keep upload sources until the feed confirms the edits. A regression test on each platform interrupts the record POST after a successful upload, revokes access, reopens the store and restores first viewer then editor access. The native tests also remove the remote bytes to prove the device can resend them. Continue with shared feed validation and transactional storage. The SQLite rehearsal on copies is separate from production record storage.
 
 ## Next session — reproduce interruption and recovery first
 
@@ -60,7 +64,8 @@ The first implementation was exercised with Web unit tests, Node and Workers con
 Run `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm test` and `pnpm verify` from the repository root. For a focused pass run these commands with the relevant platform tools available.
 
 ```sh
-pnpm test packages/app-web/src/records/records.test.ts
+pnpm test packages/app-web/src/records
+packages/sync-core/native.sh apple
 swift test --package-path packages/app-apple --filter RecordStoreTests
 swift test --package-path apps/home/shared
 pnpm test:contract

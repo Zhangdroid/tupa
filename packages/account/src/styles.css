@@ -360,6 +360,15 @@
   box-shadow: 0 0 0 120px color-mix(in srgb, var(--t-page) 72%, transparent);
   pointer-events: none;
 }
+/* Anything but a face keeps its corners. */
+.ta-crop[data-flat] {
+  width: min(100%, min(46vh, 440px) * var(--ratio));
+  aspect-ratio: var(--ratio);
+  border-radius: 14px;
+}
+.ta-crop[data-flat]::after {
+  content: none;
+}
 .ta-crop:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;
@@ -832,16 +841,32 @@
   bottom: max(18px, env(safe-area-inset-bottom));
   /* Above the band that fades a page out below the plus, and below a sheet. */
   z-index: 11;
-  height: 36px;
-  padding: 0 14px;
+  /* Paint only the small label, while keeping a full tap target on every page. */
+  height: 44px;
+  padding: 0 12px;
   border: 0;
   border-radius: 18px;
-  background: var(--t-ink);
-  color: var(--t-on-ink);
+  background: transparent;
+  color: var(--t-muted);
   font: inherit;
   font-size: 13px;
-  font-weight: 640;
+  font-weight: 480;
+  isolation: isolate;
   cursor: pointer;
+}
+.ta-demo::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 7px 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--t-surface) 82%, transparent);
+  backdrop-filter: blur(14px) saturate(0.85);
+  box-shadow: 0 2px 8px var(--t-recess);
+  transition: background 0.2s;
+}
+.ta-demo:enabled:is(:hover, :focus-visible)::before {
+  background: var(--t-raised);
 }
 @media (min-width: 860px) {
   .ta-demo {

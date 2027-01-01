@@ -2,12 +2,13 @@ import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vite-plus/test';
 import type { AppDeclarationInput } from '@tupa/schemas/apps';
 import { TupaClient } from '@tupa/sdk';
+import { assetHash } from '@tupa/sdk/assets';
 import { sqliteDriver } from '@tupa/sdk/offline';
 import { fixture } from '../../../../server/runtime/test-installation';
 import { homeZone } from './home-zone';
 import { memoryStore } from './memory';
 import { replicaStore } from './replica';
-import type { RecordStore } from './types';
+import type { PersonalRecords, RecordStore } from './types';
 
 const header = { type: 'tupa.trip', payload: { title: 'Kyoto' } };
 const titles = (store: RecordStore) =>
@@ -254,12 +255,17 @@ async function companions() {
   let online = true;
   const sent: string[] = [];
   let omitRoles = false;
+  let rejectPost = false;
   const device = async (client: TupaClient, db = sqliteDriver(new DatabaseSync(':memory:'))) =>
     replicaStore({
       db,
       client: new TupaClient(platform.origin, client.credentials, (url, init) => {
         const method = init?.method ?? (url instanceof Request ? url.method : 'GET');
         if (method !== 'GET') sent.push(method);
+        if (rejectPost && method === 'POST') {
+          rejectPost = false;
+          return Promise.reject(new TypeError('Interrupted after upload'));
+        }
         if (!online) return Promise.reject(new TypeError('Failed to fetch'));
         const result = transport(url, init);
         if (
@@ -298,6 +304,7 @@ async function companions() {
     join,
     userId,
     sent,
+    interruptAfterUpload: () => (rejectPost = true),
     omitRoles: (omit: boolean) => (omitRoles = omit),
     connect: (on: boolean) => (online = on),
   };
@@ -370,7 +377,18 @@ describe('a zone of someone else', () => {
   });
 
   it('recovers after access loss without sending a viewer’s queued file', async () => {
-    const { owner, lin, device, mine, zoneId, join, userId, sent, omitRoles } = await companions();
+    const {
+      owner,
+      lin,
+      device,
+      mine,
+      zoneId,
+      join,
+      userId,
+      sent,
+      omitRoles,
+      interruptAfterUpload,
+    } = await companions();
     const db = sqliteDriver(new DatabaseSync(':memory:'));
     await join();
     const guest = await device(lin, db);
@@ -385,6 +403,14 @@ describe('a zone of someone else', () => {
     ]);
     const hash = guest.getSnapshot().records.find((r) => r.type === 'tupa.file')!.payload
       .assetId as string;
+    sent.length = 0;
+    interruptAfterUpload();
+    await guest.sync();
+    expect(sent).toEqual(['PUT', 'POST']);
+    expect(guest.getSnapshot().pending).toBe(1);
+    const ops = () => db.all('SELECT op FROM tupa_pending_files_v1');
+    const before = ops();
+    expect(before).toHaveLength(1);
     await owner.removeMember(zoneId, userId);
     await guest.sync();
     const again = await device(lin, db);
@@ -400,8 +426,10 @@ describe('a zone of someone else', () => {
     await again.sync();
     expect(again.getSnapshot()).toMatchObject({ pending: 1, sync: 'blocked' });
     expect(sent).toEqual([]);
+    expect(ops()).toEqual(before);
     await owner.setRole(zoneId, userId, 'edit');
     await again.sync();
+    expect(ops()).toEqual([]);
     expect(again.getSnapshot().pending).toBe(0);
     await mine.sync();
     expect(titles(mine)).toEqual(['Kyoto', 'Ticket']);
@@ -489,6 +517,148 @@ it('brings a file to another device, also when it was added without a connection
   // Seen once, it stays.
   connect(false);
   expect(await (await second.file(zoneId, assetId as string))?.text()).toBe('sea');
+});
+
+describe('things that lie among everything else of the person', () => {
+  const photos: PersonalRecords = { types: ['tupa.photo'], beside: 'tupa.trip' };
+  const setUp = async (personal = photos) => {
+    const { platform, client, transport } = await fixture();
+    let online = true;
+    const flaky: typeof fetch = (url, init) =>
+      online ? transport(url, init) : Promise.reject(new TypeError('Failed to fetch'));
+    const home = client.credentials.zoneId!;
+    const db = sqliteDriver(new DatabaseSync(':memory:'));
+    const accountId = (await client.account()).id;
+    const open = () =>
+      replicaStore({
+        ...{ db, directory: 'tupa.photo', personal: { ...personal, home }, interval: 0 },
+        client: new TupaClient(platform.origin, client.credentials, flaky),
+        account: { origin: platform.origin, accountId },
+      });
+    return { client, home, open, db, connect: (value: boolean) => (online = value) };
+  };
+
+  it('shows only its own types and the headers of the other app, also offline', async () => {
+    const { client, home, open, db, connect } = await setUp();
+    const sea = new TextEncoder().encode('sea').buffer;
+    const assetId = await assetHash(sea);
+    await client.upload(assetId, sea);
+    await client.create('tupa.photo', { title: 'Sea', assetId });
+    await client.create('tupa.note', { title: 'Milk', content: 'Two' });
+    const trips = replicaStore({
+      ...{ db: sqliteDriver(new DatabaseSync(':memory:')), directory: 'tupa.trip', interval: 0 },
+      client,
+      account: { origin: client.homeOrigin, accountId: (await client.account()).id },
+    });
+    await trips.createZone('Trip', header, [{ type: 'tupa.task', payload: { title: 'Pack' } }]);
+    await trips.sync();
+    const store = open();
+    await store.sync();
+    expect(titles(store)).toEqual(['Kyoto', 'Sea']);
+    await expect(store.createZone('Trip', header)).rejects.toThrow('not_writable');
+    expect(db.all('SELECT type FROM tupa_docs_v1')).toEqual([{ type: 'tupa.photo' }]);
+    await expect(
+      store.write(home, [
+        { kind: 'create', type: 'tupa.photo', payload: { title: 'First', assetId } },
+        { kind: 'create', type: 'tupa.note', payload: { title: 'Milk', content: 'Hidden' } },
+      ]),
+    ).rejects.toThrow('not_writable');
+    expect(store.getSnapshot().pending).toBe(0);
+    expect(store.getSnapshot()).toMatchObject({ home, sync: 'synced' });
+    await store.write(home, [
+      { kind: 'create', type: 'tupa.photo', payload: { title: 'Snow', assetId } },
+    ]);
+    await store.sync();
+    expect((await client.zoneRecords(home, { type: 'tupa.photo' })).items).toHaveLength(2);
+    connect(false);
+    expect(titles(open())).toEqual(['Kyoto', 'Sea', 'Snow']);
+  });
+  it('keeps what it needs from inside the other zones, and changes only what it said', async () => {
+    const { client, home, open, db, connect } = await setUp({
+      types: ['tupa.task'],
+      beside: 'tupa.trip',
+      inside: { types: ['tupa.task', 'tupa.participant'], write: ['tupa.task'] },
+    });
+    const trips = replicaStore({
+      ...{ db: sqliteDriver(new DatabaseSync(':memory:')), directory: 'tupa.trip', interval: 0 },
+      client,
+      account: { origin: client.homeOrigin, accountId: (await client.account()).id },
+    });
+    const { zoneId, id } = await trips.createZone('Trip', header, [
+      { type: 'tupa.task', payload: { title: 'Pack' } },
+      { type: 'tupa.participant', payload: { name: 'Lin' } },
+      { type: 'tupa.place', payload: { name: 'Temple' } },
+    ]);
+    await trips.sync();
+    const store = open();
+    await store.sync();
+    const seen = () => store.getSnapshot().records.map(({ type }) => type);
+    expect(seen().sort()).toEqual(['tupa.participant', 'tupa.task', 'tupa.trip']);
+    expect(db.all('SELECT type FROM tupa_docs_v1 ORDER BY type').map((row) => row.type)).toEqual(
+      seen().sort(),
+    );
+    const task = store.getSnapshot().records.find(({ type }) => type === 'tupa.task')!;
+
+    connect(false);
+    await store.write(zoneId, [
+      { kind: 'update', id: task.id, patch: { done: true } },
+      { kind: 'create', type: 'tupa.task', payload: { title: 'Passport' } },
+    ]);
+    await store.write(home, [{ kind: 'create', type: 'tupa.task', payload: { title: 'Milk' } }]);
+    await store.sync();
+    expect(titles(open())).toEqual(['', 'Kyoto', 'Milk', 'Pack', 'Passport']);
+    for (const write of [
+      { kind: 'update', id, patch: { title: 'Nara' } },
+      { kind: 'remove', id },
+      { kind: 'create', type: 'tupa.participant', payload: { name: 'Mia' } },
+    ] as const)
+      await expect(store.write(zoneId, [write])).rejects.toThrow('not_writable');
+
+    connect(true);
+    await store.sync();
+    expect(store.getSnapshot()).toMatchObject({ sync: 'synced', pending: 0 });
+    await trips.write(zoneId, [
+      { kind: 'create', type: 'tupa.task', payload: { title: 'Tickets' } },
+    ]);
+    await trips.sync();
+    expect(titles(trips)).toEqual(['', '', 'Kyoto', 'Pack', 'Passport', 'Tickets']);
+    // News from inside the zone come at the next look, not after minutes.
+    await store.sync();
+    expect(titles(store)).toContain('Tickets');
+  });
+  it('says how far a long first copy is', async () => {
+    const { client, open } = await setUp();
+    for (let at = 0; at < 520; at++)
+      await client.create('tupa.note', { title: `Note ${at}`, content: 'Milk' });
+    const sea = new TextEncoder().encode('sea').buffer;
+    const assetId = await assetHash(sea);
+    await client.upload(assetId, sea);
+    await client.create('tupa.photo', { title: 'Sea', assetId });
+    const store = open();
+    const seen: (number | undefined)[] = [];
+    store.subscribe(() => seen.push(store.getSnapshot().arriving));
+    await store.sync();
+    expect(seen[0]).toBeGreaterThan(0.5);
+    expect(seen.at(-1)).toBeUndefined();
+    expect(titles(store)).toEqual(['Sea']);
+  });
+  it('keeps small copies on the device and on the server', async () => {
+    const { client, home, open, connect } = await setUp();
+    const store = open();
+    const photo = new Blob(['large']);
+    const [id] = await store.write(home, [
+      { kind: 'create', type: 'tupa.photo', payload: { title: 'Sea' }, file: photo },
+    ]);
+    await store.sync();
+    const hash = store.getSnapshot().records.find((one) => one.id === id)!.payload
+      .assetId as string;
+    expect(await store.thumbnail(home, hash)).toBeUndefined();
+    const small = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 1])]);
+    await store.keepThumbnail(home, hash, small);
+    expect((await client.zoneThumbnail(home, hash)).size).toBe(small.size);
+    connect(false);
+    expect((await store.thumbnail(home, hash))?.size).toBe(small.size);
+  });
 });
 
 it('retries a damaged attachment after restart without sending bad bytes', async () => {

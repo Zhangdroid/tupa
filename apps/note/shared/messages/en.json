@@ -1,0 +1,217 @@
+{
+  "intro": {
+    "one": {
+      "title": "*Write it down*\nbefore it is gone",
+      "body": "A trip, a photo or a book goes right into the note, and stays up to date there."
+    },
+    "two": {
+      "title": "*Yours*\non every device",
+      "body": "It works without a connection and catches up later."
+    }
+  },
+  "nav": {
+    "label": "Main",
+    "add": "New note",
+    "put": "Put into the note"
+  },
+  "home": {
+    "title": "Notes",
+    "empty": "What is on your mind?",
+    "emptyBody": "Write it down. A trip, a photo or a book can go right into it.",
+    "open": "{count, plural, one {<b># thing</b> is still open.} other {<b># things</b> are still open.}}",
+    "count": "<b>{count, plural, one {# note} other {# notes}}</b> so far.",
+    "more": "{count} more",
+    "less": "Show less"
+  },
+  "wall": {
+    "search": "Search",
+    "clear": "Clear",
+    "group": {
+      "year": "Earlier this year"
+    },
+    "nothing": "Nothing found",
+    "nothingBody": "Try another word, or the name of a trip or book in the note."
+  },
+  "note": {
+    "open": "{count} open",
+    "new": "New note",
+    "title": "Title",
+    "text": "Text of the note",
+    "placeholder": "Write something",
+    "same": "About the same trip",
+    "last": "Other notes",
+    "box": "Empty line",
+    "star": "Keep on top",
+    "missing": "This note is no longer there",
+    "mentioned": "Mentioned in",
+    "changed": "Changed: {when}",
+    "gone": "No longer there",
+    "takeOut": "Take {name} out of the note",
+    "out": "Taken out of the note",
+    "photoOut": "Taken out. The photo stays among your photos",
+    "both": "Another device changed the same note. Both are kept",
+    "outline": "In this note",
+    "slash": "Write something, or type /"
+  },
+  "send": {
+    "here": "Copy, save or print",
+    "saved": "Saved to your downloads",
+    "title": "Send this note",
+    "send": "Send to someone",
+    "copy": "Copy the text",
+    "save": "Save as a file",
+    "print": "Print or make a PDF",
+    "copied": "Copied",
+    "failed": "That did not work. Please try again.",
+    "name": "Note"
+  },
+  "tools": {
+    "label": "Writing",
+    "heading": "Heading",
+    "bold": "Bold",
+    "list": "List",
+    "boxes": "List to tick off",
+    "table": "Table",
+    "row": {
+      "name": "Row",
+      "less": "Remove this row",
+      "more": "Add a row below"
+    },
+    "column": {
+      "name": "Column",
+      "less": "Remove this column",
+      "more": "Add a column to the right"
+    },
+    "move": {
+      "name": "Move",
+      "up": "Move up",
+      "down": "Move down"
+    },
+    "italic": "Italic",
+    "strike": "Crossed out",
+    "numbers": "Numbered",
+    "words": "Selected words",
+    "code": "Code"
+  },
+  "insert": {
+    "title": "Put into the note",
+    "table": "A table",
+    "photo": "A photo from this device",
+    "search": "Search",
+    "clear": "Clear",
+    "everything": "Everything",
+    "more": "All {count}",
+    "found": "{count, plural, one {# found} other {# found}}",
+    "nothing": "Nothing called “{q}”",
+    "empty": "Trips, photos and everything else you keep will be here.",
+    "all": {
+      "trip": "Trips",
+      "photo": "Photos",
+      "video": "Videos",
+      "audio": "Recordings",
+      "document": "Files",
+      "note": "Notes",
+      "book": "Books",
+      "bookmark": "Links",
+      "plan": "Plans",
+      "task": "Tasks",
+      "reminder": "Reminders",
+      "place": "Places",
+      "person": "People",
+      "organization": "Organizations",
+      "expense": "Money",
+      "email": "Letters",
+      "workout": "Workouts",
+      "collection": "Collections",
+      "other": "Everything else"
+    }
+  },
+  "bring": {
+    "title": "Notes from another app",
+    "body": "Choose Markdown or text files, together with their photos. Each file becomes a note.",
+    "choose": "Bring in notes",
+    "busy": "One moment",
+    "step": "{done, number} of {count, number}",
+    "done": "{count, plural, one {# note added} other {# notes added}}",
+    "some": "{count} brought in, {failed} could not be read",
+    "known": "These notes are here already",
+    "failed": "No note was found in these files"
+  },
+  "kind": {
+    "trip": "Trip",
+    "photo": "Photo",
+    "video": "Video",
+    "audio": "Recording",
+    "document": "File",
+    "note": "Note",
+    "book": "Book",
+    "bookmark": "Link",
+    "plan": "Plan",
+    "task": "Task",
+    "reminder": "Reminder",
+    "place": "Place",
+    "person": "Person",
+    "organization": "Organization",
+    "expense": "Expense",
+    "email": "Letter",
+    "workout": "Workout",
+    "collection": "Collection",
+    "other": "Something else"
+  },
+  "fact": {
+    "minutes": "{minutes} min"
+  },
+  "trip": {
+    "on": "Day {day} of {of}",
+    "ahead": "{days, plural, =1 {Tomorrow} other {In # days}}"
+  },
+  "versions": {
+    "title": "Earlier versions",
+    "take": "Bring back",
+    "back": "The earlier version is back",
+    "none": "There is only this one so far.",
+    "failed": "The earlier versions are on your server, which can’t be reached now."
+  },
+  "slash": {
+    "label": "What to put here",
+    "text": "Text",
+    "h1": "Large heading",
+    "h2": "Heading",
+    "h3": "Small heading",
+    "list": "List",
+    "numbers": "Numbered list",
+    "boxes": "List to tick off",
+    "fold": "Fold",
+    "quote": "Quote",
+    "callout": "Callout",
+    "line": "Divider",
+    "code": "Code",
+    "table": "Table",
+    "photo": "Photo",
+    "thing": "Something from Tupa",
+    "note": "New note inside this one",
+    "make": "New note “{q}”",
+    "everything": "Everything in Tupa"
+  },
+  "block": {
+    "options": "Move or change",
+    "turn": "Turn into",
+    "copy": "Duplicate"
+  },
+  "link": {
+    "name": "Link",
+    "address": "Web address",
+    "change": "Change",
+    "remove": "Remove the link",
+    "set": "Done"
+  },
+  "fold": {
+    "show": "Show what is inside",
+    "hide": "Hide what is inside",
+    "title": "Title"
+  },
+  "phone": {
+    "in": "Move in",
+    "out": "Move out"
+  }
+}

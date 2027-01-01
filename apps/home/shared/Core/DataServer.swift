@@ -1,21 +1,10 @@
 import Foundation
 import TupaRecords
+// Whoever shows everything also adds files.
+@_exported import TupaUploads
 
-/// Why a request had no answer that can be used. `code` is the word of the server.
-public enum DataFailure: Error, Equatable, Sendable {
-  case offline, signedOut, invalid
-  case refused(status: Int, code: String)
-}
-
-/// The calls behind the pages. `send` works as the signed-in person, and `path` starts after `/v1/`.
-public struct DataServer: Sendable {
-  public typealias Send =
-    @Sendable (
-      _ path: String, _ method: String, _ zone: String?, _ body: Data?
-    ) async throws -> Data
-  let send: Send
-  public init(send: @escaping Send) { self.send = send }
-
+/// The calls behind the pages.
+extension DataServer {
   /// The same question always has the same bytes.
   private static func encode(_ value: some Encodable) throws -> Data {
     let encoder = JSONEncoder()
@@ -70,20 +59,6 @@ public struct DataServer: Sendable {
   public func versions(of record: Record) async throws -> Int {
     let data = try await send("records/\(record.id)/history?offset=0", "GET", record.zoneId, nil)
     return (try? JSONDecoder().decode(JSON.self, from: data))?["items"]?.array?.count ?? 0
-  }
-
-  // MARK: Files
-
-  public func file(_ hash: String, zone: String) async throws -> Data {
-    let data = try await send("assets/" + hash, "GET", zone, nil)
-    guard sha256(data) == hash else { throw DataFailure.invalid }
-    return data
-  }
-  public func thumbnail(_ hash: String, zone: String) async throws -> Data {
-    try await send("assets/\(hash)/thumbnail", "GET", zone, nil)
-  }
-  public func keep(thumbnail: Data, of hash: String, zone: String) async throws {
-    _ = try await send("assets/\(hash)/thumbnail", "PUT", zone, thumbnail)
   }
 
   // MARK: The bin

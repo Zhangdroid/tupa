@@ -9,7 +9,7 @@ import ja from '../../trip/shared/sights.ja.json';
 import ko from '../../trip/shared/sights.ko.json';
 import zhHans from '../../trip/shared/sights.zh-Hans.json';
 import zhHant from '../../trip/shared/sights.zh-Hant.json';
-import { SourceError, type World } from '../../../server/world/contracts';
+import { PageError, SourceError, type World } from '../../../server/world/contracts';
 
 /*
  * The world outside, made up. The real sources cost their operators money or have a limit that all
@@ -206,6 +206,31 @@ export const sampleWorld: World = {
       return { days, source: say('Sample rates', '示例汇率'), sourceUrl: about.sourceUrl };
     },
   },
+  pages: {
+    get name() {
+      return say('Sample pages', '示例网页');
+    },
+    async read({ url, as }) {
+      if (as === 'picture') throw new PageError('page_missing');
+      const { hostname, pathname } = new URL(url);
+      const words = decodeURIComponent(pathname.split('/').filter(Boolean).at(-1) ?? '')
+        .replace(/\.\w+$/, '')
+        .replace(/[-_+]+/g, ' ')
+        .replace(/[<>&]/g, '')
+        .trim();
+      const title = words ? words[0]!.toUpperCase() + words.slice(1) : hostname;
+      const text = say(
+        `<p>This demo asks nobody outside of your browser, so it did not go to ${hostname}.</p>
+         <p>On a server of your own the article stands here instead: its text and its pictures, without the menus, the notes about cookies and the advertisements around them. It stays when the site changes or goes away, and you can read it without a connection.</p>
+         <p>Try the rest with this page. Choose a few words to mark them, change the size of the letters, or say that you have read it.</p>`,
+        `<p>这个演示不会访问浏览器以外的任何地方，所以它没有去 ${hostname}。</p>
+         <p>在你自己的服务器上，这里就是那篇文章：只有它的文字和图片，没有菜单、弹窗和广告。原来的网站改版或者关闭以后，它还在这里，没有网络也能读。</p>
+         <p>其他功能都可以用这一页试试：选中几个字来划线，调一调文字的大小，或者告诉它你已经读完了。划过的线会收在一起，想起其中一个词的时候，用搜索就能找到它。</p>`,
+      );
+      const html = `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title></head><body><article><h1>${title}</h1>${text}</article></body></html>`;
+      return { url, type: 'text/html; charset=utf-8', body: new Response(html).body! };
+    },
+  },
   flights: {
     get name() {
       return say('Sample flights', '示例航班');
@@ -236,6 +261,7 @@ export const brokenWorld: World = Object.fromEntries(
       days: refuse,
       find: refuse,
       between: refuse,
+      read: () => Promise.reject(new PageError('page_unreachable')),
     },
   ]),
 );

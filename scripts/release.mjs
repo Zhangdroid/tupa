@@ -10,7 +10,11 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
+import { canDeployReview, protectMy } from './release/guards.mjs';
+import { requestFrom, selected } from './release/request.mjs';
+import { checkApps } from './verify/apps.mjs';
 import { commitIn } from './release/note.mjs';
+import { webChecks } from './release/web.mjs';
 import { affects, targets } from './release/targets.mjs';
 
 const { values, positionals } = parseArgs({
@@ -37,7 +41,26 @@ const show = (more, [command, ...args]) =>
   });
 const wrangler = resolve('node_modules/.bin/wrangler');
 
-const commit = capture('git', 'rev-parse', 'HEAD');
+const head = capture('git', 'rev-parse', 'HEAD');
+const isQueue =
+  process.env.WORKERS_CI_BRANCH === 'live' ||
+  (values.but.includes('site') &&
+    (process.env.WORKERS_CI || capture('git', 'log', '-1', '--format=%s').startsWith('deploy: {')));
+const readRequest = () => {
+  const message = capture('git', 'log', '-1', '--format=%s');
+  const source = /^deploy: \{"source":"([a-f0-9]{40})"/.exec(message)?.[1];
+  if (!source) throw Error('Missing release source');
+  capture('git', 'fetch', '--quiet', 'origin', source);
+  return requestFrom(
+    message,
+    capture('git', 'rev-parse', source + '^{tree}'),
+    capture('git', 'rev-parse', 'HEAD^{tree}'),
+  );
+};
+const request = isQueue ? readRequest() : undefined;
+const allowed = request && selected(request);
+const commit = request?.source ?? head;
+if (request) env.TUPA_VERSION = request.date + ' ' + commit.slice(0, 8);
 if (process.env.WORKERS_CI) {
   // Two builds may overlap. The newer one brings everything that is missing, so this one can stop.
   const [newest] = capture(
@@ -46,7 +69,7 @@ if (process.env.WORKERS_CI) {
     'origin',
     `refs/heads/${process.env.WORKERS_CI_BRANCH}`,
   ).split('\t');
-  if (newest && newest !== commit) {
+  if (newest && newest !== head) {
     console.log(`${newest.slice(0, 7)} is newer and has its own release.`);
     process.exit();
   }
@@ -87,7 +110,7 @@ function since(before) {
     const files = capture('git', 'diff', '--name-only', '--no-renames', before, commit);
     return { older, files: files.split('\n').filter(Boolean) };
   } catch {
-    return {};
+    throw Error('Cannot verify the deployed revision.');
   }
 }
 
@@ -107,6 +130,9 @@ async function check({ origin, shell, pages }) {
         ]
       : []),
     ...pages,
+    ...(shell === 'dist/demo/index.html' || shell === 'dist/web/index.html'
+      ? webChecks(shell)
+      : []),
   ];
   let wrong;
   for (let attempt = 1; attempt <= 12; attempt++) {
@@ -130,20 +156,23 @@ async function check({ origin, shell, pages }) {
   throw Error(`${origin} is not right: ${wrong.join(', ')}.`);
 }
 
+// The manual release command and the automatic builds enforce the same inventory.
+const products = checkApps();
 const failed = [];
 const built = new Set();
 for (const [name, target] of Object.entries(targets)) {
   const named = positionals.includes(name);
-  if (!named && (positionals.length || target.byName)) continue;
+  if (allowed && !allowed.has(name)) continue;
+  if (!named && (positionals.length || (!request && !values.plan && target.guard))) continue;
   if (values.but.includes(name) || (values.only.length && !values.only.includes(name))) continue;
   try {
     const before = live(target);
-    const { older, files } = named ? {} : since(before.commit);
+    const { older, files } = since(before.commit);
     if (older) {
       console.log(`${name}: ${before.commit.slice(0, 7)} is live and newer.`);
       continue;
     }
-    if (files && !affects(target, files)) {
+    if (!named && files && !affects(target, files)) {
       console.log(`${name}: nothing new since ${before.commit.slice(0, 7)}.`);
       continue;
     }
@@ -151,8 +180,36 @@ for (const [name, target] of Object.entries(targets)) {
     console.log(`${name}: ${from} → ${commit.slice(0, 7)}`);
     if (values.plan) continue;
 
+    if (target.shell?.startsWith('dist/')) {
+      const blocked = products.filter((item) => item.policy.web !== 'ready');
+      if (blocked.length)
+        throw Error('Web apps in development: ' + blocked.map((item) => item.id).join(', '));
+    }
+    if (target.guard === 'apple' && !request?.id && !process.env.TUPA_REVIEW_RUN)
+      throw Error('A fresh protected Apple review check is required.');
+    if (target.guard === 'recovery' && failed.includes('sandbox'))
+      throw Error('Sandbox failed. Leaving My untouched.');
     if (target.build && !built.has(target.shell)) show({}, target.build);
     built.add(target.shell);
+    if (request && capture('git', 'ls-remote', 'origin', 'refs/heads/live').split('\t')[0] !== head)
+      throw Error('Superseded release request.');
+    if (target.guard === 'apple') {
+      const proof = request ?? {
+        id: Number(process.env.TUPA_REVIEW_RUN),
+        request: process.env.TUPA_REVIEW_REQUEST,
+      };
+      if (!(await canDeployReview(proof)))
+        throw Error('Review frozen. No current clearance from Apple.');
+    }
+    if (target.guard === 'recovery') {
+      if (!before.version) throw Error('My has no rollback version.');
+      const response = await fetch(targets.sandbox.origin + '/health', {
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok || (await response.json()).service !== 'tupa-cloud')
+        throw Error('Sandbox is unavailable.');
+      protectMy((...args) => JSON.parse(capture(wrangler, ...args)));
+    }
     show({ ...target.env, TUPA_ORIGIN: target.origin, TUPA_RELEASE_COMMIT: commit }, [
       process.execPath,
       ...target.run,
@@ -161,6 +218,9 @@ for (const [name, target] of Object.entries(targets)) {
       await check(target);
     } catch (error) {
       if (!before.version) throw error;
+      const current = live(target);
+      if (current.commit !== commit || current.version === before.version)
+        throw Error(error.message + ' No matching new deployment to roll back.');
       // The database keeps its new columns. They are only ever added, so the older version can live
       // with them.
       const message = `Went back from ${commit.slice(0, 7)}`;

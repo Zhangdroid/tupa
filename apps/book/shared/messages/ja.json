@@ -1,0 +1,159 @@
+{
+  "intro": {
+    "one": {
+      "title": "*手元の本*を\nここで読む",
+      "body": "EPUBかTXTを入れるだけ。章を見つけ、ページを覚えておきます。"
+    },
+    "two": {
+      "title": "ずっと\n*あなたの本棚*",
+      "body": "オフラインでも使えます。メモはすべて自分のサーバーに残ります。"
+    }
+  },
+  "nav": {
+    "label": "メイン",
+    "add": "本を追加"
+  },
+  "home": {
+    "title": "あなたの本",
+    "empty": "最初の本を開く",
+    "emptyBody": "EPUBかTXTを選べばすぐ読めます。ページは覚えておきます。",
+    "open": "EPUB・TXTを開く",
+    "shelf": "本棚",
+    "search": "書名、著者、メモ",
+    "clear": "消去",
+    "tidy": "整理",
+    "tidyHint": "本をタップすると、変更や削除ができます。",
+    "add": "本を追加",
+    "nothing": "見つかりません",
+    "more": "{count, plural, other {ほか#冊}}",
+    "which": "表示する本",
+    "order": "並び順",
+    "all": "すべての本",
+    "reading": "読書中",
+    "unread": "未読",
+    "done": "読了",
+    "by": {
+      "opened": "最近読んだ順",
+      "title": "タイトル",
+      "author": "著者"
+    }
+  },
+  "greeting": {
+    "begin": "*『{title}』*が最初の1ページを待っています。",
+    "back": "どこまで読みましたか。『{title}』の*{page}ページ*です。",
+    "near": "{left, plural, =0 {*『{title}』*はもうすぐ終わり。} other {『{title}』はあと*#ページ*。}}今夜どうですか。",
+    "at": "『{title}』の*{page}ページ*まで読みました。",
+    "done": "*『{title}』*を読み終えました。次は何を読みますか。"
+  },
+  "book": {
+    "page": "{page}ページ",
+    "pageOf": "{pages}ページ中{page}ページ",
+    "pages": "{count, plural, other {#ページ}}",
+    "unread": "まだ読んでいません",
+    "done": "読み終えた",
+    "start": "読みはじめる",
+    "goOn": "続きを読む",
+    "open": "本を開く",
+    "edit": "本を編集",
+    "notes": "メモ",
+    "gone": "この本は本棚にありません",
+    "toHome": "本棚へ",
+    "copyNotes": "すべてコピー",
+    "notesCopied": "メモをコピーしました",
+    "noFile": "この本のファイルを追加すると、ここで読めます。",
+    "addFile": "EPUB か TXT を選ぶ",
+    "saveFile": "ファイルを保存",
+    "fileAway": "今はファイルを取得できません"
+  },
+  "note": {
+    "new": "感想を書く",
+    "edit": "メモを編集",
+    "thought": "あなたの感想",
+    "thoughtExample": "まさかこうなるとは"
+  },
+  "read": {
+    "leave": "本を閉じる",
+    "contents": "目次",
+    "lines": "メモ",
+    "noChapters": "この本には章がありません。",
+    "noLines": "本の中の言葉を選ぶと、ここに残せます。",
+    "search": "検索",
+    "searchFor": "本の中の言葉",
+    "clear": "消去",
+    "hits": "{count, plural, =0 {見つかりません} other {#か所}}",
+    "manyHits": "{count}か所以上",
+    "listen": "聞く",
+    "listenHere": "聞く",
+    "auto": "自動めくり",
+    "settings": "設定",
+    "typeSign": "あ",
+    "parts": {
+      "letters": "文字",
+      "turning": "ページ",
+      "aloud": "朗読"
+    },
+    "turning": "ページのめくり方",
+    "turnings": {
+      "slide": "スライド",
+      "cover": "重ねる",
+      "curl": "紙",
+      "scroll": "スクロール",
+      "none": "なし"
+    },
+    "onward": "左側でも次へ進む",
+    "spread": "見開きで表示",
+    "slower": "遅く",
+    "faster": "速く",
+    "pace": "速さ {pace}",
+    "way": "本の中の位置",
+    "page": "{pages}ページ中{page}ページ",
+    "pageShort": "{page} / {pages}",
+    "chapter": "{count, plural, =0 {章の最後} other {この章はあと#ページ}}",
+    "back": "{page}ページに戻る",
+    "next": "次のページ",
+    "previous": "前のページ",
+    "keep": "線を引く",
+    "think": "感想",
+    "copy": "コピー",
+    "kept": "メモに残しました",
+    "copied": "コピーしました",
+    "ended": "『{title}』を読み終えました",
+    "endedBody": "本棚に残しておきます。またいつでもどうぞ。",
+    "endedKept": "{count, plural, other {#件のメモを残しました。この本のメモにあります。}}",
+    "again": "もう一度読む",
+    "toShelf": "本棚へ",
+    "retry": "もう一度試す",
+    "away": "この本はまだこの端末にありません",
+    "awayBody": "一度つないで開けば、次からは接続なしでも読めます。",
+    "broken": "このファイルは開けません",
+    "brokenBody": "壊れているかもしれません。メモは残っています。",
+    "footnote": "注",
+    "lost": "ファイルの一部が壊れています",
+    "picture": "画像",
+    "zoomIn": "拡大",
+    "zoomOut": "縮小",
+    "nextChapter": "次の章",
+    "previousChapter": "前の章"
+  },
+  "form": {
+    "edit": "本を編集",
+    "title": "タイトル",
+    "noTitle": "タイトルを入れてください",
+    "author": "著者",
+    "cover": "表紙",
+    "chooseCover": "画像を選ぶ",
+    "otherCover": "別の画像",
+    "noCover": "画像なし",
+    "oddCover": "この画像は開けません。JPEGかPNGをお試しください。",
+    "bookDeleted": "「{title}」を削除しました",
+    "state": "読書の状況"
+  },
+  "file": {
+    "busy": "開いています…",
+    "many": "{count, plural, other {#冊を本棚に入れました}}",
+    "locked": "{name}はコピー保護があり、購入元のアプリでしか開けません。",
+    "kind": "{name}はEPUBでもTXTでもありません。",
+    "broken": "{name}を読めません。壊れているかもしれません。",
+    "large": "{name}は32 MBを超えています。"
+  }
+}

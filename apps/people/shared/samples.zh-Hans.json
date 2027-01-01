@@ -1,0 +1,106 @@
+{
+  "people": [
+    {
+      "name": "外婆",
+      "relationship": "外婆",
+      "in": 5,
+      "age": 80,
+      "lunar": true,
+      "emoji": "👵",
+      "phone": "+86 571 5550 0142",
+      "livesIn": "Hangzhou",
+      "know": ["*膝盖不好，约在有电梯的地方", "爱听越剧，尤其是《梁祝》", "不吃香菜"],
+      "gifts": ["轻一点的羊绒围巾", "全家合照，洗出来装进相框"],
+      "given": [["颈椎按摩枕", 360]]
+    },
+    {
+      "name": "小满",
+      "relationship": "大学室友",
+      "in": 97,
+      "age": 33,
+      "emoji": "🦊",
+      "phone": "+49 30 5550 0177",
+      "email": "mia@example.com",
+      "livesIn": "Berlin",
+      "know": ["*对核桃过敏", "在学陶艺，周四晚上有课", "升职以后第一次带团队"],
+      "gifts": ["陶艺围裙", "哥本哈根那家面包店的食谱"],
+      "given": [
+        ["一张老唱片", 268],
+        ["手冲壶", 640]
+      ],
+      "photos": 5
+    },
+    {
+      "name": "阿哲",
+      "relationship": "旅伴",
+      "in": 16,
+      "emoji": "🐻",
+      "livesIn": "Lisbon",
+      "know": ["咖啡只喝黑的"],
+      "gifts": [],
+      "photos": 2
+    },
+    {
+      "name": "妈妈",
+      "relationship": "妈妈",
+      "in": 41,
+      "age": 58,
+      "emoji": "👩",
+      "phone": "+86 571 5550 0108",
+      "livesIn": "Hangzhou",
+      "know": ["鞋码 37", "想去看一次极光"],
+      "gifts": ["花园剪"]
+    },
+    {
+      "name": "爸爸",
+      "relationship": "爸爸",
+      "in": 188,
+      "age": 61,
+      "emoji": "👨",
+      "phone": "+86 571 5550 0109",
+      "livesIn": "Hangzhou",
+      "know": ["在戒烟，别送打火机"]
+    },
+    {
+      "name": "表姐林知夏",
+      "relationship": "表姐",
+      "in": 132,
+      "age": 36,
+      "emoji": "👩‍🦱",
+      "livesIn": "Toronto",
+      "know": ["女儿叫朵朵，今年上小学"]
+    },
+    {
+      "name": "爷爷",
+      "relationship": "爷爷",
+      "in": 63,
+      "age": 92,
+      "remembered": true,
+      "emoji": "👴",
+      "know": ["最拿手的是葱油拌面，酱油要先熬"]
+    },
+    {
+      "name": "住在楼下、总帮我收快递的陈阿姨",
+      "relationship": "邻居",
+      "emoji": "🐱",
+      "know": ["喜欢桂花"]
+    }
+  ],
+  "days": [
+    { "people": ["妈妈", "爸爸"], "text": "结婚纪念日", "in": 24, "years": 35 },
+    { "people": ["小满"], "text": "认识的那天", "in": 251, "years": 14 }
+  ],
+  "trip": {
+    "title": "京都，七天",
+    "place": "京都",
+    "country": "JP",
+    "people": ["我", "小满", "阿哲", "外婆"],
+    "next": {
+      "title": "里斯本和波尔图",
+      "place": "里斯本",
+      "country": "PT",
+      "people": ["我", "小满", "乔安"]
+    }
+  },
+  "note": { "title": "生日晚餐的菜单", "text": "桂花藕，清蒸鲈鱼，面要长一点。@外婆 不吃香菜。" }
+}

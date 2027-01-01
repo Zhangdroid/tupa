@@ -1,4 +1,5 @@
 import type { D1Database, Fetcher, R2Bucket } from '@cloudflare/workers-types';
+import { workerReport } from './backup-report';
 import { d1, r2 } from '../storage/cloudflare';
 import { services, type Extensions } from '../core/extensions';
 import { createApp } from '../api/app';
@@ -17,6 +18,7 @@ interface Env extends ModelEnv, MemoryEnv, StorageEnv, WorldEnv {
   TUPA_PEPPER?: string;
   DB: D1Database;
   ASSETS?: R2Bucket;
+  TUPA_BACKUP_REPORT?: R2Bucket;
   /** The built web apps, when they are deployed with the server. */
   WEB?: Fetcher;
   /** Bound only when the operator allowed a small model at Cloudflare. */
@@ -38,12 +40,17 @@ export function createWorker(configure?: (env: Env) => Extensions) {
           if (!env.ASSETS) throw Error('missing_object_storage');
           return r2(env.ASSETS);
         },
+        // Cloudflare itself leads nowhere but to the public web.
+        outside: (input, init) => fetch(input, init),
       },
       configure?.(env),
     );
     return {
       ...parts,
-      host: { place: 'cloudflare' },
+      host: {
+        place: 'cloudflare',
+        ...(env.TUPA_BACKUP_REPORT && { backups: () => workerReport(env.TUPA_BACKUP_REPORT!) }),
+      },
       smallModel: env.AI && workersAI(env.AI, parts.db, env.TUPA_CLOUDFLARE_AI_DAILY),
       registration: 'closed' as const,
       passwordIterations: 100000,

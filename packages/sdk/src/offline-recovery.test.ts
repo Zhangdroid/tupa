@@ -20,7 +20,8 @@ async function setup() {
   const provider = {
     ...bound,
     push: vi.fn(bound.push.bind(bound)),
-    pull: vi.fn(bound.pull.bind(bound)),
+    // Short pages, so that a few records already need several.
+    pull: vi.fn((cursor?: number) => bound.pull(cursor, 30)),
   };
   const open = () => new OfflineReplica(driver, scope, provider);
   return { client, scope, provider, driver, open };

@@ -27,6 +27,18 @@ class ServerStatus(Case):
         self.public.get("me/server", 401)
         self.other.get("me/server", 403)
 
+    def test_backup_plan_is_private_and_cannot_choose_paths(self):
+        for actor, status in [(self.public, 401), (self.other, 403)]:
+            actor.get("me/server/backups", status)
+            actor.post("me/server/backups", {"action": "backup", "revision": 0}, status)
+        report = self.owner.get("me/server/backups")
+        self.assertEqual(set(report), {"version", "mode", "revision", "targets", "lastPoll"})
+        self.assertEqual(report["version"], 1)
+        self.assertIn(report["mode"], ("unsupported", "unconfigured"))
+        self.assertEqual(report["targets"], [])
+        self.owner.post("me/server/backups", {"action": "backup", "revision": 0, "path": "private"}, 400)
+        self.owner.post("me/server/backups", {"action": "backup", "revision": 0}, 409)
+
     def test_recovery_and_storage_checks_require_an_admin(self):
         for actor, status in [(self.public, 401), (self.other, 403)]:
             actor.get("me/server/recovery", status)

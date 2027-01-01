@@ -1,0 +1,41 @@
+appId: one.tupa.clip
+name: Go on reading without a connection
+---
+- launchApp:
+    clearState: true
+    label: Open Clip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Bread without a recipe.*
+    label: Look around while there is a connection
+- tapOn:
+    text: Back
+    label: Go back
+- setAirplaneMode: Enabled
+- assertVisible:
+    text: '2 minutes left to read'
+    label: The connection is gone. What was begun is still here
+- tapOn:
+    text: 'What the tide tables leave out.*'
+    label: Go on reading
+- assertVisible:
+    text: 'Once you know this, the moon stops being a decoration.*'
+    label: It opens at the same place
+- tapOn:
+    text: 'I have read it'
+    label: Read it to the end
+- assertVisible:
+    text: 'Read today'
+    label: It is done
+- tapOn:
+    text: 'Back'
+    label: Go back
+- assertNotVisible:
+    text: '2 minutes left to read'
+    label: It has left the list
+- tapOn:
+    text: 'Read'
+    label: Look at what was read
+- assertVisible:
+    text: 'What the tide tables leave out.*'
+    label: There it is

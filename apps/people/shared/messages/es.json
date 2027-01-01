@@ -1,0 +1,192 @@
+{
+  "intro": {
+    "one": {
+      "title": "*¿A quién le toca*\ncumplir años?",
+      "body": "Los cumpleaños de tu familia y tus amigos, a tiempo para preparar algo."
+    },
+    "two": {
+      "title": "Lo que *te contaron*\nse queda contigo",
+      "body": "Alergia a las nueces. Quiere aprender cerámica. Anótalo cuando lo oigas y encuéntralo cuando importe."
+    }
+  },
+  "nav": {
+    "label": "Principal",
+    "add": "Añadir"
+  },
+  "words": {
+    "today": "hoy",
+    "tomorrow": "mañana",
+    "weekday": "el {day}",
+    "date": "el {day}",
+    "lunar": "Día {day} del mes lunar {month}",
+    "rest": ", en {days, plural, one {# día} other {# días}}"
+  },
+  "lead": {
+    "turns": "<a>{name}</a> cumple <b>{years}</b> {when}{rest}.",
+    "birthday": "Es el <b>cumpleaños</b> de <a>{name}</a> {when}{rest}.",
+    "birthdays": "Es el <b>cumpleaños de {names}</b> {when}{rest}.",
+    "day": "{names}: <b>{text}</b> {when}{rest}{years, plural, =0 {.} one {, # año.} other {, # años.}}",
+    "none": "{count, plural, one {<b># persona</b> está aquí.} other {<b># personas</b> están aquí.}} Añade un cumpleaños y aparecerá aquí a tiempo."
+  },
+  "home": {
+    "title": "Mi gente",
+    "search": "Buscar personas",
+    "clear": "Borrar la búsqueda",
+    "nothing": "Nadie coincide con «{q}».",
+    "turns": "cumple {years}",
+    "years": "{years, plural, one {# año} other {# años}}",
+    "without": "Cumpleaños sin saber",
+    "empty": "Aún no hay nadie",
+    "emptyBody": "Empieza por alguien que te importe. Con el nombre basta."
+  },
+  "person": {
+    "missing": "Esta persona ya no está aquí",
+    "know": "Conviene saber",
+    "memories": "Recuerdos",
+    "gifts": "Ideas de regalo",
+    "days": "Días para recordar",
+    "turns": "Cumple <b>{years}</b> {when}{rest}.",
+    "birthday": "Su <b>cumpleaños</b> es {when}{rest}.",
+    "theirDay": "Su <b>cumpleaños</b> es {when}{rest}.",
+    "round": "{count, number} días de vida {when}",
+    "addBirthday": "Añadir cumpleaños",
+    "clock": "Son las {time} en {place}.",
+    "visit": "Vas a {place} {when}: <a>{trip}</a>.",
+    "visiting": "Estás en {place}: <a>{trip}</a>.",
+    "call": "Llamar",
+    "write": "Mensaje",
+    "email": "Correo"
+  },
+  "form": {
+    "new": "Nueva persona",
+    "edit": "Editar",
+    "name": "Nombre",
+    "nameExample": "Mia",
+    "double": "{name} ya está aquí.",
+    "relationship": "Quién es para ti",
+    "relationshipExample": "Prima",
+    "birthday": "Cumpleaños",
+    "face": "Cara",
+    "withoutPhoto": "Quitar la foto",
+    "livesIn": "Vive en",
+    "livesInExample": "Lisboa",
+    "phone": "Teléfono",
+    "email": "Correo",
+    "aliases": "También se llama",
+    "aliasesExample": "Mimi, Mia L.",
+    "remembered": "Ya no está con nosotros"
+  },
+  "birthday": {
+    "calendar": "Calendario",
+    "solar": "Habitual",
+    "lunar": "Lunar",
+    "month": "Mes",
+    "day": "Día",
+    "year": "Año",
+    "turns": "Cumple {years} {when}.",
+    "next": "La próxima vez, el {day}.",
+    "born": "Nació el {day}.",
+    "error": {
+      "day": "Elige un mes y un día",
+      "year": "Revisa el año o déjalo vacío"
+    },
+    "yearExample": "Si lo sabes"
+  },
+  "line": {
+    "edit": "Editar",
+    "kind": "Qué es",
+    "open": "Editar «{text}»",
+    "more": "{count} más",
+    "less": "Ver menos",
+    "new": {
+      "know": "Algo que saber",
+      "gift": "Idea de regalo",
+      "day": "Día para recordar"
+    },
+    "first": {
+      "know": "¿Qué no debes olvidar nunca?",
+      "gift": "¿Qué ha pedido alguna vez?",
+      "day": "Una boda, o el día en que os conocisteis"
+    },
+    "text": {
+      "know": "Qué recordar",
+      "gift": "Qué regalar",
+      "day": "Qué día es"
+    },
+    "example": {
+      "know": "Alergia a las nueces",
+      "gift": "Un delantal para cerámica",
+      "day": "Aniversario de boda"
+    },
+    "when": "Cada año el",
+    "years": "{years, plural, one {# año} other {# años}} {when}.",
+    "who": "Quién",
+    "without": "Sin {name}",
+    "pin": "Mostrar siempre primero"
+  },
+  "gift": {
+    "given": "Guardado con los regalos hechos",
+    "before": "Ya regalado ({count})",
+    "remind": "Recordármelo en Tareas",
+    "reminded": "Está en tu lista de Tareas",
+    "onList": "En tu lista de Tareas {when}",
+    "task": "Un regalo para {name}"
+  },
+  "found": {
+    "title": "De tus viajes",
+    "on": "Vino a «{trip}».",
+    "add": "Añadir a {name}",
+    "known": "¿O es alguien que ya está?",
+    "same": "{name} es {person}",
+    "ignore": "No sugerir",
+    "quiet": "Ya no se sugiere a {name}"
+  },
+  "together": {
+    "photos": "Fotos",
+    "trips": "Viajes juntos",
+    "notes": "En tus notas",
+    "choose": "Elegir fotos",
+    "open": "Foto del {day}",
+    "notThis": "«{trip}» fue sin {name}",
+    "left": "«{trip}» fue sin {name}",
+    "notIn": "{name} no sale",
+    "without": "{name} ya no está en esta foto",
+    "who": "Fotos con {name}",
+    "device": "De este dispositivo",
+    "noPhotos": "Aún no hay fotos aquí.",
+    "unreadable": "Esta imagen no se abre. Prueba con JPEG o PNG.",
+    "wrong": "¿Alguno sin {name}?"
+  },
+  "bring": {
+    "title": "Contactos del teléfono",
+    "body": "Un archivo de contactos (.vcf). Tú eliges quién entra.",
+    "choose": "Elegir archivo",
+    "contacts": "Importar contactos",
+    "unreadable": "No hay contactos en este archivo. Debe acabar en .vcf.",
+    "who": "¿A quién quieres añadir?",
+    "search": "Buscar contactos",
+    "clear": "Borrar la búsqueda",
+    "known": "Ya está aquí",
+    "nothing": "Nadie coincide con «{q}».",
+    "rest": "{count, plural, one {# más. La búsqueda lo encuentra.} other {# más. La búsqueda los encuentra.}}",
+    "add": "{count, plural, =0 {Añadir} one {Añadir # persona} other {Añadir # personas}}",
+    "busy": "Añadiendo",
+    "added": "Añadido",
+    "done": "{count, plural, one {# persona añadida} other {# personas añadidas}}",
+    "failed": "No ha funcionado. Inténtalo de nuevo."
+  },
+  "calendar": {
+    "title": "Cumpleaños en tu calendario",
+    "body": "Un archivo para el calendario del teléfono, que avisa a las 9 de la mañana. Guarda lo que hay hoy, así que vuelve a guardarlo tras un cambio.",
+    "save": "Guardar",
+    "file": "Cumpleaños",
+    "birthday": "Cumpleaños de {name}"
+  },
+  "error": {
+    "name": "Ponle un nombre",
+    "know": "Escribe algo primero",
+    "gift": "Escribe la idea primero",
+    "day": "Di qué día es",
+    "who": "Elige de quién se trata"
+  }
+}

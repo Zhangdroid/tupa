@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 const commands = new Map([
   ['setup', './start.mjs'],
   ['recovery', './recovery.mjs'],
+  ['backups', './ops/backups.mjs'],
   ['vault', './vault.mjs'],
   ['app', '../dist/app-kit.mjs'],
   ['connect', '../dist/connect.mjs'],
@@ -40,7 +41,7 @@ if (['doctor', 'rehearse', 'storage', 'monitor', 'update-check'].includes(comman
   process.exitCode = result.status ?? 1;
 } else {
   console.log(
-    'Usage: node scripts/tupa.mjs setup|archive|recovery|vault|connect|app ...\n' +
+    'Usage: node scripts/tupa.mjs setup|archive|recovery|vault|backups|connect|app ...\n' +
       '       node scripts/tupa.mjs rehearse (--data DIR | --archive DIR) [--check]\n' +
       '       node scripts/tupa.mjs rehearse --data STOPPED_LOCAL_DIRECTORY --rollback-archive DIRECTORY\n' +
       '       node scripts/tupa.mjs rehearse (--latest-archive DIR | --vault-latest) --max-age-hours N\n' +

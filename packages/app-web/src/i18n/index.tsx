@@ -22,6 +22,8 @@ export function useDays() {
   const locale = useLocale();
   const t = useTranslations('common');
   return useMemo(() => {
+    // A long list asks for thousands of days at once.
+    let [read, now] = [0, ''];
     const format = (options: Intl.DateTimeFormatOptions) => {
       const { format } = dateFormat(locale, { timeZone: 'UTC', ...options });
       return (day: string) => format(new Date(day));
@@ -33,7 +35,7 @@ export function useDays() {
       long: format({ month: 'long', day: 'numeric', weekday: 'long' }),
       /** Today, tomorrow or yesterday. Nothing for any other day. */
       relative(day: string) {
-        const now = today();
+        if (Math.abs(Date.now() - read) > 1000) [read, now] = [Date.now(), today()];
         if (day === now) return t('today');
         if (day === addDays(now, 1)) return t('tomorrow');
         if (day === addDays(now, -1)) return t('yesterday');

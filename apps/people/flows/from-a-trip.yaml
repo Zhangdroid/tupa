@@ -1,0 +1,42 @@
+appId: one.tupa.people
+name: Take over someone from a trip
+# The examples for someone without an account have a trip with a person who is not here yet.
+tags: [server, signed-out, web]
+---
+- launchApp:
+    clearState: true
+    label: Open People with the examples
+- tapOn:
+    text: Look at samples first
+    label: Look at the samples without an account
+- tapOn:
+    text: Joana.*
+    label: Joana came along on a trip and is not here yet
+- tapOn:
+    text: Add Joana
+    label: Add her
+- tapOn:
+    text: Who they are to you
+    label: Who she is
+- inputText: Friend of Mia
+- tapOn:
+    text: Save
+    label: Save
+- assertVisible:
+    text: Joana.*Friend of Mia.*
+    label: She is on the list
+- tapOn:
+    text: Joana.*Friend of Mia.*
+    label: Open her
+- assertVisible:
+    text: Lisbon and Porto.*
+    label: The trip is on her page
+- tapOn:
+    text: Not with Joana\?
+    label: One of the trips is wrong
+- tapOn:
+    text: Lisbon and Porto was not with Joana
+    label: It was another Joana
+- assertNotVisible:
+    text: Lisbon and Porto.*2.*
+    label: The trip is off her page

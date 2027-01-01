@@ -34,7 +34,13 @@ export const extensionAPI = { z, defineTask, chatTask, capabilityTask } as const
 export type ExtensionFactory = (api: typeof extensionAPI) => Extensions;
 export function services(
   env: ModelEnv & MemoryEnv & StorageEnv & WorldEnv,
-  defaults: { metadata: () => MetadataAdapter; objects: () => ObjectAdapter; media?: MediaReader },
+  defaults: {
+    metadata: () => MetadataAdapter;
+    objects: () => ObjectAdapter;
+    media?: MediaReader;
+    /** Reaches the public web, and never a private network around the host. */
+    outside?: typeof fetch;
+  },
   extensions: Extensions = { version: 1 },
 ) {
   if (extensions.version !== 1) throw Error('unsupported_extension_version');
@@ -57,7 +63,7 @@ export function services(
     extensions.media ?? defaults.media,
     extensions.regionCatalog,
   );
-  const world = worldFromEnvironment(env, extensions.world);
+  const world = worldFromEnvironment(env, extensions.world, defaults.outside);
   const metadata = (extensions.metadata ?? defaults.metadata)();
   try {
     const external = externalObjects(env);

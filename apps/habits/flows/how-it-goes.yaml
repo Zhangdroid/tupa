@@ -1,0 +1,22 @@
+appId: one.tupa.habits
+name: See how it is going
+---
+- launchApp:
+    clearState: true
+    label: Open Habits with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Read: how it’s going'
+    label: Open a habit
+- assertVisible:
+    text: Kept .* of .* days in the last four weeks.*
+    label: How much was kept, in numbers that anyone can count
+- assertVisible:
+    text: 'Mostly around 10:.* PM\.'
+    label: It has noticed when it happens
+- tapOn:
+    text: Month before
+    label: Turn back a month
+- assertVisible:
+    text: Month after
+    label: The month before

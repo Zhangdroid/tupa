@@ -9,11 +9,14 @@ case "${TUPA_OBJECTS:-default}" in
   s3 | b2) operation=save-s3 ;;
   *) exit 2 ;;
 esac
-test -n "${RESTIC_REPOSITORY:-}" && test -r "${RESTIC_PASSWORD_FILE:-}" || exit 2
 command -v restic >/dev/null
 command -v node >/dev/null
 exec 9>"${XDG_RUNTIME_DIR:?}/tupa-backup.lock"
 flock -n 9 || exit 1
+if [ -n "${TUPA_BACKUP_PLAN:-}" ]; then
+  exec node "$(dirname "$0")/backups.mjs" tick --systemd-user
+fi
+test -n "${RESTIC_REPOSITORY:-}" && test -r "${RESTIC_PASSWORD_FILE:-}" || exit 2
 script=$(dirname "$0")/vault.mjs
 if [ -n "${TUPA_RECOVERY_STATUS:-}" ]; then script=$(dirname "$0")/care.mjs; fi
 test -f "$script"

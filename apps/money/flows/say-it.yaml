@@ -1,0 +1,35 @@
+appId: 'one.tupa.money'
+name: Say what something cost
+tags:
+  - web
+  - on-2026-12-18
+---
+- launchApp:
+    clearState: true
+    permissions:
+      microphone: allow
+    arguments:
+      hear: Bowling with Mia 23.50 yesterday
+    label: Open the app with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: 'Add an expense'
+    label: Press the plus
+- tapOn:
+    text: 'Speak'
+    label: Touch the microphone
+- assertVisible:
+    text: 'Listening.*'
+    label: It listens
+- assertVisible:
+    text: '.*Dec 17.*'
+    label: “Bowling with Mia 23.50 yesterday”. The words arrive while someone speaks
+- tapOn:
+    text: 'Stop listening'
+    label: That is all
+- tapOn:
+    text: 'Add'
+    label: Save it
+- scrollUntilVisible:
+    element: '.*Bowling with Mia.*23.50.*'
+    label: It is in the list

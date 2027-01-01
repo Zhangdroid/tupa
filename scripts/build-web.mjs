@@ -1,6 +1,7 @@
 // Builds every web app into dist/web, where the server looks for them. An app
 // names its path in package.json: "tupa": { "path": "trip", "name": "Trip" }.
-// Optional `names` and `about` hold the name and one sentence for each language.
+// Optional `names` and `about` hold the name and one sentence for each language. `share` is the page
+// that takes what a phone shares with the app.
 // The one without a path answers at the root. `"tupa": false` marks a website that no server serves.
 // With names of folders in apps it builds only these, such as `home trip`.
 // With --demo it builds the public demo into dist/demo instead: the same apps, and a server that runs
@@ -23,6 +24,7 @@ import { version } from './version.mjs';
 const demo = process.argv.includes('--demo');
 const chosen = process.argv.slice(2).filter((one) => !one.startsWith('--'));
 const build = String(Date.now());
+const revision = version();
 const output = resolve(demo ? 'dist/demo' : 'dist/web');
 const apps = readdirSync('apps', { withFileTypes: true })
   .filter(
@@ -72,7 +74,7 @@ function untilComplete() {
 
 rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
-for (const { folder, path = '', name = 'Tupa' } of apps) {
+for (const { folder, path = '', name = 'Tupa', share } of apps) {
   const { status } = spawnSync(
     process.execPath,
     [
@@ -103,7 +105,11 @@ for (const { folder, path = '', name = 'Tupa' } of apps) {
   writeFileSync(
     page,
     readFileSync(page, 'utf8')
-      .replace('</title>', () => `</title><meta name="tupa-version" content="${version()}"/>`)
+      .replace(
+        '</title>',
+        () =>
+          `</title><meta name="tupa-version" content="${revision}"/><meta name="tupa-app" content="${path || 'home'}"/>`,
+      )
       .replace('<head>', () => `<head><script>(${untilComplete})()</script>`),
   );
   // Lets a phone keep the app on its home screen, where it opens without the bars of the browser.
@@ -125,12 +131,27 @@ for (const { folder, path = '', name = 'Tupa' } of apps) {
         { src: `${base}icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         { src: `${base}icon.svg`, sizes: 'any', type: 'image/svg+xml' },
       ],
+      // On Android the app then stands in the list that “Share” opens.
+      ...(share && {
+        share_target: {
+          action: base + share,
+          method: 'GET',
+          params: { title: 'title', text: 'text', url: 'url' },
+        },
+      }),
     }),
   );
 }
+// One inventory per deployment, independent of the website and the mobile store status.
+writeFileSync(
+  join(output, 'web-apps.json'),
+  JSON.stringify({ version: revision, apps: paths.map((path) => path || 'home') }),
+);
 // The home page lists these.
 const installed = apps
   .filter(({ path }) => path)
+  // What a day begins with stands first. An app that says nothing comes after them, by its name.
+  .sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || a.path.localeCompare(b.path))
   .map(({ path, name, names, about }) => ({ path, name, names, about }));
 writeFileSync(join(output, 'apps.json'), JSON.stringify(installed));
 
@@ -203,7 +224,12 @@ if (demo) {
         ? file.startsWith(`${path}/`)
         : !paths.some((other) => other && file.startsWith(`${other}/`)),
     );
-    const files = own.filter((file) => file !== (path ? `${path}/index.html` : 'index.html'));
+    // The pictures of the samples are for someone who has no server yet, not for every device of a person.
+    const files = own.filter(
+      (file) =>
+        file !== (path ? `${path}/index.html` : 'index.html') &&
+        !file.startsWith(`${path}/samples/`),
+    );
     // The start page shows them all, also those that nobody opened here yet.
     const icons = path
       ? []

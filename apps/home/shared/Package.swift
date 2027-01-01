@@ -13,9 +13,12 @@ let package = Package(
   targets: [
     .target(
       name: "HomeCore",
-      dependencies: [.product(name: "TupaRecords", package: "TupaApp"), "TupaMessages"],
+      dependencies: [
+        .product(name: "TupaRecords", package: "TupaApp"),
+        .product(name: "TupaUploads", package: "TupaApp"), "TupaMessages",
+      ],
       path: ".", exclude: ["Tests"], sources: ["Core"],
-      resources: [.copy("messages"), .copy("formats.json"), .copy("kind-words.json")]),
+      resources: [.copy("messages"), .copy("kind-words.json")]),
     .testTarget(
       name: "HomeCoreTests", dependencies: ["HomeCore", "TupaMessages"], path: "Tests",
       exclude: ["files.json"]),
