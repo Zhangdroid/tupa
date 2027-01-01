@@ -100,6 +100,7 @@ void test('a package checks the apps that are built from it', () => {
 void test('changes to the common policy and generated bindings check all clients', () => {
   for (const file of [
     'packages/shared/sync-core/src/lib.rs',
+    'packages/shared/sync-core/src/sync/conflict.rs',
     'packages/shared/sync-core/personal.json',
     'packages/apple/core/Sources/TupaRecords/PersonalTypes.swift',
     'packages/shared/sync-core/history.sql',

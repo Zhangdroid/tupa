@@ -41,7 +41,8 @@ sourceSets.main { resources.srcDir(texts) }
 val hostLibrary = layout.buildDirectory.file("rust/" + System.mapLibraryName("tupa_core")).get().asFile
 val hostCore = tasks.register<Exec>("hostCore") {
   val core = file("../../shared/sync-core")
-  inputs.files(core.resolve("native.sh"), core.resolve("src/lib.rs"))
+  inputs.file(core.resolve("native.sh"))
+  inputs.dir(core.resolve("src"))
   outputs.file(hostLibrary)
   commandLine("bash", core.resolve("native.sh"), "host", hostLibrary)
 }

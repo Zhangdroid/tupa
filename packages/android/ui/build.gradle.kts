@@ -33,7 +33,8 @@ dependencies {
 val nativeLibraries = layout.buildDirectory.dir("rust/jniLibs")
 val androidCore = tasks.register<Exec>("androidCore") {
   val core = file("../../shared/sync-core")
-  inputs.files(core.resolve("native.sh"), core.resolve("src/lib.rs"))
+  inputs.file(core.resolve("native.sh"))
+  inputs.dir(core.resolve("src"))
   outputs.dir(nativeLibraries)
   commandLine("bash", core.resolve("native.sh"), "android", nativeLibraries.get().asFile)
 }
