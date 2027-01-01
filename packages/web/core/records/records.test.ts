@@ -20,10 +20,13 @@ const titles = (store: RecordStore) =>
 async function replica(types?: AppDeclarationInput['types']) {
   const { platform, client, transport } = await fixture();
   let online = true;
+  let damaged = false;
   const asked: string[] = [];
   const flaky: typeof fetch = (url, init) => {
     if (!online) return Promise.reject(new TypeError('Failed to fetch'));
     asked.push(new URL(url instanceof Request ? url.url : url).pathname);
+    if (damaged && asked.at(-1)?.startsWith('/v1/assets/'))
+      return Promise.resolve(new Response('wrong!'));
     return transport(url, init);
   };
   const account = { origin: platform.origin, accountId: (await client.account()).id };
@@ -36,7 +39,13 @@ async function replica(types?: AppDeclarationInput['types']) {
       types,
       interval: 0,
     });
-  return { device, asked, platform, connect: (value: boolean) => (online = value) };
+  return {
+    device,
+    asked,
+    platform,
+    damage: (value: boolean) => (damaged = value),
+    connect: (value: boolean) => (online = value),
+  };
 }
 
 it('blocks a reused history position even when the directory would otherwise be idle', async () => {
@@ -575,6 +584,39 @@ it('keeps one zone for quick edits, and the oldest one of two devices', async ()
   const zones = { [first]: { role: 'edit' as const, owner: { name: 'Lin' } } };
   const joined = { ...store, getSnapshot: () => ({ ...store.getSnapshot(), zones }) };
   expect(await homeZone(joined, 'app.books.list')).not.toBe(first);
+});
+
+it('uses the verified pending source offline and repairs only the damaged cache', async () => {
+  const { device, connect, damage } = await replica();
+  const db = sqliteDriver(new DatabaseSync(':memory:'));
+  connect(false);
+  const phone = device(db);
+  const { zoneId } = await phone.createZone('Trip', { ...header, file: new Blob(['ticket']) });
+  const hash = await assetHash(await new Blob(['ticket']).arrayBuffer());
+  const corrupt = () =>
+    db.run(
+      'UPDATE tupa_app_files_v1 SET body=? WHERE zone=? AND hash=?',
+      new Uint8Array([0]),
+      zoneId,
+      hash,
+    );
+  corrupt();
+  expect(await (await phone.file(zoneId, hash))?.text()).toBe('ticket');
+  expect(phone.getSnapshot().pending).toBeGreaterThan(0);
+  connect(true);
+  await phone.sync();
+  expect(phone.getSnapshot().pending).toBe(0);
+  corrupt();
+  connect(false);
+  expect(await phone.file(zoneId, hash)).toBeUndefined();
+  connect(true);
+  damage(true);
+  expect(await phone.file(zoneId, hash)).toBeUndefined();
+  damage(false);
+  expect(await (await phone.file(zoneId, hash))?.text()).toBe('ticket');
+  connect(false);
+  expect(await (await phone.file(zoneId, hash))?.text()).toBe('ticket');
+  await phone.close();
 });
 
 it('brings a file to another device, also when it was added without a connection', async () => {

@@ -2,6 +2,7 @@ import type { CloudRecord } from '@tupa/schemas';
 import type { AppDeclarationInput } from '@tupa/schemas/apps';
 import { joinedZones, type JoinedZones } from '@tupa/schemas/members';
 import { CloudError, type TupaClient } from '@tupa/sdk';
+import { assetHash } from '@tupa/sdk/assets';
 import { core } from '@tupa/sdk/core';
 import { OfflineReplica, type OfflineSQLite } from '@tupa/sdk/offline';
 import { replicaAccess, restoreReplicaAccess, revokeReplica } from '@tupa/sdk/revocation';
@@ -215,7 +216,7 @@ export function replicaStore({
   };
   const keep = (zoneId: string, hash: string, bytes: ArrayBuffer) => {
     db.run(
-      'INSERT OR IGNORE INTO tupa_app_files_v1(zone,hash,body) VALUES(?,?,?)',
+      'INSERT OR REPLACE INTO tupa_app_files_v1(zone,hash,body) VALUES(?,?,?)',
       zoneId,
       hash,
       new Uint8Array(bytes),
@@ -580,15 +581,29 @@ export function replicaStore({
         zoneId,
         assetId,
       );
-      if (kept) return new Blob([new Uint8Array(kept.body as Uint8Array)]);
-      try {
-        const bytes = await client.zoneReader(zoneId).download(assetId);
+      if (kept) {
+        const cached = new Uint8Array(kept.body as Uint8Array);
+        const intact = (await assetHash(cached.buffer)) === assetId;
         if (!isOpen()) return undefined;
-        keep(zoneId, assetId, bytes);
-        return new Blob([bytes]);
-      } catch {
-        return undefined;
+        if (intact) return new Blob([cached]);
       }
+      // The outbox is durable even when the disposable cache was evicted.
+      // Never replace an upload source with bytes from the network here.
+      let bytes = zones.get(zoneId)?.pendingAsset(assetId);
+      if (!bytes) {
+        try {
+          bytes = await client.zoneReader(zoneId).download(assetId);
+        } catch {
+          return undefined;
+        }
+      }
+      if ((await assetHash(bytes)) !== assetId || !isOpen()) return undefined;
+      try {
+        keep(zoneId, assetId, bytes);
+      } catch {
+        // Low disk space need not stop a verified read.
+      }
+      return new Blob([bytes]);
     },
     async thumbnail(zoneId, assetId) {
       const isOpen = opened(zoneId);
