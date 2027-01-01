@@ -33,7 +33,11 @@ export function Home() {
   const contacts = new Set([...days.flatMap((day) => day.people), ...people]);
   const others = newFaces(library, quiet).slice(0, 4);
   const page = useRef<HTMLDivElement>(null);
-  useSettling(page, 'section, button, .t-search', people.length > 0);
+  useSettling(
+    page,
+    'section, button, .p-contacts > a, .p-rows, .p-rows > li, .t-search',
+    people.length > 0,
+  );
 
   return (
     <HomePage
