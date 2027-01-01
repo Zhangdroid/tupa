@@ -58,6 +58,7 @@ const wordRules = new Set([
   'Cut off',
   'A field taller than its line',
   'An icon above its words',
+  'Stacked underlined actions',
 ]);
 
 const clock = Date.parse(values.clock ?? '');

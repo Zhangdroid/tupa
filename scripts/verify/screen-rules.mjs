@@ -57,6 +57,22 @@ export function findProblems({ end = false } = {}) {
     !one.closest('.t-wall, [aria-hidden=true]') &&
     one.checkVisibility({ visibilityProperty: true });
   const plain = [...scope.querySelectorAll('button, a, input')].filter(isPlain);
+  // In prose an underline explains a link. A stack of them in one list row
+  // makes separate targets look like parts of the same sentence.
+  const underlined = new Set();
+  for (const action of plain) {
+    const row = action.closest('li, [role=listitem]');
+    if (!row || !style(action).textDecorationLine.includes('underline')) continue;
+    if (style(action).display === 'inline' || action.offsetHeight < 44 || action.matches(':hover'))
+      continue;
+    if (underlined.has(row))
+      add(
+        'Stacked underlined actions',
+        row,
+        'Group the name and count and mark destinations with a chevron.',
+      );
+    underlined.add(row);
+  }
   for (const picture of scope.querySelectorAll('.t-wall :is(a, button)')) {
     if (!picture.checkVisibility()) continue;
     const name =

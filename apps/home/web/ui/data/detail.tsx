@@ -130,21 +130,79 @@ export const readerIcons = {
   token: 'key',
 } as const satisfies Record<Reader['kind'], IconName>;
 
-/** An assistant that was let in can lose a part and keep the rest. An app was given one thing. */
-export const Narrow = ({ id, reader, words }: { id: string; reader: Reader; words: Words }) =>
-  reader.kind === 'app' &&
-  reader.name !== reader.id && (
-    <div>
-      <Link
-        className="thd-place-in"
-        to="/connect"
-        search={{ change: id }}
-        aria-label={`${words.text.narrow}: ${words.reader(reader)}`}
+/** A count that opens a filtered list shares its target with the name.
+ * Waiting invitations and the rights on a single item are just facts. */
+export function ReaderLabel({
+  icon,
+  name,
+  children,
+  filter,
+}: {
+  icon: IconName;
+  name: string;
+  children: React.ReactNode;
+  filter?: { label: string; open: () => void } | undefined;
+}) {
+  const label = (
+    <>
+      <Icon name={icon} />
+      <span>
+        {name}
+        <small>
+          {children}
+          {filter && <Icon name="right" />}
+        </small>
+      </span>
+    </>
+  );
+  return filter ? (
+    <button type="button" className="thd-reader" aria-label={filter.label} onClick={filter.open}>
+      {label}
+    </button>
+  ) : (
+    <span className="thd-reader">{label}</span>
+  );
+}
+
+/** A single assistant grant can be edited. Ending access can cover several grants at once. */
+export function ReaderActions({
+  reader,
+  words,
+  grant,
+  ending,
+  onEnd,
+}: {
+  reader: Reader;
+  words: Words;
+  grant?: string | undefined;
+  ending: boolean;
+  onEnd: () => void;
+}) {
+  const { text } = words;
+  return (
+    <div className="thd-manage">
+      {grant && reader.kind === 'app' && reader.name !== reader.id && (
+        <Link
+          className="thd-place-in"
+          to="/connect"
+          search={{ change: grant }}
+          aria-label={`${text.narrow}: ${words.reader(reader)}`}
+        >
+          <Icon name="edit" />
+          {text.narrow}
+        </Link>
+      )}
+      <HoldButton
+        icon={false}
+        disabled={ending}
+        aria-label={`${text.holdToEnd}: ${words.reader(reader)}`}
+        onConfirm={onEnd}
       >
-        {words.text.narrow}
-      </Link>
+        {text.holdToEnd}
+      </HoldButton>
     </div>
   );
+}
 
 /** What a person's end takes along, so that it is said before and not after. */
 const takesAlong = (
@@ -207,39 +265,31 @@ const Readers = ({
       <ul className="thd-readers">
         {readers.map((reader) => (
           <li key={`${reader.kind} ${reader.id}`}>
-            <Icon name={readerIcons[reader.kind]} />
-            <span>
-              {words.reader(reader)}
-              <small>
-                {reader.waiting
-                  ? text.notYet
-                  : reader.can === 'fields' && reader.fields
-                    ? text.only(reader.fields.map(words.word).join(words.comma))
-                    : text.can[reader.can]}
-                {reader.until && ` · ${text.until(words.date(reader.until))}`}
-                {takesAlong(reader, readers, text, whole).map((line) => (
-                  <span key={line}>{line}</span>
-                ))}
-              </small>
-            </span>
-            <HoldButton
-              icon={false}
-              disabled={ending !== undefined}
-              aria-label={`${text.holdToEnd}: ${words.reader(reader)}`}
-              onConfirm={() => void end(reader)}
-            >
-              {text.holdToEnd}
-            </HoldButton>
-            <Narrow id={reader.id} reader={reader} words={words} />
+            <ReaderLabel icon={readerIcons[reader.kind]} name={words.reader(reader)}>
+              {reader.waiting
+                ? text.notYet
+                : reader.can === 'fields' && reader.fields
+                  ? text.only(reader.fields.map(words.word).join(words.comma))
+                  : text.can[reader.can]}
+              {reader.until && ` · ${text.until(words.date(reader.until))}`}
+              {takesAlong(reader, readers, text, whole).map((line) => (
+                <span key={line}>{line}</span>
+              ))}
+            </ReaderLabel>
+            <ReaderActions
+              reader={reader}
+              words={words}
+              grant={reader.id}
+              ending={ending !== undefined}
+              onEnd={() => void end(reader)}
+            />
           </li>
         ))}
         {assistant && (
           <li>
-            <Icon name="chat" />
-            <span>
-              {text.assistant}
-              <small>{text.assistantHint(assistant.host)}</small>
-            </span>
+            <ReaderLabel icon="chat" name={text.assistant}>
+              {text.assistantHint(assistant.host)}
+            </ReaderLabel>
           </li>
         )}
       </ul>

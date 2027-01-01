@@ -215,6 +215,8 @@ For wrapping text, use 1.4 line height for row names and 1.5 for descriptions, w
 
 Let a multiline field reserve the height of its examples at the available width, including space for the microphone. Keep touch targets at least 44 pixels high. Check long translations, an error on two lines, and a switch between choices without any label moving.
 
+Underline links in running text. In a list, give a name and its count one target when they lead to the same view. Mark a destination with a chevron and a separate action with a short verb. Keep keyboard focus visible. When space runs out, move the actions together below the name. The screen and flow checks flag stacked underlined controls in one list item.
+
 ### Nothing cut off
 
 **Owner.** Text on a card, tile, button or poster is never cut off with “…”. Someone should not have to open a card to read it.
