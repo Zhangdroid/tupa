@@ -56,9 +56,9 @@ A deployment made in another way has no note of its commit. The next release the
 App Review signs in at review.tupa.one. It is a usual server, not a sandbox, because anyone who signs in to a sandbox can erase it.
 
 ```sh
-node scripts/review.mjs deploy    # initial provisioning only, before the first review
-node scripts/review.mjs trips     # makes the accounts that are missing and renews the example trips
-node scripts/review.mjs home      # the same for the main app, with photos, files and notes
+node scripts/deploy/review.mjs deploy    # initial provisioning only, before the first review
+node scripts/deploy/review.mjs trips     # makes the accounts that are missing and renews the example trips
+node scripts/deploy/review.mjs home      # the same for the main app, with photos, files and notes
 ```
 
 Run `trips` again shortly before a submission. One trip is then under way for the next seven days and one is coming up. The email and password of the reviewer are in `~/.tupa/review.json` on that computer, and never in the repository. The main app has a reviewer of its own in `~/.tupa/review-home.json`, so preparing one review never touches the other. `trips` replaces trips that a reviewer may be looking at: do not run it for an app that is in review.

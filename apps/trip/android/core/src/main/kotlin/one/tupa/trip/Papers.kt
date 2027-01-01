@@ -7,7 +7,7 @@ import one.tupa.records.RecordStore
 import one.tupa.records.Write
 import one.tupa.records.text
 
-/** A ticket or a booking that belongs to a plan. The same as `src/core/papers.ts`. */
+/** A ticket or a booking that belongs to a plan. The same as `web/core/papers.ts`. */
 data class Paper(
   val id: String,
   val plan: String,

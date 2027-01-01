@@ -41,7 +41,7 @@ private fun time(text: String) = LocalTime.parse(text)
 private fun details(start: String, end: String) =
   TripDetails(startDay = day(start), endDay = day(end), timeZone = "Asia/Tokyo")
 
-/** The same cases as `src/core/core.test.ts`, so every app treats a trip the same way. */
+/** The same cases as `web/core/core.test.ts`, so every app treats a trip the same way. */
 class TripTest {
   private val store = RecordStore()
   private val input = TripInput("Kyoto", details("2027-04-05", "2027-04-07"), SceneChoice.Tower)

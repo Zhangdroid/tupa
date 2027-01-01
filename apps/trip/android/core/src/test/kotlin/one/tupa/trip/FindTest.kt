@@ -7,7 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import one.tupa.records.RecordStore
 
-/** The same cases as `src/core/core.test.ts`. */
+/** The same cases as `web/core/core.test.ts`. */
 class FindTest {
   private val store = RecordStore()
   private val details =

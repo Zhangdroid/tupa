@@ -44,4 +44,4 @@ jobs:
           TUPA_ASC_KEY: ${{ secrets.TUPA_ASC_KEY }}
           TUPA_ASC_KEY_ID: ${{ secrets.TUPA_ASC_KEY_ID }}
           TUPA_ASC_ISSUER: ${{ secrets.TUPA_ASC_ISSUER }}
-      - run: node scripts/dev-site.mjs publish apps
+      - run: node scripts/deploy/dev-site.mjs publish apps

@@ -17,7 +17,7 @@
 // With `--since <commit>` it runs only what the changes since then can break. The join then takes the
 // rest from the report of that commit, and says so.
 //
-// `node scripts/dev-site.mjs publish dist/report/<id>` puts it on the site. Needs ffmpeg and Chrome.
+// `node scripts/deploy/dev-site.mjs publish dist/report/<id>` puts it on the site. Needs ffmpeg and Chrome.
 // Everything here uses made-up data. docs/testing/dev-site.md explains the parts.
 import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import {
@@ -96,7 +96,7 @@ if (!given && !values.join && part !== 'films') {
         '--pictures',
         join(raw, 'screens'),
       ],
-      ...['--photo', 'design/preview/src/language/photo-temple.webp'],
+      ...['--photo', 'packages/design/preview/src/language/photo-temple.webp'],
     );
 }
 /**
@@ -199,8 +199,8 @@ await each(pictures.entries(), async ([index, shown]) => {
 /** The parts of the code, as people think of them: an area of the server, a package or an app. */
 const areaOf = (file) => {
   const [top, second, third] = file.split('/');
-  if (top === 'design') return `design/${second}`;
-  if (top === 'apps' && third !== 'src' && third !== 'shared') return undefined;
+  if (top === 'packages' && third) return `${top}/${second}/${third}`;
+  if (top === 'apps' && third !== 'web' && third !== 'shared') return undefined;
   return third ? `${top}/${second}` : undefined;
 };
 /** Only the folders whose own tests ran say how much of them is tested. */

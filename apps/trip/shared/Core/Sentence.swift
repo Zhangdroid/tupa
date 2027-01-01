@@ -3,7 +3,7 @@ import Synchronization
 import TupaTime
 
 // One line that a person wrote or said becomes a filled form. It runs on the device, so nothing is
-// sent anywhere. `src/core/sentence.ts` does the same, and both run `Tests/sentences.json`.
+// sent anywhere. `web/core/sentence.ts` does the same, and both run `Tests/sentences.json`.
 
 /// A plan, or an idea while it has no day.
 public struct StopDraft: Hashable, Sendable {

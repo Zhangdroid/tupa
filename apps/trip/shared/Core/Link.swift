@@ -8,7 +8,7 @@ import TupaTime
 
 /// What stands in a link that an assistant made, such as `https://tupa.one/i#3.<data>`. The data is
 /// JSON, compressed with raw DEFLATE and written as base64url. It stands behind the `#`, so no server
-/// ever sees it. `apps/trip/src/core/link.ts` reads the same links on the web.
+/// ever sees it. `apps/trip/web/core/link.ts` reads the same links on the web.
 ///
 /// A link is from outside, so every field is read on its own. A fact that makes no sense is left out,
 /// and the rest still arrives.

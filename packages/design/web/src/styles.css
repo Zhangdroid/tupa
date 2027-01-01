@@ -1,0 +1,2884 @@
+@import '../../tokens/generated/tokens.css';
+@import '../../fonts/fonts.css';
+:root {
+  --t-ease-pop: linear(
+    0,
+    0.052,
+    0.172,
+    0.32,
+    0.47,
+    0.606,
+    0.722,
+    0.816,
+    0.887,
+    0.939,
+    0.975,
+    0.997,
+    1.011,
+    1.018,
+    1.02,
+    1.019,
+    1.017,
+    1.014,
+    1.011,
+    1.008,
+    1.006,
+    1.004,
+    1.003,
+    1.001,
+    1
+  );
+  --t-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+/* The font has real italics for Latin on its own axis. */
+.t-italic {
+  font-style: normal;
+  font-variation-settings: 'ital' 1;
+}
+[hidden] {
+  display: none !important;
+}
+html[data-night] {
+  color-scheme: dark;
+}
+html {
+  overflow-x: clip;
+  /* No elastic bounce: it moves the words, but not the glass and scenes on the canvas. */
+  overscroll-behavior-y: none;
+  scroll-behavior: smooth;
+  background: var(--t-page);
+}
+/* Our font has the characters of Simplified Chinese. These would mix it with the system font inside
+   one word, so there it writes only the Latin letters and numbers. */
+:lang(zh-Hant) {
+  --t-font: 'Tupa Rounded Latin', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
+}
+:lang(ja) {
+  /* A line ends between two phrases and not inside a word, where the browser knows them. */
+  word-break: auto-phrase;
+  --t-font:
+    'Tupa Rounded Latin', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI',
+    'Noto Sans JP', sans-serif;
+}
+:lang(ko) {
+  --t-font:
+    'Tupa Rounded Latin', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  /* Lines break between words, not inside them. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+body {
+  margin: 0;
+  /* The backdrop is as tall as the body. */
+  min-height: 100vh;
+  min-height: 100dvh;
+  position: relative;
+  color: var(--t-ink);
+  font: 16px/1.5 var(--t-font);
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+svg.t-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+  display: block;
+}
+.t-icon .t-solid {
+  fill: currentColor;
+  stroke: none;
+}
+.t-icon .t-lit {
+  fill: var(--t-lit);
+  stroke: none;
+}
+/* What floats is glass, and so is every card over a photo. An icon on it has thickness, see `Icon`. */
+html[data-photo],
+.t-sheet,
+.t-popup,
+.t-menu-list,
+.t-dock-nav,
+.t-add,
+.t-toast,
+[data-glass='bar'] {
+  --t-on-glass: inline;
+}
+.t-icon .t-gloss {
+  display: var(--t-on-glass, none);
+  stroke: none;
+}
+/* Where the light of a thing is off, set this to 0 besides the fill of `t-lit`. */
+.t-icon .t-lamp {
+  opacity: var(--t-lamp, 1);
+}
+#t-gloss {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+:focus-visible {
+  outline: 2px solid var(--t-ink);
+  outline-offset: 3px;
+}
+.t-num {
+  font-variant-numeric: tabular-nums;
+}
+/* A photo behind the page. It holds still on the screen, and so does the shade for the words. */
+.t-photo,
+.t-photo-shade {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100lvh;
+  pointer-events: none;
+}
+.t-photo canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.t-photo-shade {
+  /* The page color of the dark scheme. */
+  --night: 15 19 18;
+  overflow: clip;
+  opacity: var(--strength);
+  transition: opacity 0.3s;
+}
+.t-photo-shade > * {
+  position: absolute;
+  inset: 0;
+}
+.t-photo-shade > :first-child {
+  top: calc(var(--from) - 30lvh);
+  background: linear-gradient(
+    transparent,
+    rgb(var(--night) / 0.16) 7.5lvh,
+    rgb(var(--night) / 0.5) 15lvh,
+    rgb(var(--night) / 0.84) 22.5lvh,
+    rgb(var(--night)) 30lvh
+  );
+}
+/* A weaker one lies behind the toolbar. */
+.t-photo-shade > :nth-child(2) {
+  bottom: auto;
+  height: 18lvh;
+  opacity: 0.8;
+  background: linear-gradient(rgb(var(--night)), rgb(var(--night) / 0.5) 50%, transparent);
+}
+/* The whole photo, while the page scrolls. See `dusk`. */
+.t-photo-shade > :last-child {
+  background: rgb(var(--night));
+  will-change: opacity;
+}
+/* A card without other glass in it is drawn by the page, see `sortCards`. */
+.t-gl .t-card[data-plain] {
+  background: light-dark(rgb(248 247 242 / 0.68), rgb(255 255 255 / 0.06));
+  box-shadow: 0 14px 40px light-dark(rgb(20 40 34 / 0.09), rgb(0 0 0 / 0.22));
+}
+/* Dark glass, so the place stays visible through it. The thickness follows the photo. */
+.t-gl[data-photo] .t-card[data-plain] {
+  background: rgb(18 22 21 / var(--cover));
+  backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 0.14),
+    0 14px 40px rgb(0 0 0 / 0.22);
+}
+.t-gl .t-card[data-plain] .t-ghost:active {
+  background: var(--t-surface-soft);
+}
+.t-glass-under {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+.t-glass-under canvas,
+.t-glass-top {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  pointer-events: none;
+}
+.t-glass-under {
+  z-index: auto;
+}
+.t-main {
+  position: relative;
+}
+
+.t-canvas {
+  z-index: 0;
+}
+.t-main {
+  z-index: 1;
+}
+.t-glass-over {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  z-index: 2;
+}
+.t-glass-over canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.t-glass-top {
+  position: fixed !important;
+  z-index: 12;
+}
+.t-dock {
+  z-index: 11;
+}
+
+.t-droplet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  z-index: 1;
+}
+.t-droplet:active {
+  cursor: grabbing;
+}
+html:not(.t-gl) .t-droplet {
+  display: none;
+}
+
+.t-card {
+  border-radius: 32px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+/* Room for focus rings and shadows, which the clip would cut. */
+.t-grow {
+  margin: -10px;
+  padding: 10px;
+  box-sizing: border-box;
+}
+/* At rest nothing is cut, or the shadow of a card would end in a line. */
+.t-grow[data-grows] {
+  overflow-y: clip;
+}
+/* While its height changes, what does not fit yet stays inside. */
+.t-card[data-grows] {
+  overflow: clip;
+}
+/* Its parts keep their size when the card is still too low for them. */
+.t-card > * {
+  flex-shrink: 0;
+}
+.t-sheet[data-grows] .t-sheet-body {
+  scrollbar-width: none;
+}
+/* A sheet opened from a sheet takes its place until it closes. */
+.t-dialog:has(.t-dialog[open]) > .t-sheet {
+  visibility: hidden;
+}
+.t-dialog .t-dialog[open] > * {
+  visibility: visible;
+}
+.t-sheet-body {
+  scrollbar-width: none;
+}
+.t-card h2 {
+  font-size: 17px;
+  font-weight: 680;
+  line-height: 1.3;
+}
+
+.t-avatar-button {
+  flex: none;
+  display: block;
+  border-radius: 50%;
+  transition: scale 0.3s var(--t-ease-out);
+}
+.t-avatar-button:active {
+  scale: 0.94;
+}
+.t-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--t-stone);
+  color: #fbf9f3;
+  font-size: 18px;
+  line-height: 1;
+  font-weight: 640;
+}
+.t-avatar > * {
+  animation: t-avatar-in 0.42s var(--t-ease-out);
+}
+.t-avatar > span {
+  display: grid;
+}
+.t-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* design: the soft colors behind a face, the same in both schemes, as behind a sticker. */
+.t-avatar[data-shows='face'] {
+  background: #e0f0f7;
+  font-size: 23px;
+  container-type: size;
+}
+.t-avatar[data-shows='face'] > span {
+  font-size: 54cqw;
+  transform-origin: 50% 90%;
+}
+.t-avatar[data-tint='leaf'] {
+  background: #d9f0e0;
+}
+.t-avatar[data-tint='warm'] {
+  background: #ffe8c9;
+}
+.t-avatar[data-tint='lilac'] {
+  background: #f2e0f5;
+}
+.t-avatar[data-arriving] > span {
+  animation: t-face-arrive 0.9s 0.35s var(--t-ease-out) backwards;
+}
+@media (hover: hover) {
+  .t-avatar-button:hover .t-avatar > span {
+    /* The first one is listed again, because it would start over once the pointer leaves. */
+    animation:
+      t-avatar-in 0.42s var(--t-ease-out),
+      t-face-nod 0.7s ease-in-out;
+  }
+  .t-avatar-button:hover .t-avatar[data-arriving] > span {
+    animation:
+      t-face-arrive 0.9s 0.35s var(--t-ease-out) backwards,
+      t-face-nod 0.7s ease-in-out;
+  }
+}
+@keyframes t-avatar-in {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+@keyframes t-face-arrive {
+  from {
+    translate: 0 105%;
+  }
+  60% {
+    translate: 0 -5%;
+    rotate: -7deg;
+  }
+  80% {
+    rotate: 5deg;
+  }
+}
+@keyframes t-face-nod {
+  25% {
+    rotate: -11deg;
+  }
+  60% {
+    rotate: 9deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-avatar > *,
+  .t-avatar[data-arriving] > span,
+  .t-avatar-button:hover .t-avatar > span,
+  .t-avatar-button:hover .t-avatar[data-arriving] > span {
+    animation: none;
+  }
+}
+
+.t-button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  height: 50px;
+  padding: 0 22px;
+  border-radius: 25px;
+  color: inherit;
+  font-weight: 640;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+.t-button.t-icon-only {
+  width: 50px;
+  padding: 0;
+}
+.t-primary {
+  color: var(--t-on-ink);
+}
+.t-button .t-label {
+  grid-area: 1/1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: scale 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.t-button .t-label-old {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.t-button:active .t-label {
+  scale: 1.05;
+}
+.t-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.t-button:focus-visible {
+  outline-color: var(--t-ink);
+}
+/* What to do and why takes more words in some languages, so this one may take two lines. */
+.t-hold {
+  height: auto;
+  min-height: 50px;
+  max-width: 100%;
+  padding-block: 8px;
+  line-height: 1.25;
+  text-wrap: balance;
+  white-space: normal;
+  color: var(--t-danger);
+}
+.t-gl .t-hold-text {
+  color: transparent;
+  background: linear-gradient(90deg, #fff var(--f, -1px), var(--t-danger) 0);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.t-spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2.2px solid currentColor;
+  border-right-color: transparent;
+  animation: sp 0.7s linear infinite;
+}
+@keyframes sp {
+  to {
+    rotate: 1turn;
+  }
+}
+.t-draw path {
+  stroke-dasharray: 24;
+  animation: dr 0.36s 0.06s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes dr {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+
+.t-segmented {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  /* Every label gets the same room beside it, so a long one is not tight in the selection. */
+  grid-auto-columns: auto;
+  height: 50px;
+  border-radius: 25px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.t-segmented > :is(button, a) {
+  min-width: 0;
+  height: 100%;
+  border-radius: 25px;
+  font-weight: 620;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.t-segmented.t-large {
+  height: 76px;
+  border-radius: 38px;
+  color: var(--t-ink);
+}
+.t-segmented.t-large button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  border-radius: 38px;
+  font-size: clamp(20px, 3vw, 26px);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.t-segmented.t-large small {
+  font-size: 13px;
+  font-weight: 560;
+}
+
+.t-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 50px;
+}
+.t-row:has(small) {
+  font-weight: 560;
+}
+.t-row small {
+  display: block;
+  margin-top: 5px;
+  font-weight: 450;
+  color: var(--t-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.t-switch {
+  position: relative;
+  width: 66px;
+  height: 36px;
+  border-radius: 18px;
+  flex: none;
+  touch-action: pan-y;
+}
+.t-switch::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.t-choice {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  height: 48px;
+  cursor: pointer;
+  position: relative;
+}
+.t-choice input {
+  position: absolute;
+  opacity: 0;
+  width: 44px;
+  height: 44px;
+  left: -8px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.t-choice .t-box {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  margin: 0 2px;
+  border-radius: 8px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--t-on-accent);
+  background: var(--t-recess);
+  box-shadow: inset 0 0 0 1.5px var(--t-outline);
+  transition:
+    scale 0.3s var(--t-ease-pop),
+    background 0.15s;
+}
+.t-radio-group .t-box,
+.t-radio-group .t-choice:hover .t-box {
+  border-radius: 12px;
+  background: none;
+}
+.t-choice:hover .t-box {
+  background: light-dark(rgb(15 28 24/0.13), rgb(255 255 255/0.1));
+}
+.t-choice:active .t-box {
+  scale: 0.9;
+  transition-duration: 0.1s, 0.15s;
+}
+.t-choice input:focus-visible + .t-box {
+  outline: 2px solid var(--t-ink);
+  outline-offset: 3px;
+}
+.t-checkbox .t-box::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--t-accent);
+  opacity: 0;
+  scale: 0.72;
+  transition:
+    opacity 0.16s ease-out,
+    scale 0s 0.16s;
+}
+.t-checkbox input:checked + .t-box::before {
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity 0.1s ease-out,
+    scale 0.41s var(--t-ease-pop);
+}
+/* A part of it: a bar where the tick would be. */
+.t-checkbox .t-box::after {
+  content: '';
+  position: absolute;
+  width: 11px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity 0.14s ease-out;
+}
+.t-checkbox input:indeterminate + .t-box::before {
+  opacity: 1;
+  scale: 1;
+}
+.t-checkbox input:indeterminate + .t-box::after {
+  opacity: 1;
+}
+.t-choice .t-box svg {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  stroke-width: 3;
+  opacity: 0;
+  transition: opacity 0.14s ease-out;
+}
+.t-choice .t-box path {
+  stroke-dasharray: 22;
+  stroke-dashoffset: 22;
+  transition: stroke-dashoffset 0s 0.16s;
+}
+.t-choice input:checked + .t-box svg {
+  opacity: 1;
+  transition: opacity 0.04s 0.03s;
+}
+.t-choice input:checked + .t-box path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.24s 0.04s cubic-bezier(0.4, 0.1, 0.2, 1);
+}
+.t-choice .t-text {
+  position: relative;
+  transition: color 0.25s;
+}
+.t-choice .t-text::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 52%;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition:
+    opacity 0.16s ease-out,
+    transform 0s 0.16s;
+}
+.t-strike input:checked ~ .t-text {
+  color: var(--t-muted);
+}
+.t-strike input:checked ~ .t-text::after {
+  opacity: 0.75;
+  transform: none;
+  transition:
+    opacity 0.05s 0.1s,
+    transform 0.3s 0.1s cubic-bezier(0.3, 0.1, 0.2, 1);
+}
+
+.t-value {
+  font-size: 30px;
+  font-weight: 720;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+.t-slider {
+  position: relative;
+  height: 50px;
+}
+.t-tube {
+  position: absolute;
+  inset: 0;
+  border-radius: 25px;
+}
+.t-slider input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.t-slider input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 50px;
+  height: 50px;
+}
+.t-slider input::-moz-range-thumb {
+  width: 50px;
+  height: 50px;
+  border: 0;
+}
+.t-slider .t-thumb {
+  position: absolute;
+  top: 15px;
+  left: 0;
+  width: 5px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--t-on-ink);
+  pointer-events: none;
+}
+.t-slider:has(:focus-visible) {
+  outline: 2px solid var(--t-ink);
+  outline-offset: 3px;
+  border-radius: 25px;
+}
+.t-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.t-count {
+  width: 72px;
+  height: 50px;
+  border-radius: 25px;
+  display: grid;
+  place-items: center;
+}
+.t-roll {
+  display: inline-flex;
+}
+.t-roll span {
+  position: relative;
+  display: inline-block;
+}
+.t-roll em {
+  position: absolute;
+  inset: 0;
+  font-style: normal;
+}
+.t-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 24px;
+  border-radius: 22px;
+  font-weight: 600;
+  font-size: 15px;
+  transition: color 0.15s;
+}
+.t-chip .t-tick {
+  position: absolute;
+  left: 13px;
+  top: 13.5px;
+  opacity: 0;
+  scale: 0.5;
+  transition:
+    scale 0.38s cubic-bezier(0.3, 1.4, 0.5, 1),
+    opacity 0.15s;
+}
+.t-chip .t-tick svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.6;
+}
+.t-chip .t-chip-text {
+  transition: translate 0.38s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.t-chip[aria-pressed='true'] {
+  color: var(--t-on-ink);
+}
+.t-chip[aria-pressed='true'] .t-tick {
+  opacity: 1;
+  scale: 1;
+}
+.t-chip[aria-pressed='true']:not([data-icon]) .t-chip-text {
+  translate: 9px;
+}
+.t-chip small {
+  margin-inline-start: 3px;
+  font-size: 14px;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+}
+.t-chip[data-select] {
+  gap: 6px;
+  padding: 0 14px 0 18px;
+}
+.t-chip[data-select] .t-chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.t-chip[data-select] .t-chevron {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.t-chip[data-on] {
+  color: var(--t-on-ink);
+}
+.t-chip[data-icon] {
+  gap: 9px;
+  padding: 0 18px 0 14px;
+}
+/* In a choice, only the chosen thing has its light on. Before that, all of them do. */
+.t-chip[aria-pressed='false'] .t-lit,
+.t-icon-choice:has(input:checked) label:not(:has(input:checked)) .t-lit {
+  fill: currentColor;
+}
+.t-chip[aria-pressed='false'],
+.t-icon-choice:has(input:checked) label:not(:has(input:checked)) {
+  --t-lamp: 0;
+}
+:is(.t-chip, .t-icon-choice) :is(.t-lit, .t-lamp) {
+  transition:
+    fill 0.25s ease-out,
+    opacity 0.25s ease-out;
+}
+
+.t-icon-choice {
+  container-type: inline-size;
+}
+.t-icon-choice > div {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 26px;
+  background: var(--t-recess);
+}
+@container (width < 440px) {
+  .t-icon-choice > div {
+    grid-template-columns: repeat(var(--narrow), 1fr);
+  }
+}
+.t-icon-choice i {
+  position: absolute;
+  z-index: -1;
+  border-radius: 22px;
+  background: var(--t-ink);
+  opacity: 0;
+  --lead: 0.24s;
+  --trail: 0.42s;
+}
+.t-icon-choice [data-placed] > i {
+  opacity: 1;
+  transition:
+    left calc(var(--lead) + (var(--trail) - var(--lead)) * var(--x)) var(--t-ease-out),
+    right calc(var(--trail) - (var(--trail) - var(--lead)) * var(--x)) var(--t-ease-out),
+    top calc(var(--lead) + (var(--trail) - var(--lead)) * var(--y)) var(--t-ease-out),
+    bottom calc(var(--trail) - (var(--trail) - var(--lead)) * var(--y)) var(--t-ease-out);
+}
+.t-icon-choice label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 68px;
+  /* Four in a row on a small phone need all of it for a word such as “Actividad”. */
+  padding: 0;
+  border-radius: 22px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.18s;
+}
+.t-icon-choice label > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.t-icon-choice svg.t-icon {
+  width: 28px;
+  height: 28px;
+}
+/* Faces: six in a row at every width, on a mark that lets their own colors be seen. */
+.t-icon-choice[data-emoji] > div {
+  grid-template-columns: repeat(6, 1fr);
+}
+.t-icon-choice[data-emoji] label {
+  height: 52px;
+  font-size: 27px;
+}
+.t-icon-choice[data-emoji] i {
+  background: light-dark(rgb(253 253 251), rgb(255 255 255/0.16));
+  box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--t-shade) 30%, transparent);
+}
+.t-icon-choice[data-emoji] label > span {
+  overflow: visible;
+  transition: scale 0.4s var(--t-ease-out);
+}
+.t-icon-choice[data-emoji] label:has(input:checked) > span {
+  scale: 1.14;
+}
+.t-icon-choice[data-emoji] label:active > span {
+  scale: 0.86;
+}
+.t-icon-choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.t-icon-choice label:has(input:checked) {
+  color: var(--t-on-ink);
+}
+.t-icon-choice :not([data-placed]) > label:has(input:checked) {
+  background: var(--t-ink);
+}
+.t-icon-choice label:has(input:focus-visible) {
+  outline: 2px solid var(--t-ink);
+  outline-offset: 3px;
+}
+
+.t-field {
+  position: relative;
+  display: block;
+}
+.t-field .t-field-box {
+  isolation: isolate;
+  transition: box-shadow 0.2s ease-out;
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 60px;
+  border-radius: 22px;
+  padding: 0 18px;
+  gap: 10px;
+  overflow: hidden;
+}
+.t-field input {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 520;
+  padding: 19px 0 0;
+  caret-color: var(--t-accent-text);
+}
+.t-field input:autofill {
+  /*
+   * The browser forces its own background and text color here. So its background shows only through
+   * the letters, and the letters have their own fill. While Chrome previews a suggestion it also
+   * forces its own font, which a page cannot change.
+   */
+  background-clip: text;
+  -webkit-text-fill-color: var(--t-ink);
+}
+.t-field input::placeholder {
+  color: var(--t-muted);
+}
+.t-field-example {
+  position: absolute;
+  left: 18px;
+  bottom: 8px;
+  font-size: 16px;
+  color: var(--t-muted);
+  pointer-events: none;
+  opacity: 0;
+}
+.t-field :is(input, textarea):focus:placeholder-shown ~ .t-field-example {
+  opacity: 0.9;
+  transition: opacity 0.16s 0.08s ease-out;
+}
+.t-multiline .t-field-box {
+  height: auto;
+  min-height: 60px;
+}
+.t-multiline .t-field-example {
+  top: 26px;
+  bottom: auto;
+}
+.t-field textarea {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  outline: 0;
+  resize: none;
+  field-sizing: content;
+  max-height: 40vh;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 520;
+  color: inherit;
+  padding: 0 0 14px;
+  margin-top: 27px;
+  caret-color: var(--t-accent-text);
+}
+.t-field input:is([type='date'], [type='time'], [type='datetime-local']) {
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: left;
+}
+.t-search input.t-clearing::placeholder {
+  opacity: 0;
+}
+.t-field .t-field-label {
+  position: absolute;
+  left: 18px;
+  top: 18px;
+  color: var(--t-muted);
+  pointer-events: none;
+  transform-origin: 0 0;
+  transition:
+    transform 0.24s var(--t-ease-out),
+    color 0.18s;
+}
+.t-field :is(input, textarea):focus ~ .t-field-label,
+.t-field :is(input, textarea):not(:placeholder-shown) ~ .t-field-label,
+.t-field input:autofill ~ .t-field-label {
+  transform: translateY(-10px) scale(0.84);
+}
+.t-field :is(input, textarea):focus ~ .t-field-label {
+  color: var(--t-ink);
+}
+
+.t-field .t-field-focus {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: light-dark(rgb(253 253 251/0.92), rgb(255 255 255/0.09));
+  box-shadow: inset 0 0 0 1.5px var(--ec, light-dark(rgb(22 33 30/0.72), rgb(243 241 233/0.7)));
+  opacity: 0;
+  transition:
+    opacity 0.2s ease-out,
+    box-shadow 0.2s ease-out;
+}
+.t-field :is(input, textarea):focus ~ .t-field-focus,
+.t-field[data-invalid] .t-field-focus {
+  opacity: 1;
+  transition-duration: 0.12s, 0.2s;
+}
+.t-field .t-field-box:has(:is(input, textarea):focus) {
+  box-shadow: 0 4px 14px light-dark(rgb(20 34 30/0.07), rgb(0 0 0/0.25));
+}
+.t-field[data-invalid] {
+  --ec: var(--t-danger);
+}
+.t-field[data-invalid] .t-field-label {
+  color: var(--t-danger);
+}
+.t-field .t-field-message {
+  display: block;
+  /* The words keep away from their own field and from the next one. */
+  height: 37px;
+  padding: 9px 0 9px 18px;
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 560;
+  color: var(--t-danger);
+  white-space: nowrap;
+}
+.t-field .t-field-message[data-opens] {
+  transition:
+    height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.t-field:not([data-invalid]) .t-field-message[data-opens] {
+  height: 0;
+  padding-block: 0;
+}
+.t-field .t-field-message > span {
+  display: block;
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 -5px;
+  transition:
+    opacity 0.2s,
+    translate 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s 0.2s;
+}
+.t-field[data-invalid] .t-field-message > span {
+  opacity: 1;
+  visibility: visible;
+  translate: 0 0;
+  transition-delay: 0s;
+}
+.t-field .t-field-clear {
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  scale: 0.7;
+  /* An empty field has nothing to clear, so the keyboard and a reader pass it by too. */
+  visibility: hidden;
+  transition:
+    opacity 0.15s,
+    scale 0.3s cubic-bezier(0.3, 1.5, 0.5, 1),
+    visibility 0s 0.3s;
+}
+.t-field :is(input, textarea):not(:placeholder-shown) ~ .t-field-clear {
+  opacity: 1;
+  scale: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.t-search .t-field-box {
+  height: 50px;
+  border-radius: 25px;
+}
+.t-search input {
+  padding: 0;
+}
+.t-clearing-text {
+  position: absolute;
+  left: 48px;
+  top: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  white-space: pre;
+  pointer-events: none;
+  font-weight: 520;
+}
+
+/* A field that opens a popup: a day, a choice. */
+.t-field .t-field-button {
+  flex: 1;
+  height: 100%;
+  margin: 0 -18px;
+  padding: 19px 18px 0;
+  border-radius: inherit;
+  text-align: left;
+  font-size: 16px;
+  font-weight: 520;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  outline: 0;
+}
+.t-field .t-field-button[data-filled] ~ .t-field-label,
+.t-field
+  .t-tokens:is([data-filled], :has(input:focus, input:not(:placeholder-shown)))
+  ~ .t-field-label {
+  transform: translateY(-10px) scale(0.84);
+}
+.t-field .t-field-button:is([aria-expanded='true'], :focus-visible) ~ .t-field-focus,
+.t-field .t-tokens:has(input:focus) ~ .t-field-focus {
+  opacity: 1;
+  transition-duration: 0.12s, 0.2s;
+}
+.t-field input[aria-expanded='true'] ~ .t-field-label,
+.t-field .t-field-button[aria-expanded='true'] ~ .t-field-label,
+.t-field .t-tokens:has(input:focus) ~ .t-field-label {
+  color: var(--t-ink);
+}
+.t-field-box[data-icon] > .t-icon:first-child {
+  margin-right: 2px;
+}
+.t-field-box[data-icon] :is(.t-field-label, .t-field-example) {
+  left: 50px;
+}
+.t-field-box[data-icon] .t-field-button {
+  margin-left: -50px;
+  padding-left: 50px;
+}
+.t-field-chevron {
+  pointer-events: none;
+  transition: rotate 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[aria-expanded='true'] ~ .t-field-chevron {
+  rotate: 180deg;
+}
+.t-field-box:has(> .t-field-chevron) .t-field-button {
+  margin-right: -48px;
+  padding-right: 48px;
+}
+.t-field-hint {
+  font-size: 14px;
+  color: var(--t-muted);
+  white-space: nowrap;
+  padding-top: 19px;
+}
+.t-field-action {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+}
+.t-field-busy {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.t-field-busy i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.t-field-busy[data-on] {
+  opacity: 0.7;
+  transition-delay: 0.25s;
+}
+.t-field-busy[data-on] i {
+  animation: t-busy 1.1s ease-in-out infinite;
+}
+.t-field-busy i:nth-child(2) {
+  animation-delay: 0.14s;
+}
+.t-field-busy i:nth-child(3) {
+  animation-delay: 0.28s;
+}
+@keyframes t-busy {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.t-tokens {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 6px;
+  padding: 26px 0 6px;
+  margin-left: -5px;
+  transition: padding 0.25s var(--t-ease-out);
+}
+/* The chips stand clear of the label above them. */
+.t-tokens:has(.t-token) {
+  padding: 32px 0 12px;
+}
+.t-tokens input {
+  flex: 1 0 60px;
+  width: 60px;
+  min-width: 12px;
+  height: 28px;
+  padding: 0;
+  margin-left: 5px;
+}
+.t-tokens input:placeholder-shown:not(:first-child) {
+  flex-basis: 12px;
+}
+.t-token {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 28px;
+  padding-left: 11px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 580;
+  white-space: nowrap;
+  background: light-dark(rgb(22 33 30/0.09), rgb(255 255 255/0.14));
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+}
+.t-token[data-held] {
+  position: relative;
+  z-index: 1;
+  cursor: grabbing;
+  background: light-dark(#d9dbd5, #34393a);
+  box-shadow: 0 4px 12px rgb(0 0 0/0.16);
+}
+.t-token button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  border-radius: 14px;
+}
+.t-token button:focus-visible {
+  outline-offset: -3px;
+}
+.t-token svg.t-icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+
+.t-popup {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 27px;
+  overflow: hidden;
+  color: inherit;
+  background: light-dark(rgb(250 250 246/0.94), rgb(35 40 40/0.95));
+  /* The standard name comes last, or the CSS minifier drops it. */
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow: 0 10px 34px rgb(0 0 0/0.18);
+}
+.t-popup[data-ready] {
+  overflow-y: auto;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+}
+/* Nothing reacts to the pointer while it is still opening. */
+.t-popup:not([data-ready]) {
+  pointer-events: none;
+}
+.t-popup[data-upward] {
+  display: flex;
+  flex-direction: column;
+}
+.t-popup[data-upward]:not([data-ready]) {
+  justify-content: flex-end;
+}
+.t-popup[data-upward]:not(:popover-open) {
+  display: none;
+}
+.t-popup-content {
+  padding: 8px;
+  flex: none;
+}
+.t-popup-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 4px 0 12px;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.t-popup-footer button {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 20px;
+  font-weight: 600;
+  color: var(--t-ink);
+  transition:
+    opacity 0.2s,
+    background-color 0.12s;
+}
+.t-popup-footer button:disabled {
+  opacity: 0;
+}
+
+.t-options {
+  outline: 0;
+}
+.t-option {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 48px;
+  padding: 5px 14px;
+  border-radius: 20px;
+  text-align: left;
+  cursor: pointer;
+  outline: 0;
+  transition: background-color 0.12s;
+}
+.t-option > span {
+  flex: 1;
+  display: grid;
+}
+.t-option b {
+  font-weight: 580;
+  line-height: 21px;
+}
+.t-option small {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--t-muted);
+}
+.t-option :is(b, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.t-option .t-option-count {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.t-option-check {
+  opacity: 0;
+}
+.t-option[aria-selected='true'] .t-option-check {
+  opacity: 1;
+}
+button.t-option:is(:hover, :focus),
+div.t-option[aria-selected='true'] {
+  background: light-dark(rgb(0 0 0/0.07), rgb(255 255 255/0.12));
+}
+.t-options-note {
+  padding: 8px 14px 6px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--t-muted);
+}
+
+.t-calendar {
+  max-width: 360px;
+  margin: 0 auto;
+}
+.t-calendar-head {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding-left: 12px;
+}
+.t-calendar-head b {
+  flex: 1;
+  font-weight: 640;
+  font-size: 17px;
+}
+.t-calendar-step {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  transition:
+    opacity 0.2s,
+    background-color 0.12s;
+}
+.t-calendar-step:disabled {
+  opacity: 0.25;
+}
+.t-calendar-names {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  font-size: 13px;
+  line-height: 26px;
+  text-align: center;
+  color: var(--t-muted);
+}
+.t-calendar-pages {
+  position: relative;
+  touch-action: pan-y;
+}
+.t-month {
+  animation: t-month 0.3s var(--t-ease-out) backwards;
+}
+.t-month-old {
+  position: absolute;
+  inset: 0;
+  animation: none;
+  pointer-events: none;
+}
+@keyframes t-month {
+  from {
+    opacity: 0;
+    translate: var(--from) 0;
+  }
+}
+.t-week {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+.t-week button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 42px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 560;
+  outline: 0;
+  transition: color 0.15s;
+}
+.t-week button > span {
+  position: relative;
+  z-index: 1;
+}
+.t-week button::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 19px);
+  top: 2px;
+  width: 38px;
+  height: 38px;
+  border-radius: 19px;
+  background: var(--t-ink);
+  opacity: 0;
+  scale: 0.8;
+  transition:
+    opacity 0.14s,
+    scale 0.3s var(--t-ease-out);
+}
+.t-week button[data-outside] {
+  color: var(--t-muted);
+  font-weight: 460;
+}
+.t-week button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.t-week button[data-end] {
+  color: var(--t-on-ink);
+}
+.t-week button[data-end]::before {
+  opacity: 1;
+  scale: 1;
+}
+/* Today, and the days of a trip. */
+.t-week button[aria-current] > span {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.t-week button[data-marked]::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: calc(50% - 2px);
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+}
+.t-week button:focus-visible::before {
+  outline: 2px solid var(--t-ink);
+  outline-offset: 1px;
+}
+.t-week button:focus-visible:not([data-end])::before {
+  opacity: 1;
+  scale: 1;
+  background: none;
+}
+.t-range {
+  position: absolute;
+  --inset: calc((100% / 7 - 38px) / 2);
+  top: 2px;
+  height: 38px;
+  border-radius: 19px;
+  left: calc(var(--a) * 100% / 7 + var(--inset));
+  right: calc(var(--b) * 100% / 7 + var(--inset));
+  background: light-dark(rgb(22 33 30/0.1), rgb(255 255 255/0.14));
+  opacity: 0;
+  transition:
+    left 0.26s var(--t-ease-out),
+    right 0.26s var(--t-ease-out),
+    opacity 0.16s;
+}
+.t-range[data-on] {
+  opacity: 1;
+}
+
+.t-dates-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.t-dates-note {
+  height: 26px;
+  padding: 4px 0 0 18px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--t-muted);
+}
+.t-dates[data-invalid] {
+  --ec: var(--t-danger);
+}
+.t-dates[data-invalid] .t-field-focus {
+  opacity: 1;
+}
+.t-dates[data-invalid] :is(.t-dates-note, .t-field-label) {
+  color: var(--t-danger);
+}
+
+.t-time {
+  max-width: 360px;
+  margin: 0 auto;
+}
+.t-time p {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding-left: 12px;
+  font-size: 13px;
+  color: var(--t-muted);
+}
+.t-time-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+.t-time :is(.t-time-grid, .t-time-durations) button {
+  height: 38px;
+  border-radius: 19px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 560;
+  transition:
+    background-color 0.14s,
+    color 0.14s;
+}
+.t-time-durations {
+  display: flex;
+  gap: 4px;
+  padding: 2px 0 4px;
+}
+.t-time .t-time-durations button {
+  flex: 1 1 auto;
+  padding: 0 6px;
+  font-size: 14px;
+  white-space: nowrap;
+  background: var(--t-surface-soft);
+}
+.t-time button[aria-pressed='true'],
+.t-time .t-time-durations button[aria-pressed='true'] {
+  background: var(--t-ink);
+  color: var(--t-on-ink);
+}
+.t-time button:focus-visible {
+  outline-offset: -2px;
+}
+.t-time button[aria-pressed='true']:focus-visible {
+  outline-offset: 1px;
+}
+.t-time-step {
+  width: 44px;
+  height: 32px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  color: var(--t-ink);
+  transition: opacity 0.2s;
+}
+.t-time-step:first-of-type {
+  margin-left: auto;
+}
+.t-time-step:disabled {
+  opacity: 0.25;
+}
+@media (hover: hover) {
+  .t-week button:not([data-end]):hover::before {
+    opacity: 0.1;
+    scale: 1;
+  }
+  .t-calendar-step:hover,
+  .t-popup-footer button:hover,
+  .t-field-action:hover,
+  .t-time button:not([aria-pressed='true']):hover {
+    background: light-dark(rgb(0 0 0/0.07), rgb(255 255 255/0.12));
+  }
+}
+
+.t-menu {
+  position: relative;
+}
+.t-menu .t-button {
+  width: 100%;
+}
+.t-menu .t-label {
+  width: 100%;
+  justify-content: space-between;
+}
+.t-chevron {
+  transition: rotate 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[aria-expanded='true'] .t-chevron {
+  rotate: 180deg;
+}
+.t-menu-list {
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  right: 0;
+  top: calc(100% + 10px);
+  padding: 7px;
+  border-radius: 27px;
+  visibility: hidden;
+  opacity: 0;
+}
+.t-menu-list[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  color: inherit;
+  background: light-dark(rgb(250 250 246/0.94), rgb(35 40 40/0.95));
+  /* The standard name comes last, or the CSS minifier drops it. */
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow: 0 10px 34px rgb(0 0 0/0.22);
+}
+.t-menu-list button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 20px;
+  text-align: left;
+  font-weight: 580;
+  transition: background-color 0.12s;
+}
+.t-menu-list button:hover,
+.t-menu-list button:focus-visible {
+  background: light-dark(rgb(0 0 0/0.09), rgb(255 255 255/0.16));
+  outline: 0;
+}
+.t-menu-list .t-menu-check {
+  margin-left: auto;
+  opacity: 0;
+  color: var(--t-accent-text);
+}
+.t-menu-list [aria-checked='true'] .t-menu-check {
+  opacity: 1;
+}
+.t-progress {
+  height: 18px;
+  border-radius: 9px;
+}
+
+.t-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  pointer-events: none;
+  height: 64px;
+}
+/* Only the add button, in the corner. */
+.t-dock[data-corner] {
+  justify-content: flex-end;
+  right: max(20px, env(safe-area-inset-right));
+}
+.t-dock > * {
+  pointer-events: auto;
+}
+.t-dock-nav {
+  width: min(290px, calc(100vw - 116px));
+  height: 64px;
+  border-radius: 32px;
+}
+.t-dock-nav > :is(button, a) {
+  border-radius: 32px;
+}
+.t-dock-nav > a {
+  display: grid;
+  place-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+.t-dock-brand {
+  margin-right: -12px;
+  height: 64px;
+}
+.t-dock-slot {
+  width: 64px;
+  pointer-events: none !important;
+}
+.t-add {
+  position: fixed;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  border-radius: 32px;
+}
+.t-add-toggle {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+  border-radius: 32px;
+}
+.t-add-toggle svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 2.3;
+}
+.t-add-panel {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 10px;
+  visibility: hidden;
+}
+.t-add-panel p {
+  font-size: 19px;
+  font-weight: 700;
+  height: 54px;
+  display: grid;
+  align-content: center;
+  /* A long title takes two lines beside the close button. */
+  padding: 0 46px 0 14px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.t-add-panel .t-add-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  height: 56px;
+  padding: 0 16px;
+  border-radius: 24px;
+  font-weight: 600;
+  font-size: 17px;
+  text-align: left;
+}
+.t-add-panel .t-add-item svg {
+  width: 23px;
+  height: 23px;
+}
+.t-toast {
+  position: fixed;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  min-height: 54px;
+  max-width: calc(100vw - 40px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px 8px 22px;
+  border-radius: 27px;
+  font-weight: 620;
+  /* A long message takes a second line. */
+  line-height: 1.3;
+  text-wrap: balance;
+  visibility: hidden;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.t-toast-action {
+  /* Beside a long message it would shrink, and its word would leave the toast. */
+  flex: none;
+  height: 44px;
+  padding: 0 14px;
+  font-weight: 760;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+.t-dock :focus-visible {
+  outline: 0;
+}
+.t-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--t-ink);
+  overflow: clip;
+}
+.t-dialog::backdrop {
+  background: none;
+}
+.t-scrim {
+  position: absolute;
+  inset: 0;
+}
+.t-sheet {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 8px 24px 24px;
+  border-radius: 38px;
+  transform: translateY(calc(100% + 30px));
+}
+.t-sheet {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - 20px - env(safe-area-inset-top) - var(--covered, 0px));
+}
+/* The body reaches the edges of the sheet, so nothing in it is cut off at the sides. */
+.t-sheet-body {
+  overflow: hidden auto;
+  overscroll-behavior: none;
+  margin: -10px -24px -18px;
+  padding: 10px 24px 18px;
+  /* What scrolls away fades. A hard edge would cut a field in half. */
+  mask: linear-gradient(transparent, #000 10px calc(100% - 18px), transparent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  isolation: isolate;
+}
+.t-sheet-body > * {
+  grid-area: 1 / 1;
+}
+/* The glass below the words scrolls with them, so neither can be ahead of the other. It is as large as
+   what scrolls and never makes it larger. */
+.t-sheet-glass {
+  position: relative;
+  z-index: -1;
+  margin: -10px -24px -18px;
+  contain: size;
+  overflow: clip;
+  pointer-events: none;
+}
+.t-sheet-glass canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+html:not(.t-gl) .t-sheet-glass {
+  display: none;
+}
+/* A scrolling element takes focus when the dialog opens. The controls in it show their own. */
+.t-sheet-body:focus-visible {
+  outline: 0;
+}
+/* It takes the place of the title, so no words shine through or beside it. */
+.t-note {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 72px;
+  padding: 8px 20px;
+  border-radius: 28px;
+  background: var(--t-ink);
+  color: var(--t-on-ink);
+  font-weight: 620;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+  opacity: 0;
+  scale: 0.94;
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    scale 0.42s var(--t-ease-out);
+}
+.t-note:has(button) {
+  justify-content: space-between;
+  padding-right: 6px;
+  text-align: start;
+}
+.t-note[data-on] {
+  opacity: 1;
+  scale: 1;
+  pointer-events: auto;
+}
+.t-sheet-footer {
+  padding-top: 20px;
+}
+.t-sheet > :not(.t-sheet-body) {
+  flex: none;
+}
+.t-sheet h2 {
+  overflow-wrap: anywhere;
+  outline: none;
+  font-size: 23px;
+  font-weight: 720;
+  margin-bottom: 6px;
+}
+.t-sheet .t-row {
+  min-height: 62px;
+}
+.t-sheet-footer .t-button {
+  width: 100%;
+}
+.t-grabber {
+  height: 36px;
+  margin: 0 -24px;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+}
+.t-grabber::before {
+  content: '';
+  width: 42px;
+  height: 5px;
+  border-radius: 5px;
+  background: currentColor;
+  opacity: 0.35;
+  transition: width 0.2s;
+}
+.t-grabber:active::before {
+  width: 58px;
+}
+
+html:not(.t-gl)
+  :is(
+    [data-glass='panel'],
+    [data-glass='bar'],
+    .t-menu-list,
+    .t-dock-nav,
+    .t-add,
+    .t-toast,
+    .t-sheet
+  ) {
+  background: var(--t-surface);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgb(255 255 255/0.35);
+}
+html:not(.t-gl)
+  :is(
+    [data-glass='button'],
+    [data-glass='field'],
+    [data-glass='track'],
+    .t-count,
+    .t-chip,
+    .t-switch,
+    .t-tube,
+    .t-progress
+  ) {
+  background: var(--t-surface-soft);
+  box-shadow: inset 0 0 0 1px var(--t-line);
+}
+html:not(.t-gl) .t-stepper .t-button {
+  background: var(--t-surface-soft);
+  box-shadow: inset 0 0 0 1px var(--t-line);
+}
+html:not(.t-gl) :is([data-glass='primary'], .t-chip:is([aria-pressed='true'], [data-on])) {
+  background: var(--t-ink);
+}
+html:not(.t-gl) :is(.t-radio-group input:checked + .t-box, .t-switch[aria-checked='true']) {
+  background: var(--t-accent);
+}
+html:not(.t-gl) .t-switch::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 34px;
+  height: 28px;
+  border-radius: 14px;
+  background: #fbf9f3;
+  transition:
+    translate 0.3s,
+    background 0.3s;
+}
+html:not(.t-gl) .t-switch[aria-checked='true']::before {
+  translate: 24px;
+  background: var(--t-on-accent);
+}
+html:not(.t-gl) .t-segmented button[aria-checked='true'],
+html:not(.t-gl) .t-dock-nav [aria-current] {
+  background: light-dark(#fbf9f3, #525a56);
+}
+html:not(.t-gl) .t-card:has(.t-menu) {
+  position: relative;
+  z-index: 3;
+}
+html:not(.t-gl) :is(.t-tube, .t-progress) {
+  background:
+    linear-gradient(var(--t-ink) 0 0) 0/var(--f) 100% no-repeat,
+    var(--t-surface-soft);
+  overflow: hidden;
+}
+html:not(.t-gl) .t-dock-nav {
+  position: relative;
+  z-index: 1;
+}
+html:not(.t-gl) .t-scrim {
+  background: rgb(6 6 10/0.4);
+}
+/* The old page fades into the new one, also from one app to another. See engine/pages.ts. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition {
+  background: var(--t-page);
+  /* The new page can be used while the old one fades. */
+  pointer-events: none;
+}
+/* The old words leave before the new ones come, so they are never read through each other. */
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 0.3s;
+  animation-fill-mode: both;
+}
+::view-transition-old(root) {
+  animation-duration: 0.14s;
+  animation-timing-function: ease-in;
+}
+::view-transition-new(root) {
+  animation-delay: 0.1s;
+  animation-timing-function: ease-out;
+}
+/* The toolbar is on both pages, so it stays. Its glass is on the top canvas. */
+/* Between two apps it is not the same one. The new app hides its glass while there is none to draw, and
+   the browser gives up a change when a named part goes. */
+html:not([data-crossing], :has(dialog[open])) .t-dock {
+  view-transition-name: t-dock;
+}
+html:not([data-crossing], :has(dialog[open])) .t-glass-top {
+  view-transition-name: t-glass;
+}
+/* A name has to be unique, so only the ground of the page itself has one. */
+.ta-page > .t-ground {
+  view-transition-name: t-ground;
+}
+::view-transition-group(*) {
+  animation: none;
+}
+::view-transition-old(t-glass) {
+  display: none;
+}
+::view-transition-new(t-glass) {
+  animation: none;
+}
+:root[data-crossing]::view-transition-old(t-dock),
+:root[data-crossing]::view-transition-old(t-glass) {
+  display: block;
+  animation-duration: 0.14s;
+  animation-timing-function: ease-in;
+}
+/* The mark, the assistant and the person are at the top of every app, so they stay while the page around
+   them changes. Between two apps, stand-ins hold their places until the new app is there. */
+[data-stays] {
+  view-transition-class: stays;
+}
+[data-stands-for] {
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+  view-transition-class: stays;
+}
+html:not(:has(dialog[open])) :is([data-stays='mark'], [data-stands-for='mark']) {
+  view-transition-name: t-mark;
+}
+html:not(:has(dialog[open])) :is([data-stays='word'], [data-stands-for='word']) {
+  view-transition-name: t-word;
+}
+html:not(:has(dialog[open])) :is([data-stays='ask'], [data-stands-for='ask']) {
+  view-transition-name: t-ask;
+}
+html:not(:has(dialog[open])) :is([data-stays='face'], [data-stands-for='face']) {
+  view-transition-name: t-face;
+}
+/* Where it has to go a little way, it glides. */
+::view-transition-group(*.stays) {
+  animation: revert;
+  animation-duration: 0.3s;
+  animation-timing-function: var(--t-ease-out);
+}
+::view-transition-old(*.stays) {
+  display: none;
+}
+::view-transition-new(*.stays) {
+  animation: none;
+}
+/* Only one of the two pages has it, so it comes and goes with the words. */
+::view-transition-old(*.stays):only-child {
+  display: block;
+  animation-duration: 0.14s;
+}
+::view-transition-new(*.stays):only-child {
+  animation: revert;
+  animation-duration: 0.3s;
+  animation-delay: 0.1s;
+  animation-fill-mode: both;
+}
+/* The stand-in is empty, so the old picture is the one to see. */
+:root[data-crossing]::view-transition-old(*.stays) {
+  display: block;
+  animation: none;
+}
+/* Every app has a mark of its own in the same place. The old one waits until the new page is there and
+   then clears away, so one arch turns into the other. */
+:root[data-crossing]::view-transition-old(t-mark) {
+  animation: t-mark-turns 0.3s 0.25s ease-in-out both;
+}
+:root[data-arriving]::view-transition-old(t-mark) {
+  animation-play-state: paused;
+}
+@keyframes t-mark-turns {
+  to {
+    opacity: 0;
+  }
+}
+/* Below the old picture of the word the new one is in its place already. It shows once both meet. */
+:root[data-arriving]:has([data-stands-for='word']) [data-stays='word'] {
+  opacity: 0;
+}
+:root:not([data-arriving]):has([data-stands-for='word']) [data-stays='word'] {
+  animation: t-word-waits 0.3s;
+}
+@keyframes t-word-waits {
+  from,
+  to {
+    opacity: 0;
+  }
+}
+/* It has been there on the page before, so it does not come in again. */
+:root[data-travelled] [data-stays],
+:root[data-travelled] [data-stays] .t-avatar > * {
+  animation: none;
+}
+:root[data-travelled] .t-avatar-button:hover .t-avatar > span {
+  animation: t-face-nod 0.7s ease-in-out;
+}
+/* Nothing moves when the colors change, so the two pictures of the page melt into each other. */
+:root[data-recolors] * {
+  view-transition-name: none !important;
+}
+:root[data-recolors]::view-transition-old(root),
+:root[data-recolors]::view-transition-new(root) {
+  animation-duration: 0.45s;
+  animation-delay: 0s;
+  animation-timing-function: ease-in-out;
+}
+:root[data-arriving]::view-transition-group(*),
+:root[data-arriving]::view-transition-old(*),
+:root[data-arriving]::view-transition-new(*) {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.12s;
+    animation-delay: 0s;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    /* Not a very short time: even that starts a transition, and an element that was just placed would
+       still be measured in its old place. The icon of the plus was missing for that reason. */
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+  }
+  .t-spinner {
+    animation-duration: 1.4s !important;
+  }
+}
+
+/* ---------- decoration, see packages/design/language.md ---------- */
+.t-ground {
+  position: relative;
+  height: 1px;
+  pointer-events: none;
+  color: var(--t-ink);
+}
+.t-ground::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0.2;
+  mask-image: linear-gradient(90deg, #0000, #000 12% 88%, #0000);
+}
+.t-ground svg {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 104px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.11;
+  mask-image: linear-gradient(#000, #0000 92%), linear-gradient(90deg, #0000, #000 14% 86%, #0000);
+  mask-composite: intersect;
+}
+/* The light that falls out of the picture and over the floor. */
+.t-ground i {
+  position: absolute;
+  top: 0;
+  left: var(--t-light-at);
+  width: 420px;
+  height: 76px;
+  translate: -50% 0;
+  transform-origin: 50% 0;
+  opacity: 0.78;
+  background: conic-gradient(
+    from 128deg at 50% -58px,
+    #0000,
+    color-mix(in srgb, var(--t-lit) 59%, transparent) 14deg 90deg,
+    #0000 104deg
+  );
+  mask-image: linear-gradient(#000, #0000);
+}
+/* An opening in the wall. Set `--size` to its width, and the icon follows. */
+.t-niche {
+  --size: 54px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: calc(var(--size) * 1.05);
+  border-radius: calc(var(--size) * 0.5) calc(var(--size) * 0.5) calc(var(--size) * 0.27)
+    calc(var(--size) * 0.27);
+  /* The wall above keeps the light out of the top. */
+  background: linear-gradient(
+    200deg,
+    light-dark(color-mix(in srgb, var(--t-ink) 15%, transparent), rgb(0 0 0 / 45%)),
+    light-dark(color-mix(in srgb, var(--t-ink) 5%, transparent), rgb(255 255 255 / 10%)) 70%
+  );
+  color: color-mix(in srgb, var(--t-stone) 25%, var(--t-muted));
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: color 0.35s;
+}
+/* The hollow is a shadow over everything but the icon, lit or not. */
+.t-niche::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 2px light-dark(rgb(0 0 0 / 15%), rgb(0 0 0 / 60%));
+}
+/* Behind the chosen thing is the door of the logo: green stone, and a light on its ground. It is a
+   layer of its own, so it can come on and go out softly. */
+.t-niche::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  --light: color-mix(in srgb, var(--t-lit) 65%, var(--t-glow));
+  background:
+    radial-gradient(
+      80% 50% at 50% 100%,
+      var(--light),
+      color-mix(in srgb, var(--light) 58%, transparent) 45%,
+      transparent
+    ),
+    radial-gradient(
+      50% 45% at 50% 56%,
+      color-mix(in srgb, var(--t-glow) 20%, transparent),
+      transparent
+    ),
+    linear-gradient(
+      205deg,
+      light-dark(
+        color-mix(in srgb, var(--t-stone) 45%, black),
+        color-mix(in srgb, var(--t-stone) 60%, black)
+      ),
+      var(--t-stone)
+    );
+  transition: opacity 0.35s;
+}
+.t-niche .t-icon {
+  width: calc(var(--size) * 0.66);
+  height: calc(var(--size) * 0.66);
+}
+/* The opening is cut out of the shape, so a dark niche shows through it. */
+.t-niche .t-lit {
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.t-niche[data-lit] {
+  color: color-mix(in srgb, var(--t-glow), white 50%);
+}
+.t-niche[data-lit]::before,
+.t-niche[data-lit] .t-lit {
+  opacity: 1;
+}
+.t-trail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.t-trail > li {
+  position: relative;
+}
+.t-trail > li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 70px;
+  right: -12px;
+  top: 28px;
+  height: 2px;
+  background: radial-gradient(circle, var(--t-outline) 1px, #0000 1.3px) 0 0 / 9px 2px;
+}
+@media (max-width: 700px) {
+  .t-trail {
+    grid-auto-flow: row;
+  }
+  .t-trail > li:not(:last-child)::before {
+    display: none;
+  }
+}
+
+/* ---------- type, see packages/design/language.md ---------- */
+.t-display,
+.t-title,
+.t-heading {
+  font-weight: 700;
+  text-wrap: balance;
+  /* People name things as they like, and one word may be wider than a phone. */
+  hyphens: auto;
+  hyphenate-limit-chars: 14 5 5;
+  overflow-wrap: anywhere;
+}
+.t-display {
+  font-size: clamp(42px, 5.3vw, 84px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+.t-title {
+  font-size: clamp(30px, 4.1vw, 56px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.t-heading {
+  font-size: 20px;
+  font-weight: 660;
+  line-height: 1.35;
+}
+.t-lead {
+  max-width: 34em;
+  color: var(--t-muted);
+  font-size: clamp(17px, 1.4vw, 20px);
+  text-wrap: pretty;
+}
+.t-small {
+  color: var(--t-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+/* The main words of a text are heavy and dark. A large line makes the rest thin and pale. The rest
+   is close to the limit of 4.5:1, so never paler. :where() lets an app adjust it over a picture. */
+:is(.t-display, .t-title):where(:has(strong)) {
+  font-weight: 370;
+  color: color-mix(in oklab, var(--t-ink) 60%, var(--t-page));
+}
+:is(.t-display, .t-title) strong {
+  font-weight: 800;
+  color: var(--t-ink);
+}
+.t-lead strong {
+  font-weight: 700;
+  color: var(--t-ink);
+}
+@property --x {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --near {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+[data-lit]:is(.t-display, .t-title) {
+  width: fit-content;
+  transition: --near 0.5s;
+}
+[data-lit]:is(.t-display, .t-title) strong {
+  /* The lamp of the pictures, dark enough to read on a light page. */
+  --lamp: light-dark(#96540f, #ffcd82);
+  --light: color-mix(in oklab, var(--lamp) calc(var(--near) * 70%), transparent);
+  background:
+    radial-gradient(circle 2.6em at var(--x) var(--y, 50%), var(--light), transparent),
+    linear-gradient(100deg, var(--t-ink) 30%, color-mix(in oklab, var(--lamp) 26%, var(--t-ink)));
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+@media (hover: hover) {
+  [data-lit]:is(.t-display, .t-title):hover {
+    --near: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-lit='arrived'] strong {
+    animation: t-pass 1.7s 0.25s ease-in-out;
+  }
+}
+@media (forced-colors: active) {
+  [data-lit] strong {
+    -webkit-text-fill-color: currentColor;
+  }
+}
+@keyframes t-pass {
+  from {
+    --x: -2.6em;
+    --near: 1;
+  }
+  80% {
+    --near: 1;
+  }
+  to {
+    --x: 9em;
+    --near: 0;
+  }
+}
+:is(:lang(zh), :lang(ja), :lang(ko)) :is(.t-display, .t-title) {
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- the path beside the pages of a guide ---------- */
+.t-path-nav {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.t-path-nav section {
+  margin: 0;
+  padding: 0;
+}
+.t-path-nav :is(a, button) {
+  color: var(--t-muted);
+  text-decoration: none;
+  transition: color 0.3s;
+}
+.t-path-nav :is(a, button):hover,
+.t-path-nav [aria-current] {
+  color: var(--t-ink);
+}
+.t-path-nav :is(.t-path-start, section > a, section > button) {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  color: var(--t-ink);
+  font: inherit;
+  font-weight: 650;
+  text-align: start;
+  cursor: pointer;
+}
+.t-path-nav .t-niche {
+  --size: 42px;
+  translate: 0 0;
+  transition:
+    color 0.35s,
+    translate 0.4s var(--t-ease-out);
+}
+.t-path-nav :is(.t-path-start, section > a, section > button):hover .t-niche {
+  translate: 0 -2px;
+}
+/* Closed it has no height, and what it holds slides out from below the group. */
+.t-path-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.46s var(--t-ease-out),
+    opacity 0.2s;
+}
+.t-path-fold > ul {
+  min-height: 0;
+  overflow: clip;
+  /* The light and the focus ring reach over the edge. */
+  overflow-clip-margin: 8px;
+}
+[data-open] > .t-path-fold,
+.t-path-fold[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 0.46s var(--t-ease-out),
+    opacity 0.35s 0.08s;
+}
+.t-path-nav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The dots begin under the opening and lead past every stop. */
+.t-path-nav section > .t-path-fold > ul {
+  background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--t-ink) 30%, transparent) 1.1px,
+      #0000 1.6px
+    )
+    17px 2px / 8px 8px repeat-y;
+}
+.t-path-nav li > a {
+  position: relative;
+  display: block;
+  padding: 6px 0 6px 56px;
+  outline-offset: -2px;
+}
+.t-path-nav li a[aria-current='page'] {
+  font-weight: 680;
+}
+/* A stop is a stone that lies on the path. */
+.t-path-nav li > a::before {
+  content: '';
+  position: absolute;
+  left: 16.5px;
+  top: calc(6px + 0.675em - 4.5px);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--t-ink) 46%, var(--t-page));
+  box-shadow: 0 0 0 4px var(--t-page);
+  transition: background 0.3s;
+}
+.t-path-nav li li > a {
+  padding-block: 4px;
+  padding-left: 70px;
+  font-size: 14px;
+}
+.t-path-nav li li > a::before {
+  left: 18.5px;
+  top: calc(4px + 0.675em - 2.5px);
+  width: 5px;
+  height: 5px;
+}
+.t-path-nav > i {
+  position: absolute;
+  z-index: 1;
+  top: -18px;
+  left: 3px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, var(--t-glow) 3.5px, var(--t-lit) 5px 6px, #0000 6.8px),
+    radial-gradient(circle, color-mix(in srgb, var(--t-lit) 62%, transparent) 5px, #0000 17px);
+  transition: opacity 0.3s;
+}
+.t-path-nav > i[data-on] {
+  opacity: 1;
+}
+.t-path-nav :is(a, button):focus-visible {
+  outline: 2px solid currentColor;
+  border-radius: 12px;
+}
+
+/* With many groups each is smaller, and the path runs below the middle of the smaller opening. */
+.t-path-nav[data-dense] {
+  gap: 0;
+  font-size: 15px;
+  > section > :is(a, button) {
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 12px;
+    padding: 2px 0;
+  }
+  .t-niche {
+    --size: 32px;
+  }
+  section > .t-path-fold > ul {
+    background-position: 12px 2px;
+  }
+  li > a {
+    padding: 4px 0 4px 44px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  li > a::before {
+    left: 12.5px;
+    top: calc(4px + 0.675em - 3.5px);
+    width: 7px;
+    height: 7px;
+  }
+  li:last-child > a {
+    margin-bottom: 8px;
+  }
+  > i {
+    left: -2px;
+  }
+}
+/* On a phone the list folds away above the page. */
+.t-path-page {
+  /* Solid, so the stones of the path can cover the dots below them. */
+  --fold: color-mix(in srgb, var(--t-ink) 8%, var(--t-page));
+  border-radius: 24px;
+  background: var(--fold);
+  interpolate-size: allow-keywords;
+}
+.t-path-page summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 14px 20px;
+  font-weight: 640;
+  cursor: pointer;
+  list-style: none;
+}
+.t-path-page summary::-webkit-details-marker {
+  display: none;
+}
+.t-path-page summary .t-icon {
+  width: 20px;
+  height: 20px;
+  transition: rotate 0.35s var(--t-ease-out);
+}
+.t-path-page[open] summary .t-icon {
+  rotate: 180deg;
+}
+.t-path-page::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height 0.4s var(--t-ease-out),
+    content-visibility 0.4s allow-discrete;
+}
+.t-path-page[open]::details-content {
+  height: auto;
+}
+.t-path-page .t-path-nav {
+  --t-page: var(--fold);
+  margin: 4px 20px 0;
+  padding-bottom: 20px;
+}
+
+/* ---------- arches in a wall, with their words below. `Wall` of @tupa/scenes draws the stone ---------- */
+.t-arches {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--across), minmax(0, 1fr));
+  gap: 20px 4px;
+}
+.t-arches > * {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 28px 28px 8px 8px;
+  background: none;
+  /* The stone is as dark in light mode, so its words are always light. */
+  color: #e9efe6; /* design: carved into the green stone of the scenes */
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+div.t-arches > div {
+  cursor: default;
+}
+.t-opening {
+  display: grid;
+  place-items: center;
+  /* An opening is taller than it is wide, or as good as that in a low window. */
+  width: min(74%, 112px, calc(var(--tall, 124px) * 0.94));
+  height: var(--tall, 124px);
+  padding-bottom: calc(var(--tall, 124px) * 0.2);
+  border-radius: 999px 999px 0 0;
+  transition: color 0.4s;
+}
+.t-arches .t-icon {
+  width: 34px;
+  height: 34px;
+  transition: translate 0.4s var(--t-ease-out);
+}
+/* The wall draws it in its own grain. Without WebGL it is there as usual. */
+[data-drawn] .t-opening[data-seen] :is(.t-icon, .t-avatar) {
+  visibility: hidden;
+}
+.t-arches .t-lit {
+  fill: var(--t-glow);
+}
+:is(.t-arches button[aria-checked='true'], .t-arches [data-first]) .t-opening {
+  color: color-mix(in srgb, var(--t-glow), white 50%);
+  .t-lit {
+    fill: var(--t-lit);
+  }
+}
+.t-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  padding-block: 6px 10px;
+  hyphens: auto;
+  /* Only a word that is too long for its place, as in German. */
+  hyphenate-limit-chars: 14 5 5;
+  overflow-wrap: anywhere;
+  width: 100%;
+  min-height: 50px;
+  font-size: 14px;
+  font-weight: 640;
+  line-height: 1.3;
+}
+.t-band small {
+  font-size: 14px;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+.t-arches :is(a, button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-arches .t-icon,
+  .t-path-fold,
+  .t-path-nav .t-niche,
+  .t-path-page::details-content,
+  .t-path-page summary .t-icon {
+    transition: none;
+  }
+}

@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { compare, lookUp, nextOf, settle } from '../../apps/dev/src/worker/store.ts';
+import { compare, lookUp, nextOf, settle } from '../../services/dev/src/worker/store.ts';
 import { connect, stateOf, versionsOf } from './app-store.mjs';
 
 const RELEASES = 'https://api.github.com/repos/Zhangdroid/tupa/releases?per_page=100';

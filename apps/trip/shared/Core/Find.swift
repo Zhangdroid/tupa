@@ -70,7 +70,7 @@ extension TripPlan {
 
   /// Looks through everything in a trip: plans in the order of their days, then ideas, expenses and
   /// the list. Every word must be somewhere in it, also in its notes or in its booking number. The
-  /// same as `src/core/find.ts`.
+  /// same as `web/core/find.ts`.
   public func find(_ text: String) -> [Hit] {
     let parts = split(text)
     guard !parts.isEmpty else { return [] }

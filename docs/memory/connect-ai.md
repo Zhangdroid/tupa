@@ -4,7 +4,7 @@ The ChatGPT and Claude apps connect to an [MCP server](cloud-mcp.md) through OAu
 
 ## Turn it on
 
-OAuth is off until you name the approval page. `scripts/sandbox.mjs` names it for you. `scripts/deploy.mjs` takes it from the environment.
+OAuth is off until you name the approval page. `scripts/deploy/sandbox.mjs` names it for you. `scripts/deploy.mjs` takes it from the environment.
 
 ```sh
 TUPA_ORIGIN=https://tupa.example.com
@@ -15,11 +15,11 @@ TUPA_CONNECT_PAGE=https://tupa.example.com/connect
 
 ## Through the ChatGPT directory
 
-A plugin in the directory of ChatGPT has one fixed address for everyone. For it there is a [relay](../../apps/relay/README.md) at `mcp.tupa.one/my`: it asks for the address of the person's server and leads to the same approval page. The server needs nothing for it. There, `redirectHost` is `mcp.tupa.one` and the ID is `ai-client.one.tupa.mcp`. A server that is added directly never uses the relay.
+A plugin in the directory of ChatGPT has one fixed address for everyone. For it there is a [relay](../../services/relay/README.md) at `mcp.tupa.one/my`: it asks for the address of the person's server and leads to the same approval page. The server needs nothing for it. There, `redirectHost` is `mcp.tupa.one` and the ID is `ai-client.one.tupa.mcp`. A server that is added directly never uses the relay.
 
 ## Build another approval page
 
-The source of `/connect` is `apps/home/src/routes/connect.tsx`. You can replace it with your own page. The app opens the page with the OAuth request in its query. The page needs the owner's login session.
+The source of `/connect` is `apps/home/web/routes/connect.tsx`. You can replace it with your own page. The app opens the page with the OAuth request in its query. The page needs the owner's login session.
 
 ```ts
 const request = Object.fromEntries(new URLSearchParams(location.search)) as ConnectionRequest;

@@ -16,7 +16,7 @@ node scripts/verify/film.mjs /tmp/critic/films/reading-<flow>     # for each flo
 ```
 
 - the pictures, and `sheet.jpg` of each film with single frames of what moves
-- the [design language](../../design/language.md)
+- the [design language](../../packages/design/language.md)
 - a picture of the first screen of the website, of `/server` and of Trip, as the level to reach
 - the part “At a glance” of `APP.md`, but only after the critic has written down what each screen says to them
 

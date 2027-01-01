@@ -130,7 +130,7 @@
 - **Someone wants to** open the right app, and often only to know how things stand.
 - **Ways:** (A) What the app is for. Helps on the first day and never again. (B) How it stands now: the trip under way or the next one, how much is kept.
 - **Chosen:** B, and A as long as there is nothing to tell. It reads the list that the page of all data reads, so no new permission is needed. An app without such a thing keeps its description.
-- **Ten times more:** each app adds its own line in `src/glance.ts`. With many apps that becomes a part of the app itself.
+- **Ten times more:** each app adds its own line in `web/glance.ts`. With many apps that becomes a part of the app itself.
 
 ### Let one more in
 

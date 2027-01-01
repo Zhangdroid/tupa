@@ -7,7 +7,7 @@
 //
 // `status` only reads. The key comes from three variables: TUPA_ASC_KEY (path of the .p8 file),
 // TUPA_ASC_KEY_ID and TUPA_ASC_ISSUER. The reviewer file is JSON with `email` and `password`,
-// or the one that scripts/review.mjs keeps.
+// or the one that scripts/deploy/review.mjs keeps.
 // An approved version waits until a person releases it. The first version of an app has no contact for
 // App Review yet: --contact-from takes the one of another app of the same team.
 import { createHash, sign } from 'node:crypto';

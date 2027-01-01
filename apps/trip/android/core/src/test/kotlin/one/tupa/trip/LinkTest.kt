@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
 import one.tupa.records.RecordStore
 import one.tupa.time.written
 
-/** The same trip as in `src/core/link.test.ts`. */
+/** The same trip as in `web/core/link.test.ts`. */
 private const val KYOTO =
   """{"type":"trip","trip":{"title":"Kyoto in spring","destination":"Kyoto, Japan","start":"2027-04-02",
   "end":"2027-04-05","tz":"Asia/Tokyo","currency":"jpy","travelers":[{"name":"Zoe"},{"name":"Ken"}],

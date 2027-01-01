@@ -11,10 +11,12 @@ const changed = (...files) =>
     .map(([name]) => name);
 
 void test('A change reaches the sites that show it', () => {
-  assert.deepEqual(changed('apps/site/src/content.ts'), ['site']);
+  assert.deepEqual(changed('services/site/src/content.ts'), ['site']);
   assert.deepEqual(changed('docs/operate/agent-setup.md'), ['site']);
-  assert.deepEqual(changed('apps/trip/src/start.tsx'), ['demo', 'sandbox', 'review', 'my']);
-  assert.deepEqual(changed('apps/an-app-of-tomorrow/src/start.tsx'), [
+  assert.deepEqual(changed('scripts/build/web-app.ts'), ['demo', 'sandbox', 'review', 'my']);
+  assert.deepEqual(changed('scripts/deploy/site.mjs'), ['site']);
+  assert.deepEqual(changed('apps/trip/web/start.tsx'), ['demo', 'sandbox', 'review', 'my']);
+  assert.deepEqual(changed('apps/an-app-of-tomorrow/web/start.tsx'), [
     'demo',
     'sandbox',
     'review',
@@ -27,7 +29,7 @@ void test('A change reaches the sites that show it', () => {
     'review',
     'my',
   ]);
-  assert.deepEqual(changed('design/web/src/index.ts'), [
+  assert.deepEqual(changed('packages/design/web/src/index.ts'), [
     'site',
     'demo',
     'sandbox',
@@ -42,10 +44,10 @@ void test('A change reaches the sites that show it', () => {
     'my',
   ]);
   assert.deepEqual(changed('server/runtime/demo.ts'), ['demo', 'sandbox', 'review', 'my']);
-  assert.deepEqual(changed('apps/dev/src/worker/index.ts'), ['dev']);
-  assert.deepEqual(changed('apps/counts/src/client.ts'), ['site', 'demo', 'counts']);
-  assert.deepEqual(changed('apps/counts/src/store.ts'), ['counts']);
-  assert.deepEqual(changed('apps/relay/src/relay.ts'), ['relay']);
+  assert.deepEqual(changed('services/dev/src/worker/index.ts'), ['dev']);
+  assert.deepEqual(changed('services/counts/src/client.ts'), ['site', 'demo', 'counts']);
+  assert.deepEqual(changed('services/counts/src/store.ts'), ['counts']);
+  assert.deepEqual(changed('services/relay/src/relay.ts'), ['relay']);
   assert.deepEqual(changed('pnpm-lock.yaml'), ['site', 'demo', 'sandbox', 'relay', 'review', 'my']);
 });
 
@@ -66,8 +68,8 @@ void test('Guides, tests and the apps for phones reach none', () => {
       ...['apps/trip/ios/App/Trip.swift', 'apps/trip/android/app/build.gradle.kts'],
       'apps/trip/store/texts/en-US.md',
       'apps/home/store/release.json',
-      'design/store/render.mjs',
-      ...['apps/trip/flows/plan.yaml', 'server/api/app.test.ts', 'apps/dev/src/App.tsx'],
+      'packages/design/store/render.mjs',
+      ...['apps/trip/flows/plan.yaml', 'server/api/app.test.ts', 'services/dev/src/App.tsx'],
     ),
     [],
   );

@@ -44,7 +44,7 @@ private fun folded(line: String): String {
 /**
  * All plans of a trip as a file that every calendar reads. Each plan keeps its name, so a second
  * file changes the plans that are there instead of adding them again. The same as
- * `src/core/calendar.ts`.
+ * `web/core/calendar.ts`.
  */
 fun TripPlan.toCalendar(words: CalendarWords): String {
   val head =

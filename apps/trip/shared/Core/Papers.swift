@@ -1,7 +1,7 @@
 import Foundation
 import TupaRecords
 
-/// A ticket or a booking that belongs to a plan. The same as `src/core/papers.ts`.
+/// A ticket or a booking that belongs to a plan. The same as `web/core/papers.ts`.
 public struct Paper: Hashable, Sendable, Identifiable {
   public let id: String
   public let plan: String

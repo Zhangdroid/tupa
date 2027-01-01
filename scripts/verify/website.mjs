@@ -12,7 +12,9 @@ import { chromium } from 'playwright-core';
 import { findBrowser } from './browser.mjs';
 import { findProblems } from './screen-rules.mjs';
 
-const { values } = parseArgs({ options: { root: { type: 'string', default: 'apps/site/dist' } } });
+const { values } = parseArgs({
+  options: { root: { type: 'string', default: 'services/site/dist' } },
+});
 const root = resolve(values.root);
 if (!existsSync(join(root, 'index.html'))) throw Error('The website is not built.');
 const executablePath = findBrowser();

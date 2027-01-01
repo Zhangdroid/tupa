@@ -1,4 +1,4 @@
-// Checks the ChatGPT plugin in apps/relay/listing against the limits of OpenAI and packs it as
+// Checks the ChatGPT plugin in services/relay/listing against the limits of OpenAI and packs it as
 // dist/tupa-chatgpt-plugin.zip, for platform.openai.com/plugins:
 //
 //   node scripts/ops/chatgpt-plugin.mjs
@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const source = resolve('apps/relay/listing');
+const source = resolve('services/relay/listing');
 const output = resolve('dist/tupa-chatgpt-plugin.zip');
 const read = (name) => JSON.parse(readFileSync(`${source}/${name}`, 'utf8'));
 const { name, version, keywords, extensions } = read('plugin.json');
@@ -37,7 +37,7 @@ for (const test of [...positive, ...negative])
   check(test.description && test.prompt && test.expected_behavior, 'A test is not complete.');
 within(publication.release_notes, 4000, 'release_notes');
 // A tool that the relay does not pass on can't be part of a test.
-const tools = readFileSync('apps/relay/src/tools.ts', 'utf8');
+const tools = readFileSync('services/relay/src/tools.ts', 'utf8');
 for (const tool of positive.flatMap((test) => test.tools_triggered.split(', ')))
   check(tools.includes(`'${tool}'`), `There is no tool ${tool}.`);
 for (const server of Object.values(read('mcp.json').mcpServers))

@@ -83,7 +83,7 @@ jobs:
           node-version-file: .nvmrc
           cache: true
       - if: matrix.part == 'code'
-        run: packages/sync-core/ci.sh code
+        run: packages/shared/sync-core/ci.sh code
       # A mirror that never answers once held up all later runs for 45 minutes, and a slow one took more
       # than 8 for this. After the first try only Ubuntu's own is asked.
       - name: Install the backup, PDF and film tools
@@ -109,7 +109,7 @@ jobs:
             ~/.gradle/caches/modules-2
             ~/.gradle/wrapper
             ~/.m2/repository
-          key: gradle-${{ runner.os }}-${{ hashFiles('packages/app-android/libs.versions.toml', '**/gradle-wrapper.properties', '**/*.gradle.kts') }}
+          key: gradle-${{ runner.os }}-${{ hashFiles('packages/android/libs.versions.toml', '**/gradle-wrapper.properties', '**/*.gradle.kts') }}
           restore-keys: gradle-${{ runner.os }}-
       # A failed check is a result too, so it goes out before this job fails.
       - id: report
@@ -131,11 +131,11 @@ jobs:
             ~/.gradle/caches/modules-2
             ~/.gradle/wrapper
             ~/.m2/repository
-          key: gradle-${{ runner.os }}-${{ hashFiles('packages/app-android/libs.versions.toml', '**/gradle-wrapper.properties', '**/*.gradle.kts') }}
+          key: gradle-${{ runner.os }}-${{ hashFiles('packages/android/libs.versions.toml', '**/gradle-wrapper.properties', '**/*.gradle.kts') }}
       - if: matrix.part == 'code'
         run: |
           pnpm --filter @tupa/dev-site build
-          mv apps/dev/dist dist/report/site
+          mv services/dev/dist dist/report/site
       - uses: actions/upload-artifact@v7
         with:
           name: report-${{ github.job }}-${{ strategy.job-index }}
@@ -195,8 +195,8 @@ jobs:
           merge-multiple: true
       - name: Join the parts and publish them with the pages
         run: |
-          mv dist/parts/site apps/dev/dist
+          mv dist/parts/site services/dev/dist
           node scripts/verify/report.mjs --join dist/parts/* ${SINCE:+--since "$SINCE"} || true
-          node scripts/dev-site.mjs publish dist/report/* site
+          node scripts/deploy/dev-site.mjs publish dist/report/* site
         env:
           SINCE: ${{ needs.plan.outputs.since }}

@@ -23,7 +23,7 @@ private val weather =
 private val kyoto = TripDestination("Kyoto", timeZone = "Asia/Tokyo", latitude = 35.0, longitude = 135.8)
 private val tokyo = TripDestination("Tokyo", timeZone = "Asia/Tokyo", latitude = 35.7, longitude = 139.7)
 
-/** The same cases as `src/core/brief.test.ts`. */
+/** The same cases as `web/core/brief.test.ts`. */
 class BriefTest {
   private val store = RecordStore()
   private val details =

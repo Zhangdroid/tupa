@@ -1,9 +1,8 @@
 // The sites of Tupa, in the order in which they go out, and which files change each of them.
 const SHARED = ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.nvmrc'];
 /** What the website and the demo count with. */
-const COUNTING = 'apps/counts/src/client.ts';
+const COUNTING = 'services/counts/src/client.ts';
 const WEB_APPS = [
-  'design/',
   'packages/',
   'server/web/',
   'scripts/build-web.mjs',
@@ -12,32 +11,38 @@ const WEB_APPS = [
   'scripts/release/targets.mjs',
   'scripts/release/request.mjs',
   'scripts/release/web.mjs',
-  'scripts/web-assets.mjs',
+  'scripts/build/web-app.ts',
+  'scripts/build/version.mjs',
+  'scripts/build/web-assets.mjs',
 ];
 
 /** Files that never reach a site: tests, guides, the apps for phones and tools of the design. */
 const ELSEWHERE =
-  /\.(test\.tsx?|swift|kt|kts)$|^(apps\/[^/]+|design)\/(ios|android|flows|store)\/|^design\/(preview\/|store\/|scenes\/native\/|.*\.md$)/;
-const isWebApp = (path) =>
-  path.startsWith('apps/') && !/^apps\/(site|dev|counts|relay)\//.test(path);
+  /\.(test\.tsx?|swift|kt|kts)$|^(apps\/[^/]+|packages\/design)\/(ios|android|flows|store)\/|^packages\/design\/(preview\/|store\/|scenes\/native\/|.*\.md$)/;
+const isWebApp = (path) => path.startsWith('apps/') || path.startsWith('services/demo/');
 /** The list of apps on the website names every app and shows its icon. */
-const isInList = (path) =>
-  /^apps\/(?!(?:demo|counts|relay)\/)[^/]+\/(package\.json|public\/icon\.svg)$/.test(path);
+const isInList = (path) => /^apps\/[^/]+\/(package\.json|public\/icon\.svg)$/.test(path);
 const server = (path) => path.startsWith('server/') || path === 'scripts/deploy.mjs';
 
 export const targets = {
   site: {
     worker: 'tupa-site',
     origin: 'https://tupa.one',
-    run: ['scripts/site.mjs', 'deploy'],
+    run: ['scripts/deploy/site.mjs', 'deploy'],
     from: [
       ...SHARED,
-      ...['apps/site/', 'design/', COUNTING, 'docs/operate/agent-setup.md', 'scripts/site.mjs'],
+      ...[
+        'services/site/',
+        'packages/design/',
+        COUNTING,
+        'docs/operate/agent-setup.md',
+        'scripts/deploy/site.mjs',
+      ],
     ],
     alsoFrom: isInList,
     // `shell` is the start page of the build. The site has to show it after the release.
     build: ['pnpm', '--filter', '@tupa/site', 'build'],
-    shell: 'apps/site/dist/index.html',
+    shell: 'services/site/dist/index.html',
     /** Address, status and a word in the answer. */
     pages: [
       ['/setup.md', 200, 'Tupa'],
@@ -57,11 +62,11 @@ export const targets = {
     worker: 'tupa-demo',
     origin: 'https://demo.tupa.one',
     // It builds the apps itself.
-    run: ['scripts/demo.mjs', 'deploy'],
+    run: ['scripts/deploy/demo.mjs', 'deploy'],
     // The code of the server runs in it, in the browser of the visitor.
     from: [
       ...[...SHARED, ...WEB_APPS, 'server/', COUNTING],
-      ...['scripts/demo.mjs', 'scripts/demo-libraries.mjs'],
+      ...['scripts/deploy/demo.mjs', 'scripts/build/demo-libraries.mjs'],
     ],
     alsoFrom: isWebApp,
     shell: 'dist/demo/index.html',
@@ -91,13 +96,13 @@ export const targets = {
   dev: {
     worker: 'tupa-dev',
     origin: 'https://dev.tupa.one',
-    run: ['scripts/dev-site.mjs', 'deploy'],
+    run: ['scripts/deploy/dev-site.mjs', 'deploy'],
     // Its pages come from the workflow Report.
     from: [
-      'apps/dev/src/worker/',
+      'services/dev/src/worker/',
       // It says which runs stay.
-      'apps/dev/src/report.ts',
-      'scripts/dev-site.mjs',
+      'services/dev/src/report.ts',
+      'scripts/deploy/dev-site.mjs',
     ],
     pages: [['/data/index.json', 200, '']],
   },
@@ -105,10 +110,10 @@ export const targets = {
   counts: {
     worker: 'tupa-counts',
     origin: 'https://counts.tupa.one',
-    run: ['scripts/counts.mjs', 'deploy'],
-    from: ['apps/counts/', 'scripts/counts.mjs'],
+    run: ['scripts/deploy/counts.mjs', 'deploy'],
+    from: ['services/counts/', 'scripts/deploy/counts.mjs'],
     build: ['pnpm', '--filter', '@tupa/counts', 'build'],
-    shell: 'apps/counts/dist/index.html',
+    shell: 'services/counts/dist/index.html',
     pages: [
       ['/count', 404, ''],
       // The sums are for the owner only.
@@ -119,8 +124,8 @@ export const targets = {
   relay: {
     worker: 'tupa-relay',
     origin: 'https://mcp.tupa.one',
-    run: ['scripts/relay.mjs', 'deploy'],
-    from: [...SHARED, 'design/', 'packages/', 'apps/relay/', 'scripts/relay.mjs'],
+    run: ['scripts/deploy/relay.mjs', 'deploy'],
+    from: [...SHARED, 'packages/', 'services/relay/', 'scripts/deploy/relay.mjs'],
     build: ['pnpm', '--filter', '@tupa/relay', 'build'],
     pages: [
       ['/my/', 200, 'Tupa'],

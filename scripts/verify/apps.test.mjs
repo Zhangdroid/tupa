@@ -11,7 +11,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkApps, checkProduct } from './apps.mjs';
+import { checkApps, checkProduct, checkWorkspace } from './apps.mjs';
 import { createApp } from '../new-app/create.mjs';
 
 function fixture(t) {
@@ -49,7 +49,7 @@ void test('a missing language, moved store or empty review notes fail for that a
     'android/app/build.gradle.kts',
     'android/gradlew',
     'android/app/src/main/AndroidManifest.xml',
-    'src/router.tsx',
+    'web/router.tsx',
   ])
     cpSync('apps/trip/' + entry, join(folder, entry), { recursive: true });
   const store = join(folder, 'store');
@@ -84,4 +84,21 @@ void test('no silent opt-out, duplicate Android IDs, unexpected folders or missi
   assert.throws(() => checkProduct(folder), /ios/);
   writeFileSync(join(folder, 'package.json'), '{"tupa":false}');
   assert.throws(() => checkApps({ apps }), /day-book/);
+});
+
+void test('only products go in apps and libraries must have a scope', (t) => {
+  const services = fixture(t);
+  const packages = fixture(t);
+  mkdirSync(join(services, 'site'));
+  const file = join(services, 'site/package.json');
+  writeFileSync(file, '{"tupa":{"name":"Site"}}');
+  assert.throws(() => checkWorkspace({ services, packages }), /tupa: false/);
+  writeFileSync(file, '{"tupa":false}');
+  mkdirSync(join(packages, 'web'));
+  checkWorkspace({ services, packages });
+  mkdirSync(join(packages, 'account'));
+  assert.throws(() => checkWorkspace({ services, packages }), /account/);
+  const apps = fixture(t);
+  for (const path of ['site', 'dev-site', 'account', 'sdk'])
+    assert.throws(() => createApp({ apps, path, name: 'Example' }), /Choose another name/);
 });

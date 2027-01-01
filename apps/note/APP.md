@@ -236,12 +236,12 @@ Two rounds at most, as in [the guide](../../docs/testing/critic.md).
 
 **Still weak, or seen by nobody yet:**
 
-- The first picture is the arch, which does not say “notes”. A scene of an open book under a lamp needs a new model in `design/scenes`.
+- The first picture is the arch, which does not say “notes”. A scene of an open book under a lamp needs a new model in `packages/design/scenes`.
 - The microphone was only tried with recorded voices, and the panel for sending only with a stand-in.
-- `Heard` in `src/app/speak.tsx` and the add sheet of Trip say the same things. They should become one part of `packages/app-web`.
+- `Heard` in `web/app/speak.tsx` and the add sheet of Trip say the same things. They should become one part of `packages/web/app`.
 - The examples are written in English and Chinese. The other languages show the English ones.
 - Open lines in notes that nobody touched for a long time are only seen in the notes themselves.
 - Deleting a note leaves the photo that was added through it, without offering to delete both.
-- The bar at the top of a note is the same as in Trip and should move to `packages/app-web`.
+- The bar at the top of a note is the same as in Trip and should move to `packages/web/app`.
 - Nobody has tried a real phone or its keyboard. The iPhone app ran only in a simulator, where a letter in a note of 561 lines took 6 to 14 ms and the pages kept 60 frames a second. With 1,500 notes in a browser, opening, searching, writing and scrolling were as quick as with a few.
 - On iPhone nobody has tried VoiceOver, signing in with syncing, or older versions of a note from a server. The examples open no trip from its card. The flows turn-into and bring-notes were never played there.

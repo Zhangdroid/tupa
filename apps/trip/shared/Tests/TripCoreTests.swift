@@ -8,7 +8,7 @@ private let now = Date(instant: "2027-04-06T00:00:00Z")!
 private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
 private let newYork = TimeZone(identifier: "America/New_York")!
 
-/// The same cases as `src/core/core.test.ts`, so both apps treat a trip the same way.
+/// The same cases as `web/core/core.test.ts`, so both apps treat a trip the same way.
 @MainActor struct TripCoreTests {
   let store = RecordStore()
   let id: String

@@ -108,7 +108,7 @@ if (!chosen.length) throw Error('No such flow.');
 
 /** Someone who really speaks, for the model that tells the language. */
 const recording = (language) =>
-  `data:audio/wav;base64,${readFileSync(`packages/spoken-language/shared/${language}.wav`, 'base64')}`;
+  `data:audio/wav;base64,${readFileSync(`packages/shared/spoken-language/shared/${language}.wav`, 'base64')}`;
 
 /** Maestro compares the whole text and ignores its case. */
 const pattern = (text) => new RegExp(`^(?:${text})$`, 'is');

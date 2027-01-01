@@ -113,6 +113,6 @@ A set has a `title`, a `status` and `items` with an `action`, a `title` and a `d
 2. Name the header type of its spaces, and list the record types that its tools may write. Nothing else can be written.
 3. Write a `readTool` that returns records in simple words with their IDs, and a `proposeTool` that returns a plan: a title, the items a person reads, and the writes. Storing, saving and undoing are shared. When useful facts can be missing, let `review` name them and add a `completeTool`.
 4. Add the set to `appToolSets` in [index.ts](../../server/tools/index.ts).
-5. Offer the app on the approval page, in `apps/home/src/routes/connect.tsx`.
+5. Offer the app on the approval page, in `apps/home/web/routes/connect.tsx`.
 
 Describe a tool for a model that knows nothing about Tupa: when to call it, what to leave out, and that it saves nothing. Use local days and times, names instead of IDs, and amounts as people write them. Refuse what the app could not show with a short error code.

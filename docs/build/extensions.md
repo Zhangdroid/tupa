@@ -2,13 +2,13 @@
 
 Tupa owns its data formats and access rules. A deployment supplies implementations. There is no global provider registry and no executable code is loaded from records, account input or HTTP requests.
 
-| Concern    | Stable contract                                                             | Extension point                                                   |
-| ---------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Record     | [Envelope, clocks and payload](../../packages/schemas/src/index.ts)         | [Per-installation catalog](../../packages/schemas/src/catalog.ts) |
-| Inference  | [Versioned profile and invocation](../../packages/schemas/src/inference.ts) | [Task and model adapter](../../server/ai/contracts.ts)            |
-| Metadata   | Ordered, atomic SQLite operations                                           | [MetadataAdapter](../../server/storage/contracts.ts)              |
-| Files      | Get, put and delete complete bytes by opaque key                            | [ObjectAdapter](../../server/storage/contracts.ts)                |
-| Deployment | Describe, plan, apply and verify                                            | [Setup registry](../../scripts/start/registry.mjs)                |
+| Concern    | Stable contract                                                                        | Extension point                                                              |
+| ---------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Record     | [Envelope, clocks and payload](../../packages/typescript/schemas/src/index.ts)         | [Per-installation catalog](../../packages/typescript/schemas/src/catalog.ts) |
+| Inference  | [Versioned profile and invocation](../../packages/typescript/schemas/src/inference.ts) | [Task and model adapter](../../server/ai/contracts.ts)                       |
+| Metadata   | Ordered, atomic SQLite operations                                                      | [MetadataAdapter](../../server/storage/contracts.ts)                         |
+| Files      | Get, put and delete complete bytes by opaque key                                       | [ObjectAdapter](../../server/storage/contracts.ts)                           |
+| Deployment | Describe, plan, apply and verify                                                       | [Setup registry](../../scripts/start/registry.mjs)                           |
 
 ## Install an extension
 
@@ -82,7 +82,7 @@ The [host compatibility guide](../operate/portability.md) describes the S3 adapt
 | Flights | `TUPA_AERODATABOX_KEY`                                                | AeroDataBox through API.Market. The free plan is for uses that are not commercial and asks for a credit. Only the number and the day are sent                                                                                                            |
 | Pages   | Nothing, or `TUPA_PAGES=off`                                          | Fetches a page that someone keeps, and its pictures, from its own site. The site sees the server, never who asked. Addresses inside a private network are refused, also behind a redirect or a name, see [addresses.ts](../../server/world/addresses.ts) |
 
-Maps are drawn on the device in our own style from the free tiles of [OpenFreeMap](https://openfreemap.org), without a key. The device asks for them directly, so OpenFreeMap sees which part of the world someone looks at, never what they keep there. To serve the tiles yourself, change the addresses in [build.ts](../../design/map/build.ts) and run it.
+Maps are drawn on the device in our own style from the free tiles of [OpenFreeMap](https://openfreemap.org), without a key. The device asks for them directly, so OpenFreeMap sees which part of the world someone looks at, never what they keep there. To serve the tiles yourself, change the addresses in [build.ts](../../packages/design/map/build.ts) and run it.
 
 To use another source, return `world: { photos, places, weather, landmarks, rates, flights, pages }` from an [extension](#install-an-extension). Each one replaces the built-in source of that kind.
 

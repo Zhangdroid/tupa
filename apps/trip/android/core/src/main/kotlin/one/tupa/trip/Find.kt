@@ -42,7 +42,7 @@ fun TripPlan.meantWords(text: String): String? {
 /**
  * Looks through everything in a trip: plans in the order of their days, then ideas, expenses and the
  * list. Every word must be somewhere in it, also in its notes or in its booking number. The same as
- * `src/core/find.ts`.
+ * `web/core/find.ts`.
  */
 fun TripPlan.find(text: String): List<Hit> {
   val parts = partsOf(text)

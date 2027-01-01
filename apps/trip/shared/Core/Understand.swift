@@ -5,7 +5,7 @@ import TupaUnderstanding
 
 // `readSentence` fills the form at once, offline. A model then reads the same line and knows more
 // ways to say things. This file asks it, and trusts only what the line really says.
-// `src/core/understand.ts` does the same, and both use `understand.json`.
+// `web/core/understand.ts` does the same, and both use `understand.json`.
 
 private struct Asking: Decodable {
   struct Days: Decodable {

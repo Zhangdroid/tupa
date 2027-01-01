@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { crc32, deflateRawSync } from 'node:zlib';
-import { chaptersOf } from '../src/ebook/text.ts';
+import { chaptersOf } from '../web/ebook/text.ts';
 
 const here = (path) => new URL(path, import.meta.url);
 const get = async (address) => {

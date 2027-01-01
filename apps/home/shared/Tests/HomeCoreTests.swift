@@ -567,7 +567,7 @@ struct BinTests {
   }
 }
 
-/// The same cases as `src/server/room.test.ts`.
+/// The same cases as `web/server/room.test.ts`.
 struct ServerTests {
   static let billion = 1_000_000_000
   static func status(_ place: String, disk: Int?, files: Int?, records: Int?, quota: Int) throws
@@ -616,7 +616,7 @@ struct ProblemTests {
     return try JSONDecoder().decode(Problem.self, from: Data(json.utf8))
   }
 
-  /// The same words as `problemText` in `packages/schemas/src/problems.ts`.
+  /// The same words as `problemText` in `packages/typescript/schemas/src/problems.ts`.
   @Test func saysExactlyWhatWouldBeSent() throws {
     let crash = try Self.problem(
       """

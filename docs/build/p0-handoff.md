@@ -18,15 +18,15 @@ P0 includes [local and R2 backups](../operate/recovery.md#back-up-to-local-stora
 
 The [personal app catalog](rust-core.md#personal-apps) now drives type selection in eight Web apps and Apple Note. Extend it when changing which records an app keeps. Cover a narrower selection with pending edits and a wider selection after a restart. Shared Rust checks the feed and Gregorian calendar rules. Server grants and the native storage format remain unchanged.
 
-All three record stores now use a shared decision. [The Rust rules](../../packages/sync-core/src/lib.rs) choose whether to skip, hold, pull, reconcile or lock a zone. Follow the [shared core build guide and inventory](rust-core.md) to regenerate WebAssembly, native libraries, adapters and test vectors. The Web suite runs `--check` against committed output. The same [cases](../../packages/sync-core/cases.json) run offline. A missing role map no longer renews cached edit authority or unlocks a held queue. A missing header with a known cursor is insufficient evidence of revocation.
+All three record stores now use a shared decision. [The Rust rules](../../packages/shared/sync-core/src/lib.rs) choose whether to skip, hold, pull, reconcile or lock a zone. Follow the [shared core build guide and inventory](rust-core.md) to regenerate WebAssembly, native libraries, adapters and test vectors. The Web suite runs `--check` against committed output. The same [cases](../../packages/shared/sync-core/cases.json) run offline. A missing role map no longer renews cached edit authority or unlocks a held queue. A missing header with a known cursor is insufficient evidence of revocation.
 
-[Shared SQL](../../packages/sync-core/history.sql) persists the last complete sync in milliseconds. Web binds the origin, account and app in the key. Native apps open a database inside the existing origin and account directory and bind the account and app. Android injects its SQLite driver so Kotlin records remain usable on the JVM. A failed metadata write leaves records usable. This is a first storage adapter, with no conversion of existing record files.
+[Shared SQL](../../packages/shared/sync-core/history.sql) persists the last complete sync in milliseconds. Web binds the origin, account and app in the key. Native apps open a database inside the existing origin and account directory and bind the account and app. Android injects its SQLite driver so Kotlin records remain usable on the JVM. A failed metadata write leaves records usable. This is a first storage adapter, with no conversion of existing record files.
 
-| Client  | Current implementation                                                                                                | Persistence                                |
-| ------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Web     | [replicaStore](../../packages/app-web/src/records/replica.ts) and [OfflineReplica](../../packages/sdk/src/offline.ts) | SQLite                                     |
-| iOS     | [RecordStore.swift](../../packages/app-apple/Sources/TupaRecords/RecordStore.swift)                                   | Atomic zone files and separate attachments |
-| Android | [RecordStore.kt](../../packages/app-android/core/src/main/kotlin/one/tupa/records/RecordStore.kt)                     | Atomic zone files and separate attachments |
+| Client  | Current implementation                                                                                                           | Persistence                                |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Web     | [replicaStore](../../packages/web/app/src/records/replica.ts) and [OfflineReplica](../../packages/typescript/sdk/src/offline.ts) | SQLite                                     |
+| iOS     | [RecordStore.swift](../../packages/apple/app/Sources/TupaRecords/RecordStore.swift)                                              | Atomic zone files and separate attachments |
+| Android | [RecordStore.kt](../../packages/android/core/src/main/kotlin/one/tupa/records/RecordStore.kt)                                    | Atomic zone files and separate attachments |
 
 Use one source of executable rules. Preserve the existing public app interfaces. Platform adapters supply storage transactions, file access, authenticated transport, lifecycle events and scheduling. The server remains authoritative for grants and accepted changes. A client must still be able to decide what to queue, hold and retry while offline.
 
@@ -44,7 +44,7 @@ Use disposable accounts and synthetic files. Begin with a single shared Trip zon
 2. Repeat with a lost upload response, a lost write receipt, disk exhaustion during a local save or revocation, token expiry, sign-out and a switch of account or origin. Check that local state cannot be opened by another identity. Confirm a corrupt attachment blocks only its own zone and a valid replacement resumes work. Keep failed drafts recoverable.
 3. Exercise simultaneous edits to the same and different fields and delete versus edit. Compare field clocks and tombstones after all clients reconnect. Verify convergence after a second restart.
 4. Restore a disposable server with an older cursor, then with a matching cursor and different history. Only the first case is detected today. Design a backward-compatible generation check before attempting automatic repair. Preserve unsent edits, compare histories on copies and require an explicit decision before discarding anything.
-5. Turn each failing case into a regression test. Start in `packages/app-web/src/records/records.test.ts` and the native `RecordStoreTests.swift` and `RecordStoreTest.kt` suites. Existing native cases include `recoversAfterAccessLoss`, `retriesMissingAttachment` and `pausesAfterServerRollback`.
+5. Turn each failing case into a regression test. Start in `packages/web/app/src/records/records.test.ts` and the native `RecordStoreTests.swift` and `RecordStoreTest.kt` suites. Existing native cases include `recoversAfterAccessLoss`, `retriesMissingAttachment` and `pausesAfterServerRollback`.
 
 ## Remaining P0 deliverables
 
@@ -64,9 +64,9 @@ The first implementation was exercised with Web unit tests, Node and Workers con
 Run `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm test` and `pnpm verify` from the repository root. For a focused pass run these commands with the relevant platform tools available.
 
 ```sh
-pnpm test packages/app-web/src/records
-packages/sync-core/native.sh apple
-swift test --package-path packages/app-apple --filter RecordStoreTests
+pnpm test packages/web/app/src/records
+packages/shared/sync-core/native.sh apple
+swift test --package-path packages/apple/app --filter RecordStoreTests
 swift test --package-path apps/home/shared
 pnpm test:contract
 node --test scripts/ops/vault.test.mjs scripts/ops/recovery.test.mjs scripts/ops/rehearse.test.mjs

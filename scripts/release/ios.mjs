@@ -417,7 +417,7 @@ async function send(tag, number) {
   await processed(api, app, version, number);
   const { renewTrips } = await import('./trips.mjs');
   // The main app shows every kind of record, so its reviewer has photos, files and notes too.
-  const files = folder === 'home' ? resolve('apps/demo/public/demo') : undefined;
+  const files = folder === 'home' ? resolve('services/demo/public/demo') : undefined;
   const people = { reviewer: { name: 'Alex', ...account } };
   await renewTrips('https://review.tupa.one', people, undefined, files);
   const { store, releaseType } = found;

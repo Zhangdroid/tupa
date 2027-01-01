@@ -6,7 +6,7 @@ private fun partsOf(text: String) = parts.findAll(text.lowercase()).map { it.val
 
 /**
  * The expenses that a refund can belong to. The one that the words name comes first, then the newest.
- * `src/core/refund.ts` does the same.
+ * `web/core/refund.ts` does the same.
  */
 fun List<Expense>.refundable(name: String, currency: String, minor: Long = 0): List<Expense> {
   val said = partsOf(name).toSet()

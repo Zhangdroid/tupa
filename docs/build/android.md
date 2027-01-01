@@ -2,16 +2,16 @@
 
 Android apps are native: Kotlin and Jetpack Compose, for Android 11 and later. They share records, sign-in, texts and controls, as the iPhone apps do, and follow the habits of Android, such as the back gesture that shows the page behind.
 
-| Module         | Folder                                                       | What it holds                                                                               |
-| -------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `:tupa-core`   | [packages/app-android/core](../../packages/app-android/core) | Offline records, sync, account, texts, days, weather and rates. Kotlin and Rust, no Android |
-| `:tupa-ui`     | [packages/app-android/ui](../../packages/app-android/ui)     | `AppFrame` and `AppSession`, sign-in, avatar, settings, invitations, photos and motion      |
-| `:tupa-map`    | [packages/app-android/map](../../packages/app-android/map)   | A map in the style of Tupa, with MapLibre. Only apps that show a map take it                |
-| `:tupa-design` | [design/android](../../design/android)                       | Theme, font, icons, controls and motion, over the shared tokens                             |
-| `:trip-core`   | [apps/trip/android/core](../../apps/trip/android/core)       | What a trip is, as in `src/core` on the web. Plain Kotlin                                   |
-| `:app`         | [apps/trip/android/app](../../apps/trip/android/app)         | The screens of Trip                                                                         |
+| Module         | Folder                                                   | What it holds                                                                               |
+| -------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `:tupa-core`   | [packages/android/core](../../packages/android/core)     | Offline records, sync, account, texts, days, weather and rates. Kotlin and Rust, no Android |
+| `:tupa-ui`     | [packages/android/ui](../../packages/android/ui)         | `AppFrame` and `AppSession`, sign-in, avatar, settings, invitations, photos and motion      |
+| `:tupa-map`    | [packages/android/map](../../packages/android/map)       | A map in the style of Tupa, with MapLibre. Only apps that show a map take it                |
+| `:tupa-design` | [packages/design/android](../../packages/design/android) | Theme, font, icons, controls and motion, over the shared tokens                             |
+| `:trip-core`   | [apps/trip/android/core](../../apps/trip/android/core)   | What a trip is, as in `web/core` on the web. Plain Kotlin                                   |
+| `:app`         | [apps/trip/android/app](../../apps/trip/android/app)     | The screens of Trip                                                                         |
 
-[libs.versions.toml](../../packages/app-android/libs.versions.toml) holds the versions for every app.
+[libs.versions.toml](../../packages/android/libs.versions.toml) holds the versions for every app.
 
 ## What works so far
 
@@ -54,7 +54,7 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties # or set ANDROID_HOME
 
 `pnpm verify` runs the same when a change touches Android.
 
-`WordsFit` in [testing](../../packages/app-android/testing) looks at each page that a test opens, and the test fails when a short button takes two lines, a word comes apart or is cut off.
+`WordsFit` in [testing](../../packages/android/testing) looks at each page that a test opens, and the test fails when a short button takes two lines, a word comes apart or is cut off.
 
 The tests open every page with samples, light and dark, in three languages and two sizes, without an emulator. They leave the pictures in `app/build/screens`: look at them before you show the work.
 

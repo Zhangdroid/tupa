@@ -14,7 +14,8 @@ const TEMPLATE = 'scripts/new-app/template';
 export function readProjects() {
   const manifests = globSync([
     'server/package.json',
-    '{packages,apps,design}/*/package.json',
+    '{apps,services}/*/package.json',
+    'packages/*/*/package.json',
     `${TEMPLATE}/package.json`,
   ])
     .map((path) => path.split(sep).join('/'))
@@ -50,75 +51,81 @@ const FRONTEND = { web: 'all', android: 'all', ios: 'all' };
  */
 const RULES = [
   [
-    /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig\.base\.json|vite\.config\.ts|\.nvmrc|scripts\/build\.mjs|scripts\/verify\/changes\.mjs)$/,
+    /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig\.base\.json|vite\.config\.ts|\.nvmrc|scripts\/build\/version\.mjs|scripts\/build\.mjs|scripts\/verify\/changes\.mjs)$/,
     EVERYTHING,
   ],
   // Nothing runs these.
   [/^(LICENSE|THIRD_PARTY\.md|\.gitignore|\.gitattributes|\.editorconfig)$/, {}],
-  [/^(\.github\/workflows|design\/store|apps\/[^/]+\/store)\//, { tools: true }],
+  [/^(\.github\/workflows|packages\/design\/store|apps\/[^/]+\/store)\//, { tools: true }],
   [/^(\.github|scripts\/hooks)\//, {}],
-  [/^docs\/operate\/agent-setup\.md$/, { web: ['apps/site', 'apps/dev'] }],
+  [/^docs\/operate\/agent-setup\.md$/, { web: ['services/site', 'services/dev'] }],
   // The site for developers is made from the guides and checks their links.
-  [/^docs\/|^(?!apps\/[^/]+\/|scripts\/new-app\/template\/).*\.md$/, { web: ['apps/dev'] }],
+  [
+    /^docs\/|^(?!(?:apps|services)\/[^/]+\/|scripts\/new-app\/template\/).*\.md$/,
+    { web: ['services/dev'] },
+  ],
 
   // A test of its own changes nothing that a person sees.
   [
-    /^((?:apps|packages|design)\/[^/]+|scripts\/new-app\/template)\/.*\.test\.tsx?$/,
+    /^((?:apps|services)\/[^/]+|packages\/[^/]+\/[^/]+|scripts\/new-app\/template)\/.*\.test\.tsx?$/,
     (folder) => ({ tests: folder }),
   ],
   [/^(apps\/[^/]+|scripts\/new-app\/template)\/ios\//, (app) => ({ ios: [app] })],
   [/^(apps\/[^/]+|scripts\/new-app\/template)\/android\//, (app) => ({ android: [app] })],
   // Every app that takes files sorts them with it.
-  [/^packages\/app-apple\/Sources\/TupaUploads\/formats\.json$/, { ...FRONTEND, android: [] }],
+  [/^packages\/apple\/app\/Sources\/TupaUploads\/formats\.json$/, { ...FRONTEND, android: [] }],
   // The list of cities finds a place without a server, in a browser and on an iPhone.
-  [/^packages\/cities\//, { ...FRONTEND, android: [] }],
+  [/^packages\/shared\/cities\//, { ...FRONTEND, android: [] }],
   [
     /^(apps\/[^/]+|scripts\/new-app\/template)\/shared\//,
     // Its texts are compared between the languages there.
-    (app) => ({ web: [app], android: [app], ios: [app], tests: 'packages/app-web' }),
+    (app) => ({ web: [app], android: [app], ios: [app], tests: 'packages/web/app' }),
   ],
   // The public demo is a server for all of them.
-  [/^apps\/demo\/|^scripts\/demo-libraries\.mjs$/, { web: 'apps' }],
+  [/^services\/demo\/|^scripts\/build\/(demo-libraries\.mjs|web-app\.ts)$/, { web: 'apps' }],
   // The website and the demo count with it.
-  [/^apps\/counts\/src\/client\.ts$/, { web: 'all' }],
+  [/^services\/counts\/src\/client\.ts$/, { web: 'all' }],
   // The site for developers lists them.
-  [/^(apps\/[^/]+)\/flows\//, (app) => ({ web: [app, 'apps/dev'] })],
+  [/^(apps\/[^/]+)\/flows\//, (app) => ({ web: [app, 'services/dev'] })],
   // The website lists every app with its icon.
-  [/^(apps\/[^/]+)\/(package\.json|public\/icon\.svg)$/, (app) => ({ web: [app, 'apps/site'] })],
+  [
+    /^(apps\/[^/]+)\/(package\.json|public\/icon\.svg)$/,
+    (app) => ({ web: [app, 'services/site'] }),
+  ],
   // scripts/ops/app-status.mjs uses it too.
-  [/^apps\/dev\/src\/worker\/store\.ts$/, { web: ['apps/dev'], tools: true }],
-  [/^(apps\/[^/]+)\//, (app) => ({ web: [app] })],
+  [/^services\/dev\/src\/worker\/store\.ts$/, { web: ['services/dev'], tools: true }],
+  [/^((?:apps|services)\/[^/]+)\//, (app) => ({ web: [app] })],
   [/^scripts\/new-app\//, { web: [TEMPLATE], tools: true }],
 
   // Editing generated native output alone must also run the source consistency check.
   [
-    /^packages\/(sync-core\/|app-(android|apple)\/.*\/(SyncPlan(Tests?)?|HistorySQL|PersonalTypes)\.(kt|swift)$)/,
-    { uses: 'packages/app-web', android: 'all', ios: 'all' },
+    /^packages\/(shared\/sync-core\/|(android|apple)\/.*\/(SyncPlan(Tests?)?|HistorySQL|PersonalTypes)\.(kt|swift)$)/,
+    { uses: 'packages/web/app', android: 'all', ios: 'all' },
   ],
-  [/^(packages\/app-android|design\/android)\//, { android: 'all' }],
-  [/^(packages\/(app|account)-apple[^/]*|design\/apple)\//, { ios: 'all' }],
-  [/^design\/scenes\/native\//, { android: 'all', ios: 'all' }],
-  [/^(packages\/messages)\//, (uses) => ({ uses, android: 'all', ios: 'all' })],
-  [/^((?:packages|design)\/[^/]+)\//, (uses) => ({ uses })],
-  [/^design\//, FRONTEND],
+  [/^packages\/(android|design\/android)\//, { android: 'all' }],
+  [/^packages\/(apple|design\/apple)\//, { ios: 'all' }],
+  [/^packages\/design\/scenes\/native\//, { android: 'all', ios: 'all' }],
+  [/^(packages\/shared\/messages)\//, (uses) => ({ uses, android: 'all', ios: 'all' })],
+  [/^(packages\/[^/]+\/[^/]+)\//, (uses) => ({ uses })],
+  [/^packages\/design\//, FRONTEND],
 
   [/^(server|conformance|examples)\//, { backend: true }],
   [/^(Dockerfile|\.dockerignore|\.env\.example|compose[\w.]*\.yaml)$/, { backend: true }],
-  [/^scripts\/site\.mjs$/, { web: ['apps/site'] }],
-  [/^scripts\/dev-site\.mjs$/, { web: ['apps/dev'] }],
-  [/^scripts\/(counts|demo|relay|release|review|sandbox)(\/|\.mjs)/, { tools: true }],
+  [/^scripts\/deploy\/site\.mjs$/, { web: ['services/site'] }],
+  [/^scripts\/deploy\/dev-site\.mjs$/, { web: ['services/dev'] }],
+  [/^scripts\/(deploy\/|release(\/|\.mjs))/, { tools: true }],
   [/^scripts\/ops\/(app-status|app-store|main-status)\b/, { tools: true }],
   [/^scripts\/(ops|start|app-kit)\//, { backend: true }],
-  [/^scripts\/(deploy|setup|start|tupa|web-assets)\.mjs$/, { backend: true }],
+  [/^scripts\/(deploy|setup|start|tupa|build\/web-assets)\.mjs$/, { backend: true }],
 
   [/^scripts\/verify\/(browser|crossing|quiet|scroll|serve|speed)\.mjs$/, { web: 'all' }],
   // What no check of a page or of the server uses.
   [
-    /^scripts\/verify\/(affected|apps|film|phone-cache|phone-flows|plan|report|aws-install|speed-phone|workflows)\b/,
+    /^scripts\/verify\/(affected|animations|apps|container|film|phone-cache|phone-flows|plan|report|aws-install|speed-phone|workflows)\b/,
     { tools: true },
   ],
-  [/^scripts\/verify\/website\.mjs$/, { web: ['apps/site'] }],
-  [/^scripts\/verify\/dev-pages\.mjs$/, { web: ['apps/dev'] }],
+  [/^scripts\/verify\/website\.mjs$/, { web: ['services/site'] }],
+  [/^scripts\/verify\/dev-pages\.mjs$/, { web: ['services/dev'] }],
   [
     /^scripts\/verify\/((abilities|app|assistant|buttons|demo|flows|motion-rules|screen-rules|screens|server-model)\.mjs$)|^scripts\/build-web\.mjs$/,
     { web: 'apps' },
@@ -141,10 +148,10 @@ const RULES = [
  */
 export function affected(files, { projects, android, ios } = readProjects()) {
   const known = new Map(projects.map((one) => [one.folder, one]));
-  const isPlace = (folder) => /^(apps|scripts)\//.test(folder);
+  const isPlace = (folder) => /^(apps|services|scripts)\//.test(folder);
   const all = { web: projects.map(({ folder }) => folder).filter(isPlace), android, ios };
   /** The demo runs every app. The site for developers uses the server of the demo. */
-  const apps = all.web.filter((one) => one !== 'apps/site');
+  const apps = all.web.filter((one) => one !== 'services/site');
   const found = { web: new Set(), android: new Set(), ios: new Set() };
   const tests = new Set();
   const unknown = [];
@@ -168,7 +175,7 @@ export function affected(files, { projects, android, ios } = readProjects()) {
       const effect = rule(match[1]);
       // The parts of the design without a package are pictures, colors and fonts for everyone.
       const shared = effect.uses ?? effect.tests;
-      if (shared && !known.has(shared) && shared.startsWith('design/')) return FRONTEND;
+      if (shared && !known.has(shared) && shared.startsWith('packages/design/')) return FRONTEND;
       // Without a package.json it is not known yet, or not there any more.
       const named = [effect.tests, effect.uses, ...(effect.web ?? [])].filter(Boolean);
       return named.every((folder) => known.has(folder)) ? effect : undefined;
@@ -192,14 +199,15 @@ export function affected(files, { projects, android, ios } = readProjects()) {
     for (const user of effect.uses ? usersOf(effect.uses) : []) {
       if (user === 'server') backend = true;
       // Every page of an app opens in the demo.
-      if (user === 'apps/demo') for (const one of apps) found.web.add(one);
+      if (user === 'services/demo') for (const one of apps) found.web.add(one);
       (isPlace(user) ? found.web : tests).add(user);
     }
   }
   tests.delete('server');
   // The rules of the design, the demo and the site for developers look at every app.
-  if (tests.size || Object.values(found).some(({ size }) => size)) tests.add('design');
-  if (found.web.size) for (const one of [...found.web, 'apps/demo', 'apps/dev']) tests.add(one);
+  if (tests.size || Object.values(found).some(({ size }) => size)) tests.add('packages/design');
+  if (found.web.size)
+    for (const one of [...found.web, 'services/demo', 'services/dev']) tests.add(one);
 
   const web = all.web.filter((one) => found.web.has(one) && known.get(one).isApp).map(nameOf);
   return {
@@ -208,11 +216,11 @@ export function affected(files, { projects, android, ios } = readProjects()) {
     web,
     // The home page and the start of every new app stand for all others here, so that this stays short.
     demo: backend ? [...new Set([...web, 'home', 'sample'])] : web,
-    site: found.web.has('apps/site'),
-    dev: found.web.has('apps/dev'),
+    site: found.web.has('services/site'),
+    dev: found.web.has('services/dev'),
     android: android.filter((one) => found.android.has(one)),
     ios: ios.filter((one) => found.ios.has(one)),
-    tests: [...tests].filter((one) => !/^design\/./.test(one)).toSorted(),
+    tests: [...tests].filter((one) => !/^packages\/design\/./.test(one)).toSorted(),
     unknown,
   };
 }

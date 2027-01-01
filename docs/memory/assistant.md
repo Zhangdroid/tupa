@@ -70,15 +70,15 @@ These routes need a signed-in session. The SDK has them under `client.assistant`
 | `GET` or `DELETE /v1/assistant/conversations/{id}` | One conversation                                                 |
 | `POST /v1/assistant/questions`                     | Ask. The answer is a stream of server-sent events                |
 
-An answer starts with `start` and finishes with `end`. Between them come `text`, `tool`, `tool-done` and `change-set`. Closing the connection stops the model, and what it wrote so far is kept. An answer ends after five minutes at the latest. The [schemas](../../packages/schemas/src/assistant.ts) describe every event.
+An answer starts with `start` and finishes with `end`. Between them come `text`, `tool`, `tool-done` and `change-set`. Closing the connection stops the model, and what it wrote so far is kept. An answer ends after five minutes at the latest. The [schemas](../../packages/typescript/schemas/src/assistant.ts) describe every event.
 
 ## Read a line into a form
 
 An app sends the words, what the fields mean and a JSON schema, and gets an object. It never learns which model answered. The person's quick model comes first, then a model that runs on the server's own machine, such as Ollama with `TUPA_AI=local`, then the [small model at Cloudflare](cloud-ai.md#a-small-model-at-cloudflare). A model that the operator pays for elsewhere is never used for this, because the person did not agree to it. Without any model the answer is 409, and `useUnderstanding` from `@tupa/assistant` gives the app nothing to call, so nothing is sent.
 
-Fill in what the app can read by itself first, because a model takes a few seconds. Then check every field of the answer. [understand.ts](../../apps/trip/src/core/understand.ts) in Trip is the example. The words and the answer are neither saved nor logged.
+Fill in what the app can read by itself first, because a model takes a few seconds. Then check every field of the answer. [understand.ts](../../apps/trip/web/core/understand.ts) in Trip is the example. The words and the answer are neither saved nor logged.
 
-On an iPhone, `Understanding` in [TupaUnderstanding](../../packages/app-apple/Sources/TupaUnderstanding) does the same. There the model of Apple Intelligence comes after the person's own model and before those of the server, and the words then stay on the iPhone. It makes more mistakes than the larger models below, mostly an hour or a day that nobody said. The settings of the app say who reads.
+On an iPhone, `Understanding` in [TupaUnderstanding](../../packages/apple/app/Sources/TupaUnderstanding) does the same. There the model of Apple Intelligence comes after the person's own model and before those of the server, and the words then stay on the iPhone. It makes more mistakes than the larger models below, mostly an hour or a day that nobody said. The settings of the app say who reads.
 
 A test with 67 sentences about trips, mostly Chinese and English. The rules and Gemma 4 E2B ran on four CPU cores without a graphics card:
 
@@ -99,4 +99,4 @@ A small local model often misses details. In a test with Qwen 2.5 3B it left out
 
 ## Add it to an app
 
-Put `AssistantProvider` from [@tupa/assistant](../../packages/assistant) inside the account provider. `app` is the path of the app, and `onSaved` starts its sync. `AssistantButton` stands left of the avatar and shows nothing until the assistant is set up, `AssistantSection` goes into the settings, and `useOpenRecord` tells it what is on the screen. The [home app](../../apps/home) is the example.
+Put `AssistantProvider` from [@tupa/assistant](../../packages/web/assistant) inside the account provider. `app` is the path of the app, and `onSaved` starts its sync. `AssistantButton` stands left of the avatar and shows nothing until the assistant is set up, `AssistantSection` goes into the settings, and `useOpenRecord` tells it what is on the screen. The [home app](../../apps/home) is the example.

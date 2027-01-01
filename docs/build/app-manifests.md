@@ -54,7 +54,7 @@ const declaration = validateAppManifest({
 
 `validateBuiltinAppManifest` additionally requires an exact match to a declaration bundled with the SDK. `client.appManifests()` checks every returned item against the same trusted set and rejects unknown IDs, changed requests, duplicate IDs and incompatible versions. A server may advertise a subset. If verification fails, check release compatibility and review the proposed changes before upgrading. A copied declaration still proves nothing about its sender.
 
-There is no remote registration, plugin download, code execution or automatic grant path. To extend the built-in catalog, review the static declarations in [the schema package](../../packages/schemas/src/app-manifests.ts), update the [wire expectations](../../conformance/v1/test_app_manifests.py) and ship compatible SDK and server versions.
+There is no remote registration, plugin download, code execution or automatic grant path. To extend the built-in catalog, review the static declarations in [the schema package](../../packages/typescript/schemas/src/app-manifests.ts), update the [wire expectations](../../conformance/v1/test_app_manifests.py) and ship compatible SDK and server versions.
 
 ## Plan an app release locally
 

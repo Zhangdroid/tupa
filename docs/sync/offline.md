@@ -138,7 +138,7 @@ The replacement releases a pause and replaces the reviewed edits in one SQLite t
 
 Implement `OfflineSQLite` with synchronous `exec(sql)`, `run(sql, ...params)` and `all(sql, ...params)` on one connection. Support multi-statement schema initialization, positional bindings, transactions and rows keyed by column name. Propagate failures. The runtime also needs Web Crypto random bytes, URL parsing and UTF-8 encoding. No provider SDK or Node import is required by the replica.
 
-Node SQLite is covered by `pnpm test packages/sdk/src/offline.test.ts`. Use the [SQLite drivers and background task integration](background-sync.md) for Expo or SQL.js. Native scheduler delivery, device persistence and UI performance still require device testing. Run synchronous database work off the UI thread for large workloads.
+Node SQLite is covered by `pnpm test packages/typescript/sdk/src/offline.test.ts`. Use the [SQLite drivers and background task integration](background-sync.md) for Expo or SQL.js. Native scheduler delivery, device persistence and UI performance still require device testing. Run synchronous database work off the UI thread for large workloads.
 
 ## Recover a long-offline replica
 

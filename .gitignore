@@ -43,8 +43,8 @@ docs/ideas.md
 local.properties
 apps/*/android/build/
 apps/*/android/*/build/
-packages/app-android/*/build/
-design/android/build/
+packages/android/*/build/
+packages/design/android/build/
 scripts/new-app/template/android/build/
 scripts/new-app/template/android/*/build/
-/packages/app-apple/TupaCore.xcframework/
+/packages/apple/app/TupaCore.xcframework/

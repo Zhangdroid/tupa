@@ -69,7 +69,7 @@ private fun Stop.travels() = kind in setOf(StopKind.Flight, StopKind.Train, Stop
  * The cities of one day of a trip through several, in the order of its plans, so an excursion shows
  * as well. The last one is where the day ends: at its last plan after a journey, or where the night
  * is. A day without either stays where the one before it was. Empty when that cannot be told,
- * because a wrong city is worse than none. It follows `src/core/brief.ts`.
+ * because a wrong city is worse than none. It follows `web/core/brief.ts`.
  */
 fun TripPlan.citiesOn(day: LocalDate): List<TripDestination> {
   val places = trip.destinations
@@ -108,7 +108,7 @@ fun TripPlan.citiesOn(day: LocalDate): List<TripDestination> {
 /**
  * What a friend would say about this trip right now, in at most three sentences. Every one of them
  * is true at this moment. A fact that is not known, such as the weather, is left out. It follows
- * `src/core/brief.ts`.
+ * `web/core/brief.ts`.
  */
 fun TripPlan.brief(
   now: Instant = Instant.now(),

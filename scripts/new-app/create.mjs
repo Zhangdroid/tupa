@@ -58,7 +58,10 @@ export function createApp({ path, name, zh = name, apps }) {
         : text
             .replaceAll(/(?<=['"/.])sample(?=['"/.])/g, path)
             .replaceAll(/\bSample\b/g, name)
-            .replace('../../../tsconfig.base.json', '../../tsconfig.base.json');
+            .replaceAll(
+              /\.\.\/\.\.\/\.\.\/(?=tsconfig\.base\.json|scripts\/build\/|docs\/)/g,
+              '../../',
+            );
     writeFileSync(file, own.replaceAll('示例', zh));
   }
   // The deepest first, so that the folders above keep their path.

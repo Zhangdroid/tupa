@@ -25,8 +25,8 @@ const PAGES = [
     '/apps.html': STILL,
     '/privacy.html': STILL,
     '/404.html': STILL,
-  }).map(([path, allowed]) => ({ name: 'site', folder: 'apps/site/dist', path, allowed })),
-  { name: 'dev', folder: 'apps/dev/dist', path: '/', allowed: STILL },
+  }).map(([path, allowed]) => ({ name: 'site', folder: 'services/site/dist', path, allowed })),
+  { name: 'dev', folder: 'services/dev/dist', path: '/', allowed: STILL },
   { name: 'home', folder: 'dist/demo', path: '/', allowed: DRIFT },
   { name: 'home', folder: 'dist/demo', path: '/settings', allowed: STILL },
   ...(existsSync('dist/demo/apps.json')

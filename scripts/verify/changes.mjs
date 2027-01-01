@@ -60,7 +60,7 @@ if (reports) mkdirSync(reports, { recursive: true });
 /** Counts the lines of each file that the tests ran, also those of files without a test. */
 const counted = (name) =>
   reports
-    ? ` --coverage.enabled --coverage.reporter=json-summary --coverage.reportsDirectory='${reports}/coverage/${name}' --coverage.include='{server,packages,apps,design}/**/*.{ts,tsx}' --coverage.exclude='**/{generated,dist}/**'`
+    ? ` --coverage.enabled --coverage.reporter=json-summary --coverage.reportsDirectory='${reports}/coverage/${name}' --coverage.include='{server,packages,apps,services}/**/*.{ts,tsx}' --coverage.exclude='**/{generated,dist}/**'`
     : '';
 
 const works = (name, ...args) => spawnSync(name, args, { stdio: 'ignore' }).status === 0;
@@ -87,7 +87,7 @@ const { all, backend, frontend, since } = values;
 let parts;
 let flowsChanged = false;
 // Every check that looks at the website, whatever changed: the workflow Website releases it after these.
-if (values.site) parts = affected(['apps/site/index.html']);
+if (values.site) parts = affected(['services/site/index.html']);
 else if (all || backend || frontend) {
   parts = affected();
   if (!all && !frontend)
@@ -158,8 +158,10 @@ const ofServer = serverPackages();
 /** Unit tests of apps and packages that start the real server: a change of it can break them. */
 const withServer = () =>
   globSync([
-    '{apps,packages}/*/src/**/*.test.ts',
-    'scripts/new-app/template/src/**/*.test.ts',
+    'apps/*/web/**/*.test.ts',
+    'services/*/src/**/*.test.ts',
+    'packages/{typescript,shared,web}/*/src/**/*.test.ts',
+    'scripts/new-app/template/web/**/*.test.ts',
   ]).filter(
     (path) =>
       !ofServer.some((folder) => path.startsWith(folder)) &&
@@ -195,7 +197,7 @@ const codeSteps = [
     {
       name: 'Backend tests',
       // The demo runs the same server on its examples.
-      run: `vp test server/ apps/demo/ ${ofServer.map((folder) => `${folder}/`).join(' ')}${counted('backend')}`,
+      run: `vp test server/ services/demo/ ${ofServer.map((folder) => `${folder}/`).join(' ')}${counted('backend')}`,
     },
     {
       name: 'Container',
@@ -266,7 +268,7 @@ ${python} conformance/test_benchmark.py`,
     name: 'Apps with the real server',
     // The rest of what they do does not change with it.
     when: parts.backend && alsoTested.length > 0,
-    run: `vp test ${alsoTested.join(' ')} apps/dev/`,
+    run: `vp test ${alsoTested.join(' ')} services/dev/`,
   },
   {
     name: 'Frontend tests',

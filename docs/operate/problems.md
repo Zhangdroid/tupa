@@ -4,7 +4,7 @@ When an app or the server breaks, a short report goes to your own server and now
 
 ## What a report holds
 
-It names the app, its version, the browser or system with its main version, the kind of error and up to 20 places in the code. It holds no name of a person, no record, no address of a page, no typed word and no key. Error messages can quote what someone wrote, so Tupa keeps only [sentences it knows](../../packages/schemas/src/problems.ts) and leaves out the quoted part. The server refuses a report with anything else in it.
+It names the app, its version, the browser or system with its main version, the kind of error and up to 20 places in the code. It holds no name of a person, no record, no address of a page, no typed word and no key. Error messages can quote what someone wrote, so Tupa keeps only [sentences it knows](../../packages/typescript/schemas/src/problems.ts) and leaves out the quoted part. The server refuses a report with anything else in it.
 
 Reports stay for 90 days, at most 200 different ones. **Take off the list** removes one. If the fault comes back, so does its line.
 

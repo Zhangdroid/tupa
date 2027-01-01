@@ -4,7 +4,7 @@ import TupaRecords
 
 @testable import TripCore
 
-/// The same case as `src/core/core.test.ts`.
+/// The same case as `web/core/core.test.ts`.
 @MainActor struct CalendarTests {
   @Test func hasEveryPlanWithItsTimeAndNamesEachSoThatItCanChange() throws {
     let store = RecordStore()

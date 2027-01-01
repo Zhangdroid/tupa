@@ -11,7 +11,9 @@ import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 import { findBrowser } from './browser.mjs';
 
-const { values } = parseArgs({ options: { root: { type: 'string', default: 'apps/dev/dist' } } });
+const { values } = parseArgs({
+  options: { root: { type: 'string', default: 'services/dev/dist' } },
+});
 const root = resolve(values.root);
 if (!existsSync(join(root, 'index.html'))) throw Error('The developer site is not built.');
 const executablePath = findBrowser();

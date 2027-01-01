@@ -102,7 +102,7 @@ Only mapped fields are imported. The default conversion requires text. The alter
 
 Implement `Connector` with a stable versioned `kind`, target record `type`, the full set of managed top-level `fields` and an async `read()` returning items with `key`, `revision` and `payload`. Use stable external IDs and lexically sortable revisions, or the empty string for unversioned snapshots. Keep the adapter's fields fixed and include every optional field it can manage. The adapter owns reading and parsing. The runner owns the cloud session, checkpoints and writes. Give adapters only the source access selected by the user. This interface does not sandbox untrusted code.
 
-The loopback HTTP tests in `packages/sdk/src/connector.test.ts` cover real calendar files, persistent restart, interrupted transport, user edits, duplicate sources, account isolation and malformed input.
+The loopback HTTP tests in `packages/typescript/sdk/src/connector.test.ts` cover real calendar files, persistent restart, interrupted transport, user edits, duplicate sources, account isolation and malformed input.
 
 ## Run an explicit local file import
 

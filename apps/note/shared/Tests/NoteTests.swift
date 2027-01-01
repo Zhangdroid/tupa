@@ -10,7 +10,7 @@ private let id = "01890000-0000-7000-8000-000000000002"
 private let trip = Ref(type: tripType, zoneId: zone, id: id)
 private let kyoto = Writer.link("Kyoto", trip)
 
-/// The same cases as in `src/core`.
+/// The same cases as in `web/core`.
 @MainActor struct NoteTests {
   let store = RecordStore()
   var library: Library { Library(store.records) }

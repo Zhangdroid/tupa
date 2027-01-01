@@ -116,9 +116,9 @@ A sandbox is a separate server that its owner can erase and set up again. It has
 
 ```sh
 export TUPA_ORIGIN=https://sandbox.example.com
-node scripts/sandbox.mjs deploy # Creates what is missing, then deploys
-node scripts/sandbox.mjs link   # Prints a setup link for a sandbox without an owner
-node scripts/sandbox.mjs reset  # Erases every account and file, then prints a setup link
+node scripts/deploy/sandbox.mjs deploy # Creates what is missing, then deploys
+node scripts/deploy/sandbox.mjs link   # Prints a setup link for a sandbox without an owner
+node scripts/deploy/sandbox.mjs reset  # Erases every account and file, then prints a setup link
 ```
 
 The signed-in owner can also erase it with `POST /v1/auth/sandbox/reset`. That route exists only when `TUPA_SANDBOX` is `true`.

@@ -1,5 +1,0 @@
-module TupaCore [system] {
-  header "../../sync-core/include/tupa_core.h"
-  link "tupa_core"
-  export *
-}

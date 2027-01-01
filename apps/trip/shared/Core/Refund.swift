@@ -4,7 +4,7 @@ private func parts(of text: String) -> [String] {
 
 extension [Expense] {
   /// The expenses that a refund can belong to. The one that the words name comes first, then the
-  /// newest. `src/core/refund.ts` does the same.
+  /// newest. `web/core/refund.ts` does the same.
   public func refundable(_ name: String, currency: String, minor: Int = 0) -> [Expense] {
     let said = Set(parts(of: name))
     let found =

@@ -59,10 +59,10 @@ SQL migrations change core structures. New document types can use the existing t
 
 ## Development
 
-- `packages/schemas` contains validation and format importers.
+- `packages/typescript/schemas` contains validation and format importers.
 - `server/records` contains record services, sync and queries. See [server/ai](../../server/ai) for [AI adapters](../memory/cloud-ai.md).
 - `server/storage` contains the SQLite/filesystem and D1/R2 adapters. The relational interface requires SQLite semantics, JSON and FTS5. A different SQL dialect will need query changes.
-- `packages/sdk` contains the fetch client and SyncProvider contract.
+- `packages/typescript/sdk` contains the fetch client and SyncProvider contract.
 - `server` holds HTTP, identity, private assets, [MCP](../memory/cloud-mcp.md), and SQL. Deployment and archive commands live in [scripts](../../scripts).
 - `pnpm test` runs Vitest. Run `node --test scripts/ops/archive.test.mjs` for archive tests. Use `pnpm check` for formatting, lint and type checks.
 - `pnpm cloud:smoke` creates temporary synthetic accounts and deletes them on completion. It consumes first-owner setup permanently. Set TUPA_DISPOSABLE=1 only on a disposable installation. Set TUPA_URL and TUPA_BOOTSTRAP for a remote test, plus TUPA_RESTORE_URL and TUPA_RESTORE_BOOTSTRAP to verify a separate destination.

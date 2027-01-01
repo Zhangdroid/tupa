@@ -15,7 +15,7 @@ private let kyoto = TripDestination(
 private let tokyo = TripDestination(
   name: "Tokyo", timeZone: "Asia/Tokyo", latitude: 35.7, longitude: 139.7)
 
-/// The same cases as `src/core/brief.test.ts`.
+/// The same cases as `web/core/brief.test.ts`.
 @MainActor struct BriefTests {
   let store = RecordStore()
   let id: String

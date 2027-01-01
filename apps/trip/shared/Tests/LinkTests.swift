@@ -4,7 +4,7 @@ import TupaRecords
 
 @testable import TripCore
 
-/// The same trip as in `apps/trip/src/core/link.test.ts`.
+/// The same trip as in `apps/trip/web/core/link.test.ts`.
 private let kyoto = """
   {"type":"trip","trip":{"title":"Kyoto in spring","destination":"Kyoto, Japan","start":"2027-04-02",
   "end":"2027-04-05","tz":"Asia/Tokyo","currency":"jpy","travelers":[{"name":"Zoe"},{"name":"Ken"}],

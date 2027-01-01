@@ -1,14 +1,14 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
-// The JSON files in this folder serve the web app too. The Swift code follows `src/core`.
+// The JSON files in this folder serve the web app too. The Swift code follows `web/core`.
 let package = Package(
   name: "NoteCore",
   platforms: [.iOS(.v26), .macOS(.v26)],
   products: [.library(name: "NoteCore", targets: ["NoteCore"])],
   dependencies: [
-    .package(name: "TupaApp", path: "../../../packages/app-apple"),
-    .package(name: "TupaMessages", path: "../../../packages/messages"),
+    .package(name: "TupaApp", path: "../../../packages/apple/app"),
+    .package(name: "TupaMessages", path: "../../../packages/shared/messages"),
   ],
   targets: [
     .target(

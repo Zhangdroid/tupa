@@ -69,6 +69,12 @@ Tupa is young, and the foundation comes first.
 | **Devices** | Any browser<br>iPhone, [Trip in the App Store](https://apps.apple.com/app/id6849414581)<br>Android 11 or later, [Trip as a beta](https://tupa.one/apps) | Home on iPhone and Android                               |
 | **AI**      | Claude, ChatGPT and other MCP clients<br>An assistant in the web apps, with Anthropic, OpenAI, DeepSeek or a local model                                | The assistant on iPhone                                  |
 
+## Find the code
+
+[Products](apps) · [Self-hosted server](server) · [Public services](services) · [Commands](scripts/README.md) · [Repository map](docs/build/repository.md#repository-layout)
+
+Shared libraries by scope — [Cross-platform](packages/shared) · [TypeScript SDK and schemas](packages/typescript) · [Web](packages/web) · [Apple](packages/apple) · [Android](packages/android) · [Design system](packages/design)
+
 ## Build on it
 
 One command starts an app of your own, with sign-in, sync, offline use, settings and design already done:
@@ -81,4 +87,4 @@ pnpm new-app reading --name Reading
 
 ## License
 
-Tupa is free software under the [GNU AGPL 3.0](LICENSE). If you change it and let others use it over a network, share your changes with them. The parts for building your own app are under the MIT license, so your app can have any license: the [SDK](packages/sdk), the [record types](packages/schemas), the [compatibility tests](conformance) and the [examples](examples). [Work by others](THIRD_PARTY.md) keeps its own licenses. The name Tupa and its icons are not part of the license.
+Tupa is free software under the [GNU AGPL 3.0](LICENSE). If you change it and let others use it over a network, share your changes with them. The parts for building your own app are under the MIT license, so your app can have any license: the [SDK](packages/typescript/sdk), the [record types](packages/typescript/schemas), the [compatibility tests](conformance) and the [examples](examples). [Work by others](THIRD_PARTY.md) keeps its own licenses. The name Tupa and its icons are not part of the license.

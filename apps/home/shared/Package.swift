@@ -1,14 +1,14 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
-// The logic of the iPhone app. It follows `src/data` and `src/uploads` of the web app.
+// The logic of the iPhone app. It follows `web/data` and `web/uploads` of the web app.
 let package = Package(
   name: "HomeCore",
   platforms: [.iOS(.v26), .macOS(.v26)],
   products: [.library(name: "HomeCore", targets: ["HomeCore"])],
   dependencies: [
-    .package(name: "TupaApp", path: "../../../packages/app-apple"),
-    .package(name: "TupaMessages", path: "../../../packages/messages"),
+    .package(name: "TupaApp", path: "../../../packages/apple/app"),
+    .package(name: "TupaMessages", path: "../../../packages/shared/messages"),
   ],
   targets: [
     .target(

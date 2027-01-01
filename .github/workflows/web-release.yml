@@ -49,7 +49,7 @@ jobs:
           cache: true
       - run: node scripts/verify/app.mjs
       - run: pnpm build
-      - run: pnpm test apps/demo/ packages/app-web/
+      - run: pnpm test services/demo/ packages/web/app/
       - run: pnpm build:web --demo
       - run: pnpm check:demo
       - run: pnpm check:demo --in-app
@@ -69,7 +69,7 @@ jobs:
       - run: |
           mapfile -t apps < <(node --input-type=module -e "import {checkApps} from './scripts/verify/apps.mjs'; for (const {id} of checkApps()) console.log('apps/' + id + '/')")
           test "${#apps[@]}" -gt 0
-          pnpm test server/ packages/schemas/ packages/sdk/ packages/app-web/ "${apps[@]}"
+          pnpm test server/ packages/typescript/schemas/ packages/typescript/sdk/ packages/web/app/ "${apps[@]}"
       - run: pnpm test:contract
       - run: node scripts/verify/roundtrip.mjs --s3
 
@@ -83,7 +83,7 @@ jobs:
       - *checkout
       - *setup
       - run: pnpm check
-      - run: pnpm test apps/counts/ apps/relay/ apps/dev/
+      - run: pnpm test services/counts/ services/relay/ services/dev/
       - run: node --test scripts/release/*.test.mjs
 
   review:

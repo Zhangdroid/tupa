@@ -2,8 +2,8 @@ import Foundation
 import TupaTime
 import TupaWorld
 
-// What a sentence fills in, for the sheet that adds everything. `src/core/fill.ts` and
-// `src/forms/layers.ts` do the same.
+// What a sentence fills in, for the sheet that adds everything. `web/core/fill.ts` and
+// `web/forms/layers.ts` do the same.
 
 /// What can be added to a trip.
 public enum AddKind: Hashable, Sendable {

@@ -2,7 +2,11 @@ import { serve } from '@hono/node-server';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { expect, it, vi } from 'vite-plus/test';
-import { assetCapabilities, downloadAsset, uploadAsset } from '../../packages/sdk/src/large-assets';
+import {
+  assetCapabilities,
+  downloadAsset,
+  uploadAsset,
+} from '../../packages/typescript/sdk/src/large-assets';
 import { fixture } from '../runtime/test-installation';
 import { maxBytes, partSize } from './limits';
 import { digest } from '../core/platform';

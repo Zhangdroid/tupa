@@ -12,7 +12,7 @@ import one.tupa.time.dayOf
 import one.tupa.time.daysUntil
 
 // One line that a person wrote or said becomes a filled form. It runs on the device, so nothing is
-// sent anywhere. `src/core/sentence.ts` and `Core/Sentence.swift` do the same, and all three run
+// sent anywhere. `web/core/sentence.ts` and `Core/Sentence.swift` do the same, and all three run
 // `Tests/sentences.json`.
 
 sealed interface Draft {

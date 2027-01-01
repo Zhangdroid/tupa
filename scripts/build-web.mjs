@@ -19,7 +19,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
-import { version } from './version.mjs';
+import { version } from './build/version.mjs';
 
 const demo = process.argv.includes('--demo');
 const chosen = process.argv.slice(2).filter((one) => !one.startsWith('--'));
@@ -160,7 +160,7 @@ if (demo) {
   const origin = process.env.TUPA_ORIGIN ?? 'https://demo.tupa.one';
   const attribute = (text) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
   for (const { path, name, about } of apps) {
-    const own = `apps/demo/public/preview-${path}.jpg`;
+    const own = `services/demo/public/preview-${path}.jpg`;
     const picture = path && existsSync(own) ? `preview-${path}.jpg` : 'preview.jpg';
     const card = {
       'og:type': 'website',
@@ -195,12 +195,12 @@ if (demo) {
         'build',
         ...['--mode', mode, '--outDir', output, '--emptyOutDir', 'false'],
       ],
-      { cwd: 'apps/demo', stdio: 'inherit', env: { ...process.env, VITE_TUPA_DEMO: build } },
+      { cwd: 'services/demo', stdio: 'inherit', env: { ...process.env, VITE_TUPA_DEMO: build } },
     );
     if (status !== 0) throw Error('Could not build the server of the demo.');
   }
   // Not at the top: the container of a real server is built without this file.
-  const { prepareDemo } = await import('./demo-libraries.mjs');
+  const { prepareDemo } = await import('./build/demo-libraries.mjs');
   const welcome = await prepareDemo({ output, build });
   for (const path of paths) {
     const file = join(output, path, 'index.html');
@@ -240,7 +240,7 @@ if (demo) {
     );
     lists.large[path] = files.filter(isLarge).map((file) => `/${file}`);
   }
-  let worker = readFileSync('packages/account/src/offline/worker.js', 'utf8');
+  let worker = readFileSync('packages/web/account/src/offline/worker.js', 'utf8');
   for (const [name, list] of Object.entries(lists)) {
     if (!worker.includes(`const ${name} = {};`)) throw Error(`The worker has no list ${name}.`);
     worker = worker.replace(

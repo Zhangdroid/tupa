@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import { siteAddress, unpack } from '../../apps/demo/src/prepared.ts';
+import { siteAddress, unpack } from '../../services/demo/src/prepared.ts';
 import { harmless, withoutDrawing } from './abilities.mjs';
 import { findBrowser } from './browser.mjs';
 import { serveApps } from './serve.mjs';
@@ -31,7 +31,7 @@ if (existsSync(join(template, 'dist/client'))) apps.push({ folder: template, pat
 const pagesOf = ({ folder, path }) => {
   const [, list] =
     /fullPaths:([^;]+?)fileRoutesByTo/.exec(
-      readFileSync(join(folder, 'src/routeTree.gen.ts'), 'utf8'),
+      readFileSync(join(folder, 'web/routeTree.gen.ts'), 'utf8'),
     ) ?? [];
   const pages = [...(list ?? '').matchAll(/'([^']+)'/g)].map(([, page]) => page);
   if (!pages.length) throw Error(`${folder} has no list of its pages.`);
@@ -148,7 +148,7 @@ const ask = (request) =>
     request,
   );
 const demoPerson = { email: 'alex@example.com', password: 'example-password' };
-const { demoSituations, demoVisits } = await import('../../packages/account/src/demo/lists.ts');
+const { demoSituations, demoVisits } = await import('../../packages/web/account/src/demo/lists.ts');
 
 /** Asks the server as a program that is signed in too. `zone` is its id or which answer made it. */
 const signedIn = (requests) =>

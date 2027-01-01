@@ -54,7 +54,7 @@ async function baseline() {
         '@tupa/schemas/finance': join(root, 'finance.ts'),
         '@tupa/schemas': join(root, 'index.ts'),
       },
-      nodePaths: [resolve('packages/schemas/node_modules'), resolve('node_modules')],
+      nodePaths: [resolve('packages/typescript/schemas/node_modules'), resolve('node_modules')],
     },
   );
 }
@@ -64,8 +64,8 @@ try {
   const now = await bundle(
     'current',
     `
-    export {TupaClient} from './packages/sdk/src/index';
-    export {OfflineReplica,sqliteDriver} from './packages/sdk/src/offline';
+    export {TupaClient} from './packages/typescript/sdk/src/index';
+    export {OfflineReplica,sqliteDriver} from './packages/typescript/sdk/src/offline';
     export {services} from './server/core/extensions';
     export {createApp} from './server/api/app';
     export {sqliteDatabase,localFiles} from './server/storage/local';`,

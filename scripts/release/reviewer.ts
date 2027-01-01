@@ -2,9 +2,9 @@ import { readFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { TupaClient } from '@tupa/sdk';
 import { sqliteDriver } from '@tupa/sdk/offline';
-import { replicaStore } from '../../packages/app-web/src/records/replica';
-import { addThings } from '../../apps/demo/src/things';
-import { addSamples, removeSamples } from '../../apps/trip/src/core/samples';
+import { replicaStore } from '../../packages/web/app/src/records/replica';
+import { addThings } from '../../services/demo/src/things';
+import { addSamples, removeSamples } from '../../apps/trip/web/core/samples';
 
 interface Person {
   name: string;
@@ -41,7 +41,7 @@ export async function prepare(
   const { open: waits, sandbox } = await open().setupState();
   if (sandbox) throw Error('Anyone who signs in to a sandbox can erase it. Use another server.');
   const missing =
-    'An account is missing. Run node scripts/review.mjs trips where the server was made.';
+    'An account is missing. Run node scripts/deploy/review.mjs trips where the server was made.';
   if (waits) {
     if (!owner || !bootstrap) throw Error(missing);
     const { ticket } = await ask<{ ticket: string }>('setup', { bootstrap });

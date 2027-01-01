@@ -1,6 +1,6 @@
 import Foundation
 
-/// Something that broke in an app or in the server, counted. `packages/schemas/src/problems.ts`
+/// Something that broke in an app or in the server, counted. `packages/typescript/schemas/src/problems.ts`
 /// says what it may hold.
 public struct Problem: Codable, Hashable, Sendable, Identifiable {
   public struct Report: Codable, Hashable, Sendable {

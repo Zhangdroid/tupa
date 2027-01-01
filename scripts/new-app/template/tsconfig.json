@@ -1,5 +1,5 @@
 {
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": { "types": ["vite-plus/client"] },
-  "include": ["src", "shared"]
+  "include": ["web", "shared", "vite.config.ts"]
 }

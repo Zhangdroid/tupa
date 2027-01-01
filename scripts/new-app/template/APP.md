@@ -8,7 +8,7 @@ TODO: what a person gets from it, in their words.
 
 ## Why it works this way
 
-One block for each thing that people can do or have to choose, before it is built. How, and when not to, is in [the guide](../../docs/build/reasons.md).
+One block for each thing that people can do or have to choose, before it is built. How, and when not to, is in [the guide](../../../docs/build/reasons.md).
 
 ### TODO: what a person can do
 
@@ -55,7 +55,7 @@ Features, gestures and motions of an earlier version and of the best app for thi
 
 ## What the critic said
 
-Two rounds at most, as in [the guide](../../docs/testing/critic.md). What is still weak stays here, so that nobody has to find it again.
+Two rounds at most, as in [the guide](../../../docs/testing/critic.md). What is still weak stays here, so that nobody has to find it again.
 
 | Round | Worst finding | What was done |
 | ----- | ------------- | ------------- |

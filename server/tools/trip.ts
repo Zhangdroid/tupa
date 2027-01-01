@@ -250,7 +250,7 @@ function readPlan({ payload }: CloudRecord): PlanInput {
   }) as PlanInput;
 }
 
-/** The same fields that Trip writes, see `saveStop` in apps/trip/src/core/actions.ts. */
+/** The same fields that Trip writes, see `saveStop` in apps/trip/web/core/actions.ts. */
 function planPayload(
   input: PlanInput,
   tripZone: string | undefined,

@@ -1,7 +1,7 @@
 import Foundation
 
 /// What an assistant may read outside the apps, in the words of a person. The same groups as on the
-/// page where someone lets it in, see `src/connect-topics.ts`.
+/// page where someone lets it in, see `web/connect-topics.ts`.
 public enum Topic: String, CaseIterable, Sendable {
   case plans, tasks, notes, people, media, messages, fitness
   public var types: [String] {

@@ -10,7 +10,7 @@ while read -r _ commit target known; do
       set -e
       folder=$(mktemp -d)
       trap 'rm -rf "$folder"' EXIT
-      git archive "$commit" apps scripts/new-app/template scripts/verify/app.mjs scripts/verify/apps.mjs scripts/ops/app-store-texts.mjs docs/testing/covered.md > "$folder/files.tar"
+      git archive "$commit" apps server/package.json 'services/*/package.json' 'packages/*/package.json' scripts/new-app/template scripts/verify/app.mjs scripts/verify/apps.mjs scripts/ops/app-store-texts.mjs docs/testing/covered.md > "$folder/files.tar"
       tar -xf "$folder/files.tar" -C "$folder"
       cd "$folder"
       node scripts/verify/app.mjs

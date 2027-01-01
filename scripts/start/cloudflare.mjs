@@ -1,4 +1,4 @@
-import { addWebApps } from '../web-assets.mjs';
+import { addWebApps } from '../build/web-assets.mjs';
 import { objectBindings } from '../../server/storage/config.ts';
 import { modelBindings } from '../../server/ai/config.ts';
 import { smallModel } from '../../server/ai/workers-ai-config.ts';

@@ -8,7 +8,7 @@ import kotlin.test.assertContains
 import kotlin.test.assertTrue
 import one.tupa.records.RecordStore
 
-/** The same case as `src/core/core.test.ts`. */
+/** The same case as `web/core/core.test.ts`. */
 class CalendarTest {
   @Test
   fun hasEveryPlanWithItsTimeAndNamesEachSoThatItCanChange() {

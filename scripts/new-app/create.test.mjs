@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -18,8 +18,10 @@ void test('makes an app under its own name', () => {
     [tupa.path, tupa.name, tupa.names],
     ['reading', 'Reading', { 'zh-Hans': '阅读' }],
   );
-  assert.match(read('vite.config.ts'), /base: '\/reading\/'/);
-  assert.match(read('src/core/model.ts'), /'app\.reading\.item'/);
+  assert.match(read('vite.config.ts'), /webApp\(manifest\.tupa\.path\)/);
+  assert.ok(read('vite.config.ts').includes('../../scripts/build/web-app.ts'));
+  assert.ok(read('APP.md').includes('](../../docs/build/reasons.md)'));
+  assert.match(read('web/core/model.ts'), /'app\.reading\.item'/);
   assert.equal(JSON.parse(read('shared/messages/zh-Hans.json')).home.title, '阅读');
   assert.match(read('shared/Package.swift'), /"ReadingCore".*path: "\.\.\/\.\.\/\.\.\/packages/s);
   assert.match(read('shared/Core/Samples.swift'), /sampleMark = "sample"/);
@@ -43,7 +45,10 @@ void test('gives the iPhone app a name that code can use', () => {
   assert.match(project, /PRODUCT_BUNDLE_IDENTIFIER = "one\.tupa\.daily-notes"/);
   // Every package that the project names is there.
   for (const [, path] of project.matchAll(/relativePath = "([^"]+)"/g))
-    if (path !== '../shared') assert.match(path, /^\.\.\/\.\.\/\.\.\/(packages|design)\//);
+    if (path !== '../shared') {
+      assert.match(path, /^\.\.\/\.\.\/\.\.\/packages\//);
+      assert.ok(existsSync(join('apps/daily-notes/ios', path, 'Package.swift')), path);
+    }
   const icon = 'ios/DailyNotes/Assets.xcassets/AppIcon.appiconset/icon.png';
   assert.equal(readFileSync(join(folder, icon)).subarray(1, 4).toString(), 'PNG');
 });
@@ -64,6 +69,8 @@ void test('gives the Android app a name that Android can use', () => {
   const settings = read('settings.gradle.kts');
   assert.match(settings, /project\(":day-book-core"\)/);
   assert.match(settings, /file\("\.\.\/\.\.\/\.\.\/\$folder"\)/);
+  for (const [, path] of settings.matchAll(/to "(packages\/[^"]+)"/g))
+    assert.ok(existsSync(join(path, 'build.gradle.kts')), path);
   const jar = 'gradle/wrapper/gradle-wrapper.jar';
   const template = new URL('template/android/' + jar, import.meta.url);
   assert.deepEqual(readFileSync(join(folder, 'android', jar)), readFileSync(template));

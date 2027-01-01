@@ -28,7 +28,7 @@ import one.tupa.understanding.Understanding
 
 // `readSentence` fills the form at once, offline. A model then reads the same line and knows more
 // ways to say things. This file asks it, and trusts only what the line really says.
-// `src/core/understand.ts` and `Core/Understand.swift` do the same, and all use `understand.json`.
+// `web/core/understand.ts` and `Core/Understand.swift` do the same, and all use `understand.json`.
 
 @Serializable
 private class Asking(

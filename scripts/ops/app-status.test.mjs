@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compare, lookUp } from '../../apps/dev/src/worker/store.ts';
+import { compare, lookUp } from '../../services/dev/src/worker/store.ts';
 import { findApps, lookInside, lookOnGitHub, readStatus } from './app-status.mjs';
 
 const APP = {

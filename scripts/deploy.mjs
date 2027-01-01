@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { note } from './release/note.mjs';
-import { addWebApps } from './web-assets.mjs';
+import { addWebApps } from './build/web-assets.mjs';
 import { smallModel } from '../server/ai/workers-ai-config.ts';
 const wrangler = resolve('node_modules/.bin/wrangler');
 process.chdir('server');
@@ -21,10 +21,10 @@ if (!database) throw Error('Create a D1 database named ' + name + ' before deplo
 // A sandbox can be erased with one request, so only resources named for it may become one.
 const sandbox = name === 'tupa-sandbox';
 if (sandbox !== (process.env.TUPA_BUCKET === 'tupa-sandbox'))
-  throw Error('Deploy the sandbox with scripts/sandbox.mjs');
+  throw Error('Deploy the sandbox with scripts/deploy/sandbox.mjs');
 const review = name === 'tupa-review';
 if (review !== (process.env.TUPA_BUCKET === 'tupa-review'))
-  throw Error('Deploy the server for reviewers with scripts/review.mjs');
+  throw Error('Deploy the server for reviewers with scripts/deploy/review.mjs');
 config.name = name;
 if (process.env.TUPA_ORIGIN) {
   const origin = new URL(process.env.TUPA_ORIGIN);

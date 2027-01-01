@@ -28,7 +28,7 @@ android {
     }
   }
   // The checks that every app shares.
-  sourceSets["test"].kotlin.srcDir("../../../../../packages/app-android/testing")
+  sourceSets["test"].kotlin.srcDir("../../../../../packages/android/testing")
   testOptions.unitTests {
     isIncludeAndroidResources = true
     all {

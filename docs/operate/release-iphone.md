@@ -34,7 +34,7 @@ The first version of an app is [filled in and submitted by hand](../build/app-st
 
 GitHub has few Macs with this version of Xcode. When none is free, the job gives up after some 15 minutes, and [another workflow](../../.github/workflows/iphone-again.yml) asks again until one is.
 
-If the reviewer deleted the test account, the last step says so. Run `node scripts/review.mjs trips`, or `home` for the main app, on the computer that made that server, then run the job again.
+If the reviewer deleted the test account, the last step says so. Run `node scripts/deploy/review.mjs trips`, or `home` for the main app, on the computer that made that server, then run the job again.
 
 ## Try it without a release
 

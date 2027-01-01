@@ -218,4 +218,4 @@ jobs:
         with:
           name: report
           path: dist/report
-      - run: node scripts/dev-site.mjs publish dist/report/*
+      - run: node scripts/deploy/dev-site.mjs publish dist/report/*

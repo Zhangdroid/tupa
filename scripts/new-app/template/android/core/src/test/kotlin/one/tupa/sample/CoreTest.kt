@@ -9,7 +9,7 @@ import one.tupa.records.RecordStore
 import one.tupa.records.fields
 import one.tupa.records.text
 
-/** The same cases as `src/core/core.test.ts`, so every app treats an item the same way. */
+/** The same cases as `web/core/core.test.ts`, so every app treats an item the same way. */
 class CoreTest {
   private val store = RecordStore()
   private val items

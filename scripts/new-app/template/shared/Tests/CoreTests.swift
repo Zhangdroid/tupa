@@ -4,7 +4,7 @@ import TupaTime
 
 @testable import SampleCore
 
-/// The same cases as `src/core/core.test.ts`, so both apps treat an item the same way.
+/// The same cases as `web/core/core.test.ts`, so both apps treat an item the same way.
 @MainActor struct CoreTests {
   let store = RecordStore()
   var items: [Item] { Item.all(in: store.records) }

@@ -1,6 +1,6 @@
 // Dependency-free so that release jobs can run the same checks before accessing signing keys.
-import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { existsSync, globSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseTexts, pictureLanguage } from '../ops/app-store-texts.mjs';
 
@@ -18,7 +18,7 @@ export const reservedPaths = new Set([
   'dist',
   'coverage',
 ]);
-const services = new Set(['counts', 'demo', 'dev', 'relay', 'site']);
+
 const locales = ['en-US', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'fr-FR', 'de-DE', 'es-ES'];
 const languages = locales.map(pictureLanguage);
 const generated = new Set(['node_modules', 'dist', '.tanstack', '.DS_Store', '.vite', 'coverage']);
@@ -33,6 +33,31 @@ const json = (file) => {
     throw Error(`${file}: ${error.message}`, { cause: error });
   }
 };
+// Reject workspace name collisions before the generator writes any files.
+for (const path of globSync([
+  'server/package.json',
+  'services/*/package.json',
+  'packages/*/*/package.json',
+])) {
+  const { name, tupa } = json(path);
+  // A service such as dev can have a different package name. Reserve both.
+  if (tupa === false) reservedPaths.add(basename(dirname(path)));
+  if (name?.startsWith('@tupa/')) reservedPaths.add(name.slice('@tupa/'.length));
+}
+
+export function checkWorkspace({ services = 'services', packages = 'packages' } = {}) {
+  directory(packages, ['shared', 'typescript', 'web', 'apple', 'android', 'design']);
+  for (const id of entries(services)) {
+    const folder = join(services, id);
+    if (
+      !validName.test(id) ||
+      !lstatSync(folder).isDirectory() ||
+      json(join(folder, 'package.json')).tupa !== false
+    )
+      throw Error(`${folder} must be a service with tupa: false`);
+  }
+}
+
 function requireFile(file) {
   const stat = lstatSync(file);
   if (!stat.isFile() || !stat.size) throw Error(`${file} must be a nonempty file`);
@@ -107,7 +132,7 @@ export function checkProduct(folder, { id = basename(folder), release } = {}) {
   const files = ['APP.md', 'package.json', 'tsconfig.json', 'vite.config.ts'];
   directory(folder, [
     ...files,
-    'src',
+    'web',
     'shared',
     'public',
     'flows',
@@ -118,7 +143,7 @@ export function checkProduct(folder, { id = basename(folder), release } = {}) {
   ]);
   for (const file of [
     ...files,
-    'src/router.tsx',
+    'web/router.tsx',
     'public/icon.svg',
     'public/icon-180.png',
     'public/icon-512.png',
@@ -180,6 +205,7 @@ export function checkProduct(folder, { id = basename(folder), release } = {}) {
 
 export function checkApps({ apps = 'apps', app, release } = {}) {
   if (release && !app) throw Error('A release requires an app ID.');
+  checkWorkspace();
   const products = [];
   const seen = new Set();
   const errors = [];
@@ -190,11 +216,6 @@ export function checkApps({ apps = 'apps', app, release } = {}) {
       continue;
     }
     try {
-      if (services.has(id)) {
-        if (json(join(folder, 'package.json')).tupa !== false)
-          throw Error(`${folder} must declare tupa: false`);
-        continue;
-      }
       if (id === 'sample') throw Error('The sample ID is reserved for the template.');
       const item = checkProduct(folder, { release: id === app ? release : undefined });
       if (item.android && seen.has(item.android))

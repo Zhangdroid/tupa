@@ -2,7 +2,7 @@
 //
 //   node scripts/build-web.mjs --demo && node scripts/ops/demo-previews.mjs
 //
-// It opens the first screen of each app in the demo and writes apps/demo/public/preview.jpg and
+// It opens the first screen of each app in the demo and writes services/demo/public/preview.jpg and
 // preview-<path>.jpg. Photos come from the network. Look at the pictures before you commit them.
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
@@ -34,7 +34,7 @@ for (const path of ['', ...apps.map(({ path }) => path)]) {
   await page.setViewportSize({ width: 960, height: 505 });
   await page.setViewportSize({ width: 960, height: 504 });
   await page.waitForTimeout(3000);
-  const file = `apps/demo/public/preview${path && `-${path}`}.jpg`;
+  const file = `services/demo/public/preview${path && `-${path}`}.jpg`;
   await page.screenshot({ path: file, type: 'jpeg', quality: 86 });
   console.log(file);
 }

@@ -64,7 +64,7 @@ In development, forward `/v1` from the app's development server to the Tupa serv
 
 ## iOS apps
 
-[`packages/account-apple`](../../packages/account-apple/README.md) holds the sign-in state, the sign-in screen and the account rows for settings. The device key is in a Keychain group that only apps from the same developer team can read. It stays on the device and out of backups. Signing out works offline: the key is erased from the device, and the server is told if it can be reached.
+[`packages/apple/account`](../../packages/apple/account/README.md) holds the sign-in state, the sign-in screen and the account rows for settings. The device key is in a Keychain group that only apps from the same developer team can read. It stays on the device and out of backups. Signing out works offline: the key is erased from the device, and the server is told if it can be reached.
 
 ## Protocol
 

@@ -71,7 +71,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: true
-      - run: packages/sync-core/ci.sh apple
+      - run: packages/shared/sync-core/ci.sh apple
       - name: Build Trip
         run: |
           xcodebuild build -quiet -project apps/trip/ios/Trip.xcodeproj -scheme Trip -configuration Debug \
@@ -190,7 +190,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - if: steps.app.outputs.cache-hit != 'true'
-        run: packages/sync-core/ci.sh android
+        run: packages/shared/sync-core/ci.sh android
       - name: Build Trip
         if: steps.app.outputs.cache-hit != 'true'
         working-directory: apps/trip/android
@@ -389,7 +389,7 @@ jobs:
         with:
           name: report
           path: dist/report
-      - run: node scripts/dev-site.mjs publish dist/report/*
+      - run: node scripts/deploy/dev-site.mjs publish dist/report/*
 
   # Pictures of every screen come from a workflow of their own, once no flow needs a phone any more.
   screens:

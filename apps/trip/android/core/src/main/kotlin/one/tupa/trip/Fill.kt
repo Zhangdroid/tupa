@@ -4,7 +4,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import one.tupa.world.WorldFlight
 
-// What a sentence fills in, for the sheet that adds everything. `src/core/fill.ts` and
+// What a sentence fills in, for the sheet that adds everything. `web/core/fill.ts` and
 // `Core/Fill.swift` do the same.
 
 /** What can be added to a trip. */

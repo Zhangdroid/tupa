@@ -24,7 +24,7 @@ apksigner sign --ks <key>.p12 --ks-key-alias tupa --ks-pass env:TUPA_ANDROID_PAS
 apksigner verify --print-certs tupa-trip-0.9.0.apk
 ```
 
-The SHA-256 it prints must be the one in [assetlinks.json](../../apps/site/public/.well-known/assetlinks.json).
+The SHA-256 it prints must be the one in [assetlinks.json](../../services/site/public/.well-known/assetlinks.json).
 
 ## Try exactly this file
 
@@ -45,7 +45,7 @@ A prerelease shows as a beta on the website. The notes say which Android it need
 
 ## Links that open the app
 
-Android opens `https://tupa.one/i` in Trip because [assetlinks.json](../../apps/site/public/.well-known/assetlinks.json) names the app and its certificate. A second app with links of its own needs an entry there. The certificate is public, only the key is secret.
+Android opens `https://tupa.one/i` in Trip because [assetlinks.json](../../services/site/public/.well-known/assetlinks.json) names the app and its certificate. A second app with links of its own needs an entry there. The certificate is public, only the key is secret.
 
 ## Google
 

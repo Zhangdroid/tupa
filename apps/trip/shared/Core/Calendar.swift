@@ -42,7 +42,7 @@ private func folded(_ line: String) -> String {
 extension TripPlan {
   /// All plans of a trip as a file that every calendar reads. Each plan keeps its name, so a second
   /// file changes the plans that are there instead of adding them again. The same as
-  /// `src/core/calendar.ts`.
+  /// `web/core/calendar.ts`.
   public func calendar(_ words: CalendarWords) -> String {
     let head = [
       "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Tupa//Trip//EN", "CALSCALE:GREGORIAN",

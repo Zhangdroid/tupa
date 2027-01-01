@@ -18,7 +18,7 @@ For offline-first creation, use [OfflineReplica.newZone](../sync/offline.md#star
 
 The following example uses online zone creation. After the zone exists, edits can be made offline.
 
-Use a signed-in `TupaClient` from `@tupa/sdk`. Store credentials in secure storage, including rotated credentials. The TypeScript sources live in `packages/sdk` and `packages/schemas`. Other languages can use JSON at `/v1` with a bearer token and `X-Zone-Id` for zone requests. Inspect `GET /openapi.json` and `GET /v1/schemas/{type}`. See the [independent examples](../../conformance/v1/test_trip.py).
+Use a signed-in `TupaClient` from `@tupa/sdk`. Store credentials in secure storage, including rotated credentials. The TypeScript sources live in `packages/typescript/sdk` and `packages/typescript/schemas`. Other languages can use JSON at `/v1` with a bearer token and `X-Zone-Id` for zone requests. Inspect `GET /openapi.json` and `GET /v1/schemas/{type}`. See the [independent examples](../../conformance/v1/test_trip.py).
 
 ```ts
 import { OfflineReplica, sqliteDriver } from '@tupa/sdk/offline';

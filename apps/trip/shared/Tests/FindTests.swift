@@ -4,7 +4,7 @@ import TupaRecords
 
 @testable import TripCore
 
-/// The same cases as `src/core/core.test.ts`.
+/// The same cases as `web/core/core.test.ts`.
 @MainActor struct FindTests {
   let store = RecordStore()
   let id: String

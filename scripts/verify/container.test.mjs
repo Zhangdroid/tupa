@@ -12,6 +12,7 @@ void test('the container has every file that its scripts import', () => {
     .flatMap((line) => line.split(' ').slice(1, -1));
   const allowed = readFileSync('.dockerignore', 'utf8').split('\n');
   assert.ok(copied.includes('scripts/build-web.mjs'));
+  assert.ok(copied.includes('scripts/build/web-app.ts'));
   for (const script of copied) {
     assert.ok(allowed.includes(`!${script}`), `.dockerignore keeps ${script} out`);
     const imports = readFileSync(script, 'utf8').matchAll(

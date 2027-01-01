@@ -95,16 +95,16 @@ Ongoing reads are ordered by record ID. Each page checks live records and verifi
 
 ## API
 
-| Credential                 | Method and path                           | Result                                                                                                  |
-| -------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Login session              | GET /v1/me/app-grants/policies            | Version 1 and the supported policy descriptors.                                                         |
-| Login session              | POST /v1/me/app-grants/preview            | Submit `zoneId`, `policy` and optional `limit` and `after` to preview one page.                         |
-| Login session              | POST /v1/me/app-grants                    | Submit the [grant input](../../packages/schemas/src/evidence.ts). Returns the grant and its token once. |
-| Login session              | GET /v1/me/app-grants                     | Active grants, references or policies, and expiry timestamps. No token or evidence values.              |
-| Login session              | DELETE /v1/me/app-grants/{id}             | Revoke one grant. Safe to repeat.                                                                       |
-| Login session              | DELETE /v1/me/app-grants?appId=…&zoneId=… | Revoke all evidence grants for this exact app and owned zone. Safe to repeat.                           |
-| App token                  | GET /v1/memory/evidence                   | Version 1, available items and optional next cursor.                                                    |
-| App token with MCP enabled | POST /mcp                                 | Only the read-only `list_evidence` tool.                                                                |
+| Credential                 | Method and path                           | Result                                                                                                             |
+| -------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Login session              | GET /v1/me/app-grants/policies            | Version 1 and the supported policy descriptors.                                                                    |
+| Login session              | POST /v1/me/app-grants/preview            | Submit `zoneId`, `policy` and optional `limit` and `after` to preview one page.                                    |
+| Login session              | POST /v1/me/app-grants                    | Submit the [grant input](../../packages/typescript/schemas/src/evidence.ts). Returns the grant and its token once. |
+| Login session              | GET /v1/me/app-grants                     | Active grants, references or policies, and expiry timestamps. No token or evidence values.                         |
+| Login session              | DELETE /v1/me/app-grants/{id}             | Revoke one grant. Safe to repeat.                                                                                  |
+| Login session              | DELETE /v1/me/app-grants?appId=…&zoneId=… | Revoke all evidence grants for this exact app and owned zone. Safe to repeat.                                      |
+| App token                  | GET /v1/memory/evidence                   | Version 1, available items and optional next cursor.                                                               |
+| App token with MCP enabled | POST /mcp                                 | Only the read-only `list_evidence` tool.                                                                           |
 
 The default lifetime is seven days, configurable from one to 90 days. MCP is off unless the owner sets `allowMcp` to true. Use `owner.appGrants()` and `owner.revokeAppGrant(grant.id)` to manage grants. Use `owner.revokeAppGrants(appId, zoneId)` to revoke all fixed and ongoing evidence grants for one app and zone, including MCP access. This leaves other apps, other zones, personal access tokens and participant projection grants unchanged. Password and sign-in policy changes that reset sessions also invalidate app tokens. Zone archives exclude all access credentials. Existing personal access tokens keep their previous permissions, so revoke any broader credential the recipient no longer needs.
 

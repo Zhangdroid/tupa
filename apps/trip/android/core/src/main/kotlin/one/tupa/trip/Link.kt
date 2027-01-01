@@ -37,7 +37,7 @@ import one.tupa.time.zoneOf
 /**
  * What stands in a link such as `https://tupa.one/i#3.<data>`, made by an assistant or by someone who
  * sends a copy of a trip. The data is JSON, compressed with raw DEFLATE and written as base64url. It
- * stands behind the `#`, so no server ever sees it. `src/core/link.ts` and `shared/Core/Link.swift`
+ * stands behind the `#`, so no server ever sees it. `web/core/link.ts` and `shared/Core/Link.swift`
  * read the same links.
  *
  * A link is from outside, so every field is read on its own. A fact that makes no sense is left out,

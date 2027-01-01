@@ -68,7 +68,7 @@ extension TripPlan {
   /// The cities of one day of a trip through several, in the order of its plans, so an excursion
   /// shows as well. The last one is where the day ends: at its last plan after a journey, or where
   /// the night is. A day without either stays where the one before it was. Empty when that cannot be
-  /// told, because a wrong city is worse than none. It follows `src/core/brief.ts`.
+  /// told, because a wrong city is worse than none. It follows `web/core/brief.ts`.
   public func cities(on day: Day) -> [TripDestination] {
     let places = trip.destinations
     guard places.count > 1 else { return [] }
@@ -107,7 +107,7 @@ extension TripPlan {
 
   /// What a friend would say about this trip right now, in at most three sentences. Every one of
   /// them is true at this moment. A fact that is not known, such as the weather, is left out.
-  /// It follows `src/core/brief.ts`.
+  /// It follows `web/core/brief.ts`.
   public func brief(
     now: Foundation.Date = .now, weather: WorldWeather? = nil, zone: TimeZone = .current
   ) -> [BriefLine] {

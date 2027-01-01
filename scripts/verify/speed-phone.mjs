@@ -3,7 +3,7 @@
 //   node scripts/verify/speed-phone.mjs ios trip                       builds it, on a Mac with Xcode
 //   node scripts/verify/speed-phone.mjs android trip emulator-5554     the app is on it, needs Maestro
 //
-// On iPhone the app scrolls by itself, in a build of its own (packages/app-apple-ui, Measure.swift).
+// On iPhone the app scrolls by itself, in a build of its own (packages/apple/app-ui, Measure.swift).
 // Android notes every frame anyway. A simulator is as fast as its computer and draws with it, so this
 // finds an app that has too much to do, not a phone whose graphics chip has. docs/testing/speed.md
 // says how to look at a real one.
