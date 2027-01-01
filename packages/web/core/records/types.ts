@@ -104,6 +104,8 @@ export interface PendingRecord {
   id: string;
   operations: string[];
   revisionConflict: boolean;
+  supersededFields: number;
+  deletionSuperseded: boolean;
   paused: boolean;
   failed: boolean;
 }

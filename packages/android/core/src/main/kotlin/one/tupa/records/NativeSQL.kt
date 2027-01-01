@@ -28,7 +28,7 @@ internal object NativeSQL {
   const val metadata = "INSERT INTO replica(profile,zone,held,metadata) SELECT profile, zone, 0, json_remove(body, '$.queue', '$.base', '$.uploads') FROM source WHERE true ON CONFLICT(profile,zone) DO UPDATE SET metadata = excluded.metadata"
   const val writeBase = "INSERT OR REPLACE INTO confirmed SELECT s.profile, s.zone, item.key, item.value FROM source s, json_each(s.body, '$.base') item"
   const val clearQueue = "DELETE FROM pending WHERE profile = ? AND zone = ?"
-  const val writeQueue = "INSERT INTO pending SELECT s.profile, s.zone, item.key, json_extract(item.value, '$.op'), item.value FROM source s, json_each(s.body, '$.queue') item"
+  const val writeQueue = "INSERT INTO pending SELECT s.profile, s.zone, CAST(? AS INTEGER) + item.key, json_extract(item.value, '$.op'), item.value FROM source s, json_each(s.body, '$.queue') item"
   const val clearUploads = "DELETE FROM uploads WHERE profile = ? AND zone = ?"
   const val writeUploads = "INSERT INTO uploads SELECT s.profile, s.zone, item.value FROM source s, json_each(s.body, '$.uploads') item"
   val migration = listOf(
@@ -47,7 +47,10 @@ internal object NativeSQL {
     "CREATE VIEW rollback_copy AS SELECT r.profile, r.zone, r.held, json_set( CASE WHEN r.held THEN json_set(r.metadata, '$.cursor', 0) ELSE r.metadata END, '$.base', json((SELECT json_group_object(id, json(record)) FROM confirmed WHERE profile = r.profile AND zone = r.zone AND r.held = 0)), '$.queue', json((SELECT json_group_array(json(edit)) FROM ( SELECT edit FROM pending WHERE profile = r.profile AND zone = r.zone ORDER BY position ))), '$.uploads', json((SELECT json_group_array(hash) FROM uploads WHERE profile = r.profile AND zone = r.zone)) ) AS body FROM replica AS r"
   )
 
-  fun apply(effects: Int, profile: String, id: String, body: String,
+  const val replaceQueue = 32
+  const val replaceUploads = 128
+
+  fun apply(effects: Int, profile: String, id: String, body: String, offset: String,
     execute: (String, Array<String>) -> Unit) {
     if (effects and 15 != 0) execute(advance, arrayOf())
     if (effects and 2 != 0) execute(clearBase, arrayOf(profile, id))
@@ -57,9 +60,9 @@ internal object NativeSQL {
     if (effects and 1 != 0) execute(stage, arrayOf(profile, id, "0", body))
     if (effects and 1 != 0) execute(metadata, arrayOf())
     if (effects and 1 != 0) execute(writeBase, arrayOf())
-    if (effects and 1 != 0) execute(clearQueue, arrayOf(profile, id))
-    if (effects and 1 != 0) execute(writeQueue, arrayOf())
-    if (effects and 1 != 0) execute(clearUploads, arrayOf(profile, id))
-    if (effects and 1 != 0) execute(writeUploads, arrayOf())
+    if (effects and 32 != 0) execute(clearQueue, arrayOf(profile, id))
+    if (effects and 96 != 0) execute(writeQueue, arrayOf(offset))
+    if (effects and 128 != 0) execute(clearUploads, arrayOf(profile, id))
+    if (effects and 128 != 0) execute(writeUploads, arrayOf())
   }
 }

@@ -210,6 +210,8 @@ it('retains edits on invalid receipts and on a stale feed after a successful pus
   records.push(first);
   await replica.sync();
   const edited = replica.update(first.id, { done: true });
+  provider.push = async () => ({ items: [{ ...edited, zoneId: '' }] });
+  await expect(replica.sync()).rejects.toThrow('invalid_receipt');
   provider.push = async () => ({ items: [{ ...edited, zoneId: otherZone }] });
   await expect(replica.sync()).rejects.toThrow('invalid_receipt');
   provider.push = async () => ({ items: [edited] });
@@ -219,6 +221,43 @@ it('retains edits on invalid receipts and on a stale feed after a successful pus
   records.push(edited);
   await replica.sync();
   expect(replica.pending()).toEqual([]);
+});
+
+it('reviews the latest local write per field and requires coverage across clock chunks', async () => {
+  const { provider, records } = feed();
+  const db = sqliteDriver(open());
+  const replica = new OfflineReplica(db, scope, provider);
+  const note = replica.create('tupa.note', { title: 'original', content: '', tag: 'old' });
+  records.push(note);
+  provider.push = async () => ({ items: [note] });
+  await replica.sync();
+  const patch = Object.fromEntries(Array.from({ length: 31 }, (_, i) => ['key' + i, 'draft']));
+  replica.update(note.id, patch, ['tag']);
+  const removed = replica.delete(note.id);
+  const clock = Number(removed.updatedAt.slice(0, 13)) + 1 + removed.updatedAt.slice(13);
+  const changes = Object.fromEntries(
+    ['p:tag', 'p:key0', 'p:key30', 'deleted'].map((key) => [key, clock]),
+  );
+  records.push({ ...note, updatedAt: clock, clocks: { ...note.clocks, ...changes } });
+  const original = replica.pending();
+  provider.push = async () => ({ items: [removed, removed] });
+  await expect(replica.sync()).rejects.toThrow('unconfirmed_write');
+  const again = new OfflineReplica(db, scope, provider);
+  expect(again.pending()).toEqual(original);
+  expect(again.reviewPending(note.id)).toMatchObject({
+    superseded: ['key0', 'key30', 'tag'],
+    deletionSuperseded: true,
+  });
+  expect(again.pendingReviews().items[0]).toMatchObject({
+    supersededFields: 3,
+    deletionSuperseded: true,
+  });
+  again.restore(note.id);
+  again.update(note.id, { key0: 'new' });
+  expect(again.pendingReviews().items[0]).toMatchObject({
+    supersededFields: 2,
+    deletionSuperseded: false,
+  });
 });
 
 it('requires every unset and tombstone before releasing a batch on the same record', async () => {

@@ -59,7 +59,7 @@ export!(tupa_admit, Java_one_tupa_records_RustCore_admit,
     }
 );
 
-// Adapters report network errors as zero and a missing/corrupt source as -1.
+// Network errors are zero, missing or corrupt sources -1 and invalid responses -2.
 export!(tupa_failure, Java_one_tupa_records_RustCore_failure,
     (status: i32) -> i32 {
         match status {
@@ -130,7 +130,7 @@ mod tests {
         for status in [0, 429, 503] {
             assert_eq!(tupa_failure(status), 2);
         }
-        for status in [-1, 403, 409] {
+        for status in [-2, -1, 403, 409] {
             assert_eq!(tupa_failure(status), 3);
         }
     }

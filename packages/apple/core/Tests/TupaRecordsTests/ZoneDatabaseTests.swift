@@ -119,3 +119,40 @@ private struct Disk {
   #expect(throws: (any Error).self) { try reopened.save(Zone(), id: "trip") }
   #expect(try Data(contentsOf: disk.active) == restored)
 }
+
+@Test func appendsAndRetiresOnlyTheIntendedOperations() throws {
+  let disk = Disk()
+  defer { try? FileManager.default.removeItem(at: disk.folder) }
+  try disk.seed()
+  let files = try disk.open()
+  let original = try #require(files.load()["trip"])
+  var paused = original
+  paused.paused = ["ticket"]
+  try files.save(paused, id: "trip", changed: [:], previous: original)
+  var appended = paused
+  for var edit in paused.queue {
+    edit.op += "-next"
+    appended.queue.append(edit)
+  }
+  try files.save(appended, id: "trip", changed: [:], previous: paused)
+  var broken = appended
+  broken.queue.append(original.queue[0])
+  broken.paused = nil
+  #expect(throws: (any Error).self) {
+    try files.save(broken, id: "trip", changed: [:], previous: appended)
+  }
+  let copy = try #require(disk.open().load()["trip"])
+  #expect(copy.queue == appended.queue && copy.paused == ["ticket"])
+  var remaining = appended
+  remaining.queue = Array(appended.queue[1...2])
+  try files.save(remaining, id: "trip", changed: [:], previous: appended)
+  let after = try #require(disk.open().load()["trip"])
+  #expect(after.queue == remaining.queue && after.uploads == original.uploads)
+  var done = remaining
+  done.queue = []
+  done.uploads = []
+  done.paused = nil
+  try files.save(done, id: "trip", changed: [:], previous: remaining)
+  let final = try #require(disk.open().load()["trip"])
+  #expect(final.queue.isEmpty && (final.uploads ?? []).isEmpty && final.paused == nil)
+}

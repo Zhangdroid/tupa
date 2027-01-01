@@ -2,7 +2,7 @@ import TupaCore
 import Foundation
 
 /// An edit that waits for the server.
-struct Edit: Codable, Sendable {
+struct Edit: Codable, Sendable, Equatable {
   var op: String
   var id: String
   var type: String?
@@ -12,6 +12,12 @@ struct Edit: Codable, Sendable {
   var clock: String
   /// Previous revision for a guarded change to a shared fact.
   var expected: String?
+
+  func stamp(_ clocks: inout [String: String]) {
+    for key in patch.keys { clocks["p:" + key] = clock }
+    for key in unset { clocks["p:" + key] = clock }
+    if deleted != nil { clocks["deleted"] = clock }
+  }
 }
 
 enum RecordError: Error, Equatable {
@@ -83,11 +89,8 @@ struct Zone: Codable, Sendable {
         payload: [:])
     for (key, value) in change.patch { record.payload[key] = value }
     for key in change.unset { record.payload[key] = nil }
-    for key in Array(change.patch.keys) + change.unset { record.clocks["p:" + key] = change.clock }
-    if let deleted = change.deleted {
-      record.deleted = deleted
-      record.clocks["deleted"] = change.clock
-    }
+    change.stamp(&record.clocks)
+    if let deleted = change.deleted { record.deleted = deleted }
     record.updatedAt = max(record.updatedAt, change.clock)
     record.updatedBy = account
     records[change.id] = record
@@ -151,23 +154,43 @@ struct Zone: Codable, Sendable {
     return "\(next >> 20)-\(padded)-\(device)"
   }
 
-  /// Marshal the oldest touched field, keeping absent clocks distinct from untouched fields.
+  /// A review uses the last pending write per key. Confirmation checks each edit separately.
+  static func fieldEvidence(_ edits: [Edit], confirmed: Record?, lost: ((String) -> Void)? = nil) -> Int32 {
+    var clocks: [String: String] = [:]
+    for edit in edits { edit.stamp(&clocks) }
+    var keys: [String] = []
+    var orders: Int32 = 0
+    var result: Int32 = 0
+    func flush() {
+      let mask = tupa_fields(orders, Int32(keys.count))
+      result |= mask
+      if let lost {
+        for (index, key) in keys.enumerated() where mask & (1 << index) != 0 { lost(key) }
+      }
+      keys.removeAll(keepingCapacity: true)
+      orders = 0
+    }
+    for (key, clock) in clocks {
+      let remote = confirmed?.clocks[key] ?? ""
+      let order: Int32 = remote < clock ? 0 : remote == clock ? 1 : 2
+      orders |= order << (2 * keys.count)
+      keys.append(key)
+      if keys.count == 15 { flush() }
+    }
+    if !keys.isEmpty { flush() }
+    return result
+  }
+
   func confirmation(_ batch: [Edit]) -> Int32 {
     var pending = Set(queue.map(\.op))
     var mask: Int32 = 0
     for (slot, change) in batch.enumerated() {
       let record = base[change.id]
-      func order(_ value: String?) -> Int32 {
-        guard let value else { return -1 }
-        return value == change.clock ? 0 : value < change.clock ? -1 : 1
-      }
-      var fields: Int32 = 2
-      for key in Array(change.patch.keys) + change.unset {
-        fields = min(fields, order(record?.clocks["p:" + key]))
-      }
+      let revision = record?.updatedAt ?? ""
       mask = tupa_confirm(
-        mask, Int32(slot), pending.remove(change.op) == nil ? 0 : 1, order(record?.updatedAt),
-        fields, change.deleted == nil ? 2 : order(record?.clocks["deleted"]))
+        mask, Int32(slot), pending.remove(change.op) == nil ? 0 : 1,
+        revision < change.clock ? -1 : revision == change.clock ? 0 : 1,
+        Self.fieldEvidence([change], confirmed: record))
     }
     return mask
   }

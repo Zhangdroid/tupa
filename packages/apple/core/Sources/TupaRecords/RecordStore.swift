@@ -150,17 +150,26 @@ public struct PersonalRecords: Sendable {
     public let operations: [String]
     public let paused: Bool
     public let revisionConflict: Bool
+    public let supersededFields: Int
+    public let deletionSuperseded: Bool
   }
 
   public enum Recovery: Int32, Sendable { case export, pause, retry }
 
   public func pendingRecords(_ zoneID: String) -> [PendingRecord] {
-    guard let zone = zones[zoneID], zone.joined?.role != .view else { return [] }
+    guard let zone = zones[zoneID], zone.joined?.role != .view,
+      files?.isHeld(zoneID) != true else { return [] }
     return Dictionary(grouping: zone.queue, by: \.id).compactMap { id, edits in
       if let types = zone.types, !types.contains(zone.type(of: id) ?? "") { return nil }
+      var fields = 0
+      var deletion = false
+      _ = Zone.fieldEvidence(edits, confirmed: zone.base[id]) { key in
+        if key == "deleted" { deletion = true } else { fields += 1 }
+      }
       return PendingRecord(
         id: id, operations: edits.map(\.op), paused: zone.paused?.contains(id) == true,
-        revisionConflict: Zone.revisionConflict(edits, confirmed: zone.base[id]?.updatedAt))
+        revisionConflict: Zone.revisionConflict(edits, confirmed: zone.base[id]?.updatedAt),
+        supersededFields: fields, deletionSuperseded: deletion)
     }.sorted { $0.id < $1.id }
   }
 
@@ -303,7 +312,7 @@ public struct PersonalRecords: Sendable {
   }
 
   private func save(_ zone: Zone, _ id: String) throws {
-    try files?.save(zone, id: id, changed: dirty[id] ?? [:])
+    try files?.save(zone, id: id, changed: dirty[id] ?? [:], previous: zones[id])
     dirty[id] = nil
     zones[id] = zone
     refresh([id])
@@ -409,6 +418,7 @@ public struct PersonalRecords: Sendable {
   private static func explain(_ error: any Error) -> SyncState {
     let status: Int32 = switch error as? ServerFailure {
     case .signedOut: 401
+    case .invalid: -2
     case .refused(let code): Int32(clamping: code)
     default: error as? RecordError == .missingAttachment ? -1 : 0
     }
@@ -440,6 +450,22 @@ public struct PersonalRecords: Sendable {
     }
   }
 
+  private func directoryPage(
+    count: Int, limit: Int, lastZone: String?, lastID: String?, next: String?, after: String?,
+    complete: Bool = true, roles: Bool = true
+  ) throws -> Bool {
+    var matches = false
+    if let next, let lastZone, let lastID,
+      UUID(uuidString: lastZone) != nil, UUID(uuidString: lastID) != nil {
+      matches = next == lastZone + "." + lastID
+    }
+    let result = tupa_directory(
+      Int32(clamping: count), Int32(limit), next == nil ? 0 : 1,
+      (next ?? "") > (after ?? "") ? 1 : 0, matches ? 1 : 0, complete ? 1 : 0, roles ? 1 : 0)
+    guard result >= 0 else { throw ServerFailure.invalid }
+    return result == 1
+  }
+
   /// Finds zones made on other devices, and those of other people that this person joined. Says
   /// where the server has got to in each.
   private func discover() async throws -> [(String, SyncPlan)] {
@@ -448,7 +474,7 @@ public struct PersonalRecords: Sendable {
       return try plans(latest, marks: marks, joined: [:], complete: false)
     }
     struct Listing: Decodable {
-      struct Item: Decodable { let zoneId: String }
+      struct Item: Decodable { let zoneId: String; let id: String? }
       let items: [Item]
       let next: String?
       /// Older servers do not have it.
@@ -460,26 +486,29 @@ public struct PersonalRecords: Sendable {
     var latest: [String: Int] = [:]
     var marks: [String: String] = [:]
     var others: [String: JoinedZone] = [:]
+    var found = Set<String>()
     var complete = true
     var after: String?
     repeat {
       let start = after.map { "&after=" + $0 } ?? ""
       let page: Listing = try await request("me/records?type=\(directory)&limit=30&shared=1\(start)")
+      complete = try directoryPage(
+        count: page.items.count, limit: 30, lastZone: page.items.last?.zoneId,
+        lastID: page.items.last?.id, next: page.next, after: after,
+        complete: complete, roles: page.zones != nil)
       latest.merge(page.latest ?? [:]) { $1 }
-      if let checkpoints = page.checkpoints { marks = checkpoints }
-      if let zones = page.zones { others.merge(zones) { $1 } } else { complete = false }
-      for item in page.items where zones[item.zoneId] == nil {
-        // The id becomes a file name.
+      marks.merge(page.checkpoints ?? [:]) { $1 }
+      others.merge(page.zones ?? [:]) { $1 }
+      for item in page.items {
         guard UUID(uuidString: item.zoneId) != nil else { throw ServerFailure.invalid }
-        let held: Int32 = files?.conflicts.contains(item.zoneId) == true ? 2
-          : (files?.isHeld(item.zoneId) == true ? 1 : 0)
-        let member = page.zones?[item.zoneId] != nil
-        if tupa_admit(held, member ? 1 : 0) == 0 { continue }
-        zones[item.zoneId] = Zone()
+        found.insert(item.zoneId)
       }
-      guard page.next == nil || page.next != after else { throw ServerFailure.invalid }
       after = page.next
     } while after != nil
+    for id in found where zones[id] == nil {
+      let held: Int32 = files?.conflicts.contains(id) == true ? 2 : (files?.isHeld(id) == true ? 1 : 0)
+      if tupa_admit(held, others[id] == nil ? 0 : 1) == 1 { zones[id] = Zone() }
+    }
     for (id, access) in others where zones[id] != nil && zones[id]!.joined != access {
       var zone = zones[id]!
       if let resumed = try files?.resume(id, as: access) {
@@ -528,8 +557,9 @@ public struct PersonalRecords: Sendable {
       repeat {
         let start = after.map { "&after=" + $0 } ?? ""
         let page: Listing = try await request("me/records?type=\(type)&limit=100&shared=1\(start)")
+        _ = try directoryPage(count: page.items.count, limit: 100, lastZone: page.items.last?.zoneId,
+          lastID: page.items.last?.id, next: page.next, after: after)
         found += page.items
-        guard page.next == nil || page.next != after else { throw ServerFailure.invalid }
         after = page.next
       } while after != nil
       if found != others {
@@ -668,20 +698,19 @@ public struct PersonalRecords: Sendable {
         try checkDispatch(id)
         _ = try await server!.send("assets/" + hash, method: "PUT", zone: id, body: data)
       }
-      struct Receipts: Decodable {
-        struct Item: Decodable {
-          let id: String
-          let zoneId: String?
-        }
-        let items: [Item]
-      }
+      struct Receipts: Decodable { let items: [Record] }
       struct Operations: Encodable { let operations: [Edit]; let checkpoint: String? }
       let proof = current.checkpoint.map { "\(current.cursor).\($0)" }
       let body = try JSONEncoder().encode(Operations(operations: batch, checkpoint: proof))
       try checkDispatch(id)
       let receipts: Receipts = try await request("sync", method: "POST", zone: id, body: body)
-      guard receipts.items.map(\.id) == batch.map(\.id),
-        receipts.items.allSatisfy({ $0.zoneId == nil || $0.zoneId == id })
+      var ids: Int32 = 0
+      var zonesMatched: Int32 = 0
+      for (index, pair) in zip(batch, receipts.items).enumerated() {
+        if pair.0.id == pair.1.id { ids |= 1 << index }
+        if pair.1.zoneId == id { zonesMatched |= 1 << index }
+      }
+      guard tupa_receipts(Int32(batch.count), Int32(clamping: receipts.items.count), ids, zonesMatched) == 1
       else { throw ServerFailure.invalid }
       // A receipt can predate edits from another device. Wait for the feed before letting go.
       try await pull(id)

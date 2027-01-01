@@ -1,5 +1,6 @@
 package one.tupa.records
 
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
@@ -52,6 +53,35 @@ class ZoneDatabaseTest {
     assertTrue(File(folder, "records.sqlite").delete())
     assertFails { open() }
     assertContentEquals(source, archived.readBytes())
+  }
+
+  @Test fun appendsWithoutDeletingTheExistingQueueOrUploadSources() {
+    seed()
+    val files = open()
+    val original = files.load().getValue("trip")
+    fun sql(statement: String) {
+      BundledSQLiteDriver().open(File(folder, "records.sqlite").path).use { db ->
+        db.prepare(statement).use { it.step() }
+      }
+    }
+    for (table in listOf("pending", "uploads")) {
+      sql("CREATE TRIGGER keep_$table BEFORE DELETE ON $table BEGIN SELECT RAISE(ABORT, 'rewrite'); END")
+    }
+    val paused = original.copy(paused = setOf("ticket"))
+    files.save("trip", paused, emptyMap(), original)
+    val appended = paused.copy(queue = paused.queue + paused.queue.map { it.copy(op = it.op + "-next") })
+    files.save("trip", appended, emptyMap(), paused)
+    val duplicate = appended.copy(queue = appended.queue + appended.queue.first(), paused = null)
+    assertFails { files.save("trip", duplicate, emptyMap(), appended) }
+    assertEquals(appended, open().load().getValue("trip"))
+    sql("DROP TRIGGER keep_pending")
+    val remaining = appended.copy(queue = listOf(appended.queue[1], appended.queue[2]))
+    files.save("trip", remaining, emptyMap(), appended)
+    assertEquals(remaining, open().load().getValue("trip"))
+    sql("DROP TRIGGER keep_uploads")
+    val done = remaining.copy(queue = emptyList(), uploads = emptyList(), paused = null)
+    files.save("trip", done, emptyMap(), remaining)
+    assertEquals(done, open().load().getValue("trip"))
   }
 
   @Test fun importsAHeldQueueWithoutItsOldRoleOrBase() {

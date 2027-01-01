@@ -171,6 +171,8 @@ private constructor(
     val operations: List<String>,
     val paused: Boolean,
     val revisionConflict: Boolean = false,
+    val supersededFields: Int = 0,
+    val deletionSuperseded: Boolean = false,
   )
 
   enum class Recovery { Export, Pause, Retry }
@@ -181,10 +183,20 @@ private constructor(
     if (!scope.isActive) return emptyList()
     val zone = zones[zoneId] ?: return emptyList()
     if (zone.joined?.role == JoinedZone.Role.View) return emptyList()
+    try {
+      if (files?.isHeld(zoneId) == true) return emptyList()
+    } catch (_: java.io.IOException) {
+      return emptyList()
+    }
     zone.queue.groupBy { it.id }.map { (id, edits) ->
+      var fields = 0
+      var deletion = false
+      zone.fieldEvidence(edits, zone.base[id]) { key ->
+        if (key == "deleted") deletion = true else fields++
+      }
       PendingRecord(
         id, edits.map { it.op }, id in zone.paused.orEmpty(),
-        zone.revisionConflict(edits, zone.base[id]?.updatedAt),
+        zone.revisionConflict(edits, zone.base[id]?.updatedAt), fields, deletion,
       )
     }.sortedBy { it.id }
   }
@@ -284,7 +296,7 @@ private constructor(
     }
 
   private fun save(id: String, zone: Zone, changed: Map<String, Record> = emptyMap()) {
-    files?.save(id, zone, changed)
+    files?.save(id, zone, changed, zones[id])
     zones[id] = zone
     refresh(listOf(id))
   }
@@ -411,6 +423,7 @@ private constructor(
   private fun explain(error: ServerFailure): SyncState {
     val status = when (error) {
       is ServerFailure.MissingAttachment -> -1
+      is ServerFailure.Invalid -> -2
       is ServerFailure.SignedOut -> 401
       is ServerFailure.Refused -> error.status
       else -> 0
@@ -443,12 +456,12 @@ private constructor(
     val latest: Map<String, Long> = emptyMap(),
     val checkpoints: Map<String, String> = emptyMap(),
   ) {
-    @Serializable class Item(val zoneId: String)
+    @Serializable class Item(val zoneId: String, val id: String? = null)
   }
 
-  @Serializable private class Receipt(val id: String, val zoneId: String? = null)
+  @Serializable private class Receipt(val id: String)
 
-  @Serializable private class Receipts(val items: List<Receipt>)
+  @Serializable private class Receipts(val items: List<Record>)
 
   @Serializable private class Operations(val operations: List<Edit>, val checkpoint: String? = null)
 
@@ -490,36 +503,45 @@ private constructor(
     val latest = mutableMapOf<String, Long>()
     val marks = mutableMapOf<String, String>()
     val known = mutableMapOf<String, JoinedZone>()
-    var complete = true
+    val found = mutableSetOf<String>()
+    var complete = 1
     var after: String? = null
     do {
       val start = after?.let { "&after=$it" } ?: ""
       val page: Listing = request("me/records?type=$directory&limit=30&shared=1$start")
+      val last = page.items.lastOrNull()
+      val matches = last?.id != null && page.next == "${last.zoneId}.${last.id}" &&
+        runCatching { UUID.fromString(last.id) }.isSuccess
+      complete = RustCore.directory(
+        page.items.size, 30, if (page.next == null) 0 else 1,
+        if (page.next.orEmpty() > after.orEmpty()) 1 else 0, if (matches) 1 else 0,
+        complete, if (page.zones == null) 0 else 1,
+      )
+      if (complete < 0) throw ServerFailure.Invalid()
       latest += page.latest
       marks += page.checkpoints
-      if (page.zones == null) complete = false else known += page.zones
+      known += page.zones.orEmpty()
       for (item in page.items) {
-        // The id becomes a file name.
         try {
           UUID.fromString(item.zoneId)
         } catch (_: IllegalArgumentException) {
           throw ServerFailure.Invalid()
         }
-        synchronized(lock) {
-          if (item.zoneId in zones) continue
-          val held = when {
-            files?.conflicts?.contains(item.zoneId) == true -> 2
-            files?.isHeld(item.zoneId) == true -> 1
-            else -> 0
-          }
-          val member = if (page.zones?.get(item.zoneId) != null) 1 else 0
-          if (RustCore.admit(held, member) == 0) continue
-          zones[item.zoneId] = Zone()
-        }
+        found += item.zoneId
       }
-      if (page.next != null && page.next == after) throw ServerFailure.Invalid()
       after = page.next
     } while (after != null)
+    synchronized(lock) {
+      for (id in found) {
+        if (id in zones) continue
+        val held = when {
+          files?.conflicts?.contains(id) == true -> 2
+          files?.isHeld(id) == true -> 1
+          else -> 0
+        }
+        if (RustCore.admit(held, if (id in known) 1 else 0) == 1) zones[id] = Zone()
+      }
+    }
     for ((id, access) in known) {
       synchronized(lock) {
         val current = zones[id] ?: continue
@@ -539,7 +561,7 @@ private constructor(
           id to syncPlan(
             shared = zone.joined != null,
             listed = id in known,
-            complete = complete,
+            complete = complete == 1,
             viewer = zone.joined?.role == JoinedZone.Role.View,
             pending = zone.queue.isNotEmpty() || zone.name != null || zone.uploads.isNotEmpty(),
             retry = id in troubled,
@@ -650,10 +672,15 @@ private constructor(
       val body = tupaJson.encodeToString(Operations.serializer(), Operations(batch, proof))
       checkDispatch(id)
       val receipts: Receipts = request("sync", "POST", id, body)
-      if (
-        receipts.items.map { it.id } != batch.map { it.id } ||
-          receipts.items.any { it.zoneId != null && it.zoneId != id }
-      ) throw ServerFailure.Invalid()
+      var ids = 0
+      var zonesMatched = 0
+      for (i in 0 until minOf(batch.size, receipts.items.size)) {
+        if (receipts.items[i].id == batch[i].id) ids = ids or (1 shl i)
+        if (receipts.items[i].zoneId == id) zonesMatched = zonesMatched or (1 shl i)
+      }
+      if (RustCore.receipts(batch.size, receipts.items.size, ids, zonesMatched) != 1) {
+        throw ServerFailure.Invalid()
+      }
       // A receipt can predate edits from another device. Wait for the feed before letting go.
       pull(id)
       change(id) { zone ->

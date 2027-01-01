@@ -41,7 +41,8 @@ internal class ZoneFiles(private val folder: File, profile: String) {
 
   fun load() = records.load()
 
-  fun save(id: String, zone: Zone, changed: Map<String, Record>) = records.save(id, zone, changed)
+  fun save(id: String, zone: Zone, changed: Map<String, Record>, previous: Zone? = null) =
+    records.save(id, zone, changed, previous)
 
   fun lock(id: String, zone: Zone) {
     records.lock(id)

@@ -33,6 +33,25 @@ const CLEAR_BASE: i32 = 2;
 const HOLD: i32 = 4;
 const RELEASE: i32 = 8;
 const READ: i32 = 16;
+const REPLACE_QUEUE: i32 = 32;
+const APPEND_QUEUE: i32 = 64;
+const REPLACE_UPLOADS: i32 = 128;
+
+// Native queues are ordered snapshots. The live store passes the previous
+// snapshot from the same generation. A hold, refresh or metadata change has
+// no queue cost. After settlement the survivors may be non-contiguous.
+export!(tupa_delta, Java_one_tupa_records_RustCore_delta,
+    (previous: i64, next: i64, prefix: i32, same_uploads: i32) -> i32 {
+        let queue = if previous < 0 || prefix != 1 || next < previous {
+            REPLACE_QUEUE
+        } else if next > previous {
+            APPEND_QUEUE
+        } else {
+            0
+        };
+        if previous < 0 || same_uploads != 1 { queue | REPLACE_UPLOADS } else { queue }
+    }
+);
 
 export!(tupa_storage, Java_one_tupa_records_RustCore_storage,
     (request: i32, state: i32, current: i32, approved: i32) -> i32 {
@@ -51,6 +70,18 @@ export!(tupa_storage, Java_one_tupa_records_RustCore_storage,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn write_only_the_changed_queue_and_sources() {
+        assert_eq!(tupa_delta(-1, 0, 1, 1), REPLACE_QUEUE | REPLACE_UPLOADS);
+        assert_eq!(tupa_delta(0, 3, 1, 0), APPEND_QUEUE | REPLACE_UPLOADS);
+        assert_eq!(tupa_delta(2, 3, 1, 1), APPEND_QUEUE);
+        assert_eq!(tupa_delta(3, 3, 1, 1), 0);
+        assert_eq!(tupa_delta(3, 3, 1, 0), REPLACE_UPLOADS);
+        assert_eq!(tupa_delta(3, 3, 0, 1), REPLACE_QUEUE);
+        assert_eq!(tupa_delta(3, 2, 1, 1), REPLACE_QUEUE);
+        assert_eq!(tupa_delta(3, 0, 0, 0), REPLACE_QUEUE | REPLACE_UPLOADS);
+    }
 
     #[test]
     fn storage_never_reimports_after_cutover_or_releases_a_hold_on_save() {

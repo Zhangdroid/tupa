@@ -18,6 +18,29 @@ export!(tupa_revision, Java_one_tupa_records_RustCore_revision,
     }
 );
 
+// Up to fifteen two-bit comparisons per call. The host compares the wire
+// strings in the record with the last local write to each touched key.
+// Low bits name superseded fields. Bit 15 means the feed is still behind
+// on at least one field. OR chunks for confirmation, inspect each for review.
+pub(super) const INCOMPLETE: i32 = 1 << 15;
+export!(tupa_fields, Java_one_tupa_records_RustCore_fields,
+    (orders: i32, count: i32) -> i32 {
+        if !(1..=15).contains(&count) || orders >> (2 * count) != 0 {
+            return -1;
+        }
+        let mut result = 0;
+        for index in 0..count {
+            match (orders >> (2 * index)) & 3 {
+                0 => result |= INCOMPLETE, // older or absent
+                1 => (),                   // this write
+                2 => result |= 1 << index, // newer winner
+                _ => return -1,
+            }
+        }
+        result
+    }
+);
+
 // A lost push response may leave several committed operations in the queue.
 // Seeing any of their clocks on the same record is consistent with replay.
 // This is only a review hint: never acknowledge writes from a timestamp.
@@ -45,6 +68,22 @@ export!(tupa_recovery, Java_one_tupa_records_RustCore_recovery,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn field_order_keeps_newer_winners_distinct_from_missing_evidence() {
+        for slot in 0..15 {
+            let equal = 0x1555_5555;
+            let untouched = equal ^ (1 << (slot * 2));
+            assert_eq!(tupa_fields(equal, 15), 0);
+            assert_eq!(tupa_fields(untouched, 15), INCOMPLETE);
+            assert_eq!(tupa_fields(untouched | (2 << (slot * 2)), 15), 1 << slot);
+            assert_eq!(tupa_fields(untouched | (3 << (slot * 2)), 15), -1);
+        }
+        assert_eq!(tupa_fields(0b10_00_10, 3), INCOMPLETE | 5);
+        assert_eq!(tupa_fields(0, 0), -1);
+        assert_eq!(tupa_fields(0, 16), -1);
+        assert_eq!(tupa_fields(4, 1), -1);
+    }
 
     #[test]
     fn guarded_operations_do_not_fall_back_to_field_clocks() {

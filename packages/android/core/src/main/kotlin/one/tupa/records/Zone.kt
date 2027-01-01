@@ -18,7 +18,13 @@ internal data class Edit(
   val clock: String,
   /** Previous revision for a guarded change to a shared fact. */
   val expected: String? = null,
-)
+) {
+  fun stamp(clocks: MutableMap<String, String>) {
+    for (key in patch.keys) clocks["p:$key"] = clock
+    for (key in unset) clocks["p:$key"] = clock
+    if (deleted != null) clocks["deleted"] = clock
+  }
+}
 
 sealed class RecordProblem(message: String) : Exception(message) {
   class NotFound : RecordProblem("not_found")
@@ -112,20 +118,37 @@ internal data class Zone(
     }
   }
 
-  /** Send one summary per edit. A missing clock sorts below every valid edit clock. */
+  /** A review uses the last pending write per key. Confirmation checks each edit separately. */
+  fun fieldEvidence(edits: List<Edit>, confirmed: Record?, lost: ((String) -> Unit)? = null): Int {
+    val clocks = mutableMapOf<String, String>()
+    for (edit in edits) edit.stamp(clocks)
+    var result = 0
+    for (chunk in clocks.entries.chunked(15)) {
+      var orders = 0
+      for ((index, field) in chunk.withIndex()) {
+        val remote = confirmed?.clocks?.get(field.key).orEmpty()
+        val order = remote.compareTo(field.value).coerceIn(-1, 1) + 1
+        orders = orders or (order shl (2 * index))
+      }
+      val mask = RustCore.fields(orders, chunk.size)
+      result = result or mask
+      if (lost != null) {
+        for ((index, field) in chunk.withIndex()) {
+          if (mask and (1 shl index) != 0) lost(field.key)
+        }
+      }
+    }
+    return result
+  }
+
   fun confirmation(batch: List<Edit>): Int {
     val pending = queue.mapTo(mutableSetOf()) { it.op }
     return batch.foldIndexed(0) { slot, mask, edit ->
       val record = base[edit.id]
-      fun order(value: String?) = (value ?: "").compareTo(edit.clock).coerceIn(-1, 1)
-      val fields = (edit.patch.keys + edit.unset).minOfOrNull { order(record?.clocks?.get("p:$it")) }
       RustCore.confirm(
-        mask,
-        slot,
-        if (pending.remove(edit.op)) 1 else 0,
-        order(record?.updatedAt),
-        fields ?: 2,
-        if (edit.deleted == null) 2 else order(record?.clocks?.get("deleted")),
+        mask, slot, if (pending.remove(edit.op)) 1 else 0,
+        record?.updatedAt.orEmpty().compareTo(edit.clock).coerceIn(-1, 1),
+        fieldEvidence(listOf(edit), record),
       )
     }
   }
@@ -151,12 +174,12 @@ internal data class Zone(
             updatedBy = account,
             payload = JsonObject(emptyMap()),
           )
-      val changed = (edit.patch.keys + edit.unset).map { "p:$it" to edit.clock }
-      val gone = if (edit.deleted == null) emptyList() else listOf("deleted" to edit.clock)
+      val clocks = record.clocks.toMutableMap()
+      edit.stamp(clocks)
       records[edit.id] =
         record.copy(
           payload = JsonObject(record.payload + edit.patch - edit.unset.toSet()),
-          clocks = record.clocks + changed + gone,
+          clocks = clocks,
           deleted = edit.deleted ?: record.deleted,
           updatedAt = maxOf(record.updatedAt, edit.clock),
           updatedBy = account,

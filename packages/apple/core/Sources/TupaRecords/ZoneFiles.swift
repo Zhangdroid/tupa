@@ -154,8 +154,8 @@ struct ZoneFiles: Sendable {
     try JSONEncoder().encode(others).write(to: othersFile, options: .atomic)
   }
 
-  func save(_ zone: Zone, id: String, changed: [String: Record]? = nil) throws {
+  func save(_ zone: Zone, id: String, changed: [String: Record]? = nil, previous: Zone? = nil) throws {
     guard !conflicts.contains(id) else { throw ServerFailure.invalid }
-    try records.save(zone, id: id, changed: changed)
+    try records.save(zone, id: id, changed: changed, previous: previous)
   }
 }

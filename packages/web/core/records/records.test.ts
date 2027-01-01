@@ -48,6 +48,36 @@ async function replica(types?: AppDeclarationInput['types']) {
   };
 }
 
+it('aborts a backward directory scan before publishing a partial role or opening zones', async () => {
+  const { platform, client } = await fixture();
+  const account = { origin: platform.origin, accountId: (await client.account()).id };
+  const db = sqliteDriver(new DatabaseSync(':memory:'));
+  const store = replicaStore({ db, client, account, directory: 'tupa.trip', interval: 0 });
+  const options = { type: 'tupa.trip', payload: { title: 'Trip' } };
+  const first = await client.create(options.type, options.payload);
+  const second = await client.create(options.type, options.payload);
+  const page = client.ownedRecords.bind(client);
+  const listing = vi.spyOn(client, 'ownedRecords');
+  for (const item of [first, second, first]) {
+    listing.mockResolvedValueOnce({
+      items: [item],
+      zones: { [item.zoneId]: { role: 'edit', owner: { name: 'Zoe' } } },
+      next: item.zoneId + '.' + item.id,
+    });
+  }
+  await store.sync();
+  expect(listing).toHaveBeenCalledTimes(3);
+  expect(store.getSnapshot()).toMatchObject({ sync: 'blocked', records: [], zones: {} });
+  // A real directory can split two records in the same zone across pages.
+  listing.mockClear().mockImplementation((type, options) => page(type, { ...options, limit: 1 }));
+  await store.sync();
+  expect(listing).toHaveBeenCalledTimes(2);
+  expect(store.getSnapshot()).toMatchObject({ sync: 'synced', zones: {} });
+  expect(store.getSnapshot().records).toHaveLength(2);
+  listing.mockRestore();
+  await store.close();
+});
+
 it('blocks a reused history position even when the directory would otherwise be idle', async () => {
   const { device, platform, asked } = await replica();
   const db = sqliteDriver(new DatabaseSync(':memory:'));
