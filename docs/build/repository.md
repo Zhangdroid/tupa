@@ -60,6 +60,10 @@ The `compose*.yaml` files and the `Dockerfile` run the service in a container. [
 | [web](../../server/web)                 | Serves the built web apps next to the API                                   |
 | [runtime](../../server/runtime)         | Entry points for Node.js and Cloudflare Workers, and command-line tools     |
 
+### Updating a checkout after the directory move
+
+Git leaves ignored build output in old directories. If `pnpm check:apps` reports an unexpected path such as `packages/account`, inspect it with `git status --ignored --short -- packages/account` and list its contents, including hidden files. Move a retired directory outside the checkout only after confirming that it contains solely generated files such as `node_modules` and `dist`. Keep any source files or local work for review. A fresh worktree also avoids stale output. Run `pnpm install --frozen-lockfile` and `pnpm check:apps` again.
+
 ## Check a change
 
 Run this before every push. GitHub does the same after each push to `main`, by the same rules, and shows the result on [dev.tupa.one](../testing/dev-site.md). A pull request gets the checks that match it from [CI](../../.github/workflows/ci.yml).

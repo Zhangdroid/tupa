@@ -43,7 +43,13 @@ void test('the website, hosted deployments and mobile release gate stay independ
   const { jobs } = workflow('web-release');
   assert.deepEqual(jobs.demo.needs, 'plan');
   assert.deepEqual(jobs.server.needs, 'plan');
-  assert.equal(jobs.review.needs, 'server');
+  assert.deepEqual(jobs.review.needs, ['server', 'demo', 'services']);
+  assert.equal(jobs.review.if, "!cancelled() && needs.server.result == 'success'");
+  assert.equal(jobs.promote.outputs.ticket, '${{ steps.send.outputs.ticket }}');
+  assert.deepEqual(jobs.confirm.permissions, { contents: 'read', checks: 'read' });
+  assert.equal(jobs.confirm.steps.at(-1).env.TICKET, '${{ needs.promote.outputs.ticket }}');
+  assert.match(jobs.confirm.steps.at(-1).run, /status.mjs --watch/);
+  assert.ok(workflow('report').jobs.film.strategy['max-parallel'] <= 7);
   assert.equal(jobs.promote.permissions.contents, 'write');
   assert.ok(jobs.promote.steps.every((step) => !step.uses));
   assert.match(jobs.promote.steps[0].run, /force=false/);

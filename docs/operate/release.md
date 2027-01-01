@@ -8,11 +8,15 @@ The demo build and browser checks run in parallel with the server tests, the Nod
 
 GitHub sends Cloudflare one deployment request on `live`. This branch contains the exact source tree from the checked revision of `main`. A separate commit records the source SHA, successful checks and the ID of the Apple query. A retry can therefore release a previously frozen site without changing `main`. Never push to `live` or `live-site` by hand.
 
-[release.mjs](../../scripts/release.mjs) verifies the source tree and checks each Worker's deployed revision. Only eligible sites with changes deploy. The deployment message and the version in each web app identify the source commit. A successful workflow request alone does not prove that a site went out. Check its `/web-apps.json` and the version and app ID on each page. If a rollout fails these checks, the Worker rolls back unless a different deployment has taken its place.
+[release.mjs](../../scripts/release.mjs) verifies the source tree and checks each Worker's deployed revision. Only eligible sites with changes deploy. The deployment message and the version in each web app identify the source commit. The deployer checks the inventory, app ID and version on every page. If a rollout fails these checks, the Worker rolls back unless a different deployment has taken its place.
+
+The **Verify deployed apps** job waits for the Cloudflare build on the exact deployment request. It then reads each site's public `/web-apps.json`, checks every app route and tests server health. The job summary distinguishes an intentional Review freeze from a failed check. A delayed or missing provider result fails verification. A push superseded before promotion leaves the release to the newer run.
+
+To check the four hosted installations without signing in, run `node scripts/release/status.mjs` from an up-to-date checkout with full Git history. Add `--json` for machine-readable results. The command compares each build with local HEAD. An older build is current for its site when only unrelated files changed and appears as `unchanged`. A standalone check does not query Apple or assume a stale installation is intentionally frozen.
 
 ### My
 
-Sandbox goes first. My needs a healthy Sandbox, an existing Worker version to roll back to, a matching D1 migration history and a D1 Time Travel recovery bookmark. The build log records the time and bookmark before migration. Only simple additive migrations run automatically. Review other migrations separately. Rollback restores the Worker and keeps new writes. Before any database recovery, preserve newer data and follow the [recovery guide](recovery.md). A D1 restore point covers the database. Keep separate backups of R2 objects.
+Sandbox goes first. My needs a healthy Sandbox with the expected apps and a verified revision on every route, an existing Worker version to roll back to, a matching D1 migration history and a D1 Time Travel recovery bookmark. The build log records the time and bookmark before migration. Only simple additive migrations run automatically. Review other migrations separately. Rollback restores the Worker and keeps new writes. Before any database recovery, preserve newer data and follow the [recovery guide](recovery.md). A D1 restore point covers the database. Keep separate backups of R2 objects.
 
 ### Review
 

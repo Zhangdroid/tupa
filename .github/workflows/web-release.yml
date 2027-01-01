@@ -87,7 +87,9 @@ jobs:
       - run: node --test scripts/release/*.test.mjs
 
   review:
-    needs: server
+    # Ask Apple immediately before promotion. A slow demo check must not age out the answer.
+    needs: [server, demo, services]
+    if: "!cancelled() && needs.server.result == 'success'"
     runs-on: ubuntu-latest
     timeout-minutes: 6
     permissions:
@@ -116,6 +118,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
+    outputs:
+      ticket: ${{ steps.send.outputs.ticket }}
     env:
       GH_TOKEN: ${{ github.token }}
       API: repos/${{ github.repository }}/git
@@ -124,7 +128,8 @@ jobs:
       SERVICES: ${{ needs.services.result }}
       PROOF: ${{ needs.review.outputs.proof || '0' }}
     steps:
-      - name: Send checked targets to Cloudflare
+      - id: send
+        name: Send checked targets to Cloudflare
         run: |
           set -euo pipefail
           current=$(gh api "$API/ref/heads/main" --jq .object.sha)
@@ -142,4 +147,32 @@ jobs:
             '{tree:.tree.sha,parents:([$previous,.sha]|unique),$message}' <<<"$source" |
             gh api -X POST "$API/commits" --input - --jq .sha)
           gh api -X PATCH "$API/refs/heads/live" -f sha="$next" -F force=false --silent
+          echo "ticket=$next" >> "$GITHUB_OUTPUT"
           echo "Requested $request."
+
+  confirm:
+    name: Verify deployed apps
+    needs: [demo, server, review, promote]
+    if: "!cancelled() && needs.promote.outputs.ticket != ''"
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: node scripts/release/status.mjs --watch "$TICKET"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TICKET: ${{ needs.promote.outputs.ticket }}
+          DEMO: ${{ needs.demo.result }}
+          SERVER: ${{ needs.server.result }}
+          REVIEW: ${{ needs.review.result }}
+          PROOF: ${{ needs.review.outputs.proof || '0' }}

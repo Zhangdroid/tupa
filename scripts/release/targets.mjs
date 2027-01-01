@@ -8,6 +8,7 @@ const WEB_APPS = [
   'scripts/build-web.mjs',
   'scripts/release.mjs',
   'scripts/release/guards.mjs',
+  'scripts/release/status.mjs',
   'scripts/release/targets.mjs',
   'scripts/release/request.mjs',
   'scripts/release/web.mjs',
@@ -19,7 +20,7 @@ const WEB_APPS = [
 /** Files that never reach a site: tests, guides, the apps for phones and tools of the design. */
 const ELSEWHERE =
   /\.(test\.tsx?|swift|kt|kts)$|^apps\/[^/]+\/(ios|android|flows|store)\/|^packages\/(android\/|web\/controls-preview\/|shared\/(scenes\/apple\/|design\/.*\.md$))/;
-const isWebApp = (path) => path.startsWith('apps/') || path.startsWith('services/demo/');
+const isWebApp = (path) => path.startsWith('apps/');
 /** The list of apps on the website names every app and shows its icon. */
 const isInList = (path) => /^apps\/[^/]+\/(package\.json|public\/icon\.svg)$/.test(path);
 const server = (path) => path.startsWith('server/') || path === 'scripts/deploy.mjs';
@@ -68,7 +69,7 @@ export const targets = {
     // The code of the server runs in it, in the browser of the visitor.
     from: [
       ...[...SHARED, ...WEB_APPS, 'server/', COUNTING],
-      ...['scripts/deploy/demo.mjs', 'scripts/build/demo-libraries.mjs'],
+      ...['services/demo/', 'scripts/deploy/demo.mjs', 'scripts/build/demo-libraries.mjs'],
     ],
     alsoFrom: isWebApp,
     shell: 'dist/demo/index.html',

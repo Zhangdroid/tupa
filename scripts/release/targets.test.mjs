@@ -44,6 +44,8 @@ void test('A change reaches the sites that show it', () => {
     'my',
   ]);
   assert.deepEqual(changed('server/runtime/demo.ts'), ['demo', 'sandbox', 'review', 'my']);
+  assert.deepEqual(changed('services/demo/public/preview-trip.jpg'), ['demo']);
+  assert.deepEqual(changed('services/demo/src/worker.ts'), ['demo']);
   assert.deepEqual(changed('services/dev/src/worker/index.ts'), ['dev']);
   assert.deepEqual(changed('services/counts/src/client.ts'), ['site', 'demo', 'counts']);
   assert.deepEqual(changed('services/counts/src/store.ts'), ['counts']);

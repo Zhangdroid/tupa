@@ -14,6 +14,7 @@ import { canDeployReview, protectMy } from './release/guards.mjs';
 import { requestFrom, selected } from './release/request.mjs';
 import { checkApps } from './verify/apps.mjs';
 import { commitIn } from './release/note.mjs';
+import { checkSandbox } from './release/status.mjs';
 import { webChecks } from './release/web.mjs';
 import { affects, targets } from './release/targets.mjs';
 
@@ -203,11 +204,10 @@ for (const [name, target] of Object.entries(targets)) {
     }
     if (target.guard === 'recovery') {
       if (!before.version) throw Error('My has no rollback version.');
-      const response = await fetch(targets.sandbox.origin + '/health', {
-        signal: AbortSignal.timeout(15000),
-      });
-      if (!response.ok || (await response.json()).service !== 'tupa-cloud')
-        throw Error('Sandbox is unavailable.');
+      await checkSandbox(
+        products.map((app) => app.id),
+        commit,
+      );
       protectMy((...args) => JSON.parse(capture(wrangler, ...args)));
     }
     show({ ...target.env, TUPA_ORIGIN: target.origin, TUPA_RELEASE_COMMIT: commit }, [

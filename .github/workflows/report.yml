@@ -155,6 +155,8 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
+      # Keep runners available for app checks and deployment while films are recording.
+      max-parallel: 7
       matrix:
         part: ${{ fromJSON(needs.plan.outputs.films) }}
     steps: *steps
