@@ -220,7 +220,7 @@ it('notices positions that cannot be right', async () => {
 });
 
 it('accepts every city in its own country', () => {
-  const file = new URL('../../packages/app-web/src/world/cities.txt', import.meta.url);
+  const file = new URL('../../packages/cities/cities.txt', import.meta.url);
   const [, ...rows] = readFileSync(file, 'utf8').trimEnd().split('\n');
   const outside = rows.filter((row) => {
     const [, country, , latitude, longitude] = row.split('\t');

@@ -12,6 +12,7 @@ export const serverServiceId = z.enum([
   'landmarks',
   'rates',
   'flights',
+  'pages',
   'model',
   'assistants',
 ]);

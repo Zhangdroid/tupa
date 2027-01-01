@@ -472,6 +472,7 @@ export const reference: ReferenceGroup[] = [
       'GET /v1/world/rates': 'Read exchange rates',
       'GET /v1/world/flights': 'Find a flight by its number',
       'GET /v1/world/landmark': 'Read about a sight',
+      'POST /v1/world/page': 'Fetch a page of the public web to keep it',
     },
   },
   {

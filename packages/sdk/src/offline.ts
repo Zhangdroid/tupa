@@ -193,6 +193,9 @@ function recoveryAction(error: unknown): RecoveryAction {
   return 'retry';
 }
 
+/** The largest page that the protocol has. A new device with thousands of records waits for each. */
+const PAGE = 100;
+
 export class OfflineReplica {
   private readonly scope: string;
   private readonly generation: string;
@@ -900,15 +903,16 @@ export class OfflineReplica {
     );
   }
 
+  /** Applies what the server has after the cursor, one page after the other. */
   private async pull(maxPages = Number.MAX_SAFE_INTEGER) {
     for (let pageNumber = 0; pageNumber < maxPages; pageNumber++) {
       const cursor = this.status().cursor;
-      const page = await this.provider.pull(cursor, 30);
+      const page = await this.provider.pull(cursor, PAGE);
       if (page.zoneId !== this.zoneId) throw Error('zone_mismatch');
       if (
         typeof page.hasMore !== 'boolean' ||
         !Array.isArray(page.items) ||
-        page.items.length > 30 ||
+        page.items.length > PAGE ||
         (!page.items.length && page.hasMore)
       )
         throw Error('invalid_feed');

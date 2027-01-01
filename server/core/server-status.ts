@@ -50,6 +50,7 @@ function services({ world = {}, smallModel, connectPage, origin, models }: Platf
     source('landmarks', world.landmarks),
     source('rates', world.rates),
     source('flights', world.flights),
+    source('pages', world.pages),
     source('model', model ? { name: model.model } : smallModel && { name: smallModel.model }),
     source('assistants', connectPage && origin ? {} : undefined),
   ];

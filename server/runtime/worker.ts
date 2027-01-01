@@ -38,6 +38,8 @@ export function createWorker(configure?: (env: Env) => Extensions) {
           if (!env.ASSETS) throw Error('missing_object_storage');
           return r2(env.ASSETS);
         },
+        // Cloudflare itself leads nowhere but to the public web.
+        outside: (input, init) => fetch(input, init),
       },
       configure?.(env),
     );

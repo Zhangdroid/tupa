@@ -17,6 +17,7 @@ import { localWebFiles } from './web-files';
 import { environment } from './environment';
 import { watchCrashes } from './crashes';
 import { machine } from './host';
+import { outsideFetch } from './outside';
 import { backupBeforeMigration } from './preflight';
 const env = environment();
 const root = resolve(env.TUPA_DATA || '.tupa-cloud');
@@ -39,6 +40,7 @@ const store = services(
   {
     metadata: () => sqliteDatabase(root, migrations),
     objects: () => localFiles(root),
+    outside: outsideFetch(),
     media: env.TUPA_PDF_OCR === '1' ? { ...localMedia, pdfPage } : localMedia,
   },
   extensions,

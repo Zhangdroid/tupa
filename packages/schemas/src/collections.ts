@@ -10,7 +10,15 @@ export const collectionAttributes = z.strictObject({
 const options = collectionAttributes.extend({ tags: tags.optional() });
 export type CollectionOptions = z.input<typeof options>;
 export const collectionMemberKind = 'tupa.entity.v1.collectionMember';
-export const collectionTargets = ['tupa.book', 'tupa.note', 'tupa.place'] as const;
+export const collectionTargets = [
+  'tupa.book',
+  'tupa.note',
+  'tupa.place',
+  'tupa.photo',
+  'tupa.video',
+] as const;
+/** Most photos have no title, and belong to an album all the same. */
+const untitled: ReadonlySet<string> = new Set(['tupa.photo', 'tupa.video']);
 const target = z.enum(collectionTargets);
 export const collectionRelation = z.strictObject({
   kind: z.literal(collectionMemberKind),
@@ -68,6 +76,7 @@ export function collectionMembership(
 
 interface Display {
   id: string;
+  /** Empty for a photo or a film without a title. */
   label: string;
   tags: string[];
   favorite: boolean;
@@ -126,8 +135,9 @@ export function collectionSnapshot(zoneId: string, snapshot: readonly CloudRecor
     if (!group || !row || row.deleted) continue;
     const type = target.safeParse(row.type).data;
     if (!type) continue;
-    const label = text.safeParse(type === 'tupa.place' ? row.payload.name : row.payload.title).data;
-    if (!label) continue;
+    const label =
+      text.safeParse(type === 'tupa.place' ? row.payload.name : row.payload.title).data ?? '';
+    if (!label && !untitled.has(type)) continue;
     const key = group.id + ':' + row.id;
     const existing = members.get(key);
     if (existing) {

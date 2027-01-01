@@ -16,6 +16,7 @@ export const worldCapabilities = z.object({
   landmarks: z.boolean().default(false),
   rates: z.boolean().default(false),
   flights: z.boolean().default(false),
+  pages: z.boolean().default(false),
 });
 
 /**
@@ -187,6 +188,25 @@ export const worldFlights = z.object({
   sourceUrl: web,
 });
 
+/** A page that a person wants to keep, or a picture on it. */
+export const worldPageQuery = z.object({
+  url: z.url({ protocol: /^https?$/ }).max(2048),
+  as: z.enum(['page', 'picture']).default('page'),
+});
+/**
+ * Why a page did not come. `private` means that the address does not lead to the public web, and
+ * `closed` that the site wants a sign-in or does not let programs in.
+ */
+export const worldPageProblem = z.enum([
+  'page_private',
+  'page_missing',
+  'page_closed',
+  'page_unreachable',
+  'page_too_large',
+  'page_wrong_type',
+]);
+export type WorldPageQuery = z.infer<typeof worldPageQuery>;
+export type WorldPageProblem = z.infer<typeof worldPageProblem>;
 export type WorldFlightQuery = z.infer<typeof worldFlightQuery>;
 export type WorldFlight = z.infer<typeof worldFlight>;
 export type WorldFlights = z.infer<typeof worldFlights>;

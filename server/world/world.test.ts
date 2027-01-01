@@ -283,6 +283,7 @@ it('works without sources and does not log what was asked', async () => {
     landmarks: false,
     rates: false,
     flights: false,
+    pages: false,
   });
   await expect(client.places({ q: 'Kyoto' })).rejects.toMatchObject({ status: 404 });
   await expect(client.photos('Kyoto')).rejects.toMatchObject({ status: 503 });

@@ -476,6 +476,15 @@ export class TupaClient implements SyncProvider {
       await this.json('world/flights?' + new URLSearchParams({ number, day })),
     );
   }
+  /** A page of the public web as its site sends it, or a picture on it. */
+  async page(url: string, as: 'page' | 'picture' = 'page') {
+    const response = await this.send('world/page', 'POST', { url, as });
+    return {
+      url: decodeURI(response.headers.get('x-page-url') ?? url),
+      type: response.headers.get('x-page-type') ?? '',
+      body: await response.arrayBuffer(),
+    };
+  }
   /** A photo of a sight and a few lines about it, or null when none has exactly this name. */
   async landmark(query: { name: string; latitude: number; longitude: number; language?: string }) {
     const search = new URLSearchParams({
