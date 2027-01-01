@@ -6,15 +6,25 @@ import { useBrowserLayoutEffect, useControlled, useSpring } from '../hooks';
 import { Icon } from '../icon';
 
 /** A number that changes digit by digit. Only the digits that differ move. */
-export const RollingNumber = ({ value }: { value: number }) => {
+export const RollingNumber = ({
+  value,
+  format = String,
+}: {
+  value: number;
+  /** Writes the number, such as with commas. */
+  format?: (value: number) => string;
+}) => {
   const root = useRef<HTMLSpanElement>(null);
   const previous = useRef(value);
-  const text = String(value);
+  const text = format(value);
+  const written = useRef(text);
   useBrowserLayoutEffect(() => {
     const old = previous.current;
+    const last = written.current;
     previous.current = value;
+    written.current = text;
     if (old === value || calm() || !root.current) return;
-    const before = String(old).padStart(text.length, ' ').slice(-text.length);
+    const before = last.padStart(text.length, ' ').slice(-text.length);
     const sign = value > old ? 1 : -1;
     [...root.current.children].forEach((cell, index) => {
       const digit = cell.firstElementChild;

@@ -206,9 +206,13 @@ export const Dock = <T extends string>({
   /* Toast */
   const shown = useSpring(0, 'morph');
   const pulled = useSpring(0, 'morph');
+  const lifted = useSpring(0, 'morph');
   const toastWidth = useRef(0);
   const toastHeight = useRef(54);
   const undo = useRef<(() => void) | undefined>(undefined);
+  const stands = useRef<{ hasAdd: boolean; right: number | undefined; from: number; top: number }>(
+    undefined,
+  );
   useEffect(() => {
     const box = toastRef.current!;
     const action = undoRef.current!;
@@ -356,14 +360,26 @@ export const Dock = <T extends string>({
       const message = toastRef.current!;
       const visible = shown.x > 0.01 || shown.target > 0;
       message.style.visibility = visible ? 'visible' : 'hidden';
+      // A message stays where it came up, also when the page behind it changes and the plus goes. A
+      // plus that comes back needs its place, so the message glides above it.
+      const here = { hasAdd: Boolean(box), right: toastRight, from: toastFrom, top: toolbarTop };
+      if (!visible || stands.current?.hasAdd === here.hasAdd || lifted.x > 0.999) {
+        stands.current = here;
+        lifted.set(0);
+      } else if (here.hasAdd && lifted.target === 0) lifted.to(1);
+      const stand = (stands.current ??= here);
       if (visible) {
         const progress = clamp(shown.x, 0, 1.1);
         const { current: tall } = toastHeight;
-        const y = mix(toolbarTop + 6, toolbarTop - 12 - tall + pulled.x, progress);
+        const lift = clamp(lifted.x);
+        const top = mix(stand.top, here.top, lift);
+        const y = mix(top + 6, top - 12 - tall + pulled.x, progress);
         const blob = mix(70, toastWidth.current, smooth(0.25, 1, progress));
         const { current: full } = toastWidth;
-        const left = toastRight === undefined ? (innerWidth - full) / 2 : toastRight - full;
-        const middle = mix(toastFrom, left + full / 2, smooth(0, 1, progress));
+        const leftOf = ({ right }: typeof here) =>
+          right === undefined ? (innerWidth - full) / 2 : right - full;
+        const left = mix(leftOf(stand), leftOf(here), lift);
+        const middle = mix(stand.from, left + full / 2, smooth(0, 1, progress));
         shapes.push([middle - blob / 2, y, blob, tall, 27]);
         blend = Math.max(
           blend,
@@ -394,7 +410,7 @@ export const Dock = <T extends string>({
       };
     };
     return setDock({ root: rootRef.current!, glass });
-  }, [expanded, pulled, shown]);
+  }, [expanded, lifted, pulled, shown]);
 
   return (
     <div ref={rootRef} className="t-dock" data-corner={hasPages ? undefined : ''}>

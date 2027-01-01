@@ -772,6 +772,8 @@ void main(){
       (e instanceof HTMLElement && e.style.display === 'none') ||
       // What is folded away has a place all the same as soon as someone asks for it.
       (e.parentElement?.tagName === 'DETAILS' && !e.checkVisibility()) ||
+      // A long text has thousands of parts, and only a few of them stand behind the glass.
+      (e.parentElement?.hasAttribute('data-long') && !hit(e.getBoundingClientRect())) ||
       (root === mainRoot && (e.tagName === 'DIALOG' || e.hasAttribute('data-notext'))) ||
       // An icon is painted as a whole.
       e.parentElement?.classList.contains('t-icon') ||

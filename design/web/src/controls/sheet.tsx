@@ -19,13 +19,23 @@ export interface SheetProps {
   /** Stays below the scrolling part. Usually the button that finishes the form. */
   footer?: ReactNode;
   id?: string;
+  /** False where the sheet changes the page behind it, which must be seen as it is. */
+  dims?: boolean;
 }
 
 /**
  * A bottom sheet on a native modal dialog. Drag the grabber down to close it. Its height follows its
  * content smoothly. Its cards trail behind it, each a little more than the one above.
  */
-export const Sheet = ({ open, onOpenChange, title, children, footer, id }: SheetProps) => {
+export const Sheet = ({
+  open,
+  onOpenChange,
+  title,
+  children,
+  footer,
+  id,
+  dims = true,
+}: SheetProps) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -125,7 +135,7 @@ export const Sheet = ({ open, onOpenChange, title, children, footer, id }: Sheet
       body: bodyRef.current!,
       holder: holderRef.current!,
       canvas: canvasRef.current!,
-      scrim: () => clamp(progress.x) * 0.42,
+      scrim: () => (dims ? clamp(progress.x) * 0.42 : 0),
       glass: () => ({
         ...materials.bar(),
         frost: 2.6,
@@ -190,7 +200,7 @@ export const Sheet = ({ open, onOpenChange, title, children, footer, id }: Sheet
       stopSheet();
       if (dialog.open) dialog.close();
     };
-  }, [covered, offset, progress, requestClose]);
+  }, [covered, dims, offset, progress, requestClose]);
 
   return (
     <dialog

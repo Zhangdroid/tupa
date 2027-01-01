@@ -138,6 +138,8 @@ export const useSegments = (
 
     const stop = drawLens(element, () => {
       if (latest.current.index < 0) return null;
+      // It is drawn over the page, so it would show through what the page has put in front of it.
+      if (getComputedStyle(element).visibility === 'hidden') return null;
       const [, y, , height, radius] = shapeOf(element);
       const edges = edgesOf(element);
       const at = (position: number) => toPixels(edges, position);
