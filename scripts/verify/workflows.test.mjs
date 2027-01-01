@@ -49,7 +49,13 @@ void test('the website, hosted deployments and mobile release gate stay independ
   assert.deepEqual(jobs.confirm.permissions, { contents: 'read', checks: 'read' });
   assert.equal(jobs.confirm.steps.at(-1).env.TICKET, '${{ needs.promote.outputs.ticket }}');
   assert.match(jobs.confirm.steps.at(-1).run, /status.mjs --watch/);
-  assert.ok(workflow('report').jobs.film.strategy['max-parallel'] <= 7);
+  const report = workflow('report').jobs;
+  const limits = [report.check, report.film].map((job) => job.strategy['max-parallel']);
+  assert.ok(limits.every((limit) => Number.isInteger(limit) && limit > 0));
+  assert.ok(
+    limits[0] + limits[1] <= 15,
+    'Reserve at least five runners for releases and app checks.',
+  );
   assert.equal(jobs.promote.permissions.contents, 'write');
   assert.ok(jobs.promote.steps.every((step) => !step.uses));
   assert.match(jobs.promote.steps[0].run, /force=false/);
