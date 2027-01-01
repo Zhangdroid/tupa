@@ -382,7 +382,7 @@ private fun PersonFaces(plan: TripPlan, store: RecordStore, person: Person) {
         .background(ink.copy(alpha = if (person.assetId == null) 0.06f else 0.14f), CircleShape),
       Alignment.Center,
     ) {
-      Icon(TupaIcon.Camera, label = t("photo.own"))
+      Icon(TupaIcon.Camera, label = t("photo.choose"))
     }
     for (face in PersonFace.all) {
       val on = person.emoji == face && person.assetId == null

@@ -291,7 +291,7 @@ function Person({
           <div className="people-actions">
             <Button onClick={() => files.current?.click()}>
               <Icon name="photo" />
-              {t('photo.own')}
+              {t('photo.choose')}
             </Button>
             {/* An expense needs its people, and a trip needs one. */}
             {!member && !expenses && trip.people.length > 1 && (

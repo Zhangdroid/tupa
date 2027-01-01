@@ -19,7 +19,7 @@ name: Give someone a photo, and cut out their face
     text: Mia.*
     label: Open someone
 - tapOn:
-    text: My photo
+    text: Choose a photo
     label: Choose a photo for them
 - runFlow:
     when:

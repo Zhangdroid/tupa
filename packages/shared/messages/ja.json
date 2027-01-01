@@ -82,6 +82,7 @@
     "number": "写真{number}",
     "drawing": "イラスト",
     "own": "自分の写真",
+    "choose": "写真を選ぶ",
     "unreadable": "この画像は開けません。JPEGかPNGをお試しください。",
     "adjust": "位置を調整",
     "middle": "残したいところをタップ",

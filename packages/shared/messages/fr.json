@@ -82,6 +82,7 @@
     "number": "Photo {number}",
     "drawing": "Dessin",
     "own": "Ma photo",
+    "choose": "Choisir une photo",
     "unreadable": "Impossible d’ouvrir cette image. Essayez un JPEG ou un PNG.",
     "adjust": "Ajuster",
     "middle": "Touchez ce qui doit rester visible",

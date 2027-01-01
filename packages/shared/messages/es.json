@@ -82,6 +82,7 @@
     "number": "Foto {number}",
     "drawing": "Dibujo",
     "own": "Mi foto",
+    "choose": "Elegir una foto",
     "unreadable": "No se puede abrir esta imagen. Prueba con un JPEG o PNG.",
     "adjust": "Ajustar",
     "middle": "Toca lo que debe quedar a la vista",

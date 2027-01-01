@@ -161,7 +161,7 @@ export function PersonForm({
           <button
             type="button"
             className="p-own-photo"
-            aria-label={t(url || kept ? 'form.withoutPhoto' : 'photo.own')}
+            aria-label={t(url || kept ? 'form.withoutPhoto' : 'photo.choose')}
             onClick={() => {
               if (!url && !kept) return files.current?.click();
               setPhoto(undefined);

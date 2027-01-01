@@ -82,6 +82,7 @@
     "number": "Photo {number}",
     "drawing": "Drawing",
     "own": "My photo",
+    "choose": "Choose a photo",
     "unreadable": "This picture can’t be opened. Try a JPEG or PNG.",
     "adjust": "Adjust",
     "middle": "Tap what should stay in view",

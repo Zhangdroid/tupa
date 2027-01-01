@@ -295,7 +295,7 @@ struct PeopleSheet: View {
           guard let picture else { return toasts.show(t("photo.unreadable")) }
           cropping = Cropping(person: person, photo: picture.file)
         } label: {
-          IconLabel(t("photo.own"), .camera, size: 24).frame(width: 46, height: 46)
+          IconLabel(t("photo.choose"), .camera, size: 24).frame(width: 46, height: 46)
             .background(.ink.opacity(person.assetId == nil ? 0.08 : 0.14), in: .circle)
         }
         .buttonStyle(PressButton())

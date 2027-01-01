@@ -82,6 +82,7 @@
     "number": "第 {number} 張照片",
     "drawing": "插畫",
     "own": "我的照片",
+    "choose": "選擇照片",
     "unreadable": "這張圖片打不開，換一張 JPEG 或 PNG 試試。",
     "adjust": "調整位置",
     "middle": "點一下要留在畫面裡的地方",
