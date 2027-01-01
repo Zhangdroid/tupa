@@ -11,7 +11,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { siteAddress, unpack } from '../../services/demo/src/prepared.ts';
-import { harmless, withoutDrawing } from './abilities.mjs';
+import { harmless, setClock, withoutDrawing } from './abilities.mjs';
 import { findBrowser } from './browser.mjs';
 import { serveApps } from './serve.mjs';
 
@@ -94,7 +94,8 @@ await page.addInitScript(() => {
   const issues = new Set();
   window.arrivalIssues = issues;
   const until = performance.now() + 10_000;
-  let first;
+  const heights = new Map();
+  let quietFrames = 0;
   const sample = () => {
     const note = document.querySelector('.ta-demo-welcome');
     const status = note?.querySelector('[role="status"]');
@@ -104,22 +105,25 @@ await page.addInitScript(() => {
       if (Number(cover.opacity) < 1 || !cover.backgroundColor.startsWith('rgb('))
         issues.add('The loading message and the app can be seen together.');
     }
-    const card = document.querySelector('.th-apps > a');
-    if (card) {
-      first ??= card.offsetHeight;
-      if (Math.abs(card.getBoundingClientRect().height - first) > 1)
-        issues.add('An app card stretches or changes height on entry.');
+    const cards = [...document.querySelectorAll('.th-apps > a')];
+    for (const card of cards) {
+      if (!heights.has(card.pathname)) heights.set(card.pathname, card.offsetHeight);
+      const first = heights.get(card.pathname);
+      const now = card.getBoundingClientRect().height;
+      if (Math.abs(now - first) > 1)
+        issues.add(
+          `The ${card.pathname} card changes height on entry (${first}px to ${Math.round(now)}px).`,
+        );
     }
-    if (
-      performance.now() < until &&
-      (note ||
-        !hasPage ||
-        (location.pathname === '/' &&
-          (!card ||
-            card.getAnimations().length ||
-            document.querySelector('.th-apps [data-waits]'))))
-    )
-      requestAnimationFrame(sample);
+    const entering =
+      location.pathname === '/' &&
+      (!cards.length ||
+        document.fonts.status === 'loading' ||
+        cards.some((card) => card.getAnimations().length) ||
+        document.querySelector('.th-apps [data-waits]'));
+    quietFrames = note || !hasPage || entering ? 0 : quietFrames + 1;
+    if (performance.now() < until && quietFrames < 3) requestAnimationFrame(sample);
+    else window.arrivalDone = true;
   };
   requestAnimationFrame(sample);
 });
@@ -153,6 +157,7 @@ async function open(address) {
     same = now === last ? same + 1 : 0;
     last = now;
   }
+  if (address === '/') await page.waitForFunction(() => window.arrivalDone);
   for (const issue of await page.evaluate(() => [...window.arrivalIssues]))
     problems.add(`${address}: ${issue}`);
   const { pathname } = new URL(address, site.origin);
@@ -394,6 +399,121 @@ async function checkTaskAlignment() {
   if (original) await page.setViewportSize(original);
 }
 
+// Use a separate library so that writing a note or changing the clock cannot affect
+// the tour of all pages. Exercise real transitions, even in a browser without a GPU.
+async function checkInteraction(path, check) {
+  const phone = await browser.newPage({ locale: 'en-US', viewport: { width: 390, height: 844 } });
+  try {
+    await phone.addInitScript(withoutDrawing);
+    if (isInApp) await phone.addInitScript(() => delete Navigator.prototype.serviceWorker);
+    await phone.route(
+      (url) => url.origin !== site.origin && url.protocol.startsWith('http'),
+      (route) => route.abort(),
+    );
+    phone.on('pageerror', ({ message }) => {
+      if (!harmless(message)) problems.add(`/${path}/ interaction failed: ${message}`);
+    });
+    if (path === 'money') await phone.addInitScript(setClock, Date.parse('2027-01-01T12:00:00Z'));
+    await phone.goto(`${site.origin}/${path}/`);
+    await phone.locator('h1').first().waitFor({ timeout: 40_000 });
+    await phone.locator('.ta-demo-welcome').waitFor({ state: 'hidden' });
+    await check(phone);
+  } catch (error) {
+    problems.add(
+      `/${path}/ interaction failed at ${new URL(phone.url()).pathname}: ${error.message}`,
+    );
+  } finally {
+    await phone.close();
+  }
+}
+
+// A January visit puts September of the previous year on the chart. Its longer
+// name used to push the next-month button away from a finger between taps.
+async function checkMonthTargets(phone) {
+  const bars = phone.locator('.m-top .m-bars button:visible');
+  await bars.first().waitFor();
+  await phone.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  await phone.locator('.m-month').evaluate(async (row) => {
+    const boxes = () =>
+      Array.from(row.querySelectorAll('button.t-icon-only'), (button) =>
+        button.getBoundingClientRect(),
+      );
+    const original = boxes();
+    const months = [...row.closest('.m-top').querySelectorAll('.m-bars button')].filter(
+      (button) => button.offsetWidth,
+    );
+    if (original.length !== 2 || months.length < 2 || months.at(-1).ariaPressed !== 'true')
+      throw Error('Expected both arrows and a chart ending in the current month.');
+    for (const month of [months[0], months.at(-1)]) {
+      month.click();
+      const start = performance.now();
+      do {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        const now = boxes();
+        if (
+          now.length !== 2 ||
+          now.some(
+            ({ left, top, width, height }, i) =>
+              width < 44 ||
+              height < 44 ||
+              Math.abs(left - original[i].left) > 1 ||
+              Math.abs(top - original[i].top) > 1,
+          )
+        )
+          throw Error(`Month controls moved or shrank while choosing ${month.ariaLabel}.`);
+      } while (performance.now() - start < 500);
+      if (month.ariaPressed !== 'true') throw Error(`Could not select ${month.ariaLabel}.`);
+    }
+  });
+}
+
+// Back changes the URL before the old editor leaves. Widen that interval and
+// force its blur save exactly then. A successful save must not undo Back.
+async function checkSaveOnBack(phone) {
+  const title = phone.locator('.n-title textarea');
+  const wall = phone.locator('.n-wall');
+  const name = 'Saved while returning to the list';
+  await wall.waitFor();
+  await phone.getByRole('button', { name: 'New note', exact: true }).click();
+  await title.fill(name);
+  await title.evaluate((field) => {
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = (options) => {
+      document.startViewTransition = start;
+      const update = typeof options === 'function' ? options : options?.update;
+      return start({
+        types: options?.types,
+        update: async () => {
+          await new Promise((resolve) => setTimeout(resolve, 500));
+          await update?.();
+          window.backUpdated = true;
+        },
+      });
+    };
+    addEventListener(
+      'popstate',
+      () => {
+        window.focusedOnBack = field.isConnected && document.activeElement === field;
+        field.blur();
+      },
+      { once: true },
+    );
+    history.back();
+  });
+  await phone.waitForFunction(() => window.backUpdated, null, { timeout: 8000 });
+  if (!(await phone.evaluate(() => window.focusedOnBack)))
+    throw Error('The title must still have focus when Back starts.');
+  if (new URL(phone.url()).pathname !== '/note/')
+    throw Error('Saving the title reopened the editor after Back.');
+  const tile = wall.locator('.n-tile').filter({ hasText: name });
+  await tile.first().waitFor({ timeout: 8000 });
+  if ((await tile.count()) !== 1) throw Error('Back must save exactly one note.');
+  await tile.click();
+  if ((await title.inputValue()) !== name) throw Error('Reopening the saved note lost its title.');
+}
+
 const full = new Map();
 for (const { path } of chosen) {
   const start = path ? `/${path}/` : '/';
@@ -405,6 +525,8 @@ for (const { path } of chosen) {
     await checkDataFilters();
   }
   if (path === 'todo') await checkTaskAlignment();
+  if (path === 'money') await checkInteraction(path, checkMonthTargets);
+  if (path === 'note') await checkInteraction(path, checkSaveOnBack);
   if (!(await page.locator('.ta-demo').isVisible()))
     problems.add(`${start} does not say that it is a demo.`);
 }

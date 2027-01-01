@@ -100,6 +100,20 @@ To run one side or everything on GitHub, start CI by hand: Actions, CI, Run work
 
 `pnpm main-status` says whether `main` is sound. When it is not, it names what failed and every commit since everything passed. Whoever pushes looks about half an hour later, and mends or takes back what they broke. Nothing is released before.
 
+### Prevent a UI regression
+
+Write down the action, the condition that exposes the fault and the result a person should still get. Start with the smallest example that fails. Make the fix in the shared component when it owns the behavior. Search its other uses, including equivalent controls on other platforms.
+
+| What can go wrong                                                         | Where to check it                                                                                                                                                                           |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A label wraps, a row drifts or a target shrinks                           | Use [screen rules](../../scripts/verify/screen-rules.mjs) for a rule that holds across apps. Run `pnpm check:screens` with narrow widths and long translations.                             |
+| A control flashes or jumps only between two good frames                   | Use [motion rules](../../scripts/verify/motion-rules.mjs) for shared behavior. Sample frames through the change, including a quick reversal. Check the final state with reduced motion too. |
+| The fault needs particular data, a date or two actions in the wrong order | Recreate those conditions in an isolated [demo check](../../scripts/verify/demo.mjs). Verify the destination and the saved content after the action. Keep fixtures local to the test.       |
+
+Run the same check before and after the fix. If the fix already landed, temporarily reproduce the fault in an isolated build and confirm the check fails for the intended reason. Include the command and both outcomes in the handoff. For example, after building the demo, `pnpm check:demo home money note` exercises delayed previews, a change of year and Back during a save. Repeat with `--in-app` to cover browsers without service workers.
+
+A passing check cannot tell whether a transition feels natural. For anything still judged by eye, record the starting state, device, action and expected result with a short film or paired screenshots. Identify untested clients explicitly.
+
 ## Push to main
 
 The history of `main` is one straight line, in which each commit is one change with a clear message. So bring your own commits on top of it, instead of merging `main` into your branch:
