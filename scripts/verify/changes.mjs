@@ -182,7 +182,8 @@ const alsoTested = withServer().filter((path) => !tested.some((folder) => path.s
 /** Builds and tests an app for Android, and again if a server with its parts did not answer just then. */
 const gradle = (folder) => `(cd ${folder}/android
   log="$(mktemp)"
-  build() { ./gradlew --console=plain -q test lintDebug 2>&1 | tee "$log"; }
+  # Quiet mode hides the failing test name and source line.
+  build() { ./gradlew --console=plain test lintDebug 2>&1 | tee "$log"; }
   build || { grep -qiE 'could not (resolve|get|head|download)' "$log" && sleep 30 && build; })`;
 /** Longest first. These run side by side, so none may write to a path that another one reads. */
 const codeSteps = [
@@ -380,8 +381,11 @@ const results = [];
 /** The lines that say what went wrong, or else the last ones. */
 const summaryOf = (lines) => {
   const plain = lines.map((line) => stripVTControlCharacters(line).trimEnd()).filter(Boolean);
-  const telling = plain.filter((line) =>
-    /^\s*(FAIL|not ok|✖|×|error\b|Error\b|AssertionError)/.test(line),
+  const telling = plain.filter(
+    (line) =>
+      /^\s*(FAIL|not ok|✖|×|error\b|Error\b|AssertionError)/.test(line) ||
+      / > .+ FAILED$/.test(line) ||
+      / at [\w$]+\.(kt|java):\d+$/.test(line),
   );
   return [...new Set(telling.length ? telling.slice(0, 12) : plain.slice(-12))].join('\n');
 };
