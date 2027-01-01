@@ -261,8 +261,20 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
 
   me.post('/data/records', async (c) => {
     const p = c.get('principal');
-    const { view, types, within, shared, thumbnail, q, similar, also, by, after, limit } =
-      inventoryQuery.parse(await json(c));
+    const {
+      view,
+      types,
+      within,
+      shared,
+      thumbnail,
+      duplicates,
+      q,
+      similar,
+      also,
+      by,
+      after,
+      limit,
+    } = inventoryQuery.parse(await json(c));
     const where = ['z.space=?', 'r.deleted=0', `NOT ${binned}`];
     const params: Arg[] = [p.space];
     const add = (condition: string, ...values: Arg[]) => {
@@ -323,6 +335,8 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
         params: [after.occurred, after.id, after.zoneId],
       });
     const pageFor = (words: string | undefined, instead?: typeof also) => {
+      const filters = [...where];
+      const values = [...params];
       const narrowed = [...past];
       // Without the words for a kind or a time, a name has to hold only what is left.
       const first = by === 'name' ? named(instead?.q ?? words ?? '') : undefined;
@@ -335,18 +349,28 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
       }
       if (words) {
         const [direct, other] = [says(words), instead && fits(instead)];
-        narrowed.push(
-          other
-            ? {
-                where: `(${direct.where} OR ${other.where})`,
-                params: [...direct.params, ...other.params],
-              }
-            : direct,
-        );
+        filters.push(other ? `(${direct.where} OR ${other.where})` : direct.where);
+        values.push(...direct.params, ...(other?.params ?? []));
+      }
+      if (duplicates) {
+        // Count only the matching live records, before applying the cursor. Two references
+        // in one zone use a single blob. Identical bytes elsewhere in another account
+        // must never turn a unique file into a match.
+        const count = duplicates === 'zones' ? 'count(DISTINCT zone)' : 'count(*)';
+        const matching = filters.join(' AND ');
+        filters.length = 0;
+        filters.push(`r.rowid IN (
+          WITH files AS MATERIALIZED (
+            SELECT r.rowid AS row,r.zone,b.hash FROM zones z JOIN records r ON r.zone=z.id
+            JOIN blobs b ON b.zone=r.zone AND b.hash=json_extract(r.doc,'$.payload.assetId')
+            WHERE ${matching}
+          )
+          SELECT row FROM files WHERE hash IN (SELECT hash FROM files GROUP BY hash HAVING ${count}>1)
+        )`);
       }
       return list(
-        [...where, ...narrowed.map((one) => one.where)],
-        [...params, ...narrowed.flatMap((one) => one.params)],
+        [...filters, ...narrowed.map((one) => one.where)],
+        [...values, ...narrowed.flatMap((one) => one.params)],
         by === 'changed' ? changedAt : 'r.occurred',
         limit,
         'r.id',

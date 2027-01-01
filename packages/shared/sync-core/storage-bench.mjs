@@ -36,19 +36,51 @@ try {
   db.close();
   const files = { bytes: ids.reduce((sum, id) => sum + statSync(file(id)).size, 0) };
   const sqlite = { bytes: statSync(target).size, importMs };
-  // Same requested result, the first page of a trip. The old store opens all zones.
+  // Both paths return the same live records in binary ID order. The fixture uses ASCII IDs.
+  const fromFile = ({ base }) =>
+    Object.keys(base)
+      .sort()
+      .filter((id) => !base[id].deleted)
+      .slice(0, 30)
+      .map((id) => base[id]);
+  let page;
+  const fromDatabase = (zone) => page.all('profile', zone).map(({ record }) => JSON.parse(record));
+  let expected, actual;
+  // Keep the cost of today's eager startup separate from the matched page reads below.
   files.openMs = measure(() => {
     const all = ids.map(load);
-    assert.equal(all.length, 1000);
-    assert.equal(Object.values(all[0].base).slice(0, 30).length, 30);
+    expected = fromFile(all[0]);
   });
   sqlite.openMs = measure(() => {
     db = new DatabaseSync(target);
-    const rows = db
-      .prepare('SELECT record FROM confirmed WHERE profile=? AND zone=? ORDER BY id LIMIT 30')
-      .all('profile', ids[0]);
-    assert.equal(rows.map((row) => JSON.parse(row.record)).length, 30);
+    page = db.prepare(`SELECT record FROM confirmed WHERE profile=? AND zone=?
+      AND json_extract(record,'$.deleted')=0 ORDER BY id LIMIT 30`);
+    actual = fromDatabase(ids[0]);
   });
+  assert.equal(expected.length, 30);
+  assert.deepEqual(actual, expected);
+  const fileReads = [],
+    sqlReads = [];
+  for (let i = 1; i <= 31; i++) {
+    const zone = ids[i * 31];
+    const readFile = () =>
+      fileReads.push(
+        measure(() => {
+          expected = fromFile(load(zone));
+        }),
+      );
+    const readDatabase = () =>
+      sqlReads.push(
+        measure(() => {
+          actual = fromDatabase(zone);
+        }),
+      );
+    for (const run of i % 2 ? [readFile, readDatabase] : [readDatabase, readFile]) run();
+    assert.equal(expected.length, 30);
+    assert.deepEqual(actual, expected);
+  }
+  files.pageMs = median(fileReads);
+  sqlite.pageMs = median(sqlReads);
   assert.equal(db.prepare('SELECT count(*) AS total FROM confirmed').get().total, 100000);
   const append = db.prepare('INSERT INTO pending VALUES(?,?,?,?,?)');
   const advance = db.prepare(
@@ -79,6 +111,9 @@ try {
   }
   files.editMs = median(filesMs);
   sqlite.editMs = median(sqlMs);
+  db.close();
+  db = new DatabaseSync(target, { readOnly: true });
+  assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
   const rollback = db.prepare('SELECT body FROM rollback_copy WHERE profile=? AND zone=?');
   for (const id of ids) assert.deepEqual(JSON.parse(rollback.get('profile', id).body), load(id));
   console.log({ trips: ids.length, records: 100000, files, sqlite });

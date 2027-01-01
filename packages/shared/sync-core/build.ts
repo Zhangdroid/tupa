@@ -63,6 +63,7 @@ emit(
   `// src/lib.rs sha256 ${hash}
 const binary = '${moduleBytes()}';
 interface Core {
+  tupa_answer(current: number, status: number): number;
   tupa_room(quota: bigint, used: bigint, free: bigint): bigint;
   tupa_cost(aws: number, free: bigint, room: bigint, files: bigint, fileLimit: bigint, records: bigint, recordLimit: bigint): number;
   tupa_step(most: bigint): bigint;

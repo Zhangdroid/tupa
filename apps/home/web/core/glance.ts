@@ -3,7 +3,7 @@ import { useAccount } from '@tupa/account/react';
 import type { Inventory, InventoryZone } from '@tupa/schemas/inventory';
 import type { TripDetails } from '@tupa/schemas/trip';
 import { useEffect, useState } from 'react';
-import { asking } from './data/answers';
+import { asking, denied, loginOf } from './data/answers';
 
 /** The trip that a person is on, or else the next one. */
 export interface TripAhead {
@@ -35,32 +35,49 @@ export function tripAhead(
 }
 
 /** Kept for the next visit, so the cards say it from the first frame. */
-let last: { user: string; inventory: Inventory } | undefined;
+interface Answer {
+  login: symbol;
+  user: string;
+  inventory: Inventory | null;
+}
+let last: Answer | undefined;
 
 /** `undefined` until the server answers, and `null` when it does not and never did. */
 export function useInventory(user: string) {
   const { account } = useAccount();
-  const [inventory, setInventory] = useState<Inventory | null | undefined>(
-    last?.user === user ? last.inventory : undefined,
-  );
+  const login = loginOf(account, user);
+  const [shown, show] = useState(last);
   useEffect(() => {
-    if (!account) return;
-    let current = true;
+    if (!account || !login) return;
+    let active = true;
+    const current = () => active && loginOf(account, user) === login;
+    const fallback = (inventory: Inventory | null) =>
+      show((known) =>
+        known?.login === login && known.user === user && known.inventory
+          ? known
+          : { user, login, inventory },
+      );
     asking(
-      { user, key: 'inventory' },
+      { user, key: 'inventory', current },
       () => account.client.inventory(),
-      ({ value }) => current && setInventory((known) => known ?? value),
+      ({ value }) => current() && fallback(value),
     ).then(
       (value) => {
-        last = { user, inventory: value };
-        if (current) setInventory(value);
+        if (!current()) return;
+        last = { user, login, inventory: value };
+        show(last);
       },
-      // The description of each app is there without it.
-      () => current && setInventory((known) => known ?? null),
+      (error) => {
+        if (!current()) return;
+        if (denied(error)) {
+          if (last?.login === login) last = undefined;
+          show({ login, user, inventory: null });
+        } else fallback(null);
+      },
     );
     return () => {
-      current = false;
+      active = false;
     };
-  }, [account, user]);
-  return inventory;
+  }, [account, login, user]);
+  return shown?.user === user && shown.login === login ? shown.inventory : undefined;
 }

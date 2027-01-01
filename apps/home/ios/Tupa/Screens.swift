@@ -44,6 +44,7 @@ import TupaUI
 
   func close() {
     uploads.close()
+    library.close()
     try? FileManager.default.removeItem(at: answers)
   }
 }

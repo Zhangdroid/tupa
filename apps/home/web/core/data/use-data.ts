@@ -1,14 +1,19 @@
 import { useAccount } from '@tupa/account/react';
 import type { AssistantState } from '@tupa/schemas/assistant';
-import type {
-  Inventory,
-  InventoryItem,
-  InventoryPage,
-  InventoryQuery,
-} from '@tupa/schemas/inventory';
+import type { Inventory, InventoryPage, InventoryQuery } from '@tupa/schemas/inventory';
 import type { TupaClient } from '@tupa/sdk';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { asking, keep, searchKept } from './answers';
+import {
+  appendItems,
+  asking,
+  denied,
+  forgetAnswers,
+  loginOf,
+  freshen,
+  keep,
+  searchKept,
+  type List,
+} from './answers';
 import { doorsOf, type Selections } from './readers';
 import type { InstalledApp } from '@tupa/app-web/apps';
 
@@ -57,7 +62,7 @@ const overviewOf = ({
 });
 
 /** Kept for the next visit to this page, so it is there from the first frame. */
-let last: { user: string; overview: Overview } | undefined;
+let last: { login: symbol; user: string; overview: Overview } | undefined;
 
 /** Follows a number that changes often, at most once in this many milliseconds. */
 export function useSteady(value: number, every: number) {
@@ -80,35 +85,47 @@ export function useSteady(value: number, every: number) {
 /** `version` is any number that changes when the server has something new. */
 export function useOverview(user: string, version: number) {
   const { account } = useAccount();
-  const [overview, setOverview] = useState(last?.user === user ? last.overview : undefined);
+  const login = loginOf(account, user);
+  const [shown, show] = useState(last?.user === user && last.login === login ? last : undefined);
+  const overview = shown?.user === user && shown.login === login ? shown.overview : undefined;
   /** When this was so, in case the server cannot be asked. */
   const [keptAt, setKeptAt] = useState<number>();
   const [failed, setFailed] = useState(false);
   const [turn, setTurn] = useState(0);
   useEffect(() => {
-    if (!account) return;
-    let current = true;
+    if (!account || !login) return;
+    let generation = 0;
     const refresh = () => {
+      const request = ++generation;
+      const current = () => request === generation && loginOf(account, user) === login;
       asking(
-        { user, key: 'overview' },
+        { user, key: 'overview', current },
         () => read(account.client),
         ({ value, at }) => {
-          if (!current || last?.user === user) return;
-          setOverview(overviewOf(value));
+          if (!current() || last?.login === login) return;
+          show({ user, login, overview: overviewOf(value) });
           setKeptAt(at);
         },
       ).then(
         (answer) => {
-          if (!current) return;
+          if (!current()) return;
           const next = overviewOf(answer);
-          last = { user, overview: next };
+          last = { user, login, overview: next };
           // The start page says how much there is.
-          keep(user, 'inventory', next.inventory);
-          setOverview(next);
+          keep(user, 'inventory', next.inventory, current);
+          show(last);
           setKeptAt(undefined);
           setFailed(false);
         },
-        () => current && setFailed(true),
+        (error) => {
+          if (!current()) return;
+          if (denied(error)) {
+            if (last?.login === login) last = undefined;
+            show(undefined);
+            setKeptAt(undefined);
+          }
+          setFailed(true);
+        },
       );
     };
     refresh();
@@ -117,33 +134,16 @@ export function useOverview(user: string, version: number) {
     document.addEventListener('visibilitychange', visible);
     addEventListener('online', refresh);
     return () => {
-      current = false;
+      ++generation;
       document.removeEventListener('visibilitychange', visible);
       removeEventListener('online', refresh);
     };
-  }, [account, turn, user, version]);
+  }, [account, login, turn, user, version]);
   const retry = useCallback(() => setTurn((count) => count + 1), []);
   return { overview, keptAt, failed, retry };
 }
 
-export interface List {
-  /** The question that these items answer. */
-  key: string;
-  items: InventoryItem[];
-  next: InventoryPage['next'];
-  /** The words that were found instead of the typed ones. */
-  meant?: string | undefined;
-}
-
-/** A new first page on top of what someone has scrolled through, so that they stay where they are. */
-export function freshen(old: List, { items, next, meant }: InventoryPage): List {
-  const last = items.at(-1);
-  const at = last ? old.items.findIndex(({ record }) => record.id === last.record.id) : -1;
-  if (at < 0 || !next) return { key: old.key, items, next, meant };
-  const shown = new Set(items.map(({ record }) => record.id));
-  const rest = old.items.slice(at + 1).filter(({ record }) => !shown.has(record.id));
-  return { key: old.key, items: [...items, ...rest], next: rest.length ? old.next : next, meant };
-}
+export type { List } from './answers';
 
 function ask(client: TupaClient, key: string, from?: NonNullable<InventoryPage['next']>) {
   const query = JSON.parse(key) as InventoryQuery | 'bin';
@@ -153,54 +153,81 @@ function ask(client: TupaClient, key: string, from?: NonNullable<InventoryPage['
 
 /** Keeps the old list until the new one is here, so the page is never empty in between. */
 export function useList(query: InventoryQuery | 'bin', version: number) {
-  const { account } = useAccount();
-  const { state } = useAccount();
+  const { account, state } = useAccount();
   const user = state.status === 'signed-in' ? state.user.id : '';
-  const [list, setList] = useState<List>();
+  const login = loginOf(account, user);
+  const [shown, setList] = useState<(List & { login: symbol }) | undefined>();
+  const list = shown?.login === login ? shown : undefined;
   const [failed, setFailed] = useState(false);
   const [turn, setTurn] = useState(0);
   const key = JSON.stringify(query);
   const loading = useRef(false);
   useEffect(() => {
-    if (!account) return;
-    let current = true;
+    if (!account || !user || !login) return;
+    let generation = 0;
     const refresh = () => {
+      const request = ++generation;
+      const current = () => request === generation && loginOf(account, user) === login;
       asking(
-        { user, key },
+        { user, key, current },
         () => ask(account.client, key),
         ({ value }) =>
-          current && setList((old) => (old?.key === key ? old : { key, ...value, next: null })),
+          current() &&
+          setList((old) =>
+            old?.login === login && old.key === key ? old : { login, key, ...value, next: null },
+          ),
         (kept) => (key === '"bin"' ? undefined : searchKept(JSON.parse(key), kept)),
       ).then(
         (page) => {
-          if (!current) return;
+          if (!current()) return;
           setFailed(false);
-          setList((old) => (old?.key === key ? freshen(old, page) : { key, ...page }));
+          setList((old) =>
+            old?.login === login && old.key === key
+              ? { login, ...freshen(old, page) }
+              : { login, key, ...page },
+          );
         },
-        () => current && setFailed(true),
+        (error) => {
+          if (!current()) return;
+          if (denied(error)) setList(undefined);
+          setFailed(true);
+        },
       );
     };
     refresh();
     addEventListener('online', refresh);
     return () => {
-      current = false;
+      ++generation;
       removeEventListener('online', refresh);
     };
-  }, [account, key, turn, user, version]);
+  }, [account, key, login, turn, user, version]);
   const more = useCallback(() => {
-    if (!account || !list?.next || list.key !== key || loading.current) return;
+    if (
+      !account ||
+      loginOf(account, user) !== login ||
+      !list?.next ||
+      list.key !== key ||
+      loading.current
+    )
+      return;
     loading.current = true;
     ask(account.client, key, list.next)
       .then(
         ({ items, next }) =>
           setList((now) =>
-            now === list ? { ...now, items: [...now.items, ...items], next } : now,
+            now === list && loginOf(account, user) === login
+              ? { ...now, items: appendItems(now.items, items), next }
+              : now,
           ),
-        () => {},
+        (error) => {
+          if (loginOf(account, user) !== login || !denied(error)) return;
+          forgetAnswers(user);
+          setList((now) => (now === list ? undefined : now));
+        },
       )
       .finally(() => {
         loading.current = false;
       });
-  }, [account, key, list]);
+  }, [account, key, list, login, user]);
   return { list, failed, more, retry: useCallback(() => setTurn((count) => count + 1), []) };
 }

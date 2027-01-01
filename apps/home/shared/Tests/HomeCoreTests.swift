@@ -487,6 +487,114 @@ struct BinTests {
     }
   }
 
+  @Test func aLateAnswerCannotRecreateTheCacheAfterSignOut() async throws {
+    let (started, begin) = AsyncStream<Void>.makeStream()
+    let (released, release) = AsyncStream<Void>.makeStream()
+    let api = DataServer { _, _, _, _ in
+      begin.finish()
+      for await _ in released {}
+      return Data("private".utf8)
+    }
+    let library = Library(server: api, folder: folder)
+    let delayed = Task { try await library.server.send("me/data", "GET", nil, nil) }
+    for await _ in started {}
+    library.close()
+    try? FileManager.default.removeItem(at: folder)
+    release.finish()
+    await #expect(throws: DataFailure.signedOut) { try await delayed.value }
+    #expect(!FileManager.default.fileExists(atPath: folder.path))
+    await #expect(throws: DataFailure.signedOut) { try await library.server.inventory() }
+  }
+
+  @Test func serviceFailureCanUseTheLastAnswerButDenialForgetsIt() async throws {
+    let status = Mutex(200)
+    let api = DataServer { _, _, _, _ in
+      let code = status.withLock { $0 }
+      if code == 200 { return Data("private".utf8) }
+      if code == 0 { throw DataFailure.offline }
+      throw DataFailure.refused(status: code, code: "refused")
+    }
+    let library = Library(server: api, folder: folder)
+    let send = library.server.send
+    let answer = try await send("me/data", "GET", nil, nil)
+    status.withLock { $0 = 503 }
+    let cached = try await send("me/data", "GET", nil, nil)
+    #expect(cached == answer)
+    status.withLock { $0 = 403 }
+    await #expect(throws: DataFailure.refused(status: 403, code: "refused")) {
+      try await send("me/data", "GET", nil, nil)
+    }
+    status.withLock { $0 = 0 }
+    await #expect(throws: DataFailure.offline) { try await send("me/data", "GET", nil, nil) }
+  }
+
+  @Test func keepsFileSizeInTheNextPageRequest() async throws {
+    let server = DataServer { path, method, _, body in
+      #expect(path == "me/data/records" && method == "POST")
+      let raw = try JSONSerialization.jsonObject(with: #require(body)) as? [String: Any]
+      #expect(raw?["duplicates"] as? String == "zones")
+      if let after = raw?["after"] as? [String: Any] {
+        #expect(after["bytes"] as? Int == 5_000_000_000)
+        #expect(after["named"] == nil)
+        return Data(#"{"items":[],"next":null}"#.utf8)
+      }
+      return Data(
+        #"{"items":[],"next":{"occurred":"2027-01-01T00:00:00Z","id":"file","zoneId":"home","bytes":5000000000}}"#.utf8)
+    }
+    var query = Query(view: .entries)
+    query.by = "size"
+    query.duplicates = .zones
+    query.after = try await server.records(query).next
+    #expect(query.after != nil)
+    let last = try await server.records(query)
+    #expect(last.next == nil)
+  }
+
+  @Test func onlyRetriesLegacyWordSearchWhenSafe() async {
+    let status = Mutex(400)
+    let server = DataServer { _, _, _, body in
+      let query = try JSONDecoder().decode(Query.self, from: #require(body))
+      if query.by != nil || query.duplicates != nil {
+        throw DataFailure.refused(status: status.withLock { $0 }, code: "refused")
+      }
+      return Data(#"{"items":[],"next":null}"#.utf8)
+    }
+    let listing = Listing(Library(server: server, folder: folder))
+    var query = Query()
+    query.q = "ticket"
+    query.by = "size"
+    await listing.show(.things(query))
+    #expect(listing.failed)
+    query.by = "name"
+    query.duplicates = .records
+    await listing.show(.things(query))
+    #expect(listing.failed)
+    query.duplicates = nil
+    status.withLock { $0 = 403 }
+    await listing.show(.things(query))
+    #expect(listing.failed)
+    status.withLock { $0 = 400 }
+    await listing.show(.things(query))
+    #expect(!listing.failed)
+  }
+
+  @Test func keepsSeparateCopiesWhenTwoZonesUseTheSameRecordID() async {
+    let server = DataServer { _, _, _, body in
+      let first = try JSONDecoder().decode(JSON.self, from: body!)["after"] == nil
+      let one = record("tupa.file", id: "same", zone: first ? "home" : "away")
+      let item = Item(record: one, bytes: 1024, thumbnail: false, occurred: one.createdAt)
+      let cursor = Page.Cursor(occurred: one.createdAt, id: one.id, zoneId: one.zoneId)
+      return try JSONEncoder().encode(Page(items: [item], next: first ? cursor : nil))
+    }
+    let listing = Listing(Library(server: server, folder: folder))
+    let query = Question.things(Query(view: .entries))
+    await listing.show(query)
+    await listing.more()
+    #expect(listing.items?.map { $0.record.zoneId } == ["home", "away"])
+    await listing.show(query)
+    #expect(listing.items?.count == 2)
+  }
+
   @Test func readsOnAndIsStillThereWithoutAConnection() async throws {
     let notes = Notes()
     let library = Library(server: notes.api, folder: folder)
