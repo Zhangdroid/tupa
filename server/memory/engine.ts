@@ -27,6 +27,7 @@ const routes = z.strictObject({
   transcribe: z.string().optional(),
 });
 type Name = keyof z.infer<typeof routes>;
+const selection = routes.extend({ visionWhen: z.literal('ocr-empty').optional() });
 export function memoryConfig(
   env: MemoryEnv,
   models: Models,
@@ -44,7 +45,7 @@ export function memoryConfig(
       .array(z.strictObject({ zone: uuid, endpoint: z.url() }))
       .parse(JSON.parse(env.TUPA_MEMORY_REMOTE || '[]'));
     const auto = env.TUPA_MEMORY_MODELS === 'auto';
-    const selected = auto ? {} : routes.parse(JSON.parse(env.TUPA_MEMORY_MODELS || '{}'));
+    const selected = auto ? {} : selection.parse(JSON.parse(env.TUPA_MEMORY_MODELS || '{}'));
     const profiles = models.list();
     function pick(name: Name) {
       const alias = selected[name];
@@ -60,6 +61,9 @@ export function memoryConfig(
       vision: pick('vision'),
       transcribe: pick('transcribe'),
     };
+    const ocrFirst = selected.visionWhen === 'ocr-empty';
+    if (ocrFirst && (!configured.ocr || configured.ocr.requiresApproval || !configured.vision))
+      throw Error('invalid_vision_policy');
     return {
       zone,
       aliases,
@@ -106,6 +110,7 @@ export function memoryConfig(
         return {
           run,
           scan,
+          ocrFirst,
           inProcessEmbedding: !!e && !e.endpoint,
           has: (name: Name) => !!route(name),
           space: e ? JSON.stringify([e.protocol, e.endpoint, e.model, e.id]) : null,

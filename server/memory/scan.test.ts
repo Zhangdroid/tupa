@@ -73,3 +73,43 @@ test('PDF OCR requires the selected local in-process route and the zone model po
     expect(Boolean(engine.forZone('test', true).scan)).toBe(!endpoint);
   }
 });
+
+test('OCR-first vision requires local OCR and preserves exact zone and endpoint approval', () => {
+  const zone = '01900000-0000-7000-8000-000000000001';
+  const endpoint = 'https://example.invalid/vision';
+  const models = createModels({
+    profiles: [
+      {
+        version: 1,
+        id: 'local',
+        model: 'read',
+        protocol: 'task-http',
+        tasks: ['ocr'],
+        endpoint: 'http://127.0.0.1:8123/ocr',
+      },
+      {
+        version: 1,
+        id: 'remote',
+        model: 'describe',
+        protocol: 'task-http',
+        tasks: ['ocr', 'vision'],
+        endpoint,
+      },
+    ],
+  });
+  const config = (ocr?: string, vision?: string) =>
+    memoryConfig(
+      {
+        TUPA_MEMORY_MODELS: JSON.stringify({ ocr, vision, visionWhen: 'ocr-empty' }),
+        TUPA_MEMORY_REMOTE: JSON.stringify([{ zone, endpoint }]),
+      },
+      models,
+    );
+  expect(() => config('remote', 'remote')).toThrow('invalid_memory_configuration');
+  expect(() => config(undefined, 'remote')).toThrow('invalid_memory_configuration');
+  expect(() => config('local')).toThrow('invalid_memory_configuration');
+  const policy = config('local', 'remote');
+  expect(policy.forZone(zone, true).has('vision')).toBe(true);
+  expect(policy.forZone(zone, false).has('vision')).toBe(false);
+  expect(policy.forZone('elsewhere', true).has('vision')).toBe(false);
+});

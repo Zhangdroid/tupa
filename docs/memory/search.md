@@ -13,7 +13,7 @@ TUPA_MEMORY_MODELS=auto
 
 Text and dates are indexed even without model settings. The `auto` option selects the first available local profile for each task. The Node build includes isolated [Tesseract OCR](../../server/runtime/ocr.cjs) with English and Simplified Chinese data. It does not download weights at query time. Photo recognition of objects or landmarks without visible text requires a separate vision model. FFmpeg on PATH enables video sampling. No Swift or Apple framework is used.
 
-Import a UTF-8 message with `POST /v1/import` using `{"format":"eml","content":"..."}`. Calendar imports use `ics`. Apps can also create typed records such as `tupa.email` and `tupa.event` directly. Upload media bytes through the [asset API](../data/cloud-assets.md) and create a photo, video or audio record with the asset hash. Preserve the original before resizing. Node reads available EXIF fields and uses derived coordinates for radius queries if an explicit location is missing. Use the [read-only calendar connector](../data/connectors.md) to import changes from a local ICS snapshot on demand or on a schedule.
+Import a UTF-8 message with `POST /v1/import` using `{"format":"eml","content":"..."}`. For a local Maildir, the [file connector](../data/connectors.md) can watch for new messages on a schedule. Calendar imports use `ics`. Apps can also create typed records such as `tupa.email` and `tupa.event` directly. Upload media bytes through the [asset API](../data/cloud-assets.md) and create a photo, video or audio record with the asset hash. Preserve the original before resizing. Node reads available EXIF fields and uses derived coordinates for radius queries if an explicit location is missing. Use the [read-only calendar connector](../data/connectors.md) to import changes from a local ICS snapshot on demand or on a schedule.
 
 Call `POST /v1/memory/search`, the SDK's `searchMemory` or the read-only MCP tool `search_memory`. Use an authorized session or access token. Guest links do not include memory access. An [app credential](../build/app-data.md#allow-memory-search-or-an-ai-agent) searches only the types and fields its owner approved. Each hit also has an `evidence` array. An owner can [authorize another app](../access/app-grants.md) to read a specific time or excerpt.
 
@@ -94,6 +94,18 @@ acting. Other pages remain searchable when the renderer fails.
 - For an existing local model server on port 11434, set `TUPA_EMBED_MODEL` to an installed multilingual embedding model and optionally `TUPA_VISION_MODEL` to an image-capable model. Use `TUPA_MEMORY_MODELS=auto`. These shortcuts call `/api/embed` and `/v1/chat/completions` respectively. Only use local-only runtimes for private workloads.
 - For other runtimes set `TUPA_AI=custom` and use [model profiles](cloud-ai.md). The `embeddings` protocol accepts the common data array or embeddings array. `vision-chat` sends an image data URL. `task-http` sends `{version,model,task,input}` and accepts the task output directly. A trusted extension may supply in-process handlers with `capabilityTask` or replace the [media reader](../../server/memory/engine.ts).
 - Explicit selection uses aliases, for example `TUPA_MEMORY_MODELS='{"ocr":"ocr","embed":"text","transcribe":"speech"}'`. Only list installed profiles. Automatic model processing is restricted to the administrator's library. HTTP services outside loopback additionally require `TUPA_MEMORY_REMOTE='[{"zone":"ZONE_UUID","endpoint":"https://example.org/v1/embeddings"}]'`. Approval covers matching requests for this zone, including background reprocessing, shared edits and search queries. Review privacy and cost before opting in. Global chat credentials alone do not grant this approval.
+
+### Read text before spending a vision call
+
+For an inbox of tickets and screenshots, a readable number or name may be enough to find the file. To skip captioning those images, configure an installed local vision model with `TUPA_VISION_MODEL` and select both profiles explicitly on Node.
+
+```sh
+TUPA_MEMORY_MODELS='{"ocr":"ocr","vision":"local-vision","visionWhen":"ocr-empty"}'
+```
+
+This policy needs both profiles and an in-process or loopback OCR service. It runs OCR first for each photo or sampled video frame. Only a successful empty or whitespace-only result can trigger vision. A failed OCR attempt follows the normal retry path. The same zone and endpoint approvals still apply. A local endpoint must itself be trusted to keep data local. PDF pages never use this vision path.
+
+Even a single recognized character skips the caption and tags. This can miss scenery or objects next to text. For a mixed photo library, omit `visionWhen` to run both tasks whenever enabled. The policy controls image calls only. Embedding and transcription keep their own routes. Include their aliases if you need them, since explicit selection replaces `auto`. This is not a spending cap. Reprocessing can repeat calls.
 
 ## Operations and current limits
 

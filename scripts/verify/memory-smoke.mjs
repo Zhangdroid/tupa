@@ -81,14 +81,31 @@ try {
     type: 'tupa.note',
     payload: { title: 'Journal', content: 'An airplane flight and a hotel booking' },
   });
+  const mail = await api('import', {
+    format: 'eml',
+    content: [
+      'From: Harbor <ferry@example.test>',
+      'Subject: Boarding instructions',
+      'Message-ID: <ticket@example.test>',
+      'Date: Fri, 18 Dec 2026 09:00:00 -0800',
+      'Content-Type: text/plain; charset=utf-8',
+      '',
+      'Show code cobaltjetty at the gate.',
+    ].join('\r\n'),
+  });
+  const message = mail.items[0].id;
   for (let i = 0; i < 90; i++) {
     const info = await api('memory/status', null, 'GET');
-    if (info.indexed === 2 + Number(video) + Number(pdf)) {
-      assert.equal(info.pending, 0, 'Incomplete portable analysis');
-      break;
-    }
+    if (info.indexed === 3 + Number(video) + Number(pdf) && info.pending === 0) break;
+    assert.ok(i < 89, 'Timed out waiting for the background index');
     await delay(1000);
   }
+  const lookup = () => api('memory/search', { q: 'cobaltjetty' });
+  const hit = (await lookup()).items.find((item) => item.recordId === message);
+  assert.ok(hit?.excerpt.includes('cobaltjetty'), 'Missing message body');
+  await api('records/' + message, null, 'DELETE');
+  assert.equal((await lookup()).items.length, 0, 'Stale message after deletion');
+  console.log('Email import, background search and deletion passed.');
   const results = await api('memory/search', { q: '旧金山' });
   assert.ok(
     results.items.some(

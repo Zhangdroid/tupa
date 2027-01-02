@@ -3,7 +3,8 @@ import { fixture } from '../runtime/test-installation';
 import { capabilityTask } from '../ai/capabilities';
 import { digest } from '../core/platform';
 
-async function sample() {
+async function sample(models = 'auto') {
+  const vision: string[] = [];
   const embedded: string[] = [];
   let frames = 0;
   const { client } = await fixture(
@@ -11,7 +12,8 @@ async function sample() {
       version: 1,
       media: {
         async metadata() {
-          throw Error('missing_metadata');
+          if (models === 'auto') throw Error('missing_metadata');
+          return {};
         },
         async frames() {
           return Array.from({ length: 9 }, (_, seconds) => ({ seconds, data: 'Yg==' }));
@@ -27,11 +29,13 @@ async function sample() {
           transport: 'in-process',
           tasks: [
             capabilityTask('vision', async ({ data }) => {
+              vision.push(data);
               if (data === 'Yg==') frames++;
               return { caption: 'orchidpetal' };
             }),
             capabilityTask('ocr', async ({ data }) => {
               if (data === 'Yg==') throw Error('ocr_failed');
+              if (data === 'Yw==') return { ocr: '   ' };
               return { ocr: 'word '.repeat(800) + 'tailorchid' };
             }),
             capabilityTask('transcribe', async () => ({
@@ -58,7 +62,7 @@ async function sample() {
         },
       ],
     },
-    { TUPA_MEMORY_MODELS: 'auto' },
+    { TUPA_MEMORY_MODELS: models },
   );
   const upload = async (type: string, text: string, mime: string) => {
     const bytes = new TextEncoder().encode(text).buffer;
@@ -68,7 +72,7 @@ async function sample() {
     return client.processMemory();
   };
   const hits = async (q: string) => (await client.searchMemory({ q })).items;
-  return { upload, hits, embedded, frames: () => frames };
+  return { upload, hits, vision, embedded, frames: () => frames };
 }
 
 it('keeps late OCR evidence and captions when EXIF fails', async () => {
@@ -113,3 +117,18 @@ it('reports a deterministic transcript cutoff without spending retries', async (
   });
   expect(await hits('utterance26')).toEqual([]);
 });
+
+it('calls vision only after a successful empty local OCR result when requested', async () => {
+  const { upload, hits, vision } = await sample(
+    JSON.stringify({ ocr: 'model', transcribe: 'model', vision: 'model', visionWhen: 'ocr-empty' }),
+  );
+  expect(await upload('tupa.photo', 'a', 'image/jpeg')).toEqual({ processed: 1, failed: 0 });
+  expect((await hits('tailorchid'))[0]?.anchor).toBe('image:ocr:window:3');
+  expect(vision).toEqual([]);
+  expect(await upload('tupa.photo', 'c', 'image/jpeg')).toEqual({ processed: 1, failed: 0 });
+  expect(vision).toEqual(['Yw==']);
+  expect((await hits('orchidpetal'))[0]?.anchor).toBe('image:caption');
+  expect(await upload('tupa.video', 'b', 'video/mp4')).toEqual({ processed: 0, failed: 1 });
+  expect(vision).toEqual(['Yw==']);
+  expect((await hits('utterance20'))[0]?.partial).toBe(true);
+}, 30000);

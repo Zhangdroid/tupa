@@ -19,21 +19,31 @@ interface Options {
 /** A new account on a new server, and a way to open any number of its devices. */
 export async function serverDevices({ directory, app, types, personal }: Options) {
   const { platform, client, transport } = await fixture();
-  if (app && types) await client.installApp({ version: 2, appId: `app.${app}`, types });
-  const me = await client.account();
-  const device = (options: Options = { directory, types, personal }) =>
-    replicaStore({
-      db: sqliteDriver(new DatabaseSync(':memory:')),
-      client: new TupaClient(platform.origin, client.credentials, transport),
-      account: { origin: platform.origin, accountId: me.id },
-      directory: options.directory,
-      types: options.types,
-      ...(options.personal && {
-        personal: { ...options.personal, home: client.credentials.zoneId! },
-      }),
-      interval: 0,
-    });
-  return { device, client };
+  async function signedIn(user: TupaClient) {
+    if (app && types) await user.installApp({ version: 2, appId: `app.${app}`, types });
+    const me = await user.account();
+    const device = (options: Options = { directory, types, personal }) =>
+      replicaStore({
+        db: sqliteDriver(new DatabaseSync(':memory:')),
+        client: new TupaClient(platform.origin, user.credentials, transport),
+        account: { origin: platform.origin, accountId: me.id },
+        directory: options.directory,
+        types: options.types,
+        ...(options.personal && {
+          personal: { ...options.personal, home: user.credentials.zoneId! },
+        }),
+        interval: 0,
+      });
+    return { device, client: user, accountId: me.id };
+  }
+  return {
+    ...(await signedIn(client)),
+    async companion(email: string) {
+      const other = new TupaClient(platform.origin, undefined, transport);
+      await other.register(email, 'only a disposable fixture');
+      return signedIn(other);
+    },
+  };
 }
 
 /** A device of a new account on a new server. Call `sync` to send its edits. */
