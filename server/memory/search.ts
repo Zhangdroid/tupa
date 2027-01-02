@@ -100,18 +100,28 @@ export const sqliteVectors: VectorLookup = async ({ db, zone, model, vector, typ
   return { hits, truncated };
 };
 export async function coverage(db: DB, zone: string) {
-  const [row] = await db.all<{ pending: number; failed: number; indexed: number }>(
+  const [row] = await db.all<{
+    pending: number;
+    failed: number;
+    indexed: number;
+    deferred: number;
+  }>(
     `SELECT
  (SELECT count(*) FROM memory_jobs WHERE zone=? AND attempts<4) +
  (SELECT count(*) FROM jobs WHERE zone=? AND kind='memory.reindex' AND state IN ('queued','running')) AS pending,
  (SELECT count(*) FROM memory_jobs WHERE zone=? AND attempts>=4) AS failed,
- (SELECT count(*) FROM memory_docs WHERE zone=?) AS indexed`,
+ (SELECT count(*) FROM memory_docs WHERE zone=?) AS indexed,
+ (SELECT count(*) FROM memory_jobs j JOIN memory_docs d ON d.zone=j.zone AND d.id=j.id AND d.op=j.op
+  WHERE j.zone=? AND j.lease IS NULL AND j.attempts<4 AND j.due>? AND json_extract(d.details,'$.issue')='budget') AS deferred`,
     zone,
     zone,
     zone,
     zone,
+    zone,
+    Date.now(),
   );
-  return row!;
+  const { deferred, ...counts } = row!;
+  return deferred ? { ...counts, deferred } : counts;
 }
 const earlier = /\b(?:last|previous|past)\b|上次|上一次|上回/i;
 interface Ranked {

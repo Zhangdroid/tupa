@@ -4,6 +4,16 @@ from wire import Case
 
 
 class Jobs(Case):
+    def test_processing_reports_budget_waits_separately_from_failures(self):
+        self.note(content="portable scheduling")
+        result = self.api.post("memory/process", {"limit": 1})
+        self.assertEqual(result["failed"], 0)
+        self.assertLessEqual(result["processed"] + result.get("deferred", 0), 1)
+        status = self.api.get("memory/status")
+        self.assertLessEqual(status.get("deferred", 0), status["pending"])
+        self.assertEqual(status["failed"], 0)
+        self.assertGreaterEqual(status["indexed"], result.get("deferred", 0))
+
     def test_dispatch_retry_isolation_and_completion(self):
         note = self.note(content="privatecinnamon")
         self.api.settle()

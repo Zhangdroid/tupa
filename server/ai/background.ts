@@ -35,6 +35,7 @@ type Task = z.infer<typeof task>;
 type Profile = ReturnType<Models['list']>[number];
 type Output<K extends Task> = z.output<(typeof capabilities)[K]['output']>;
 const policyInput = z.strictObject({
+  maxConcurrentJobs: z.int().positive().optional(),
   privacy: backgroundPrivacy.default('approved'),
   localOnlyZones: z.array(uuid).default([]),
   localOnlyTypes: z.array(z.string().min(1)).default([]),
@@ -110,6 +111,9 @@ export function backgroundScheduler(env: BackgroundEnv, models: Models) {
     return !profile.requiresApproval && (!profile.endpoint || policy.privacy !== 'no-http');
   }
   return {
+    maxConcurrentJobs: policy.maxConcurrentJobs,
+    checkpointedInference:
+      !!policy.budget && Array.from(plans.values()).some(({ small }) => !!small),
     status: (db: DB) => budget.status(db, policy.privacy),
     // Personal memory has an explicit, locally pinned model. Never substitute another profile.
     async capture(source: Source, id: string, input: unknown) {

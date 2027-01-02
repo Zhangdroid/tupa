@@ -6,25 +6,28 @@ import { captureOne } from './personal';
 
 const model = { id: 'desk', model: 'local-v1', protocol: 'fixture' };
 const fact = { claim: 'Prefers green tea', quote: 'green tea' };
-async function setup() {
+async function setup(policyInput = {}) {
   const run = vi.fn(async (): Promise<string> => JSON.stringify(fact));
-  const env = await fixture({
-    version: 1,
-    profiles: [{ ...model, version: 1, tasks: ['chat'] }],
-    models: [
-      {
-        version: 1,
-        id: 'fixture',
-        transport: 'in-process',
-        tasks: [
-          chatTask(async ({ messages }) => {
-            expect(messages[0]?.content).not.toContain('hidden-title');
-            return { text: await run(), reason: 'stop' };
-          }),
-        ],
-      },
-    ],
-  });
+  const env = await fixture(
+    {
+      version: 1,
+      profiles: [{ ...model, version: 1, tasks: ['chat'] }],
+      models: [
+        {
+          version: 1,
+          id: 'fixture',
+          transport: 'in-process',
+          tasks: [
+            chatTask(async ({ messages }) => {
+              expect(messages[0]?.content).not.toContain('hidden-title');
+              return { text: await run(), reason: 'stop' };
+            }),
+          ],
+        },
+      ],
+    },
+    { TUPA_MEMORY_POLICY: JSON.stringify(policyInput) },
+  );
   const zoneId = (await env.client.account()).zoneId;
   const policy = {
     zoneId,
@@ -238,4 +241,25 @@ it('backfills app defaults without enrolling old records or reprocessing saved m
   expect(await claims()).toEqual([]);
   await client.processMemory();
   expect(run).toHaveBeenCalledTimes(2);
+});
+
+it('shares admission with indexing and defers personal capture without consuming retries', async () => {
+  const { client, platform, run, policy, create } = await setup({
+    maxConcurrentJobs: 1,
+    budget: { tasks: { chat: { maxCalls: 0 } } },
+  });
+  await create();
+  await client.enablePersonalMemory(policy);
+  await platform.db.run("UPDATE memory_jobs SET lease='busy',due=?", Date.now() + 60000);
+  await captureOne(platform);
+  const state = async () =>
+    platform.db.all('SELECT state,attempts,lease,due FROM personal_memories');
+  expect(await state()).toEqual([{ state: 'pending', attempts: 0, lease: null, due: 0 }]);
+  await platform.db.run('UPDATE memory_jobs SET due=0');
+  await captureOne(platform);
+  expect(await state()).toEqual([
+    { state: 'pending', attempts: 0, lease: null, due: (await client.backgroundUsage()).resetsAt },
+  ]);
+  expect(run).not.toHaveBeenCalled();
+  expect(await client.processMemory()).toEqual({ processed: 1, failed: 0 });
 });

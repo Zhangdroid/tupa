@@ -453,6 +453,17 @@ const responses: Record<string, z.ZodType> = {
   'POST /v1/me/proposals/preview': proposalPreview,
   'POST /v1/me/proposals/review': proposalReview,
   'POST /v1/ai/proposals': proposalReceipt,
+  'GET /v1/memory/status': z.object({
+    pending: z.int().nonnegative(),
+    indexed: z.int().nonnegative(),
+    failed: z.int().nonnegative(),
+    deferred: z.int().positive().optional(),
+  }),
+  'POST /v1/memory/process': z.object({
+    processed: z.int().nonnegative(),
+    failed: z.int().nonnegative(),
+    deferred: z.int().positive().optional(),
+  }),
   'GET /v1/ai/background': backgroundStatus,
   'POST /v1/ai/plan': inferencePlan,
   'GET /v1/assistant': assistantState,

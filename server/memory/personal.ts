@@ -1,3 +1,4 @@
+import { backgroundCapacity } from '../jobs/admission';
 import { BudgetExhausted } from '../ai/background-budget';
 import { uuid } from '@tupa/schemas';
 import { chatOutput } from '@tupa/schemas/inference';
@@ -186,14 +187,16 @@ export async function captureOne(platform: Platform, zone?: string) {
   if (!models?.list().some((p) => !p.requiresApproval && p.tasks.includes('chat'))) return;
   const lease = random();
   const now = Date.now();
+  const [capacity, ...args] = backgroundCapacity(platform.memory?.maxConcurrentJobs, now);
   const [job] = await db.all<{ rule: string; source: string; op: string; attempts: number }>(
     `UPDATE personal_memories SET lease=?,due=? WHERE rowid=(
       SELECT rowid FROM personal_memories WHERE state='pending' AND due<=? ${zone ? 'AND zone=?' : ''}
-      ORDER BY due,rowid LIMIT 1) RETURNING rule,source,op,attempts`,
+      ORDER BY due,rowid LIMIT 1)${capacity} RETURNING rule,source,op,attempts`,
     lease,
     now + 120000,
     now,
     ...(zone ? [zone] : []),
+    ...args,
   );
   if (!job) return;
   const where = "rule=? AND source=? AND op=? AND lease=? AND state='pending'";

@@ -123,6 +123,7 @@ it('intersects host restrictions with exact zone, task, type and endpoint approv
   expect(remote).not.toHaveBeenCalled();
   for (const policy of [
     { privacy: 'public' },
+    { maxConcurrentJobs: 0 },
     { budget: { maxCalls: -1 } },
     { budget: { maxMicros: 2 } },
     { budget: { tasks: { unknown: { maxCalls: 2 } } } },
@@ -196,7 +197,13 @@ it('keeps text searchable and defers exhausted media jobs without burning retry 
   const assetId = await digest(bytes);
   await client.upload(assetId, bytes);
   for (const title of ['orchid', 'jasmine']) await client.create('tupa.photo', { title, assetId });
-  await client.processMemory(5);
+  expect(await client.processMemory(5)).toEqual({ processed: 1, failed: 0, deferred: 1 });
+  expect(await client.memoryStatus()).toMatchObject({
+    pending: 1,
+    failed: 0,
+    indexed: 2,
+    deferred: 1,
+  });
   const status = await client.backgroundUsage();
   expect(status.calls).toBe(1);
   expect(JSON.stringify(status)).not.toContain('jasmine');
@@ -391,4 +398,45 @@ it('answers from current event facts during a budget wait but checks new mail fi
   expect(answer.answer).toMatchObject({ state: 'match', recordId: event.id });
   await client.create('tupa.email', { subject: 'Cancellation', from: 'office@example.test' });
   expect((await client.searchMemory(question)).answer?.state).toBe('indexing');
+});
+
+it('limits concurrent record jobs across manual and scheduled workers and recovers a crashed lease', async () => {
+  const { processJobs } = await import('../memory/jobs');
+  const started = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const run = vi.fn(async () => {
+    started.resolve();
+    await release.promise;
+    return { vector: [1, 2] };
+  });
+  const { platform, client } = await fixture(
+    {
+      version: 1,
+      profiles: [{ ...profiles[0]!, tasks: ['embed'] }],
+      models: [
+        {
+          version: 1,
+          id: 'fixture',
+          transport: 'in-process',
+          tasks: [capabilityTask('embed', run)],
+        },
+      ],
+    },
+    { TUPA_MEMORY_MODELS: 'auto', TUPA_MEMORY_POLICY: JSON.stringify({ maxConcurrentJobs: 1 }) },
+  );
+  await client.create('tupa.note', { title: 'first', content: '' });
+  await client.create('tupa.note', { title: 'second', content: '' });
+  const scheduled = processJobs(platform, 1);
+  try {
+    await started.promise;
+    expect(await client.processMemory(1)).toEqual({ processed: 0, failed: 0 });
+    expect(run).toHaveBeenCalledOnce();
+  } finally {
+    release.resolve();
+    await scheduled;
+  }
+  await platform.db.run("UPDATE memory_jobs SET lease='abandoned',due=1");
+  expect(await client.processMemory(1)).toEqual({ processed: 1, failed: 0 });
+  expect(run).toHaveBeenCalledTimes(2);
+  expect((await client.memoryStatus()).pending).toBe(0);
 });
