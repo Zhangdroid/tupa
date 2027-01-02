@@ -1,3 +1,4 @@
+import { Copies } from './copies';
 import { useAccount } from '@tupa/account/react';
 import { showable } from '@tupa/app-web/photo/readable';
 import {
@@ -555,6 +556,7 @@ const Readable = ({
           {item.bytes !== null && <Line label={text.size}>{words.bytes(item.bytes)}</Line>}
         </dl>
       </section>
+      <Copies key={record.zoneId + record.id} record={record} words={words} />
       {onDelete && (
         <section>
           <p className="th-hint">

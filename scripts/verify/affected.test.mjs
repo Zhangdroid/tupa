@@ -122,7 +122,12 @@ void test('a change of the server opens two apps only', () => {
   like(['server/api/app.ts', 'conformance/v1/README.md'], {
     ...{ backend: true, tools: true, demo: ['home', 'sample'], dev: true },
   });
-  like(['server/api/app.ts'], { backend: true, tools: true, demo: ['home', 'sample'] });
+  for (const file of [
+    'server/api/app.ts',
+    'scripts/verify/copies.mjs',
+    'scripts/verify/copy-drives.mjs',
+  ])
+    like([file], { backend: true, tools: true, demo: ['home', 'sample'] });
 });
 
 void test('what nobody knows checks everything', () => {

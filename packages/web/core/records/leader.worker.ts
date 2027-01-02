@@ -19,6 +19,7 @@ export type Request =
         | 'createZone'
         | 'write'
         | 'file'
+        | 'assetLink'
         | 'thumbnail'
         | 'keepThumbnail'
         | 'sync'

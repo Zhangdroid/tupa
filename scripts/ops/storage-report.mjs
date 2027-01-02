@@ -1,3 +1,4 @@
+import { readLarge, buffered, maximum } from './media-recovery.mjs';
 import { createHash } from 'node:crypto';
 import { open } from 'node:fs/promises';
 import { constants } from 'node:fs';
@@ -122,7 +123,7 @@ async function listing(file) {
     await handle.close();
   }
 }
-export async function compareBucket(archive, { inventory, read }) {
+export async function compareBucket(archive, { inventory, read, storage }) {
   if ((inventory !== undefined) === (read !== undefined)) throw Error('select_one');
   const expected = await verifiedObjects(archive);
   const entries = inventory !== undefined ? await listing(inventory) : undefined;
@@ -138,7 +139,7 @@ export async function compareBucket(archive, { inventory, read }) {
   if (!entries) {
     for (const [key, row] of expected) {
       if (
-        row.bytes > 32 * 1024 * 1024 ||
+        row.bytes > (storage?.range ? maximum : buffered) ||
         !/^(assets\/)?[a-f0-9-]{36}\/[a-f0-9]{64}(\/[a-f0-9]{64})?$/.test(key)
       )
         throw Error('incompatible_storage');
@@ -151,6 +152,16 @@ export async function compareBucket(archive, { inventory, read }) {
       entries.delete(key);
     } else {
       try {
+        if (target.bytes > buffered) {
+          const present = await readLarge(storage, {
+            key,
+            size: target.bytes,
+            hash: target.sha256,
+          });
+          if (present) counts.verified++;
+          else counts.missing++;
+          continue;
+        }
         const body = await read(key);
         if (body !== null) {
           if (!(body instanceof ArrayBuffer)) throw Error('invalid_body');
@@ -159,7 +170,11 @@ export async function compareBucket(archive, { inventory, read }) {
             sha256: createHash('sha256').update(new Uint8Array(body)).digest('hex'),
           };
         }
-      } catch {
+      } catch (error) {
+        if (error.message === 'missing_or_corrupt_object') {
+          counts.mismatch++;
+          continue;
+        }
         counts.unreadable++;
         continue;
       }
@@ -186,7 +201,7 @@ export async function compareBucket(archive, { inventory, read }) {
 export async function readOnlyFetch(request, init) {
   if (request.method !== 'GET') throw Error('unexpected_method');
   const response = await fetch(request, init);
-  if (!response.ok || !response.body) return response;
+  if (!response.ok || !response.body || request.headers.has('range')) return response;
   let total = 0;
   const body = response.body.pipeThrough(
     new TransformStream({
@@ -207,7 +222,8 @@ export async function storageCommand(args) {
     report = await compareBucket(args[1], { inventory: args[3] });
   else if (args.length === 3 && args[0] === '--archive' && args[2] === '--verify-s3') {
     const { s3 } = await import(new URL('../../dist/recovery-s3.mjs', import.meta.url).href);
-    report = await compareBucket(args[1], { read: s3(process.env, readOnlyFetch).storage.get });
+    const storage = s3(process.env, readOnlyFetch).storage;
+    report = await compareBucket(args[1], { read: storage.get, storage });
   } else throw Error('invalid_arguments');
   console.log(JSON.stringify(report));
   if (!report.ok) process.exitCode = 1;

@@ -132,6 +132,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Make recovery codes, add a passkey, change the password             | ways-to-sign-in            |
 | Show and remove the people on the server                            | people-on-the-server       |
 | See how the server is doing, as its administrator                   | see-the-server             |
+| See where a document lives and whether it has another copy          | see-storage                |
 | See what broke, read the report, take it off the list               | see-what-went-wrong        |
 | Ask the assistant for a plan, save it, take it back                 | ask-the-assistant          |
 | Speak to the assistant, and send without stopping first             | speak-to-the-assistant     |

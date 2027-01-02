@@ -23,6 +23,7 @@ import { storageUsageRoutes } from '../assets/usage';
 import { evidenceAccess, recordAccess } from '../auth/access-audit';
 import { proposalSubmission } from '../auth/proposals';
 import { authRoutes, authenticate } from '../auth/routes';
+import { copyRoutes, runnerRoutes } from '../assets/copies';
 import { assetRoutes } from '../assets/routes';
 import { changeSetRoutes } from '../tools/routes';
 import { mcpRoutes } from '../mcp/routes';
@@ -38,6 +39,8 @@ export function createApp(platform: Platform) {
   app.onError((e, c) => {
     if (challenge && e instanceof Failure && e.status === 401 && c.req.path === '/mcp')
       c.header('WWW-Authenticate', challenge);
+    if (c.req.raw.signal.aborted && e.name === 'AbortError')
+      return new Response(null, { status: 499 });
     if (e instanceof Failure) return c.json({ error: e.message }, e.status as 400);
     if (e instanceof HTTPException) return c.json({ error: 'http_error' }, e.status);
     if (e instanceof z.ZodError || e instanceof SyntaxError)
@@ -73,6 +76,7 @@ export function createApp(platform: Platform) {
   app.get('/openapi.json', (c) =>
     c.body((spec ??= JSON.stringify(openapi(app))), 200, { 'Content-Type': 'application/json' }),
   );
+  runnerRoutes(app, platform);
   authRoutes(app, platform);
   connectionRoutes(app, platform);
   proposalSubmission(app, platform);
@@ -152,6 +156,7 @@ export function createApp(platform: Platform) {
   aiRoutes(app, platform);
   assistantRoutes(app, platform);
   memoryRoutes(app, platform);
+  copyRoutes(app, platform);
   assetRoutes(app, platform);
   worldRoutes(app, platform);
   changeSetRoutes(app, platform);

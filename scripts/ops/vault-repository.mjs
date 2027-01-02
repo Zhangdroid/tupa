@@ -5,7 +5,7 @@ import { isAbsolute, join, relative, sep } from 'node:path';
 import { promisify } from 'node:util';
 
 const execute = promisify(execFile);
-const tag = 'tupa-installation-v1';
+
 const fullId = /^[a-f0-9]{64}$/;
 function requireValue(ok, code) {
   if (!ok) throw Error(code);
@@ -15,7 +15,7 @@ function outside(dir, path) {
   return isAbsolute(distance) || distance === '..' || distance.startsWith('..' + sep);
 }
 
-export async function repository(env, source, uploadKiB = 0) {
+export async function repository(env, source, uploadKiB = 0, tag = 'tupa-installation-v1') {
   const { RESTIC_REPOSITORY: repository, RESTIC_PASSWORD_FILE: password } = env;
   requireValue(
     repository &&

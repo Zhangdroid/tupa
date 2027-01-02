@@ -1,4 +1,5 @@
 import type { D1Database, Fetcher, R2Bucket } from '@cloudflare/workers-types';
+import { collectUploads } from '../assets/routes';
 import { workerReport } from './backup-report';
 import { d1, r2 } from '../storage/cloudflare';
 import { services, type Extensions } from '../core/extensions';
@@ -14,6 +15,7 @@ import type { WorldEnv } from '../world/keys';
 import type { StorageEnv } from '../storage/config';
 interface Env extends ModelEnv, MemoryEnv, StorageEnv, WorldEnv {
   TUPA_ORIGIN?: string;
+  TUPA_COPY_TARGETS?: string;
   TUPA_CONNECT_PAGE?: string;
   TUPA_PEPPER?: string;
   DB: D1Database;
@@ -38,7 +40,7 @@ export function createWorker(configure?: (env: Env) => Extensions) {
         metadata: () => d1(env.DB),
         objects: () => {
           if (!env.ASSETS) throw Error('missing_object_storage');
-          return r2(env.ASSETS);
+          return r2(env.ASSETS, env.TUPA_FILES_LIMIT_GB);
         },
         // Cloudflare itself leads nowhere but to the public web.
         outside: (input, init) => fetch(input, init),
@@ -47,6 +49,7 @@ export function createWorker(configure?: (env: Env) => Extensions) {
     );
     return {
       ...parts,
+      copyTargets: env.TUPA_COPY_TARGETS,
       host: {
         place: 'cloudflare',
         ...(env.TUPA_BACKUP_REPORT && { backups: () => workerReport(env.TUPA_BACKUP_REPORT!) }),
@@ -67,6 +70,7 @@ export function createWorker(configure?: (env: Env) => Extensions) {
       const parts = platform(env);
       try {
         // Bringing a look to one trip takes about ten.
+        await collectUploads(parts);
         const looks = await bringLooks(parts, 2);
         // A single record can involve several inference steps, reservations and
         // checkpoint writes. Leave room for these in a scheduled invocation.
@@ -89,7 +93,31 @@ export function createWorker(configure?: (env: Env) => Extensions) {
         app = createApp(platform(env));
         apps.set(env, app);
       }
-      return app.fetch(request, undefined, context && Object.assign(context, { props: {} }));
+      const response = await app.fetch(
+        request,
+        undefined,
+        context && Object.assign(context, { props: {} }),
+      );
+      // Workers strips Content-Length from arbitrary streams. Media clients need the exact
+      // transfer length for both open-ended ranges and resume after a lost connection.
+      const size = response.headers.get('content-length');
+      const { FixedLengthStream } = globalThis as typeof globalThis & {
+        FixedLengthStream?: new (length: number) => ReadableWritablePair<Uint8Array, Uint8Array>;
+      };
+      if (
+        FixedLengthStream &&
+        response.ok &&
+        response.body &&
+        size &&
+        response.headers.has('accept-ranges')
+      ) {
+        const pipe = new FixedLengthStream(Number(size));
+        void response.body.pipeTo(pipe.writable).catch(() => {
+          /* canceled seek or failed read */
+        });
+        return new Response(pipe.readable, response);
+      }
+      return response;
     },
   };
 }

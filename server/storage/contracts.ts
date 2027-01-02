@@ -24,12 +24,28 @@ export interface StreamStorage {
     signal: AbortSignal,
   ): Promise<ReadableStream<Uint8Array> | null>;
 }
+/** Native object-store uploads. Only complete makes the private object readable. */
+export interface Multipart {
+  start(key: string): Promise<string>;
+  part(key: string, id: string, number: number, data: Uint8Array<ArrayBuffer>): Promise<string>;
+  complete(key: string, id: string, tags: string[]): Promise<void>;
+  abort(key: string, id: string): Promise<void>;
+}
 export interface Storage {
+  multipart?: Multipart;
+  /** Read exactly [start,end) from one immutable object. The caller verifies each block. */
+  range?(
+    key: string,
+    size: number,
+    start: number,
+    end: number,
+    signal: AbortSignal,
+  ): Promise<ReadableStream<Uint8Array> | null>;
   streams?: StreamStorage;
   /** Missing objects return null. Transport and integrity failures must throw. */
   get(key: string): Promise<ArrayBuffer | null>;
   /** Resolve only after all bytes are readable under this opaque key. */
-  put(key: string, body: ArrayBuffer): Promise<void>;
+  put(key: string, body: ArrayBuffer, purpose?: 'original'): Promise<void>;
   /** Removing a missing key succeeds. */
   delete(key: string): Promise<void>;
   /** Optional. Resolve only when every key is gone. A rejected page can be retried in full. */

@@ -11,7 +11,7 @@ The plus on the page [Your data](inventory.md) takes any number of files at once
 - Every file is first copied into this browser, in the database `tupa.files.<account>`. Closing the page, a lost connection or a full server loses nothing: the rest goes on at the next visit to any page of the home app. When the device has no room for the copies, the page says that it has to stay open. Deleting the account erases the copies too.
 - Three files travel at a time. Two open tabs share the work.
 
-A file may be as large as [the storage of the server](cloud-assets.md#large-assets-and-range-downloads) takes: 32 MiB on Cloudflare and other S3 storage, 4 GiB on a server that keeps files on its own disk. Larger ones are listed by name and left out.
+A file may be as large as [the storage of the server](cloud-assets.md#large-assets-and-range-downloads) takes: up to 128 GiB on the built-in disk, R2 and S3 adapters, subject to available storage, account limits and host resources. Larger ones are listed by name and left out.
 
 ## Photos of an iPhone
 

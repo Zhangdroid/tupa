@@ -1,5 +1,5 @@
 import { backupD1 } from './recovery-d1.mjs';
-import { backupRemote, restoreObjects } from './recovery-store.mjs';
+import { backupRemote, restoreObjects, migrateB2 } from './recovery-store.mjs';
 import { backup, repair, restore, upgrade, verify } from './recovery-core.mjs';
 
 const [operation, source, destination, ...extra] = process.argv.slice(2);
@@ -13,6 +13,7 @@ const run = new Map(
     'backup-d1': backupD1,
     'backup-s3': backupRemote,
     'restore-s3': restoreObjects,
+    'migrate-b2': migrateB2,
   }),
 ).get(operation);
 if (
@@ -22,7 +23,7 @@ if (
   (operation === 'repair' ? extra.length !== 1 || !extra[0] : extra.length)
 ) {
   console.error(
-    'Usage: node scripts/ops/recovery.mjs backup|restore|backup-s3|restore-s3|upgrade SOURCE NEW_DIRECTORY or backup-d1 DATABASE_ID NEW_DIRECTORY or verify ARCHIVE or repair STOPPED_DATA ARCHIVE NEW_DIRECTORY',
+    'Usage: node scripts/ops/recovery.mjs backup|restore|backup-s3|restore-s3|migrate-b2|upgrade SOURCE NEW_DIRECTORY or backup-d1 DATABASE_ID NEW_DIRECTORY or verify ARCHIVE or repair STOPPED_DATA ARCHIVE NEW_DIRECTORY',
   );
   process.exitCode = 2;
 } else {

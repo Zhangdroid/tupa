@@ -99,6 +99,7 @@ export function browserStore(options: {
     getSnapshot: () => snapshot,
     createZone: (...args) => call('createZone', ...args),
     write: (...args) => call('write', ...args),
+    assetLink: (...args) => call('assetLink', ...args),
     file: (...args) => call('file', ...args),
     thumbnail: (...args) => call('thumbnail', ...args),
     keepThumbnail: (...args) => call('keepThumbnail', ...args),

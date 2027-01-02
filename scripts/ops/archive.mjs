@@ -169,7 +169,7 @@ function validateContents(records, assets, zoneId) {
   }
 }
 
-function client({ url, token, zone, fetch: fetchRequest = globalThis.fetch }) {
+export function client({ url, token, zone, fetch: fetchRequest = globalThis.fetch }) {
   let base;
   try {
     base = new URL(url);
@@ -363,7 +363,20 @@ async function uploadParts(file, request, asset, partSize) {
     const saved = parseJson(await put.text(), 'Invalid part receipt.');
     requireThat(saved?.part === part && saved.hash === hash, 'Invalid part receipt.');
   });
-  const done = await request('POST', path + '/complete');
+  let done,
+    receivedCount = 0;
+  for (;;) {
+    done = await request('POST', path + '/complete');
+    if (done.status !== 202) break;
+    const step = parseJson(await done.text(), 'Invalid upload receipt.');
+    requireThat(
+      Number.isSafeInteger(step?.received) &&
+        step.received > receivedCount &&
+        step.received < Math.ceil(asset.size / partSize),
+      'Invalid upload receipt.',
+    );
+    receivedCount = step.received;
+  }
   requireThat(
     receipt(parseJson(await done.text(), 'Invalid upload receipt.')),
     'Invalid upload receipt.',
@@ -373,13 +386,18 @@ async function uploadParts(file, request, asset, partSize) {
 export async function exportArchive(directory, options) {
   const request = client(options);
   const path = resolve(directory);
-  await mkdir(path, { mode: 0o700 });
-  const assetPath = join(path, assetsDirectory);
-  await mkdir(assetPath, { mode: 0o700 });
   const { records, cursor } = await listRecords(request);
   const assets = await listAssets(request);
   const zoneId = options.zone ?? records[0]?.zoneId ?? null;
+  return writeArchive(path, request, { records, assets, zoneId, cursor });
+}
+
+export async function writeArchive(path, request, { records, assets, zoneId, cursor }) {
+  validateAssets(assets);
   validateContents(records, assets, zoneId);
+  await mkdir(path, { mode: 0o700 });
+  const assetPath = join(path, assetsDirectory);
+  await mkdir(assetPath, { mode: 0o700 });
   for (const asset of assets) {
     await downloadAsset(join(assetPath, asset.hash), request, asset);
   }

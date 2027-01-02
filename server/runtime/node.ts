@@ -1,3 +1,4 @@
+import { collectUploads } from '../assets/routes';
 import { vectorIndex } from './vector-index';
 import { portable } from './portable';
 import { startIndexer } from '../memory/jobs';
@@ -58,6 +59,7 @@ const platform: Platform = {
     env.TUPA_RECOVERY_STATUS,
     env.TUPA_BACKUP_CONTROL === '1',
   ),
+  copyTargets: env.TUPA_COPY_TARGETS,
   pepper: env.TUPA_PEPPER,
   shareOrigin: env.TUPA_SHARE_ORIGIN,
   connectPage: env.TUPA_CONNECT_PAGE,
@@ -75,6 +77,17 @@ const platform: Platform = {
   },
 };
 const app = createApp(platform);
+let cleaning = false;
+const cleanup = setInterval(() => {
+  if (!cleaning && platform.storage.multipart) {
+    cleaning = true;
+    void collectUploads(platform)
+      .catch(() => {})
+      .finally(() => {
+        cleaning = false;
+      });
+  }
+}, 15000);
 // Built web apps sit beside the bundled server.
 const web = webApps(localWebFiles(fileURLToPath(new URL('./web', import.meta.url))));
 const server = serve(
@@ -105,6 +118,7 @@ if (env.TUPA_GUEST_PORT) {
 }
 for (const event of ['SIGTERM', 'SIGINT'])
   process.once(event, () => {
+    clearInterval(cleanup);
     let remaining = listeners.length;
     for (const listener of listeners)
       listener.close(() => {

@@ -19,6 +19,17 @@ async function originals(store: RecordStore, photos: readonly Photo[]) {
 
 /** Saves the originals: one as it is, several in one ZIP file. Returns how many could not be read. */
 export async function saveFiles(store: RecordStore, photos: readonly Photo[], name: string) {
+  if (photos.length === 1 && photos[0]!.isFilm && store.assetLink) {
+    const photo = photos[0]!;
+    const url = await store.assetLink(photo.zoneId, photo.assetId).catch(() => undefined);
+    if (!url) return 1;
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileNames([{ photo, type: photo.mime ?? 'video/mp4' }])[0]!;
+    link.rel = 'noreferrer';
+    link.click();
+    return 0;
+  }
   const files = await originals(
     store,
     photos.map((photo) => ({ ...photo, view: undefined })),

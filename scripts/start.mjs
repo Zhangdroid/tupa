@@ -14,7 +14,7 @@ const fields = [...new Set(Object.values(targets).flatMap((t) => Object.keys(t.f
 const usage =
   'node scripts/start.mjs [' +
   Object.keys(targets).join('|') +
-  '] [target options] [--files default|s3|b2] [--ai shortcut] [--plan [--json] | --apply | --check]';
+  '] [target options] [--files default|s3|b2|ovh] [--ai shortcut] [--plan [--json] | --apply | --check]';
 function execute(name, args, env = process.env) {
   const options = { stdio: 'inherit', env };
   // On Windows pnpm is a script, which only a shell can start. Our arguments need no quotes.
@@ -89,7 +89,12 @@ async function main() {
   spec.objects = objectPlan(env);
   const external = spec.objects.driver !== 'default';
   if (target && external) {
-    const service = spec.objects.driver === 'b2' ? 'Backblaze B2' : 'S3';
+    const service =
+      spec.objects.driver === 'b2'
+        ? 'Backblaze B2'
+        : spec.objects.driver === 'ovh'
+          ? 'OVHcloud'
+          : 'S3';
     spec.storage =
       (target === 'cloudflare' ? 'D1' : 'SQLite') +
       ' and an existing private ' +

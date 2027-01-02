@@ -19,6 +19,7 @@ describe('private assets', () => {
       '0003_assets.sql',
       '0008_app_grants.sql',
       '0037_download_indexes.sql',
+      '0047_media.sql',
     ]) {
       sqlite.exec(
         readFileSync(new URL('../storage/migrations/' + migration, import.meta.url), 'utf8'),

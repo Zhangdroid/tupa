@@ -1,0 +1,30 @@
+appId: one.tupa.home
+name: Find where a record lives
+tags:
+  - server
+---
+- launchApp:
+    clearState: true
+    label: Open a disposable server with no extra destinations
+- tapOn:
+    text: Your data.*
+    label: Open the inventory shared by every app
+- addMedia:
+    files:
+      - media/Train ticket.pdf
+    label: Have a document ready
+- tapOn:
+    text: Add files
+    label: Save the ticket
+- assertVisible:
+    text: 1 added
+    label: Wait for the server to accept it
+- tapOn:
+    text: Train ticket.*
+    label: Read its details
+- scrollUntilVisible:
+    element: Storage and copies
+    label: Find where the record and original live
+- assertVisible:
+    text: No extra destination is connected.
+    label: A single saved original has no independent copy here

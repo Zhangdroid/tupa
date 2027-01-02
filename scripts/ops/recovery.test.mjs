@@ -664,3 +664,106 @@ await test('built-in S3 comparison signs only GET requests to the selected bucke
   assert.equal((await compareBucket(archive, { read })).summary.unreadable, 1);
   assert.deepEqual(calls, Array(2).fill(['GET', '/test-bucket/' + key, true]));
 });
+
+await test('a fresh B2 migration gives an original and a pending part new addresses and keeps the archive intact', async (t) => {
+  const { source, archive, target, object } = await fixture(t);
+  const { restoreRemote } = await import('./recovery-core.mjs');
+  const part = Buffer.from('a pending part');
+  const digest = createHash('sha256').update(part).digest('hex');
+  const partKey = 'assets/' + zone + '/' + digest + '/' + '9'.repeat(64);
+  await mkdir(dirname(join(source, 'files', partKey)), { recursive: true });
+  await writeFile(join(source, 'files', partKey), part);
+  const db = new DatabaseSync(join(source, 'cloud.sqlite'));
+  db.prepare('INSERT INTO asset_objects VALUES(?,?,0,0)').run(partKey, zone);
+  db.prepare("INSERT INTO asset_uploads VALUES('u',?,?,?,?)").run(
+    zone,
+    digest,
+    part.length,
+    Date.now() + 60000,
+  );
+  db.prepare("INSERT INTO asset_parts VALUES('u',1,?,?)").run(digest, partKey);
+  db.close();
+  await backup(source, archive);
+  const untouched = Buffer.from('do not replace');
+  const bucket = new Map([
+    [key, untouched],
+    [partKey, untouched],
+  ]);
+  await restoreRemote(
+    archive,
+    target,
+    {
+      get: async (k) => bucket.get(k) ?? null,
+      put: async (k, data) => {
+        assert.ok(!bucket.has(k));
+        bucket.set(k, Buffer.from(data));
+      },
+    },
+    true,
+  );
+  assert.deepEqual(bucket.get(key), untouched);
+  assert.deepEqual(bucket.get(partKey), untouched);
+  assert.deepEqual(bucket.get(query(target, 'SELECT storage_key k FROM blobs').k), bytes);
+  assert.deepEqual(bucket.get(query(target, 'SELECT storage_key k FROM asset_parts').k), part);
+  assert.equal(query(target, 'SELECT count(*) n FROM asset_objects').n, 2);
+  assert.deepEqual(await readFile(object), bytes);
+  await verify(archive);
+});
+
+await test('a large original is readable after restoring an older archive without block receipts', async (t) => {
+  const { source, archive, target } = await fixture(t);
+  const { restoreRemote } = await import('./recovery-core.mjs');
+  const original = Buffer.alloc(32 * 1024 ** 2 + 1, 7);
+  original[original.length - 1] = 42;
+  const digest = createHash('sha256').update(original).digest('hex');
+  const film = key.replace(hash, digest);
+  await mkdir(dirname(join(source, 'files', film)), { recursive: true });
+  await writeFile(join(source, 'files', film), original);
+  const db = new DatabaseSync(join(source, 'cloud.sqlite'));
+  db.prepare('INSERT INTO asset_objects VALUES(?,?,0,0)').run(film, zone);
+  db.prepare('INSERT INTO blobs(zone,hash,size,created,storage_key) VALUES(?,?,?,0,?)').run(
+    zone,
+    digest,
+    original.length,
+    film,
+  );
+  db.close();
+  await backup(source, archive);
+  const parts = [];
+  let published = false;
+  const store = {
+    get: async (k) => (k === key ? bytes : null),
+    range: async (k, size, start, end) => {
+      assert.deepEqual([k, size, start, end], [film, original.length, 0, original.length]);
+      return published ? new Blob(parts).stream() : null;
+    },
+    multipart: {
+      start: async () => 'resume',
+      async part(k, id, n, data) {
+        assert.deepEqual([k, id, n], [film, 'resume', parts.length + 1]);
+        parts.push(data);
+        return String(n);
+      },
+      async complete(k, id, tags) {
+        assert.deepEqual(tags, ['1', '2', '3']);
+        published = true;
+      },
+      async abort() {},
+    },
+  };
+  await restoreRemote(archive, target, store);
+  assert.equal(published, true);
+  assert.equal(query(target, 'SELECT COUNT(*) n FROM asset_blocks').n, 9);
+  assert.equal(
+    query(target, 'SELECT digest FROM asset_blocks WHERE part=9').digest,
+    createHash('sha256')
+      .update(Buffer.from([42]))
+      .digest('hex'),
+  );
+  parts[2][0] = 0;
+  await assert.rejects(
+    restoreRemote(archive, target + '-broken', store),
+    /missing_or_corrupt_object/,
+  );
+  await assert.rejects(lstat(target + '-broken'), { code: 'ENOENT' });
+});

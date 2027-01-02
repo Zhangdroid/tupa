@@ -16,7 +16,7 @@ import type { TupaClient } from '../index';
 import { assetCapabilities, downloadAsset, type AssetInfo } from '../large-assets';
 import { sqliteDriver, type ReplicaScope } from '../offline';
 
-const limit = 4 * 1024 ** 3;
+const limit = 128 * 1024 ** 3;
 const digest = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex');
 const assetInfo = (asset: AssetInfo) => cacheAsset(asset, limit);
 

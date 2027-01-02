@@ -16,6 +16,8 @@ import { recheckPrincipal } from '../auth/credentials';
 import { encode, photoResponse, photoType } from './pictures';
 import { sharedGuard, recheckShared } from '../sharing/members';
 import { quotaOfZone } from './quota';
+import { finishCloud } from './cloud-upload';
+import { verifiedRange } from './range';
 import { maxBytes, streamLimit, partSize } from './limits';
 
 const pageSize = 100;
@@ -71,6 +73,7 @@ const withinQuota = `
 const unreferencedObject = `
   NOT EXISTS (SELECT 1 FROM blobs WHERE blobs.storage_key = asset_objects.key)
   AND NOT EXISTS (SELECT 1 FROM asset_parts WHERE asset_parts.storage_key = asset_objects.key)
+  AND NOT EXISTS (SELECT 1 FROM asset_assemblies WHERE asset_assemblies.key = asset_objects.key)
 `;
 
 function parseHash(value: string) {
@@ -183,6 +186,39 @@ async function findAsset(db: DB, zone: string, hash: string) {
   return asset;
 }
 
+// Only retire objects after their last database reference disappears. Work in bounded pages
+// so that cleanup of a long film never exhausts a Worker's request budget.
+export async function collectUploads({ db, storage }: Files) {
+  if (!storage.multipart) return;
+  const now = Date.now();
+  await db.run('DELETE FROM asset_uploads WHERE expires<=?', now);
+  const rows = await db.all<{ key: string }>(
+    `SELECT key FROM asset_objects WHERE expires<=? AND ${unreferencedObject} LIMIT ?`,
+    now,
+    storage.deleteMany ? 300 : 12,
+  );
+  if (!rows.length) return;
+  const keys = rows.map((row) => row.key);
+  const gone: string[] = [];
+  if (storage.deleteMany) {
+    await storage.deleteMany(keys);
+    gone.push(...keys);
+  } else {
+    for (const key of keys)
+      try {
+        await storage.delete(key);
+        gone.push(key);
+      } catch {
+        /* retry later */
+      }
+  }
+  if (gone.length)
+    await db.run(
+      `DELETE FROM asset_objects WHERE key IN (SELECT value FROM json_each(?)) AND ${unreferencedObject}`,
+      JSON.stringify(gone),
+    );
+}
+
 async function cleanup(files: Files, zone: string) {
   const { db } = files;
   const now = Date.now();
@@ -248,7 +284,7 @@ async function storeAsset(
     platform,
     zone,
     hash,
-    (key) => storage.put(key, body),
+    (key) => storage.put(key, body, 'original'),
     async (key) => {
       const now = Date.now();
       const [condition, ...args] = guard;
@@ -296,16 +332,72 @@ function partCount(size: number) {
   return Math.ceil(size / partSize);
 }
 
+export async function readAsset(
+  { db, storage }: Platform,
+  zone: string,
+  hash: string,
+  request: Request,
+  known?: Asset,
+) {
+  const streaming = !!(storage.streams || (storage.multipart && storage.range));
+  const asset = known ?? (await findAsset(db, zone, hash));
+  requireThat(asset, 404, 'asset_not_found');
+  const { size } = asset;
+  const etag = '"sha256-' + hash + '"';
+  const headers = new Headers({
+    'Content-Type': 'application/octet-stream',
+    'Content-Disposition': 'attachment',
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    'Accept-Ranges': streaming ? 'bytes' : 'none',
+    ETag: etag,
+  });
+  const condition = request.headers.get('if-range');
+  const raw = condition && condition !== etag ? null : request.headers.get('range');
+  if (raw !== null) requireThat(streaming, 501, 'asset_range_unsupported');
+  const slice = raw === null ? { start: 0, end: size } : range(raw, size);
+  if (!slice) {
+    headers.set('Content-Range', 'bytes */' + size);
+    return new Response(null, { status: 416, headers });
+  }
+  const { start, end } = slice;
+  if (raw !== null) headers.set('Content-Range', `bytes ${start}-${end - 1}/${size}`);
+  headers.set('Content-Length', String(end - start));
+  const init = { status: raw === null ? 200 : 206, headers };
+  if (request.method === 'HEAD') return new Response(null, init);
+  const key = asset.storage_key ?? legacyKey(zone, hash);
+  if (size > maxBytes || (raw !== null && storage.streams)) {
+    requireThat(streaming && size <= streamLimit, 501, 'asset_streaming_unsupported');
+    const stream =
+      storage.range && size > maxBytes
+        ? await verifiedRange(db, storage, zone, key, asset, start, end, request.signal)
+        : await storage.streams!.openVerified(key, asset, start, end, request.signal);
+    if (!stream) requireThat(await findAsset(db, zone, hash), 404, 'asset_not_found');
+    requireThat(stream, 500, 'asset_corrupt');
+    return new Response(stream, init);
+  }
+  const body = await storage.get(key);
+  if (body === null) requireThat(await findAsset(db, zone, hash), 404, 'asset_not_found');
+  requireThat(
+    body !== null && body.byteLength === size && (await digest(body)) === hash,
+    500,
+    'asset_corrupt',
+  );
+  return new Response(new Uint8Array(body, start, end - start), init);
+}
+
 export function assetRoutes(app: CloudApp, platform: Platform) {
   const { db, storage } = platform;
-  const multipartMaxBytes = storage.streams ? streamLimit : maxBytes;
+  const streaming = !!(storage.streams || (storage.multipart && storage.range));
+  const multipartMaxBytes = streaming ? streamLimit : maxBytes;
   app.get('/v1/assets/capabilities', (c) =>
     c.json({
       directMaxBytes: maxBytes,
       multipartMaxBytes,
       partSize,
-      range: !!storage.streams,
-      streaming: !!storage.streams,
+      range: streaming,
+      streaming,
     }),
   );
 
@@ -319,51 +411,6 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
       await response.body?.cancel().catch(() => {});
       throw error;
     }
-  }
-
-  async function readAsset(zone: string, hash: string, request: Request, known?: Asset) {
-    const asset = known ?? (await findAsset(db, zone, hash));
-    requireThat(asset, 404, 'asset_not_found');
-    const { size } = asset;
-    const etag = '"sha256-' + hash + '"';
-    const headers = new Headers({
-      'Content-Type': 'application/octet-stream',
-      'Content-Disposition': 'attachment',
-      'Cache-Control': 'private, no-store',
-      'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer',
-      'Accept-Ranges': storage.streams ? 'bytes' : 'none',
-      ETag: etag,
-    });
-    const condition = request.headers.get('if-range');
-    const raw = condition && condition !== etag ? null : request.headers.get('range');
-    if (raw !== null) requireThat(storage.streams, 501, 'asset_range_unsupported');
-    const slice = raw === null ? { start: 0, end: size } : range(raw, size);
-    if (!slice) {
-      headers.set('Content-Range', 'bytes */' + size);
-      return new Response(null, { status: 416, headers });
-    }
-    const { start, end } = slice;
-    if (raw !== null) headers.set('Content-Range', `bytes ${start}-${end - 1}/${size}`);
-    headers.set('Content-Length', String(end - start));
-    const init = { status: raw === null ? 200 : 206, headers };
-    if (request.method === 'HEAD') return new Response(null, init);
-    const key = asset.storage_key ?? legacyKey(zone, hash);
-    if (size > maxBytes || raw !== null) {
-      requireThat(storage.streams && size <= streamLimit, 501, 'asset_streaming_unsupported');
-      const stream = await storage.streams.openVerified(key, asset, start, end, request.signal);
-      if (!stream) requireThat(await findAsset(db, zone, hash), 404, 'asset_not_found');
-      requireThat(stream, 500, 'asset_corrupt');
-      return new Response(stream, init);
-    }
-    const body = await storage.get(key);
-    if (body === null) requireThat(await findAsset(db, zone, hash), 404, 'asset_not_found');
-    requireThat(
-      body !== null && body.byteLength === size && (await digest(body)) === hash,
-      500,
-      'asset_corrupt',
-    );
-    return new Response(body, init);
   }
 
   async function getUpload(zone: string, uploadId: string) {
@@ -390,7 +437,12 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
       hash: upload.hash,
       size: upload.size,
       partSize,
-      parts: (await getParts(upload.id)).map(({ part }) => part),
+      parts: (
+        await db.all<{ part: number }>(
+          'SELECT part FROM asset_parts WHERE upload=? ORDER BY part',
+          upload.id,
+        )
+      ).map(({ part }) => part),
       expiresAt: new Date(upload.expires).toISOString(),
     };
   }
@@ -511,9 +563,20 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
   app.post('/v1/assets/uploads/:id/complete', async (c) => {
     const zone = c.get('principal').zoneId;
     const upload = await getUpload(zone, c.req.param('id'));
+    requireThat(upload.size <= multipartMaxBytes, 413, 'asset_too_large');
+    if (storage.multipart && upload.size > maxBytes) {
+      const [{ n } = { n: 0 }] = await db.all<{ n: number }>(
+        'SELECT COUNT(*) AS n FROM asset_parts WHERE upload=?',
+        upload.id,
+      );
+      requireThat(n === partCount(upload.size), 409, 'upload_incomplete');
+      const step = await finishCloud(db, storage, zone, upload, c.req.raw.signal);
+      if (step.received < n) return c.json(step, 202);
+      await collectUploads(platform).catch(() => {});
+      return c.json({ hash: upload.hash, size: upload.size });
+    }
     const parts = await getParts(upload.id);
     requireThat(parts.length === partCount(upload.size), 409, 'upload_incomplete');
-    requireThat(upload.size <= multipartMaxBytes, 413, 'asset_too_large');
     async function* verifiedParts() {
       for (const [index, part] of parts.entries()) {
         if (c.req.raw.signal?.aborted) throw Error('upload_cancelled');
@@ -545,7 +608,7 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
           offset += body.length;
         }
         requireThat((await digest(bytes.buffer)) === upload.hash, 422, 'hash_mismatch');
-        await storage.put(key, bytes.buffer);
+        await storage.put(key, bytes.buffer, 'original');
       }
     }
     await withObject(platform, zone, upload.hash, assemble, async (key) => {
@@ -576,6 +639,19 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
   app.delete('/v1/assets/uploads/:id', async (c) => {
     const zone = c.get('principal').zoneId;
     const uploadId = c.req.param('id');
+    if (storage.multipart) {
+      const [assembly] = await db.all<{ key: string; state: string }>(
+        `SELECT a.key,a.state FROM asset_assemblies a
+        JOIN asset_uploads u ON u.id=a.upload WHERE u.zone=? AND u.id=? AND a.until_ms<=?`,
+        zone,
+        uploadId,
+        Date.now(),
+      );
+      if (assembly?.state)
+        await storage.multipart
+          .abort(assembly.key, (JSON.parse(assembly.state) as { id: string }).id)
+          .catch(() => {});
+    }
     const parts = storage.streams
       ? await db.all<{ storage_key: string }>(
           `SELECT storage_key FROM asset_parts
@@ -595,7 +671,7 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
     const hash = parseHash(c.req.param('hash'));
     const receipt = p.app && appAttachment(db, p, hash);
     await receipt?.readable();
-    const response = await readAsset(p.zoneId, hash, c.req.raw);
+    const response = await readAsset(platform, p.zoneId, hash, c.req.raw);
     if (receipt) return release(response, () => receipt.readable());
     // Shared zones are checked at release by the membership middleware.
     if (p.guest) return response;
@@ -720,7 +796,19 @@ export function assetRoutes(app: CloudApp, platform: Platform) {
       return asset;
     };
     const asset = await current();
-    const response = await readAsset(asset.zone, asset.hash, c.req.raw, asset);
+    const response = await readAsset(platform, asset.zone, asset.hash, c.req.raw, asset);
+    const playback = c.req.query('play');
+    if (
+      playback &&
+      ['video/mp4', 'video/quicktime', 'video/webm', 'video/ogg', 'video/3gpp'].includes(playback)
+    ) {
+      response.headers.set('Content-Type', playback);
+      response.headers.set('Content-Disposition', 'inline');
+      response.headers.set(
+        'Content-Security-Policy',
+        "sandbox; default-src 'none'; media-src 'self'",
+      );
+    }
     return release(response, current);
   });
 }

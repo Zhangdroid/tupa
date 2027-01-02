@@ -132,7 +132,20 @@ export async function uploadAsset(
     const receipt = (await response.json()) as { part: number; hash: string };
     if (receipt.part !== part || receipt.hash !== expected) throw Error('invalid_part_receipt');
   }
-  const done = await request('uploads/' + id + '/complete', 'POST');
+  let done: Response;
+  let checkpoint = 0;
+  for (;;) {
+    done = await request('uploads/' + id + '/complete', 'POST');
+    if (done.status !== 202) break;
+    const step = (await done.json()) as { received: number };
+    if (
+      !Number.isSafeInteger(step.received) ||
+      step.received <= checkpoint ||
+      step.received >= count
+    )
+      throw Error('invalid_upload_receipt');
+    checkpoint = step.received;
+  }
   const result = (await done.json()) as AssetInfo;
   if (result.hash !== digest || result.size !== size) throw Error('invalid_upload_receipt');
   return { hash: digest, size };

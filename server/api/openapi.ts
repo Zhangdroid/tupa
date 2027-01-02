@@ -60,6 +60,7 @@ import {
   deviceSignInInput,
 } from '@tupa/schemas/device-sign-in';
 import { serverPeople } from '@tupa/schemas/people';
+import { copyView, copyChange, copyPreview, copyResult } from '@tupa/schemas/copies';
 import { backupCommand, backupReport } from '@tupa/schemas/backups';
 import { recoveryStatus, serverCheck, serverStatus } from '@tupa/schemas/server-status';
 import { problemReports, problems } from '@tupa/schemas/problems';
@@ -179,6 +180,8 @@ const signIn = z.object({
 /** An account without a password needs a recent login instead. */
 const seq = z.int().nonnegative();
 const bodies: Record<string, z.ZodType> = {
+  'POST /v1/copies': copyChange,
+  'POST /v1/copy-run': copyResult,
   'POST /v1/me/server/backups': backupCommand,
   'PUT /v1/me/apps/{appId}': appDeclaration,
   'POST /v1/me/apps/{appId}/migrate': appMigrationInput,
@@ -417,6 +420,8 @@ const responses: Record<string, z.ZodType> = {
   'POST /v1/auth/sandbox/reset': setupTicket,
   'GET /v1/me/people': serverPeople,
   'GET /v1/me/server': serverStatus,
+  'GET /v1/copies': copyView,
+  'POST /v1/copies': copyPreview,
   'GET /v1/me/server/backups': backupReport,
   'POST /v1/me/server/backups': backupReport,
   'GET /v1/me/server/recovery': recoveryStatus,
@@ -481,6 +486,9 @@ const responses: Record<string, z.ZodType> = {
   'POST /v1/me/proposals/{id}/undo': proposalSummary,
 };
 const queries: Record<string, string[]> = {
+  '/v1/copies': ['zone', 'after', 'id', 'type', 'search'],
+  '/v1/copy-run': ['zone', 'after', 'revision', 'cursor'],
+  '/v1/copy-run/{hash}': ['zone', 'revision', 'cursor'],
   '/v1/records': filters,
   '/v1/search': filters,
   '/v1/timeline': filters,
@@ -655,7 +663,10 @@ export function openapi(app: CloudApp) {
       if (meaning) parameter.description ??= meaning;
     }
     const thumbnail = op === 'GET /v1/assets/{hash}/thumbnail';
-    const download = op === 'GET /v1/assets/{hash}' || op === 'GET /download/{token}';
+    const download =
+      op === 'GET /v1/copy-run/{hash}' ||
+      op === 'GET /v1/assets/{hash}' ||
+      op === 'GET /download/{token}';
     if (download)
       for (const name of ['Range', 'If-Range'])
         parameters.push({ in: 'header', name, schema: { type: 'string' } });

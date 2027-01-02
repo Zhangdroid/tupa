@@ -136,7 +136,7 @@ const RULES = [
     { web: 'apps' },
   ],
   [
-    /^scripts\/verify\/(.*\.py$|fixtures\/|(adapter-bridge|memory-smoke|mixed-sdk|recovery-d1-smoke|retrieval-bridge|roundtrip|smoke|sqlite-scale|synthetic-data)\b)/,
+    /^scripts\/verify\/(.*\.py$|fixtures\/|(adapter-bridge|copies|copy-drives|memory-smoke|mixed-sdk|recovery-d1-smoke|retrieval-bridge|roundtrip|smoke|sqlite-scale|synthetic-data)\b)/,
     { backend: true },
   ],
 ];

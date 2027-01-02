@@ -206,3 +206,17 @@ The recordings cover the missing report and an empty sample. Verified, stale and
 - **Ways** include one success time for the whole server or separate results for each destination. The former hides an off-site failure after a successful local save.
 - **Chosen** Keep schedules, checks, verified backups and trial restores per destination. Let an administrator manage only destinations the operator has prepared. Credentials and restore paths stay with the operator. A job request can wait until the operator's next timer tick.
 - **Ten times more** Capture the source once per run. Verify each destination independently and limit concurrent transfers so a slow destination cannot consume all the staging space.
+
+### Choose where to keep another copy
+
+- **Someone wants to** keep one note or family album in two places and see which version is recoverable.
+- **Ways** include asking on every save or setting a default once with exceptions in Your data. A required choice on each save interrupts every app.
+- **Chosen** Leave new destinations idle until the owner confirms a preview. Put the whole library and app choices on Server and specific choices in the common record detail. Show the last successful check even while a newer revision is waiting. A rule can reveal the same record in more than one app, so show its types before confirmation.
+- **Ten times more** Use the existing searchable inventory, page the records and verify one copy per distinct original in each zone. A single policy covers future records too.
+
+### Recognize a connected drive
+
+- **Someone wants to** keep all apps on one drive and a second copy of a few records on another.
+- **Ways** include using a synced folder or contacting the remote drive from the backup runner. A local folder can still be waiting to upload when a restore succeeds.
+- **Chosen** Name the provider and destination together in Home, including the confirmation. Only the owner's runner holds drive credentials. Verify a copy by reading it back through the remote. A failed job keeps the previous receipt.
+- **Ten times more** Reuse the same rules, independent schedules and encrypted snapshots for every app. Keep one drive's reauthorization separate from other destinations.
