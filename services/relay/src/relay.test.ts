@@ -292,7 +292,8 @@ it('takes a code once, from the one who asked for it, and only for a while', asy
     { redirect_uri: 'https://chatgpt.com/other' },
     { client_id: 'other' },
     { resource: 'https://evil.org' },
-    { code: `${fresh.slice(0, -2)}AA` },
+    // A valid code can already end in AA. Always change the test input.
+    { code: `${fresh.slice(0, -2)}${fresh.endsWith('AA') ? 'BA' : 'AA'}` },
     { grant_type: 'refresh_token', refresh_token: fresh },
   ] as Record<string, string>[])
     expect((await exchange(fresh, changes)).status, JSON.stringify(changes)).toBeGreaterThan(399);
