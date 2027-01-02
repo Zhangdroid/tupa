@@ -82,7 +82,8 @@ const photos = trips.flatMap(({ photo, destination, place }) =>
 const known: WorldPlace[] = trips.flatMap(({ plans = [] }) =>
   (plans as { title: string; place?: string; latitude?: number; longitude?: number }[]).flatMap(
     ({ title, place, latitude, longitude }) =>
-      latitude === undefined || longitude === undefined
+      // A way from one place to another is no place.
+      latitude === undefined || longitude === undefined || title.includes('→')
         ? []
         : [{ name: title, ...(place && { detail: place }), latitude, longitude }],
   ),

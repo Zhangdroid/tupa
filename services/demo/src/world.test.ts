@@ -33,3 +33,10 @@ test('a place without a photo gets none, whatever letters or country it shares w
   for (const query of ['Kyoto Japan', 'kyoto', '京都', 'Reykjavik Iceland', 'Iceland'])
     expect(await photosOf(query), query).toHaveLength(1);
 });
+
+test('a train or a flight of an example is no place to go to', async () => {
+  const search = (q: string) => sampleWorld.places!.search({ q, language: 'en' });
+  for (const q of ['Lisbon', 'Nara', 'Taipei'])
+    for (const { name } of await search(q)) expect(name).not.toContain('→');
+  expect(await search('Ryōan-ji')).toHaveLength(1);
+});
