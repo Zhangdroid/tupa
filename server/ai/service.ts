@@ -157,7 +157,7 @@ export function createModels(options: ModelOptions = {}) {
     async invoke(
       value: unknown,
       signal: AbortSignal = AbortSignal.timeout(60000),
-      beforeExecute?: () => Promise<void>,
+      beforeExecute?: () => Promise<void | { output: unknown }>,
     ) {
       const request = invocation.parse(value);
       const entry = models.get(request.model);
@@ -192,10 +192,10 @@ export function createModels(options: ModelOptions = {}) {
       }
       // A rejected request never uses a background reservation. A dispatched request
       // keeps it even if the response is lost or the provider returns an error.
-      if (beforeExecute) {
-        await beforeExecute();
-        signal.throwIfAborted();
-      }
+      // Only trusted server callers can supply a checkpoint. Recheck the
+      // protocol, destination and extension policy even when resuming a job.
+      const prior = beforeExecute && (await beforeExecute());
+      signal.throwIfAborted();
       // A trusted protocol gets one destination. No redirects, ambient credentials or implicit fallback.
       const transport: typeof fetch = async (url, init) => {
         const address = url instanceof Request ? url.url : new URL(url).href;
@@ -213,13 +213,15 @@ export function createModels(options: ModelOptions = {}) {
         return response;
       };
       try {
-        const result = await task.execute(input, {
-          model: profile.model,
-          ...(endpoint ? { endpoint } : {}),
-          credentials: secret,
-          signal,
-          fetch: transport,
-        });
+        const result = prior
+          ? prior.output
+          : await task.execute(input, {
+              model: profile.model,
+              ...(endpoint ? { endpoint } : {}),
+              credentials: secret,
+              signal,
+              fetch: transport,
+            });
         signal.throwIfAborted();
         return {
           version: 1 as const,

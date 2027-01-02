@@ -1,3 +1,4 @@
+import { backgroundCapacity } from '../jobs/admission';
 import { bringLooks } from '../sharing/looks';
 import { captureOne } from './personal';
 import { scheduleIndexBatch } from '../jobs/reindex';
@@ -156,6 +157,7 @@ async function project(platform: Platform, job: Job) {
   const engine = memory.forZone(job.zone, row.admin === 1, {
     db,
     type: record.type,
+    job,
     live: [
       `SELECT 1 FROM zones z JOIN spaces s ON s.id=z.space JOIN users u ON u.id=s.owner
        WHERE z.id=? AND u.admin=1 AND u.deleting=0 AND ` + guard,
@@ -217,7 +219,7 @@ async function project(platform: Platform, job: Job) {
         event: facts.event,
         ...(typeof title === 'string' && title ? { title: title.slice(0, 240) } : {}),
         metadata,
-        issue,
+        issue: engine.deferred() ? 'budget' : issue,
         partial: !!engine.deferred() || !!issue || 'skipped' in metadata,
       }),
       ...match,
@@ -257,7 +259,7 @@ async function project(platform: Platform, job: Job) {
         : ['DELETE FROM memory_jobs WHERE zone=? AND id=? AND op=? AND lease=?', ...match],
   );
   await db.batch(batch);
-  return issue || resumeAt ? 'partial' : 'complete';
+  return resumeAt ? 'deferred' : issue ? 'partial' : 'complete';
 }
 function retry(job: Job): Statement {
   return [
@@ -271,25 +273,29 @@ function retry(job: Job): Statement {
 }
 export async function processJobs(platform: Platform, limit: number, zone?: string) {
   if (limit > 0) await scheduleIndexBatch(platform.db, zone);
-  let processed = 0,
+  let deferred = 0,
+    processed = 0,
     failed = 0;
   for (let i = 0; i < limit; i++) {
     const now = Date.now();
+    const [capacity, ...args] = backgroundCapacity(platform.memory?.maxConcurrentJobs, now);
     const [job] = await platform.db.all<Job>(
       `UPDATE memory_jobs SET lease=?,due=? WHERE rowid=(
  SELECT rowid FROM memory_jobs WHERE attempts<4 AND due<=? ` +
         (zone ? 'AND zone=? ' : '') +
-        ` ORDER BY due,rowid LIMIT 1)
+        ` ORDER BY due,rowid LIMIT 1)${capacity}
  RETURNING *`,
       random(),
       now + 600000,
       now,
       ...(zone ? [zone] : []),
+      ...args,
     );
     if (!job) break;
     try {
       const state = await project(platform, job);
       if (state === 'complete') processed++;
+      else if (state === 'deferred') deferred++;
       else failed++;
     } catch {
       await platform.db.batch([retry(job)]);
@@ -297,7 +303,7 @@ export async function processJobs(platform: Platform, limit: number, zone?: stri
     }
   }
   if (limit > 0) await captureOne(platform, zone);
-  return { processed, failed };
+  return { processed, failed, ...(deferred ? { deferred } : {}) };
 }
 export function startIndexer(platform: Platform) {
   let stopped = false,

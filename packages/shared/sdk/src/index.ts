@@ -1648,10 +1648,16 @@ export class TupaClient implements SyncProvider {
     return this.json<MemoryContext>('memory/context', 'POST', input);
   }
   memoryStatus() {
-    return this.json<{ pending: number; failed: number; indexed: number }>('memory/status');
+    return this.json<{ pending: number; failed: number; indexed: number; deferred?: number }>(
+      'memory/status',
+    );
   }
   processMemory(limit = 2) {
-    return this.json<{ processed: number; failed: number }>('memory/process', 'POST', { limit });
+    return this.json<{ processed: number; failed: number; deferred?: number }>(
+      'memory/process',
+      'POST',
+      { limit },
+    );
   }
   async indexRecords(query: IndexRecordQuery = {}) {
     const params = new URLSearchParams();

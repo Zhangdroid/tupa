@@ -68,7 +68,9 @@ export function createWorker(configure?: (env: Env) => Extensions) {
       try {
         // Bringing a look to one trip takes about ten.
         const looks = await bringLooks(parts, 2);
-        await processJobs(parts, looks ? 4 : 8);
+        // A single record can involve several inference steps, reservations and
+        // checkpoint writes. Leave room for these in a scheduled invocation.
+        await processJobs(parts, parts.memory.checkpointedInference ? 1 : looks ? 4 : 8);
       } catch (error) {
         await keepServerProblem(parts, error, 'scheduled');
         throw error;

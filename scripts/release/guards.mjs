@@ -56,10 +56,12 @@ export async function canDeployReview(proof, ask = github) {
   );
 }
 
-// Reviewed against the 0043 schema. Only new changes receive a side-table mark.
-// The trigger never rewrites an existing change. Any edit requires fresh review.
+// Any edit requires fresh review. Only these exact migration contents are approved.
 const reviewed = new Map([
+  // Only new changes receive a side-table mark. Existing changes are untouched.
   ['0044_change_marks.sql', 'b0adcb39ed549dcd5d6576beb1be6e1c074c88c32d03fae6cd4750e8f3752eca'],
+  // Creates an empty table. ON DELETE CASCADE removes only steps of a finished job.
+  ['0046_background_steps.sql', 'b3afdec688dcafad22979380355c8774a76b84a98e932242f677d96755c72fd7'],
 ]);
 
 // Auto-apply only additive migrations. Anything requiring data rewrites stays with

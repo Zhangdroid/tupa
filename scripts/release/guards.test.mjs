@@ -161,3 +161,55 @@ void test('the reviewed change mark trigger preserves existing rows and only mar
     db.close();
   }
 });
+
+void test('background accounting leaves old jobs intact and checkpoints follow only their job', () => {
+  const dir = 'server/storage/migrations/';
+  const name = '0046_background_steps.sql';
+  const applied = readdirSync(dir)
+    .filter((file) => file.endsWith('.sql') && file < '0045')
+    .sort();
+  const files = Object.fromEntries(
+    [...applied, '0045_background_usage.sql', name].map((file) => [
+      file,
+      readFileSync(dir + file, 'utf8'),
+    ]),
+  );
+  checkMigrations(applied, files);
+  assert.throws(
+    () => checkMigrations(applied, { ...files, [name]: files[name] + 'DELETE FROM memory_jobs;' }),
+    /Reviewed migration changed/,
+  );
+  const db = new DatabaseSync(':memory:');
+  try {
+    for (const file of applied) db.exec(files[file]);
+    db.exec(`
+      INSERT INTO users(id,email,pass,name,quota,created) VALUES('u','u@example.org','fixture','U',0,1);
+      INSERT INTO spaces(id,owner) VALUES('s','u');
+      INSERT INTO zones(id,space,name) VALUES('z','s','sample');
+      INSERT INTO records(zone,id,type,doc,op,stamp,occurred,deleted,search)
+        VALUES ('z','first','tupa.note','{}','a','1','1',0,''), ('z','second','tupa.note','{}','b','1','1',0,'');
+      UPDATE memory_jobs SET lease='running',attempts=2,due=100 WHERE id='second';
+    `);
+    const jobs = db.prepare('SELECT * FROM memory_jobs ORDER BY id');
+    const before = jobs.all();
+    db.exec(files['0045_background_usage.sql']);
+    db.exec(files[name]);
+    assert.deepEqual(jobs.all(), before);
+    db.exec(`
+      INSERT INTO background_steps VALUES ('z','first','x','{}'),('z','second','x','{}');
+      DELETE FROM memory_jobs WHERE id='first';
+    `);
+    assert.deepEqual(jobs.all(), before.slice(1));
+    assert.deepEqual(
+      db
+        .prepare('SELECT id FROM background_steps')
+        .all()
+        .map((row) => row.id),
+      ['second'],
+    );
+    assert.equal(db.prepare('SELECT count(*) AS n FROM records').get().n, 2);
+    assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
+  } finally {
+    db.close();
+  }
+});

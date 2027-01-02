@@ -3,6 +3,7 @@ import { backgroundPrivacy, identifier } from '@tupa/schemas/inference';
 import { z } from 'zod';
 import type { DB, Statement } from '../core/platform';
 import { backgroundBudget, budgetInput, BudgetExhausted } from './background-budget';
+import { checkpoint, type RecordJob } from './background-steps';
 import { capabilities } from './capabilities';
 import type { Models } from './service';
 
@@ -34,6 +35,7 @@ type Task = z.infer<typeof task>;
 type Profile = ReturnType<Models['list']>[number];
 type Output<K extends Task> = z.output<(typeof capabilities)[K]['output']>;
 const policyInput = z.strictObject({
+  maxConcurrentJobs: z.int().positive().optional(),
   privacy: backgroundPrivacy.default('approved'),
   localOnlyZones: z.array(uuid).default([]),
   localOnlyTypes: z.array(z.string().min(1)).default([]),
@@ -50,6 +52,7 @@ interface Source {
   db: DB;
   type?: string | undefined;
   live?: Statement;
+  job?: RecordJob;
 }
 
 function inputBytes(input: unknown) {
@@ -108,6 +111,9 @@ export function backgroundScheduler(env: BackgroundEnv, models: Models) {
     return !profile.requiresApproval && (!profile.endpoint || policy.privacy !== 'no-http');
   }
   return {
+    maxConcurrentJobs: policy.maxConcurrentJobs,
+    checkpointedInference:
+      !!policy.budget && Array.from(plans.values()).some(({ small }) => !!small),
     status: (db: DB) => budget.status(db, policy.privacy),
     // Personal memory has an explicit, locally pinned model. Never substitute another profile.
     async capture(source: Source, id: string, input: unknown) {
@@ -158,6 +164,10 @@ export function backgroundScheduler(env: BackgroundEnv, models: Models) {
         const { pair, large } = plans.get(name)!;
         const deep = primaryOnly ? undefined : allowed(name, large);
         const invoke = async (p: Profile) => {
+          const step =
+            policy.budget && source.job && source.live
+              ? await checkpoint(source.db, source.job, source.live, p, name, input)
+              : undefined;
           const { output } = await models.invoke(
             {
               version: 1,
@@ -168,6 +178,8 @@ export function backgroundScheduler(env: BackgroundEnv, models: Models) {
             },
             AbortSignal.timeout(20000),
             async () => {
+              const saved = await step?.read();
+              if (saved) return saved;
               await budget.reserve(
                 source.db,
                 name,
@@ -178,7 +190,9 @@ export function backgroundScheduler(env: BackgroundEnv, models: Models) {
               );
             },
           );
-          return capabilities[name].output.parse(output) as Output<K>;
+          const result = capabilities[name].output.parse(output) as Output<K>;
+          await step?.save(result);
+          return result;
         };
         try {
           if (deep && pair?.largeFromBytes && inputBytes(input) >= pair.largeFromBytes) {

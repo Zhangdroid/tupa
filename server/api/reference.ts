@@ -161,7 +161,7 @@ export const reference: ReferenceGroup[] = [
       'GET /v1/memory/status': 'See how far the index is',
       'POST /v1/memory/process': [
         'Advance the index',
-        'Only for hosts without a timer. Servers do this by themselves.',
+        'Servers run this automatically. Budget waits appear as deferred, separate from failed records.',
       ],
       'GET /v1/memory/evidence': [
         'Read what was shared with an app',
