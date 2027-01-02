@@ -248,6 +248,65 @@ describe('expenses in trips', () => {
     }
   });
 
+  it('withdraws a viewer’s Trip shares on removal and reads them once after a fresh invite', async () => {
+    const owner = await serverDevices({
+      directory: app.directory,
+      app: 'money',
+      types: app.types!,
+      personal: app.personal!,
+    });
+    const viewer = await owner.companion('viewer@example.test');
+    const trip = owner.device({ directory: 'tupa.trip' });
+    const money = viewer.device();
+    try {
+      await addSampleTrips(trip, 'en');
+      await trip.sync();
+      const { records } = trip.getSnapshot();
+      const header = records.find((row) => row.type === 'tupa.trip')!;
+      const { zoneId } = header;
+      const mia = records.find(
+        (row) => row.type === 'tupa.participant' && row.payload.name === 'Mia',
+      )!;
+      const join = async () => {
+        const { link } = await owner.client.invite(zoneId, {
+          app: 'trip',
+          label: 'Porto',
+          recordId: header.id,
+          role: 'view',
+        });
+        await viewer.client.join(link.split('#')[1]!);
+        await money.sync();
+      };
+      const lines = () => {
+        const { records, zones } = money.getSnapshot();
+        return readTripLines(records, { zones, me: viewer.accountId });
+      };
+      await addEntries(money, [input()]);
+      await money.sync();
+      await join();
+      expect(lines()).toEqual([]);
+      await trip.write(zoneId, [
+        { kind: 'update', id: mia.id, patch: { member: viewer.accountId } },
+      ]);
+      await trip.sync();
+      await money.sync();
+      const before = lines();
+      expect(before).toHaveLength(3);
+      await owner.client.removeMember(zoneId, viewer.accountId);
+      await money.sync();
+      expect(lines()).toEqual([]);
+      expect(money.getSnapshot().records.some((row) => row.zoneId === zoneId)).toBe(false);
+      expect(readEntries(money.getSnapshot().records)).toHaveLength(1);
+      await join();
+      await money.sync();
+      expect(lines()).toEqual(before);
+      expect(readEntries(money.getSnapshot().records)).toHaveLength(1);
+    } finally {
+      await trip.close();
+      await money.close();
+    }
+  }, 30000);
+
   it('counts a purchase once per zone even with duplicate headers and replayed records', async () => {
     const store = memoryStore();
     await addSampleTrips(store, 'en');
