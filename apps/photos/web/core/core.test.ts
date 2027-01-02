@@ -128,6 +128,9 @@ describe.each([
     const store = await open();
     await settled(store);
     await addSamples(store, 'en');
+    // Undated photos sort by creation minute. Compare against the server's
+    // confirmed time even if the first upload crossed a minute boundary.
+    await settled(store);
     const before = photos(store);
     const kyoto = { latitude: 35, longitude: 135.8, timeZone: 'Asia/Tokyo' };
     const undo = await placePhotos(store, before, kyoto, zone);
