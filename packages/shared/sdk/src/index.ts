@@ -395,7 +395,9 @@ export class TupaClient implements SyncProvider {
     }
     const res = await this.transport(new URL('/v1/' + path, this.url), request);
     if (this.session() !== session) throw Error('session_changed');
-    if (res.status === 401 && renews)
+    // Preserve a server response to cancellation (e.g. 499), but never renew
+    // credentials for a request whose deadline has already passed.
+    if (res.status === 401 && renews && !signal?.aborted)
       return this.credentials.accessToken === accessToken
         ? renewed()
         : this.send(path, method, body, false, session, zoneId, signal);
@@ -437,8 +439,38 @@ export class TupaClient implements SyncProvider {
       arrayBuffer: () => read(res.arrayBuffer()),
     };
   }
-  private async json<T>(path: string, method = 'GET', body?: unknown) {
-    return (await (await this.send(path, method, body)).json()) as T;
+  private async json<T>(
+    path: string,
+    method = 'GET',
+    body?: unknown,
+    session?: Session,
+    zoneId?: string,
+  ) {
+    const read = async (signal?: AbortSignal) => {
+      const response = await this.send(path, method, body, true, session, zoneId, signal);
+      return (await response.json()) as T;
+    };
+    // Ordinary JSON reads, including the two read-only POSTs, and record sync.
+    // Leave transfers, long polls, model streams and unrelated writes on their own clocks.
+    if (method !== 'GET' && !['me/data/records', 'me/data/bin', 'sync'].includes(path))
+      return read();
+
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    const deadline = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        // A transport may ignore cancellation or stall after it returned headers.
+        // Keep the same offline path as a network failure and never replay the request here.
+        const error = new TypeError('request_timeout');
+        reject(error);
+        controller.abort(error);
+      }, 20_000);
+    });
+    try {
+      return await Promise.race([read(controller.signal), deadline]);
+    } finally {
+      clearTimeout(timer!);
+    }
   }
   schema(type: string) {
     return this.json<{ type: string; schemaVersion: number; payload: unknown }>(
@@ -1786,15 +1818,7 @@ export class TupaClient implements SyncProvider {
         if ((await session.account) !== accountId) throw Error('account_mismatch');
         verified = true;
       }
-      const res = await this.send(
-        path,
-        method,
-        body,
-        true,
-        session,
-        path.startsWith('zones/') ? '' : zoneId,
-      );
-      return (await res.json()) as T;
+      return this.json<T>(path, method, body, session, path.startsWith('zones/') ? '' : zoneId);
     };
     const provider: SyncProvider = {
       assertScope: (scope) => {

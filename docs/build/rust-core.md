@@ -18,6 +18,14 @@ The Web SDK instantiates a small embedded WebAssembly module on first use, inclu
 
 The core decides whether a locked replica may reopen, what action a directory and cursor allow, how to advance the hybrid logical clock, how many bytes and edits fit a push, how to classify a failure, whether a batch may retire and when to persist a successful pass. Bindings marshal integer values. The hybrid clock keeps its existing wire format. One [set of fixtures](../../packages/shared/sync-core/cases.json) runs through all three adapters.
 
+### Timeouts and retry
+
+Foreground record stores use `tupa_failure` and `tupa_retry_delay`. A connection failure or HTTP 408 with pending work gets another pass after 10 seconds. Without pending work, or after 429 or 5xx, start at 30 seconds. Consecutive failures advance through 30, 60 and 120 seconds, capped at two minutes. A successful pass resets the delay. A manual sync, an edit or a resume can start a pass immediately. A paused or closed store cancels its timer. This is a schedule for a new reconciliation, never a replay of an arbitrary request.
+
+A final 401 requires sign-in. 403, conflicts and invalid data need attention. They do not trigger the temporary failure schedule. Normal directory checks can still discover changed permissions. A failed pass keeps unconfirmed edits and does not advance the last successful sync. A cached Home response must belong to the same live login and query. Timeouts may use that cache. A denial invalidates private answers and a rate limit does not authorize a cached response.
+
+Apple and Android use native 20-second request inactivity or read timeouts. Web bounds ordinary JSON GETs, the two inventory queries and JSON sync at 20 seconds including the body. This deadline also settles a read when the transport ignores cancellation. Streams, file transfers and long polls use separate transports or limits. The SDK does not automatically repeat an ambiguous write on timeout.
+
 The account directory is ordered by zone and record ID. Rust checks the page size and requires each continuation to match the last pair and advance beyond the previous cursor. A missing role map makes the scan incomplete for inferring removals, even if later pages include roles. Clients accumulate IDs and memberships until the scan finishes. Invalid or interrupted pagination cannot publish a partial role change, open a zone or unlock a held queue.
 
 The directory and page decisions also compare optional history markers. A committed marker survives earlier pages of a projection replay. A changed or missing marker at the committed position blocks the pass, including pushes. See the [wire contract](../../conformance/v1/PROTOCOL.md#pull-and-reconcile) for compatibility and recovery limits.

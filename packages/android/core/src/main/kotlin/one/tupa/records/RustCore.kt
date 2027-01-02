@@ -50,6 +50,7 @@ internal object RustCore {
   external fun writable(viewer: Int, selected: Int, home: Int, explicitWrite: Int): Int
   external fun admit(held: Int, member: Int): Int
   external fun failure(status: Int): Int
+  external fun retryDelay(status: Int, pending: Int, previous: Int): Int
   external fun plan(flags: Int, cursor: Long, latest: Long): Int
   external fun tick(last: Long, counter: Int, now: Long): Long
   external fun fits(count: Int, bytes: Int): Int

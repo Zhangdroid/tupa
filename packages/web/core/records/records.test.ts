@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import type { AppDeclarationInput } from '@tupa/schemas/apps';
-import { TupaClient } from '@tupa/sdk';
+import { CloudError, TupaClient } from '@tupa/sdk';
 import { assetHash } from '@tupa/sdk/assets';
 import { sqliteDriver } from '@tupa/sdk/offline';
 import { fixture } from '../../../../server/runtime/test-installation';
@@ -204,6 +204,25 @@ describe.each([
 });
 
 describe('replica store', () => {
+  it('retains unsent work after timeouts, throttling and refusals until recovery', async () => {
+    const { platform, client } = await fixture();
+    const account = { origin: platform.origin, accountId: (await client.account()).id };
+    const db = sqliteDriver(new DatabaseSync(':memory:'));
+    const phone = replicaStore({ db, client, account, directory: 'tupa.trip', interval: 0 });
+    await phone.createZone('Trip', header);
+    const listing = vi.spyOn(client, 'ownedRecords');
+    for (const status of [408, 429, 503, 403, 409]) {
+      listing.mockRejectedValueOnce(new CloudError(status, 'failed'));
+      await phone.sync();
+      const sync = [403, 409].includes(status) ? 'blocked' : 'offline';
+      expect(phone.getSnapshot()).toMatchObject({ sync });
+      expect(phone.getSnapshot().pending).toBeGreaterThan(0);
+    }
+    await phone.sync();
+    expect(phone.getSnapshot()).toMatchObject({ sync: 'synced', pending: 0 });
+    await phone.close();
+  });
+
   it('keeps edits made offline and delivers them to another device', async () => {
     const { device, connect } = await replica();
     const phone = device();

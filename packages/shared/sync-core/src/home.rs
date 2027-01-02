@@ -7,7 +7,10 @@ export!(tupa_answer, Java_one_tupa_records_RustCore_answer,
     (current: i32, status: i32) -> i32 {
         if current != 1 { return 0; }
         match status {
-            0 | 500..=599 => 1,
+            // Rate limits retain their existing explicit refusal, even though sync
+            // may try again later. Never substitute a cache for a permission denial.
+            429 => 0,
+            _ if crate::tupa_failure(status) == 2 => 1,
             200..=299 => 2,
             401 | 403 => 3,
             _ => 0,
@@ -53,7 +56,7 @@ mod tests {
     fn cached_answers_belong_to_a_live_login() {
         for (status, decision) in [
             (-1, 0), (0, 1), (200, 2), (400, 0), (401, 3), (403, 3), (404, 0),
-            (429, 0), (500, 1), (503, 1), (600, 0),
+            (408, 1), (429, 0), (500, 1), (503, 1), (600, 0),
         ] {
             assert_eq!(tupa_answer(1, status), decision);
             assert_eq!(tupa_answer(0, status), 0);

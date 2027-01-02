@@ -64,8 +64,23 @@ export!(tupa_failure, Java_one_tupa_records_RustCore_failure,
     (status: i32) -> i32 {
         match status {
             401 => 1, // signed out
-            0 | 429 | 500.. => 2, // retry later
+            0 | 408 | 429 | 500..=599 => 2, // retry later
             _ => 3, // needs attention
+        }
+    }
+);
+
+// Seconds until the next foreground record sync. Zero returns to normal polling.
+// Never accelerate a server refusal. Only an interrupted connection with unsent
+// work gets an early attempt. A manual sync does not wait for this timer.
+export!(tupa_retry_delay, Java_one_tupa_records_RustCore_retryDelay,
+    (status: i32, pending: i32, previous: i32) -> i32 {
+        if tupa_failure(status) != 2 { return 0; }
+        match previous {
+            0 if pending > 0 && matches!(status, 0 | 408) => 10,
+            ..=10 => 30,
+            11..=30 => 60,
+            _ => 120,
         }
     }
 );
@@ -127,11 +142,28 @@ mod tests {
         assert_eq!(tupa_admit(1, 1), 1);
         assert_eq!(tupa_admit(0, 0), 1);
         assert_eq!(tupa_failure(401), 1);
-        for status in [0, 429, 503] {
+        for status in [0, 408, 429, 500, 503, 599] {
             assert_eq!(tupa_failure(status), 2);
         }
-        for status in [-2, -1, 403, 409] {
+        for status in [-2, -1, 403, 409, 600] {
             assert_eq!(tupa_failure(status), 3);
+        }
+    }
+
+    #[test]
+    fn foreground_retry_slows_down_and_resets() {
+        let mut delay = 0;
+        for expected in [10, 30, 60, 120, 120] {
+            delay = tupa_retry_delay(408, 1, delay);
+            assert_eq!(delay, expected);
+        }
+        for status in [-2, -1, 200, 401, 403, 409, 413] {
+            assert_eq!(tupa_retry_delay(status, 1, delay), 0);
+        }
+        assert_eq!(tupa_retry_delay(0, 0, 0), 30);
+        assert_eq!(tupa_retry_delay(0, 1, 0), 10);
+        for status in [429, 503] {
+            assert_eq!(tupa_retry_delay(status, 1, 0), 30);
         }
     }
 
