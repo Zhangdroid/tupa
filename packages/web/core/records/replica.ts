@@ -177,8 +177,6 @@ function besideStore(
   };
 }
 
-/** How soon it tries again while edits wait for a connection. */
-const soon = 10_000;
 /** How many zones it fetches at a time, so that a new device does not wait for one after the other. */
 const together = 4;
 
@@ -215,6 +213,7 @@ export function replicaStore({
   let again = false;
   let closed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let retrySeconds = 0;
 
   const open = (zoneId: string) => {
     let replica = zones.get(zoneId);
@@ -424,6 +423,7 @@ export function replicaStore({
       case 1:
         return 'signed-out';
       case 2:
+        retrySeconds = core().tupa_retry_delay(status, snapshot.pending, retrySeconds);
         return 'offline';
       default:
         return 'blocked';
@@ -519,6 +519,7 @@ export function replicaStore({
         // The records already committed. Keep the session time if the disk is full.
       }
     }
+    if (state !== 'offline') retrySeconds = 0;
     publish(state, state === 'blocked' ? reason : undefined);
   };
   const sync = (): Promise<void> => {
@@ -536,14 +537,14 @@ export function replicaStore({
     })().finally(() => {
       running = undefined;
       if (!interval || closed) return;
-      // Browsers do not always say that the connection is back, and something waits to be sent.
-      const waits = snapshot.sync === 'offline' && snapshot.pending > 0;
+      // The shared clock covers temporary failures. Explicit sync still runs immediately.
+      const delay = retrySeconds ? retrySeconds * 1000 : interval;
       const look = () => {
         if (isWatched() || snapshot.pending > 0) void sync();
         else wait();
       };
       const wait = () => {
-        timer = setTimeout(look, waits ? Math.min(interval, soon) : interval);
+        timer = setTimeout(look, delay);
       };
       wait();
     });

@@ -229,5 +229,12 @@ export function useList(query: InventoryQuery | 'bin', version: number) {
         loading.current = false;
       });
   }, [account, key, list, login, user]);
-  return { list, failed, more, retry: useCallback(() => setTurn((count) => count + 1), []) };
+  // A failed refresh can keep the same results. A failed switch must not present the
+  // previous view as the answer to the new question or hide the retry button.
+  return {
+    list: failed && list?.key !== key ? undefined : list,
+    failed,
+    more,
+    retry: useCallback(() => setTurn((count) => count + 1), []),
+  };
 }

@@ -251,6 +251,22 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     #expect(await titles(phone).contains("Pack"))
   }
 
+  @Test func temporaryFailuresKeepEditsUntilRecovery() async throws {
+    let fixture = Fixture()
+    let phone = try fixture.open()
+    try phone.createZone("Trip", header: header)
+    for status in [408, 429, 503, 403, 409] {
+      await fixture.server.fail(.refused(status: status))
+      await phone.sync()
+      let expected: SyncState = [403, 409].contains(status) ? .blocked : .offline
+      #expect(phone.state == expected)
+      #expect(phone.pending == 1 && phone.lastSync == nil)
+    }
+    await fixture.server.fail(nil)
+    await phone.sync()
+    #expect(phone.state == .synced && phone.pending == 0)
+  }
+
   @Test func keepsOfflineEditsAndDeliversThem() async throws {
     let fixture = Fixture()
     let phone = try fixture.open()

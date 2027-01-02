@@ -304,6 +304,22 @@ class RecordStoreTest {
   }
 
   @Test
+  fun temporaryFailuresKeepEditsUntilRecovery() = runBlocking {
+    val phone = open()
+    phone.createZone("Trip", header)
+    for (status in listOf(408, 429, 503, 403, 409)) {
+      server.failure = ServerFailure.Refused(status)
+      phone.sync()
+      val expected = if (status in listOf(403, 409)) SyncState.Blocked else SyncState.Offline
+      assertEquals(expected to 1, phone.content.value.let { it.sync to it.pending })
+      assertEquals(null, phone.content.value.lastSync)
+    }
+    server.failure = null
+    phone.sync()
+    assertEquals(SyncState.Synced to 0, phone.content.value.let { it.sync to it.pending })
+  }
+
+  @Test
   fun keepsOfflineEditsAndDeliversThem() = runBlocking {
     val phone = open()
     val laptop = open("laptop")

@@ -197,17 +197,30 @@
   padding: 12px 6px;
   font-weight: inherit;
 }
+.thd-title,
 .thd-place {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px 20px;
+}
+.thd-title {
+  gap: var(--t-space-sm);
+}
+@media (max-width: 719px) {
+  .thd-title .t-button {
+    padding-inline: var(--t-space-sm);
+  }
+}
+.thd-place {
   margin: 26px 0 12px;
 }
+.thd-title h1,
 .thd-place h2 {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.thd-title .t-button,
 .thd-place .t-button {
   flex: none;
 }

@@ -69,7 +69,7 @@
 
 - **Someone wants to** know what it was, when the page says “The last change was 5 hours ago”.
 - **Ways:** (A) Say the name in the sentence. Often one of many changes, and too long. (B) Another way to sort, beside the search. One more control on a full line. (C) The time in the sentence leads to a list of what changed last.
-- **Chosen:** C. The list also has what is inside a trip, because that is what assistants and friends change, and each line says how long ago it was. What was deleted is in the bin.
+- **Chosen:** C. The list also has what is inside a trip, because that is what assistants and friends change, and each line says how long ago it was. What was deleted is in the bin. The heading names the active view, with Show all beside it. In Latest changes the time is plain text. A failed switch offers a retry instead of labeling the old dates as changes.
 - **Ten times more:** the last change stays first.
 
 ### Make room

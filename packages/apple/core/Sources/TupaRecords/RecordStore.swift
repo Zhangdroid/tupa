@@ -117,6 +117,7 @@ public struct PersonalRecords: Sendable {
   @ObservationIgnored private var troubled: Set<String> = []
   @ObservationIgnored private var again = false
   @ObservationIgnored private var polling: Task<Void, Never>?
+  @ObservationIgnored private var retrySeconds: Int32 = 0
 
   /// `folder` belongs to one person on one server. `directory` is the record type of a zone header,
   /// such as `tupa.trip`. It finds the zones of this app. With `personal`, the records lie in the zone
@@ -385,16 +386,21 @@ public struct PersonalRecords: Sendable {
 
   // MARK: Sync
 
-  /// Syncs now and then every half minute, until `pause`. Call these as the app comes and goes.
+  /// Sync now and schedule the next poll after the last pass, including manual attempts.
   public func resume() {
     guard server != nil, polling == nil else { return }
+    schedule(after: 0)
+  }
+
+  private func schedule(after seconds: Int32) {
+    polling?.cancel()
     polling = Task { [weak self] in
-      while !Task.isCancelled {
-        await self?.sync()
-        try? await Task.sleep(for: .seconds(30))
-      }
+      if seconds > 0 { try? await Task.sleep(for: .seconds(seconds)) }
+      guard !Task.isCancelled, self?.running == nil else { return }
+      await self?.sync()
     }
   }
+
   public func pause() {
     polling?.cancel()
     polling = nil
@@ -413,6 +419,7 @@ public struct PersonalRecords: Sendable {
         await pass()
       } while again
       running = nil
+      if polling != nil { schedule(after: retrySeconds > 0 ? retrySeconds : 30) }
     }
     running = task
     await task.value
@@ -442,14 +449,15 @@ public struct PersonalRecords: Sendable {
           troubled.remove(id)
         } catch {
           if reason == nil && error as? RecordError == .missingAttachment { reason = .attachment }
-          result = Self.explain(error)
+          result = explain(error)
           // One refused zone must not stop the others. No connection or no session stops them all.
           if result != .blocked { break }
         }
       }
     } catch {
-      result = Self.explain(error)
+      result = explain(error)
     }
+    if result != .offline { retrySeconds = 0 }
     blockedBy = result == .blocked ? reason : nil
     if state != result { state = result }
     let time = tupa_success(result == .synced ? 1 : 0, Int32(clamping: pending),
@@ -460,17 +468,19 @@ public struct PersonalRecords: Sendable {
     }
   }
 
-  private static func explain(_ error: any Error) -> SyncState {
+  private func explain(_ error: any Error) -> SyncState {
     let status: Int32 = switch error as? ServerFailure {
     case .signedOut: 401
     case .invalid: -2
     case .refused(let code): Int32(clamping: code)
     default: error as? RecordError == .missingAttachment ? -1 : 0
     }
-    return switch tupa_failure(status) {
-    case 1: .signedOut
-    case 2: .offline
-    default: .blocked
+    switch tupa_failure(status) {
+    case 1: return .signedOut
+    case 2:
+      retrySeconds = tupa_retry_delay(status, Int32(clamping: pending), retrySeconds)
+      return .offline
+    default: return .blocked
     }
   }
 

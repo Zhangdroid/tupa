@@ -52,13 +52,7 @@ import {
 } from '../../core/data/readers';
 import { useStep } from '../../core/data/step';
 import { Thumb } from './thumb';
-import {
-  type List,
-  type Overview,
-  useList,
-  useOverview,
-  useSteady,
-} from '../../core/data/use-data';
+import { type Overview, useList, useOverview, useSteady } from '../../core/data/use-data';
 import { meaningOf } from '../../core/data/meaning';
 import englishMessages from '../../../shared/messages/en.json';
 import kindWords from '../../../shared/kind-words.json';
@@ -112,6 +106,19 @@ export const DataPage = ({
   const { overview, keptAt, failed, retry } = useOverview(user, version);
   const words = useWords(overview?.apps ?? noApps);
   const { text } = words;
+  const isEmpty = overview?.inventory.zones.every(({ types }) => !types.length);
+  const order = !filter.bin && !isEmpty ? filter.by : undefined;
+  const latest = order === 'changed';
+  const header = useRef<HTMLElement>(null);
+  const previousOrder = useRef(order);
+  useLayoutEffect(() => {
+    if (previousOrder.current === order) return;
+    previousOrder.current = order;
+    // The control that was pressed has gone. Keep keyboard navigation on its way back.
+    header.current
+      ?.querySelector<HTMLButtonElement>(order ? '.t-button' : 'button[data-quiet]')
+      ?.focus({ preventScroll: true });
+  }, [order]);
   const { account } = useAccount();
   const client = account?.client;
   useEffect(() => {
@@ -132,7 +139,6 @@ export const DataPage = ({
       stop.abort();
     };
   }, [account, hasPhotos]);
-  const isEmpty = overview?.inventory.zones.every(({ types }) => !types.length);
   const place = useMemo(() => {
     const zone = overview?.inventory.zones.find(({ id }) => id === filter.inside);
     return zone && contentsOf(zone);
@@ -201,8 +207,18 @@ export const DataPage = ({
   const more = { isOpen: isMoreOpen, onOpen: setMoreOpen };
   return (
     <div className="thd" data-page>
-      <header className="thd-head">
-        <Headline as="h1" of={text.title} />
+      <header className="thd-head" ref={header}>
+        <div className="thd-title">
+          <Headline
+            as="h1"
+            of={latest ? text.latest : order === 'size' ? text.largest : text.title}
+          />
+          {order && (
+            <Button onClick={() => onFilter({ who: filter.who, reader: filter.reader })}>
+              {text.leave}
+            </Button>
+          )}
+        </div>
         <Grow>
           <p className="t-lead" role="status">
             {overview ? (
@@ -216,6 +232,7 @@ export const DataPage = ({
                 <Summary
                   overview={overview}
                   keptAt={keptAt}
+                  latest={latest}
                   words={words}
                   onEnded={onChange}
                   onFilter={onFilter}
@@ -312,12 +329,14 @@ const asItem = ({ header }: InventoryZone): InventoryItem | undefined =>
 const Summary = ({
   overview,
   keptAt,
+  latest,
   words,
   onEnded,
   onFilter,
 }: {
   overview: Overview;
   keptAt: number | undefined;
+  latest: boolean;
   words: Words;
   onEnded: () => void;
   onFilter: (next: Filter) => void;
@@ -386,12 +405,13 @@ const Summary = ({
             .lastChange(when)
             .split('*')
             .map((part, index) =>
-              index % 2 ? (
+              index % 2 && !latest ? (
                 <button
                   key={index}
                   type="button"
                   className="thd-all"
                   data-quiet
+                  aria-description={text.latest}
                   onClick={() => onFilter({ by: 'changed' })}
                 >
                   {part}
@@ -740,6 +760,9 @@ const Shelf = ({
     };
   }, [by, doors, kind, meaning, place, q, reader, shown, view, who]);
   const { list, failed, more, retry } = useList(query, version);
+  // Until the next response arrives, the dates in the old list still mean what they did before.
+  const displayed = list && (JSON.parse(list.key) as InventoryQuery);
+  const byChange = displayed?.by === 'changed';
   const justAdded = useFresh(version);
   const isWhole = !q && !place && !by && !kind && who === 'all';
   const isFresh = ({ record: { id } }: InventoryItem) =>
@@ -834,14 +857,6 @@ const Shelf = ({
 
   return (
     <>
-      {by && (
-        <div className="thd-place">
-          <h2 className="t-heading">{by === 'size' ? text.largest : text.latest}</h2>
-          <Button onClick={() => onFilter({ who: filter.who, reader: filter.reader })}>
-            {text.leave}
-          </Button>
-        </div>
-      )}
       {place && (
         <div className="thd-place">
           <h2 className="t-heading">{text.insideOf(nameOf(place, words))}</h2>
@@ -870,7 +885,7 @@ const Shelf = ({
         )}
         {q && list?.meant && (
           <p className="thd-meaning thd-arrive" role="status">
-            {text.meant((JSON.parse(list.key) as { q: string }).q, list.meant)}
+            {text.meant(displayed?.q ?? q, list.meant)}
           </p>
         )}
       </Grow>
@@ -903,8 +918,12 @@ const Shelf = ({
                 items={list.items.filter(
                   (item) => item.record.id !== place?.header?.id && !isFresh(item),
                 )}
-                asWall={by !== 'changed' && isWall(list)}
-                byChange={by === 'changed'}
+                asWall={
+                  !byChange &&
+                  Boolean(displayed?.types) &&
+                  list.items.every(({ record }) => describeType(record.type).kind === 'photos')
+                }
+                byChange={byChange}
                 zones={zones}
                 inside={place?.id}
                 readersFor={readersFor}
@@ -1202,11 +1221,6 @@ const More = ({ onSeen }: { onSeen: () => void }) => {
   }, [onSeen]);
   return <div ref={ref} className="thd-more" />;
 };
-
-/** Goes by the question that was answered, because the old list stays until the next one is there. */
-const isWall = ({ key, items }: List) =>
-  Boolean((JSON.parse(key) as InventoryQuery).types) &&
-  items.every(({ record }) => describeType(record.type).kind === 'photos');
 
 const Items = ({
   items,

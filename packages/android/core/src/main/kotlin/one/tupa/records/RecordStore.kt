@@ -132,6 +132,7 @@ private constructor(
   private val troubled = mutableSetOf<String>()
   private var again = false
   private var polling: Job? = null
+  private var retrySeconds = 0
 
   /**
    * [folder] belongs to one person on one server. [directory] is the record type of a zone header,
@@ -359,18 +360,22 @@ private constructor(
 
   // Sync
 
-  /** Syncs now and then every half minute, until [pause]. Call these as the app comes and goes. */
+  /** Sync now and schedule the next poll after the last pass, including manual attempts. */
   fun resume() {
     if (server == null) return
     synchronized(lock) {
-      if (polling != null) return
-      polling =
-        scope.launch {
-          while (isActive) {
-            sync()
-            delay(30.seconds)
-          }
-        }
+      if (polling == null) schedule(0)
+    }
+  }
+
+  /** Called under lock. A sleeping poll never queues another pass behind a manual sync. */
+  private fun schedule(seconds: Int) {
+    polling?.cancel()
+    polling = scope.launch {
+      delay(seconds.seconds)
+      synchronized(lock) {
+        if (isActive && running == null) running = scope.launch { passes() }
+      }
     }
   }
 
@@ -401,7 +406,13 @@ private constructor(
     do {
       synchronized(lock) { again = false }
       pass()
-      val done = synchronized(lock) { (!again).also { if (it) running = null } }
+      val done = synchronized(lock) {
+        if (!again) {
+          running = null
+          if (polling != null) schedule(if (retrySeconds > 0) retrySeconds else 30)
+        }
+        !again
+      }
     } while (!done)
   }
 
@@ -441,6 +452,7 @@ private constructor(
       // The device could not store what came. The next pass asks again.
       result = SyncState.Offline
     }
+    if (result != SyncState.Offline) retrySeconds = 0
     val success =
       RustCore.success(
         if (result == SyncState.Synced) 1 else 0, shown.value.pending, System.currentTimeMillis()
@@ -465,7 +477,10 @@ private constructor(
     }
     return when (RustCore.failure(status)) {
       1 -> SyncState.SignedOut
-      2 -> SyncState.Offline
+      2 -> {
+        retrySeconds = RustCore.retryDelay(status, shown.value.pending, retrySeconds)
+        SyncState.Offline
+      }
       else -> SyncState.Blocked
     }
   }
