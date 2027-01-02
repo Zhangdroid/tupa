@@ -12,6 +12,7 @@ export const indexIssue = z.enum([
   'media',
   'embedding',
   'media_and_embedding',
+  'budget',
   'indexing',
   'large_asset',
   'field_limit',

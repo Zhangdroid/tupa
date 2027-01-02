@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { sqliteDatabase } from '../storage/local';
 import { id, type Arg } from '../core/platform';
 import { fixture } from '../runtime/test-installation';
+import { capabilityTask } from '../ai/capabilities';
 
 // Two invented apps. Nothing in the server mentions either of them.
 const practice = 'example.piano.practice';
@@ -465,4 +466,59 @@ it('checks app watch visibility without loading documents or renewing an elapsed
   loaded = 0;
   expect(await app.watchSync(0, 0)).toEqual({ changed: true });
   expect({ hiddenQueries, queries, loaded }).toEqual({ hiddenQueries: 1, queries: 1, loaded: 0 });
+});
+
+it('shares the background allowance across installed apps without sharing search results', async () => {
+  let calls = 0;
+  const { client, transport } = await fixture(
+    {
+      version: 1,
+      models: [
+        {
+          version: 1,
+          id: 'fixture',
+          transport: 'in-process',
+          tasks: [
+            capabilityTask('embed', async () => {
+              calls++;
+              return { vector: [1, 2] };
+            }),
+          ],
+        },
+      ],
+      profiles: [{ version: 1, id: 'local', protocol: 'fixture', model: 'text', tasks: ['embed'] }],
+    },
+    { TUPA_MEMORY_MODELS: 'auto', TUPA_MEMORY_POLICY: JSON.stringify({ budget: { maxCalls: 1 } }) },
+  );
+  const { zoneId } = await client.account();
+  const open = async (manifest: typeof piano | typeof fitness) => {
+    await client.installApp(manifest);
+    const grant = await client.createAppCredential(manifest.appId, {
+      zoneId,
+      access: [],
+      allowMemory: true,
+    });
+    return new TupaClient('https://example.test', { accessToken: grant.token }, transport);
+  };
+  const first = await open(piano);
+  const second = await open(fitness);
+  const a = await first.create(practice, { piece: 'orchid concerto' });
+  const b = await second.create(workout, { name: 'orchid hike' });
+  await client.processMemory(10);
+  for (const [app, id] of [
+    [first, a.id],
+    [second, b.id],
+  ] as const) {
+    expect((await app.searchMemory({ q: 'orchid' })).items.map((item) => item.recordId)).toEqual([
+      id,
+    ]);
+    await expect(app.backgroundUsage()).rejects.toEqual(status(403));
+  }
+  expect((await client.backgroundUsage()).calls).toBe(1);
+  expect(calls).toBe(1);
+  await client.revokeApplication(fitness.appId);
+  await expect(second.searchMemory({ q: 'orchid' })).rejects.toEqual(status(401));
+  expect((await first.searchMemory({ q: 'orchid' })).items.map((item) => item.recordId)).toEqual([
+    a.id,
+  ]);
 });

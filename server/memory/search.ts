@@ -352,9 +352,20 @@ export async function retrieveMemory(
   const rows = view ? found.flatMap((row) => view.release(row) ?? []) : found;
   // An exhausted media job must not block unrelated appointments. A missing
   // event projection could contain a cancellation, even outside the requested day.
-  const [status] = await db.all<{ pending: number; failed: number; missingEvents: number }>(
+  // A budget wait happens after deterministic event extraction. Only discount
+  // a wait with the exact current projection. An unseen cancellation still blocks an answer.
+  const [status] = await db.all<{
+    pending: number;
+    deferred: number;
+    failed: number;
+    missingEvents: number;
+  }>(
     `SELECT count(*) FILTER (WHERE j.attempts<4) +
       (SELECT count(*) FROM jobs WHERE kind='memory.reindex' AND state IN ('queued','running') AND zone ${scope}) AS pending,
+      count(*) FILTER (WHERE ? AND j.attempts<4 AND EXISTS (
+        SELECT 1 FROM memory_docs d WHERE d.zone=j.zone AND d.id=j.id AND d.op=j.op
+        AND json_extract(d.details,'$.issue')='budget'
+      )) AS deferred,
       count(*) FILTER (WHERE j.attempts>=4) AS failed,
       count(*) FILTER (WHERE j.attempts>=4 AND EXISTS (
         SELECT 1 FROM records r WHERE r.zone=j.zone AND r.id=j.id AND r.deleted=0
@@ -367,6 +378,7 @@ export async function retrieveMemory(
             AND t.type IN (SELECT value FROM json_each(?)))`
         : ''),
     key,
+    Number(!!day),
     JSON.stringify(view?.dated ?? [...eventTypes, ...(bounds ? await datedTypes(db, p.user) : [])]),
     key,
     ...(view ? [JSON.stringify(view.types)] : []),
@@ -440,7 +452,7 @@ export async function retrieveMemory(
   const single = likely.length === 1 ? likely[0] : undefined;
   const decision = !day
     ? undefined
-    : pending
+    : pending > status!.deferred
       ? 'indexing'
       : missingEvents
         ? 'unverified'

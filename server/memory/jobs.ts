@@ -156,6 +156,7 @@ async function project(platform: Platform, job: Job) {
   const engine = memory.forZone(job.zone, row.admin === 1, {
     db,
     type: record.type,
+    job,
     live: [
       `SELECT 1 FROM zones z JOIN spaces s ON s.id=z.space JOIN users u ON u.id=s.owner
        WHERE z.id=? AND u.admin=1 AND u.deleting=0 AND ` + guard,
@@ -217,7 +218,7 @@ async function project(platform: Platform, job: Job) {
         event: facts.event,
         ...(typeof title === 'string' && title ? { title: title.slice(0, 240) } : {}),
         metadata,
-        issue,
+        issue: engine.deferred() ? 'budget' : issue,
         partial: !!engine.deferred() || !!issue || 'skipped' in metadata,
       }),
       ...match,
