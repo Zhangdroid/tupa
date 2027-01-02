@@ -15,7 +15,8 @@ import {
   type List,
 } from './answers';
 import { doorsOf, type Selections } from './readers';
-import type { InstalledApp } from '@tupa/app-web/apps';
+import { readApps, type InstalledApp } from '@tupa/app-web/apps';
+import { useReadStatus } from '@tupa/app-web/read-status';
 
 export interface Overview {
   inventory: Inventory;
@@ -34,10 +35,7 @@ async function read(client: TupaClient) {
       ({ settings }) => settings,
       () => null,
     ),
-    fetch('/apps.json').then(
-      (response) => (response.ok ? (response.json() as Promise<InstalledApp[]>) : []),
-      () => [],
-    ),
+    readApps().catch(() => []),
   ]);
   const picked = authorizations.apps.some(({ grants }) =>
     grants.some((grant) => grant.kind === 'evidence' && 'selectionCount' in grant.access),
@@ -90,8 +88,7 @@ export function useOverview(user: string, version: number) {
   const overview = shown?.user === user && shown.login === login ? shown.overview : undefined;
   /** When this was so, in case the server cannot be asked. */
   const [keptAt, setKeptAt] = useState<number>();
-  const [failed, setFailed] = useState(false);
-  const [turn, setTurn] = useState(0);
+  const { failed, retrying, retry, turn, settle } = useReadStatus('overview', login);
   useEffect(() => {
     if (!account || !login) return;
     let generation = 0;
@@ -115,7 +112,7 @@ export function useOverview(user: string, version: number) {
           keep(user, 'inventory', next.inventory, current);
           show(last);
           setKeptAt(undefined);
-          setFailed(false);
+          settle(false);
         },
         (error) => {
           if (!current()) return;
@@ -124,7 +121,7 @@ export function useOverview(user: string, version: number) {
             show(undefined);
             setKeptAt(undefined);
           }
-          setFailed(true);
+          settle(true);
         },
       );
     };
@@ -138,9 +135,8 @@ export function useOverview(user: string, version: number) {
       document.removeEventListener('visibilitychange', visible);
       removeEventListener('online', refresh);
     };
-  }, [account, login, turn, user, version]);
-  const retry = useCallback(() => setTurn((count) => count + 1), []);
-  return { overview, keptAt, failed, retry };
+  }, [account, login, settle, turn, user, version]);
+  return { overview, keptAt, failed, retrying, retry };
 }
 
 export type { List } from './answers';
@@ -158,14 +154,16 @@ export function useList(query: InventoryQuery | 'bin', version: number) {
   const login = loginOf(account, user);
   const [shown, setList] = useState<(List & { login: symbol }) | undefined>();
   const list = shown?.login === login ? shown : undefined;
-  const [failed, setFailed] = useState(false);
-  const [turn, setTurn] = useState(0);
   const key = JSON.stringify(query);
-  const loading = useRef(false);
+  const { failed, retrying, retry, turn, settle } = useReadStatus(key, login);
+  // A refresh or query switch retires its in-flight next page. A late
+  // failure must not take over the new list or cancel its retry.
+  const loading = useRef<symbol | undefined>(undefined);
   useEffect(() => {
     if (!account || !user || !login) return;
     let generation = 0;
     const refresh = () => {
+      loading.current = undefined;
       const request = ++generation;
       const current = () => request === generation && loginOf(account, user) === login;
       asking(
@@ -180,7 +178,7 @@ export function useList(query: InventoryQuery | 'bin', version: number) {
       ).then(
         (page) => {
           if (!current()) return;
-          setFailed(false);
+          settle(false);
           setList((old) =>
             old?.login === login && old.key === key
               ? { login, ...freshen(old, page) }
@@ -190,7 +188,7 @@ export function useList(query: InventoryQuery | 'bin', version: number) {
         (error) => {
           if (!current()) return;
           if (denied(error)) setList(undefined);
-          setFailed(true);
+          settle(true);
         },
       );
     };
@@ -200,7 +198,7 @@ export function useList(query: InventoryQuery | 'bin', version: number) {
       ++generation;
       removeEventListener('online', refresh);
     };
-  }, [account, key, login, turn, user, version]);
+  }, [account, key, login, settle, turn, user, version]);
   const more = useCallback(() => {
     if (
       !account ||
@@ -210,7 +208,8 @@ export function useList(query: InventoryQuery | 'bin', version: number) {
       loading.current
     )
       return;
-    loading.current = true;
+    const request = Symbol();
+    loading.current = request;
     ask(account.client, key, list.next)
       .then(
         ({ items, next }) =>
@@ -220,21 +219,25 @@ export function useList(query: InventoryQuery | 'bin', version: number) {
               : now,
           ),
         (error) => {
-          if (loginOf(account, user) !== login || !denied(error)) return;
-          forgetAnswers(user);
-          setList((now) => (now === list ? undefined : now));
+          if (loading.current !== request || loginOf(account, user) !== login) return;
+          if (denied(error)) {
+            forgetAnswers(user);
+            setList((now) => (now === list ? undefined : now));
+          }
+          settle(true);
         },
       )
       .finally(() => {
-        loading.current = false;
+        if (loading.current === request) loading.current = undefined;
       });
-  }, [account, key, list, login, user]);
+  }, [account, key, list, login, settle, user]);
   // A failed refresh can keep the same results. A failed switch must not present the
   // previous view as the answer to the new question or hide the retry button.
   return {
     list: failed && list?.key !== key ? undefined : list,
     failed,
     more,
-    retry: useCallback(() => setTurn((count) => count + 1), []),
+    retrying,
+    retry,
   };
 }

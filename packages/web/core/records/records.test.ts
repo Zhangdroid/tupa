@@ -5,6 +5,7 @@ import { CloudError, TupaClient } from '@tupa/sdk';
 import { assetHash } from '@tupa/sdk/assets';
 import { sqliteDriver } from '@tupa/sdk/offline';
 import { fixture } from '../../../../server/runtime/test-installation';
+import { syncDisplay } from './display';
 import { homeZone } from './home-zone';
 import { memoryStore } from './memory';
 import { replicaStore } from './replica';
@@ -209,6 +210,7 @@ describe('replica store', () => {
     const account = { origin: platform.origin, accountId: (await client.account()).id };
     const db = sqliteDriver(new DatabaseSync(':memory:'));
     const phone = replicaStore({ db, client, account, directory: 'tupa.trip', interval: 0 });
+    expect(syncDisplay(phone.getSnapshot())).toMatchObject({ waiting: true, allowsEmpty: false });
     await phone.createZone('Trip', header);
     const listing = vi.spyOn(client, 'ownedRecords');
     for (const status of [408, 429, 503, 403, 409]) {
@@ -216,10 +218,19 @@ describe('replica store', () => {
       await phone.sync();
       const sync = [403, 409].includes(status) ? 'blocked' : 'offline';
       expect(phone.getSnapshot()).toMatchObject({ sync });
+      expect(syncDisplay(phone.getSnapshot())).toMatchObject({
+        showsNotice: true,
+        offersRetry: sync === 'offline',
+        allowsEmpty: false,
+      });
       expect(phone.getSnapshot().pending).toBeGreaterThan(0);
     }
     await phone.sync();
     expect(phone.getSnapshot()).toMatchObject({ sync: 'synced', pending: 0 });
+    expect(syncDisplay(phone.getSnapshot())).toMatchObject({
+      allowsEmpty: true,
+      showsNotice: false,
+    });
     await phone.close();
   });
 

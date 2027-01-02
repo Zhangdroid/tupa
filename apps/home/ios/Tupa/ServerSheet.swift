@@ -35,13 +35,13 @@ struct ServerSheet: View {
         if let status = watch.status {
           Details(status: status, again: again)
         } else if watch.isAway {
-          VStack(alignment: .leading, spacing: 12) {
-            Headline(t("server.unreachable"), size: 34)
-            Text(t("server.retry")).foregroundStyle(.muted)
-            again.padding(.top, 8)
-          }
+          LoadFailure(
+            t("server.unreachable"), detail: t("server.retry"), action: t("server.again"),
+            loading: t("sync.loading")
+          ) { await watch.look() }
           .padding(.horizontal, 12)
-          HeapArch(real: 0, shown: 0, isLit: false) { _ in }
+        } else {
+          LoadingNote(t("sync.loading"))
         }
       }
       .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, TupaTokens.Space.lg)

@@ -425,8 +425,22 @@
   opacity: 0;
 }
 .a-sync-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
   font-size: 14px;
   color: var(--t-muted);
+}
+.a-sync-note:has(> .t-button) > p {
+  flex: 0 1 auto;
+  max-width: 42ch;
+}
+.a-sync-note .t-button {
+  flex: none;
+  font-size: inherit;
 }
 .a-empty {
   max-width: 420px;
@@ -686,10 +700,19 @@
 .a-home .a-sync-note {
   margin-top: 24px;
 }
-/* The plus stands over the end of the page, so the footer ends above it. */
+/* Leave room for the plus and its single-line confirmation above it. */
 .a-home > footer {
   padding-top: 18px;
-  padding-bottom: calc(100px + env(safe-area-inset-bottom));
+  padding-bottom: calc(166px + env(safe-area-inset-bottom));
+}
+/* When a retry wraps, spend the spare space between the list and footer first. */
+@media (max-height: 740px) {
+  .a-home > .a-main:has(.a-sync-note .t-button) {
+    padding-bottom: 16px;
+  }
+  .a-home .a-sync-note:has(.t-button) {
+    margin-top: 12px;
+  }
 }
 /* Without the address, its two parts stand on the two edges of the page. */
 .a-home > footer nav {

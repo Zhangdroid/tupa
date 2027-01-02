@@ -1,5 +1,6 @@
 import HomeCore
 import SwiftUI
+import TupaAppUI
 import TupaRecords
 import TupaTokens
 import TupaUI
@@ -195,7 +196,7 @@ struct Shelf: View {
     -> some View
   {
     if let listing, listing.failed {
-      Failed { library.changed() }
+      Failed { await listing.show(question) }
     } else if let listing, let items = listing.items {
       let shown = items.filter { $0.id != inside?.header?.id && !above.contains($0.id) }
       // The old list stays until the new one is there, in the form that it had.
@@ -234,6 +235,8 @@ struct Shelf: View {
         reduceMotion ? .easeOut(duration: 0.2) : TupaTokens.Motion.morph, value: listing.question
       )
       .animation(.easeOut(duration: 0.2), value: listing.question == question)
+    } else {
+      LoadingNote(t("sync.loading"))
     }
   }
   private func more(_ listing: Listing) { Task { await listing.more() } }

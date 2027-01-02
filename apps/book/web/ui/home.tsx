@@ -1,7 +1,7 @@
 import { SceneSlot } from '@tupa/app-web/scene';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useSheets } from '@tupa/app-web/form';
-import { HomePage, WaitingForRecords } from '@tupa/app-web/home';
+import { HomePage } from '@tupa/app-web/home';
 import { useLocale, useTranslations } from '@tupa/app-web/i18n';
 import { deviceSettings, known as knownOf } from '@tupa/app-web/reading';
 import {
@@ -51,24 +51,26 @@ const shelfSettings = deviceSettings<{ order: Order }>('tupa.book.shelf', ({ ord
 
 export function Home({ query, only }: { query: string; only: State | undefined }) {
   const t = useTranslations('home');
-  const { books, known } = useLibrary();
+  const { books } = useLibrary();
   /** Pressing a book changes it instead of opening it. */
   const [isTidying, setTidying] = useState(false);
   const isFront = !query && !only && !isTidying;
   // The first book opens at once. A shelf that flashes by before it would only move the page.
   const isAdding = useIsAdding();
   const wasEmpty = useRef(false);
-  const isEmpty = known && (!books.length || (isAdding && wasEmpty.current));
+  const isEmpty = !books.length || (isAdding && wasEmpty.current);
   wasEmpty.current = isEmpty;
   return (
-    <HomePage title={books.length && !isEmpty ? t('title') : undefined} door={isEmpty}>
+    <HomePage
+      hasContent={books.length > 0}
+      title={books.length && !isEmpty ? t('title') : undefined}
+      door={isEmpty}
+    >
       {books.length && !isEmpty ? (
         <>
           <Grow>{isFront && <Top />}</Grow>
           <Shelf {...{ query, only, isTidying }} onTidy={setTidying} />
         </>
-      ) : !known ? (
-        <WaitingForRecords />
       ) : (
         <div className="none">
           <SceneSlot scene="arch" />

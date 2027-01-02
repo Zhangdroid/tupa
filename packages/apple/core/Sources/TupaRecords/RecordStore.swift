@@ -8,6 +8,26 @@ public enum SyncState: String, Sendable {
   case signedOut = "signed-out"
   /// Samples in memory, without a server.
   case demo
+
+  fileprivate var wire: Int32 {
+    switch self {
+    case .synced: 0
+    case .syncing: 1
+    case .offline: 2
+    case .blocked: 3
+    case .signedOut: 4
+    case .demo: 5
+    }
+  }
+}
+
+public struct SyncDisplay: Sendable {
+  fileprivate let flags: Int32
+  public var allowsEmpty: Bool { flags & 1 != 0 }
+  public var showsNotice: Bool { flags & 2 != 0 }
+  public var offersRetry: Bool { flags & 4 != 0 }
+  public var allowsSync: Bool { flags & 8 != 0 }
+  public var waiting: Bool { flags & 16 != 0 }
 }
 
 /// Why a request had no answer that can be used.
@@ -83,6 +103,9 @@ public struct PersonalRecords: Sendable {
   public enum Blocker: String, Sendable { case attachment, viewOnly, behind }
   public private(set) var blockedBy: Blocker?
   public private(set) var lastSync: Date?
+  public var display: SyncDisplay {
+    SyncDisplay(flags: tupa_sync_display(state.wire, lastSync == nil ? 0 : 1))
+  }
   public private(set) var state: SyncState
   /// Zones of other people that this person joined. Their own have no entry.
   public private(set) var joined: [String: JoinedZone] = [:]

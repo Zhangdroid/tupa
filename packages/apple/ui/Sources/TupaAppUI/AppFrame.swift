@@ -100,21 +100,126 @@
     }
   }
 
-  /// Quiet while all is well. Says so when changes are waiting or the records are samples.
+  /// A short read stays silent. Leaving the page cancels the delay.
+  public struct LoadingNote: View {
+    let message: String
+    @State private var visible = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    public init(_ message: String) { self.message = message }
+
+    public var body: some View {
+      Text(message)
+        .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+        .opacity(visible ? 1 : 0).accessibilityHidden(!visible)
+        .task {
+          do { try await Task.sleep(for: .milliseconds(800)) } catch { return }
+          withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { visible = true }
+        }
+    }
+  }
+
+  /// Keep the explanation and the button in place during a manual retry.
+  public struct LoadFailure: View {
+    let title: String
+    let detail: String
+    let action: String
+    let loading: String
+    let retry: @MainActor () async -> Void
+    @State private var busy = false
+
+    public init(
+      _ title: String, detail: String, action: String, loading: String,
+      retry: @escaping @MainActor () async -> Void
+    ) {
+      self.title = title
+      self.detail = detail
+      self.action = action
+      self.loading = loading
+      self.retry = retry
+    }
+
+    public var body: some View {
+      EmptyNote(title, detail: detail, action: busy ? loading : action) {
+        guard !busy else { return }
+        busy = true
+        Task {
+          await retry()
+          busy = false
+        }
+      }
+      .disabled(busy)
+    }
+  }
+
+  /// Settings and the record list use the same command and result.
+  struct SyncAction: View {
+    let t: Messages
+    @Binding var tried: Bool
+    var onSynced: () -> Void = {}
+    @Environment(RecordStore.self) private var store
+    @State private var busy = false
+
+    var body: some View {
+      let retry = store.display.offersRetry
+      let command = t(retry ? "sync.retry" : "sync.now")
+      Button {
+        guard !busy else { return }
+        busy = true
+        Task {
+          await store.sync()
+          if store.state == .synced { onSynced() }
+          tried = retry && store.display.offersRetry
+          busy = false
+        }
+      } label: {
+        Text(command).opacity(busy ? 0 : 1)
+          .overlay { if busy { ProgressView() } }
+      }
+      .accessibilityLabel(busy ? t("sync.syncing") : command)
+      .buttonStyle(SoftButton()).disabled(busy || !store.display.allowsSync)
+    }
+  }
+
+  extension RecordStore {
+    func syncMessage(_ t: Messages, tried: Bool) -> String {
+      if tried && display.offersRetry { return t("sync.stillOffline") }
+      return t("sync.\(blockedBy?.rawValue ?? state.rawValue)")
+    }
+  }
+
   public struct SyncNote: View {
     let t: Messages
+    let empty: Bool
     @Environment(RecordStore.self) private var store
     @Environment(\.standsOnPhoto) private var onPhoto
     @Environment(\.colorScheme) private var scheme
     @Environment(\.multilineTextAlignment) private var align
-    public init(_ messages: Messages) { t = messages }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var tried = false
+
+    let onSynced: () -> Void
+
+    public init(_ messages: Messages, empty: Bool = false, onSynced: @escaping () -> Void = {}) {
+      self.onSynced = onSynced
+      t = messages
+      self.empty = empty
+    }
 
     public var body: some View {
-      if store.state != .synced, store.state != .syncing {
-        Text(t("sync.\(store.state.rawValue)"))
-          .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
-          .frame(maxWidth: .infinity, alignment: align == .center ? .center : .leading)
-          .environment(\.colorScheme, onPhoto ? .dark : scheme)
+      let display = store.display
+      if display.waiting && empty {
+        LoadingNote(t("sync.syncing"))
+      } else if display.showsNotice {
+        VStack(alignment: align == .center ? .center : .leading, spacing: 8) {
+          Text(store.syncMessage(t, tried: tried))
+            .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+          if display.offersRetry { SyncAction(t: t, tried: $tried, onSynced: onSynced) }
+        }
+        .frame(maxWidth: .infinity, alignment: align == .center ? .center : .leading)
+        .environment(\.colorScheme, onPhoto ? .dark : scheme)
+        .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: tried)
+        .onDisappear { tried = false }
+        .onChange(of: store.state) { tried = false }
       }
     }
   }

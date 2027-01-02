@@ -1,0 +1,38 @@
+.a-feedback {
+  display: grid;
+  max-width: 26rem;
+  margin: 0 auto;
+  gap: 16px;
+  padding: 24px 0;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.a-feedback p {
+  color: var(--t-muted);
+  line-height: 1.5;
+}
+.a-feedback .t-heading + p {
+  margin-top: 6px;
+}
+.a-feedback .t-button {
+  justify-self: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .a-feedback {
+    transition: opacity 0.3s var(--t-ease-out);
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+.a-feedback-action {
+  display: grid;
+}
+.a-feedback-action > span {
+  grid-area: 1 / 1;
+  text-align: center;
+}
+.a-feedback-action > [aria-hidden='true'] {
+  visibility: hidden;
+}

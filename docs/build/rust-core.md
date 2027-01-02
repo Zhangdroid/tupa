@@ -20,6 +20,8 @@ The core decides whether a locked replica may reopen, what action a directory an
 
 ### Timeouts and retry
 
+Record lists and settings use `tupa_sync_display` on Web, Apple and Android. The store supplies its state and whether a sync has succeeded before. The core decides when an empty list is credible, when to wait, which states need a notice and whether to allow a manual sync or offer retry. Render saved items immediately. Keep a background pass quiet and delay the first loading message by 800 ms. A completed command can still leave the store offline. Read the resulting state before announcing success, and keep the local edit and the retry action visible on failure. Test this with the To-do offline flow, including reopening on a second device.
+
 Foreground record stores use `tupa_failure` and `tupa_retry_delay`. A connection failure or HTTP 408 with pending work gets another pass after 10 seconds. Without pending work, or after 429 or 5xx, start at 30 seconds. Consecutive failures advance through 30, 60 and 120 seconds, capped at two minutes. A successful pass resets the delay. A manual sync, an edit or a resume can start a pass immediately. A paused or closed store cancels its timer. This is a schedule for a new reconciliation, never a replay of an arbitrary request.
 
 A final 401 requires sign-in. 403, conflicts and invalid data need attention. They do not trigger the temporary failure schedule. Normal directory checks can still discover changed permissions. A failed pass keeps unconfirmed edits and does not advance the last successful sync. A cached Home response must belong to the same live login and query. Timeouts may use that cache. A denial invalidates private answers and a rate limit does not authorize a cached response.

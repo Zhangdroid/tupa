@@ -1,11 +1,10 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useSheets } from '@tupa/app-web/form';
 import { useSettling } from '@tupa/app-web/moment';
-import { HomePage, WaitingForRecords } from '@tupa/app-web/home';
+import { HomePage } from '@tupa/app-web/home';
 import { useDays, useRegion, useTranslations } from '@tupa/app-web/i18n';
 import { fractionDigits } from '@tupa/app-web/money';
 import { Empty } from '@tupa/app-web/parts';
-import { useArrived } from '@tupa/app-web/records';
 import { saveFile } from '@tupa/app-web/save-file';
 import { SceneSlot } from '@tupa/app-web/scene';
 import {
@@ -54,12 +53,11 @@ export function Home({ look }: { look: Look }) {
   const show = useSheets();
   const book = useBook();
   const has = book.lines.length > 0;
-  const asked = useArrived(has);
   return (
-    <HomePage title={has ? t('title') : undefined} door={asked && !has}>
+    <HomePage hasContent={has} title={has ? t('title') : undefined} door={!has}>
       {has ? (
         <Months book={book} look={look} />
-      ) : asked ? (
+      ) : (
         <div className="none">
           <SceneSlot scene="arch" />
           <div data-quiet>
@@ -70,8 +68,6 @@ export function Home({ look }: { look: Look }) {
             </Button>
           </div>
         </div>
-      ) : (
-        <WaitingForRecords />
       )}
     </HomePage>
   );

@@ -8,6 +8,7 @@ import TupaTokens
 import TupaUI
 
 struct HomeScreen: View {
+  @Environment(RecordStore.self) private var store
   @Environment(Shelf.self) private var shelf
   @State private var q = ""
   @FocusState private var isSearching: Bool
@@ -19,11 +20,11 @@ struct HomeScreen: View {
         VStack(alignment: .leading, spacing: 26) {
           header
           if library.notes.isEmpty {
-            empty(picture: area.size.height * 0.4)
+            if store.display.allowsEmpty { empty(picture: area.size.height * 0.4) }
           } else {
             wall
           }
-          SyncNote(t)
+          SyncNote(t, empty: library.notes.isEmpty)
         }
         .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 56)
         .frame(minHeight: area.size.height, alignment: .top)
@@ -32,7 +33,7 @@ struct HomeScreen: View {
       .scrollBounceBehavior(.basedOnSize)
       .scrollDismissesKeyboard(.immediately)
     }
-    .plusButton(t("nav.add"), isHidden: isSearching || library.notes.isEmpty) { shelf.write() }
+    .plusButton(t("nav.add"), isHidden: isSearching || (library.notes.isEmpty && store.display.allowsEmpty)) { shelf.write() }
   }
 
   private var header: some View {

@@ -10,13 +10,26 @@ export interface InstalledApp {
   about?: Record<string, string>;
 }
 
+/** Only a successful, well-formed catalogue can mean there are no apps. */
+export async function readApps(): Promise<InstalledApp[]> {
+  const response = await fetch('/apps.json', { signal: AbortSignal.timeout(20_000) });
+  if (!response.ok) throw Error('apps_unavailable');
+  const apps: unknown = await response.json();
+  if (
+    !Array.isArray(apps) ||
+    !apps.every((app) => typeof app?.path === 'string' && typeof app.name === 'string')
+  )
+    throw Error('invalid_apps');
+  return apps;
+}
+
 let installed: Promise<InstalledApp[]> | undefined;
 /** The apps on this server, or nothing until they are known. */
 export function useApps(): readonly InstalledApp[] {
   const [apps, setApps] = useState<readonly InstalledApp[]>(none);
   useEffect(() => {
     let current = true;
-    installed ??= fetch('/apps.json').then((response) => response.json());
+    installed ??= readApps();
     installed.then(
       (found) => current && setApps(found),
       // Asked again next time.

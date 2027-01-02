@@ -7,6 +7,7 @@ import {
   SettingLine,
 } from '@tupa/account/react';
 import { AssistantButton, AssistantSection } from '@tupa/assistant';
+import { useSyncFeedback } from '../components/sync';
 import { AsyncButton, Button, Card, type IconName, Sheet, toast } from '@tupa/controls';
 import {
   useCallback,
@@ -188,13 +189,13 @@ function Server() {
 
 function SyncRow() {
   const t = useTranslations('sync');
-  const store = useRecords();
+  const { label, action } = useSyncFeedback();
   const locale = useLocale();
-  const { sync, pending, blockedBy, lastSync } = useSnapshot();
+  const { sync, pending, lastSync } = useSnapshot();
   return (
     <SettingsRow
       lit={sync === 'synced' && pending === 0}
-      label={t(blockedBy ?? sync)}
+      label={<span role="status">{label}</span>}
       // While it sends, a count would come and go in a moment and push the button about.
       detail={
         pending > 0 &&
@@ -211,19 +212,7 @@ function SyncRow() {
         )
       }
     >
-      {sync !== 'demo' && (
-        <AsyncButton
-          action={async () => {
-            await store.sync();
-            // The line beside it says what went wrong.
-            if (store.getSnapshot().sync !== 'synced') throw Error('not_synced');
-          }}
-          busy={t('syncing')}
-          done={t('synced')}
-        >
-          {t('now')}
-        </AsyncButton>
-      )}
+      {action}
     </SettingsRow>
   );
 }

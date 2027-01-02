@@ -1,3 +1,4 @@
+import { Loading } from '@tupa/app-web/feedback';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Brand, useAccount } from '@tupa/account/react';
 import { PageSwitch } from '@tupa/controls';
@@ -10,7 +11,7 @@ import { useServerStatus } from '../ui/server/status';
 export const Route = createFileRoute('/server')({ component: Server });
 
 function Server() {
-  const { back } = useDataMessages();
+  const { back, loading } = useDataMessages();
   const { state } = useAccount();
   const navigate = useNavigate();
   const { isAdmin, status, problems, failed, refresh, forget } = useServerStatus();
@@ -22,6 +23,7 @@ function Server() {
   const ready = isAdmin && (status || failed);
   return (
     <PageSwitch id={ready ? 'server' : null}>
+      {!ready && !outside && <Loading message={loading} />}
       {ready && (
         <div className="ta-page">
           <Brand>

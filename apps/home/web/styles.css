@@ -198,6 +198,22 @@
   grid-auto-rows: 1fr;
   gap: 16px;
 }
+.th-apps > :is(.a-feedback, [data-soon]) {
+  grid-column: 1 / -1;
+}
+.th-apps > .a-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin: 0;
+  max-width: none;
+  padding: 0;
+  text-align: start;
+}
+.th-apps > .a-feedback .t-heading {
+  font-size: 18px;
+}
 .th-apps a {
   container: glance / inline-size;
   display: grid;
@@ -268,7 +284,7 @@
   color: var(--t-ink);
   overflow-wrap: anywhere;
 }
-.th-apps p {
+.th-apps .t-card p {
   grid-area: 2/2/3/-1;
   align-self: start;
   color: var(--th-quiet);

@@ -396,6 +396,34 @@ async function checkDataFilters() {
   await checkLastChange();
 }
 
+// A failed catalog read must not impersonate an empty server or hide the library.
+async function checkCatalogFailure() {
+  const fresh = await context.newPage();
+  try {
+    await fresh.addInitScript(() => {
+      const send = window.fetch;
+      window.fetch = (input, init) => {
+        if (new URL(input.url ?? input, location.href).pathname === '/apps.json')
+          return Promise.resolve(new Response(null, { status: 503 }));
+        return send(input, init);
+      };
+      window.restoreCatalog = () => {
+        window.fetch = send;
+      };
+    });
+    await fresh.goto(site.origin);
+    const retry = fresh.locator('.th-apps').getByRole('button', { name: 'Try again' });
+    await retry.waitFor();
+    if (!(await fresh.locator('.th-library[href="/data"]').isVisible()))
+      problems.add('The data library disappeared with the app catalog.');
+    await fresh.evaluate(() => window.restoreCatalog());
+    await retry.click();
+    await fresh.locator('.th-apps a').first().waitFor();
+  } finally {
+    await fresh.close();
+  }
+}
+
 // The first press sorted the list but left the same time looking actionable.
 // A second press then did nothing. Verify the contents as well as the address.
 async function checkLastChange() {
@@ -406,11 +434,24 @@ async function checkLastChange() {
   // worker or an in-page transport, so intercept the call before it reaches either.
   await page.evaluate(() => {
     const send = window.fetch;
+    let first = true;
     window.fetch = (input, init) => {
       const url = new URL(input.url ?? input, location.href);
       if (url.pathname.endsWith('/me/data/records') && JSON.parse(init.body).by === 'changed') {
-        window.fetch = send;
-        return Promise.reject(new TypeError('Offline'));
+        if (first) {
+          first = false;
+          return Promise.reject(new TypeError('Offline'));
+        }
+        // Return a small first page, then lose the connection on the next one.
+        const query = JSON.parse(init.body);
+        if (query.after) {
+          window.fetch = send;
+          return Promise.reject(new TypeError('Offline'));
+        }
+        return new Promise((resolve) => {
+          window.resumeRead = () =>
+            resolve(send(input, { ...init, body: JSON.stringify({ ...query, limit: 2 }) }));
+        });
       }
       return send(input, init);
     };
@@ -427,7 +468,17 @@ async function checkLastChange() {
   if (await page.locator('.thd-results').count())
     problems.add('A failed sort presents the previous results as Latest changes.');
   await retry.click();
-  await page.locator('.thd-results time').first().waitFor({ state: 'attached' });
+  await page.waitForFunction(() => typeof window.resumeRead === 'function');
+  const busy = page.locator('.a-feedback button[aria-busy="true"]');
+  await busy.waitFor();
+  if (!(await busy.isDisabled())) problems.add('A second retry can start during a pending read.');
+  await page.evaluate(() => window.resumeRead());
+  const rows = page.locator('.thd-results li');
+  const more = page.locator('.thd-results').getByRole('button', { name: 'Try again' });
+  await more.waitFor();
+  if ((await rows.count()) !== 2) problems.add('Losing the next page erased the first one.');
+  await more.click();
+  await rows.nth(2).waitFor({ state: 'attached' });
   await leave.click();
   await time.waitFor();
   if ((await heading.innerText()) !== all)
@@ -651,6 +702,7 @@ for (const { path } of chosen) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   if (!path) {
     await checkCardHeights();
+    await checkCatalogFailure();
     await checkDataFilters();
   }
   if (path === 'todo') await checkTaskAlignment();

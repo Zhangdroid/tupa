@@ -2,8 +2,7 @@ import { useFile } from '../photos/own';
 import { useOwnLook } from '@tupa/account/react';
 import { Button } from '@tupa/controls';
 import { type ReactNode, useState } from 'react';
-import { useTranslations } from '../../core/i18n';
-import { useSnapshot } from '../../core/records';
+export { SyncNote } from './sync';
 
 /**
  * The class for content that changes inside a page, such as the plans of another day. It is empty at
@@ -67,18 +66,6 @@ export function Empty({
         </Button>
       )}
     </div>
-  );
-}
-
-/** Quiet while all is well. Says so when changes are waiting or the records are samples. */
-export function SyncNote() {
-  const t = useTranslations('sync');
-  const { sync } = useSnapshot();
-  if (sync === 'synced' || sync === 'syncing') return null;
-  return (
-    <p className="a-sync-note" role="status">
-      {t(sync)}
-    </p>
   );
 }
 

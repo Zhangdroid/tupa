@@ -9,7 +9,7 @@ import {
   type MessageLoaders,
   useTranslations,
 } from '../../core/i18n';
-import { Empty } from '../components';
+import { Loading, LoadFailure } from '../components/feedback';
 import { PhotoProvider, usePhotoStage } from '../photos';
 import { useSnapshot } from '../../core/records';
 import { SceneCanvas, SceneProvider } from '../scene';
@@ -91,6 +91,7 @@ function Frame({
 }: Omit<AppFrameProps, 'app' | 'messages' | 'wrap' | 'around'>) {
   const { phase } = useSession();
   const photo = usePhotoStage();
+  const t = useTranslations('sync');
   const { ready, failed } = useSnapshot();
   // Screens show only once the first read has finished, so an empty list is never a false one.
   const page = phase === 'open' ? (failed ? 'failed' : ready ? 'open' : null) : phase;
@@ -98,6 +99,7 @@ function Frame({
     <Stage dock={page === 'open' && dock} {...photo}>
       <SceneCanvas hidden={Boolean(photo.photo)} />
       <PageSwitch id={page === 'loading' ? null : page}>
+        {(page === 'loading' || page === null) && <Loading message={t('loading')} />}
         {page === 'welcome' && welcome}
         {page === 'failed' && <Failed />}
         {page === 'open' && children}
@@ -110,14 +112,12 @@ function Frame({
 function Failed() {
   const t = useTranslations('session');
   return (
-    <div role="alert">
-      <Empty
-        title={t('storage')}
-        body={t('storageBody')}
-        action={t('reload')}
-        onAction={() => location.reload()}
-      />
-    </div>
+    <LoadFailure
+      title={t('storage')}
+      detail={t('storageBody')}
+      action={t('reload')}
+      retry={() => location.reload()}
+    />
   );
 }
 

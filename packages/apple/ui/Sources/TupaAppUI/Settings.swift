@@ -168,6 +168,7 @@
   }
 
   private struct SyncSection: View {
+    @State private var tried = false
     private var detail: Text? {
       guard store.pending > 0 else { return nil }
       let count = t("sync.pending", ["count": store.pending])
@@ -180,13 +181,15 @@
     var body: some View {
       ServerSection(lit: store.state == .synced && store.pending == 0) {
         SettingRow(
-          Text(t("sync.\(store.blockedBy?.rawValue ?? store.state.rawValue)")),
+          Text(store.syncMessage(t, tried: tried)),
           detail: detail
         ) {
-          Button(t("sync.now")) { Task { await store.sync() } }
-            .buttonStyle(SoftButton()).disabled(store.state == .syncing)
+          if store.display.allowsSync || store.state == .syncing {
+            SyncAction(t: t, tried: $tried)
+          }
         }
       }
+      .onChange(of: store.state) { tried = false }
       .contentTransition(.opacity)
       .animation(TupaTokens.Motion.morph, value: store.state)
       .card()

@@ -260,6 +260,8 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
       await phone.sync()
       let expected: SyncState = [403, 409].contains(status) ? .blocked : .offline
       #expect(phone.state == expected)
+      #expect(phone.display.showsNotice && !phone.display.allowsEmpty)
+      #expect(phone.display.offersRetry == (expected == .offline))
       #expect(phone.pending == 1 && phone.lastSync == nil)
     }
     await fixture.server.fail(nil)

@@ -9,6 +9,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -144,7 +150,6 @@ private fun ReaderCard() {
 @Composable
 private fun ServerCard(address: String, store: RecordStore?) {
   val speech = LocalSpeech.current
-  val scope = rememberCoroutineScope()
   val content = store?.content?.collectAsStateWithLifecycle()?.value
   Card {
     SettingRow(
@@ -157,8 +162,9 @@ private fun ServerCard(address: String, store: RecordStore?) {
       Text(address, style = tupaText(15, 500))
     }
     if (store == null || content == null) return@Card
+    val feedback = rememberSyncFeedback(store, content)
     SettingRow(
-      speech.t("sync." + (content.blockedBy?.id ?: content.sync.id)),
+      feedback.label,
       Modifier.besideIcon().padding(top = 8.dp),
       detail =
         if (content.pending > 0) {
@@ -170,20 +176,90 @@ private fun ServerCard(address: String, store: RecordStore?) {
           listOfNotNull(count, last).joinToString("\n")
         } else null,
     ) {
-      SoftButton(speech.t("sync.now"), enabled = content.sync != SyncState.Syncing) {
-        scope.launch { store.sync() }
+      if (content.display.allowsSync || content.sync == SyncState.Syncing) feedback.Action()
+    }
+  }
+}
+
+private class SyncFeedback(
+  val label: String,
+  val action: String,
+  val busy: Boolean,
+  val run: () -> Unit,
+) {
+  @Composable
+  fun Action() {
+    SoftButton(action, enabled = !busy, onClick = run)
+  }
+}
+
+/** The same manual action in settings and next to the records. Polling stays silent. */
+@Composable
+private fun rememberSyncFeedback(store: RecordStore, content: RecordStore.Content): SyncFeedback {
+  val scope = rememberCoroutineScope()
+  val speech = LocalSpeech.current
+  val retry = content.display.offersRetry
+  var busy by remember(store) { mutableStateOf(false) }
+  var tried by remember(store, retry) { mutableStateOf(false) }
+  val message = if (tried && retry) "stillOffline" else content.blockedBy?.id ?: content.sync.id
+  val command = if (busy) "syncing" else if (retry) "retry" else "now"
+  return SyncFeedback(speech.t("sync.$message"), speech.t("sync.$command"), busy || !content.display.allowsSync) {
+    if (!busy) {
+      busy = true
+      scope.launch {
+        try {
+          store.sync()
+          tried = retry && store.content.value.display.offersRetry
+        } finally {
+          busy = false
+        }
       }
     }
   }
 }
 
-val SyncState.isWell
-  get() = this == SyncState.Synced || this == SyncState.Syncing
-
-/** Quiet while all is well. Says so when changes are waiting or the records are samples. */
 @Composable
-fun SyncNote(state: SyncState, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Start) {
-  if (state.isWell) return
-  val text = LocalSpeech.current.t("sync." + state.id)
-  Text(text, modifier, style = tupaText(14, color = Tupa.colors.muted), textAlign = align)
+fun LoadingNote(text: String, modifier: Modifier = Modifier) {
+  var visible by remember { mutableStateOf(false) }
+  LaunchedEffect(Unit) {
+    delay(800)
+    visible = true
+  }
+  if (visible) {
+    Text(
+      text, modifier.semantics { liveRegion = LiveRegionMode.Polite },
+      style = tupaText(14, color = Tupa.colors.muted),
+    )
+  }
+}
+
+/** Local content stays usable while the server catches up. */
+@Composable
+fun SyncNote(
+  content: RecordStore.Content,
+  modifier: Modifier = Modifier,
+  align: TextAlign = TextAlign.Start,
+  empty: Boolean = false,
+) {
+  val display = content.display
+  if (empty && display.waiting) {
+    LoadingNote(LocalSpeech.current.t("sync.syncing"), modifier)
+    return
+  }
+  if (!display.showsNotice) return
+  val store = LocalOpen.current.store ?: return
+  val feedback = rememberSyncFeedback(store, content)
+  Column(
+    modifier,
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+    horizontalAlignment = if (align == TextAlign.Center) Alignment.CenterHorizontally else Alignment.Start,
+  ) {
+    Text(
+      feedback.label,
+      Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+      style = tupaText(14, color = Tupa.colors.muted),
+      textAlign = align,
+    )
+    if (display.offersRetry) feedback.Action()
+  }
 }

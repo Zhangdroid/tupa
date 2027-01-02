@@ -1,3 +1,4 @@
+import { Loading } from '@tupa/app-web/feedback';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Brand, useAccount } from '@tupa/account/react';
 import { PageSwitch } from '@tupa/controls';
@@ -27,7 +28,7 @@ export const Route = createFileRoute('/data')({
 });
 
 function Data() {
-  const { back } = useDataMessages();
+  const { back, loading } = useDataMessages();
   const { state } = useAccount();
   const navigate = useNavigate();
   const filter = Route.useSearch();
@@ -38,6 +39,7 @@ function Data() {
   }, [navigate, signedOut]);
   return (
     <PageSwitch id={state.status === 'signed-in' ? 'data' : null}>
+      {!signedOut && state.status !== 'signed-in' && <Loading message={loading} />}
       {state.status === 'signed-in' && (
         <div className="ta-page">
           <Brand>

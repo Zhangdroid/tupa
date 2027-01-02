@@ -22,9 +22,21 @@ tags:
 - assertVisible:
     text: Offline.*saved on this device
     label: The page says that it is kept here for now
+- tapOn:
+    text: Try again
+    label: Try to sync while the connection is still down
+- assertVisible:
+    text: Still offline.*
+    label: A failed retry has a visible result
+- assertVisible:
+    text: .*Call the plumber
+    label: The unsent change stays on the page
+- assertVisible:
+    text: Try again
+    label: Another attempt is available
 - setAirplaneMode: Disabled
 - assertNotVisible:
-    text: Offline.*saved on this device
+    text: .*offline.*
     label: The connection is back, and the line goes away
 - launchApp:
     clearState: true

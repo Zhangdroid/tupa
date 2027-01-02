@@ -20,6 +20,7 @@
     "more": "{first} 和另外 {count} 个",
     "empty": "这里还没有东西",
     "emptyBody": "照片、视频、音乐、文档，什么都可以放进来。你在其他 Tupa 应用里添加的内容，也会自动出现在这里。",
+    "catalogFailed": "没能读取应用列表",
     "failed": "没能读取你的数据",
     "failedBody": "检查一下网络，然后再试一次。",
     "retry": "再试一次",

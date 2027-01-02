@@ -26,12 +26,15 @@
     "add": "Añadir"
   },
   "sync": {
+    "loading": "Cargando",
+    "retry": "Reintentar",
     "behind": "Los datos del servidor son más antiguos. La sincronización está en pausa.",
     "attachment": "Falta un archivo o está dañado. Restáuralo en este dispositivo y vuelve a intentarlo.",
     "viewOnly": "Solo puedes leer. Los cambios se enviarán cuando recuperes el permiso de edición.",
     "last": "Última sincronización el {when}",
     "synced": "Al día",
     "syncing": "Sincronizando",
+    "stillOffline": "Aún sin conexión. Los cambios siguen guardados en este dispositivo.",
     "offline": "Sin conexión. Los cambios se guardan en este dispositivo",
     "blocked": "Algunos cambios no se pudieron sincronizar. Siguen en este dispositivo",
     "signed-out": "Inicia sesión otra vez para sincronizar. Los cambios siguen en este dispositivo",

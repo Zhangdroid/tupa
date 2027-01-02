@@ -133,6 +133,7 @@ function build(language: string, own: typeof en) {
     notFound: home.notFound,
     notFoundHint: home.notFoundBody,
     meant: (words: string, meant: string) => say('home.meant', { words, meant }),
+    catalogFailed: home.catalogFailed,
     failed: home.failed,
     failedHint: home.failedBody,
     retry: home.retry,

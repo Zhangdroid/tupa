@@ -1,3 +1,4 @@
+import { LoadFailure } from '@tupa/app-web/feedback';
 import { connectionsOf, CopyOfAll, useAccount, useRegion } from '@tupa/account/react';
 import { useAssistant } from '@tupa/assistant';
 import { AsyncButton, Button, Icon, type IconName, Sheet, Slider } from '@tupa/controls';
@@ -37,17 +38,29 @@ export function ServerPage({
   onRefresh: () => Promise<unknown>;
 }) {
   const text = useMessages().server;
+  const { text: words } = useWords([]);
+  const [retrying, setRetrying] = useState(false);
   return (
     <div className="ths">
       {status ? (
         <Details status={status} onRefresh={onRefresh} {...problems} />
       ) : (
-        <div className="ths-top">
-          <header className="ths-head" data-page>
-            <h1 className="t-title">{text.unreachable}</h1>
-            <p>{text.retry}</p>
-            <Again onRefresh={onRefresh} />
-          </header>
+        <div data-page>
+          <LoadFailure
+            heading="h1"
+            title={text.unreachable}
+            detail={text.retry}
+            action={text.again}
+            busy={retrying}
+            loading={words.loading}
+            retry={() => {
+              setRetrying(true);
+              // The status hook owns the error and clears it only after a successful read.
+              void onRefresh()
+                .catch(() => {})
+                .finally(() => setRetrying(false));
+            }}
+          />
         </div>
       )}
     </div>

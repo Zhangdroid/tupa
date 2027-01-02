@@ -23,15 +23,24 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /** [Blocked] means the server refused an edit. The edit stays on the device. */
-enum class SyncState(val id: String) {
-  Synced("synced"),
-  Syncing("syncing"),
-  Offline("offline"),
-  Blocked("blocked"),
-  SignedOut("signed-out"),
+enum class SyncState(val id: String, internal val wire: Int) {
+  Synced("synced", 0),
+  Syncing("syncing", 1),
+  Offline("offline", 2),
+  Blocked("blocked", 3),
+  SignedOut("signed-out", 4),
 
   /** Samples in memory, without a server. */
-  Demo("demo"),
+  Demo("demo", 5),
+}
+
+class SyncDisplay internal constructor(state: SyncState, history: Boolean) {
+  private val flags = RustCore.syncDisplay(state.wire, if (history) 1 else 0)
+  val allowsEmpty get() = flags and 1 != 0
+  val showsNotice get() = flags and 2 != 0
+  val offersRetry get() = flags and 4 != 0
+  val allowsSync get() = flags and 8 != 0
+  val waiting get() = flags and 16 != 0
 }
 
 /** Why a request had no answer that can be used. */
@@ -94,6 +103,7 @@ private constructor(
     private val read: ((String?) -> List<Record>)? = null,
   ) {
     /** Explicit whole-library reads remain available to single-list consumers. */
+    val display = SyncDisplay(sync, lastSync != null)
     val records by lazy { read?.invoke(null) ?: directoryRecords }
     fun recordsIn(zone: String) = read?.invoke(zone) ?: records.filter { it.zoneId == zone }
   }

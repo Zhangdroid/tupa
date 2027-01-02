@@ -1,8 +1,11 @@
 import { Brand, PageFooter } from '@tupa/account/react';
-import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { useRef, type ComponentType, type ReactNode } from 'react';
 import type { OpenSheet } from '../forms';
 import { useDays, useLocale, useTranslations, type Language } from '../../core/i18n';
-import { SyncNote } from '../components';
+import { SyncNote } from '../components/sync';
+import { Loading } from '../components/feedback';
+import { useSnapshot } from '../../core/records';
+import { syncDisplay } from '../../core/records/display';
 import { useSettling } from '../moment';
 import { useAppName } from '../session';
 import { Avatar, useOpenSettings } from '../settings';
@@ -15,6 +18,8 @@ import { today } from '../../core/time';
 export function HomePage({
   title,
   door = false,
+  hasContent,
+  loading,
   settings,
   onSettings,
   children,
@@ -26,19 +31,26 @@ export function HomePage({
   title?: string | undefined;
   /** Whether the picture is a doorway, whose light falls on the ground. */
   door?: boolean;
+  /** Locally available items always win over the state of the connection. */
+  hasContent: boolean;
+  loading?: string;
   /** The standard panel unless the app has extra settings or its own form stack. */
   settings?: ComponentType<OpenSheet>;
   onSettings?: () => void;
   children: ReactNode;
 }) {
   const days = useDays();
+  const t = useTranslations('sync');
+  const snapshot = useSnapshot();
+  const display = syncDisplay(snapshot);
+  const show = hasContent || display.allowsEmpty;
   const openSettings = useOpenSettings(settings);
   const language = useLocale() as Language;
   const page = useRef<HTMLDivElement>(null);
   // The first thing someone adds, or a line about the connection, changes how tall the page is.
   useSettling(page, '.a-home > footer');
   return (
-    <div className="a-home" ref={page} data-door={door || undefined}>
+    <div className="a-home" ref={page} data-door={(show && door) || undefined}>
       <Brand app={useAppName()} note={days.long(today())}>
         <Avatar onClick={onSettings ?? openSettings} />
       </Brand>
@@ -49,25 +61,14 @@ export function HomePage({
             {title}
           </h1>
         )}
-        {children}
+        {show
+          ? children
+          : display.waiting && (
+              <Loading message={loading ?? t('syncing')} progress={snapshot.arriving} />
+            )}
         <SyncNote />
       </div>
       <PageFooter language={language} />
-    </div>
-  );
-}
-
-/** Delay the message for a quick first sync. No empty state until a first answer arrives. */
-export function WaitingForRecords({ message }: { message?: string }) {
-  const t = useTranslations('sync');
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setSlow(true), 800);
-    return () => clearTimeout(timer);
-  }, []);
-  return (
-    <div role="status">
-      {slow ? <p className="a-sync-note">{message ?? t('syncing')}</p> : <div aria-busy="true" />}
     </div>
   );
 }

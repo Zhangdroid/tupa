@@ -1,5 +1,6 @@
 import HomeCore
 import SwiftUI
+import TupaAppUI
 import TupaTokens
 import TupaUI
 
@@ -16,7 +17,7 @@ struct BinScreen: View {
       VStack(alignment: .leading, spacing: 20) {
         Headline(t("nav.bin"), size: 34)
         if let listing, listing.failed {
-          Failed { library.changed() }
+          Failed { await listing.show(.bin) }
         } else if let items = listing?.items, let overview = library.overview {
           if items.isEmpty {
             EmptyNote(t("bin.empty"), detail: t("bin.emptyBody"))
@@ -31,6 +32,8 @@ struct BinScreen: View {
               }
             }
           }
+        } else {
+          LoadingNote(t("sync.loading"))
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)

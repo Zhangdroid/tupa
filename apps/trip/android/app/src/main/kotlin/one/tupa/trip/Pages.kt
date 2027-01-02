@@ -57,7 +57,6 @@ import one.tupa.design.arrives
 import one.tupa.design.pressable
 import one.tupa.design.tupaText
 import one.tupa.records.RecordStore
-import one.tupa.records.SyncState
 import one.tupa.trip.AddKind
 import one.tupa.trip.TripPlan
 
@@ -124,7 +123,7 @@ fun PartPage(
   plan: TripPlan,
   part: TripPart,
   store: RecordStore,
-  sync: SyncState,
+  content: RecordStore.Content,
   now: Instant,
   onBack: () -> Unit,
 ) = OnPhoto {
@@ -166,7 +165,7 @@ fun PartPage(
         TripPart.Ideas -> IdeasPart(plan, store, now) { sheet = it }
         TripPart.List -> ListPart(plan, store)
       }
-      SyncNote(sync, Modifier.fillMaxWidth(), TextAlign.Center)
+      SyncNote(content, Modifier.fillMaxWidth(), TextAlign.Center)
     }
     Box(
       Modifier.fillMaxWidth()

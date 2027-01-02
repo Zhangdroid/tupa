@@ -384,6 +384,15 @@ export function findProblems({ end = false } = {}) {
   // On the first screen of an app, the mark, the title and the cards begin and end on the same lines.
   const home = scope.querySelector('.a-home');
   if (home) {
+    // At the end of a short list, the save confirmation sits 12px above the plus.
+    // Leave room for its 54px body without covering the theme switch.
+    const slot = document.querySelector('.t-dock-slot');
+    const links = home.querySelector(':scope > footer nav');
+    if (end && slot && links && innerWidth < 1280 && slot.getClientRects().length) {
+      const space = slot.getBoundingClientRect().top - links.getBoundingClientRect().bottom;
+      if (space < 65)
+        add('Save confirmation covers footer controls', links, Math.round(space) + 'px free');
+    }
     const inner = (element) => {
       const { paddingLeft, paddingRight } = style(element);
       const box = element.getBoundingClientRect();

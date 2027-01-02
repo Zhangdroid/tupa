@@ -20,6 +20,7 @@
     "more": "{first} y {count} más",
     "empty": "Aquí todavía no hay nada",
     "emptyBody": "Fotos, vídeos, música, papeles: guarda aquí lo que quieras. Lo que añades en cualquier app de Tupa aparece solo.",
+    "catalogFailed": "No se pudieron cargar tus aplicaciones",
     "failed": "No se pudieron cargar tus datos",
     "failedBody": "Revisa tu conexión e inténtalo de nuevo.",
     "retry": "Reintentar",

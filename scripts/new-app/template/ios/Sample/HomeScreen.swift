@@ -24,8 +24,12 @@ struct HomeScreen: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 28) {
           header
-          if items.isEmpty { empty(picture: area.size.height * 0.44) } else { list(items) }
-          SyncNote(t)
+          if !items.isEmpty {
+            list(items)
+          } else if store.display.allowsEmpty {
+            empty(picture: area.size.height * 0.44)
+          }
+          SyncNote(t, empty: items.isEmpty)
         }
         // The last words end above the shade behind the plus.
         .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 44)

@@ -26,12 +26,15 @@
     "add": "Hinzufügen"
   },
   "sync": {
+    "loading": "Lädt",
+    "retry": "Noch mal versuchen",
     "behind": "Die Serverdaten sind älter als die auf diesem Gerät. Die Synchronisierung pausiert.",
     "attachment": "Eine Datei fehlt oder ist beschädigt. Stelle sie auf diesem Gerät wieder her und versuche es erneut.",
     "viewOnly": "Nur Lesen ist möglich. Änderungen warten auf Schreibzugriff.",
     "last": "Zuletzt synchronisiert am {when}",
     "synced": "Aktuell",
     "syncing": "Wird synchronisiert",
+    "stillOffline": "Weiter offline. Änderungen sind auf diesem Gerät gespeichert.",
     "offline": "Offline. Änderungen sind auf diesem Gerät gesichert",
     "blocked": "Einige Änderungen ließen sich nicht synchronisieren. Sie bleiben auf diesem Gerät",
     "signed-out": "Melde dich zum Synchronisieren neu an. Änderungen bleiben auf diesem Gerät",

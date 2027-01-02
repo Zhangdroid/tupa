@@ -124,7 +124,6 @@ import one.tupa.design.arrives
 import one.tupa.design.pressable
 import one.tupa.design.tupaText
 import one.tupa.records.RecordStore
-import one.tupa.records.SyncState
 import one.tupa.time.clock
 import one.tupa.time.day
 import one.tupa.time.daysUntil
@@ -221,7 +220,7 @@ private fun Modifier.goneTo(stop: Stop, isPast: Boolean = false): Modifier {
 fun TripPage(
   plan: TripPlan,
   store: RecordStore,
-  sync: SyncState,
+  content: RecordStore.Content,
   now: Instant,
   onBack: () -> Unit,
   onPart: (TripPart) -> Unit,
@@ -314,7 +313,7 @@ fun TripPage(
         Arrangement.spacedBy(6.dp),
         Alignment.CenterHorizontally,
       ) {
-        SyncNote(sync, align = TextAlign.Center)
+        SyncNote(content, align = TextAlign.Center)
         // The last day is the one furthest away.
         if (plan.days.lastOrNull()?.let { days[it.day] }?.kind == WorldWeatherDays.Kind.Usual) {
           Text(

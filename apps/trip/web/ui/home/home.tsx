@@ -1,14 +1,14 @@
 import { getRouteApi, Link, Navigate, useLocation, useNavigate } from '@tanstack/react-router';
 import { Button, Grow, Icon } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
-import { HomePage, WaitingForRecords } from '@tupa/app-web/home';
+import { HomePage } from '@tupa/app-web/home';
 import { photoAddress } from '@tupa/app-web/photo';
 import { useSnapshot } from '@tupa/app-web/records';
 import { coverOf, sceneOf, SceneSlot } from '@tupa/app-web/scene';
 import { Fragment, useEffect, useState } from 'react';
 import { useFormats } from '../format';
 import { useTripPhoto } from '../photo';
-import { useTrips, useTripsKnown } from '../trips';
+import { useTrips } from '../trips';
 import { isLink } from '../../core/link';
 import type { TripSummary } from '../../core/model';
 import { useForms } from '../forms/sheets';
@@ -56,12 +56,13 @@ function Trips() {
   const past = trips.filter((trip) => trip.phase.kind === 'past');
   const ahead = trips.filter((trip) => trip.phase.kind !== 'past');
   const isNew = trips.length === 0;
-  const known = useTripsKnown();
 
   return (
     <HomePage
+      hasContent={!isNew}
+      loading={t('home.opening')}
       title={ahead.length ? t('home.title') : undefined}
-      door={isNew && known}
+      door={isNew}
       onSettings={() => open({ kind: 'settings' })}
     >
       {ahead.length > 0 ? (
@@ -72,7 +73,7 @@ function Trips() {
             ))}
           </div>
         </Grow>
-      ) : known ? (
+      ) : (
         <div className="home-empty" data-after={past.length > 0 || undefined}>
           {isNew && <SceneSlot scene="arch" className="home-scene" />}
           <div data-quiet>
@@ -85,8 +86,6 @@ function Trips() {
           {/* With nothing ahead, the places that people have been are the page. */}
           {past[0] && <Poster trip={past[0]} />}
         </div>
-      ) : (
-        <WaitingForRecords message={t('home.opening')} />
       )}
       {past.length > 1 && !ahead.length && (
         <div className="memories">

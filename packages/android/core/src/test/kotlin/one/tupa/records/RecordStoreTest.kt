@@ -312,6 +312,9 @@ class RecordStoreTest {
       phone.sync()
       val expected = if (status in listOf(403, 409)) SyncState.Blocked else SyncState.Offline
       assertEquals(expected to 1, phone.content.value.let { it.sync to it.pending })
+      val display = phone.content.value.display
+      assertEquals(true, display.showsNotice && !display.allowsEmpty)
+      assertEquals(expected == SyncState.Offline, display.offersRetry)
       assertEquals(null, phone.content.value.lastSync)
     }
     server.failure = null

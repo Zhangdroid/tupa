@@ -20,6 +20,7 @@
     "more": "{first} and {count} more",
     "empty": "Nothing here yet",
     "emptyBody": "Photos, videos, music, papers: put anything here. What you add in any Tupa app shows up by itself.",
+    "catalogFailed": "Could not load your apps",
     "failed": "Could not load your data",
     "failedBody": "Check your connection, then try again.",
     "retry": "Try again",

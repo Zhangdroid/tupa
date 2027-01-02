@@ -1,7 +1,7 @@
 import { SceneSlot } from '@tupa/app-web/scene';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useSheets } from '@tupa/app-web/form';
-import { HomePage, WaitingForRecords } from '@tupa/app-web/home';
+import { HomePage } from '@tupa/app-web/home';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Empty } from '@tupa/app-web/parts';
 import { today } from '@tupa/app-web/time';
@@ -54,13 +54,15 @@ const opened = { list: '', count: onBoard };
 export function Home({ look }: { look: Look }) {
   const t = useTranslations();
   const show = useSheets();
-  const { pages, known } = useLibrary();
+  const { pages } = useLibrary();
   return (
-    <HomePage title={pages.length ? t('home.title') : undefined} door={known && !pages.length}>
+    <HomePage
+      hasContent={pages.length > 0}
+      title={pages.length ? t('home.title') : undefined}
+      door={!pages.length}
+    >
       {pages.length ? (
         <Pages look={look} />
-      ) : !known ? (
-        <WaitingForRecords />
       ) : (
         <div className="none">
           <SceneSlot scene="arch" />

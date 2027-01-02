@@ -167,7 +167,7 @@ fun TripScreens(
                 Home(
                   trips,
                   plan = { TripPlan.of(it.id, content, now, viewer) },
-                  sync = content.sync,
+                  content = content,
                   now = now,
                   onSettings = { settings = true },
                   onOpen = { open = it.id },
@@ -225,7 +225,7 @@ fun TripScreens(
                   }
                 // Someone may delete it on another device.
                 if (plan == null) MissingTrip { open = null }
-                else TripPage(plan, store, content.sync, now, { open = null }, { part = it }, { open = it }) { map = true }
+                else TripPage(plan, store, content, now, { open = null }, { part = it }, { open = it }) { map = true }
               }
               entry<MapKey> { (id) ->
                 val plan =
@@ -249,7 +249,7 @@ fun TripScreens(
                     part = null
                     open = null
                   }
-                } else PartPage(plan, page, store, content.sync, now) { part = null }
+                } else PartPage(plan, page, store, content, now) { part = null }
               }
             },
         )

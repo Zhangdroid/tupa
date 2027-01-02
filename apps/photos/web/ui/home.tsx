@@ -4,12 +4,11 @@ import { HomePage } from '@tupa/app-web/home';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Empty } from '@tupa/app-web/parts';
 import { useSmall, useOriginal } from '@tupa/app-web/photo/small';
-import { useSnapshot } from '@tupa/app-web/records';
 import { SceneSlot } from '@tupa/app-web/scene';
 import { daysBetween, today } from '@tupa/app-web/time';
 import { UploadPanel } from '@tupa/app-web/uploads/panel';
 import { useUploadWords } from '@tupa/app-web/uploads/words';
-import { Button, Grow, Icon, Progress, SearchField, Segmented, toast } from '@tupa/controls';
+import { Button, Grow, Icon, SearchField, Segmented, toast } from '@tupa/controls';
 import { useDeferredValue, useEffect, useMemo, useRef } from 'react';
 import { chaptersOf, greet, tripOf, type Greeting } from '../core/chapters';
 import type { Photo, Trip } from '../core/model';
@@ -71,7 +70,7 @@ export function Home({ look }: { look: Look }) {
   const t = useTranslations();
   const show = useSheets();
   const navigate = useNavigate();
-  const { photos, trips, albums, known, fresh } = useLibrary();
+  const { photos, trips, albums, fresh } = useLibrary();
   const { chosen, target, start, stop } = useChoosing();
   const isOpen = useMatch({ from: '/_wall/$photoId', shouldThrow: false });
   const wall = useRef<WallHandle>(null);
@@ -110,8 +109,10 @@ export function Home({ look }: { look: Look }) {
     <Order value={{ order, reveal: (id) => wall.current?.reveal(id) }}>
       <div className="ph-home" inert={!!isOpen}>
         <HomePage
+          hasContent={photos.length > 0}
+          loading={t('home.arriving')}
           title={photos.length && !isOpen ? t('home.title') : undefined}
-          door={known && !photos.length}
+          door={!photos.length}
         >
           {photos.length ? (
             <>
@@ -194,8 +195,6 @@ export function Home({ look }: { look: Look }) {
                 />
               )}
             </>
-          ) : !known ? (
-            <Arriving />
           ) : (
             <div className="none">
               <SceneSlot scene="arch" />
@@ -245,22 +244,6 @@ function AlbumList({ q = '' }: { q?: string | undefined }) {
         void navigate({ to: '/', search: {}, resetScroll: false, viewTransition: false });
       }}
     />
-  );
-}
-
-/** The first time on a device. A short wait says nothing, since words that flash by only disturb. */
-function Arriving() {
-  const t = useTranslations('home');
-  const { arriving } = useSnapshot();
-  return (
-    <div className="ph-arriving" aria-busy="true">
-      {arriving !== undefined && (
-        <div className="arrive">
-          <p>{t('arriving')}</p>
-          <Progress aria-label={t('arriving')} value={arriving} />
-        </div>
-      )}
-    </div>
   );
 }
 

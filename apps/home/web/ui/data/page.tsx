@@ -1,3 +1,4 @@
+import { Loading, LoadFailure } from '@tupa/app-web/feedback';
 import { appOf as placeOf } from '@tupa/app-web/apps';
 import {
   Button,
@@ -103,7 +104,7 @@ export const DataPage = ({
   }, [edits, queue]);
   const version = useSteady(uploads.changes, 2500) + edits;
   const onChange = useCallback(() => setEdits((count) => count + 1), []);
-  const { overview, keptAt, failed, retry } = useOverview(user, version);
+  const { overview, keptAt, failed, retrying, retry } = useOverview(user, version);
   const words = useWords(overview?.apps ?? noApps);
   const { text } = words;
   const isEmpty = overview?.inventory.zones.every(({ types }) => !types.length);
@@ -289,29 +290,40 @@ export const DataPage = ({
           onChange={onChange}
         />
       ) : (
-        failed && (
-          <Nothing title={text.failed} hint={text.failedHint}>
-            <Button onClick={retry}>{text.retry}</Button>
-          </Nothing>
-        )
+        <ReadStatus {...{ words, failed, retrying, retry }} />
       )}
     </div>
   );
 };
 
-const Nothing = ({
-  title,
-  hint,
-  children,
+const ReadStatus = ({
+  words: { text },
+  failed,
+  retrying,
+  retry,
 }: {
-  title: string;
-  hint: string;
-  children?: React.ReactNode;
-}) => (
+  words: Words;
+  failed: boolean;
+  retrying: boolean;
+  retry: () => void;
+}) =>
+  failed ? (
+    <LoadFailure
+      title={text.failed}
+      detail={text.failedHint}
+      action={text.retry}
+      retry={retry}
+      busy={retrying}
+      loading={text.loading}
+    />
+  ) : (
+    <Loading message={text.loading} />
+  );
+
+const Nothing = ({ title, hint }: { title: string; hint: string }) => (
   <div className="th-empty">
     <h2 className="t-heading">{title}</h2>
     <p>{hint}</p>
-    {children}
   </div>
 );
 
@@ -759,7 +771,7 @@ const Shelf = ({
           : {}),
     };
   }, [by, doors, kind, meaning, place, q, reader, shown, view, who]);
-  const { list, failed, more, retry } = useList(query, version);
+  const { list, failed, more, retrying, retry } = useList(query, version);
   // Until the next response arrives, the dates in the old list still mean what they did before.
   const displayed = list && (JSON.parse(list.key) as InventoryQuery);
   const byChange = displayed?.by === 'changed';
@@ -939,14 +951,14 @@ const Shelf = ({
             ) : (
               <Nothing title={text.empty} hint={text.emptyHint} />
             )}
-            {list.next && <More onSeen={more} />}
+            {failed ? (
+              <ReadStatus {...{ words, failed, retrying, retry }} />
+            ) : (
+              list.next && <More onSeen={more} />
+            )}
           </section>
         ) : (
-          failed && (
-            <Nothing title={text.failed} hint={text.failedHint}>
-              <Button onClick={retry}>{text.retry}</Button>
-            </Nothing>
-          )
+          <ReadStatus {...{ words, failed, retrying, retry }} />
         )}
       </Grow>
       <Sheet
@@ -1075,7 +1087,7 @@ const Bin = ({
   const { text } = words;
   const { account } = useAccount();
   const zones = useMemo(() => new Map(inventory.zones.map((zone) => [zone.id, zone])), [inventory]);
-  const { list, failed, more, retry } = useList('bin', version);
+  const { list, failed, more, retrying, retry } = useList('bin', version);
   const [isOpen, setIsOpen, held] = useStep('thing');
   const [open, setOpen] = useState(held as InventoryItem | undefined);
   const [busy, setBusy] = useState(false);
@@ -1130,14 +1142,14 @@ const Bin = ({
             ) : (
               <Nothing title={text.binEmpty} hint={text.binEmptyHint} />
             )}
-            {list.next && <More onSeen={more} />}
+            {failed ? (
+              <ReadStatus {...{ words, failed, retrying, retry }} />
+            ) : (
+              list.next && <More onSeen={more} />
+            )}
           </section>
         ) : (
-          failed && (
-            <Nothing title={text.failed} hint={text.failedHint}>
-              <Button onClick={retry}>{text.retry}</Button>
-            </Nothing>
-          )
+          <ReadStatus {...{ words, failed, retrying, retry }} />
         )}
       </Grow>
       <Sheet

@@ -126,6 +126,8 @@ Compared with Things, Todoist, Apple Reminders, Microsoft To Do and the lists in
 
 ## What the critic said
 
+The offline flow keeps the task on screen. On short phones the save confirmation covered the theme control, especially when a second line appeared after Retry. Keep room for the confirmation above the plus. Check at 320 and 390 pixels with a failed retry while the save message is still visible. The second launch in the film uses a fresh device profile. The review used browser windows, not physical devices. The empty Today column on wide screens is still prominent when there is only an undated task. Keep the two columns stable for now so the task does not move across the page when the first dated item arrives.
+
 Two rounds at most, as in [the guide](../../docs/testing/critic.md).
 
 | Round      | Worst finding                                                                                                     | What was done                                                              |

@@ -1,4 +1,6 @@
-import { appOf, type InstalledApp } from '@tupa/app-web/apps';
+import { Loading, LoadFailure } from '@tupa/app-web/feedback';
+import { useReadStatus } from '@tupa/app-web/read-status';
+import { appOf, readApps, type InstalledApp } from '@tupa/app-web/apps';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { AccountAvatar, Brand, SignInScreen, useAccount, useRegion } from '@tupa/account/react';
 import { AssistantButton } from '@tupa/assistant';
@@ -75,6 +77,7 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
   const phone = onPhone() ? text.otherDevice : text.phone;
   const navigate = useNavigate();
   const [apps, setApps] = useState(lastApps);
+  const { failed, retry, retrying, settle, turn } = useReadStatus('catalog');
   const [sheet, setSheet] = useState<'phone' | 'assistant' | null>(null);
   const { isAdmin, status, problems } = useServerStatus();
   const [now] = useState(() => new Date());
@@ -88,13 +91,19 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
   const assistants = useAssistants();
   const letIn = useAssistantNames();
   useEffect(() => {
-    fetch('/apps.json')
-      .then((response) => (response.ok ? (response.json() as Promise<InstalledApp[]>) : []))
-      .then(
-        (installed) => setApps((lastApps = installed)),
-        () => setApps([]),
-      );
-  }, []);
+    let current = true;
+    readApps().then(
+      (installed) => {
+        if (!current) return;
+        setApps((lastApps = installed));
+        settle(false);
+      },
+      () => current && settle(true),
+    );
+    return () => {
+      current = false;
+    };
+  }, [settle, turn]);
   const zones = inventory?.zones ?? [];
   /** The apps that have something of this person. The others can say at once what they are for. */
   const used = new Set(
@@ -103,7 +112,7 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
   const cards = inventory === undefined && !isLate ? null : apps;
   const grid = useCardEntrance(Boolean(cards));
   // A small installation has room for data beside the apps. In a full library it belongs with access.
-  const separateData = (cards?.length ?? 0) >= 3;
+  const separateData = (cards?.length ?? 0) >= 3 || (!apps && failed);
   const things = zones.reduce((sum, zone) => sum + thingsIn(zone), 0);
   const bytes = zones.reduce((sum, zone) => sum + zone.bytes, 0);
   const standings = useStandings(user, inventory, apps, region);
@@ -161,7 +170,20 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
         </header>
         <ServerNotice status={status} />
         <section ref={grid} aria-label={text.apps} className="th-apps" data-page>
-          {!cards && <span data-soon hidden />}
+          {!cards &&
+            (!apps && failed ? (
+              <LoadFailure
+                title={data.catalogFailed}
+                action={data.retry}
+                retry={retry}
+                busy={retrying}
+                loading={data.loading}
+              />
+            ) : (
+              <div data-soon>
+                <Loading message={data.loading} />
+              </div>
+            ))}
           {cards?.map((app) => (
             <a key={app.path} href={`/${app.path}/`} data-fades="">
               <Card>
@@ -224,7 +246,7 @@ const Apps = ({ user }: { user: { id: string; name: string } }) => {
         )}
       </div>
       {/* They stand below the apps, so they wait for them and are not pushed down. */}
-      {cards && (
+      {(cards || failed) && (
         <section className="th-tools" data-fades="" aria-label={text.tools} data-page>
           <Tool
             icon="phone"

@@ -70,6 +70,31 @@ export!(tupa_failure, Java_one_tupa_records_RustCore_failure,
     }
 );
 
+// Presentation for the record list and its settings. An unsuccessful first
+// read cannot confirm an empty library. Local content always takes precedence.
+// States on the wire: synced, syncing, offline, blocked, signed out, samples.
+// Bits: empty allowed, show notice, offer retry, allow manual sync, first wait.
+export!(tupa_sync_display, Java_one_tupa_records_RustCore_syncDisplay,
+    (state: i32, has_history: i32) -> i32 {
+        const EMPTY: i32 = 1;
+        const NOTICE: i32 = 2;
+        const RETRY: i32 = 4;
+        const MANUAL: i32 = 8;
+        const WAIT: i32 = 16;
+        let known = if has_history != 0 { EMPTY } else { 0 };
+        match state {
+            0 => EMPTY | MANUAL,
+            1 if known == 0 => WAIT,
+            1 => known,
+            2 => known | NOTICE | RETRY | MANUAL,
+            3 => known | NOTICE | MANUAL,
+            4 => known | NOTICE,
+            5 => EMPTY | NOTICE,
+            _ => 0,
+        }
+    }
+);
+
 // Seconds until the next foreground record sync. Zero returns to normal polling.
 // Never accelerate a server refusal. Only an interrupted connection with unsent
 // work gets an early attempt. A manual sync does not wait for this timer.
@@ -109,6 +134,16 @@ export!(tupa_tick, Java_one_tupa_records_RustCore_tick,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn first_read_cannot_claim_an_empty_library_after_failure() {
+        for (state, first, cached) in [
+            (0, 9, 9), (1, 16, 1), (2, 14, 15), (3, 10, 11), (4, 2, 3), (5, 3, 3),
+        ] {
+            assert_eq!(tupa_sync_display(state, 0), first);
+            assert_eq!(tupa_sync_display(state, 1), cached);
+        }
+    }
 
     #[test]
     fn uploads_require_an_editor_and_current_authority() {

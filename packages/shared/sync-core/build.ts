@@ -110,6 +110,7 @@ interface Core {
   tupa_writable(viewer: number, selected: number, home: number, explicitWrite: number): number;
   tupa_admit(held: number, member: number): number;
   tupa_failure(status: number): number;
+  tupa_sync_display(state: number, hasHistory: number): number;
   tupa_retry_delay(status: number, pending: number, previous: number): number;
   tupa_plan(flags: number, cursor: bigint, latest: bigint): number;
   tupa_tick(last: bigint, counter: number, now: bigint): bigint;

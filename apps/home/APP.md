@@ -2,6 +2,13 @@
 
 ## Why it works this way
 
+### A list that did not arrive
+
+- **Someone wants to** open an app or find their data when one request fails.
+- **Ways:** (A) Treat missing results as an empty list. (B) Keep what is already known, say which read failed and let the person try it again.
+- **Chosen:** B. A failed catalog read cannot tell us whether apps are installed or whether the whole server is offline. On the web the explanation belongs beside Retry, aligned with the greeting. Keep Your data available. After a failed sort, never present the previous order as the answer. After a failed next page, keep the rows already read for this query unless access was withdrawn.
+- **Review:** Simulate a 503 for the catalog, then restore it and retry. Test a failed switch and a failed second page in Latest changes. The web review covers narrow and wide windows in both appearances. It does not establish how VoiceOver announces the change on a physical phone.
+
 ### Add something
 
 - **Someone wants to** keep a ticket that lies in Files, a song or yesterday’s photos, without sorting them.

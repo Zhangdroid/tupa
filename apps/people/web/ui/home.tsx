@@ -1,9 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import { useSheets } from '@tupa/app-web/form';
-import { HomePage, WaitingForRecords } from '@tupa/app-web/home';
+import { HomePage } from '@tupa/app-web/home';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Living, useSettling } from '@tupa/app-web/moment';
-import { useArrived } from '@tupa/app-web/records';
 import { SceneSlot } from '@tupa/app-web/scene';
 import { Button, Grow, Icon, SearchField } from '@tupa/controls';
 import { useDeferredValue, useRef, useState, type ReactNode } from 'react';
@@ -24,7 +23,6 @@ export function Home() {
   const show = useSheets();
   const { library, days, quiet } = useLibrary();
   const { people } = library;
-  const isKnown = useArrived(people.length > 0);
   const [q, setQ] = useState('');
   const late = useDeferredValue(q.trim());
   const lead = leading(days);
@@ -41,8 +39,9 @@ export function Home() {
 
   return (
     <HomePage
+      hasContent={people.length > 0}
       title={people.length ? t('home.title') : undefined}
-      door={!people.length && isKnown}
+      door={!people.length}
       settings={PeopleSettings}
     >
       {people.length ? (
@@ -100,8 +99,6 @@ export function Home() {
             </section>
           )}
         </div>
-      ) : !isKnown ? (
-        <WaitingForRecords />
       ) : (
         <div className="none">
           <SceneSlot scene="arch" />

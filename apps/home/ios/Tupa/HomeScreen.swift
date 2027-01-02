@@ -43,7 +43,9 @@ struct HomeScreen: View {
             Shelf(overview: overview, path: $path, finds: $finds, only: $only)
           }
         } else if library.failed {
-          Failed { library.changed() }
+          Failed { await library.load() }
+        } else {
+          LoadingNote(t("sync.loading"))
         }
       }
       .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 44)
@@ -101,7 +103,9 @@ struct HomeScreen: View {
         }
       }
       // The card of the uploads says it already.
-      if uploads.waiting == 0 || uploads.stopped != .offline { SyncNote(t) }
+      if library.overview != nil && (uploads.waiting == 0 || uploads.stopped != .offline) {
+        SyncNote(t, onSynced: library.changed)
+      }
       ProblemsLine()
     }
   }
@@ -152,10 +156,11 @@ struct HomeScreen: View {
 
 /// The first read did not work, and nothing is left from an earlier visit.
 struct Failed: View {
-  let retry: () -> Void
+  let retry: @MainActor () async -> Void
   var body: some View {
-    EmptyNote(
-      t("home.failed"), detail: t("home.failedBody"), action: t("home.retry"), perform: retry)
+    LoadFailure(
+      t("home.failed"), detail: t("home.failedBody"), action: t("home.retry"),
+      loading: t("sync.loading"), retry: retry)
   }
 }
 

@@ -31,7 +31,7 @@ struct HomeScreen: View {
           VStack(alignment: .leading, spacing: 16) {
             Mast()
             EarlierCard()
-            if trips.isEmpty {
+            if trips.isEmpty && store.display.allowsEmpty {
               // The card already says what to do first, so the picture alone follows it.
               if !offersEarlier {
                 // The words stand at the bottom, where the thumb is. The picture has the middle, with
@@ -63,7 +63,7 @@ struct HomeScreen: View {
             }
             // It stands beside the plus, so it keeps clear of it.
             // The stack keeps the room also while there is nothing to say.
-            VStack { SyncNote(t) }
+            VStack { SyncNote(t, empty: trips.isEmpty) }
               .padding(.trailing, 84).padding(.top, 12)
               .frame(minHeight: 64)
           }

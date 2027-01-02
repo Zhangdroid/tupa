@@ -84,8 +84,9 @@ fun HomeScreen(store: RecordStore) {
         Brand(Modifier.weight(1f), speech.days.long(today), speech.t("home.title"))
         AccountButton { settings = true }
       }
-      if (items.isEmpty()) Empty() else Items(items, today) { form = it.id }
-      SyncNote(content.sync)
+      if (items.isNotEmpty()) Items(items, today) { form = it.id }
+      else if (content.display.allowsEmpty) Empty()
+      SyncNote(content, empty = items.isEmpty())
     }
     Plus(speech.t("nav.item")) { form = NEW }
     NoticeBar(LocalNotices.current)

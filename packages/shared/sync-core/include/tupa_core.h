@@ -38,6 +38,7 @@ int32_t tupa_settle(int32_t sent, int32_t confirmed, int32_t referenced);
 int64_t tupa_success(int32_t synced, int32_t pending, int64_t now);
 int32_t tupa_admit(int32_t held, int32_t member);
 int32_t tupa_failure(int32_t status);
+int32_t tupa_sync_display(int32_t state, int32_t has_history);
 int32_t tupa_retry_delay(int32_t status, int32_t pending, int32_t previous);
 int32_t tupa_checkpoint(int64_t watermark, int64_t next, int32_t saved, int32_t received, int32_t same);
 int32_t tupa_directory(int32_t count, int32_t limit, int32_t more, int32_t advances, int32_t matches, int32_t complete, int32_t roles);

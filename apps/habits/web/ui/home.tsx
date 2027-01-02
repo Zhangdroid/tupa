@@ -1,10 +1,10 @@
 import { SceneSlot } from '@tupa/app-web/scene';
 import { useSheets } from '@tupa/app-web/form';
 import { OrderSheet } from '@tupa/app-web/form/order';
-import { HomePage, WaitingForRecords } from '@tupa/app-web/home';
+import { HomePage } from '@tupa/app-web/home';
 import { useLocale, useTranslations } from '@tupa/app-web/i18n';
 import { Living } from '@tupa/app-web/moment';
-import { useRecords, useArrived } from '@tupa/app-web/records';
+import { useRecords } from '@tupa/app-web/records';
 import { Button, Icon, Segmented, toast } from '@tupa/controls';
 import { useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { addHabit, countTrip, endBreak, orderHabits } from '../core/actions';
@@ -21,10 +21,9 @@ export function Home() {
   const t = useTranslations();
   const { house } = useKept();
   const hasHabits = house.habits.length > 0;
-  const isKnown = useArrived(hasHabits);
   return (
-    <HomePage title={hasHabits ? t('home.title') : undefined}>
-      {hasHabits ? <Week /> : !isKnown ? <WaitingForRecords /> : <Beginning />}
+    <HomePage hasContent={hasHabits} title={hasHabits ? t('home.title') : undefined}>
+      {hasHabits ? <Week /> : <Beginning />}
     </HomePage>
   );
 }

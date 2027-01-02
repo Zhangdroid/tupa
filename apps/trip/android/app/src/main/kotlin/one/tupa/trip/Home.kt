@@ -67,9 +67,9 @@ import one.tupa.design.TupaTokens
 import one.tupa.design.arrives
 import one.tupa.design.pressable
 import one.tupa.design.tupaText
-import one.tupa.records.SyncState
 import one.tupa.time.clock
 import one.tupa.time.day
+import one.tupa.records.RecordStore
 import one.tupa.trip.Phase
 import one.tupa.trip.Stop
 import one.tupa.trip.Trip
@@ -80,7 +80,7 @@ import one.tupa.trip.TripPlan
 fun Home(
   trips: List<Trip>,
   plan: (Trip) -> TripPlan?,
-  sync: SyncState,
+  content: RecordStore.Content,
   now: Instant,
   onSettings: () -> Unit,
   onOpen: (Trip) -> Unit,
@@ -104,7 +104,7 @@ fun Home(
       Arrangement.spacedBy(16.dp),
     ) {
       Mast(now, onSettings)
-      if (trips.isEmpty()) {
+      if (trips.isEmpty() && content.display.allowsEmpty) {
         SceneCover(
           "arch",
           Modifier.fillMaxWidth()
@@ -125,7 +125,7 @@ fun Home(
         Heading(t("home.past"), Modifier.padding(top = 16.dp))
         for (trip in past) Poster(trip, null, null, now) { onOpen(trip) }
       } else if (past.isNotEmpty()) Finished(past, onOpen)
-      SyncNote(sync, Modifier.padding(top = 12.dp))
+      SyncNote(content, Modifier.padding(top = 12.dp), empty = trips.isEmpty())
     }
     Plus(t(if (trips.any { it.phase is Phase.Now && !it.readOnly }) "nav.add" else "home.new"), onClick = onAdd)
     NoticeBar(LocalNotices.current)
