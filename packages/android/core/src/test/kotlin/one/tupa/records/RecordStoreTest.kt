@@ -210,6 +210,50 @@ class RecordStoreTest {
   }
 
   @Test
+  fun opensOnlyTheDirectoryAndReadsOneZoneWithItsPendingEdits() = runBlocking {
+    val first = open()
+    val (trip, headerID) = first.createZone("Trip", header, listOf(NewRecord("tupa.participant", fields("name" to "Lin"))))
+    val (other, _) = first.createZone("Other", header)
+    val ids = first.write(trip, listOf(
+      Write.Create("tupa.task", fields("title" to "Pack")),
+      Write.Create("tupa.note", fields("title" to "Ticket")),
+    ))
+    first.sync()
+    assertEquals(0, first.content.value.pending)
+    val disk = ZoneFiles(File(folder, "phone"), "a/tupa.trip")
+    val compact = disk.load("tupa.trip").getValue(trip)
+    assertTrue(compact.base.size == 2 && headerID in compact.base)
+    val second = open()
+    val content = second.content.value
+    assertEquals(3, content.directoryRecords.size)
+    assertEquals(4, content.recordsIn(trip).size)
+    assertEquals(1, content.recordsIn(other).size)
+    second.write(trip, listOf(Write.Update(ids[0], fields("title" to "Done"))))
+    val review = second.pendingRecords(trip).single()
+    val restarted = open()
+    val next = restarted.content.value
+    assertEquals(1, next.pending)
+    assertEquals(3, next.directoryRecords.size)
+    assertEquals(review.operations, restarted.pendingRecords(trip).single().operations)
+    assertTrue(next.recordsIn(trip).any { it.id == ids[0] && it.payload["title"].text == "Done" })
+    val pending = disk.load("tupa.trip").getValue(trip)
+    assertTrue(ids[0] in pending.base && ids[1] !in pending.base)
+    restarted.write(trip, listOf(Write.Remove(ids[1])))
+    assertTrue(second.content.value.recordsIn(trip).isEmpty())
+    restarted.sync()
+    val latest = open()
+    val final = latest.content.value
+    assertEquals(0, final.pending)
+    assertEquals(3, final.recordsIn(trip).size)
+    assertEquals(4, final.records.size)
+    assertTrue(final.records.any { it.id == ids[0] && it.payload["title"].text == "Done" })
+    latest.left(other)
+    assertEquals(3, latest.content.value.recordsIn(trip).size)
+    latest.close()
+    assertTrue(latest.content.value.recordsIn(trip).isEmpty())
+  }
+
+  @Test
   fun appliesAllWritesOrNone() {
     val store = RecordStore()
     val (zone, id) = store.createZone("Trip", header)

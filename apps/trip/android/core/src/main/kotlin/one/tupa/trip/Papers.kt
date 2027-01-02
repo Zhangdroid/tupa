@@ -71,7 +71,7 @@ fun RecordStore.removeWithPapers(plan: TripPlan, id: String): Undo {
 /** A plan that becomes an idea, or the other way round, is another record. Its papers go along. */
 internal fun RecordStore.handOver(trip: Trip, from: String, to: String) {
   val papers =
-    content.value.records.filter { it.zoneId == trip.zoneId }.mapNotNull(Paper::of).filter { it.plan == from }
+    content.value.recordsIn(trip.zoneId).mapNotNull(Paper::of).filter { it.plan == from }
   if (papers.isEmpty()) return
   write(
     trip.zoneId,

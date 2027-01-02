@@ -88,7 +88,7 @@ fun TripScreens(
   val signIn by session.account.signIn.collectAsStateWithLifecycle()
   val now by one.tupa.app.everyMinute()
   val viewer = remember(signIn, content.joined) { Viewer(signIn?.user?.id, content.joined) }
-  val trips = remember(content.records, viewer, now) { Trip.all(content.records, now, viewer) }
+  val trips = remember(content.directoryRecords, viewer, now) { Trip.all(content.directoryRecords, now, viewer) }
   Dress(trips, store)
   // Only the names of the open pages are kept while the system stops the app.
   var open by rememberSaveable { mutableStateOf<String?>(null) }
@@ -109,7 +109,7 @@ fun TripScreens(
     // The trip arrives a moment later.
     val joined =
       withTimeoutOrNull(20_000) {
-        store.content.mapNotNull { all -> all.records.find { it.zoneId == zone && it.type == trip.directory } }.first()
+        store.content.mapNotNull { all -> all.directoryRecords.find { it.zoneId == zone && it.type == trip.directory } }.first()
       }
     notices.show(speech.t("join.welcome", "label" to label))
     if (joined != null) {
@@ -166,7 +166,7 @@ fun TripScreens(
               entry<HomeKey> {
                 Home(
                   trips,
-                  plan = { TripPlan.of(it.id, content.records, now, viewer) },
+                  plan = { TripPlan.of(it.id, content, now, viewer) },
                   sync = content.sync,
                   now = now,
                   onSettings = { settings = true },
@@ -177,7 +177,7 @@ fun TripScreens(
                   },
                 )
                 adding?.let { id ->
-                  val plan = TripPlan.of(id, content.records, now, viewer)
+                  val plan = TripPlan.of(id, content, now, viewer)
                   TripSheets(
                     plan ?: return@let,
                     store,
@@ -220,8 +220,8 @@ fun TripScreens(
               }
               entry<TripKey> { key ->
                 val plan =
-                  remember(content.records, viewer, now) {
-                    TripPlan.of(key.id, content.records, now, viewer)
+                  remember(content, viewer, now) {
+                    TripPlan.of(key.id, content, now, viewer)
                   }
                 // Someone may delete it on another device.
                 if (plan == null) MissingTrip { open = null }
@@ -229,8 +229,8 @@ fun TripScreens(
               }
               entry<MapKey> { (id) ->
                 val plan =
-                  remember(content.records, viewer, now) {
-                    TripPlan.of(id, content.records, now, viewer)
+                  remember(content, viewer, now) {
+                    TripPlan.of(id, content, now, viewer)
                   }
                 if (plan != null) MapPage(plan, store, now) { map = false }
                 else
@@ -241,8 +241,8 @@ fun TripScreens(
               }
               entry<PartKey> { (id, page) ->
                 val plan =
-                  remember(content.records, viewer, now) {
-                    TripPlan.of(id, content.records, now, viewer)
+                  remember(content, viewer, now) {
+                    TripPlan.of(id, content, now, viewer)
                   }
                 if (plan == null) {
                   MissingTrip {

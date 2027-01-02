@@ -40,8 +40,45 @@ public struct PersonalRecords: Sendable {
 /// What a screen needs from storage. Reads and writes the device's own copy, and syncs with the
 /// server whenever it can.
 @MainActor @Observable public final class RecordStore {
-  /// Live records of every zone, including edits that are not uploaded yet.
-  public private(set) var records: [Record] = []
+  /// Headers and participants are sufficient for a list of trips.
+  public private(set) var directoryRecords: [Record] = []
+  @ObservationIgnored private var deferred: Set<String> = []
+  @ObservationIgnored private var snapshot: [Record]?
+  private var revision = 0
+
+  /// Explicit whole-library reads remain available to single-list consumers.
+  public var records: [Record] {
+    _ = revision
+    if let snapshot { return snapshot }
+    do {
+      let full = deferred.isEmpty ? [:] : try files?.load(live: true) ?? [:]
+      let rows = others + views.keys.sorted().flatMap { id -> [Record] in
+        if deferred.contains(id) { return full[id].map { visible($0, id) } ?? [] }
+        return views[id] ?? []
+      }
+      snapshot = rows
+      return rows
+    } catch { return [] }
+  }
+
+  /// Read only the requested zone. A failed read never becomes an empty writable base.
+  public func records(in id: String) -> [Record] {
+    _ = revision
+    guard deferred.contains(id) else { return views[id] ?? [] }
+    guard let zone = try? complete(id) else { return [] }
+    return visible(zone, id)
+  }
+
+  private func complete(_ id: String) throws -> Zone {
+    guard var zone = zones[id] else { throw RecordError.notFound }
+    if deferred.contains(id) {
+      guard let saved = try files?.load(detail: id, live: true)[id] else { throw ServerFailure.invalid }
+      zone.base = saved.base
+      if let changes = dirty[id] { zone.base.merge(changes) { _, latest in latest } }
+    }
+    return zone
+  }
+
   public private(set) var pending = 0
   public enum Blocker: String, Sendable { case attachment, viewOnly, behind }
   public private(set) var blockedBy: Blocker?
@@ -98,14 +135,16 @@ public struct PersonalRecords: Sendable {
     (self.personal, self.home) = (home == nil ? nil : personal, home)
     history = SyncHistory(folder: folder, profile: account + "/" + directory)
     lastSync = history?.read()
-    zones = try files.load()
+    zones = try files.load(directory: self.personal == nil ? directory : "", live: true)
+    deferred = Set(zones.keys)
     if let personal = self.personal, let home {
       others = files.others()
       if zones[home]?.types != personal.types {
-        var zone = zones[home] ?? Zone()
+        var zone = zones[home] == nil ? Zone() : try complete(home)
         zone.select(personal.types)
         try files.save(zone, id: home)
         zones[home] = zone
+        deferred.remove(home)
       }
     }
     refresh(Array(zones.keys))
@@ -203,7 +242,7 @@ public struct PersonalRecords: Sendable {
   /// Applies all writes, or none. Returns the ids of the created records.
   @discardableResult
   public func write(_ zoneId: String, _ writes: [Write]) throws -> [String] {
-    guard var zone = zones[zoneId] else { throw RecordError.notFound }
+    var zone = try complete(zoneId)
     // Check every edit before shelving any attachment.
     var newTypes: [String: String] = [:]
     for write in writes {
@@ -318,17 +357,23 @@ public struct PersonalRecords: Sendable {
     refresh([id])
   }
 
+  private func visible(_ zone: Zone, _ id: String) -> [Record] {
+    zone.records(id, account: account).values.filter {
+      !$0.deleted && (zone.types?.contains($0.type) ?? true)
+    }.sorted { $0.id < $1.id }
+  }
+
   private func refresh(_ ids: [String]) {
+    snapshot = nil
+    revision &+= 1
     for id in ids {
-      let allowed = zones[id]!.types
-      views[id] = zones[id]!.records(id, account: account).values.filter {
-        !$0.deleted && (allowed?.contains($0.type) ?? true)
-      }
-        .sorted { $0.id < $1.id }
+      views[id] = visible(zones[id]!, id)
     }
     let shared = zones.compactMapValues(\.joined)
     if joined != shared { joined = shared }
-    records = others + views.keys.sorted().flatMap { views[$0]! }
+    directoryRecords = views.keys.sorted().flatMap { views[$0]! }.filter {
+      $0.type == directory || $0.type == "tupa.participant" || server == nil
+    }
     pending = server == nil ? 0 : zones.values.reduce(0) { $0 + $1.queue.count }
   }
 
@@ -586,6 +631,7 @@ public struct PersonalRecords: Sendable {
     let had = views[id] ?? []
     guard let zone = zones.removeValue(forKey: id) else { return }
     downloads[id] = nil
+    deferred.remove(id)
     dirty[id] = nil
     views[id] = nil
     refresh([])

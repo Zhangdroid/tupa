@@ -39,7 +39,9 @@ internal class ZoneFiles(private val folder: File, profile: String) {
     records = ZoneDatabase(folder, profile, device)
   }
 
-  fun load() = records.load()
+  val generation get() = records.generation
+  fun load(directory: String? = null, detail: String? = null, expected: Long? = null) =
+    records.load(directory, detail, expected)
 
   fun save(id: String, zone: Zone, changed: Map<String, Record>, previous: Zone? = null) =
     records.save(id, zone, changed, previous)

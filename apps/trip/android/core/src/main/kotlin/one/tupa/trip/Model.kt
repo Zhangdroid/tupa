@@ -634,6 +634,11 @@ data class TripPlan(
     }
 
   companion object {
+    fun of(id: String, content: one.tupa.records.RecordStore.Content, now: Instant, viewer: Viewer): TripPlan? {
+      val header = content.directoryRecords.find { it.id == id && it.type == "tupa.trip" } ?: return null
+      return of(id, content.recordsIn(header.zoneId), now, viewer)
+    }
+
     fun of(
       id: String,
       records: List<Record>,

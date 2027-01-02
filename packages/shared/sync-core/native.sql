@@ -69,3 +69,23 @@ DELETE FROM uploads WHERE profile = ? AND zone = ?;
 -- @writeUploads
 INSERT INTO uploads SELECT s.profile, s.zone, item.value
 FROM source s, json_each(s.body, '$.uploads') item;
+-- @indexTypes
+CREATE INDEX IF NOT EXISTS confirmed_by_type
+  ON confirmed(profile,zone,json_extract(record,'$.type'));
+-- @catalog
+SELECT r.zone, json_set(r.metadata,
+  '$.base', json((SELECT json_group_object(id,json(record)) FROM (
+    SELECT id,record FROM confirmed INDEXED BY confirmed_by_type
+      WHERE profile=r.profile AND zone=r.zone AND json_extract(record,'$.type') IN (?, 'tupa.participant')
+    UNION
+    SELECT id,record FROM confirmed WHERE profile=r.profile AND zone=r.zone AND id IN (
+      SELECT json_extract(edit,'$.id') FROM pending WHERE profile=r.profile AND zone=r.zone
+    )
+  ))),
+  '$.queue', json((SELECT json_group_array(json(edit)) FROM (
+    SELECT edit FROM pending WHERE profile=r.profile AND zone=r.zone ORDER BY position
+  ))),
+  '$.uploads', json((SELECT json_group_array(hash) FROM uploads WHERE profile=r.profile AND zone=r.zone))
+) AS body FROM replica AS r WHERE r.profile=? AND r.held=0;
+-- @detail
+SELECT zone,body FROM rollback_copy WHERE profile=? AND held=0 AND zone=?;

@@ -112,13 +112,13 @@ typealias Undo = () -> Unit
 
 /** Every trip of the person, their own and those they were invited to. */
 fun RecordStore.trips(content: RecordStore.Content, now: Instant = Instant.now()): List<Trip> =
-  Trip.all(content.records, now, Viewer(account, content.joined))
+  Trip.all(content.directoryRecords, now, Viewer(account, content.joined))
 
 fun RecordStore.plan(
   id: String,
   content: RecordStore.Content,
   now: Instant = Instant.now(),
-): TripPlan? = TripPlan.of(id, content.records, now, Viewer(account, content.joined))
+): TripPlan? = TripPlan.of(id, content, now, Viewer(account, content.joined))
 
 fun RecordStore.createTrip(input: TripInput, people: List<String>): RecordStore.Created =
   createZone(

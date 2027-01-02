@@ -19,7 +19,8 @@ internal class ZoneDatabase(
   private val archive = File(folder, "legacy-v1")
   private val ready = File(archive, "ready")
   private fun fence(id: String) = File(archive, "$id.revoking")
-  private var generation = -1L
+  @Volatile var generation = -1L
+    private set
   private val blocked = mutableSetOf<String>()
   val conflicts: Set<String> get() = blocked
 
@@ -118,6 +119,7 @@ internal class ZoneDatabase(
         2 -> current()
         else -> invalid()
       }
+      execute(NativeSQL.indexTypes)
     }
     // After a crash only retire byte-identical originals. Never choose between restored queues.
     if (!archive.isDirectory && !archive.mkdir()) invalid()
@@ -142,10 +144,21 @@ internal class ZoneDatabase(
 
   // A snapshot can observe another writer without adopting its generation.
   // Read all outstanding intents once under the same lock as the active rows.
-  fun load(): Map<String, Zone> = transaction(observing = true) {
-    val markers = archive.list { _, name -> name.endsWith(".revoking") }?.toSet() ?: invalid()
+  fun load(
+    directory: String? = null, detail: String? = null, expected: Long? = null,
+  ): Map<String, Zone> = transaction(observing = true) {
+    if (expected != null && expected != current()) invalid()
+    val markers = if (detail != null) {
+      if (fence(detail).exists()) invalid()
+      emptySet()
+    } else archive.list { _, name -> name.endsWith(".revoking") }?.toSet() ?: invalid()
+    val (sql, args) = when {
+      detail != null -> NativeSQL.detail to arrayOf(profile, detail)
+      directory != null -> NativeSQL.catalog to arrayOf(directory, profile)
+      else -> NativeSQL.active to arrayOf(profile)
+    }
     val zones = mutableMapOf<String, Zone>()
-    query(NativeSQL.active, profile) {
+    query(sql, *args) {
       val id = it.getText(0)
       val state = when {
         "$id.revoking" in markers -> 3

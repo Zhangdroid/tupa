@@ -182,6 +182,45 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     #expect(await titles(store) == ["Kyoto"])
   }
 
+  @Test func opensOnlyTheDirectoryAndReadsOneZoneWithItsPendingEdits() async throws {
+    let fixture = Fixture()
+    defer { try? FileManager.default.removeItem(at: fixture.folder) }
+    let first = try fixture.open()
+    let (trip, headerID) = try first.createZone("Trip", header: header,
+      more: [NewRecord(type: "tupa.participant", payload: ["name": "Lin"])])
+    let (other, _) = try first.createZone("Other", header: header)
+    let ids = try first.write(trip, [
+      .create(type: "tupa.task", ["title": "Pack"]),
+      .create(type: "tupa.note", ["title": "Ticket"]),
+    ])
+    await first.sync()
+    #expect(first.pending == 0)
+    let folder = fixture.folder.appending(path: "phone")
+    let disk = try ZoneFiles(folder: folder, profile: "a/tupa.trip")
+    let initial = try disk.load(directory: "tupa.trip")
+    let compact = try #require(initial[trip])
+    #expect(compact.base.count == 2 && compact.base[headerID] != nil)
+
+    let second = try fixture.open()
+    #expect(second.directoryRecords.count == 3)
+    #expect(second.records(in: trip).count == 4 && second.records(in: other).count == 1)
+    try second.write(trip, [.update(id: ids[0], ["title": "Done"])])
+    let review = try #require(second.pendingRecords(trip).first)
+    let restarted = try fixture.open()
+    #expect(restarted.pending == 1 && restarted.directoryRecords.count == 3)
+    #expect(restarted.pendingRecords(trip).first?.operations == review.operations)
+    #expect(restarted.records(in: trip).contains { $0.id == ids[0] && $0.payload["title"]?.string == "Done" })
+    let loaded = try disk.load(directory: "tupa.trip")
+    let pending = try #require(loaded[trip])
+    #expect(pending.base[ids[0]] != nil && pending.base[ids[1]] == nil)
+    try restarted.write(trip, [.remove(id: ids[1])])
+    #expect(second.records(in: trip).isEmpty)
+    await restarted.sync()
+    let final = try fixture.open()
+    #expect(final.pending == 0 && final.records(in: trip).count == 3 && final.records.count == 4)
+    #expect(final.records.contains { $0.id == ids[0] && $0.payload["title"]?.string == "Done" })
+  }
+
   @Test func asksOnceWhenNothingIsNew() async throws {
     let fixture = Fixture()
     let phone = try fixture.open()
