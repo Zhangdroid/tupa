@@ -57,6 +57,7 @@ const wordRules = new Set([
   'A button below its words',
   'Cut off',
   'A field taller than its line',
+  'A picture that did not come',
   'An icon above its words',
   'Stacked underlined actions',
 ]);
@@ -688,7 +689,7 @@ async function play(flow, alone = false) {
       const found = await stage.page.evaluate(findProblems).catch(() => []);
       return found
         .filter(({ rule }) => wordRules.has(rule))
-        .map(({ rule, text }) => `${rule}: “${text}”`);
+        .map(({ rule, text, detail }) => `${rule}: “${text || detail}”`);
     };
     let found = await find();
     // What is still growing has no room yet. It grows with each picture that is drawn, and a busy

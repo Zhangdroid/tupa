@@ -85,17 +85,26 @@ function sort(
   return [...chapters.values()];
 }
 
+/** How many there are, and how many of them are videos. */
+export interface Counted {
+  count: number;
+  films: number;
+}
+export const counted = (photos: readonly Photo[]): Counted => ({
+  count: photos.length,
+  films: photos.filter(({ isFilm }) => isFilm).length,
+});
+
 /** What the page says first, and the photo that it brings back. */
 export interface Greeting {
   /** The trip that someone is on, or how much there is. */
-  now: { trip: Trip; count: number } | { count: number; since: string };
-  memory?: { kind: 'day' | 'week'; years: number; photo: Photo; count: number } | Last;
+  now: ({ trip: Trip } & Counted) | ({ since: string } & Counted);
+  memory?: ({ kind: 'day' | 'week'; years: number; photo: Photo } & Counted) | Last;
 }
-interface Last {
+interface Last extends Counted {
   kind: 'trip';
   trip: Trip;
   photo: Photo;
-  count: number;
 }
 
 /** The one to show for all of them: a favorite, or else one that lies, which fills the card. */
@@ -129,9 +138,9 @@ export function greet(
       return from <= now && now <= to;
     })
     .sort((a, b) => days(a) - days(b))
-    .map((trip) => ({ trip, count: photos.filter((one) => tripOf(one, trips) === trip).length }))
+    .map((trip) => ({ trip, ...counted(photos.filter((one) => tripOf(one, trips) === trip)) }))
     .find(({ count }) => count > 0);
-  const now = on ?? { count: photos.length, since: oldest.day.slice(0, 4) };
+  const now = on ?? { ...counted(photos), since: oldest.day.slice(0, 4) };
 
   // The day itself, or else the days around it. Few people took a photo on this very day.
   for (const [kind, reach] of [
@@ -144,7 +153,7 @@ export function greet(
     if (!latest) continue;
     const then = photos.filter(({ day, takenAt }) => takenAt && day === latest.day);
     const years = yearsAgo(latest.day, today, reach)!;
-    return { now, memory: { kind, years, photo: best(then)!, count: then.length } };
+    return { now, memory: { kind, years, photo: best(then)!, ...counted(then) } };
   }
   const last = trips
     .filter(({ to }) => to < today)
@@ -152,7 +161,7 @@ export function greet(
     .flatMap((trip): Last[] => {
       const own = photos.filter((one) => tripOf(one, trips) === trip);
       const photo = best(own);
-      return photo ? [{ kind: 'trip', trip, photo, count: own.length }] : [];
+      return photo ? [{ kind: 'trip', trip, photo, ...counted(own) }] : [];
     })[0];
   return last ? { now, memory: last } : { now };
 }

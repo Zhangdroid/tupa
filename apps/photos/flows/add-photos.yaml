@@ -24,6 +24,9 @@ tags:
 - assertVisible:
     text: Just added
     label: They stand first, wherever they belong in time
+- assertVisible:
+    text: 2 photos and 1 video since .*
+    label: The video does not count as a photo
 - tapOn:
     text: Videos
     label: Show only videos

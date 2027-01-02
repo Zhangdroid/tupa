@@ -6,6 +6,7 @@ import { useSmall } from '@tupa/app-web/photo/small';
 import { Button, Icon, IconButton } from '@tupa/controls';
 import type { ReactNode } from 'react';
 import type { Album } from '../core/albums';
+import { counted } from '../core/chapters';
 import type { Photo } from '../core/model';
 import { useChoosing } from './choosing';
 import { coverOf, EditAlbumSheet } from './several-sheets';
@@ -25,7 +26,6 @@ export function Albums({ albums }: { albums: readonly Album[] }) {
 }
 
 function Cover({ album }: { album: Album }) {
-  const t = useTranslations('wall');
   const words = useWords();
   const first = coverOf(album);
   const more = album.photos.filter((photo) => photo !== first).slice(0, 2);
@@ -39,7 +39,7 @@ function Cover({ album }: { album: Album }) {
       </span>
       <b>{album.title}</b>
       <small>
-        <span>{t('photos', { count: album.photos.length })}</span>
+        <span>{words.count(counted(album.photos))}</span>
         <span aria-hidden> · </span>
         <span>{words.range(oldest.day, last.day)}</span>
       </small>
@@ -111,7 +111,7 @@ export function AlbumHead({ album }: { album: Album }) {
   return (
     <Head
       title={album.title}
-      facts={[t('wall.photos', { count: album.photos.length }), words.range(first.day, last.day)]}
+      facts={[words.count(counted(album.photos)), words.range(first.day, last.day)]}
       back={t('album.all')}
       onBack={goBack}
     >

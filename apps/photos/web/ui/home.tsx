@@ -10,7 +10,7 @@ import { UploadPanel } from '@tupa/app-web/uploads/panel';
 import { useUploadWords } from '@tupa/app-web/uploads/words';
 import { Button, Grow, Icon, SearchField, Segmented, toast } from '@tupa/controls';
 import { useDeferredValue, useEffect, useMemo, useRef } from 'react';
-import { chaptersOf, greet, tripOf, type Greeting } from '../core/chapters';
+import { chaptersOf, counted, greet, tripOf, type Greeting } from '../core/chapters';
 import type { Photo, Trip } from '../core/model';
 import { find, known as textFrom, namesOf } from '../core/search';
 import { useAddPhotos } from './add';
@@ -67,6 +67,7 @@ function useShown({ show, album, q = '' }: Look) {
 }
 
 export function Home({ look }: { look: Look }) {
+  const words = useWords();
   const t = useTranslations();
   const show = useSheets();
   const navigate = useNavigate();
@@ -173,7 +174,7 @@ export function Home({ look }: { look: Look }) {
                 // The map leads here.
                 <Head
                   title={t('wall.unplaced')}
-                  facts={[t('wall.photos', { count: order.length })]}
+                  facts={[words.count(counted(order))]}
                   back={t('photo.all')}
                   onBack={() => change({})}
                 />
@@ -281,11 +282,13 @@ function ToPlaces() {
 /** What a friend would say about the photos, and the one that is worth a second look today. */
 function Top() {
   const t = useTranslations();
+  const words = useWords();
   const { photos, trips } = useLibrary();
   const greeting = useMemo(() => greet(photos, trips, today(), today), [photos, trips]);
   if (!greeting) return null;
   const { now, memory } = greeting;
-  const b = (words: React.ReactNode) => <b>{words}</b>;
+  const what = words.count(now);
+  const b = (bold: React.ReactNode) => <b>{bold}</b>;
   const [place, ...more] = 'trip' in now ? now.trip.places : [];
   return (
     <div className="ph-top" data-memory={!!memory || undefined}>
@@ -297,15 +300,15 @@ function Top() {
                   b,
                   place: place.name,
                   day: dayOf(now.trip),
-                  count: now.count,
+                  what,
                 })
               : t.rich('home.trip', {
                   b,
                   trip: now.trip.title,
                   day: dayOf(now.trip),
-                  count: now.count,
+                  what,
                 })
-            : t.rich('home.count', { b, count: now.count, year: now.since })}
+            : t.rich('home.count', { b, what, year: now.since })}
         </p>
       </div>
       {memory && <Memory memory={memory} />}
@@ -317,7 +320,7 @@ function Memory({ memory }: { memory: NonNullable<Greeting['memory']> }) {
   const t = useTranslations();
   const words = useWords();
   const { placeOf } = useLibrary();
-  const { photo, count } = memory;
+  const { photo } = memory;
   const small = useSmall(photo);
   const large = useOriginal(photo.isFilm ? undefined : photo);
   const title =
@@ -328,7 +331,7 @@ function Memory({ memory }: { memory: NonNullable<Greeting['memory']> }) {
     memory.kind === 'trip'
       ? words.range(memory.trip.from, memory.trip.to)
       : title !== placeOf(photo) && placeOf(photo),
-    count > 1 && t('wall.photos', { count }),
+    memory.count > 1 && words.count(memory),
   ].filter(Boolean);
   return (
     <Link

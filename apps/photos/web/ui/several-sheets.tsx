@@ -7,9 +7,11 @@ import { Button, Icon, Sheet, TextField, toast } from '@tupa/controls';
 import { useState } from 'react';
 import { placePhotos } from '../core/actions';
 import { addToAlbum, createAlbum, removeAlbum, renameAlbum, type Album } from '../core/albums';
+import { counted } from '../core/chapters';
 import type { Photo } from '../core/model';
 import { handOver } from './files';
 import { useLibrary } from './library';
+import { useWords } from './words';
 import { PlaceField, usePlace } from './place-field';
 
 /** Where several photos were taken. */
@@ -129,14 +131,14 @@ export const coverOf = ({ photos }: Album) =>
   photos[0]!;
 
 function Line({ album, onPick }: { album: Album; onPick: () => void }) {
-  const t = useTranslations('wall');
+  const words = useWords();
   const small = useSmall(coverOf(album));
   return (
     <button type="button" onClick={onPick}>
       <span className="ph-cover">{small && <img src={small.url} alt="" />}</span>
       <span>
         <b>{album.title}</b>
-        <small>{t('photos', { count: album.photos.length })}</small>
+        <small>{words.count(counted(album.photos))}</small>
       </span>
     </button>
   );
