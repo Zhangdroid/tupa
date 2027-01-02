@@ -17,6 +17,9 @@ internal object RustCore {
     }
   }
 
+  external fun patch(fields: Int, removals: Int, overlap: Int): Int
+  external fun overlay(deleted: Int, intent: Int, order: Int): Int
+  external fun backfill(cursor: Long, prior: Int, unfinished: Int): Int
   external fun migrate(version: Int, marker: Int, empty: Int): Int
   external fun legacy(copies: Int, archived: Int, matches: Int): Int
   external fun delta(previous: Long, next: Long, prefix: Int, sameUploads: Int): Int

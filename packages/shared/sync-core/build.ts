@@ -77,6 +77,9 @@ emit(
   `// Rust sources sha256 ${hash}
 const binary = '${moduleBytes()}';
 interface Core {
+  tupa_patch(fields: number, removals: number, overlap: number): number;
+  tupa_overlay(deleted: number, intent: number, order: number): number;
+  tupa_backfill(cursor: bigint, prior: number, unfinished: number): number;
   tupa_migrate(version: number, marker: number, empty: number): number;
   tupa_legacy(copies: number, archived: number, matches: number): number;
   tupa_delta(previous: bigint, next: bigint, prefix: number, sameUploads: number): number;

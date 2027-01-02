@@ -191,7 +191,12 @@ function revisionConflict(
 
 // Keep the user's intent visible until the server accepts it. The confirmed
 // snapshot remains separate so a losing field can revert on acknowledgement.
-function overlay(base: CloudRecord, change: Edit): CloudRecord {
+function overlay(base: CloudRecord, change: Edit, account: string): CloudRecord {
+  const plan = core().tupa_overlay(
+    Number(base.deleted),
+    change.deleted === undefined ? -1 : Number(change.deleted),
+    change.clock < base.updatedAt ? -1 : Number(change.clock > base.updatedAt),
+  );
   const result = {
     ...base,
     payload: { ...base.payload, ...change.patch },
@@ -200,11 +205,12 @@ function overlay(base: CloudRecord, change: Edit): CloudRecord {
   for (const key of change.unset) delete result.payload[key];
   for (const key of [...Object.keys(change.patch), ...change.unset])
     result.clocks['p:' + key] = change.clock;
-  if (change.deleted !== undefined) {
-    result.deleted = change.deleted;
-    result.clocks.deleted = change.clock;
+  result.deleted = !!(plan & 1);
+  if (plan & 2) result.clocks.deleted = change.clock;
+  if (plan & 4) {
+    result.updatedAt = change.clock;
+    result.updatedBy = account;
   }
-  if (change.clock > result.updatedAt) result.updatedAt = change.clock;
   return result;
 }
 
@@ -319,17 +325,24 @@ export class OfflineReplica {
         return;
       }
       // Earlier builds retained all types. Only a previously filtered replica needs a backfill.
-      const old = new Set<string>(prior ? JSON.parse(String(prior.types)) : selected);
+      const old = prior ? new Set<string>(JSON.parse(String(prior.types))) : undefined;
       const incomplete = new Set<string>(prior ? JSON.parse(String(prior.added)) : []);
-      const added = [...selected].filter((type) => !old.has(type) || incomplete.has(type));
-      const scan = added.length && this.status().cursor > 0;
+      const cursor = BigInt(this.status().cursor);
+      const added = [...selected].filter((type) =>
+        core().tupa_backfill(
+          cursor,
+          old ? Number(old.has(type)) : -1,
+          Number(incomplete.has(type)),
+        ),
+      );
+      const scan = added.length > 0;
       this.db.run(
         `INSERT OR REPLACE INTO tupa_selection_v1(scope,types,writable,added,scan)
          VALUES(?,?,?,?,CASE WHEN ? THEN 0 ELSE NULL END)`,
         this.scope,
         key,
         writable,
-        JSON.stringify(scan ? added : []),
+        JSON.stringify(added),
         Number(scan),
       );
       // Keep pending operations, their bases and their files intact, even if no longer visible.
@@ -1039,13 +1052,12 @@ export class OfflineReplica {
       const clock = tick(String(state!.clock), String(state!.device));
       const change = { ...mutation.parse({ ...fields, id, op: uuid7(), clock }), clock };
       if (
-        Object.keys(change.patch).length > 256 ||
-        change.unset.some(
-          (k) =>
-            Object.hasOwn(change.patch, k) ||
-            Object.hasOwn(Object.prototype, k) ||
-            k === 'prototype',
-        )
+        !core().tupa_patch(
+          Object.keys(change.patch).length,
+          change.unset.length,
+          Number(change.unset.some((k) => Object.hasOwn(change.patch, k))),
+        ) ||
+        change.unset.some((k) => Object.hasOwn(Object.prototype, k) || k === 'prototype')
       )
         throw Error('invalid_patch');
       const current = correction ? undefined : this.get(id);
@@ -1069,8 +1081,7 @@ export class OfflineReplica {
         clocks: {},
         ...(change.source ? { source: change.source } : {}),
       };
-      const view = overlay(base, change);
-      view.updatedBy = this.accountId;
+      const view = overlay(base, change, this.accountId);
       validate(view.type, view.payload);
       if (this.writable && !this.writable.has(view.type)) throw Error('not_writable');
       this.validateFields(view.type, view.payload, current?.payload);
@@ -1121,8 +1132,9 @@ export class OfflineReplica {
       'SELECT data FROM tupa_outbox_v1 WHERE scope=? AND id=? ORDER BY seq',
       base.id,
     );
-    const view = edits.map(queued).reduce(overlay, base);
-    if (edits.length) view.updatedBy = this.accountId;
+    const view = edits
+      .map(queued)
+      .reduce((current, edit) => overlay(current, edit, this.accountId), base);
     this.db.run(
       `INSERT INTO tupa_docs_v1(scope,id,base,view,type,deleted) VALUES(?,?,?,?,?,?)
       ON CONFLICT(scope,id) DO UPDATE SET base=excluded.base,view=excluded.view,type=excluded.type,deleted=excluded.deleted`,

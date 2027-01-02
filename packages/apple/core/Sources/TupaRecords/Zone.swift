@@ -21,6 +21,7 @@ struct Edit: Codable, Sendable, Equatable {
 }
 
 enum RecordError: Error, Equatable {
+  case invalidPatch
   case notFound
   case missingAttachment
   /// A payment is history. Record a reversal instead of changing it.
@@ -51,8 +52,12 @@ struct Zone: Codable, Sendable {
 
   mutating func select(_ next: Set<String>) {
     guard types != next else { return }
-    let more = next.subtracting(types ?? next).union((added ?? []).intersection(next))
-    added = cursor > 0 && !more.isEmpty ? more : nil
+    let more = next.filter { type in
+      tupa_backfill(
+        Int64(cursor), types.map { $0.contains(type) ? 1 : 0 } ?? -1,
+        added?.contains(type) == true ? 1 : 0) == 1
+    }
+    added = more.isEmpty ? nil : more
     scan = added == nil ? nil : 0
     types = next
     let pending = Set(queue.map(\.id))
@@ -90,9 +95,13 @@ struct Zone: Codable, Sendable {
     for (key, value) in change.patch { record.payload[key] = value }
     for key in change.unset { record.payload[key] = nil }
     change.stamp(&record.clocks)
-    if let deleted = change.deleted { record.deleted = deleted }
-    record.updatedAt = max(record.updatedAt, change.clock)
-    record.updatedBy = account
+    let order: Int32 = change.clock < record.updatedAt ? -1 : change.clock == record.updatedAt ? 0 : 1
+    let plan = tupa_overlay(record.deleted ? 1 : 0, change.deleted.map { $0 ? 1 : 0 } ?? -1, order)
+    record.deleted = plan & 1 != 0
+    if plan & 4 != 0 {
+      record.updatedAt = change.clock
+      record.updatedBy = account
+    }
     records[change.id] = record
   }
 
@@ -128,6 +137,9 @@ struct Zone: Codable, Sendable {
         change.id = id
         change.deleted = false
       }
+      let overlap = change.unset.contains { change.patch[$0] != nil }
+      guard tupa_patch(Int32(change.patch.count), Int32(change.unset.count), overlap ? 1 : 0) == 1
+      else { throw RecordError.invalidPatch }
       if let current = view[change.id] {
         let selected = !current.type.hasPrefix("tupa.") &&
           (current.payload["personalSelectionV1"] != nil || change.patch["personalSelectionV1"] != nil)

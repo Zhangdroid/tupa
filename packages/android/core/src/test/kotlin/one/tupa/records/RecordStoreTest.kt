@@ -260,6 +260,17 @@ class RecordStoreTest {
     assertFailsWith<RecordProblem.NotFound> {
       store.write(zone, listOf(Write.Update(id, fields("title" to "Nara")), Write.Remove("missing")))
     }
+    val large = buildJsonObject { for (n in 0..256) put("key$n", "draft") }
+    val invalid = listOf(
+      Write.Update(id, fields("title" to "B"), listOf("title")),
+      Write.Update(id, large),
+      Write.Update(id, fields(), (0..128).map { "key$it" }),
+    )
+    for (edit in invalid) {
+      assertFailsWith<RecordProblem.InvalidPatch> {
+        store.write(zone, listOf(Write.Update(id, fields("title" to "Nara")), edit))
+      }
+    }
     assertEquals(listOf("Kyoto"), store.titles)
   }
 
@@ -350,6 +361,18 @@ class RecordStoreTest {
     assertEquals(1, again.pending)
     assertEquals(null, SyncHistory(db, "other/tupa.trip").read())
     assertEquals(null, SyncHistory(db, "a/tupa.note").read())
+  }
+
+  @Test
+  fun pendingEditsKeepTheWriterOfTheNewestRevision() {
+    val original = tupaJson.decodeFromString<Zone>(zoneFixture)
+    val remote = original.base.getValue("ticket").copy(updatedAt = "1700000000000-000003-phone", updatedBy = "other")
+    val zone = original.copy(base = mapOf("ticket" to remote))
+    val pending = zone.records("trip", "local").getValue("ticket")
+    assertTrue(pending.deleted && pending.updatedBy == "other" && pending.updatedAt == remote.updatedAt)
+    val (restored, _) = zone.append(listOf(Write.Restore("ticket")), "trip", "local", "phone")
+    val next = restored.records("trip", "local").getValue("ticket")
+    assertTrue(!next.deleted && next.updatedBy == "local" && next.updatedAt == restored.clock)
   }
 
   @Test

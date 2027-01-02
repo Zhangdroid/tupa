@@ -1,5 +1,8 @@
 //! Legacy import, profile generations and SQLite transaction effects.
 
+mod projection;
+pub use projection::*;
+
 // A completed migration leaves an independent directory marker. Never open
 // stale legacy data if the current database disappears or has a newer format.
 export!(tupa_migrate, Java_one_tupa_records_RustCore_migrate,

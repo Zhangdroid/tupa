@@ -27,6 +27,8 @@ internal data class Edit(
 }
 
 sealed class RecordProblem(message: String) : Exception(message) {
+  class InvalidPatch : RecordProblem("invalid_patch")
+
   class NotFound : RecordProblem("not_found")
 
   /** A payment is history. Record a reversal instead of changing it. */
@@ -105,6 +107,10 @@ internal data class Zone(
   }
 
   private fun check(edit: Edit, current: Record?): Edit {
+    val overlap = edit.unset.any { it in edit.patch }
+    if (RustCore.patch(edit.patch.size, edit.unset.size, if (overlap) 1 else 0) == 0) {
+      throw RecordProblem.InvalidPatch()
+    }
     if (current == null) {
       if (edit.type == null) throw RecordProblem.NotFound()
       return edit
@@ -176,13 +182,20 @@ internal data class Zone(
           )
       val clocks = record.clocks.toMutableMap()
       edit.stamp(clocks)
+      val plan =
+        RustCore.overlay(
+          if (record.deleted) 1 else 0,
+          edit.deleted?.let { if (it) 1 else 0 } ?: -1,
+          edit.clock.compareTo(record.updatedAt).coerceIn(-1, 1),
+        )
+      val newest = plan and 4 != 0
       records[edit.id] =
         record.copy(
           payload = JsonObject(record.payload + edit.patch - edit.unset.toSet()),
           clocks = clocks,
-          deleted = edit.deleted ?: record.deleted,
-          updatedAt = maxOf(record.updatedAt, edit.clock),
-          updatedBy = account,
+          deleted = plan and 1 != 0,
+          updatedAt = if (newest) edit.clock else record.updatedAt,
+          updatedBy = if (newest) account else record.updatedBy,
         )
     }
 

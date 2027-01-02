@@ -129,6 +129,10 @@ it('rolls back a failed edit and rejects invalid patches before writing', () => 
   const replica = new OfflineReplica(sqliteDriver(db), scope, feed().provider);
   const first = replica.create('tupa.task', { title: 'keep' });
   expect(() => replica.update(first.id, { title: 'new' }, ['title'])).toThrow('invalid_patch');
+  const keys = Array.from({ length: 257 }, (_, i) => 'key' + i);
+  const large = Object.fromEntries(keys.map((k) => [k, 'draft']));
+  expect(() => replica.update(first.id, large)).toThrow('invalid_patch');
+  expect(() => replica.update(first.id, {}, keys.slice(0, 129))).toThrow();
   expect(() => replica.update(first.id, {}, ['title'])).toThrow();
   expect(() => replica.update(first.id, { memo: 'a'.repeat(131072) })).toThrow('record_too_large');
   db.exec(
@@ -238,12 +242,18 @@ it('reviews the latest local write per field and requires coverage across clock 
   const changes = Object.fromEntries(
     ['p:tag', 'p:key0', 'p:key30', 'deleted'].map((key) => [key, clock]),
   );
-  records.push({ ...note, updatedAt: clock, clocks: { ...note.clocks, ...changes } });
+  records.push({
+    ...note,
+    updatedBy: 'other',
+    updatedAt: clock,
+    clocks: { ...note.clocks, ...changes },
+  });
   const original = replica.pending();
   provider.push = async () => ({ items: [removed, removed] });
   await expect(replica.sync()).rejects.toThrow('unconfirmed_write');
   const again = new OfflineReplica(db, scope, provider);
   expect(again.pending()).toEqual(original);
+  expect(again.get(note.id)).toMatchObject({ deleted: true, updatedBy: 'other', updatedAt: clock });
   expect(again.reviewPending(note.id)).toMatchObject({
     superseded: ['key0', 'key30', 'tag'],
     deletionSuperseded: true,
@@ -252,7 +262,7 @@ it('reviews the latest local write per field and requires coverage across clock 
     supersededFields: 3,
     deletionSuperseded: true,
   });
-  again.restore(note.id);
+  expect(again.restore(note.id)).toMatchObject({ deleted: false, updatedBy: scope.accountId });
   again.update(note.id, { key0: 'new' });
   expect(again.pendingReviews().items[0]).toMatchObject({
     supersededFields: 2,

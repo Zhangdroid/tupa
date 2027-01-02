@@ -179,6 +179,15 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     #expect(throws: RecordError.notFound) {
       try store.write(zone, [.update(id: id, ["title": "Nara"]), .remove(id: "missing")])
     }
+    let large = Dictionary(uniqueKeysWithValues: (0...256).map { ("key\($0)", JSON.string("draft")) })
+    for invalid in [
+      Write.update(id: id, ["title": "B"], unset: ["title"]),
+      .update(id: id, large), .update(id: id, [:], unset: (0...128).map { "key\($0)" }),
+    ] {
+      #expect(throws: RecordError.invalidPatch) {
+        try store.write(zone, [.update(id: id, ["title": "Nara"]), invalid])
+      }
+    }
     #expect(await titles(store) == ["Kyoto"])
   }
 
@@ -290,6 +299,18 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
       #expect(SyncHistory(folder: folder, profile: "a/tupa.note").read() == nil)
     }
   #endif
+
+  @Test func pendingEditsKeepTheWriterOfTheNewestRevision() throws {
+    var zone = try JSONDecoder().decode(Zone.self, from: Data(zoneFixture.utf8))
+    zone.base["ticket"]?.updatedAt = "1700000000000-000003-phone"
+    zone.base["ticket"]?.updatedBy = "other"
+    let pending = try #require(zone.records("trip", account: "local")["ticket"])
+    #expect(pending.deleted && pending.updatedBy == "other")
+    #expect(pending.updatedAt == zone.base["ticket"]?.updatedAt)
+    _ = try zone.append([.restore(id: "ticket")], zoneId: "trip", account: "local", device: "phone")
+    let next = try #require(zone.records("trip", account: "local")["ticket"])
+    #expect(!next.deleted && next.updatedBy == "local" && next.updatedAt == zone.clock)
+  }
 
   @Test func reviewsSupersededFieldsAcrossChunks() async throws {
     let fixture = Fixture()

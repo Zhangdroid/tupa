@@ -1,6 +1,9 @@
 #pragma once
 #include <stdint.h>
 
+int32_t tupa_patch(int32_t fields, int32_t removals, int32_t overlap);
+int32_t tupa_overlay(int32_t deleted, int32_t intent, int32_t order);
+int32_t tupa_backfill(int64_t cursor, int32_t prior, int32_t unfinished);
 int32_t tupa_migrate(int32_t version, int32_t marker, int32_t empty);
 int32_t tupa_legacy(int32_t copies, int32_t archived, int32_t matches);
 int32_t tupa_delta(int64_t previous, int64_t next, int32_t prefix, int32_t same_uploads);
