@@ -38,6 +38,15 @@ export function findProblems({ end = false } = {}) {
       add('Unbounded rolling number', number, 'Moving digits can paint on adjacent lines.');
   }
 
+  // A file that did not come leaves the sign of the browser for a missing picture.
+  for (const picture of scope.querySelectorAll('img[src]'))
+    if (
+      picture.complete &&
+      !picture.naturalWidth &&
+      picture.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+    )
+      add('A picture that did not come', picture, new URL(picture.src).pathname.slice(0, 60));
+
   // Someone who listens to the page jumps to the main part of it. Two of them, and they have to guess.
   const mains = document.querySelectorAll('main');
   if (mains.length !== 1)

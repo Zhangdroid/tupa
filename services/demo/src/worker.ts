@@ -363,6 +363,20 @@ async function handle(request: Request, from: string, later: (work: Promise<unkn
   return new Response(words, response);
 }
 
+/** The icon of an app stands on each of its pages, also after the connection is gone. */
+async function icon(request: Request) {
+  const cache = await caches.open('tupa-demo-icons');
+  try {
+    const answer = await fetch(request);
+    if (answer.ok) await cache.put(request, answer.clone()).catch(() => {});
+    return answer;
+  } catch (error) {
+    const found = await cache.match(request, { ignoreVary: true });
+    if (found) return found;
+    throw error;
+  }
+}
+
 if (isService) {
   self.addEventListener('install', () => void self.skipWaiting());
   self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
@@ -372,5 +386,7 @@ if (isService) {
     const url = new URL(event.request.url);
     if (url.origin === origin && serverPaths.test(url.pathname))
       event.respondWith(handle(event.request, event.clientId, (work) => event.waitUntil(work)));
+    else if (url.origin === origin && url.pathname.endsWith('/icon.svg'))
+      event.respondWith(icon(event.request));
   });
 } else serveTabs((request) => handle(request, '', () => {}));

@@ -28,7 +28,13 @@ export async function serverModel(context, origin) {
   await at('/questions', (route) => {
     if (!agreed) return route.fulfill({ status: 409, json: { error: 'assistant_off' } });
     const events = [
-      { type: 'start', conversationId: 'c', questionId: 'q', answerId: 'a' },
+      {
+        type: 'start',
+        // The client passes over an event with IDs of any other kind.
+        conversationId: '0195da02-8dc0-7fab-8691-000000000001',
+        questionId: '0195da02-8dc0-7fab-8691-000000000002',
+        answerId: '0195da02-8dc0-7fab-8691-000000000003',
+      },
       { type: 'text', text: 'Nothing is planned yet.' },
       { type: 'end', state: 'done' },
     ];
