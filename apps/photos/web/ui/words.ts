@@ -2,11 +2,13 @@ import { useDays, useLocale, useRegion, useTranslations } from '@tupa/app-web/i1
 import { today } from '@tupa/app-web/time';
 import { dateFormat } from '@tupa/schemas/formats';
 import { useMemo } from 'react';
+import type { Counted } from '../core/chapters';
 import type { Photo } from '../core/model';
 
 /** Days, months and names, written the way this language writes them. */
 export function useWords() {
   const t = useTranslations('photo');
+  const wall = useTranslations('wall');
   const locale = useLocale();
   const region = useRegion();
   const days = useDays();
@@ -17,7 +19,14 @@ export function useWords() {
       dateFormat(region, { timeZone: 'UTC', ...options });
     const short = locale.startsWith('zh') ? 'long' : 'short';
     const ofYear = (day: string) => (day.startsWith(year) ? {} : { year: 'numeric' as const });
+    const list = new Intl.ListFormat(locale, { type: 'conjunction' });
     const words = {
+      /** 2 photos and 1 video */
+      count: ({ count, films }: Counted) =>
+        list.format([
+          ...(films < count ? [wall('photos', { count: count - films })] : []),
+          ...(films ? [wall('filmCount', { count: films })] : []),
+        ]),
       /** March, or March 2024 when that was another year. */
       month: (day: string) => write({ month: 'long', ...ofYear(day) }).format(at(day)),
       monthOnly: (day: string) => write({ month: short }).format(at(day)),
@@ -56,5 +65,5 @@ export function useWords() {
         photo.caption || `${t(photo.isFilm ? 'film' : 'photo')}, ${words.day(photo.day)}`,
     };
     return words;
-  }, [t, locale, region, days]);
+  }, [t, wall, locale, region, days]);
 }

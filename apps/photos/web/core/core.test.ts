@@ -215,7 +215,10 @@ describe('the first words', () => {
       now: { count: 3, since: '2019' },
       memory: { kind: 'trip', trip: { id: 'Rome' }, count: 1 },
     });
-    expect(greet(all, [], '2026-02-02')).toEqual({ now: { count: 3, since: '2019' } });
+    expect(greet(all, [], '2026-02-02')).toEqual({ now: { count: 3, films: 0, since: '2019' } });
+    // A video is none of the photos.
+    const mixed = [...all, photo('2019-10-02', { isFilm: true })];
+    expect(greet(mixed, [], '2026-02-02')).toMatchObject({ now: { count: 4, films: 1 } });
     expect(greet([], trips, '2026-02-02')).toBeUndefined();
   });
 });
