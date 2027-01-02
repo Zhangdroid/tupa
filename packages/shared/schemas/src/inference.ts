@@ -65,3 +65,30 @@ export const chatOutput = z.strictObject({
 });
 export type ChatInput = z.infer<typeof chatInput>;
 export type ChatOutput = z.infer<typeof chatOutput>;
+
+// Operator-defined reservations in millionths of a US dollar, never a provider invoice.
+export const backgroundTask = z.enum(['ocr', 'vision', 'transcribe', 'embed', 'chat']);
+const amount = z.int().nonnegative();
+export const backgroundLimits = z.strictObject({
+  maxCalls: amount.optional(),
+  maxMicros: amount.optional(),
+});
+export const backgroundPrivacy = z.enum(['approved', 'local', 'no-http']);
+export const backgroundStatus = z.strictObject({
+  month: z.string().regex(/^\d{4}-\d{2}$/),
+  resetsAt: amount,
+  privacy: backgroundPrivacy,
+  limits: backgroundLimits,
+  calls: amount,
+  reservedMicros: amount,
+  tasks: z.array(
+    z.strictObject({
+      task: backgroundTask,
+      limits: backgroundLimits,
+      calls: amount,
+      remoteCalls: amount,
+      largeCalls: amount,
+      reservedMicros: amount,
+    }),
+  ),
+});

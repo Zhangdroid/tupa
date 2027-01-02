@@ -16,6 +16,15 @@ export function aiRoutes(app: CloudApp, platform: Platform) {
   function operator(p: Principal) {
     requireThat(p.scope === 'session' && p.admin === 1, 403, 'owner_required');
   }
+  app.get('/v1/ai/background', async (c) => {
+    const p = c.get('principal');
+    operator(p);
+    requireThat(platform.memory, 503, 'memory_unavailable');
+    c.header('Cache-Control', 'no-store');
+    const status = await platform.memory.status(db);
+    await recheckPrincipal(platform, p);
+    return c.json(status);
+  });
   app.get('/v1/ai/models', (c) => {
     operator(c.get('principal'));
     return c.json({ version: 1, items: platform.models?.list() ?? [] });

@@ -38,6 +38,7 @@ export function environment(file = '.env', shell: NodeJS.ProcessEnv = process.en
     'TUPA_PDF_OCR',
     'TUPA_MEMORY_MODELS',
     'TUPA_MEMORY_REMOTE',
+    'TUPA_MEMORY_POLICY',
     'TUPA_MEMORY_TERMS',
     'TUPA_MEMORY_REGIONS',
     ...worldKeys,

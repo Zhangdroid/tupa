@@ -178,6 +178,7 @@ function validateMetadata(db, expected) {
     ['0039_assistant_agreements.sql', ['assistant_agreements']],
     ['0040_problems.sql', ['problems']],
     ['0044_change_marks.sql', ['change_marks']],
+    ['0045_background_usage.sql', ['background_usage']],
   ]) {
     if (applied.includes(migration))
       for (const name of tables) check(table.get(name), 'missing_table');

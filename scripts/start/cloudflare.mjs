@@ -116,6 +116,7 @@ export function provision(
     'TUPA_TIME_ZONE',
     'TUPA_MEMORY_MODELS',
     'TUPA_MEMORY_REMOTE',
+    'TUPA_MEMORY_POLICY',
     'TUPA_MEMORY_TERMS',
     'TUPA_MEMORY_REGIONS',
   ])

@@ -154,7 +154,11 @@ export function createModels(options: ModelOptions = {}) {
         contracts: Object.fromEntries(Array.from(tasks, ([name, task]) => [name, task.schema])),
       }));
     },
-    async invoke(value: unknown, signal: AbortSignal = AbortSignal.timeout(60000)) {
+    async invoke(
+      value: unknown,
+      signal: AbortSignal = AbortSignal.timeout(60000),
+      beforeExecute?: () => Promise<void>,
+    ) {
       const request = invocation.parse(value);
       const entry = models.get(request.model);
       requireThat(entry, 404, 'model_not_found');
@@ -184,6 +188,12 @@ export function createModels(options: ModelOptions = {}) {
           403,
           'task_disabled',
         );
+        signal.throwIfAborted();
+      }
+      // A rejected request never uses a background reservation. A dispatched request
+      // keeps it even if the response is lost or the provider returns an error.
+      if (beforeExecute) {
+        await beforeExecute();
         signal.throwIfAborted();
       }
       // A trusted protocol gets one destination. No redirects, ambient credentials or implicit fallback.

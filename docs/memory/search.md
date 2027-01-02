@@ -107,6 +107,34 @@ This policy needs both profiles and an in-process or loopback OCR service. It ru
 
 Even a single recognized character skips the caption and tags. This can miss scenery or objects next to text. For a mixed photo library, omit `visionWhen` to run both tasks whenever enabled. The policy controls image calls only. Embedding and transcription keep their own routes. Include their aliases if you need them, since explicit selection replaces `auto`. This is not a spending cap. Reprocessing can repeat calls.
 
+### Share model routing across apps
+
+Every app that saves an authorized record uses the same server queue. An app cannot choose the model by writing fields to a record. Leave `TUPA_MEMORY_MODELS` unset for text indexing without inference, or keep `auto` for the first installed local profile per task. Use an explicit selection to make more expensive work conditional. For example, with installed profiles named `ocr`, `quick`, `detail` and `text` the configuration could look like this.
+
+```sh
+TUPA_MEMORY_MODELS='{"ocr":"ocr","vision":{"small":"quick","large":"detail","largeFromBytes":2000000,"onEmpty":true},"embed":"text"}'
+TUPA_MEMORY_POLICY='{"privacy":"local","budget":{"maxCalls":5000,"maxMicros":2000000,"prices":{"detail":10000},"tasks":{"vision":{"maxCalls":300}}}}'
+```
+
+- OCR, vision and transcription accept either a single alias or two tiers. Use at least one of the following rules. `largeFromBytes` sends inputs at or above the threshold directly to the large model. Size is the decoded size of the actual model input, such as a sampled frame. It is a proxy for work, not a measure of meaning. `onEmpty` tries the large model after a successful small response with no usable text, tags or segments. An error never causes escalation. A disallowed large route leaves the small route in use. If the primary route is forbidden, that task stays off.
+- A fixed embedding profile keeps query and stored vectors comparable. Personal memory follows the exact local chat binding in the owner's rule. PDF scans use only the primary in-process Tesseract adapter. Explicit chat, interactive assistant calls and direct `/ai/invoke` requests have separate authorization and are outside this background budget.
+- In the example the server allows at most 5,000 attempts per UTC calendar month across apps, including at most 300 vision attempts. It reserves 10,000 microdollars ($0.01) per `detail` attempt against a $2 total. Local profiles cost zero unless priced. A monetary cap requires positive prices for remote profiles it covers. Set conservative per-call upper bounds. The server cannot verify providers' bills, variable token rates or other uses of the same key.
+- Both global and per-task `maxCalls` and `maxMicros` are optional. Zero is a real limit. Every admitted call counts, including retries, failed calls, automatic memory extraction, embedding queries and context calibration. No refund follows a timeout. A large input can use the small route if the large reservation is denied and the fallback will not make a local input remote. A job blocked by a limit keeps its available text searchable and waits until the next UTC month without consuming a retry. A retry can repeat earlier steps. Size the budget to finish at least one complete record. After increasing limits, reindex to retry earlier.
+- One atomic SQL write checks the source lease and reserves capacity across workers. The ledger contains only monthly counts and reservations by task. Backups carry it. Restoring an older snapshot can also rewind the ledger. Set a provider-side limit for a hard financial ceiling.
+
+### Keep specific records local
+
+`privacy` applies to background inference and semantic retrieval. `no-http` allows only installed adapters without an endpoint. `local` also permits loopback. The default `approved` permits remote profiles only with a matching explicit grant. Operators must trust their local runtimes and installed extensions. For local-only processing on a device, do not enable server inference for those records.
+
+```sh
+TUPA_MEMORY_POLICY='{"privacy":"approved","localOnlyTypes":["tupa.email"],"localOnlyZones":["PRIVATE_ZONE_UUID"]}'
+TUPA_MEMORY_REMOTE='[{"zone":"ZONE_UUID","endpoint":"https://example.org/vision","tasks":["vision"],"types":["tupa.photo"]}]'
+```
+
+Replace the zone placeholders with real IDs. Omitting `tasks` or `types` in a grant allows every configured task or type for that endpoint in that zone. A local-only override wins. A query without a specific type cannot use remote embedding if any type is local-only or its grant requires a type. These controls never grant another app access. Restart the host after changing environment settings.
+
+The administrator can read `GET /v1/ai/background` or call `client.backgroundUsage()` for the UTC month, next reset in Unix milliseconds, privacy mode, limits and per-task calls, remote calls, large calls and reservations. It includes no prompts, identifiers of records, endpoints or credentials. Use `GET /v1/memory/status` separately for index coverage.
+
 ## Operations and current limits
 
 SQL triggers enqueue inserts, invalidate stale edits and remove deleted projections. The [worker](../../server/memory/jobs.ts) uses leases and revision guards to handle concurrent requests. Node polls automatically. On Workers a Cron Trigger in [wrangler.json](../../server/wrangler.json) calls the scheduled handler every minute, which indexes up to eight records. With a configuration of your own, add that trigger or call `POST /v1/memory/process` with `{"limit":2}` from a session. Workers do not run Node binaries.

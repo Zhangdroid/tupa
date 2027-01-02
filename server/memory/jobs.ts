@@ -152,7 +152,17 @@ async function project(platform: Platform, job: Job) {
   );
   if (!row) return;
   const record = JSON.parse(row.doc) as CloudRecord;
-  const engine = memory.forZone(job.zone, row.admin === 1);
+  const match = [job.zone, job.id, job.op, job.lease] as const;
+  const engine = memory.forZone(job.zone, row.admin === 1, {
+    db,
+    type: record.type,
+    live: [
+      `SELECT 1 FROM zones z JOIN spaces s ON s.id=z.space JOIN users u ON u.id=s.owner
+       WHERE z.id=? AND u.admin=1 AND u.deleting=0 AND ` + guard,
+      job.zone,
+      ...match,
+    ],
+  });
   // Retain prior scalar anchors for existing evidence. Geometry must not
   // consume the passage budget or enter the embedding request.
   const regionalPlace = record.type === 'tupa.place' && record.payload.regionV1 !== undefined;
@@ -191,7 +201,6 @@ async function project(platform: Platform, job: Job) {
   const metadata = { ...meta, ...document, ...(truncated ? { skipped: 'field_limit' } : {}) };
   const coordinates = coordinatePart(record.payload.location, 'latitude' in meta ? meta : {});
   if (coordinates) parts.push(coordinates);
-  const match = [job.zone, job.id, job.op, job.lease] as const;
   const batch: Statement[] = [
     ['DELETE FROM memory_docs WHERE zone=? AND id=? AND ' + guard, job.zone, job.id, ...match],
     [
@@ -209,7 +218,7 @@ async function project(platform: Platform, job: Job) {
         ...(typeof title === 'string' && title ? { title: title.slice(0, 240) } : {}),
         metadata,
         issue,
-        partial: !!issue || 'skipped' in metadata,
+        partial: !!engine.deferred() || !!issue || 'skipped' in metadata,
       }),
       ...match,
     ],
@@ -235,13 +244,20 @@ async function project(platform: Platform, job: Job) {
       ...match,
     ]);
   }
+  const resumeAt = engine.deferred();
   batch.push(
-    issue
-      ? retry(job)
-      : ['DELETE FROM memory_jobs WHERE zone=? AND id=? AND op=? AND lease=?', ...match],
+    resumeAt
+      ? [
+          'UPDATE memory_jobs SET lease=NULL,due=? WHERE zone=? AND id=? AND op=? AND lease=?',
+          resumeAt,
+          ...match,
+        ]
+      : issue
+        ? retry(job)
+        : ['DELETE FROM memory_jobs WHERE zone=? AND id=? AND op=? AND lease=?', ...match],
   );
   await db.batch(batch);
-  return issue ? 'partial' : 'complete';
+  return issue || resumeAt ? 'partial' : 'complete';
 }
 function retry(job: Job): Statement {
   return [

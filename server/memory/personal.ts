@@ -1,3 +1,4 @@
+import { BudgetExhausted } from '../ai/background-budget';
 import { uuid } from '@tupa/schemas';
 import { chatOutput } from '@tupa/schemas/inference';
 import {
@@ -211,18 +212,18 @@ export async function captureOne(platform: Platform, zone?: string) {
     if (!installed(platform, model)) throw Error('model_changed');
     let item;
     if (row.content.trim()) {
-      const { output } = await models.invoke(
+      if (!platform.memory) throw Error('unavailable');
+      const { output } = await platform.memory.capture(
         {
-          version: 1,
-          model: model.id,
-          task: 'chat',
-          input: {
-            system: prompt,
-            messages: [{ role: 'user', content: row.content }],
-            maxTokens: 512,
-          },
+          db,
+          live: [`SELECT 1 FROM personal_memories m WHERE ${where} AND ${live}`, ...keys],
         },
-        AbortSignal.timeout(20000),
+        model.id,
+        {
+          system: prompt,
+          messages: [{ role: 'user', content: row.content }],
+          maxTokens: 512,
+        },
       );
       const result = chatOutput.parse(output);
       if (result.reason !== 'stop') throw Error('partial');
@@ -240,7 +241,15 @@ export async function captureOne(platform: Platform, zone?: string) {
       item ? Date.now() : null,
       ...keys,
     );
-  } catch {
+  } catch (error) {
+    if (error instanceof BudgetExhausted) {
+      await db.run(
+        `UPDATE personal_memories SET lease=NULL,due=? WHERE ${where}`,
+        error.resetsAt,
+        ...keys,
+      );
+      return;
+    }
     await db.run(
       `UPDATE personal_memories SET lease=NULL,attempts=attempts+1,due=?,state=CASE WHEN attempts>=3 THEN 'failed' ELSE 'pending' END
       WHERE ${where}`,

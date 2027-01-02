@@ -213,6 +213,7 @@ import type {
   AppGrantPreviewInput,
 } from '@tupa/schemas/evidence';
 import {
+  backgroundStatus,
   inferencePlan,
   type PlanInput,
   type Invocation,
@@ -541,6 +542,9 @@ export class TupaClient implements SyncProvider {
       language: query.language ?? 'en',
     });
     return worldLandmarks.parse(await this.json('world/landmark?' + search)).item;
+  }
+  async backgroundUsage() {
+    return backgroundStatus.parse(await this.json('ai/background'));
   }
   models() {
     return this.json<{

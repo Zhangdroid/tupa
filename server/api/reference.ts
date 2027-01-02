@@ -285,6 +285,7 @@ export const reference: ReferenceGroup[] = [
       'DELETE /v1/assistant/conversations/{id}': 'Delete a conversation',
       'GET /v1/assistant/understanding': 'Ask whether a sentence can fill a form',
       'POST /v1/assistant/understanding': 'Turn a sentence into the fields of a form',
+      'GET /v1/ai/background': 'Check background AI reservations and monthly limits',
       'GET /v1/ai/models': 'List models of this server',
       'POST /v1/ai/plan': [
         'See what a request would send',

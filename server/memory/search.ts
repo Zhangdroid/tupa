@@ -263,7 +263,7 @@ export async function retrieveMemory(
   );
   let vectors: 'disabled' | 'ready' | 'unavailable' | 'limited' = 'disabled';
   const zones = selected ?? [p.zoneId];
-  const engines = zones.map((id) => memory.forZone(id, p.admin === 1));
+  const engines = zones.map((id) => memory.forZone(id, p.admin === 1, { db, type: f.type }));
   const engine = engines[0]!;
   // Explicit multi-zone queries use one local embedding and only a shared model space.
   // Never send the query to HTTP (including loopback) as a side effect of adding a zone.

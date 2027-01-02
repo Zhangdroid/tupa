@@ -154,7 +154,7 @@ import { appGrantInput, appGrantPreviewInput, revokeAppGrantsInput } from '@tupa
 import { contextQuery } from '../memory/context';
 import { memoryQuery } from '../memory/search';
 import { processInput } from '../memory/routes';
-import { invocation, planInput, inferencePlan } from '@tupa/schemas/inference';
+import { invocation, planInput, inferencePlan, backgroundStatus } from '@tupa/schemas/inference';
 import { shareBodies } from '../sharing/routes';
 import { z } from 'zod';
 import { kind, mutation, payload, uuid } from '@tupa/schemas';
@@ -453,6 +453,7 @@ const responses: Record<string, z.ZodType> = {
   'POST /v1/me/proposals/preview': proposalPreview,
   'POST /v1/me/proposals/review': proposalReview,
   'POST /v1/ai/proposals': proposalReceipt,
+  'GET /v1/ai/background': backgroundStatus,
   'POST /v1/ai/plan': inferencePlan,
   'GET /v1/assistant': assistantState,
   'PUT /v1/assistant/agreement': assistantState,
