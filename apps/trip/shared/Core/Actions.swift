@@ -200,8 +200,11 @@ public enum TripError: Error { case invalidTime }
 /// The changes that screens make. Each one is saved completely or not at all.
 extension RecordStore {
   /// Every trip of the person, their own and those they were invited to.
-  public var trips: [Trip] { Trip.all(in: records, viewer: viewer) }
-  public func plan(_ id: String) -> TripPlan? { TripPlan(id, in: records, viewer: viewer) }
+  public var trips: [Trip] { Trip.all(in: directoryRecords, viewer: viewer) }
+  public func plan(_ id: String) -> TripPlan? {
+    guard let header = directoryRecords.first(where: { $0.id == id && $0.type == "tupa.trip" }) else { return nil }
+    return TripPlan(id, in: records(in: header.zoneId), viewer: viewer)
+  }
   private var viewer: Viewer { Viewer(me: account, joined: joined) }
 
   @discardableResult

@@ -69,7 +69,7 @@ extension RecordStore {
 
   /// A plan that becomes an idea, or the other way round, is another record. Its papers go along.
   func handOver(from before: String, to after: String, in trip: Trip) throws {
-    let papers = records.filter { $0.zoneId == trip.zoneId }.compactMap(Paper.init)
+    let papers = records(in: trip.zoneId).compactMap(Paper.init)
       .filter { $0.plan == before }
     if papers.isEmpty { return }
     try write(trip.zoneId, papers.map { .update(id: $0.id, ["planId": .string(after)]) })

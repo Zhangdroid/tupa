@@ -144,6 +144,7 @@ final class ZoneDatabase: Sendable {
       case 2: _ = try current(db)
       default: throw ServerFailure.invalid
       }
+      try db.execute(NativeSQL.indexTypes)
     }
     // If a crash interrupted archiving, only move unchanged inputs out of the legacy scan.
     try manager.createDirectory(at: archive, withIntermediateDirectories: true)
@@ -179,14 +180,26 @@ final class ZoneDatabase: Sendable {
     return blocked
   }
 
-  func load(excluding blocked: Set<String>) throws -> [String: Zone] {
+  func load(excluding blocked: Set<String>, directory: String? = nil,
+    detail: String? = nil, live: Bool = false) throws -> [String: Zone] {
     // A snapshot can observe another writer without adopting its generation.
     // Read all outstanding intents once under the same lock as the active rows.
-    try transaction(observing: true) { db, _ in
-      let markers = Set(try FileManager.default.contentsOfDirectory(atPath: archive.path)
-        .filter { $0.hasSuffix(".revoking") })
+    try transaction(observing: true) { db, saved in
+      if live { guard try current(db) == saved else { throw ServerFailure.invalid } }
+      let sql: String
+      let args: [String]
+      let markers: Set<String>
+      if let detail {
+        guard !FileManager.default.fileExists(atPath: fence(detail).path) else { throw ServerFailure.invalid }
+        (sql, args, markers) = (NativeSQL.detail, [profile, detail], [])
+      } else {
+        markers = Set(try FileManager.default.contentsOfDirectory(atPath: archive.path)
+          .filter { $0.hasSuffix(".revoking") })
+        if let directory { (sql, args) = (NativeSQL.catalog, [directory, profile]) }
+        else { (sql, args) = (NativeSQL.active, [profile]) }
+      }
       var zones: [String: Zone] = [:]
-      try db.query(NativeSQL.active, [profile]) { row in
+      try db.query(sql, args) { row in
         let id = try db.text(row, 0)
         let state: Int32 = markers.contains(id + ".revoking") ? 3 : blocked.contains(id) ? 2 : 0
         if tupa_storage(4, state, 1, 0) != 0 { zones[id] = try zone(db.text(row, 1)) }

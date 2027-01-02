@@ -85,16 +85,22 @@ private constructor(
   data class Content(
     val blockedBy: Blocker? = null,
     val lastSync: Long? = null,
-    /** Live records of every zone, including edits that are not uploaded yet. */
-    val records: List<Record> = emptyList(),
+    /** The first screen only needs headers and participants. */
+    val directoryRecords: List<Record> = emptyList(),
     val pending: Int = 0,
     val sync: SyncState,
     /** Zones of other people that this person joined. Their own have no entry. */
     val joined: Map<String, JoinedZone> = emptyMap(),
-  )
+    private val read: ((String?) -> List<Record>)? = null,
+  ) {
+    /** Explicit whole-library reads remain available to single-list consumers. */
+    val records by lazy { read?.invoke(null) ?: directoryRecords }
+    fun recordsIn(zone: String) = read?.invoke(zone) ?: records.filter { it.zoneId == zone }
+  }
 
   private val device = files?.device ?: uuid7()
-  private val zones = files?.load()?.toMutableMap() ?: mutableMapOf()
+  private val zones = files?.load(directory, expected = files.generation)?.toMutableMap() ?: mutableMapOf()
+  private val deferred = zones.keys.toMutableSet()
 
   /** Zones that this person left while the app was open. */
   private val left = mutableSetOf<String>()
@@ -228,7 +234,11 @@ private constructor(
   fun write(zoneId: String, writes: List<Write>): List<String> {
     val created =
       synchronized(lock) {
-        commit(zones[zoneId] ?: throw RecordProblem.NotFound(), zoneId, writes)
+        val zone = zones[zoneId] ?: throw RecordProblem.NotFound()
+        val complete = if (zoneId in deferred && files != null) {
+          files.load(detail = zoneId, expected = files.generation)[zoneId] ?: throw RecordProblem.NotFound()
+        } else zone
+        commit(complete, zoneId, writes)
       }
     edited()
     return created
@@ -306,9 +316,34 @@ private constructor(
       views[id] =
         zones.getValue(id).records(id, account).values.filter { !it.deleted }.sortedBy { it.id }
     }
+    val snapshot = views.toSortedMap()
+    val cold = deferred.toSet()
+    val disk = files
+    val expected = disk?.generation
+    val lifetime = scope
+    val person = account
     val content =
       Content(
-        records = views.toSortedMap().values.flatten(),
+        directoryRecords = snapshot.values.flatMap { rows ->
+          rows.filter { it.type == directory || it.type == "tupa.participant" || server == null }
+        },
+        read = read@{ id ->
+          if (!lifetime.isActive) return@read emptyList()
+          // A previously published snapshot must never fetch another generation's records.
+          try {
+            val full = if (disk != null && (if (id == null) cold.isNotEmpty() else id in cold)) {
+              disk.load(detail = id, expected = expected)
+            } else emptyMap()
+            val keys = if (id == null) snapshot.keys else listOf(id)
+            keys.flatMap { key ->
+              if (key in cold) {
+                full[key]?.records(key, person)?.values?.filter { !it.deleted }?.sortedBy { it.id }.orEmpty()
+              } else snapshot[key].orEmpty()
+            }
+          } catch (_: java.io.IOException) {
+            emptyList()
+          }
+        },
         pending = if (server == null) 0 else zones.values.sumOf { it.queue.size },
         sync = shown.value.sync,
         joined = zones.mapNotNull { (id, zone) -> zone.joined?.let { id to it } }.toMap(),
@@ -588,9 +623,14 @@ private constructor(
       synchronized(lock) {
         val previous = zones.remove(id) ?: return
         downloads.remove(id)
+        deferred.remove(id)
         val records = views.remove(id).orEmpty()
-        refresh(emptyList())
-        files?.lock(id, previous)
+        // Publish the surviving zones against the generation committed by the hold.
+        try {
+          files?.lock(id, previous)
+        } finally {
+          refresh(emptyList())
+        }
         records
       }
     if (synchronized(lock) { id !in left }) onLost?.invoke(had)
@@ -716,6 +756,7 @@ private constructor(
    */
   fun homeZone(directory: String): String =
     // Ids begin with the time, so this is the oldest.
-    content.value.records.filter { it.type == directory }.minOfOrNull { it.zoneId }
+    (if (directory == this.directory) content.value.directoryRecords else content.value.records)
+      .filter { it.type == directory }.minOfOrNull { it.zoneId }
       ?: createZone(directory, NewRecord(directory, JsonObject(emptyMap()))).zoneId
 }

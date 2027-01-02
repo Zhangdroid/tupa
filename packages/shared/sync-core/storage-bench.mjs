@@ -7,6 +7,13 @@ import { DatabaseSync } from 'node:sqlite';
 
 const fixture = JSON.parse(readFileSync(new URL('zone.json', import.meta.url), 'utf8'));
 const stage = readFileSync(new URL('stage.sql', import.meta.url), 'utf8');
+const native = Object.fromEntries(
+  [
+    ...readFileSync(new URL('native.sql', import.meta.url), 'utf8').matchAll(
+      /^-- @(\w+)\n([^;]+);/gm,
+    ),
+  ].map(([, name, sql]) => [name, sql]),
+);
 const folder = mkdtempSync(join(tmpdir(), 'tupa-layout-'));
 const target = join(folder, 'staged.sqlite');
 const ids = Array.from({ length: 1000 }, (_, i) => 'trip-' + i);
@@ -26,7 +33,8 @@ try {
     const base = {};
     for (let i = 0; i < 100; i++) {
       const id = i === 0 ? 'ticket' : 'note-' + i;
-      base[id] = { ...fixture.base.ticket, zoneId, id, deleted: i === 0 };
+      const type = i === 1 ? 'tupa.trip' : i === 2 ? 'tupa.participant' : 'tupa.note';
+      base[id] = { ...fixture.base.ticket, zoneId, id, type, deleted: i === 0 };
     }
     const body = JSON.stringify({ ...fixture, base });
     writeFileSync(file(zoneId), body);
@@ -59,6 +67,29 @@ try {
   });
   assert.equal(expected.length, 30);
   assert.deepEqual(actual, expected);
+  sqlite.indexMs = measure(() => db.exec(native.indexTypes));
+  sqlite.bytes = statSync(target).size;
+  db.close();
+  let catalog;
+  sqlite.catalogMs = measure(() => {
+    db = new DatabaseSync(target);
+    catalog = db
+      .prepare(native.catalog)
+      .all('tupa.trip', 'profile')
+      .map(({ body }) => JSON.parse(body));
+  });
+  assert.equal(catalog.length, ids.length);
+  for (const zone of catalog) {
+    assert.deepEqual(Object.keys(zone.base).sort(), ['note-1', 'note-2', 'ticket']);
+    assert.deepEqual(zone.queue, fixture.queue);
+  }
+  let detail;
+  sqlite.detailMs = measure(() => {
+    detail = JSON.parse(db.prepare(native.detail).get('profile', ids[0]).body);
+  });
+  assert.deepEqual(detail, load(ids[0]));
+  page = db.prepare(`SELECT record FROM confirmed WHERE profile=? AND zone=?
+      AND json_extract(record,'$.deleted')=0 ORDER BY id LIMIT 30`);
   const fileReads = [],
     sqlReads = [];
   for (let i = 1; i <= 31; i++) {

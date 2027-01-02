@@ -23,8 +23,8 @@ struct ZoneFiles: Sendable {
     conflicts = try records.prepare()
   }
 
-  func load() throws -> [String: Zone] {
-    try records.load(excluding: conflicts)
+  func load(directory: String? = nil, detail: String? = nil, live: Bool = false) throws -> [String: Zone] {
+    try records.load(excluding: conflicts, directory: directory, detail: detail, live: live)
   }
 
   func lock(_ id: String, zone: Zone) throws {
