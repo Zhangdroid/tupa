@@ -185,7 +185,12 @@ await test('document backfills add work without changing any old job or lease', 
   const cli = join(root, 'scripts');
   const folder = join(root, 'server/storage/migrations');
   await mkdir(join(cli, 'ops'), { recursive: true });
-  for (const name of ['ops/rehearse.mjs', 'ops/recovery-core.mjs', 'tupa.mjs']) {
+  for (const name of [
+    'ops/rehearse.mjs',
+    'ops/recovery-core.mjs',
+    'ops/media-recovery.mjs',
+    'tupa.mjs',
+  ]) {
     await cp(fileURLToPath(new URL('../' + name, import.meta.url)), join(cli, name));
   }
   await cp(migrations, folder, { recursive: true });

@@ -64,7 +64,8 @@ function open(account: Account, user: { id: string; zoneId: string }): UploadQue
       },
     },
     async prepare(file, hash, type) {
-      if (type === 'tupa.photo') await sendThumbnail(server(), zoneId, hash, file);
+      if (type === 'tupa.photo' || type === 'tupa.video')
+        await sendThumbnail(server(), zoneId, hash, file, type === 'tupa.video');
     },
     // Two tabs share the files that wait. The second one finds nothing left to do.
     ...(navigator.locks

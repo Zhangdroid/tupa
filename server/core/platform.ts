@@ -21,6 +21,7 @@ export interface Host {
   disk?(): Promise<{ free: number; total: number }>;
 }
 export interface Platform {
+  copyTargets?: string | undefined;
   host?: Host;
   /** Who keeps the records and the files, such as `SQLite` and `R2`. */
   names?: { records?: string | undefined; files?: string | undefined };

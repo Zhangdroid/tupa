@@ -10,6 +10,7 @@
     "@js-temporal/polyfill": "^0.5.1",
     "@modelcontextprotocol/server": "^2.6.0",
     "@simplewebauthn/server": "14.2.1",
+    "@stablelib/sha256": "2.0.3",
     "@tesseract.js-data/chi_sim": "^1.0.0",
     "@tesseract.js-data/eng": "^1.0.0",
     "@tupa/schemas": "workspace:*",

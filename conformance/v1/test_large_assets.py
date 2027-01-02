@@ -2,6 +2,7 @@
 
 import hashlib
 import http.client
+import json
 
 from wire import Case
 
@@ -76,4 +77,37 @@ class LargeAssets(Case):
         status, headers, data = self.request("GET", spec["hash"], extra={"Range": "bytes=-4"})
         self.assertEqual((status, data), (206, b"xend"))
         self.assertEqual(headers["Content-Length"], "4")
+        self.api.delete("assets/" + spec["hash"])
+
+    def test_repeat_completion_and_seek_across_block_boundary(self):
+        size = 16 * PART + 1
+        if self.api.get("assets/capabilities")["multipartMaxBytes"] < size:
+            return
+        block = b"v" * PART
+        total = hashlib.sha256()
+        for _ in range(16):
+            total.update(block)
+        total.update(b"!")
+        spec = {"hash": total.hexdigest(), "size": size}
+        path = "uploads/" + self.api.post("assets/uploads", spec, 201)["id"]
+        for part in range(1, 18):
+            self.api.call("PUT", f"assets/{path}/parts/{part}", block if part <= 16 else b"!")
+        received = 0
+        while True:
+            status, _, data = self.request("POST", path + "/complete", b"{}", {"Content-Type": "application/json"})
+            if status == 200:
+                self.assertEqual(json.loads(data), spec)
+                break
+            self.assertEqual(status, 202)
+            progress = json.loads(data)["received"]
+            self.assertIs(type(progress), int)
+            self.assertLess(received, progress)
+            self.assertLess(progress, 17)
+            received = progress
+            self.assertEqual(self.request("GET", spec["hash"], extra={"Range": "bytes=-2"})[0], 404)
+            retry = self.api.post("assets/uploads", spec, 201)
+            self.assertEqual("uploads/" + retry["id"], path)
+            self.assertEqual(sorted(retry["parts"]), list(range(1, 18)))
+        status, headers, data = self.request("GET", spec["hash"], extra={"Range": "bytes=-2"})
+        self.assertEqual((status, headers["Content-Range"], data), (206, f"bytes {size-2}-{size-1}/{size}", b"v!"))
         self.api.delete("assets/" + spec["hash"])

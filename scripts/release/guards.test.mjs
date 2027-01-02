@@ -213,3 +213,58 @@ void test('background accounting leaves old jobs intact and checkpoints follow o
     db.close();
   }
 });
+
+void test('media and copy migrations preserve existing originals and only track new uploads', () => {
+  const dir = 'server/storage/migrations/';
+  const applied = readdirSync(dir)
+    .filter((name) => name.endsWith('.sql') && name < '0047')
+    .sort();
+  const additions = ['0047_media.sql', '0048_copies.sql'];
+  const files = Object.fromEntries(
+    [...applied, ...additions].map((name) => [name, readFileSync(dir + name, 'utf8')]),
+  );
+  checkMigrations(applied, files);
+  for (const name of additions) {
+    assert.throws(
+      () => checkMigrations(applied, { ...files, [name]: files[name] + 'DELETE FROM blobs;' }),
+      /Reviewed migration changed/,
+    );
+  }
+  const db = new DatabaseSync(':memory:');
+  try {
+    for (const file of applied) db.exec(files[file]);
+    db.exec(`
+      INSERT INTO users(id,email,pass,name,quota,created) VALUES('u','u@example.org','fixture','U',0,1);
+      INSERT INTO spaces(id,owner) VALUES('s','u');
+      INSERT INTO zones(id,space,name) VALUES('z','s','sample');
+      INSERT INTO blobs(zone,hash,size,created) VALUES('z','old',33554433,1);
+      INSERT INTO asset_objects VALUES('key','z',0,0);
+      INSERT INTO asset_uploads VALUES('upload','z','new',33554433,1);
+      INSERT INTO asset_parts VALUES('upload',1,'block','key');
+    `);
+    const originals = db.prepare('SELECT * FROM blobs ORDER BY created');
+    const before = originals.all();
+    for (const file of additions) db.exec(files[file]);
+    assert.deepEqual(originals.all(), before);
+    for (const table of [
+      'asset_blocks',
+      'asset_assemblies',
+      'copy_plans',
+      'copy_runs',
+      'copy_receipts',
+    ])
+      assert.equal(db.prepare('SELECT count(*) n FROM ' + table).get().n, 0);
+    db.exec("INSERT INTO blobs(zone,hash,size,created) VALUES('z','new',33554433,2)");
+    assert.equal(
+      db.prepare("SELECT digest FROM asset_blocks WHERE zone='z' AND hash='new' AND part=1").get()
+        .digest,
+      'block',
+    );
+    db.exec("DELETE FROM blobs WHERE hash='new'");
+    assert.equal(db.prepare('SELECT count(*) n FROM asset_blocks').get().n, 0);
+    assert.deepEqual(originals.all(), before);
+    assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
+  } finally {
+    db.close();
+  }
+});

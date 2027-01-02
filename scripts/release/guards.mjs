@@ -62,6 +62,10 @@ const reviewed = new Map([
   ['0044_change_marks.sql', 'b0adcb39ed549dcd5d6576beb1be6e1c074c88c32d03fae6cd4750e8f3752eca'],
   // Creates an empty table. ON DELETE CASCADE removes only steps of a finished job.
   ['0046_background_steps.sql', 'b3afdec688dcafad22979380355c8774a76b84a98e932242f677d96755c72fd7'],
+  // Only newly inserted large blobs receive block receipts. No existing rows change.
+  ['0047_media.sql', 'db8271865928baaa727a9fe77f7ce0999e5e52dc551f941284181eafb2ad095d'],
+  // Adds empty tables. Cascades remove only copy metadata for a deleted owner or zone.
+  ['0048_copies.sql', 'a6e21234dae869ebbabb3ad516f6026c5a2d5ea041f87911ed81d00c7097567d'],
 ]);
 
 // Auto-apply only additive migrations. Anything requiring data rewrites stays with

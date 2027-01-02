@@ -16,6 +16,7 @@ export interface Photo {
   /** The file, by its hash. */
   assetId: string;
   isFilm: boolean;
+  mime?: string;
   /** What someone wrote below it. The name of a file is none. */
   caption: string;
   /** The day on the wall where it was taken, such as 2026-12-21. */
@@ -65,6 +66,7 @@ function readPhoto({ id, zoneId, type, payload, createdAt }: CloudRecord): Photo
   return {
     ...{ id, zoneId, assetId, day: day!, time, takenAt },
     isFilm: type === film,
+    ...(type === film && typeof payload.mime === 'string' ? { mime: payload.mime } : {}),
     caption: isFileName(text(title)) ? '' : text(title).trim(),
     order: `${day}T${time || createdAt.slice(11, 16)} ${id}`,
     place:

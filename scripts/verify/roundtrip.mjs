@@ -60,6 +60,7 @@ async function start(cmd, args, options, number) {
 }
 const bucket = new Map();
 const methods = new Set();
+const uploads = new Map();
 const fixture = httpServer(async (req, res) => {
   if (
     !req.url.startsWith('/tupa-fixture/') ||
@@ -69,16 +70,64 @@ const fixture = httpServer(async (req, res) => {
     return;
   }
   methods.add(req.method);
+  const { pathname, searchParams } = new URL(req.url, 'http://fixture');
+  const id = searchParams.get('uploadId');
+  if (req.method === 'POST' && searchParams.has('uploads')) {
+    const upload = secret();
+    uploads.set(upload, { pathname, parts: new Map() });
+    res.end(
+      '<InitiateMultipartUploadResult><UploadId>' +
+        upload +
+        '</UploadId></InitiateMultipartUploadResult>',
+    );
+    return;
+  }
+  const session = uploads.get(id);
+  if (id !== null && session?.pathname !== pathname) return res.writeHead(404).end();
   if (req.method === 'PUT') {
     const data = [];
     for await (const part of req) data.push(part);
-    bucket.set(req.url, Buffer.concat(data));
+    const bytes = Buffer.concat(data);
+    if (session) {
+      const number = Number(searchParams.get('partNumber'));
+      if (!Number.isSafeInteger(number) || number < 1) return res.writeHead(400).end();
+      const tag = '"' + secret() + '"';
+      session.parts.set(number, { bytes, tag });
+      res.setHeader('ETag', tag);
+    } else bucket.set(pathname, bytes);
     res.end();
+  } else if (req.method === 'POST' && session) {
+    let xml = '';
+    req.setEncoding('utf8');
+    for await (const chunk of req) xml += chunk;
+    const parts = [
+      ...xml.matchAll(/<Part><PartNumber>([0-9]+)<\/PartNumber><ETag>([^<]+)<\/ETag><\/Part>/g),
+    ];
+    if (
+      !parts.length ||
+      parts.length !== session.parts.size ||
+      parts.some(
+        ([, number, tag], i) => Number(number) !== i + 1 || session.parts.get(i + 1)?.tag !== tag,
+      )
+    )
+      return res.writeHead(400).end();
+    bucket.set(pathname, Buffer.concat(parts.map((_, i) => session.parts.get(i + 1).bytes)));
+    uploads.delete(id);
+    res.end('<CompleteMultipartUploadResult></CompleteMultipartUploadResult>');
   } else if (req.method === 'DELETE') {
-    bucket.delete(req.url);
+    if (session) uploads.delete(id);
+    else bucket.delete(pathname);
     res.writeHead(204).end();
-  } else if (req.method === 'GET' && bucket.has(req.url)) res.end(bucket.get(req.url));
-  else res.writeHead(404).end();
+  } else if (req.method === 'GET' && bucket.has(pathname)) {
+    const bytes = bucket.get(pathname);
+    if (!req.headers.range) return res.end(bytes);
+    const range = /^bytes=([0-9]+)-([0-9]+)$/.exec(req.headers.range);
+    const start = Number(range?.[1]),
+      end = Number(range?.[2]);
+    if (!range || start > end || end >= bytes.length) return res.writeHead(416).end();
+    res.writeHead(206, { 'Content-Range': 'bytes ' + start + '-' + end + '/' + bytes.length });
+    res.end(bytes.subarray(start, end + 1));
+  } else res.writeHead(404).end();
 });
 try {
   let storage = '';

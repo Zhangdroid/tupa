@@ -1,8 +1,10 @@
 # Keep files at another service
 
-Tupa keeps photos and other files apart from the records. On Cloudflare they go to R2, on your own machine to its disk. Both are fine for most people. This guide is for a large library, or for someone who does not want to enable R2. It covers Backblaze B2. For Amazon S3 and others, see [Run the same backend on different hosts](portability.md#worker-or-node-with-amazon-s3).
+Tupa keeps photos and other files apart from the records. On Cloudflare they go to R2, on your own machine to its disk. Both are fine for most people. This guide is for a large library, or for someone who does not want to enable R2. It covers Backblaze B2 and OVHcloud. For Amazon S3 and others, see [Run the same backend on different hosts](portability.md#worker-or-node-with-amazon-s3).
 
-B2 support is new. It was tried against another S3-compatible server, not yet with a real B2 account.
+For encrypted backups of records and originals from any app, see [Google Drive and iCloud Drive](record-copies.md#google-drive-and-icloud-drive). These destinations run separately from primary file storage.
+
+The large-file path has been exercised with local storage emulators. Live B2 and OVHcloud compatibility is unconfirmed.
 
 ## What it costs
 
@@ -20,8 +22,8 @@ The R2 prices are the ones that start on 2027-01-01 for new subscriptions and on
 ## Before you choose
 
 - All files live in one place. Tupa cannot spread them over several services.
-- One file may have 32 MB at most, with R2 as well. Your own disk takes files up to 4 GB.
-- This is for a new installation. Tupa has no tool that moves the files of a running server, and changing the setting alone makes them unreachable.
+- The built-in adapters advertise up to 128 GiB per file. Files over 32 MiB require resumable uploads. Capacity, host limits and browser storage can be smaller. The default R2 budget is 9 GB. Set `TUPA_FILES_LIMIT_GB` explicitly to change it.
+- For an existing installation, stop writes and use [verified migration](recovery.md#sqlite-with-s3-compatible-objects). Changing the setting alone leaves old files unreachable.
 - Backblaze can read what it stores, as Cloudflare can with R2. Tupa does not encrypt files itself.
 
 ## Prepare the bucket
@@ -59,6 +61,18 @@ node scripts/ops/check-files.mjs
 
 On Cloudflare the key is stored as a secret of the Worker. Keep `.env` private, or remove the key from it after the installation if you have a copy elsewhere.
 
+## OVHcloud
+
+Use a private S3 bucket. Select `--files ovh` or set `TUPA_OBJECTS=ovh`. Set the same bucket, region, access key, secret and file budget as above. The default origin is `https://s3.<region>.io.cloud.ovh.net`. For another endpoint use the exact HTTPS origin from the console, without a bucket or path. The server signs path-style requests. Confirm that the region supports them.
+
+Standard storage is the default. Set `TUPA_S3_STORAGE_CLASS=STANDARD_IA` only after reviewing the region's [retrieval charges and minimum retention](https://docs.ovhcloud.com/en/guides/storage-and-backup/object-storage/s3-choosing-the-right-storage-class-for-your-needs). It applies to new originals. Temporary upload objects stay in the default class. Reading backups, restoring, verifying and seeking may all incur charges.
+
+## Before moving a library
+
+Allow multipart initiation, upload, completion and abort in the private bucket. Configure the provider to expire abandoned multipart uploads after several days. Include temporary storage, requests, old versions and bandwidth in the budget. A copy of the original can coexist with all its parts. Large assemblies need sufficient Worker CPU. Test a representative file under the actual plan before relying on it.
+
+On an empty disposable bucket, `node scripts/ops/check-files.mjs --large` writes just over 32 MiB in three native parts, checks the full digest and a range spanning two parts, then deletes the test object. The test can cost money. The installer only runs the small probe.
+
 ## Back up
 
-[Backups](recovery.md#sqlite-with-s3-compatible-objects) read the files from B2 and can restore them to a disk. Restoring straight into a B2 bucket with `restore-s3` does not work: that command asks the service never to overwrite a file, and B2 [refuses such requests](https://lore.proxmox.com/all/20250728100154.556438-3-c.ebner@proxmox.com).
+[Backups](recovery.md#sqlite-with-s3-compatible-objects) read the files from B2 and can restore them to a disk. Use the dedicated `migrate-b2` procedure for a new, exclusive B2 destination. Restoring straight into a B2 bucket with `restore-s3` does not work: that command asks the service never to overwrite a file, and B2 [refuses such requests](https://lore.proxmox.com/all/20250728100154.556438-3-c.ebner@proxmox.com).

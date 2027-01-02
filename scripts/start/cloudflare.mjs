@@ -109,6 +109,7 @@ export function provision(
   const bindings = { ...modelBindings(env), ...objectBindings(env) };
   const small = smallModel(env);
   const external = bindings.TUPA_OBJECTS === 's3';
+  if (!external && env.TUPA_FILES_LIMIT_GB) bindings.TUPA_FILES_LIMIT_GB = env.TUPA_FILES_LIMIT_GB;
   // Where Claude and ChatGPT ask the person for access. Nothing is connected before a yes there.
   bindings.TUPA_CONNECT_PAGE = spec.origin + '/connect';
   for (const key of [

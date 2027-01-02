@@ -28,7 +28,7 @@ export function nodeAssetFiles(directory: string) {
       throw Error('invalid_asset_reference');
     const path = join(root, ref);
     const before = await lstat(path);
-    if (!before.isFile() || before.nlink !== 1 || before.size > 4 * 1024 ** 3)
+    if (!before.isFile() || before.nlink !== 1 || before.size > 128 * 1024 ** 3)
       throw Error('invalid_asset_file');
     const file = await open(
       path,

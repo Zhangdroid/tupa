@@ -21,6 +21,7 @@ New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.
 - [Release an iPhone app](operate/release-iphone.md) with a tag
 - [Release an Android app](operate/release-android.md) as a download
 - [Reach a home NAS remotely](operate/cloud-nas.md)
+- [Keep selected records in another place](operate/record-copies.md), including Google Drive and iCloud Drive
 - [Back up, restore and upgrade](operate/recovery.md)
 - [Rehearse an upgrade and monitor a host](operate/upgrade-rehearsal.md)
 - [See how the server is doing](operate/server-status.md) on the home page

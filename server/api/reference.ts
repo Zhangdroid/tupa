@@ -490,6 +490,11 @@ export const reference: ReferenceGroup[] = [
         'Connect an assistant',
         'The Model Context Protocol over Streamable HTTP. The AI tools page lists what an assistant can call.',
       ],
+      'GET /v1/copies': 'See where owned records and originals are stored',
+      'POST /v1/copies': 'Preview or confirm a backup rule',
+      'GET /v1/copy-run': 'Read the selected changes as a backup runner',
+      'GET /v1/copy-run/{hash}': 'Read one selected original as a backup runner',
+      'POST /v1/copy-run': 'Report backup progress or a verified restore',
       'GET /v1/me/server/backups': [
         'Read the backup plan',
         'Independent schedules, checks and restore drills. Administrators only.',

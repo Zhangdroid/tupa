@@ -205,7 +205,7 @@ async function main() {
     ensure(source && isAbsolute(source));
     ensure(
       plan.source === 's3'
-        ? ['s3', 'b2'].includes(env.TUPA_OBJECTS)
+        ? ['s3', 'b2', 'ovh'].includes(env.TUPA_OBJECTS)
         : !env.TUPA_OBJECTS || env.TUPA_OBJECTS === 'default',
     );
   }

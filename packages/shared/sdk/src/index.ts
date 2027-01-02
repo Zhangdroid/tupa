@@ -11,6 +11,13 @@ import {
 } from '@tupa/schemas/members';
 import { serverPeople } from '@tupa/schemas/people';
 import { backupCommand, backupReport, type BackupCommand } from '@tupa/schemas/backups';
+import {
+  copyView,
+  copyChange,
+  copyPreview,
+  type CopyQuery,
+  type CopyChange,
+} from '@tupa/schemas/copies';
 import { recoveryStatus, serverCheck, serverStatus } from '@tupa/schemas/server-status';
 import { type ProblemReport, problemReports, problems } from '@tupa/schemas/problems';
 import { userSettings, type UserSettingsChange } from '@tupa/schemas/profile';
@@ -865,6 +872,14 @@ export class TupaClient implements SyncProvider {
   /** How the server is doing: space, storage and services. Only its administrator may ask. */
   async serverStatus() {
     return serverStatus.parse(await this.json('me/server'));
+  }
+  async copies(query: CopyQuery = {}) {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) if (value) params.set(key, value);
+    return copyView.parse(await this.json('copies?' + params));
+  }
+  async changeCopies(change: CopyChange) {
+    return copyPreview.parse(await this.json('copies', 'POST', copyChange.parse(change)));
   }
   async backups() {
     return backupReport.parse(await this.json('me/server/backups'));
@@ -1923,6 +1938,21 @@ export class TupaClient implements SyncProvider {
     const path = `records/${encodeURIComponent(id)}/history?offset=${offset}`;
     const response = await this.send(path, 'GET', undefined, true, this.session(), zoneId);
     return (await response.json()) as { items: Feed['items'] };
+  }
+  /** A temporary link to one original. Never put a session credential in a media URL. */
+  async assetLink(zoneId: string, hash: string) {
+    const response = await this.send(
+      'assets/' + encodeURIComponent(hash) + '/downloads',
+      'POST',
+      {},
+      true,
+      this.session(),
+      zoneId,
+    );
+    const { url } = (await response.json()) as { url: string };
+    if (typeof url !== 'string' || !/^\/download\/[a-f0-9]{64}$/.test(url))
+      throw Error('invalid_download_link');
+    return this.homeOrigin + url;
   }
   async download(hash: string) {
     return (await this.send('assets/' + encodeURIComponent(hash), 'GET')).arrayBuffer();

@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { buffered, maximum, readLarge, restoreLarge, indexLarge } from './media-recovery.mjs';
+import { createHash, randomBytes } from 'node:crypto';
 import { constants, createReadStream } from 'node:fs';
 import {
   chmod,
@@ -180,6 +181,8 @@ function validateMetadata(db, expected) {
     ['0044_change_marks.sql', ['change_marks']],
     ['0045_background_usage.sql', ['background_usage']],
     ['0046_background_steps.sql', ['background_steps']],
+    ['0047_media.sql', ['asset_blocks', 'asset_assemblies']],
+    ['0048_copies.sql', ['copy_plans', 'copy_runs', 'copy_receipts']],
   ]) {
     if (applied.includes(migration))
       for (const name of tables) check(table.get(name), 'missing_table');
@@ -283,8 +286,8 @@ async function validate(root, files, expected, objects, damage) {
 // Read only object keys referenced by this database. Stale objects pending
 // garbage collection are not part of the restore set.
 // Buffered adapters must be able to serve every blob and resume every reservation.
-async function remoteRows(root) {
-  const limit = 32 * 1024 * 1024;
+async function remoteRows(root, storage) {
+  const limit = storage.multipart && storage.range ? maximum : buffered;
   const db = new DatabaseSync(join(root, database), { readOnly: true });
   try {
     const rows = db
@@ -292,6 +295,7 @@ async function remoteRows(root) {
       .all()
       .map((row) => ({
         key: row.storage_key ?? row.zone + '/' + row.hash,
+        zone: row.zone,
         hash: row.hash,
         size: row.size,
       }));
@@ -315,7 +319,7 @@ async function remoteRows(root) {
         const part = await lstat(join(root, 'files', key)).catch((error) => {
           if (error.code !== 'ENOENT') throw error;
         });
-        check(!part || part.size <= limit, 'remote_asset_too_large');
+        check(!part || part.size <= buffered, 'remote_asset_too_large');
       }
     }
     return rows;
@@ -336,7 +340,13 @@ function checkObject(bytes, row) {
 }
 
 async function hydrate(data, storage) {
-  for (const row of await remoteRows(data)) {
+  for (const row of await remoteRows(data, storage)) {
+    if (row.size > buffered) {
+      const path = join(data, 'files', row.key);
+      await mkdir(dirname(path), { recursive: true, mode: 0o700 });
+      check(await readLarge(storage, row, path), 'missing_or_corrupt_object');
+      continue;
+    }
     const bytes = await storage.get(row.key);
     checkObject(bytes, row);
     const file = join(data, 'files', row.key);
@@ -433,20 +443,89 @@ export async function repair(source, destination, archive) {
 }
 
 export async function restore(archive, destination) {
-  return fresh(archive, destination, checkedArchive);
+  return fresh(archive, destination, async (root, stage) => {
+    const result = await checkedArchive(root, stage);
+    await prepareTarget(stage, []);
+    return result;
+  });
+}
+
+// An upload ID belongs to the source bucket only. Verified input parts can resume everywhere.
+async function prepareTarget(stage, rows) {
+  const db = new DatabaseSync(join(stage, database));
+  try {
+    if (!migrationNames(db).includes('0047_media.sql')) {
+      check(!rows.some((row) => row.size > buffered), 'upgrade_before_remote_restore');
+      return;
+    }
+    if (
+      !rows.some((row) => row.size > buffered) &&
+      !db.prepare('SELECT 1 FROM asset_assemblies LIMIT 1').get()
+    )
+      return;
+    db.exec('BEGIN; DELETE FROM asset_assemblies');
+    for (const row of rows)
+      if (row.size > buffered) await indexLarge(db, row, join(stage, 'files', row.key));
+    db.exec('COMMIT');
+  } finally {
+    db.close();
+  }
+}
+
+// An exclusive destination that lacks conditional writes (B2) needs fresh names. Never
+// carry retired source keys into a target where a cleanup job might delete unrelated bytes.
+async function relocate(stage, rows) {
+  const db = new DatabaseSync(join(stage, database));
+  try {
+    check(migrationNames(db).includes('0047_media.sql'), 'upgrade_before_remote_restore');
+    db.exec('PRAGMA foreign_keys=ON; BEGIN');
+    const reserve = db.prepare(
+      'INSERT INTO asset_objects(key,zone,expires,pending) VALUES(?,?,0,0)',
+    );
+    const original = db.prepare('UPDATE blobs SET storage_key=? WHERE zone=? AND hash=?');
+    const input = db.prepare('UPDATE asset_parts SET storage_key=? WHERE storage_key=?');
+    const source = db.prepare('SELECT zone FROM asset_objects WHERE key=?');
+    for (const row of rows) {
+      const zone = row.zone ?? source.get(row.key)?.zone;
+      check(typeof zone === 'string' && /^[a-f0-9-]{36}$/.test(zone), 'invalid_object_key');
+      const key = 'assets/' + zone + '/' + row.hash + '/' + randomBytes(32).toString('hex');
+      reserve.run(key, zone);
+      const updated = row.zone ? original.run(key, zone, row.hash) : input.run(key, row.key);
+      check(updated.changes === 1, 'invalid_object_key');
+      const path = join(stage, 'files', key);
+      await mkdir(dirname(path), { recursive: true, mode: 0o700 });
+      await rename(join(stage, 'files', row.key), path);
+      row.key = key;
+    }
+    db.exec(`DELETE FROM asset_objects WHERE NOT EXISTS(SELECT 1 FROM asset_parts WHERE storage_key=asset_objects.key)
+      AND NOT EXISTS(SELECT 1 FROM blobs WHERE storage_key=asset_objects.key); COMMIT`);
+  } finally {
+    db.close();
+  }
 }
 
 // Never replace existing remote content. The adapter must use conditional creates.
 // Retry after interruption against the same new bucket and a fresh local target.
-export async function restoreRemote(archive, destination, storage) {
+export async function restoreRemote(archive, destination, storage, freshKeys = false) {
   return fresh(archive, destination, async (root, stage) => {
     const result = await checkedArchive(root, stage);
-    for (const row of await remoteRows(stage)) {
+    const rows = await remoteRows(stage, storage);
+    await prepareTarget(stage, rows);
+    if (freshKeys) await relocate(stage, rows);
+    for (const row of rows) {
+      if (row.size > buffered) {
+        await restoreLarge(storage, row, join(stage, 'files', row.key));
+        continue;
+      }
       const prior = await storage.get(row.key);
       if (prior === null) {
         const bytes = await readFile(join(stage, 'files', row.key));
         checkObject(bytes, row);
-        await storage.put(row.key, new Uint8Array(bytes).buffer);
+        await storage.put(
+          row.key,
+          new Uint8Array(bytes).buffer,
+          row.size === null ? undefined : 'original',
+        );
         checkObject(await storage.get(row.key), row);
       } else checkObject(prior, row);
     }

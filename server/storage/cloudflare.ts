@@ -36,8 +36,41 @@ export function d1(database: D1Database): MetadataAdapter {
     },
   };
 }
-export function r2(bucket: R2Bucket): ObjectAdapter {
+export function r2(bucket: R2Bucket, limit = '9'): ObjectAdapter {
+  if (!/^[1-9]\d{0,5}$/.test(limit)) throw Error('Invalid TUPA_FILES_LIMIT_GB');
   const storage: Storage = {
+    multipart: {
+      async start(key) {
+        return (await bucket.createMultipartUpload(key)).uploadId;
+      },
+      async part(key, id, number, data) {
+        return (await bucket.resumeMultipartUpload(key, id).uploadPart(number, data)).etag;
+      },
+      async complete(key, id, tags) {
+        await bucket
+          .resumeMultipartUpload(key, id)
+          .complete(tags.map((etag, i) => ({ etag, partNumber: i + 1 })));
+      },
+      async abort(key, id) {
+        await bucket.resumeMultipartUpload(key, id).abort();
+      },
+    },
+    async range(key, size, start, end, signal) {
+      signal.throwIfAborted();
+      const got = await bucket.get(key, { range: { offset: start, length: end - start } });
+      if (!got) return null;
+      if (
+        got.size !== size ||
+        !got.range ||
+        !('offset' in got.range) ||
+        got.range.offset !== start ||
+        got.range.length !== end - start
+      ) {
+        await got.body.cancel();
+        throw Error('invalid_range_response');
+      }
+      return got.body as unknown as ReadableStream<Uint8Array>;
+    },
     async get(key) {
       return (await bucket.get(key))?.arrayBuffer() ?? null;
     },
@@ -57,7 +90,7 @@ export function r2(bucket: R2Bucket): ObjectAdapter {
     // https://developers.cloudflare.com/r2/pricing/
     included: 10e9,
     // The free amount is for the whole account, so a part of it stays for other projects.
-    limit: async () => 9e9,
+    limit: async () => Number(limit) * 1e9,
     storage,
   };
 }

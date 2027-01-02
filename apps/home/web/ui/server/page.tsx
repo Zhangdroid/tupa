@@ -11,6 +11,7 @@ import { useMessages } from '../../core/messages';
 import { useLanguage } from '../../core/preferences';
 import { Problems, type ProblemsProps } from './problems';
 import { costOf, roomOf, stepFor } from '../../core/server/room';
+import { Copies } from '../data/copies';
 import { Recovery, useRecovery } from './recovery';
 import './server.css';
 
@@ -196,6 +197,7 @@ const Details = ({
       </div>
       <Problems {...problems} />
       <Recovery {...recovery} />
+      <Copies words={words} />
       <Services services={status.services} />
       <Numbers status={status} />
     </>

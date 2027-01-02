@@ -240,7 +240,9 @@ function Slide({ photo, offset }: { photo: Photo; offset: number }) {
   const t = useTranslations('photo');
   const words = useWords();
   const small = useSmall(photo);
-  const large = useOriginal(photo);
+  const [renewal, renew] = useState(0);
+  const resume = useRef<{ time: number; playing: boolean; at: number } | null>(null);
+  const large = useOriginal(photo.isFilm && offset !== 0 ? undefined : photo, renewal);
   const [isSharp, setSharp] = useState(false);
   const ratio = photo.ratio ?? small?.ratio ?? 1.5;
   const isNow = offset === 0;
@@ -261,6 +263,24 @@ function Slide({ photo, offset }: { photo: Photo; offset: number }) {
           <video
             ref={film}
             src={large}
+            preload="metadata"
+            poster={small?.url}
+            onError={({ currentTarget: video }) => {
+              if (
+                !isNow ||
+                !large.includes('/download/') ||
+                Date.now() - (resume.current?.at ?? 0) < 30_000
+              )
+                return;
+              resume.current = { time: video.currentTime, playing: !video.paused, at: Date.now() };
+              renew((value) => value + 1);
+            }}
+            onLoadedMetadata={({ currentTarget: video }) => {
+              if (!resume.current) return;
+              video.currentTime = resume.current.time;
+              if (resume.current.playing) void video.play().catch(() => {});
+              resume.current = null;
+            }}
             controls={isNow}
             playsInline
             aria-label={words.name(photo)}

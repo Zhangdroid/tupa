@@ -319,7 +319,7 @@ function Memory({ memory }: { memory: NonNullable<Greeting['memory']> }) {
   const { placeOf } = useLibrary();
   const { photo, count } = memory;
   const small = useSmall(photo);
-  const large = useOriginal(photo);
+  const large = useOriginal(photo.isFilm ? undefined : photo);
   const title =
     memory.kind === 'trip'
       ? memory.trip.title

@@ -1,5 +1,7 @@
 # Recover a local installation
 
+For an additional encrypted copy of selected records from any app, see [Keep selected records in another place](record-copies.md).
+
 These commands cover the Node server with its built-in SQLite and local file adapters. Use a dedicated `TUPA_DATA` directory. The copy contains every ordinary file there, including accounts, sessions, record history, object bytes, incomplete uploads, search indexes, the local bootstrap file and any undelivered outbox messages. Keep external configuration, credentials and the matching server release separately so you can start the restored installation with the same origin and settings.
 
 A full backup is sensitive, unencrypted and installation-specific. Restrict directory access, encrypt offline copies, and keep an independent copy away from the host. The SHA-256 manifest detects accidental corruption. It cannot authenticate a backup from an untrusted party. Use [the portable archive](cloud-archive.md) for moving zone data across adapters. The plain local commands do not access remote storage. See below for explicit S3-compatible recovery. Extension-managed data needs a separate backup.
@@ -208,6 +210,12 @@ node scripts/ops/recovery.mjs restore-s3 /mnt/private/complete /srv/tupa/recover
 ```
 
 The command verifies the archive before writing. It reuses matching objects, creates absent objects with `If-None-Match: *`, reads them back and refuses mismatches. An interrupted attempt may leave verified objects in the destination. Retry with the same archive, bucket and an unused local target. Recovery publishes the local directory only after all objects pass. It retains the local file copies. Protect those copies, the repository and any temporary storage. Reconfigure the host for the intended destination and verify sign-in and attachment reads before switching over. No credentials are copied from environment variables.
+
+Files over 32 MiB use native multipart transfers and streaming verification. The target needs migration `0047_media.sql`. For an older archive restore it to local disk first, upgrade a stopped copy and take a fresh verified backup. The destination rebuilds missing block receipts for older originals. Unfinished input parts survive. Provider-specific assembly sessions restart at the destination.
+
+### New B2 destination
+
+B2 may reject conditional writes. For a **new, empty, exclusive** private B2 bucket, set `TUPA_OBJECTS=b2` with the destination credentials in the environment. Stop writers and verify the archive as above. Run `node scripts/ops/recovery.mjs migrate-b2 /mnt/private/complete /srv/tupa/recovered`. This operation changes storage keys in a staging copy. It uses new random addresses and rereads the originals and pending parts before publishing the recovered installation. It cannot guarantee conditional creation on the provider. No other process may write to that bucket. A retry uses new keys, so inspect an interrupted destination for billable unused objects. Leave the source unchanged until you have checked records, thumbnails and originals on the recovered server.
 
 ### When an object is missing from S3 or R2
 

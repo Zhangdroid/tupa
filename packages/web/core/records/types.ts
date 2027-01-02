@@ -137,7 +137,8 @@ export interface RecordStore {
    */
   write(zoneId: string, writes: readonly Write[]): Promise<string[]>;
   /** The file that a record of this zone names in `assetId`. Nothing when it cannot be reached. */
-  file(zoneId: string, assetId: string): Promise<Blob | undefined>;
+  assetLink?(zoneId: string, assetId: string): Promise<string | undefined>;
+  file(zoneId: string, assetId: string, cacheOnly?: boolean): Promise<Blob | undefined>;
   /** The small copy of a photo. Nothing when there is none yet, or when it cannot be reached. */
   thumbnail(zoneId: string, assetId: string): Promise<Blob | undefined>;
   /** Keeps a small copy that this device has made, for this one and all others. */

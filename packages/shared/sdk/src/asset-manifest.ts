@@ -24,7 +24,7 @@ export function assetManifest({ ref, hash: digest, size, parts }: AssetFile): As
     !/^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,254}$/.test(ref) ||
     !Number.isSafeInteger(size) ||
     size < 0 ||
-    size > 4 * 1024 ** 3 ||
+    size > 128 * 1024 ** 3 ||
     !Array.isArray(parts) ||
     parts.length !== Math.ceil(size / assetPartSize)
   )

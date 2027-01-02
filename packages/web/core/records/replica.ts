@@ -628,7 +628,13 @@ export function replicaStore({
       }
       return created;
     },
-    async file(zoneId, assetId) {
+    async assetLink(zoneId, assetId) {
+      const isOpen = opened(zoneId);
+      if (!isOpen()) return undefined;
+      const url = await client.assetLink(zoneId, assetId);
+      return isOpen() ? url : undefined;
+    },
+    async file(zoneId, assetId, cacheOnly) {
       const isOpen = opened(zoneId);
       if (!isOpen()) return undefined;
       const [kept] = db.all(
@@ -645,6 +651,7 @@ export function replicaStore({
       // The outbox is durable even when the disposable cache was evicted.
       // Never replace an upload source with bytes from the network here.
       let bytes = zones.get(zoneId)?.pendingAsset(assetId);
+      if (!bytes && cacheOnly) return undefined;
       if (!bytes) {
         try {
           bytes = await client.zoneReader(zoneId).download(assetId);

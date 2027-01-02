@@ -1,3 +1,4 @@
+import { stillOf } from './film';
 import { browserThumbnail } from '@tupa/sdk/browser-thumbnail';
 import { useEffect, useState } from 'react';
 import { useRecords, type RecordStore } from '../records';
@@ -10,11 +11,12 @@ export interface Shot {
   zoneId: string;
   assetId: string;
   isFilm?: boolean;
+  mime?: string;
   /** Turned, or a part of it. */
   view?: View | undefined;
 }
 /** One file can be shown in several ways. */
-const keyOf = ({ assetId, view }: Shot) => assetId + viewKey(view);
+const keyOf = ({ zoneId, assetId, view }: Shot) => zoneId + '/' + assetId + viewKey(view);
 export interface SmallPicture {
   url: string;
   /** Width over height. */
@@ -40,29 +42,6 @@ async function inTurn<T>(work: () => Promise<T>) {
   }
 }
 
-/** A picture from near the start of a film, where it is seldom black. */
-async function stillOf(file: Blob) {
-  const film = document.createElement('video');
-  film.muted = true;
-  film.playsInline = true;
-  film.preload = 'auto';
-  film.src = URL.createObjectURL(file);
-  const event = (name: 'loadeddata' | 'seeked') =>
-    new Promise((done, failed) => {
-      film.addEventListener(name, done, { once: true });
-      film.addEventListener('error', failed, { once: true });
-      setTimeout(failed, 8000);
-    });
-  try {
-    await event('loadeddata');
-    film.currentTime = Math.min(0.5, film.duration / 4 || 0);
-    await event('seeked');
-    return await createImageBitmap(film);
-  } finally {
-    URL.revokeObjectURL(film.src);
-  }
-}
-
 async function load(store: RecordStore, { zoneId, assetId, isFilm, view }: Shot) {
   // A small part of a small copy would be blurred.
   if (view && view.width * view.height < 0.4) {
@@ -74,7 +53,7 @@ async function load(store: RecordStore, { zoneId, assetId, isFilm, view }: Shot)
   }
   let file = await store.thumbnail(zoneId, assetId);
   if (!file) {
-    const original = await store.file(zoneId, assetId);
+    const original = await store.file(zoneId, assetId, !!isFilm);
     if (!original) return undefined;
     const made = await browserThumbnail(await (isFilm ? stillOf(original) : readPicture(original)));
     file = made.file;
@@ -89,7 +68,7 @@ async function load(store: RecordStore, { zoneId, assetId, isFilm, view }: Shot)
 }
 
 /** The small copy if it is at hand. */
-export const smallAtHand = (assetId: string) => small.get(assetId);
+export const smallAtHand = (shot: Shot) => small.get(keyOf(shot));
 
 /** The small copy of a photo or a film. Nothing when it can't be reached or shown here. */
 export function smallPicture(store: RecordStore, shot: Shot) {
@@ -157,7 +136,7 @@ export function originalOf(store: RecordStore, shot: Shot) {
 }
 
 /** The address of the original, in a format that this browser shows. `null` when it can't. */
-export function useOriginal(shot: Shot | undefined): string | null | undefined {
+export function useOriginal(shot: Shot | undefined, renewal = 0): string | null | undefined {
   const store = useRecords();
   const id = shot && keyOf(shot);
   const [found, setFound] = useState<{ id: string; url: string | null }>();
@@ -165,18 +144,31 @@ export function useOriginal(shot: Shot | undefined): string | null | undefined {
     if (!shot) return setFound(undefined);
     let current = true;
     let url: string | undefined;
-    void originalOf(store, shot)
-      .then((file) => (file && !shot.isFilm ? showable(file) : file))
+    const source = async (item: Shot) => {
+      if (item.isFilm && store.assetLink) {
+        const local = await store.file(item.zoneId, item.assetId, true);
+        if (local) return local;
+        const link = await store.assetLink(item.zoneId, item.assetId);
+        if (link) return link + '?play=' + encodeURIComponent(item.mime ?? 'video/mp4');
+        return undefined;
+      }
+      const file = await originalOf(store, item);
+      return file && !item.isFilm ? showable(file) : file;
+    };
+    void source(shot)
       .catch(() => undefined)
-      .then((file) => {
+      .then((value) => {
         if (!current) return;
-        url = file && URL.createObjectURL(file);
-        setFound({ id: id!, url: url ?? null });
+        if (typeof value === 'string') setFound({ id: id!, url: value });
+        else {
+          url = value && URL.createObjectURL(value);
+          setFound({ id: id!, url: url ?? null });
+        }
       });
     return () => {
       current = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [store, id]);
+  }, [store, id, renewal]);
   return found && found.id === id ? found.url : undefined;
 }

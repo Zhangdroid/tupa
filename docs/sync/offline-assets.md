@@ -81,7 +81,7 @@ the selected private scope. Keep platform file permissions in secure storage.
   pass the task's scoped signal to the provider. A multipart transfer counts
   as one provider upload in the request budget and may involve many HTTP
   requests. Use the task timeout to bound the run.
-- The SDK accepts manifests up to 4 GiB. The server's advertised multipart
+- The SDK accepts manifests up to 128 GiB. The server's advertised multipart
   capacity and remaining storage still apply. An unsupported size leaves the
   file queued. This API does not add a download cache or an automatic cleanup
   policy for local files.
@@ -171,7 +171,7 @@ and skips any durable prefix. Readers see only completed, verified downloads.
 
 `status(asset)` reports stored progress in `received` and the last publication
 state in `ready`. Use `read` for buffered access within a specified byte budget
-and the 32 MiB hard ceiling. Use `stream` for larger files up to 4 GiB. Both
+and the 32 MiB hard ceiling. Use `stream` for larger files up to 128 GiB. Both
 verify the full SHA-256 before exposing bytes and verify each block again
 during delivery. Concurrent eviction can interrupt streaming. Discard any
 incomplete output and retry. On `cache_corrupt`, call `remove(asset)` explicitly

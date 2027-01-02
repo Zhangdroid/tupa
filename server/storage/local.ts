@@ -81,6 +81,38 @@ export function localFiles(root: string): ObjectAdapter {
     }
   }
   const storage: Storage = {
+    async range(key, size, start, end, signal) {
+      const file = await open(path(key), constants.O_RDONLY | constants.O_NOFOLLOW);
+      try {
+        if ((await file.stat()).size !== size) throw Error('asset_corrupt');
+        let offset = start;
+        return new ReadableStream({
+          async pull(controller) {
+            try {
+              signal.throwIfAborted();
+              const data = new Uint8Array(Math.min(256 * 1024, end - offset));
+              const { bytesRead } = await file.read(data, 0, data.length, offset);
+              if (!bytesRead) throw Error('asset_truncated');
+              controller.enqueue(data.subarray(0, bytesRead));
+              offset += bytesRead;
+              if (offset === end) {
+                await file.close();
+                controller.close();
+              }
+            } catch (error) {
+              await file.close();
+              controller.error(error);
+            }
+          },
+          async cancel() {
+            await file.close();
+          },
+        });
+      } catch (error) {
+        await file.close();
+        throw error;
+      }
+    },
     streams: {
       async assemble(key, parts, expected) {
         const target = path(key);
