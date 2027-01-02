@@ -83,10 +83,12 @@ async function media(platform: Platform, engine: Engine, record: CloudRecord, pa
   const meta = photo && reader ? await attempt(() => reader.metadata(bytes)) : undefined;
   if (meta?.captured) visual('exif', meta.captured);
   async function describe(mime: string, data: string, anchor: string) {
-    if (engine.has('ocr')) {
-      const result = await attempt(() => engine.run('ocr', { mime, data }));
-      visual(anchor + ':ocr', result?.ocr);
-    }
+    const text = engine.has('ocr')
+      ? (await attempt(() => engine.run('ocr', { mime, data })))?.ocr
+      : undefined;
+    visual(anchor + ':ocr', text);
+    // Failed or unavailable OCR must never trigger a fallback network request.
+    if (engine.ocrFirst && text?.trim() !== '') return;
     if (!engine.has('vision')) return;
     const result = await attempt(() => engine.run('vision', { mime, data }));
     visual(anchor + ':visualText', result?.ocr);
