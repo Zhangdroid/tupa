@@ -393,6 +393,45 @@ async function checkDataFilters() {
   await page.keyboard.press('Escape');
   await sheet.waitFor({ state: 'detached' });
   if (original) await page.setViewportSize(original);
+  await checkLastChange();
+}
+
+// The first press sorted the list but left the same time looking actionable.
+// A second press then did nothing. Verify the contents as well as the address.
+async function checkLastChange() {
+  const time = page.locator('.thd-head button[data-quiet]');
+  const heading = page.locator('.thd-head h1');
+  const all = await heading.innerText();
+  // Fail just this request, before it has a cached answer. The demo can use a service
+  // worker or an in-page transport, so intercept the call before it reaches either.
+  await page.evaluate(() => {
+    const send = window.fetch;
+    window.fetch = (input, init) => {
+      const url = new URL(input.url ?? input, location.href);
+      if (url.pathname.endsWith('/me/data/records') && JSON.parse(init.body).by === 'changed') {
+        window.fetch = send;
+        return Promise.reject(new TypeError('Offline'));
+      }
+      return send(input, init);
+    };
+  });
+  await time.press('Enter');
+  const leave = page.getByRole('button', { name: 'Show all', exact: true });
+  await leave.waitFor();
+  if ((await heading.innerText()) !== 'Latest changes' || (await time.count()))
+    problems.add('The last change still looks actionable in Latest changes.');
+  if (!(await leave.evaluate((button) => button === document.activeElement)))
+    problems.add('Keyboard focus is lost on the way to Latest changes.');
+  const retry = page.getByRole('button', { name: 'Try again', exact: true });
+  await retry.waitFor();
+  if (await page.locator('.thd-results').count())
+    problems.add('A failed sort presents the previous results as Latest changes.');
+  await retry.click();
+  await page.locator('.thd-results time').first().waitFor({ state: 'attached' });
+  await leave.click();
+  await time.waitFor();
+  if ((await heading.innerText()) !== all)
+    problems.add('Show all did not restore the data heading.');
 }
 
 // A time before a task used to push its name to a different column on every line.

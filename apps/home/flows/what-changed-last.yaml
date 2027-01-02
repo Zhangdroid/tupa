@@ -16,8 +16,11 @@ tags:
     text: Latest changes
     label: The latest changes stand in a list
 - assertVisible:
-    text: .* ago
-    label: Each says how long ago it was
+    text: .*\sago
+    label: A row says how long ago it changed
 - tapOn:
     text: Show all
     label: Go back to everything
+- assertVisible:
+    text: Everything you keep
+    label: The usual view is back
